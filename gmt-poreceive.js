@@ -72,7 +72,7 @@
     }
     /* كلفة المنتج: متوسّط موزون لسطوره بهالفاتورة · بس بسعر شراء > 0 · وبس إذا ما في فاتورة أحدث فيها نفس المنتج (B1238) */
     var by = {}; items1.forEach(function (i) { if (!i.id || !(origOf(i) > 0) || !(Number(i.qty) > 0)) return; var k = String(i.id), b = by[k] || (by[k] = { q: 0, w: 0 }); b.q += Number(i.qty); b.w += Number(i.qty) * i.unit_price; });
-    var ids = Object.keys(by), prices = 0, kept = [];
+    var ids = Object.keys(by), prices = 0, kept = [], costBad = [];
     if (ids.length && !isSettle(cur)) {
       var d = String(cur.inv_date || '').slice(0, 10), newer = [];
       if (d) { try { newer = (await req('GET', 'import_log?inv_date=gt.' + d + '&select=id,inv_number,supplier,notes,status,items_snapshot&limit=1000')) || []; } catch (_) { newer = []; } }
@@ -80,10 +80,11 @@
       for (var n = 0; n < ids.length; n++) {
         var pid = ids[n], nw = newer.find(function (x) { return raw(x).some(function (i) { return i && String(i.id) === pid && origOf(i) > 0; }); });
         if (nw) { kept.push(nw.inv_number || ('#' + nw.id)); continue; }
-        try { await req('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { cost_price: +(by[pid].w / by[pid].q).toFixed(4) }, 'return=minimal'); prices++; } catch (_) {}
+        if (await sure(function () { return req('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { cost_price: +(by[pid].w / by[pid].q).toFixed(4) }, 'return=minimal'); })) prices++;
+        else costBad.push((items1.find(function (i) { return String(i.id) === pid; }) || {}).name || pid);
       }
     }
-    return { ok: true, cost_local: newCL, fee: fee, oldFee: oldFee, prices: prices, kept: kept, conflict: conflict ? oldSt : null, row: row };
+    return { ok: true, cost_local: newCL, fee: fee, oldFee: oldFee, prices: prices, kept: kept, costBad: costBad, conflict: conflict ? oldSt : null, row: row };
   }
   async function addFee(s, fee, state) { var c = s && s.id != null ? ((await req('GET', 'import_log?id=eq.' + encodeURIComponent(s.id) + '&select=ship_fee_usd')) || [])[0] : null; return setFee(s, r2(fee) + r2(c && c.ship_fee_usd), state); }
   /* من البطاقة بأيّ وقت (قبل/بعد الاستلام) — نفس السؤال معبّى بالمسجّل */
@@ -104,7 +105,7 @@
     }
     var lk = await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id) + '&status=eq.transit', { status: 'arrived', arrived_at: new Date().toISOString() }, 'return=representation').catch(function () { return []; });
     if (!(Array.isArray(lk) && lk.length)) return { error: 'هالفاتورة انستلمت من قبل' };
-    var L = items(s), added = 0;
+    var L = items(s), added = 0, rcBad = false;
     if (how === 'settle' && st) {
       await req('POST', 'stock_transfer_items', L.map(function (i) { return { transfer_id: st.id, product_id: String(i.id), product_name: i.name, barcode: i.barcode || null, image_url: i.image_url || null, qty: Number(i.qty), requested_qty: Number(i.qty), waived_qty: 0,
         unit_cost: Number(i.unit_price) || 0, sale_price: Number(i.sale_price) || 0, notes: 'استلام ' + s.inv_number + ' — ضُمّ للتسوية الجارية (seq A1199)' }; }), 'return=minimal');
@@ -112,9 +113,17 @@
     } else {
       var rc = [];
       for (var k = 0; k < L.length; k++) { var i = L[k]; var ok = await req('POST', 'rpc/add_branch_stock', { p_product_id: i.id, p_branch_key: br, p_qty: Number(i.qty) }).then(function () { return true; }).catch(function () { return false; }); if (ok) rc.push({ product_id: String(i.id), branch_key: br, qty: Number(i.qty) }); }
-      if (rc.length) { try { await req('POST', 'stock_receipts', rc.map(function (r) { return Object.assign({}, r, { import_id: s.id, kind: 'instant', note: 'استلام ' + s.inv_number + ' (كان «بالشحن»)' + (opt.from ? ' · من ' + opt.from : '') }); }), 'return=minimal'); } catch (_) {} }
+      /* سجلّ الاستلام كان بـcatch فاضية: النت يقطع ⇒ الكمّية بتنزل وتاريخ المنتج بيضيع بلا خبر. قبل كلّ إعادة منسأل إذا وصل (الردّ ممكن ضاع بس السطور انكتبت) حتى ما يتكرّر */
+      if (rc.length) {
+        var rcRows = rc.map(function (r) { return Object.assign({}, r, { import_id: s.id, kind: 'instant', note: 'استلام ' + s.inv_number + ' (كان «بالشحن»)' + (opt.from ? ' · من ' + opt.from : '') }); }), tried = false;
+        rcBad = !(await sure(async function () {
+          if (tried) { var had = await req('GET', 'stock_receipts?import_id=eq.' + encodeURIComponent(s.id) + '&kind=eq.instant&select=id&limit=1'); if (had && had.length) return; }
+          tried = true; await req('POST', 'stock_receipts', rcRows, 'return=minimal');
+        }));
+      }
       added = rc.length;
     }
+    if (rcBad) { try { g.GMTAudit && GMTAudit.log({ action: 'stock_receipts_lost', entity: 'import_log', entityId: String(s.id), entityName: s.inv_number, newValue: JSON.stringify(rc).slice(0, 4000) }); } catch (_) {} }
     try { g.GMTAudit && GMTAudit.log({ action: 'instant_received', entity: 'import_log', entityId: String(s.id), entityName: s.inv_number, newValue: how === 'settle' ? '⇒ ' + st.transfer_number : '⇒ مخزون ' + bn + (opt.from ? ' (' + opt.from + ')' : '') }); } catch (_) {}
     var F = null;
     if (fee.fee > 0 || r2(s.ship_fee_usd) > 0) { try { F = await setFee(lk[0], fee.fee, fee.state); if (F && F.skipped) F = null; } catch (e) { F = { error: (e && e.message) || String(e) }; } }
@@ -129,7 +138,7 @@
       } catch (e) { console.warn('[serials-recv]', e && e.message); }
     }
     if (how === 'now' && added > 0 && !opt.noLabels) { try { await offerLabels(s, L); } catch (_) {} }
-    return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, serials: SR, feeText: feeText(fee.fee, F) };
+    return { ok: true, how: how, added: added, total: L.length, settlement: how === 'settle' ? st : null, row: (F && F.row) || lk[0], fee: F, serials: SR, receiptsLost: rcBad, feeText: feeText(fee.fee, F) + badText(F, rcBad, s) };
   }
   /* (ORD-F35 · seq A1409 «لما اكبس تنزل للمخزون … وطباعة باركودات») بعد «📦 استلمت» ⇐ «🏷️ اطبع باركوداتها» (نفس ورقة باركودات المشتريات · الأصل للمحل بلا باركود)
      (بالتسوية الباركودات بتنطبع من التسوية نفسها — A1199) */
@@ -142,6 +151,14 @@
     if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b475'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
     var ok = g.GMTLabels && GMTLabels.openSheet(it, { title: 'باركودات ' + (s.inv_number || '') + ' — GMT' });
     if (ok === null) { try { g.showToast ? showToast('افتح السماح بالنوافذ المنبثقة لتنطبع الباركودات', 'err') : alert('افتح السماح بالنوافذ المنبثقة'); } catch (_) {} }
+  }
+  /* إعادة لحدّ ٣ مرّات — بترجع true/false وما بترمي */
+  async function sure(fn) { for (var t = 0; t < 3; t++) { try { await fn(); return true; } catch (e) { if (t === 2) { console.warn('[po-receive]', e && e.message); return false; } await new Promise(function (r) { setTimeout(r, 700 * (t + 1)); }); } } return false; }
+  /* اللي ما انحفظ بعد ٣ محاولات بينقال صراحةً: برسالة الاستلام نفسها + نافذة (التوست بيختفي) */
+  function badText(F, rcBad, s) {
+    var b = F && F.costBad || [], out = (b.length ? ' · ⚠️ كلفة ' + b.length + ' منتج ما انحفظت' : '') + (rcBad ? ' · ⚠️ سجلّ الاستلام ما انحفظ' : '');
+    if (out && g.GMTAsk && GMTAsk.alert) GMTAsk.alert('البضاعة دخلت المخزون، بس النت قطع وفي شي ما انحفظ:' + (b.length ? '\n• كلفة: ' + b.slice(0, 8).join(' · ') + ' — عدّل كلفتها من بطاقة المنتج' : '') + (rcBad ? '\n• تاريخ استلام ' + s.inv_number + ' ببطاقات المنتجات — لا تستلمها مرّة تانية' : ''), { title: '⚠️ ' + s.inv_number });
+    return out;
   }
   function feeText(fee, F) {
     if (!(fee > 0) || !F) return '';
