@@ -3970,7 +3970,7 @@ function _gmtVisible(rec){
 }
 /* ══ (TASK-B0526 · قرار المالك seq 824 «الجرد مصدر وحيد للمنتجات والمتجر يقرأ منه — يحفظ فقط وصفه وصوره الإضافية») ══
    القائمة البسيطة المربوطة بمنتج جرد (inv_id) تأخذ **سعرها وكمّيتها من الجرد لحظة العرض** — لا من نسختها المحفوظة في المتجر (قد تتأخّر).
-   الكمّية = مجموع أعمدة الفروع (inv_columns · include_in_total · عدا ألمانيا/الصين) كقاعدة الجسر. القائمة بخيارات: كمّيتها من خياراتها (لا تُمسّ).
+   الكمّية = مجموع أعمدة الفروع (inv_columns · include_in_total · عدا ألمانيا/الصين) كقاعدة الجسر. القائمة بخيارات: كمّيتها مجموع خياراتها بالجرد، وسعرها ما بينلمس.
    خريطة الجرد تُحفظ على الجهاز (١٠ دقائق) فالعرض فوريّ، وتُجدَّد في الخلفية ثمّ يُعاد الرسم إن تغيّر شيء. فشل القراءة ⇒ قيم المتجر كما هي. */
 const _INV_LS = 'gmt_store_inv_v1';
 let _invMap = null;
@@ -3978,9 +3978,14 @@ try { const c = JSON.parse(localStorage.getItem(_INV_LS) || 'null'); if (c && c.
 function _invOverlay(prods){
     if (!_invMap) return prods;
     return prods.map(p => {
+        /* القائمة بخيارات (بطارية · طقم · مقاس …): سعرها «ابتداءً من» ما بينلمس.
+           (STO-F64) كمّيتها = مجموع منتجات الجرد المربوطة بخياراتها (كلّ منتج مرّة) — كانت تضلّ على رقم المتجر القديم ⇒ Canon 250D «نافد» وهو موجود */
+        if (p && Array.isArray(p.options) && p.options.length) {
+            const linked = [...new Set(p.options.flatMap(o => (o && Array.isArray(o.values)) ? o.values : []).map(v => v && v.inv_id != null ? String(v.inv_id) : '').filter(id => id && _invMap[id]))];
+            if (!linked.length && p.inv_id != null && _invMap[String(p.inv_id)]) linked.push(String(p.inv_id));
+            return linked.length ? Object.assign({}, p, { stock: linked.reduce((n, id) => n + (Number(_invMap[id].q) || 0), 0) }) : p;
+        }
         const iv = p && p.inv_id != null ? _invMap[String(p.inv_id)] : null; if (!iv) return p;
-        /* القائمة بخيارات (بطارية · طقم …): سعرها «ابتداءً من» أدنى خيار وكمّيتها من خياراتها ⇒ لا تُمسّ */
-        if (Array.isArray(p.options) && p.options.length) return p;
         const x = Object.assign({}, p);
         if (iv.p > 0) x.price = iv.p;   /* (seq 2077) السعر الحقيقي — السنت للعرض بس */
         x.stock = iv.q;
@@ -4497,7 +4502,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b394"></script>
+<script src="gmt-pwa.js?v=20261215b395"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
