@@ -55,11 +55,16 @@ const go = async (pg) => { await pg.click('#wd-go'); await pg.waitForTimeout(250
   R = await scenario('adv', null, async (pg) => {
     await pg.fill('#wd-rec', '350'); await pg.dispatchEvent('#wd-rec', 'input'); await pg.waitForTimeout(200);
     const prev = await pg.evaluate(() => document.getElementById('wd-prev').innerText);
-    const pocketShown = await pg.evaluate(() => getComputedStyle(document.getElementById('wd-pocket-l')).display !== 'none');
-    const msg = await go(pg); return { prev, pocketShown, msg };
+    /* (seq 2487) الزيادة لازم تنفسّر قبل التسجيل */
+    const st = () => pg.evaluate(() => ({ dis: document.getElementById('wd-go').disabled, t: document.getElementById('wd-over').innerText.replace(/\s+/g, ' ') }));
+    const q0 = await st(); await pg.click('[data-over-pick="sale"]'); await pg.fill('[data-over-sale]', '60'); await pg.dispatchEvent('[data-over-sale]', 'change'); const q1 = await st();
+    if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-over.png' });
+    await pg.click('[data-over-pick="advance"]'); const q2 = await st(), pocketShown = !!(await pg.$('[data-over-pick="pocket"]')); q0.q = [q1, q2];
+    const msg = await go(pg); return { prev, pocketShown, msg, q0 };
   });
   ok(/-\$?50|−|\$-50/.test(R.r.prev) && /سحب لقدّام/.test(R.r.prev) && R.r.pocketShown, '③ المعاينة: سحب لقدّام والصندوق −50 + خيار «من جيبه» ظاهر');
-  ok(R.trs.length === 1 && R.trs[0].kind === 'advance' && Number(R.st[0].cash_after) === -50, '③ remit 350 advance · cash_after −50');
+  { const q = R.r.q0; ok(q.dis && /\$350\.00 − الموجود \$300\.00 = \$50\.00 زيادة/.test(q.t) && q.q[0].dis && /\$300\.00 \+ \$60\.00 − \$350\.00 = \$10\.00/.test(q.q[0].t) && !q.q[1].dis, '③ زيادة عن الموجود: مقفول لحدّ ما ينقال من وين · «بيعة ما تسجّلت» بتطلع حسبتها وبتوقف · «سلفة» بتكمّل: ' + JSON.stringify(q).slice(0, 420)); }
+  ok(R.trs.length === 1 && /سلفة على بيع جاي/.test(R.trs[0].note || '') && R.trs[0].kind === 'advance' && Number(R.st[0].cash_after) === -50, '③ remit 350 advance · cash_after −50');
   // ④ سحب جزئي 200: الباقي بالصندوق
   R = await scenario('partial', null, async (pg) => { await pg.fill('#wd-rec', '200'); await pg.dispatchEvent('#wd-rec', 'input'); return { msg: await go(pg) }; });
   ok(R.trs.length === 1 && Number(R.trs[0].amount) === 200 && Number(R.st[0].cash_after) === 100, '④ سحب جزئي 200 ⇒ الباقي 100 بالصندوق (ما في كسر تلقائي)');
