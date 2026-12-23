@@ -308,7 +308,7 @@ a.btn{text-decoration:none}
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <script src="gmt-share.js?v=20261206a49" defer></script>
 <script src="gmt-notify.js?v=20261215b369" defer></script>
-<script src="gmt-push.js?v=20261215b317" defer></script>
+<script src="gmt-push.js?v=20261215b391" defer></script>
 <script src="gmt-inbox.js?v=20261127b45" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
@@ -685,7 +685,7 @@ a.btn{text-decoration:none}
           toast('اكتب كلمة سرّ «' + ((x && x.name) || uname) + '»'); return;
         }
         /* داخلٌ بحسابٍ آخر: لا نخرج منه قبل أن تصحّ كلمة السرّ الجديدة */
-        closeAll();
+        await closeAllWait();   /* الرجوع (history.back) بيوصل متأخّر ⇒ كان يسكّر نافذة كلمة السرّ لحظة ما تنفتح، والضغطة كأنّها ما عملت شي */
         var res = await GMTAsk.form('الدخول بحساب «' + ((x && x.name) || uname) + '» — يحتاج كلمة سرّه (لم يُفعَّل «تذكّر هذا الجهاز» له).', {
           title: 'حسابات هذا الجهاز', icon: 'edit', okText: 'دخول',
           fields: [{ k: 'pw', label: 'كلمة السرّ', type: 'password', placeholder: '••••', dir: 'ltr', autocomplete: 'current-password' }],
@@ -896,7 +896,7 @@ a.btn{text-decoration:none}
   var _distBusy = false, _distAt = 0, _distHtml = '';
   function loadDistLib(cb) {
     if (window.GMTDist) return cb(false);
-    var s = document.createElement('script'); s.src = 'gmt-dist.js?v=20261215b377'; s.onload = function () { cb(false); }; s.onerror = function () { cb(true); }; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = 'gmt-dist.js?v=20261215b391'; s.onload = function () { cb(false); }; s.onerror = function () { cb(true); }; document.head.appendChild(s);
   }
   function fillDist() {
     var slot = $('dist-slot'); if (!slot || !A()) return;
@@ -1140,6 +1140,16 @@ a.btn{text-decoration:none}
   function push(el, onClose) { stack.push({ el: el, onClose: onClose }); try { history.pushState({ l: stack.length }, ''); } catch (_) {} }
   function closeTop(fromPop) { var l = stack.pop(); if (!l) return; if (l.el && l.el.parentNode) l.el.parentNode.removeChild(l.el); try { l.onClose && l.onClose(); } catch (_) {} if (!fromPop) { try { history.back(); } catch (_) {} } }
   function closeAll() { while (stack.length) closeTop(false); }
+  /* يسكّر الطبقات وبيستنّى رجوع المتصفّح يخلص قبل ما تنفتح نافذة تانية فوقها */
+  function closeAllWait() {
+    if (!stack.length) return Promise.resolve();
+    return new Promise(function (res) {
+      var left = stack.length, t = setTimeout(done, 600);
+      function done() { clearTimeout(t); window.removeEventListener('popstate', h); res(); }
+      function h() { if (--left <= 0) setTimeout(done, 0); }
+      window.addEventListener('popstate', h); closeAll();
+    });
+  }
   window.addEventListener('popstate', function () { if (stack.length) closeTop(true); });
   function modal(html, cls) {
     if (stack.length) closeAll();
@@ -1482,15 +1492,16 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b387"></script>
+<script src="gmt-pwa.js?v=20261215b391"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <script src="gmt-scanbasket.js?v=20261219a1"></script>
 <script src="gmt-basketbar.js?v=20261215b369"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b387"></script>
+<script src="gmt-whatsnew.js?v=20261215b391"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
-<script src="gmt-merge-review.js?v=20261215b386" defer></script>
+<script src="gmt-similar.js?v=20261215b391" defer></script>
+<script src="gmt-merge-review.js?v=20261215b391" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- (١٨ ت1) روابط «تتبّع» من الرئيسيّة تنتقل بانطلاق الشاحنة (gmt-launch.js) كما في الموقع -->
@@ -1503,6 +1514,6 @@ a.btn{text-decoration:none}
 /* (TASK-B0420) الإشعارات الفورية: سطر تعريفيّ في الرئيسية (مرّة/7 أيّام) يفتح لوحة التفعيل — للموظّف والمالك */
 window.addEventListener('load', function () { setTimeout(function () { try { window.GMTPush && GMTPush.mountCTA(['pos', 'orders']); } catch (e) {} }, 3500); });
 </script>
-<script src="gmt-layers.js?v=20261215b387"></script><!-- (TASK-B0518 · المالك seq 837) الأدوات طبقاتٌ داخل التطبيق كالفوتوشوب -->
+<script src="gmt-layers.js?v=20261215b391"></script><!-- (TASK-B0518 · المالك seq 837) الأدوات طبقاتٌ داخل التطبيق كالفوتوشوب -->
 </body>
 </html>

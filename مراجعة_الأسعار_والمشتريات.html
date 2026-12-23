@@ -15,6 +15,7 @@
 <script src="gmt-tools.js?v=20261221a1"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261209b105"></script>
+<script src="gmt-suggest.js?v=20261215b391"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-store-sync.js?v=20261122n"></script>
@@ -175,7 +176,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   function paintTr() {
     var q = String($('tr-q').value || '').trim().toLowerCase();
-    var rows = TR.rows.filter(function (r) { return r.kind === trKind && (!q || String(r.name || '').toLowerCase().indexOf(q) >= 0); });
+    var G = window.GMTSuggest, rows = TR.rows.filter(function (r) { return r.kind === trKind; });   /* (CAT-F02) البحث المشترك */
+    if (q) rows = G && G.filter ? G.filter(q, rows) : rows.filter(function (r) { return String(r.name || '').toLowerCase().indexOf(q) >= 0; });
     $('tr-list').innerHTML = '<div class="card ' + KIND[trKind][0] + '"><div class="hd"><b>' + KIND[trKind][1] + '</b><span class="cnt">' + rows.length + '</span></div>' +
       (rows.length ? rows.slice(0, 200).map(function (r) {
         var by = Object.keys(r.by).map(function (k) { return esc(BR[k] || k) + ': <b>' + r.by[k] + '</b>'; }).join(' · ') || 'لا شيء بأيّ فرع';
@@ -211,8 +213,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b369" defer></script>
-<script src="gmt-pwa.js?v=20261215b387"></script>
-<script src="gmt-whatsnew.js?v=20261215b387"></script>
+<script src="gmt-pwa.js?v=20261215b391"></script>
+<script src="gmt-whatsnew.js?v=20261215b391"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

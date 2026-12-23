@@ -315,7 +315,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
-  <script src="gmt-packages.js?v=20261220a1"></script>
+  <script src="gmt-packages.js?v=20261215b391"></script>
   <script src="gmt-store-sync.js?v=20261122n" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261213a114"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -333,7 +333,7 @@ window.GMT_PUBLIC = 1;</script>
        المساعد لا يُظهر زرّه إطلاقاً إن لم يُضبط الوسيط — زرّ محادثة لا يردّ
        أسوأ من لا زرّ.
        ══════════════════════════════════════════════════════════════════════ -->
-  <script src="gmt-suggest.js?v=20261222b1"></script>
+  <script src="gmt-suggest.js?v=20261215b391"></script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-kit.js?v=20261212a90"></script>
@@ -1573,7 +1573,7 @@ async function _adminFullEdit(prod) {
     if (!D || !invId) { showToast('هذا المنتج غير مربوط بالجرد — يُفتح في أدمن المتجر', 'error'); return toAdmin(); }
     const H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
     try {
-        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b386');
+        if (!window.GMTProductEdit) await _loadScript('gmt-product-edit.js?v=20261215b391');
         /* (المالك seq 580) «أحياناً يكتب تعذّر التعديل لما أفتح تعديل منتج» — طلبٌ واحد بلا إعادة على شبكة ضعيفة ⇒ يفشل.
            الآن: مهلة 12ث ومحاولتان إضافيتان، وقائمة المجموعات/الأصناف (للاقتراحات فقط) لا تُوقف فتح التعديل أبداً. */
         const _get = async (url, tries) => {
@@ -1641,6 +1641,8 @@ function _isInCart(prodId) {
 
 function _quickAddToCart(prod, btnEl) {
     if (!(parseFloat(prod.price||0) > 0) && !(prod.options||[]).some(o=>o&&o.affectsPrice)) { openProductModal(prod.id); showToast('سعر هذا المنتج عند الطلب — تواصل معنا وسنعطيك السعر','error'); return; }   /* (المالك seq 262) */
+    /* (CAT-F09) مقاسات كلّ واحد منها منتج لحاله بالجرد ⇒ لازم يختار المقاس أوّلاً (كان السهم السريع يضيف الأساسي) */
+    if (new Set((prod.options||[]).flatMap(o => ((o&&o.values)||[]).map(v => v && v.inv_id)).filter(Boolean).map(String)).size > 1) { openProductModal(prod.id); showToast('اختر ' + ((prod.options.find(o=>o&&(o.values||[]).some(v=>v&&v.inv_id))||{}).type || 'الخيار') + ' أوّلاً','info'); return; }
     const rawStock = prod.stock !== undefined ? parseInt(prod.stock) : 0;
     const stock = (rawStock && rawStock > 0) ? rawStock : 9999;
     const cid = prod.id;
@@ -2775,6 +2777,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
     { const nz=t=>String(t||'').toLowerCase().replace(/[\s\-_–—.]+/g,''), qn=nz(q), ws=q.toLowerCase().split(/\s+/).filter(Boolean);
       const sc=p=>{ const nm=String(p.name||'').toLowerCase(), sh=String(p.short_name||'').toLowerCase(), al=String(p.alt_names||'').toLowerCase();
         let v=nz(nm).startsWith(qn)?120:nz(nm).includes(qn)?100:ws.every(w=>nm.includes(w))?70:nz(sh).includes(qn)?60:nz(al).includes(qn)?45:ws.every(w=>al.includes(w))?30:10;
+        const G=window.GMTSuggest; if(G&&G.rankScore) v=Math.max(G.rankScore(q,p),nz(sh).includes(qn)?60:0);   /* (CAT-F03) الترتيب المشترك: النوع بيغلب («ترايبود» ⇐ الترايبودات قبل حقيبة الترايبود) */
         if((+p.stock||0)>0||p.incoming) v+=3; return v; };
       const idx=new Map(matched.map((p,i)=>[p.id,i])); matched.sort((a,b)=>(sc(b)-sc(a))||(idx.get(a.id)-idx.get(b.id))); }
     const cats=[...new Set(all.flatMap(catIds).map(String))].map(id=>store.categories.find(c=>String(c.id)===id)).filter(Boolean);
@@ -3347,13 +3350,13 @@ function pmZoomOpen(i){
 
 
 window.productModalSlide=function(dir){ const t=_pmImgs.length; if(!t)return; _pmIdx=(_pmIdx+dir+t)%t; _updatePMSlider(); };
-window.productModalChangeQty=function(dir){ if(!_pmId)return; const prod=store.products.find(p=>String(p.id) === String(_pmId)); const rawStock=prod?.stock!==undefined?parseInt(prod.stock):0; const stock=(rawStock&&rawStock>0)?rawStock:9999; _pmQty=Math.min(Math.max(1,_pmQty+dir),stock); document.getElementById('product-qty-display').textContent=_pmQty; const pe=document.getElementById('product-modal-price'); if(pe){const bp=pe.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(pe.dataset.basePrice||0); pe.textContent= bp>0 ? `${smQ(bp,_pmQty,pidOfId(_pmId))}` : 'السعر عند الطلب';} };
+window.productModalChangeQty=function(dir){ if(!_pmId)return; const prod=store.products.find(p=>String(p.id) === String(_pmId)); const rawStock=prod?.stock!==undefined?parseInt(prod.stock):0; const stock=prod?_optStock(prod,_collectVariants(),(rawStock&&rawStock>0)?rawStock:9999):9999; _pmQty=Math.min(Math.max(1,_pmQty+dir),stock); document.getElementById('product-qty-display').textContent=_pmQty; const pe=document.getElementById('product-modal-price'); if(pe){const bp=pe.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(pe.dataset.basePrice||0); pe.textContent= bp>0 ? `${smQ(bp,_pmQty,pidOfId(_pmId))}` : 'السعر عند الطلب';} };
 
 function productModalAddToCart(){
     if(!_pmId)return;
     const prod=store.products.find(p=>String(p.id) === String(_pmId)); if(!prod)return;
     const rawStock2=prod.stock!==undefined?parseInt(prod.stock):0;
-    const stock=(rawStock2&&rawStock2>0)?rawStock2:9999;
+    const stock=_optStock(prod,_collectVariants(),(rawStock2&&rawStock2>0)?rawStock2:9999);   /* (CAT-F09) كلّ مقاس بمخزونه */
     const pe=document.getElementById('product-modal-price');
     const up=pe?.dataset.selectedPrice?parseFloat(pe.dataset.selectedPrice):parseFloat(prod.price||0);
     /* (المالك seq 262) منتجٌ بلا سعر بعد ⇒ لا يدخل السلّة بصفر */
@@ -3993,7 +3996,7 @@ async function _invRefresh(){
         try { const r = await (await fetch(D.url + '/rest/v1/inv_columns?is_branch=eq.true&include_in_total=eq.true&select=key_name&order=sort_order.asc', { headers: H })).json();
               const ks = (r || []).map(x => String(x.key_name || '')).filter(k => /^[a-z][a-z0-9_]*$/.test(k) && k !== 'germany' && k !== 'china'); if (ks.length) keys = ks; } catch (_) {}
         /* (seq B1321) من كلّ قوائم المتجر مو بس الظاهرة — بوّابة الاكتمال بتخفي القائمة اللي سعرها 0 لحتى يوصل سعر الجرد، فلازم ينطلب سعرها */
-        const ids = [...new Set((((_lastRec && Array.isArray(_lastRec.products)) ? _lastRec.products : null) || store.products || []).map(p => p && p.inv_id).filter(v => v != null && v !== '').map(String))].filter(v => /^[0-9a-f-]{8,}$/i.test(v));
+        const ids = [...new Set((((_lastRec && Array.isArray(_lastRec.products)) ? _lastRec.products : null) || store.products || []).flatMap(p => p ? [p.inv_id].concat(...(Array.isArray(p.options) ? p.options : []).map(o => ((o && o.values) || []).map(v => v && v.inv_id))) : []).filter(v => v != null && v !== '').map(String))].filter(v => /^[0-9a-f-]{8,}$/i.test(v));
         if (!ids.length) return;
         const m = {};
         for (let i = 0; i < ids.length; i += 120) {
@@ -4112,7 +4115,18 @@ async function loadPackages(force){
         if (!(store.packages && store.packages.length)) { try { const c = JSON.parse(localStorage.getItem(_PKG_CACHE) || 'null'); store.packages = (c && Array.isArray(c.p)) ? c.p : []; } catch (_) { store.packages = []; } }
         if (_pkgTry < 4) { const d = 3000 * Math.pow(2, _pkgTry++); setTimeout(() => loadPackages(true), d); }
     }
+    _pkgExpire();
     renderPackages();
+}
+/* (CAT-D03) العرض المؤقّت بيخلص لحاله والصفحة مفتوحة: أقرب وقت نهاية ⇐ بينشال من الشاشة بلا تحديث */
+let _pkgExpT = 0;
+function _pkgExpire(){
+    if (!window.GMTPackages || !GMTPackages.isEnded) return;
+    const L = store.packages || [], live = L.filter(p => !GMTPackages.isEnded(p)), gone = live.length !== L.length;
+    store.packages = live; clearTimeout(_pkgExpT);
+    const next = Math.min(...live.filter(p => p.ends_at).map(p => new Date(p.ends_at).getTime()));
+    if (isFinite(next)) _pkgExpT = setTimeout(() => { _pkgExpire(); renderPackages(); if (window._pkgOpenId && !(store.packages || []).some(p => p.id === window._pkgOpenId)) { const m = document.getElementById('package-modal'); if (m && m.classList.contains('active')) { try { closeModal('package-modal'); } catch (_) {} showToast('خلص هالعرض', 'error'); } window._pkgOpenId = null; } }, Math.min(Math.max(500, next - Date.now() + 300), 6 * 36e5));
+    return gone;
 }
 /* (seq 516) «قسم الباقات كثير سيء وكبير … إيموجي بدل الإشارة … لا يعرض كل المنتجات ولا السعر قبل الخصم ولا الخصم ولا المجموع
    ولا صفحات المنتجات ولا صورها» ⇒ كرت الباقة بحجم كرت المنتج وأسلوبه (أيقونات Phosphor لا إيموجي)، وصفحة تفاصيلٍ كاملة. */
@@ -4202,6 +4216,7 @@ function renderPackages(){
 }
 function addPackageToCart(id){
     const p = (store.packages || []).find(x => x.id === String(id)); if (!p) return;
+    if (window.GMTPackages && GMTPackages.isEnded && GMTPackages.isEnded(p)) { _pkgExpire(); renderPackages(); showToast('خلص هالعرض', 'error'); return; }
     const cid = 'pkg_' + p.id, ex = store.cart.find(i => i._cartId === cid);
     if (ex) ex.qty = (ex.qty || 1) + 1;
     else store.cart.push({ _cartId: cid, id: cid, name: p.name, is_package: true, price: p.price, original_price: p.original, qty: 1,
@@ -4293,10 +4308,10 @@ function openPackageDetail(id){
         </div>
         <div class="px-5 pt-4 pb-4 pkg-info">
             <h2 class="font-bold text-[18px] leading-snug">${escHtml(p.name)}</h2>
-            ${p.ends_at ? `<div class="text-[12px] text-gray-500 mt-1 flex items-center gap-1"><i class="ph ph-clock"></i>العرض حتى ${new Date(p.ends_at).toLocaleDateString('ar-EG')}</div>` : ''}
+            ${p.ends_at ? `<div class="text-[12px] text-gray-500 mt-1 flex items-center gap-1"><i class="ph ph-clock"></i>${window.GMTPackages && GMTPackages.endsLabel ? 'العرض: ' + GMTPackages.endsLabel(p.ends_at) : 'العرض حتى ' + new Date(p.ends_at).toLocaleDateString('ar-EG')}</div>` : ''}
             <div class="pkg-amz">
                 <div class="amz-row"><span class="amz-price">${_pkgMoney(p.price)}</span>${pct ? `<span class="amz-pct">−${pct}%</span>` : ''}</div>
-                ${save > 0 ? `<div class="amz-was">مجموع أسعار القطع منفردةً: <s>${_pkgMoney(p.original)}</s> · <span class="amz-save">توفّر ${_pkgMoney(save)}</span></div>` : ''}
+                ${save > 0 ? `<div class="amz-was">${p.wasSet ? 'السعر قبل العرض' : 'مجموع أسعار القطع منفردةً'}: <s>${_pkgMoney(p.original)}</s> · <span class="amz-save">توفّر ${_pkgMoney(save)}</span></div>` : ''}
                 <ul><li>تتضمّن الباقة ${p.items.length} ${p.items.length === 1 ? 'منتجاً' : 'منتجات'} (${p.items.reduce((t, x) => t + (Number(x.qty) || 1), 0)} قطعة)</li><li>تُحتسب الباقة في الطلب والفاتورة منتجاً واحداً بسعرها، وتظهر قطعها مفصَّلةً في الفاتورة</li></ul>
             </div>
             <div class="grid grid-cols-3 gap-2 mt-3 pkg-boxes">
@@ -4307,7 +4322,7 @@ function openPackageDetail(id){
             ${p.description ? `<p class="text-[13.5px] text-gray-600 leading-relaxed mt-3 whitespace-pre-line">${escHtml(p.description)}</p>` : ''}
             <div class="flex items-center justify-between mt-4 mb-1"><span class="font-bold text-[14px]">منتجات الباقة (${p.items.length})</span><span class="text-[11px] text-gray-400">اضغط على المنتج لصفحته</span></div>
             <div class="pkg-rows">${rows}</div>
-            <div class="flex justify-between text-[13px] pt-3"><span class="text-gray-500">مجموع أسعار المنتجات</span><span class="font-medium">${_pkgMoney(p.original)}</span></div>
+            <div class="flex justify-between text-[13px] pt-3"><span class="text-gray-500">${p.wasSet ? 'السعر قبل العرض' : 'مجموع أسعار المنتجات'}</span><span class="font-medium">${_pkgMoney(p.original)}</span></div>
             <div class="flex justify-between text-[13px] pt-1"><span class="text-gray-500">توفّر مع الباقة</span><span class="font-medium text-primary">− ${_pkgMoney(save)}</span></div>
             <div class="flex justify-between text-[15px] pt-1"><span class="font-bold">سعر الباقة</span><span class="font-bold text-primary">${_pkgMoney(p.price)}</span></div>
         </div>`;
@@ -4335,7 +4350,7 @@ function openPackageDetail(id){
 /* سطر الباقة في الطلب ⇒ مكوّناتها بأسعارٍ موزَّعة (مجموعها سعر الباقة) — فيتحوّل الطلب لفاتورة بخصم مخزون كلّ قطعة */
 function _orderLines(items){
     const out = [];
-    (items || []).forEach(i => {
+    (items || []).map(_asVariant).forEach(i => {
         if (Array.isArray(i.package_items) && i.package_items.length && window.GMTPackages) {
             /* (TASK-B0418 · seq 727 «الأسعار مي زابطة») سعر القطعة بأربع خانات (15.0986) كان يُعرَض 15.10 فلا يطابق «السعر × الكمية» ولا مجموع الفاتورة
                بسنتٍ أو اثنين ⇒ نُقسّم السطر بسعرين بالسنت (الأغلب بسعرٍ والباقي بسعرٍ أعلى بسنت) فيطابق كلّ سطرٍ ومجموعُه الإجماليَّ تماماً. */
@@ -4355,6 +4370,30 @@ function _orderLines(items){
         } else out.push(i);
     });
     return out;
+}
+/* (CAT-F09 · المالك B1467 «شنطة كتف S/M/L — منتج واحد بـ٣ مقاسات») الخيار المختار إله منتجه بالجرد ⇒ سطر الطلب بياخد **منتجه هو**: رقمه وباركوده وصورته واسم المقاس.
+   كان الطلب ينزل باسم ورقم المنتج الأساسي (الصغير) مهما اختار الزبون ⇒ ينخصم المخزون من المقاس الغلط. */
+function _optValue(i){
+    const sel = (i && Array.isArray(i.selectedVariants) && i.selectedVariants) || []; if (!sel.length) return [];
+    const p = (store.products || []).find(x => String(x.id) === String(i.id)) || i, out = [];
+    sel.forEach(sv => { const n = String((sv && (sv.name || sv.value)) || '').trim(); let hit = null;
+        (p.options || []).forEach(o => ((o && o.values) || []).forEach(v => { if (hit || !v || typeof v !== 'object') return;
+            if ((v.name === n || v.cart_name === n) && (!sv.barcode || !v.barcode || String(v.barcode) === String(sv.barcode))) hit = v; }));
+        out.push({ n, v: hit }); });
+    return out;
+}
+function _asVariant(i){
+    const ch = _optValue(i).filter(x => x.n); if (!ch.length) return i;
+    const own = ch.map(x => x.v).filter(v => v && v.inv_id != null && v.inv_id !== '')[0], bc = ch.map(x => x.v).filter(v => v && v.barcode)[0], add = ch.filter(x => !(x.v && Array.isArray(x.v.with) && x.v.with.length)).map(x => x.n).filter(n => String(i.name || '').indexOf(n) === -1);   // «مع مرافق» إله سطره الخاصّ
+    const r = Object.assign({}, i, { name: String(i.name || '') + (add.length ? ' — ' + add.join(' · ') : '') });
+    if (own) { r.inv_id = own.inv_id; r.barcode = own.barcode || (String(own.inv_id) === String(i.inv_id) ? i.barcode : '') || ''; } else if (bc) { r.barcode = bc.barcode; if (String(bc.barcode) !== String(i.barcode || '')) r.inv_id = null; }
+    const im = ch.map(x => x.v).filter(v => v && v.image)[0]; if (im) r.image_url = im.image;
+    return r;
+}
+/* مخزون الخيار المختار (كقاعدة المنتج البسيط: معروف وأكبر من صفر ⇐ حدّ أعلى للكمّية) */
+function _optStock(p, sel, dflt){
+    const v = _optValue({ id: p.id, options: p.options, selectedVariants: sel }).map(x => x.v).filter(v => v && v.inv_id != null && _invMap && _invMap[String(v.inv_id)])[0];
+    if (!v) return dflt; const q = parseInt(_invMap[String(v.inv_id)].q); return q > 0 ? q : 9999;
 }
 function _variantWith(i){
     if (!i || !Array.isArray(i.selectedVariants) || !i.selectedVariants.length) return null;
@@ -4456,7 +4495,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b387"></script>
+<script src="gmt-pwa.js?v=20261215b391"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

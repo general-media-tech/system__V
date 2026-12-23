@@ -1,4 +1,5 @@
 // (SH-D13b) نافذة «رفع صور عدّة منتجات» انتقلت لـinv-bulkimg.js وتُحمَّل عند أوّل فتح — بنفس السلوك
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const H = require('./h.js'); const fs = require('fs');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -19,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(await pg.evaluate(() => document.querySelectorAll('script[src*="inv-bulkimg"]').length) === 1, 'ضغطتان ⇒ تحميل واحد فقط');
   // اختيار ملفّ ⇒ صفّ + قائمة المنتجات
   await pg.evaluate(() => { const f = new File([new Uint8Array([137, 80, 78, 71])], 'تجربة.png', { type: 'image/png' }); handleBulkImgSelect([f]); });
-  ok(await pg.evaluate(() => document.querySelectorAll('#bulk-img-rows select').length === 1 && document.getElementById('bulk-img-footer').style.display === 'flex'), 'اختيار صورة ⇒ صفّ ربط + زرّ الحفظ');
+  ok(await pg.evaluate(() => document.querySelectorAll('#bulk-img-rows [data-ib-row]').length === 1 && document.getElementById('bulk-img-footer').style.display === 'flex'), 'اختيار صورة ⇒ صفّ ربط + زرّ الحفظ');
   ok(await pg.evaluate(() => document.getElementById('bulk-img-drop').dataset.invBulkBound === '1'), 'السحب والإفلات مربوط');
   // ② نافذة إضافة/تعديل عمود
   ok(!/async function saveColumn\(/.test(inv) && /function saveColumn\(/.test(inv) && /invaddcol:/.test(fs.readFileSync('gmt-lazylib.js', 'utf8')), 'إضافة عمود: الجسم خرج من الصفحة + stub + مسجَّلة');

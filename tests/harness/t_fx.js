@@ -46,8 +46,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   /* وحدة جبر خاصّة لمنتج */
   await pg.evaluate(() => { const q = document.querySelector('[data-fx-q]'); q.value = 'تجربة 1'; document.querySelector('[data-fx-find]').click(); });
   await pg.waitForFunction(() => document.querySelector('[data-fx-unit]'), null, { timeout: 6000 }).catch(() => {});
-  const un = await pg.evaluate(async () => { const sel = document.querySelector('[data-fx-prow] [data-fx-unit]'), id = sel.getAttribute('data-fx-unit'); window.__ans = ['عمرو']; sel.value = '100'; sel.dispatchEvent(new Event('change', { bubbles: true }));
-    for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 150)); const x = await (await fetch('http://127.0.0.1:8197/rest/v1/gmt_product_syp?select=unit,syp_price,usd_price&product_id=eq.' + id)).json(); if (x[0] && x[0].unit === 100) return x[0]; } return null; });
+  const un = await pg.evaluate(async M => { const sel = document.querySelector('[data-fx-prow] [data-fx-unit]'), id = sel.getAttribute('data-fx-unit'); window.__ans = ['عمرو']; sel.value = '100'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 150)); const x = await (await fetch(M + '/rest/v1/gmt_product_syp?select=unit,syp_price,usd_price&product_id=eq.' + id)).json(); if (x[0] && x[0].unit === 100) return x[0]; } return null; }, H.M);
   ok(un && un.syp_price === Math.ceil(un.usd_price * 150 / 100) * 100, 'وحدة جبر 100 لمنتج ⇒ انحسب لحاله: ' + JSON.stringify(un));
   const db = await (await fetch(H.M + '/rest/v1/gmt_fx_log?select=action,old_rate,new_rate&order=id.asc')).json();
   ok(db.map(x => x.action).slice(0, 4).join() === 'propose,keep,propose,approve' && db[3].old_rate === 140 && db[3].new_rate === 150, 'سجلّ الاعتماد بالقاعدة: ' + JSON.stringify(db));

@@ -25,7 +25,14 @@
   function db() { return global.GMT_DB && global.GMT_DB.MAIN; }
   function fnUrl() { var d = db(); return d ? d.url + '/functions/v1/push-subscribe' : ''; }
   function anon() { var d = db(); return d ? d.key : ''; }
+  /* نفس الطلب (feed · key · subscribe) وهوّ لسّا بالطريق ⇒ نفس الجواب للكلّ، بلا طلب تاني (كان ينكتب «خطر ازدواج» بسجلّ الأخطاء) */
+  var FLY = {};
   function call(body) {
+    if (['feed', 'key', 'subscribe'].indexOf(body.action) < 0) return send(body);
+    var k = JSON.stringify(body); if (FLY[k]) return FLY[k];
+    var p = FLY[k] = send(body); var off = function () { if (FLY[k] === p) delete FLY[k]; }; p.then(off, off); return p;
+  }
+  function send(body) {
     var u = fnUrl(); if (!u) return Promise.resolve({ ok: false, msg: 'إعداد القاعدة غير متاح' });
     return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: anon(), Authorization: 'Bearer ' + anon() }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return { ok: false, msg: 'ردّ غير مفهوم' }; }); })
@@ -83,7 +90,7 @@
   async function currentSub() { var reg = await getReg(), sub = await reg.pushManager.getSubscription(); if (!sub) return null; var j = sub.toJSON(); return { endpoint: j.endpoint, auth: j.keys.auth }; }
   async function setPref(kind, on) {
     var p = prefsOf(); p[kind] = !!on; lsSet('gmt_push_prefs', JSON.stringify(p));
-    try { var s = await currentSub(); if (s) await call({ action: 'prefs', endpoint: s.endpoint, auth: s.auth, prefs: p }); } catch (_) {}
+    try { var s = await currentSub(); if (s) await call({ action: 'prefs', at: Date.now(), endpoint: s.endpoint, auth: s.auth, prefs: p }); } catch (_) {}
   }
   async function feed() { var s = await currentSub(); if (!s) return { ok: false, items: [] }; return call({ action: 'feed', endpoint: s.endpoint, auth: s.auth }); }
   function ago(iso) { try { var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'الآن' : m < 60 ? 'قبل ' + m + ' د' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' س' : 'قبل ' + Math.round(m / 1440) + ' يوم'; } catch (_) { return ''; } }

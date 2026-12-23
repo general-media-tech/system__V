@@ -1,10 +1,11 @@
 // (SH-F08) تأكيدات «عادية» قابلة للعكس ⇒ فوراً + «↶ تراجع ١٠ث»: إعادة ضبط روابط الأدمن السيادي · تفريغ قائمة النقل (نقطة البيع)
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const H = require('./h.js'); const fs = require('fs');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   // ① ثابت: المكوّن محمّل بالصفحتين + مسار احتياطي للتأكيد القديم
-  const pos = fs.readFileSync('pos.html', 'utf8'), sov = fs.readFileSync('admin_sovereign.html', 'utf8');
+  const pos = fs.readFileSync('pos.html', 'utf8') + fs.readFileSync('pos-scantools.js', 'utf8') /* (SH-D13) كتلة النقل انتقلت لملفّها */, sov = fs.readFileSync('admin_sovereign.html', 'utf8');
   ok(/gmt-undo\.js/.test(pos) && /gmt-undo\.js/.test(sov), 'gmt-undo.js محمّل بنقطة البيع وبالسيادي');
   ok(/U\.act\('pos-transfer'/.test(pos) && /GMTAsk\.confirm\('تفريغ قائمة النقل/.test(pos), 'تفريغ النقل: act + احتياط التأكيد القديم بغياب المكوّن');
   ok(/U\.act\('sovereign-urls'/.test(sov) && /GMTAsk\.confirm\('إعادة ضبط كل روابط/.test(sov), 'ضبط الروابط: act + احتياط التأكيد القديم');

@@ -22,7 +22,7 @@ window.GMT_OPLOG_SKIP = ['products'];</script>
      مخنوق ×20): أوّل رسم 5144ms · حجبٌ 7945ms · أسوأ مهمّة 2298ms.
      صارت تُحمَّل عند أوّل استعمالٍ فعلي عبر `GMTLazyLib.need(...)`.
      ══════════════════════════════════════════════════════════════════════ -->
-<script src="gmt-lazylib.js?v=20261212a97b" defer></script>
+<script src="gmt-lazylib.js?v=20261215b391" defer></script>
 <script src="gmt-scanbasket.js?v=20261219a1" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261220a1" defer></script>
@@ -2309,14 +2309,14 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-core.js?v=20261214a122"></script>
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
-  <script src="gmt-packages.js?v=20261220a1" defer></script>
-  <script src="gmt-browser.js?v=20261128a3" defer></script>
-  <script src="gmt-reconcile.js?v=20261215b377" defer></script>
-  <script src="gmt-balance.js?v=20261215b369" defer></script>
-  <script src="gmt-lens.js?v=20261215b386" defer></script>
-  <script src="gmt-suggest.js?v=20261222b1"></script>
+  <script src="gmt-packages.js?v=20261215b391" defer></script>
+  <script src="gmt-browser.js?v=20261215b391" defer></script>
+  <script src="gmt-reconcile.js?v=20261215b391" defer></script>
+  <script src="gmt-balance.js?v=20261215b391" defer></script>
+  <script src="gmt-lens.js?v=20261215b391" defer></script>
+  <script src="gmt-suggest.js?v=20261215b391"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
-  <script src="gmt-match.js?v=20261122y"></script>
+  <script src="gmt-match.js?v=20261215b391"></script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-cat.js?v=20261019a"></script>
   <script src="gmt-transfer-print.js?v=20261213a114"></script>
@@ -2335,20 +2335,20 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-scan.js?v=20261215b386"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-custody.js?v=20261215b377" defer></script><!-- (ACC-D06) «عند ناس» -->
-  <script src="gmt-dist.js?v=20261215b377"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
+  <script src="gmt-dist.js?v=20261215b391"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
 <script src="gmt-specs.js?v=20261103a"></script>
 <script src="gmt-gallery.js?v=20261127b45" defer></script>
-<script src="gmt-product-edit.js?v=20261215b386" defer></script>
-<script src="gmt-enrich-queue.js?v=20261124b3"></script>
+<script src="gmt-product-edit.js?v=20261215b391" defer></script>
+<script src="gmt-enrich-queue.js?v=20261215b391"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b326"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
 <script src="gmt-staff.js?v=20261215b323"></script>
 <script src="gmt-prodmoves.js?v=20261212a99"></script>
-<script src="gmt-photoboard.js?v=20261207a60"></script><!-- (INV-D05) لوحة التصوير -->
-<script src="gmt-trust.js?v=20261207a62"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
+<script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
+<script src="gmt-trust.js?v=20261215b391"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
 <script src="gmt-spare-boxes.js?v=20261215b358" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -6955,9 +6955,9 @@ window.openGroupCreateModal = openGroupCreateModal;
 
 function filterGroupProducts() {
   const q = document.getElementById('gc-search').value.toLowerCase().trim();
-  gcFilteredProducts = q
-    ? allProducts.filter(p =>
-        (p.name || '').toLowerCase().includes(q) ||
+  gcFilteredProducts = q && window.GMTSuggest && GMTSuggest.filter ? GMTSuggest.filter(q, allProducts) : q   /* (CAT-F02) البحث المشترك */
+    ? allProducts.filter(p =>   /* احتياط */
+        /* احتياط */ (p.name || '').toLowerCase().includes(q) ||
         (p.short || '').toLowerCase().includes(q) ||
         (p.barcode || '').toLowerCase().includes(q)
       )
@@ -7302,6 +7302,14 @@ function clearProductForm() {
 async function saveProduct() {
   const name = document.getElementById('f-name').value.trim();
   if (!name) { showToast('الرجاء إدخال اسم المنتج', 'error'); return; }
+  /* (CAT-F03 · س1170) الاسم العربي إلزامي: منتج جديد أو تغيير اسم ⇐ ما بيتسجّل بلاه · تعديل غيره (سعر/صورة) ⇐ بيمشي مع تنبيه */
+  if (window.GMTSuggest && GMTSuggest.hasArabic) {
+    const _altF = document.getElementById('f-alt-names'), _ex0 = editingProductId ? allProducts.find(p => String(p.id) === String(editingProductId)) : null;
+    if (!GMTSuggest.hasArabic({ name, alt_names: _altF ? _altF.value : (_ex0 || {}).alt_names })) {
+      if (!_ex0 || String(_ex0.name || '').trim() !== name) { showToast(GMTSuggest.NEED_AR + ' (بالاسم أو بـ«الأسماء البديلة»)', 'error'); if (_altF) _altF.focus(); return; }
+      setTimeout(() => showToast('⚠️ هالمنتج بلا اسم عربي — ضيف تعريف بـ«الأسماء البديلة»', 'warning'), 1500);
+    }
+  }
 
   showLoading('جارٍ الحفظ...');
 
@@ -7440,6 +7448,12 @@ async function saveProduct() {
     // لا نُرسل image_url بعد إذا كان هناك ملف — سنضيفها في الخطوة 2
     const productPayloadNoImg = imgFile ? { ...product, image_url: '' } : product;
 
+    /* (CAT-D02) قبل ما ينعمل منتج جديد: شكله موجود؟ */
+    if (window.GMTSimilar) {
+      hideLoading(); const _sm = await GMTSimilar.askNew(product.name, allProducts.filter(p => p && !p._is_offer), { barcode: product.barcode });
+      if (_sm.use) { closeModal('product-modal'); showToast('هاد موجود عندك — ما انعمل منتج جديد', 'success'); openDetailModal(_sm.use.id); return; }
+      if (!_sm.go) return; showLoading('جارٍ الحفظ...');
+    }
     result = await sbFetch('POST', '/rest/v1/products', productPayloadNoImg);
     if (result.error && /category|brand|alt_names|search_terms|PGRST204|schema cache/i.test(String(result.error))) {
       ['category', 'brand', 'alt_names', 'search_terms'].forEach(k => { delete product[k]; delete productPayloadNoImg[k]; });
@@ -7580,7 +7594,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b387'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b391'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -8090,6 +8104,20 @@ async function confirmDelete() {
     return;
   }
 
+  /* (CAT-F07) حذف مكرّر: صوره بتنتقل للمنتج اللي بيضلّ — بسؤال */
+  try {
+    const _dp = allProducts.find(p => String(p.id) === String(deletingProductId)), _tw = window.GMTSimilar && _dp ? GMTSimilar.like(_dp.name, allProducts.filter(p => p && !p._is_offer), { except: _dp.id, min: 0.85, n: 1 })[0] : null;
+    const _ph = _tw && !_tw.diff.length ? GMTSimilar.photosPatch(_tw.p, _dp) : null;
+    if (_ph && window.GMTAsk && GMTAsk.confirm) {
+      hideLoading(); const _n = _ph._added; delete _ph._added;
+      if (await GMTAsk.confirm('«' + _dp.name + '» إلو ' + _n + ' صورة مو موجودة عند «' + _tw.p.name + '».\nننقلها لإلو قبل الحذف؟', { title: 'صور المنتج المكرّر', okText: 'انقل الصور', cancelText: 'لا، احذف بس' })) {
+        const _pr = await sbFetch('PATCH', `/rest/v1/products?id=eq.${encodeURIComponent(_tw.p.id)}`, _ph);
+        if (_pr.error) { showToast('ما انتقلت الصور — ما انحذف شي: ' + _pr.error, 'error'); return; }
+        try { if (window.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'photos_moved', entity: 'products', entityId: _tw.p.id, entityName: _tw.p.name, field: 'images', oldValue: JSON.stringify(_tw.p.images || null), newValue: JSON.stringify(_ph.images), reason: 'صور المكرّر المحذوف «' + _dp.name + '»' }); } catch (_) {}
+      }
+      showLoading('جارٍ الحذف...');
+    }
+  } catch (_) { showLoading('جارٍ الحذف...'); }
   const { error } = await sbFetch('DELETE', `/rest/v1/products?id=eq.${deletingProductId}`);
   hideLoading();
   if (error) { showToast('خطأ في الحذف: ' + error, 'error'); return; }
@@ -8491,6 +8519,8 @@ const REVIEW_WHY = [
   ['group', '🗂️ بلا مجموعة', p => !String(p.group_name || '').trim()],
   ['brand', '™️ بلا ماركة', p => !String(p.brand || '').trim()],
   ['alt', '🔤 بلا أسماء بديلة', p => !String(p.alt_names || '').trim()],
+  ['price', '💲 بلا سعر بيع', p => !(Number(p.price) > 0)],   /* (CAT-D01) منتج جديد من فاتورة بينعمل بسعر 0 */
+  ['cost', '🧾 بلا كلفة', p => _invIsAdmin() && !(Number(p.cost_price) > 0)],   /* للأدمن بس */
 ];
 function _rvSpecs(p) { const s = p && p.specs; if (!s) return {}; if (typeof s === 'string') { try { return JSON.parse(s) || {}; } catch (_) { return {}; } } return s; }
 function reviewReasons(p) { return REVIEW_WHY.filter(w => { try { return w[2](p); } catch (_) { return false; } }).map(w => w[0]); }
@@ -8501,13 +8531,14 @@ async function reviewBuyMap() {
   try {
     const since = new Date(Date.now() - 60 * 864e5).toISOString();
     const r = await sbFetch('GET', '/rest/v1/import_log?select=inv_number,created_at,items_snapshot&created_at=gte.' + encodeURIComponent(since) + '&order=created_at.desc&limit=30');
+    if (r && r.error) throw new Error(r.error);
     (Array.isArray(r.data) ? r.data : []).forEach(inv => (Array.isArray(inv.items_snapshot) ? inv.items_snapshot : []).forEach(it => {
       const tag = inv.inv_number || '';
       if (it.id) m.id[String(it.id)] = m.id[String(it.id)] || tag;
       if (it.barcode) m.bc[String(it.barcode).trim()] = m.bc[String(it.barcode).trim()] || tag;
       if (it.name) m.nm[String(it.name).trim().toLowerCase()] = m.nm[String(it.name).trim().toLowerCase()] || tag;
     }));
-  } catch (_) {}
+  } catch (e) { m.err = (e && e.message) || String(e); return m; }   /* (CAT-D01) الفشل ما بينحفظ كأنّو «ما في فواتير» — القائمة بتقولها وبتعيد المحاولة */
   _rvBuy = m; _rvBuyAt = Date.now(); return m;
 }
 window.reviewBuyMap = reviewBuyMap;
@@ -8681,6 +8712,7 @@ var _gmtM_SH_D04t_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-r
         (list.length ? '<button type="button" data-rv-go style="background:#D5001C;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:900;cursor:pointer">▶ راجِعها واحداً تلو الآخر</button>' : '') +
         '<button type="button" data-rv-x aria-label="إغلاق" style="border:0;background:#f1f5f9;border-radius:10px;padding:8px 12px;font:inherit;font-weight:900;cursor:pointer">✕</button></div>' +
         '<div style="font-size:12px;color:#64748b;margin:6px 0">يبقى المنتج هنا حتى تكتمل بياناته · 🆕 = من فاتورة شراء في آخر ٦٠ يوماً (تظهر أوّلاً)</div>' +
+        (m.err ? '<div data-rv-err style="font-size:12.5px;color:#b91c1c;font-weight:800;margin-bottom:6px">⚠️ ما قدرنا نقرا فواتير الشراء هلّق — علامة 🆕 ناقصة. سكّر وافتح القائمة مرّة تانية.</div>' : '') +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('', 'الكل') + chip('buy', '🆕 فواتير الشراء') + REVIEW_WHY.map(w => chip(w[0], w[1])).join('') + '</div></div>' +
       '<div style="overflow:auto;padding:8px 12px">' + (list.length ? list.slice(0, 300).map(x => '<div data-rv-id="' + escH(String(x.p.id)) + '" style="display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #f8fafc">' +
           (x.p.image_url ? '<img src="' + escH(x.p.image_url) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0">' : '<div style="width:44px;height:44px;border-radius:8px;background:#f1f5f9;flex-shrink:0"></div>') +
@@ -12150,10 +12182,12 @@ function gmRenderGroupChips(){
   }).join('');
 }
 
+/* (CAT-F02) البحث المشترك بمدير المجموعات (مجموعات · منتجات · تعيين) */
+function gmProdHits(q,list){ return window.GMTSuggest&&GMTSuggest.filter?GMTSuggest.filter(q,list):list.filter(p=>(p.name||'').toLowerCase().includes(q)); }
 function gmRenderGroups(){
   const gm=gmGetGroups(),names=Object.keys(gm).sort();
   const c=document.getElementById('gm-groups-list'); if(!c) return;
-  let filtered=gmSearchQ?names.filter(g=>g.toLowerCase().includes(gmSearchQ)||gm[g].some(p=>(p.name||'').toLowerCase().includes(gmSearchQ))):names;
+  let filtered=gmSearchQ?names.filter(g=>g.toLowerCase().includes(gmSearchQ)||gmProdHits(gmSearchQ,gm[g]).length):names;
   if(!filtered.length){c.innerHTML=`<div style="text-align:center;padding:48px 20px;color:#5b6472;"><div style="font-size:48px;opacity:.4;margin-bottom:12px;">📁</div>${names.length?'لا نتائج للبحث':'لا توجد مجموعات بعد — اضغط "مجموعة جديدة"'}</div>`;return;}
   c.innerHTML=filtered.map(g=>{
     const prods=gm[g];
@@ -12175,7 +12209,7 @@ function gmRenderProducts(){
   let list=[...gmAllProducts];
   if(gmCurrentFilter==='unlinked') list=list.filter(p=>!p.group_name);
   else if(gmCurrentFilter!=='all') list=list.filter(p=>p.group_name===gmCurrentFilter);
-  if(gmSearchQ) list=list.filter(p=>(p.name||'').toLowerCase().includes(gmSearchQ));
+  if(gmSearchQ) list=gmProdHits(gmSearchQ,list);
   const c=document.getElementById('gm-products-list'); if(!c) return;
   if(!list.length){c.innerHTML=`<div style="text-align:center;padding:48px 20px;color:#5b6472;">لا توجد منتجات</div>`;return;}
   c.innerHTML=list.map(p=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#fff;border:1.5px solid #EBEBEB;cursor:pointer;margin-bottom:8px;transition:all .18s;" onclick="gmOpenProdGroupModal('${p.id}')">
@@ -12261,7 +12295,7 @@ function gmFilterAssignList(q){
   let list=[...gmAllProducts];
   if(gmAssignTab==='current') list=list.filter(p=>p.group_name===gmAssignGroupName||gmAssignSelected.has(p.id));
   else if(gmAssignTab==='free') list=list.filter(p=>!p.group_name||p.group_name===gmAssignGroupName);
-  if(gmAssignSearch) list=list.filter(p=>(p.name||'').toLowerCase().includes(gmAssignSearch));
+  if(gmAssignSearch) list=gmProdHits(gmAssignSearch,list);
   const c=document.getElementById('gm-assign-list'); if(!c) return;
   c.innerHTML=list.map(p=>{
     const sel=gmAssignSelected.has(p.id);
@@ -14518,9 +14552,10 @@ function renderStProductSearch() {
   if (!q) { list.innerHTML = ''; list.style.display = 'none'; return; }
   const fromKey = stState.fromBranch;
   /* رتّب المتوفّر في الفرع المُصدِّر أولاً — النتائج بلا مخزون لا تفيد النقل */
-  const matches = (allProducts || []).filter(p =>
-    (p.name || '').toLowerCase().includes(q) || (p.barcode || '').includes(q)
-  ).sort((a,b)=>((Number(b[fromKey])||0)>0?1:0)-((Number(a[fromKey])||0)>0?1:0))
+  /* (CAT-F02 · CAT-F03) البحث المشترك مرتّب بالأقرب (النوع قبل الإكسسوار) ثمّ المتوفّر أوّلاً */
+  const matches = (window.GMTSuggest && GMTSuggest.search ? GMTSuggest.search(q, allProducts || []) : (allProducts || []).filter(p =>
+    /* احتياط */ (p.name || '').toLowerCase().includes(q) || (p.barcode || '').includes(q)
+  )).sort((a,b)=>((Number(b[fromKey])||0)>0?1:0)-((Number(a[fromKey])||0)>0?1:0))
    .slice(0, 25);
   if (!matches.length) {
     list.innerHTML = `<div style="padding:10px;font-size:12px;color:var(--text3);">لا نتائج</div>`;
@@ -15859,7 +15894,7 @@ function stMlProductSearch(){
   const q=(document.getElementById('st-ml-pq')||{}).value||''; const host=document.getElementById('st-ml-presults'); if(!host)return;
   if(!q.trim()){host.innerHTML='';return;}
   let found=[];
-  try{ found=window.GMTSuggest&&GMTSuggest.filterProducts?GMTSuggest.filterProducts(q,allProducts||[]):(allProducts||[]).filter(p=>(String(p.name||'')+' '+String(p.barcode||'')).toLowerCase().includes(q.toLowerCase())); }catch(_){found=[];}
+  try{ found=window.GMTSuggest&&GMTSuggest.search?GMTSuggest.search(q,allProducts||[]):(allProducts||[]).filter(p=>(String(p.name||'')+' '+String(p.barcode||'')).toLowerCase().includes(q.toLowerCase())); }catch(_){found=[];}
   host.innerHTML=(found||[]).slice(0,8).map(p=>'<button type="button" data-ml-add="'+escHtml(p.id)+'" class="btn btn-ghost btn-sm" style="margin:3px">+ '+escHtml(p.name||'منتج')+'</button>').join('')||'<small>ما لقيت منتج مطابق</small>';
   host.querySelectorAll('[data-ml-add]').forEach(b=>b.addEventListener('click',()=>stMlAddExtra(b.dataset.mlAdd,1)));
 }
@@ -16465,7 +16500,7 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
   function stockKeys(){ return (typeof columns!=='undefined'?columns:[]).filter(function(c){return c.type==='number'&&c.includeInTotal&&!c.isTransit;}).map(function(c){return c.key;}); }
   function totalStock(p){ return stockKeys().reduce(function(s,k){return s+(Number(p[k])||0);},0); }
   function norm(s){ return String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' '); }
-  function cost(p){ return Number(p.cost_price) || 0; }
+  function cost(p){ return window.GMTFields ? GMTFields.raw(p) : (Number(p.cost_price) || 0); }
   var A = { all: [], zero: 0, sel: {}, invs: [], invPick: null, step: 1 };
   window.__ath = A;   // للفحص
 
@@ -16516,11 +16551,12 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
   function visible(){
     var q=norm(document.getElementById('ath-q').value), cat=document.getElementById('ath-cat').value, grp=document.getElementById('ath-grp').value,
         so=document.getElementById('ath-sort').value, zero=document.getElementById('ath-zero').checked;
-    var L = A.all.filter(function(p){
+    var S=window.GMTSuggest, rq=(document.getElementById('ath-q').value||'').trim(), src=q&&S&&S.filter?S.filter(rq,A.all):A.all;   /* (CAT-F02) البحث المشترك */
+    var L = src.filter(function(p){
       if(!zero && totalStock(p)<=0) return false;
       if(cat && p.category!==cat) return false;
       if(grp && p.group_name!==grp) return false;
-      if(q && norm(p.name).indexOf(q)<0 && norm(p.barcode).indexOf(q)<0) return false;
+      if(q && src===A.all && norm(p.name).indexOf(q)<0 && norm(p.barcode).indexOf(q)<0) return false;
       return true;
     });
     var key={ group:function(p){return (p.group_name||'\uffff')+'|'+(p.name||'');}, cat:function(p){return (p.category||'\uffff')+'|'+(p.group_name||'')+'|'+(p.name||'');}, name:function(p){return p.name||'';} }[so];
@@ -16695,15 +16731,17 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b387"></script>
+<script src="gmt-pwa.js?v=20261215b391"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261212a95"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b387"></script>
+<script src="gmt-whatsnew.js?v=20261215b391"></script>
 <script src="gmt-store-sync.js?v=20261122n" defer></script>
-<script src="gmt-merge-review.js?v=20261215b386" defer></script>
+<script src="gmt-similar.js?v=20261215b391" defer></script>
+<script src="gmt-fields.js?v=20261215b391"></script>
+<script src="gmt-merge-review.js?v=20261215b391" defer></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b348"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

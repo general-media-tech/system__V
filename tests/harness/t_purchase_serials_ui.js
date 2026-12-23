@@ -1,5 +1,6 @@
 // (INV-F39b) أرقام السطر في المشتريات: العادية + الفورية + المسودة، حفظ snapshot وإعادة فتحه.
 // لا نختبر الترحيل الحي؛ GET الخاص بالتكرار يحاكى محلياً، ونراقب منع أي كتابة إلى gmt_serials.
+process.chdir(require('path').join(__dirname, '../..'));   // بيقرا ملفّات من جذر المشروع — بيمشي من أيّ مجلّد
 const H = require('./h.js');
 const fs = require('fs');
 let fails = 0, pass = 0;
