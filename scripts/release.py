@@ -227,12 +227,26 @@ def cc_progress(build, title):
     except Exception as e: print('   ⚠ لوحة «مين ماسك شو» ما تحدّثت:', e)
 
 
+def live_smoke(build, limit=600):
+    """(seq 2520) المتجر ضلّ ساعات بلا منتجات والفحوص المحلّية ناجحة ⇒ لمّا تبيّن النسخة بالموقع منفتحه كزبون. ما بيرجّع النشر — بيصرّخ بس."""
+    t0 = time.time(); print('٥) بستنّى b%d تبيّن بالموقع لافتحه كزبون…' % build, flush=True)
+    while time.time() - t0 < limit:
+        if (site_build() or 0) >= build: break
+        time.sleep(15)
+    else: print('   ⚠ النسخة ما بيّنت بالموقع خلال %d دقايق — شوف بناء Pages' % (limit // 60)); return
+    try: r = subprocess.run(['node', 'tools/live_smoke.js'], cwd=ROOT, text=True, capture_output=True, timeout=240)
+    except Exception as e: print('   ⚠ فحص الموقع الحيّ ما كمّل:', e); return
+    print('\n'.join('   ' + l for l in (r.stdout or r.stderr or '').strip().split('\n')[-10:]))
+    if r.returncode != 0: print('🛑🛑 الموقع الحيّ فيه صفحة فاضية بعد b%d — افحص فوراً' % build)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--title'); ap.add_argument('--body', default=''); ap.add_argument('--pages', nargs='*', default=[])
     ap.add_argument('--tag', default='تحسين'); ap.add_argument('--who', default='الجلسة A'); ap.add_argument('--why', default='طلب المالك')
     ap.add_argument('--live', default=LIVE); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--no-push', action='store_true')
+    ap.add_argument('--no-smoke', action='store_true', help='بلا فتح الموقع الحيّ كزبون بعد النشر')
     a = ap.parse_args()
     if a.self_test: sys.exit(self_test())
     if not a.title: sys.exit('✘ --title مطلوب (بطاقة «شو الجديد»)')
@@ -279,7 +293,10 @@ def main():
     br = sh('git', 'rev-parse', '--abbrev-ref', 'HEAD').stdout.strip()
     if br and br != 'HEAD': sh('git', 'push', '-q', 'origin', br, check=False)
     print('✅ نُشرت b%d' % build)
-    if a.live == LIVE: cc_progress(build, a.title)
+    if a.live == LIVE:
+        cc_progress(build, a.title)
+        lock.close()   # النشر خلص ⇒ النشرة الجاية بتقدر تبلّش والفحص شغّال
+        if not a.no_smoke: live_smoke(build)
 
 
 def gates(names):
