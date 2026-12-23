@@ -1174,7 +1174,7 @@ async function loadNews() {
         <td style="font-size:11px;color:var(--t3)">${n.published_at||'—'}</td>
         <td>${n.image_url?`<img src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" data-orig-src="${n.image_url}" style="height:30px;border-radius:4px;max-width:60px;object-fit:cover">`:
           '<span style="color:var(--t3);font-size:10px">لا توجد صورة</span>'}</td>
-        <td>${n.is_active?'<span class="badge on">ظاهر</span>':'<span class="badge off">مخفي</span>'}</td>
+        <td>${!n.is_active?'<span class="badge off">مخفي</span>':Date.now()-Date.parse(n.published_at||'')>365*864e5?'<span class="badge off" title="مرّ عليه أكتر من سنة — حدّث تاريخه ليرجع يظهر">قديم · ما بيظهر</span>':'<span class="badge on">ظاهر</span>'}</td>
         <td><div class="td-actions">
           <button class="btn-sm btn-ghost" onclick="openModal('news',${JSON.stringify(n).replace(/"/g,'&quot;')})">تعديل</button>
           <button class="btn-sm" style="background:rgba(239,68,68,.12);color:#f87171" onclick="deleteRow('news_cards','${n.id}',loadNews)">حذف</button>

@@ -483,6 +483,7 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   /* ── الإعدادات ── */
   function renderSettings(s) {
     s = Object.assign({}, FB.settings, s || {});
+    s.copyright_ar = String(s.copyright_ar || '').replace(/(©\s*)20\d\d/, '$1' + new Date().getFullYear());   /* السنة ما بتعتق */
     if (s.topbar_highlight_ar) { var t = $('tb-text'); if (t) t.textContent = 'وكيل ' + s.topbar_highlight_ar + ' الرسمي في سوريا'; }
     var m = { 'ft-copy': s.copyright_ar, 'nl-title': s.newsletter_title_ar, 'nl-sub': s.newsletter_sub_ar, 'ql-title': s.quicklinks_title_ar, 'why-title': s.why_section_title_ar, 'news-title': s.news_section_title_ar, 'nl-btn': s.newsletter_btn_ar };
     Object.keys(m).forEach(function (id) { var e = $(id); if (e && m[id]) e.textContent = m[id]; });
@@ -610,8 +611,10 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   }
 
   /* ── الأخبار ── */
+  /* (WEB-F21 · المالك seq 2465 «اخفي الأخبار القديمة») خبر مرّ عليه سنة ما بيظهر تحت «أحدث الأخبار» — بيضلّ محفوظ بالإدارة، وتحديث تاريخه بيرجّعه */
+  function freshNews(n) { var t = Date.parse((n && n.published_at) || ''); return isNaN(t) || Date.now() - t < 365 * 864e5; }
   function renderNews(items) {
-    var box = $('news-scroll');
+    var box = $('news-scroll'); items = (items || []).filter(freshNews);
     if (!items || !items.length) {
       box.className = ''; box.innerHTML = '<div class="empty">لا توجد أخبار أو عروض منشورة حالياً. تابعنا على وسائل التواصل أو في المتجر الإلكتروني ليصلك كل جديد.</div>'; return;
     }
