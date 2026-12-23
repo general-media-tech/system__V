@@ -1,4 +1,4 @@
-// (PUR-F71 · seq 2537 «عندي أكتر من فلاش … بسجّل السيريال نمبر تبعهم، السيريال يتبع لفاتورة الشراء») — أرقام اصطناعية
+// (PUR-F72 · seq 2537 «عندي أكتر من فلاش … بسجّل السيريال نمبر تبعهم، السيريال يتبع لفاتورة الشراء») — أرقام اصطناعية
 const H = require('./h.js'), PAGE = 'سجل_الأجهزة.html', OUT = process.env.GMT_OUT || '/tmp/gmt-out';
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), dump = () => H.call('/__dump', undefined, 'GET');
