@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261215b503';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261215b507';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -306,6 +306,8 @@ self.addEventListener('fetch', (e) => {
       } catch (err) {
         const hit = await offlineFallback(c, req);
         if (hit) return hit;
+        /* صوت/صورة/كود بلا نت ⇒ فشل شبكة عادي، مو صفحة HTML (كانت تنحسب خطأ حرج 503 — 22 ك1) */
+        if (req.mode !== 'navigate' && !/^(document|iframe|frame)$/.test(req.destination || '')) return Response.error();
         /* لا نصل هنا إلا لصفحةٍ لم تُفتح قطّ ولا قشرةَ تطبيقٍ مخزَّنة */
         return new Response(
           '<!DOCTYPE html><html dir="rtl"><meta charset="utf-8">' +

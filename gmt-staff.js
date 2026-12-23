@@ -303,6 +303,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   try { document.addEventListener('scroll', function () { _dcScroll++; }, { capture: true, passive: true }); } catch (_) {}
   window.addEventListener('beforeunload', function () { _dcAway++; });
   document.addEventListener('visibilitychange', function () { if (document.hidden) _dcAway++; });
+  /* (23 ك1 «صوّر الباركود» بلاغ كاذب) فتح الكاميرا/اختيار ملفّ أثر برّا الصفحة: input مخفي type=file بينكبس من الكود */
+  try { var _fc = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') _dcAway++; return _fc.apply(this, arguments); }; } catch (_) {}
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,[role=button],a[onclick],[onclick]');
