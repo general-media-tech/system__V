@@ -65,7 +65,7 @@
   function sticker(link, name) {
     var go = function () { GMTSticker.open({ link: link, name: name }); };
     if (global.GMTSticker) return go();
-    var s = doc.createElement('script'); s.src = 'gmt-sticker.js?v=20261215b726'; s.onload = go; s.onerror = function () { if (global.showToast) showToast('تعذّر فتح ملصق الكفالة — تأكّد من الإنترنت', 'err'); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-sticker.js?v=20261215b741'; s.onload = go; s.onerror = function () { if (global.showToast) showToast('تعذّر فتح ملصق الكفالة — تأكّد من الإنترنت', 'err'); }; doc.head.appendChild(s);
   }
   /* بطاقة شاشة النجاح · زرّ «إنشاء كفالة» اليدوي يختفي فقط إذا انعملت كفالة كلّ القطع المستحقّة */
   function paint(el, res, manual) {

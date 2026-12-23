@@ -4751,7 +4751,8 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       const k = String(t.invoice_id || (/invoice_id=([\w-]+)/.exec(String(t.note || '')) || [])[1] || ''); if (k) colBy[k] = r2((colBy[k] || 0) + Math.abs(Number(t.amount) || 0)); });
     const sales = invs.filter((i) => Number(i.total) > 0 && !i.is_refund && !String(i.sale_type || '').includes('مرتجع') && !String(i.customer_name || '').startsWith('[تدريب]')).map((i) => {
       const tot = r2(i.total), has = i.remaining_amount != null && i.remaining_amount !== '', paid = /^(paid|مدفوعة)$/.test(String(i.payment_status || ''));
-      const rem = Math.min(tot, Math.max(0, r2((has ? Number(i.remaining_amount) || 0 : paid ? 0 : tot - (Number(i.paid_amount) || 0)) - (colBy[String(i.id)] || 0))));
+      const left = window.GMTCash ? tot - GMTCash.invCash(i) : has ? Number(i.remaining_amount) || 0 : paid ? 0 : tot - (Number(i.paid_amount) || 0);   /* نفس قاعدة الصندوق: اللي انحسب كاش ما بينحسب «غير محصّل» */
+      const rem = Math.min(tot, Math.max(0, r2(left - (colBy[String(i.id)] || 0))));
       return { id: String(i.id), at: String(i.created_at || ''), no: invShort(i.inv_number), name: i.customer_name || '', ship: /شحن/.test(String(i.sale_type || '')), tot, rem, got: r2(tot - rem) }; });
     B.sort((a, b) => a.at.localeCompare(b.at));
     let rb = 0; B.forEach((x) => { rb = r2(rb + x.eff); x.bal = rb; });
@@ -5165,6 +5166,41 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     };
     return `<div id="ov-acct"><div class="sec-head"><div class="sec-title">🧮 الحساب بينك وبين ${one ? 'الفرع' : 'الفروع'}</div></div>${list.map(card).join('')}</div>`;
   }
+  /* ══ (ADMIN-F09 · المالك seq 2447/2448) أوّل ما تنفتح الإدارة: كم عند كلّ فرع؟ كم استلمنا؟ كم علينا؟ وين في فرق؟ ══
+     عرض بس: كلّ رقم من acctOf / statementMonth / sales تبع «كشفي» ⇒ نفس الرقم بالمكانين، والكبسة بتفتح الكشف. */
+  function boardData(keys) {
+    const ym = today10().slice(0, 7), brs = window.branches || [], mgK = String((window.GMTBranch && GMTBranch.findMgmt ? GMTBranch.findMgmt(brs) || {} : {}).key || 'haleb'), days =   /* (قرار المالك ق١٠) حلب = صندوق الإدارة ⇒ كاشها عندك أصلاً، ما بينجمع مع «إلك عند الفروع» */ (x) => Math.floor((Date.now() - new Date(x)) / 864e5);
+    const L = (keys || []).map((k) => { const A = acctOf(k), R = A.R, M = statementMonth(R, ym), open = (R.sales || []).filter((x) => x.rem > 0.004);
+      return { k, name: (brs.find((x) => x.key_name === k) || {}).display_name || k, mg: k === mgK, A, R, mine: A.mine, his: A.his, got: M.cats.wd ? r2(-M.cats.wd.sum) : 0, way: r2(R.inTransit), wait: r2(open.reduce((t, x) => t + x.rem, 0)), open }; })
+      .filter((x) => x.R.B.length || x.R.C.length || x.open.length);
+    const F = (v) => '<b dir="ltr">' + money(v) + '</b>', gaps = [];
+    L.forEach((x) => { const n = '<b>' + esc(x.name) + '</b>', add = (t, bad) => gaps.push({ k: x.k, t: n + ': ' + t, bad: !!bad });
+      if (x.R.expected != null && Math.abs(x.R.expected - x.R.box) > 0.009) add('الكشف بيقول ' + F(x.R.box) + ' والصندوق ' + F(x.R.expected) + ' — لازم مراجعة', 1);
+      if (x.A.over > 0.004 && !x.mg) add('حوّل ' + F(x.A.over) + ' أكتر من صندوقه — بيعة ما تسجّلت ولا سلفة؟', 1);
+      const old = sentRows(x.k).filter((t) => days(t.created_at) >= 1); if (old.length) add('بعت ' + F(old.reduce((t, y) => t + (Number(y.amount) || 0), 0)) + ' وناطر تأكيدك من ' + (days(old.reduce((a, b) => a.created_at < b.created_at ? a : b).created_at)) + ' يوم');
+      const late = x.open.filter((y) => days(y.at) >= 14); if (late.length) add(F(late.reduce((t, y) => t + y.rem, 0)) + ' لسّا عند الزباين من أكتر من أسبوعين (' + late.length + ')');
+      const pen = (window.allComm || []).filter((c) => c.branch_key === x.k && !c.approved && !c.zeroed && !c.awaiting_collection && Math.abs(Number(c.amount) || 0) > 0.004); if (pen.length) add('عمولة ' + F(pen.reduce((t, c) => t + (Number(c.amount) || 0), 0)) + ' ناطرة موافقتك'); });
+    const sum = (f) => r2(L.reduce((t, x) => t + f(x), 0));
+    return { L: L.sort((a, b) => a.mg - b.mg || b.mine - a.mine || b.his - a.his), gaps: gaps.sort((a, b) => b.bad - a.bad), mg: L.find((x) => x.mg) || null, mine: sum((x) => x.mg ? 0 : x.mine), his: sum((x) => x.mg ? x.A.comm : x.his), comm: sum((x) => x.A.comm), over: sum((x) => x.mg ? 0 : x.A.over), got: sum((x) => x.mg ? 0 : x.got), way: sum((x) => x.way), wait: sum((x) => x.wait) };
+  }
+  function boardSection(keys, active) {
+    const one = !!active && active !== 'all', D = boardData(one ? [active] : keys); if (!D.L.length) return '';
+    const mgOne = one && D.L[0].mg, mineV = mgOne ? D.L[0].mine : D.mine;
+    const tile = (l, v, c, bg, ar, sub) => `<div style="background:${bg};border-radius:14px;padding:11px 8px;text-align:center;min-width:0;"><div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:900;color:${c};">${ar}${l}</div><div style="font-size:21px;font-weight:900;color:${c};" dir="ltr">${money(v)}</div><div style="font-size:11.5px;color:${MUT};font-weight:700;line-height:1.6;">${sub}</div></div>`;
+    const W = '#b45309', b = (v) => `<span dir="ltr">${money(v)}</span>`, z = (v, c) => `<b dir="ltr" style="font-size:13.5px;color:${v > 0.004 ? c : '#94a3b8'};">${v > 0.004 ? money(v) : '—'}</b>`;
+    return noEmo(`<section id="ov-board" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:18px;padding:12px;margin-bottom:14px;font-weight:700;">
+      <div style="font-size:15px;font-weight:900;margin-bottom:9px;">${one ? 'وضع ' + esc(D.L[0].name) + ' هلّق' : 'وضع الفروع هلّق'}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${tile(mgOne ? 'بصندوق الإدارة' : one ? 'إلك عنده' : 'إلك عند الفروع', mineV, IN_C, IN_BG, mgOne ? '' : arw(true, 16), mgOne ? 'مبيعات وتحصيل ' + esc(D.L[0].name) : 'كاش بالصندوق لسّا ما وصلك' + (!one && D.mg ? ' · بلا ' + esc(D.mg.name) : ''))}
+        ${tile('استلمت هالشهر', D.got, '#0f172a', '#f1f5f9', '', D.way > 0.004 ? 'بالطريق ' + b(D.way) : 'ما في شي بالطريق')}
+        ${tile('عليك', D.his, D.his > 0.004 ? OUT_C : MUT, D.his > 0.004 ? OUT_BG : '#f8fafc', D.his > 0.004 ? arw(false, 16) : '', D.his > 0.004 ? [D.comm > 0.004 ? 'عمولات ' + b(D.comm) : '', D.over > 0.004 ? 'زيادة تحويل ' + b(D.over) : ''].filter(Boolean).join(' · ') : 'ما في عمولات باقية')}
+        ${tile('لسّا عند الزباين', D.wait, D.wait > 0.004 ? W : MUT, D.wait > 0.004 ? '#fffbeb' : '#f8fafc', '', D.wait > 0.004 ? 'فواتير ما انقبضت' : 'كلّ الفواتير مقبوضة')}
+      </div>
+      ${one ? '' : `<div style="display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr 1fr;gap:4px;padding:12px 4px 4px;font-size:11.5px;font-weight:800;color:${MUT};"><span>الفرع</span><span style="text-align:center;">إلك عنده</span><span style="text-align:center;">إله عندك</span><span style="text-align:center;">استلمت</span></div>
+      ${D.L.map((x) => `<button type="button" data-acct-open="${esc(x.k)}" data-board-row="${esc(x.k)}" style="display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr 1fr;gap:4px;align-items:center;width:100%;min-height:44px;background:#fff;border:0;border-top:1px solid #eef2f7;padding:8px 4px;font:inherit;text-align:center;cursor:pointer;"><span style="text-align:right;font-size:13.5px;font-weight:900;overflow-wrap:anywhere;">${esc(x.name)}${x.mg ? `<small style="display:block;color:${MUT};font-weight:700;">صندوق الإدارة</small>` : ''}</span>${z(x.mine, x.mg ? '#0f172a' : IN_C)}${z(x.his, OUT_C)}${z(x.got, '#0f172a')}</button>`).join('')}`}
+      <div data-board-gaps style="border-top:2px dashed #e2e8f0;margin-top:8px;padding-top:9px;">${D.gaps.length ? `<div style="font-size:13.5px;font-weight:900;color:${W};margin-bottom:4px;">شي بدّه انتباهك (${D.gaps.length})</div>${D.gaps.slice(0, 8).map((g) => `<button type="button" data-acct-open="${esc(g.k)}" style="display:block;width:100%;text-align:right;min-height:40px;background:${g.bad ? OUT_BG : '#fffbeb'};color:${g.bad ? '#7f1d1d' : '#78350f'};border:0;border-radius:10px;padding:8px 10px;margin-top:5px;font:inherit;font-size:12.5px;font-weight:700;line-height:1.7;cursor:pointer;">${g.t}</button>`).join('')}` : `<div style="font-size:13px;font-weight:900;color:${IN_C};text-align:center;">ما في فروقات — كلّ الصناديق مطابقة</div>`}</div>
+    </section>`);
+  }
   /* الكشف بنافذته لحاله (بلا لوحة التسويات تحته) */
   function openStatement(key) {
     const b = (window.branches || []).find((x) => x.key_name === key) || {}, old = document.getElementById('gmt-acct-stmt'); if (old && old._gmtClose) old._gmtClose();
@@ -5176,7 +5212,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   document.addEventListener('keydown', (e) => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-acct-open][role="button"]') && e.target; if (x) { e.preventDefault(); x.click(); } });
   document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-acct-open]'); if (!x) return; const k = x.getAttribute('data-acct-open');
     if (k && k !== 'all') return openStatement(k); const s = document.getElementById('ov-acct'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  window.GMTSettlements = { overAsk, stepsRows, open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, cashMount, cashHtml, cashView, closeDrift, driftHtml, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  window.GMTSettlements = { boardSection, boardData, overAsk, stepsRows, open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, cashMount, cashHtml, cashView, closeDrift, driftHtml, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {
