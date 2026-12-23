@@ -497,7 +497,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
 <script src="gmt-tools.js?v=20261215b785"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b785"></script>
+<script src="gmt-account.js?v=20261215b834"></script>
 </head>
 <body>
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -553,6 +553,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-boxcount.js?v=20261215b785"></script>
   <script src="gmt-debts.js?v=20261215b785"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-modal.js?v=20261222b351"></script> <!-- (SH-D04f/g/h) -->
+<script src="gmt-commbox.js?v=20261215b838"></script>
   <script src="gmt-deposits.js?v=20261215b395"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
   <script src="gmt-popay.js?v=20261206a50"></script>
   <script src="gmt-subs.js?v=20261215b342"></script><!-- (ACC-D05) الاشتراكات والمصاريف المتكرّرة -->
@@ -1466,6 +1467,10 @@ function filteredTransfers() {
     ? allTransfers.filter(t => !isExcludedBranch(t.branch_key))
     : allTransfers.filter(t => t.branch_key === activeBranch);
 }
+/* (POS-F41 · seq 2513) كبسة على مربّع عمولة ⇐ فاتورة فاتورة، مفلترة على لونه */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-commsq]'); if (!b || b.closest('#gmt-commbox') || !window.GMTCommBox) return;
+  const all = activeBranch === 'all', nm = k => { const x = (branches || []).find(z => z.key_name === k); return x ? (x.display_name || x.name || k) : k; };
+  GMTCommBox.open({ comms: filteredComm(), invoices: filteredInvoices(), transfers: filteredTransfers(), filter: b.dataset.commsq, branchName: nm, title: all ? 'كلّ الفروع' : nm(activeBranch) }); });
 function filteredComm() {
   /* 🔴 (2026-10-03 · قرار المالك ق١١) كان `activeBranch === 'all' ? allComm`
      — **بلا أي استثناء**. فإجمالي العمولات في الصفحة الرئيسية كان يضمّ عمولات
@@ -1582,6 +1587,7 @@ function renderOverview() {
         <div class="sub">غير مدفوعة · من وين؟ ←</div>
       </div>
     </div>
+    ${/* (POS-F41 · seq 2513) المسحوب أخضر والناطر سحب بنفسجي — نفس حساب نقطة البيع */ window.GMTCommBox ? GMTCommBox.squares(GMTCommBox.groups(comms, invs, trans).sum) : ''}
 
     ${window.GMTSettlements && GMTSettlements.acctSection ? GMTSettlements.acctSection(branches.filter(b => !isExcludedBranch(b.key_name)).map(b => b.key_name), activeBranch) : ''}
 
@@ -8471,14 +8477,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b833"></script>
+<script src="gmt-pwa.js?v=20261215b838"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b797"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b833"></script>
+<script src="gmt-whatsnew.js?v=20261215b838"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
