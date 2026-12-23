@@ -78,7 +78,7 @@ async function sell(pg, { lines, name, phone, type, partial, coupon, pre }) {
 
   // ⑥ عبث بنسبة العمولة (F12)
   const rates = await pg.evaluate(() => { const o = {}; for (const v of [5, -1, NaN, 'x', 1.01]) { COMMISSION_RATE = v; o[String(v)] = commissionRate(); } COMMISSION_RATE = 0.5; return o; });
-  ok(Object.values(rates).every(v => v === 0.5), 'نسبة عمولة خارج 0..1 (5 · −1 · NaN · نص · 1.01) ⇒ تعود 50%: ' + JSON.stringify(rates));
+  ok(Object.values(rates).every(v => v === 0.65), 'نسبة عمولة خارج 0..1 (5 · −1 · NaN · نص · 1.01) ⇒ تعود 65% (seq 2457): ' + JSON.stringify(rates));
 
   const real = errs.filter(e => !/status of (400|401|404|406|409)|Failed to load resource/.test(e));
   ok(!real.length, 'لا أخطاء JS: ' + JSON.stringify(real.slice(0, 2)));
