@@ -34,7 +34,7 @@
   /* d = صفّ الدين · evs = أحداثه · ref = 'YYYY-MM-DD' (اليوم افتراضياً) */
   function summary(d, evs, ref) {
     var M = meta(d); if (!M) return null;
-    var today = String(ref || new Date().toISOString().slice(0, 10)).slice(0, 10); if (today.length === 7) today += '-01'; ref = today.slice(0, 7);
+    var today = String(ref || (typeof GMTClock !== 'undefined' ? GMTClock.today() : new Date().toISOString().slice(0, 10))).slice(0, 10); if (today.length === 7) today += '-01'; ref = today.slice(0, 7);
     var dd = String(M.day).padStart(2, '0');
     evs = (evs || []).filter(function (e) { return e && String(e.debt_id || d.id) === String(d.id); });
     var rev = {}; evs.forEach(function (e) { if (e.kind === 'reverse' && e.ref_event) rev[String(e.ref_event)] = 1; });

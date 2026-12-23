@@ -66,6 +66,9 @@
     }
   }
 
+  /* 🐞 (NOTIF-F07) يوم دمشق + n: كان يوم UTC/الجهاز ⇒ لحدّ ٣ الصبح دين استحقّ اليوم ما بيبيّن */
+  function damDay(n) { return new Date(Date.now() + 3 * 36e5 + n * 864e5).toISOString().slice(0, 10); }
+
   /* ── البنود: كلٌّ يعرف سؤالَه ووجهتَه ومعنى عددِه ─────────────────────── */
   var ITEMS = [
     {
@@ -120,7 +123,7 @@
       go: { label: 'المشتريات ⇐ 🚢 الشحنات', href: 'purchase.html?ships=1' },
       run: async function () {
         var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
-        var H = { apikey: d.key, Authorization: 'Bearer ' + d.key }, t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); t = t.toISOString().slice(0, 10);
+        var H = { apikey: d.key, Authorization: 'Bearer ' + d.key }, t = damDay(0);
         try {
           var r = await fetch(d.url + '/rest/v1/gmt_po_shipments?status=in.(booked,warehouse,loaded,transit,syria,customs)&eta=lt.' + t + '&select=id&limit=1000', { headers: H });
           if (!r.ok) return { err: 'HTTP ' + r.status };
@@ -185,7 +188,7 @@
       go: { label: 'المشتريات ⇐ 📒 الآجلة', href: 'purchase.html?aging=1' },
       run: async function () {
         var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
-        var H = { apikey: d.key, Authorization: 'Bearer ' + d.key }, t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); t = t.toISOString().slice(0, 10);
+        var H = { apikey: d.key, Authorization: 'Bearer ' + d.key }, t = damDay(0);
         try {
           var r = await fetch(d.url + '/rest/v1/gmt_po_payments?voided=is.false&due_at=not.is.null&select=purchase_id,due_at&limit=5000', { headers: H });
           if (!r.ok) return { err: 'HTTP ' + r.status };
@@ -329,7 +332,7 @@
       title: 'ديون استحقاقها فات',
       why: 'دين (علينا أو لنا) تاريخ استحقاقه عدّى ولسّا مو مسدَّد — بيحتاج تحصيل أو سداد.',
       go: { label: 'الديون', href: 'admin_pos.html?tab=debts' },
-      run: function () { return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=lt.' + new Date().toISOString().slice(0, 10)); },
+      run: function () { return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=lt.' + damDay(0)); },
       tone: 'warn'
     },
     /* (ACC-D11 «تذكير دفع») الديون يلي موعدها اليوم أو خلال ٣ أيّام — المتأخّر سطره فوق */
@@ -339,7 +342,7 @@
       title: 'ديون موعدها قرب',
       why: 'دين (علينا أو لنا) موعده اليوم أو خلال ٣ أيّام ولسّا مو مسدَّد.',
       go: { label: 'الديون', href: 'admin_pos.html?tab=debts' },
-      run: function () { var t = Date.now(), d = function (n) { return new Date(t + n * 864e5).toISOString().slice(0, 10); }; return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=gte.' + d(0) + '&due_date=lte.' + d(3)); },
+      run: function () { var d = damDay; return countOf('gmt_manual_debts', 'settled=is.false&voided=is.false&due_date=gte.' + d(0) + '&due_date=lte.' + d(3)); },
       tone: 'info'
     },
     /* (ACC-D03) ربح الودائع: قبل ٣ أيّام ولحدّ ما يندفع — سطر واحد لكلّ استحقاق (وديعة + شهر). الجدول مو موجود (404) ⇐ صفر بهدوء وما منعيد السؤال بنفس الجلسة */
