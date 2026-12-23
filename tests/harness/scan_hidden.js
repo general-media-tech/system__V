@@ -27,6 +27,10 @@ function definedIn(text, set) {
   /* تعريفٌ متعدّد: let a = [], b = [], c = function … */
   for (const m of text.matchAll(/(?:^|[;{}\s])(?:var|let|const)\s+([^;\n]+)/g))
     for (const n of m[1].matchAll(/(?:^|,)\s*([A-Za-z_$][\w$]*)\s*=/g)) set.add(n[1]);
+  /* بدائل كسولة: ['a','b'].forEach(function (n) { … window[n] = … }) */
+  for (const m of text.matchAll(/\[((?:\s*'[A-Za-z_$][\w$]*'\s*,?)+)\]\.forEach\(\s*(?:function\s*\(\s*(\w+)|\(?\s*(\w+)\s*\)?\s*=>)/g)) {
+    const v = m[2] || m[3]; if (new RegExp('window\\[\\s*' + v + '\\s*\\]\\s*=[^=]').test(text.slice(m.index, m.index + 400))) for (const n of m[1].matchAll(/'([^']+)'/g)) set.add(n[1]);
+  }
   /* (var a = …, b = function …) و«global.X = { … }» تُغطّى أعلاه؛ دوالّ داخل كائن عامّ تُفحص بالاسم الأوّل فقط */
 }
 const jsDefs = {};
