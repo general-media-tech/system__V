@@ -66,7 +66,7 @@
     var out = [];
     /* (٧ ط) القوائم الكبيرة (شبكة المنتجات · جدول الجرد · قوائم الأوردرات) ليست صفوف أزرار —
        نتخطّاها كلّها من المحرّك نفسه بدل المرور على عشرات آلاف العناصر داخلها */
-    var NOT = ':not([data-skip-fit] *):not(#prodsGrid *):not(#cards-grid *):not(#table-body *):not(#gc-products-grid *):not([id^="list-"] *)';
+    var NOT = ':not([data-skip-fit] *):not(#prodsGrid *):not(#cards-grid *):not(#table-body *):not(#gc-products-grid *):not([id^="list-"] *):not(.pc):not(.pc *)';   /* .pc = بطاقة منتج بالمتجر (٩٠٠+ بطاقة ⇒ آلاف القياسات · ~١٫٨ث تجميد على موبايل بطيء) */
     var all = doc.querySelectorAll(['div', 'nav', 'header', 'section', 'ul'].map(function (t) { return t + NOT; }).join(','));
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
@@ -114,6 +114,7 @@
 
   var applied = 0;
   function apply() {
+    if (doc.hidden) return;   /* تبويب بالخلفية: ما حدا شايفه، وشغله بيجمّد باقي التبويبات (بيرجع يقيس لمّا يبيّن) */
     try {
       styles();
       candidates().forEach(function (el) {
@@ -171,6 +172,7 @@
     try {
       global.addEventListener('resize', function () { setTimeout(apply, 120); });
       global.addEventListener('orientationchange', function () { setTimeout(apply, 300); });
+      doc.addEventListener('visibilitychange', function () { if (!doc.hidden) setTimeout(apply, 150); });
       /* (٧ ط) لا نُعيد القياس لتغيّر نصٍّ أو عدّاد — فقط حين تُضاف/تُزال عناصر — وفي وقت فراغ المتصفّح */
       var idle = global.requestIdleCallback || function (f) { return setTimeout(f, 1); };
       new MutationObserver(function (muts) {

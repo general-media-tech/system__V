@@ -596,9 +596,9 @@ window.GMT_INTERNAL = 1;</script>
   <link rel="manifest" href="manifest.json">
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261215b533"></script>
+<script src="gmt-tools.js?v=20261215b774"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b533"></script>
+<script src="gmt-account.js?v=20261215b774"></script>
 </head>
 <body class="bg-[#F8F8F8] font-sans text-dark antialiased">
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -621,7 +621,7 @@ window.GMT_INTERNAL = 1;</script>
 
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b533"></script>
+  <script src="gmt-core.js?v=20261215b774"></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -630,12 +630,13 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b533" defer></script>
+  <script src="gmt-notify.js?v=20261215b774" defer></script>
   <script src="gmt-auth.js?v=20261209b105"></script>
-  <script src="gmt-staff.js?v=20261215b533"></script>
-  <script src="gmt-store-sync.js?v=20261215b533" defer></script>
+  <script src="gmt-staff.js?v=20261215b774"></script>
+  <script src="gmt-store-sync.js?v=20261215b774" defer></script>
   <script src="gmt-logpanel.js?v=20261223a" defer></script>
-  <script src="gmt-store-log.js?v=20261223a" defer></script>
+  <script src="gmt-store-log.js?v=20261215b774" defer></script>
+  <script src="gmt-scene.js?v=20261215b774" defer></script>
 
 
 <!-- LOGIN -->
@@ -711,6 +712,8 @@ window.GMT_INTERNAL = 1;</script>
             </div>
             <p class="text-xs text-gray-400 mb-4">البانرات تظهر في الأعلى فقط كسلايدر واحد. البانرات الترويجية ألغيت.</p>
             <div id="banners-list" class="flex flex-col gap-3"></div>
+            <!-- (STO-F76 · seq 2432) صورة الاستوديو التفاعلية -->
+            <details id="scene-box" class="mt-6 border border-gray-200 rounded-[12px] p-4" ontoggle="if(this.open)sceneEditor()"><summary class="font-bold text-base cursor-pointer">📍 صورة الاستوديو التفاعلية</summary><p class="text-xs text-gray-400 my-2">الزبون بيأشّر على أيّ قطعة بالصورة وبيطلعله منتجها وسعره.</p><div id="scene-editor"></div></details>
         </div>
 
         <!-- ══ [2+3+4+5] CATALOG TAB ═════════════════════ -->
@@ -775,7 +778,7 @@ window.GMT_INTERNAL = 1;</script>
             <div class="bg-white rounded-[14px] p-4 mt-5" style="border:1px solid #eee" id="store-info-admin">
                 <div class="font-bold text-sm mb-1">📄 صفحة «التوصيل والكفالة» بالمتجر</div>
                 <p class="text-xs text-gray-400 mb-3">التوصيل والكفالة والتواصل بيطلعوا لحالهم. شروط الإرجاع بتكتبها إنت: فارغة ⇒ القسم مخفي عن الزبون.</p>
-                <label class="text-xs font-bold" for="si-returns">الإرجاع والاستبدال (كلّ شرط بسطر)</label>
+                <label class="text-xs font-bold" for="si-returns">الإرجاع والاستبدال (كلّ شرط بسطر · سطر فيه | بيصير صفّ بالجدول)</label>
                 <textarea id="si-returns" rows="4" maxlength="2000" class="w-full bg-white border border-gray-200 rounded-[10px] p-3 text-sm outline-none mt-1 mb-3"></textarea>
                 <label class="text-xs font-bold" for="si-delivery">ملاحظة إضافية عن التوصيل (اختياري)</label>
                 <textarea id="si-delivery" rows="2" maxlength="1000" class="w-full bg-white border border-gray-200 rounded-[10px] p-3 text-sm outline-none mt-1 mb-3"></textarea>
@@ -1278,6 +1281,10 @@ async function _branchesSave(list){
     if(!r.ok) throw new Error('HTTP '+r.status+' '+(await r.text().catch(()=>'')).slice(0,120));
     const back=await r.json().catch(()=>[]); if(!Array.isArray(back)||!back.length) throw new Error('لم يُحفظ (لا صفّ بعد الكتابة)');
 }
+/* (STO-F76) محرّر صورة الاستوديو — كلّ حفظ بيتسجّل بسجلّ المتجر ومنه «رجّع» */
+let _sceneE=null, _sceneNow=null;
+async function _sceneWrite(v){ await GMTScene.save(v); _sceneNow=v; _slog('store_scene',v); }
+function sceneEditor(){ if(_sceneE||!window.GMTScene) return; _sceneE=GMTScene.edit(document.getElementById('scene-editor'),{products:()=>adminData.products,upload:uploadOne,save:_sceneWrite,loaded:v=>{ _sceneNow=v; if(window.GMTStoreLog) GMTStoreLog.snap('store_scene',v); }}).then(e=>{ if(!e) _sceneE=null; return e; }); }
 /* (STO-F61) نصوص صفحة معلومات المتجر: gmt_settings · key=store_info */
 let _siLoaded=false, _siNow=null;
 function _siFill(v){ _siNow={returns:v.returns||'',delivery:v.delivery||''}; document.getElementById('si-returns').value=_siNow.returns; document.getElementById('si-delivery').value=_siNow.delivery; }
@@ -1362,8 +1369,8 @@ async function loadAllData(){
         if (window.GMTStoreLog) {
             ['products','categories','banners','branches'].forEach(f => GMTStoreLog.snap(f, adminData[f]));
             GMTStoreLog.host({
-                get: async f => { if (f === 'store_info') return _siNow || {}; if (f === 'branches') return (await _branchesLoad()) || adminData.branches; const l = (await fetchStore())[f] || []; if (f === 'products') _snapProds(l); return l; },
-                set: async (f, v) => { if (f === 'store_info') { await _siWrite(v); _siFill(v); return; } await updateField(f, v); if (f !== 'products') adminData[f] = v; renderAllTabs(); showToast('رجع متل ما كان ✓'); } });
+                get: async f => { if (f === 'store_scene') return GMTScene.load(); if (f === 'store_info') return _siNow || {}; if (f === 'branches') return (await _branchesLoad()) || adminData.branches; const l = (await fetchStore())[f] || []; if (f === 'products') _snapProds(l); return l; },
+                set: async (f, v) => { if (f === 'store_scene') { await _sceneWrite(v); if (_sceneE) (await _sceneE)?.fill(v); return; } if (f === 'store_info') { await _siWrite(v); _siFill(v); return; } await updateField(f, v); if (f !== 'products') adminData[f] = v; renderAllTabs(); showToast('رجع متل ما كان ✓'); } });
         }
         showToast(`${adminData.categories.length} قسم · ${adminData.products.length} منتج · ${adminData.branches.length} فرع`);
         renderAllTabs();
@@ -1486,7 +1493,7 @@ async function loadStorageImages(){
 async function deleteImg(name,btn){ if(!await GMTAsk.confirm('حذف "'+name+'"؟'))return; btn.disabled=true; const {error}=await _sb.storage.from(CONFIG.STORAGE_BUCKET).remove([name]); if(!error){btn.closest('.relative')?.remove();showToast('تم الحذف ✓');}else{showToast('فشل: '+(window.GMTApiErr ? GMTApiErr.say(error) : error.message),'error');btn.disabled=false;} }
 /* (STO-D17 · س1470) رابط بيفتح المتجر على هالقسم مباشرة، والزبون بيقدر يكمّل تصفّح */
 function catLink(id){ const b=((window.GMT_LINKS&&GMT_LINKS.base)||new URL('.',location.href).href).replace(/\/?$/,'/'); return b+'store.html#cat='+encodeURIComponent(id); }
-function copyCatLink(id){ const u=catLink(id); navigator.clipboard.writeText(u).then(()=>showToast('انتسخ رابط القسم ✓')).catch(()=>{ prompt('انسخ الرابط:',u); }); }
+function copyCatLink(id){ const u=catLink(id); navigator.clipboard.writeText(u).then(()=>showToast('انتسخ رابط القسم ✓')).catch(()=>{ GMTAsk.prompt('انسخ الرابط:', { value: u }); }); }
 function copyImgUrl(url){ navigator.clipboard.writeText(url).then(()=>{ const t=document.getElementById('copied-toast'); document.getElementById('copied-url').textContent=url; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),3000); }).catch(()=>showToast('تم النسخ ✓')); }
 window.loadStorageImages=loadStorageImages; window.deleteImg=deleteImg; window.copyImgUrl=copyImgUrl;
 
@@ -3755,7 +3762,7 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b533"></script>
+<script src="gmt-pwa.js?v=20261215b774"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
@@ -3763,13 +3770,13 @@ renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); }
 <script src="gmt-brain.js?v=20261215b346"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b533"></script>
+<script src="gmt-whatsnew.js?v=20261215b774"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
-<script src="gmt-intro.js?v=20261215b348"></script>
+<script src="gmt-intro.js?v=20261215b774"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
-<script src="gmt-fitrow.js?v=20261007z5"></script>
+<script src="gmt-fitrow.js?v=20261215b774"></script>
 </body>
 </html>

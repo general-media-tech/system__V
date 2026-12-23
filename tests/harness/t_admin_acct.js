@@ -17,9 +17,16 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(await pg.evaluate(() => ['daraa', 'haleb'].every(k => { const A = GMTSettlements.acctOf(k), R = GMTSettlements.statementRows(k, ''); return Math.abs((A.mine - A.his) - R.net) < 0.01; })), 'عليه − إله = صافي «كشفي» بالزبط');
   ok(!(await pg.evaluate(() => window.__x)), 'نصوص القاعدة مهرَّبة');
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'بلا تمرير أفقي بـ390');
+  /* (ADMIN-F09) لوحة الأسئلة الأربعة */
+  { const B = await pg.evaluate(() => { const e = document.getElementById('ov-board'), row = (k) => (e.querySelector('[data-board-row="' + k + '"]') || {}).innerText.replace(/\s+/g, ' '), D = GMTSettlements.boardData(['daraa', 'haleb']);
+      return { t: e.innerText.replace(/\s+/g, ' '), d: row('daraa'), h: row('haleb'), g: e.querySelector('[data-board-gaps]').innerText.replace(/\s+/g, ' '), emo: (e.innerText.match(/\p{Extended_Pictographic}/gu) || []).length, same: ['daraa', 'haleb'].every(k => { const A = GMTSettlements.acctOf(k), x = D.L.find(y => y.k === k); return x.mine === A.mine && x.his === A.his; }), top: e.getBoundingClientRect().top < document.querySelector('.overview-grid').getBoundingClientRect().top }; });
+    if (process.env.SHOT_B) { await pg.evaluate(() => document.getElementById('ov-board').scrollIntoView()); await pg.screenshot({ path: process.env.SHOT_B }); }
+    ok(B.same && B.top && !B.emo && /إلك عند الفروع \$0\.00/.test(B.t) && /حلب صندوق الإدارة \$500\.00/.test(B.t) && /عليك \$210\.00/.test(B.t) && /لسّا عند الزباين \$0\.00/.test(B.t) && /\$500\.00/.test(B.h) && /\$20\.00/.test(B.h) && /\$190\.00/.test(B.d), 'لوحة الإدارة فوق: حلب (500) صندوق الإدارة وما بتنجمع مع الفروع · الفاتورة النقدية القديمة مقبوضة · عليك 210 (190 + 20) · ونفس أرقام الكشف ⇐ ' + B.t.slice(0, 220));
+    ok(/درعا: حوّل \$190\.00 أكتر من صندوقه/.test(B.g), 'وين في فرق: ' + B.g.slice(0, 160));
+    await pg.click('[data-board-row="haleb"]'); await pg.waitForSelector('#gmt-acct-stmt [data-stmt]', { timeout: 8000 }); await pg.click('#gmt-acct-stmt #stmt-x'); await pg.waitForTimeout(400); ok(true, 'الكبسة على الفرع بتفتح كشفه'); }
   await pg.click('[data-acct="haleb"] [data-acct-open]'); await pg.waitForSelector('#gmt-acct-stmt [data-stmt]', { timeout: 8000 });
   let s = await pg.evaluate(() => document.querySelector('#gmt-acct-stmt [data-stmt]').innerText.replace(/\s+/g, ' '));
-  ok(/كشف حساب حلب/.test(s) && /باقي عليه إلك \$480\.00/.test(s), 'زرّ الكشف بيفتح كشف نقطة البيع نفسه بنفس الصافي');
+  ok(/كشف حساب حلب/.test(s) && /إلك عند النقطة \$480\.00/.test(s), 'زرّ الكشف بيفتح كشف نقطة البيع نفسه بنفس الصافي');
   await pg.click('#gmt-acct-stmt #stmt-x'); await pg.waitForTimeout(500);
   ok(!(await pg.$('#gmt-acct-stmt')) && !(await pg.$('#settl-ov')), '«رجوع» بيسكّره وما بيفتح لوحة تانية');
   await pg.evaluate(() => { activeBranch = 'daraa'; renderOverview(); }); await pg.waitForTimeout(300);

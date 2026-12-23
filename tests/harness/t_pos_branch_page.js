@@ -26,6 +26,7 @@ const SHOT = process.env.SHOT_DIR;
   const txt = (s) => pg.evaluate((q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, s);
   const vis = (s) => pg.evaluate((q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; }, s);
   // ① المدخل ⇐ نظرة عامة
+  if (!(await pg.isVisible('#gmt-branch-btn'))) { await pg.click('#hdr-more-btn'); await pg.waitForTimeout(250); }   /* البانر الجانبي */
   await pg.click('#gmt-branch-btn'); await pg.waitForSelector('#bs-tabs button', { timeout: 15000 }).catch(() => {});
   ok(await vis('#bp-overview') && !(await vis('#bp-cash')) && !(await vis('#v-products')), '① زرّ «📊 فرعي» بالترويسة ⇐ صفحة كاملة على «نظرة عامة»');
   const over = await txt('#bs-pending'); ok(/^6(\.00)?\b/.test(over), '① «في الصندوق» = 6: ' + over);
@@ -35,13 +36,13 @@ const SHOT = process.env.SHOT_DIR;
   await pg.click('#bs-pending-why'); await pg.waitForSelector('[data-cash-stmt]', { timeout: 15000 }).catch(() => {});
   ok(await vis('#bp-cash [data-cash-stmt]') && !(await vis('#bp-overview')), '② (F25) كبسة على رقم الصندوق ⇐ تبويب «الصندوق»');
   const bal = await txt('[data-cash-bal]'), hero = await txt('[data-cash-hero]');
-  ok(bal === '$6' && /الإدارة لها معك/.test(hero), '② الرقم الكبير أوّلاً: «الإدارة لها معك $6» — ' + hero.slice(0, 90));
+  ok(bal === '$6' && /كاش الإدارة الموجود معك/.test(hero) && !/−/.test(hero), '② الرقم الكبير أوّلاً: «الإدارة لها معك $6» — ' + hero.slice(0, 90));
   ok((await txt('[data-cash-in]')).includes('$278') && (await txt('[data-cash-out]')).includes('$272'), '② دخل 278 (بلا الـ40 اللي راحت لحساب الشركة ولا الـ256 المعكوسة) · طلع 272');
-  ok(/278.*272.*= \$6/.test(await txt('[data-cash-eq]')), '② المعادلة: ' + await txt('[data-cash-eq]'));
+  ok(/278.*272.*معك بالصندوق \$6/.test(await txt('[data-cash-eq]')), '② المعادلة: ' + await txt('[data-cash-eq]'));
   ok(await pg.evaluate(() => document.querySelector('[data-cash-stmt]').dataset.cashKey) === await pg.evaluate(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7)), '② الفترة الافتراضية هالشهر');
   const rows = () => pg.evaluate(() => [...document.querySelectorAll('[data-cash-row]')].map((e) => [e.dataset.dir, e.innerText.replace(/\s+/g, ' ').trim()]));
   let R = await rows();
-  ok(R.length === 4 && /وصلت/.test(R[0][1]) && /−\$250.*الرصيد \$6/.test(R[0][1]) && /أخدت عمولتك/.test(R[1][1]) && /الرصيد \$256/.test(R[1][1]) && /#000002/.test(R[2][1]) && /\+\$250.*\$278/.test(R[2][1]) && /\+\$28.*الرصيد \$28/.test(R[3][1]), '② الأحدث أوّلاً، جملة وحدة ومبلغ ورصيد بعد كلّ حركة: ' + JSON.stringify(R));
+  ok(R.length === 4 && /وصلت/.test(R[0][1]) && /−\$250.*معك بالصندوق \$6/.test(R[0][1]) && /أخدت عمولتك/.test(R[1][1]) && /معك بالصندوق \$256/.test(R[1][1]) && /#000002/.test(R[2][1]) && /\+\$250.*\$278/.test(R[2][1]) && /\+\$28.*معك بالصندوق \$28/.test(R[3][1]), '② الأحدث أوّلاً، جملة وحدة ومبلغ ورصيد بعد كلّ حركة: ' + JSON.stringify(R));
   ok(R[0][0] === 'out' && R[3][0] === 'in', '② دخل/طلع مميّزين');
   if (SHOT) await pg.screenshot({ path: SHOT + '/cash390.png', fullPage: true });
   // ③ تفاصيل بالنقر
@@ -69,7 +70,7 @@ const SHOT = process.env.SHOT_DIR;
   // ⑧ البضاعة
   await pg.click('#bp-tabs [data-bp="goods"]'); await pg.waitForSelector('#mv-body .mv-doc', { timeout: 15000 }).catch(() => {}); await pg.waitForSelector('[data-bp-goods]', { timeout: 15000 }).catch(() => {});
   const g = await txt('[data-bp-goods]');
-  ok(/\+5/.test(g) && /-1/.test(g) && /هلّق 4 قطعة/.test(g) && await vis('#bp-goods #mv-body .mv-doc'), '⑧ البضاعة: +5 استلام −1 مبيع = 4 + سجلّ الحركة جوّا التبويب: ' + g.slice(0, 120));
+  ok(/داخل 5 قطع/.test(g) && /طالع قطعة وحدة/.test(g) && /هلّق 4 قطع/.test(g) && /أوّل الشهر ولا قطعة/.test(g) && await vis('#bp-goods #mv-body .mv-doc'), '⑧ البضاعة: +5 استلام −1 مبيع = 4 + سجلّ الحركة جوّا التبويب: ' + g.slice(0, 120));
   if (SHOT) await pg.screenshot({ path: SHOT + '/goods390.png', fullPage: true });
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '⑧ بلا تمرير أفقي على 390');
   // ⑨ رجوع + تذكّر التبويب + المداخل
@@ -90,6 +91,12 @@ const SHOT = process.env.SHOT_DIR;
   await pg.evaluate(() => openDailyClose()); await pg.waitForSelector('#daily-close-modal [aria-label="إغلاق"]', { timeout: 10000 }).catch(() => {});
   await pg.evaluate(() => document.querySelector('#daily-close-modal [aria-label="إغلاق"]').click()); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => !document.getElementById('daily-close-modal')), '⑩ زرّ إغلاق «تقفيل اليوم» بيسكّر (كان ميّت: متغيّر محلّي)');
+  // ⑫ (POS-F30c · seq 2447) «صفحتي»: كم معي · كم سلّمت · كم عمولتي = نفس أرقام الصندوق و«كشفي» و«نظرة عامة» بالظبط
+  await pg.evaluate(() => { closeBranchStats(); return openBranchPage('home'); }); await pg.waitForSelector('[data-ph="box"]', { timeout: 12000 }).catch(() => {});
+  const hn = { box: await txt('[data-ph="box"]'), sent: await txt('[data-ph="sent"]'), comm: await txt('[data-ph="comm"]') };
+  const hm = await pg.evaluate(async () => { const { R } = await _stmtFetch(), n = posMyNumbers(R); return { n, box: R.box, exp: R.expected, owed: R.owed }; });
+  ok(/معك بالصندوق 6\.00/.test(hn.box) && Math.abs(hm.n.box - hm.exp) < 0.005 && Math.abs(hm.n.owed - hm.owed) < 0.005, '⑫ «معك بالصندوق» 6.00 = رصيد الصندوق المتوقَّع، والعمولة = كشفي: ' + JSON.stringify([hn, hm]));
+  ok(Math.abs(hm.n.sentAll - 250) < 0.005 && /سلّمت هالشهر/.test(hn.sent), '⑫ «سلّمت» من الأوّل 250 = «مرحّل للإدارة» بنظرة عامة (بلا المرفوض ولا العمولة ولا المعكوس)');
   // ⑪ فشل القراءة = رسالة مو «صفر»
   await pg.route('**/rest/v1/branch_transfers**', (r) => r.fulfill({ status: 500, body: '{}' }));
   await pg.evaluate(() => { closeBranchStats(); document.getElementById('bp-cash').innerHTML = ''; return openBranchPage('cash'); });

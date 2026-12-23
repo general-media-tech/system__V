@@ -108,10 +108,16 @@
     }
     return { ok: false, why: s };
   }
-  function openInBrowser() {
+  function openInBrowser(btn) {
     var u = location.href.replace(/[?&]onboard=1/, '');
-    if (isAndroid()) { location.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u) + ';end'; return; }
+    if (isAndroid()) { location.href = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u) + ';end'; }
     if (isIOS()) { location.href = 'x-safari-' + u; }
+    /* متصفّح التطبيق (Instagram…) ممكن يتجاهل الفتح بصمت ⇒ ننسخ الرابط ونقول للزبون شو يعمل */
+    setTimeout(function () {
+      if (doc.hidden || !btn || !btn.isConnected) return;
+      var say = function () { btn.textContent = 'تمّ نسخ الرابط — الصقه في المتصفّح'; };
+      try { nav.clipboard.writeText(u).then(say, function () { btn.textContent = 'اضغط ⋯ في الأعلى ثم «فتح في المتصفّح»'; }); } catch (_) { btn.textContent = 'اضغط ⋯ في الأعلى ثم «فتح في المتصفّح»'; }
+    }, 1500);
   }
   function copyLink(btn) {
     var u = location.origin + location.pathname;
@@ -274,7 +280,7 @@
     if (keep.c) { var c2 = box.querySelector('[data-ob-city]'); if (c2) c2.value = keep.c; }
   }
   var _box = null;
-  function refresh() { if (_box && _box.isConnected) welcome().then(function (w) { render(_box, w); }); try { if (global._notifPlace) global._notifPlace(doc.getElementById('notif-slot')); } catch (_) {} }
+  function refresh() { if (_box && _box.isConnected) welcome().then(function (w) { if (_box) render(_box, w); });   /* ممكن الزبون يسكّرها قبل ما يوصل الردّ */ try { if (global._notifPlace) global._notifPlace(doc.getElementById('notif-slot')); } catch (_) {} }
   function close(later) {
     var a = doc.getElementById('gmt-ob-arrow'); if (a) a.remove();
     if (_box) { _box.remove(); _box = null; }
@@ -294,7 +300,7 @@
       if (act === 'later') return close(true);
       if (act === 'close') return close(false);
       if (act === 'copy') return copyLink(b);
-      if (act === 'browser') return openInBrowser();
+      if (act === 'browser') return openInBrowser(b);
       if (act === 'mode-new' || act === 'mode-login') { st({ mode: act === 'mode-login' ? 'login' : 'new' }); return refresh(); }
       if (act === 'register') {
         var err = _box.querySelector('[data-ob-err]'), nm = (_box.querySelector('[data-ob-name]') || {}).value, ph = (_box.querySelector('[data-ob-phone]') || {}).value,
@@ -305,7 +311,7 @@
         var MSG = { name: 'اكتب اسمك الكامل', phone: 'اكتب رقم موبايل صحيح', notif: 'يلزم السماح بالإشعارات لإتمام التسجيل', net: 'تعذّر الاتصال — حاول مجدداً', ios_install_first: 'على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله', not_found: 'هذا الرقم غير مسجَّل لدينا — أنشئ حساباً جديداً' };
         if (!rr.ok) { b.disabled = false; b.textContent = lbl; if (err) err.textContent = MSG[rr.why] || MSG.net; return; }
         /* (المالك seq 2233 «عند إنشاء الحساب») الإنترو السينمائي ترحيباً بالحساب الجديد — مرّة وحدة، «تخطّي» دائم، وفشله ما بيعطّل التسجيل */
-        if (!isLogin) { try { await Promise.race([new Promise(function (res) { var go = function () { try { GMTIntro.playVideo().then(res, res); } catch (_) { res(); } }; if (global.GMTIntro && GMTIntro.playVideo) go(); else { var sc = doc.createElement('script'); sc.src = 'gmt-intro.js?v=20261215b313'; sc.onload = go; sc.onerror = res; doc.head.appendChild(sc); } }), new Promise(function (res) { setTimeout(res, 12000); })]); } catch (_) {} }
+        if (!isLogin) { try { await Promise.race([new Promise(function (res) { var go = function () { try { GMTIntro.playVideo().then(res, res); } catch (_) { res(); } }; if (global.GMTIntro && GMTIntro.playVideo) go(); else { var sc = doc.createElement('script'); sc.src = 'gmt-intro.js?v=20261215b774'; sc.onload = go; sc.onerror = res; doc.head.appendChild(sc); } }), new Promise(function (res) { setTimeout(res, 12000); })]); } catch (_) {} }
         if (rr.coupon) toast('تمّ تسجيلك — كوبون الترحيب ' + rr.coupon.code + ' جاهز في سلّتك', 'success');
         else if (isLogin) toast('أهلاً بعودتك، ' + (regd() || {}).name, 'success');
         else if (rr.why === 'old_customer' || rr.why === 'had_welcome') toast('أهلاً بعودتك — عرض الترحيب مخصّص للزبائن الجدد، وستصلك عروضنا القادمة', 'success');

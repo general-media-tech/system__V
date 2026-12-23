@@ -4,7 +4,7 @@
    «ما في مسار مخزون جديد» — السلّة بتجمع وبتسلّم رابط ?basket=<id> للشاشات الموجودة.
      GMTBasket.setProducts(list) · .add(codeOrPid, qty=1, src) ⇒ {ok,pid,name,qty} | {unknown:true,barcode}
      .set(pid, qty) · .remove(pid) · .undoLast() · .items() · .count() · .clear() · .to(action) ⇒ رابط ?basket=<id>&a=<action>
-     .listen() ⇐ ضربة سكانر = ≥٤ حروف بفاصل <٤٠م.ث تنتهي بـEnter خارج input/textarea/select ⇒ add() + حدث gmt-basket-change
+     .listen() ⇐ ضربة سكانر = ≥٤ حروف بفاصل <٩٠م.ث (سلك أو بلوتوث) تنتهي بـEnter أو Tab خارج input/textarea/select ⇒ add() + حدث gmt-basket-change
    التخزين localStorage gmt_basket_v1 = { id, branch, by, at, items:[{pid, barcode, name, qty, serial?}] } (try/catch)
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (g) {
@@ -43,14 +43,20 @@
   function count() { return load().items.reduce(function (a, i) { return a + (Number(i.qty) || 0); }, 0); }
   function clear() { HIST = []; try { localStorage.removeItem(K); } catch (_) {} save(load()); }
   function to(action) { var b = load(); save(b); return '?basket=' + encodeURIComponent(b.id) + '&a=' + encodeURIComponent(action || ''); }
+  /* كيبورد الجهاز عربي ⇒ القارئ بيطلع حروف عربية: مناخد الزرّ نفسه (e.code) بدل الحرف */
+  function latin(e) {
+    if (e.key.charCodeAt(0) < 128) return e.key;
+    var c = String(e.code || ''), m = /^Key([A-Z])$/.exec(c); if (m) return e.shiftKey ? m[1] : m[1].toLowerCase();
+    m = /^(?:Digit|Numpad)(\d)$/.exec(c); return m ? m[1] : c === 'Minus' ? '-' : e.key;
+  }
   var bound = false;
   function listen(opts) {
-    if (bound) return; bound = true; opts = opts || {}; var buf = '', last = 0, GAP = opts.gap || 40;
+    if (bound) return; bound = true; opts = opts || {}; var buf = '', last = 0, GAP = opts.gap || 90;   /* (LNS-F40 · seq 2457) البلوتوث بيبعت الحروف أبطأ من السلك */
     document.addEventListener('keydown', function (e) {
       var t = e.target || {}; if (/^(input|textarea|select)$/i.test(t.tagName || '') || t.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
       var now = Date.now();
-      if (e.key === 'Enter') { var code = buf; buf = ''; if (code.length >= 4 && last && now - last <= GAP * 3) { var r = add(code, 1, 'scan'); if (typeof opts.onScan === 'function') opts.onScan(r, code); } return; }
-      if (e.key && e.key.length === 1) { if (buf && now - last > GAP) buf = ''; buf += e.key; last = now; }
+      if (e.key === 'Enter' || (e.key === 'Tab' && buf.length >= 4 && now - last <= GAP * 3)) { if (e.key === 'Tab') e.preventDefault(); var code = buf; buf = ''; if (code.length >= 4 && last && now - last <= GAP * 3) { var r = add(code, 1, 'scan'); if (typeof opts.onScan === 'function') opts.onScan(r, code); } return; }
+      if (e.key && (e.key.length === 1 || /^لا?[اأإآ]?$/.test(e.key))) { if (buf && now - last > GAP) buf = ''; buf += latin(e); last = now; }
     }, true);
   }
   /* (INV-F36b) ملاحظة لكلّ بند + اسم/غرض للسلّة + لقطة واستعادة (للسلال المسمّاة) — لا تغيير بشكل items القديم */

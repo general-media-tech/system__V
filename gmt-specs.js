@@ -73,14 +73,45 @@
     if (m.model) out.push({ label: 'الموديل', value: m.model });
     return out.concat(rows(sp));
   }
+  /* (STO-F85) الزبون ما بيشوف ملاحظات المراجعة («يحتاج مراجعة» · «تعارض بين المصادر» · «من الصورة»): بتضلّ بالجرد للموظّف.
+     ملاحظة بين قوسين ⇒ بتنشال هي بس · ملاحظة عن المصدر بعد «—» ⇒ بتنشال هي بس · القيمة نفسها مشكوك فيها ⇒ السطر كلّه ما بينعرض */
+  var TASH = /[\u064B-\u0652\u0670]/g, DOUBT = /يحتاج (مراجعه|مراجعة|تحديد|تاكيد|تأكيد|تدقيق)|تعارض|متعارض|لم تذكر|لم يذكر|لم تدقق|^\s*غير (محدد|مؤكد)/, SRC = /(^|[\s(])من (الصورة|العلبة|المتجر)(?=$|[\s)،—])|مصادر|المتاجر تذكر|غير مذكور|حسب CIPA|(من|حسب|على) (صورة |صوره |سطر |فاتورة )?(المورد|الفاتورة|المالك)|المورد\s*:|صورة (المورد|الفاتورة)|مصدر امازون|مصدر أمازون|مراجعة تذكر/;
+  function isNote(t) { t = String(t).replace(TASH, ''); return DOUBT.test(t) || SRC.test(t); }
+  function pubText(v) {
+    var s = String(v == null ? '' : v).replace(/\s*\([^()]*\)/g, function (m) { return isNote(m) ? '' : m; });
+    if (DOUBT.test(s.replace(TASH, ''))) return '';
+    return s.split(' — ').filter(function (x) { return !isNote(x); }).join(' — ').replace(/\s{2,}/g, ' ').trim();
+  }
+  /* (STO-F91) وصف وتوافق الزبون: نفس القاعدة سطر سطر + أسطر المخزون والأسعار المنسوخة من صفحة المورّد («المخزون :52» · «USD 30.00») بتنشال */
+  var SHEET = /^\s*(المخزون|الكمية المتوفرة|stock)\s*[:：]|^\s*(USD|EUR|SEK|CNY|SYP|¥|\$|€)\s*[\d.,]+\s*$|^\s*[\d.,]+\s*(USD|EUR|SEK|CNY|SYP|¥|\$|€)\s*$/i;
+  function pubLines(t) { return String(t == null ? '' : t).split('\n').map(function (l) { return !l.trim() ? l : SHEET.test(l) ? null : (pubText(l) || null); }).filter(function (l) { return l !== null; }).join('\n').trim(); }
+  function forPublic(list) { return (Array.isArray(list) ? list : []).map(function (r) { if (!r) return null; var l = pubText(r.label), v = pubText(r.value == null ? r.v : r.value); return l && v ? Object.assign({}, r, { label: l, value: v }) : null; }).filter(Boolean); }
+  /* (STO-F81 · seq 1730-١١) محتويات العلبة قائمة لحالها + صفحة الدعم الرسمية للشركة — من مواصفات المنتج بس: ما إلو سطر ⇒ ما بيبيّن شي.
+     التقسيم على · و، والسطر الجديد (و«+» إذا ما في غيرهن)، وما بينقسم اللي بين قوسين · قطعة وحدة ⇒ بتضلّ بالجدول */
+  var BOX = /^((ما )?في العلبة|بالعلبة|محتويات العلبة|المحتويات|المرفقات)$/;
+  var HELP = { dji: ['DJI', 'https://www.dji.com/support'], canon: ['Canon', 'https://en.canon-me.com/support/'], sigma: ['Sigma', 'https://www.sigma-global.com/en/support/'], sandisk: ['SanDisk', 'https://www.sandisk.com/support'] };
+  function boxItems(v) {
+    var s = String(v || ''), cut = function (re) { var o = [], d = 0, c = ''; for (var i = 0; i < s.length; i++) { var ch = s[i]; if (ch === '(') d++; if (ch === ')') d = Math.max(0, d - 1); if (!d && re.test(ch) && !(ch === ',' && /\d/.test(s[i + 1] || ''))) { o.push(c); c = ''; } else c += ch; } o.push(c); return o.map(function (x) { return x.trim(); }).filter(Boolean); };
+    var a = cut(/[·،,\n]/); return a.length > 1 ? a : cut(/\+/);
+  }
+  function boxHTML(items) {
+    return '<div data-box style="margin-top:14px"><div style="font-weight:700;font-size:14px;margin-bottom:6px">محتويات العلبة</div><ul style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;font-size:13px;line-height:1.7">' +
+      items.map(function (t) { var no = /^(بدون|بلا|غير|لا )/.test(t); return '<li' + (no ? ' data-no' : '') + ' style="display:flex;gap:7px;overflow-wrap:anywhere"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="' + (no ? '#9ca3af' : '#0a7d3c') + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:4px"><path d="' + (no ? 'M4 8h8' : 'M3 8.5l3.2 3.2L13 5') + '"/></svg><span style="min-width:0">' + esc(t) + '</span></li>'; }).join('') + '</ul></div>';
+  }
+  function helpHTML(list) {
+    var b = list.filter(function (r) { return /^(الماركة|العلامة( التجارية)?|الشركة( المصنّ?عة)?)$/.test(r.label); })[0], h = b && HELP[String(b.value).trim().toLowerCase()];
+    return h ? '<a data-brand-help href="' + h[1] + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;min-height:40px;margin-top:10px;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px">الدليل والدعم الرسمي من ' + h[0] + '</a>' : '';
+  }
   /* جدولٌ بسيط بخطوطٍ فاتحة — يرث خطّ الصفحة ولونها ويصلح للهاتف (يلتفّ النصّ ولا يتجاوز العرض) */
   /* opts.marks === false ⇒ بلا «≈» (المتجر) */
   function tableHTML(sp, opts) {
     opts = opts || {};
-    var list = forView(sp), marks = opts.marks !== false;
-    var compat = String(opts.compat || '').trim();
+    var marks = opts.marks !== false, list = marks ? forView(sp) : forPublic(forView(sp));
+    var compat = marks ? String(opts.compat || '').trim() : pubLines(opts.compat);
     if (!list.length && !compat) return '';
-    var html = '<table class="gmt-specs" style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed">' +
+    var box = [], help = marks ? '' : helpHTML(list);
+    if (!marks) list = list.filter(function (r) { if (box.length || !BOX.test(String(r.label).trim())) return true; var a = boxItems(r.value); if (a.length < 2) return true; box = a; return false; });
+    var html = !list.length ? '' : '<table class="gmt-specs" style="width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed">' +
       list.map(function (r, i) {
         return '<tr style="background:' + (i % 2 ? 'transparent' : 'rgba(15,18,25,.035)') + '">' +
           '<th scope="row" style="width:38%;text-align:right;font-weight:800;padding:6px 8px;border-bottom:1px solid rgba(15,18,25,.08);vertical-align:top;overflow-wrap:anywhere">' + esc(r.label) + '</th>' +
@@ -88,7 +119,7 @@
           (marks && r.approx ? ' <span data-spec-approx title="قيمة تقديرية — تحقّق منها" style="color:#b45309;font-weight:900;cursor:help">≈</span>' : '') + '</td></tr>';
       }).join('') + '</table>';
     if (compat) html += '<div style="margin-top:8px;font-size:12px;line-height:1.7;overflow-wrap:anywhere"><b>متوافق مع:</b> ' + esc(compat) + '</div>';
-    return html;
+    return html + (box.length ? boxHTML(box) : '') + help;
   }
   /* ── (TASK-0200) الكتابة للمتجر — مصدرٌ واحد لكلّ طرق الحفظ (الجرد · «جهّز تلقائياً» · 🧠 المنتج · الإثراء · الشراء) ── */
   function dbs() {
@@ -193,5 +224,5 @@
     }
     throw new Error('الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة');
   }
-  global.GMTSpecs = { rows: rows, meta: meta, forStore: forStore, forView: forView, clean: clean, tableHTML: tableHTML, pushToStore: pushToStore, addImageToStore: addImageToStore, _findStore: findStore, _optOf: optOf, linkOf: linkOf, withOpt: withOpt, sure: sure, mergeDesc: mergeDesc, storeFields: storeFields };
+  global.GMTSpecs = { rows: rows, meta: meta, forStore: forStore, forView: forView, forPublic: forPublic, pubLines: pubLines, boxItems: boxItems, clean: clean, tableHTML: tableHTML, pushToStore: pushToStore, addImageToStore: addImageToStore, _findStore: findStore, _optOf: optOf, linkOf: linkOf, withOpt: withOpt, sure: sure, mergeDesc: mergeDesc, storeFields: storeFields };
 })(typeof window !== 'undefined' ? window : this);

@@ -7,7 +7,7 @@
    GMTScanRecv.index(items) ⇒ فهرس الباركودات (يتسامح بصفر EAN/UPC البادئ وبالمسافات والحروف الكبيرة)
    GMTScanRecv.match(code, idx) ⇒ pid | null           (صافٍ · يُختبر بلا متصفّح)
    GMTScanRecv.summary(counts, need) ⇒ { scanned, need, ok, short:[pid], over:[pid] }
-   GMTScanRecv.attach(ov, items, { remainOf(pid), extraBarcodes(pid) }) — شريط المسح فوق جدول «وصلت»
+   GMTScanRecv.attach(ov, items, { remainOf(pid), extraBarcodes(pid), productOf(pid), label }) — شريط المسح فوق جدول «وصلت»
    ═════════════════════════════════════════════════════════════════════ */
 (function (g) {
   'use strict';
@@ -45,8 +45,8 @@
       '<span style="font-size:11.5px;color:#475569">أو اترك الكمّيات متل ما هي إذا وصل كلّ شي</span></div><div data-sr-box style="display:none;margin-top:8px">' +
       '<div style="display:flex;gap:6px"><input data-sr-in placeholder="امسح الباركود هون (السكانر بيكتب لحاله) أو اكتبه وEnter" autocomplete="off" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;direction:ltr;text-align:right">' +
       '<button type="button" data-sr-cam style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;cursor:pointer" title="كاميرا">📷</button><button type="button" data-sr-undo style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="تراجع عن آخر مسحة">↶</button></div>' +
-      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="display:flex;gap:5px;align-items:center;font-size:12px;font-weight:800;color:#334155;cursor:pointer"><input type="checkbox" data-sr-blind> 🙈 عدّ أعمى (كمّية الفاتورة مخفيّة لحدّ ما تخلّص)</label><button type="button" data-sr-lens style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="قطعة بلا باركود: اختارها بالعدسة">📷 العدسة (بلا باركود)</button><button type="button" data-sr-reveal style="display:none;border:0;background:#0f1219;color:#fff;border-radius:10px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">👁️ خلّصت العدّ — قارن مع الفاتورة</button></div>' +
-      '<div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="display:flex;gap:5px;align-items:center;font-size:12px;font-weight:800;color:#334155;cursor:pointer"><input type="checkbox" data-sr-blind> 🙈 عدّ أعمى (كمّية الفاتورة مخفيّة لحدّ ما تخلّص)</label><button type="button" data-sr-lens style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="صوّر القطعة ⇐ بتطلع من أصناف هالفاتورة ⇐ اكتب العدد ⇐ اللي بعدها">🔍 صوّر القطع بالعدسة</button><button type="button" data-sr-reveal style="display:none;border:0;background:#0f1219;color:#fff;border-radius:10px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">👁️ خلّصت العدّ — قارن مع الفاتورة</button></div>' +
+      '<div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
     scroll.parentNode.insertBefore(host, scroll);
     var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false, confirmSeq = 0, blind = false, revealed = false; /* (SH-D16c) لا ينطبق: hist سجلّ مسح لحظيّ append-only بلا timestamp؛ ترتيبه هو تسلسل المسح لا قائمة سجلات تاريخية */
     var blindPref = function () { try { return localStorage.getItem('gmt_blind_recv') !== '0'; } catch (_) { return true; } };
@@ -66,15 +66,17 @@
       var s = summary(counts, need);
       var tbl = body.closest('table'); if (tbl) { tbl.classList.toggle('sr-blind', !!(blind && !revealed && on)); if (!document.getElementById('sr-blind-css')) { var st0 = document.createElement('style'); st0.id = 'sr-blind-css'; st0.textContent = 'table.sr-blind th:nth-child(2),table.sr-blind th:nth-child(3),table.sr-blind th:nth-child(4),table.sr-blind td:nth-child(2),table.sr-blind td:nth-child(3),table.sr-blind td:nth-child(4){visibility:hidden}'; document.head.appendChild(st0); } }
       var rv = host.querySelector('[data-sr-reveal]'); if (rv) rv.style.display = (blind && !revealed && on) ? '' : 'none';
-      if (blind && !revealed) { host.querySelector('[data-sr-sum]').textContent = 'مسحت ' + s.scanned + ' قطعة · ' + Object.keys(counts).filter(function (k) { return counts[k] > 0; }).length + ' صنف (الكمّيات المطلوبة مخفيّة)'; host.querySelector('[data-sr-unk]').textContent = unknown.length ? '❓ باركودات مو بالفاتورة: ' + unknown.slice(-8).join(' · ') : ''; return; }
+      if (blind && !revealed) { host.querySelector('[data-sr-sum]').textContent = 'مسحت ' + s.scanned + ' قطعة · ' + Object.keys(counts).filter(function (k) { return counts[k] > 0; }).length + ' صنف (الكمّيات المطلوبة مخفيّة)'; host.querySelector('[data-sr-unk]').textContent = unknown.length ? '❓ مو بالفاتورة: ' + unknown.slice(-8).join(' · ') : ''; return; }
       host.querySelector('[data-sr-sum]').textContent = 'مسحت ' + s.scanned + ' من ' + s.need + ' قطعة · ✅ كامل ' + s.ok + ' صنف' + (s.short.length ? ' · ⏳ ناقص ' + s.short.length : '') + (s.over.length ? ' · ⚠️ زيادة ' + s.over.length : '') + (unknown.length ? ' · ❓ غير معروف ' + unknown.length : '');
-      host.querySelector('[data-sr-unk]').textContent = unknown.length ? '❓ باركودات مو بالفاتورة: ' + unknown.slice(-8).join(' · ') : '';
+      host.querySelector('[data-sr-unk]').textContent = unknown.length ? '❓ مو بالفاتورة: ' + unknown.slice(-8).join(' · ') : '';
     }
     /* (WAREH-D01 ٣) قطعة بلا باركود ⇒ بتنعدّ بالمعرّف (العدسة) — نفس منطق المسح */
-    function countPid(pid, nm) {
+    function countPid(pid, nm, n) {
+      n = Math.max(1, Math.floor(Number(n) || 1));
+      delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming;
       var last = host.querySelector('[data-sr-last]'); on = true; host.querySelector('[data-sr-box]').style.display = '';
       if (need[pid] == null) { last.innerHTML = '<span style="color:#b91c1c">❓ ' + esc(nm || pid) + ' — مو بالفاتورة</span>'; unknown.push(String(nm || pid)); cue('error'); paint(); return; }
-      counts[pid]++; hist.push({ p: pid }); last.innerHTML = '<span style="color:#15803d">✓ ' + esc(names[pid]) + ' — ' + counts[pid] + (blind && !revealed ? '' : '/' + need[pid]) + ' (بالعدسة)</span>'; cue('scan'); paint();
+      counts[pid] += n; hist.push({ p: pid, n: n }); last.innerHTML = '<span style="color:#15803d">✓ ' + esc(names[pid]) + ' — ' + counts[pid] + (blind && !revealed ? '' : '/' + need[pid]) + ' (بالعدسة)</span>'; cue('scan'); paint();
     }
     /* (WAREH-D01 ١+٢) كشف المقارنة بعد العدّ الأعمى + توثيق العجز/الزيادة بسجلّ التدقيق (كرتونة كاملة بلا تصوير ⇒ عجز موثَّق) */
     function reveal() {
@@ -84,7 +86,90 @@
       s.over.forEach(function (pid) { lines.push((names[pid] || pid) + ': مطلوب ' + need[pid] + ' · عدّيت ' + counts[pid] + ' ⇒ زيادة ' + (counts[pid] - need[pid])); });
       host.dataset.blindDiff = lines.length ? lines.join(' | ') : '';
       try { if (g.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'blind_receive', entity: 'stock_receipts', entityName: 'استلام أعمى', reason: lines.length ? lines.join(' | ').slice(0, 900) : 'مطابق بالكامل · ' + s.scanned + ' قطعة' }); } catch (_) {}
-      host.querySelector('[data-sr-last]').innerHTML = lines.length ? '<span style="color:#b45309">⚠️ فروقات انسجّلت: ' + esc(lines.join(' · ')) + '</span>' : '<span style="color:#15803d">✅ العدّ مطابق للفاتورة</span>';
+      host.querySelector('[data-sr-last]').innerHTML = lines.length ? '<span style="color:#b45309">⚠️ فروقات انسجّلت: ' + esc(lines.join(' · ')) + '</span>' : '<span style="color:#15803d">✅ العدّ مطابق للفاتورة</span>' + '<div data-sr-notyet style="margin-top:6px;padding:8px 10px;border-radius:10px;background:#fef9c3;color:#713f12;font-weight:900">⚠️ لسّا ما دخل شي للمخزون. اضغط «نفّذ الترحيل» ليدخل.</div>';
+      try { host.querySelector('[data-sr-notyet]').scrollIntoView({ block: 'center' }); } catch (_) {}
+    }
+    /* ── (seq 2475 «جرد الاستلام في تصوير كل قطعه») صوّر ⇐ أصناف هالفاتورة بس ⇐ العدد ⇐ اللي بعدها. اللي ما عرفتها العدسة بتنختار من القائمة وبتتعلّمها، واللي مو بالفاتورة بتنحفظ صورتها.
+       كان الزرّ يقول «لسّا ما تحمّلت» دايماً: المشتريات بتحمّل gmt-lens.js عند الطلب بس. ── */
+    function itemOf(pid) { return items.filter(function (it) { return String(it.id) === pid; })[0] || {}; }
+    function prodOf(it) {
+      var p = (o.productOf && o.productOf(String(it.id))) || {};
+      return { id: it.id, name: it.name || p.name, barcode: it.barcode || p.barcode || '', image_url: it.image_url || it.image || p.image_url || '', images: p.images, images_hidden: p.images_hidden, alt_names: p.alt_names, brand: p.brand, compat: p.compat, category: p.category, group_name: p.group_name, cat_sub: p.cat_sub };
+    }
+    function openLens(opts) {
+      if (g.GMTLens && GMTLens.open) return GMTLens.open(opts);
+      if (typeof g.gmtLensOpen === 'function') return g.gmtLensOpen(opts);
+      var l = host.querySelector('[data-sr-last]'); l.textContent = '⏳ عم تتحمّل العدسة…';
+      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b668';
+      sc.onload = function () { l.textContent = ''; GMTLens.open(opts); }; sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
+      document.head.appendChild(sc);
+    }
+    function by() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } }
+    function lens() {
+      qbox('');
+      var list = items.filter(function (it) { return need[String(it.id)] != null; }).map(prodOf);
+      openLens({ products: function () { return list; }, includeTransit: true, by: by(), source: ('استلام ' + (o.label || '')).trim(), onPick: function (p) { if (p && p.id != null) which(String(p.id)); } });
+      /* زرّ «ما لقيتها» داخل العدسة (بلا لمس gmt-lens.js): اللقطة وبصمتها من root._S */
+      var t0 = Date.now(), iv = setInterval(function () {
+        var R = document.getElementById('gmt-lens'); if (!R) { if (Date.now() - t0 > 20000) clearInterval(iv); return; }
+        clearInterval(iv); if (R.querySelector('[data-sr-none]')) return;
+        var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-sr-none', ''); b.textContent = '❓ ما لقيتها — اختارها من الفاتورة';
+        b.style.cssText = 'display:block;width:100%;margin-top:8px;background:#0f1219;color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer';
+        b.onclick = function () { var S = R._S || {}, info = { vec: S.vec, words: S.words, canvas: S.shot, logP: S.logP || null }; if (R._gmtClose) R._gmtClose(); else R.remove(); manual(info); };
+        var res = R.querySelector('[data-res]'); if (res && res.parentNode) res.parentNode.insertBefore(b, res.nextSibling);
+      }, 120);
+    }
+    function qbox(h) { var q = host.querySelector('[data-sr-q]'); q.innerHTML = h ? '<div style="border:2px solid #0f1219;border-radius:12px;padding:10px;margin-top:8px;background:#fff">' + h + '</div>' : ''; if (h) try { q.scrollIntoView({ block: 'nearest' }); } catch (_) {} return q; }
+    var BTN = 'border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:9px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer';
+    function thumb(it) { var u = String(it.image_url || it.image || '').replace(/\/img\/p\/(.+)\.(?:jpe?g|png|webp)$/i, '/img/t/$1.webp'); return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" style="width:44px;height:44px;object-fit:contain;border-radius:8px;background:#f8fafc;flex-shrink:0">' : '<span style="width:44px;flex-shrink:0"></span>'; }
+    /* نفس الصورة لعدّة قياسات (فلاتر 43…82mm): الصورة ما بتفرّق بينهم ⇐ بنسأل أيّ واحد */
+    function stem(n) { return String(n || '').replace(/(قطر\s*)?\d+(\.\d+)?\s*(mm|مم|ملم)/gi, '').replace(/\s+/g, ' ').trim(); }
+    function which(pid) {
+      var me = itemOf(pid), im = String(me.image_url || ''), st = stem(me.name);
+      var sib = items.filter(function (it) { return need[String(it.id)] != null && (String(it.id) === pid || (im && String(it.image_url || '') === im) || (st !== String(me.name || '').trim() && stem(it.name) === st)); });
+      if (sib.length < 2) return askQty(pid);
+      var q = qbox('<div style="font-size:13px;font-weight:900;margin-bottom:6px">هالصنف إله أكتر من قياس. أيّ واحد بإيدك؟</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + sib.map(function (it) { return '<button type="button" data-w="' + esc(it.id) + '" style="' + BTN + '">' + esc(it.name) + '</button>'; }).join('') + '</div>');
+      q.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { askQty(b.getAttribute('data-w')); }; });
+    }
+    function askQty(pid) {
+      var it = itemOf(pid), left = need[pid] - counts[pid], open = !(blind && !revealed);
+      var q = qbox('<div style="display:flex;gap:8px;align-items:center">' + thumb(it) + '<b style="font-size:13.5px;min-width:0;overflow-wrap:anywhere">' + esc(names[pid]) + '</b></div>' +
+        '<div style="display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap"><span style="font-size:13px;font-weight:900">كم قطعة؟</span><button type="button" data-m style="' + BTN + '" aria-label="نقّص">−</button><input data-n inputmode="numeric" value="1" aria-label="العدد" style="width:70px;text-align:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font:inherit;font-size:17px;font-weight:900"><button type="button" data-p style="' + BTN + '" aria-label="زِد">+</button>' +
+        (open && left > 1 ? '<button type="button" data-all style="' + BTN + '">كلّ الباقي ' + left + '</button>' : '') + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-next style="' + BTN + ';background:#15803d;border-color:#15803d;color:#fff">✅ سجّل وصوّر اللي بعدها</button><button type="button" data-fin style="' + BTN + '">سجّل بس</button><button type="button" data-no style="' + BTN + '">إلغاء</button></div>');
+      var inp = q.querySelector('[data-n]'), val = function () { var v = String(inp.value).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).trim(); return /^\d{1,5}$/.test(v) && Number(v) > 0 ? Number(v) : 0; };
+      q.querySelector('[data-m]').onclick = function () { inp.value = Math.max(1, val() - 1); }; q.querySelector('[data-p]').onclick = function () { inp.value = val() + 1; };
+      var al = q.querySelector('[data-all]'); if (al) al.onclick = function () { inp.value = left; };
+      function go(next) { var n = val(); if (!n) { inp.style.borderColor = '#dc2626'; inp.focus(); return; } qbox(''); countPid(pid, names[pid], n); if (next) lens(); }
+      q.querySelector('[data-next]').onclick = function () { go(true); }; q.querySelector('[data-fin]').onclick = function () { go(false); }; q.querySelector('[data-no]').onclick = function () { qbox(''); };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); go(false); } }; inp.focus(); try { inp.select(); } catch (_) {}
+    }
+    function manual(info) {
+      var L = g.GMTLensLocal, open = items.filter(function (it) { return need[String(it.id)] != null; });
+      var q = qbox('<div style="font-size:13px;font-weight:900;margin-bottom:6px">اختار القطعة من أصناف الفاتورة، والعدسة بتتعلّمها للمرّة الجاية:</div><input data-f placeholder="فتّش بالاسم…" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;margin-bottom:6px"><div data-l style="max-height:260px;overflow:auto"></div>' +
+        '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" data-alien style="' + BTN + ';color:#b91c1c">🚫 مو بهالفاتورة أصلاً</button><button type="button" data-re style="' + BTN + '">🔄 صوّرها من جديد</button></div>');
+      var nrm = function (x) { return String(x || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); };
+      function paintL(t) {
+        var w = nrm(t).split(/\s+/).filter(Boolean);
+        q.querySelector('[data-l]').innerHTML = open.filter(function (it) { var n = nrm(it.name + ' ' + (it.barcode || '')); return w.every(function (x) { return n.indexOf(x) >= 0; }); })
+          .sort(function (a, b) { return (counts[String(a.id)] ? 1 : 0) - (counts[String(b.id)] ? 1 : 0); })
+          .map(function (it) { return '<button type="button" data-i="' + esc(it.id) + '" style="display:flex;width:100%;gap:8px;align-items:center;text-align:right;border:0;border-bottom:1px solid #f1f5f9;background:#fff;padding:6px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">' + thumb(it) + '<span style="min-width:0;overflow-wrap:anywhere">' + esc(it.name) + (counts[String(it.id)] ? ' <small style="color:#15803d">✓ ' + counts[String(it.id)] + '</small>' : '') + '</span></button>'; }).join('') || '<div style="padding:10px;font-size:13px;color:#64748b">ما في صنف بهالاسم بالفاتورة</div>';
+        q.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () {
+          var pid = b.getAttribute('data-i'), it = itemOf(pid);
+          if (L && info.vec) L.addSample({ id: it.id, name: it.name }, info.vec, { admin: true, by: by() || null, source: ('استلام ' + (o.label || '')).trim(), words: info.words, canvas: info.canvas });
+          if (L && info.logP) info.logP.then(function (id) { if (id) L.logPatch(id, { picked_id: pid, picked_name: String(it.name || '').slice(0, 120), picked_rank: 0 }); });
+          askQty(pid);
+        }; });
+      }
+      paintL(''); q.querySelector('[data-f]').oninput = function () { paintL(this.value); };
+      q.querySelector('[data-re]').onclick = lens;
+      q.querySelector('[data-alien]').onclick = function () {
+        var tag = '📸 قطعة غريبة ' + (unknown.length + 1), row = { typed: ('مو بفاتورة ' + (o.label || '')).trim() };
+        unknown.push(tag); hist.push({ u: tag }); on = true; paint(); cue('error'); qbox('');
+        var last = host.querySelector('[data-sr-last]'); last.innerHTML = '<span style="color:#b91c1c">❓ ' + tag + ' — مو بهالفاتورة. حطّها على جنب</span>';
+        if (L) (info.logP || Promise.resolve(null)).then(function (id) { return id ? L.logPatch(id, row) : L.logSearch(Object.assign({ page: ('استلام ' + (o.label || '')).trim(), by_name: by() || null, canvas: info.canvas }, row)); })
+          .then(function (ok) { if (!ok) last.innerHTML += ' <span style="color:#b45309">(الصورة ما انحفظت — تأكّد من النت)</span>'; else last.innerHTML += ' <span style="color:#475569">· صورتها محفوظة بسجلّ العدسة</span>'; });
+      };
     }
     function scan(code) {
       code = normCode(code); if (!code) return;
@@ -105,12 +190,10 @@
       }
       if (e.target.closest('[data-sr-reveal]')) { reveal(); return; }
       if (e.target.closest('[data-sr-lens]')) {
-        var lastL = host.querySelector('[data-sr-last]');
-        if (!g.GMTLens || !GMTLens.open) { lastL.textContent = 'العدسة لسّا ما تحمّلت — جرّب بعد ثانية'; return; }
-        GMTLens.open({ products: function () { return items.map(function (it) { return { id: it.id, name: it.name, barcode: it.barcode, image_url: it.image_url || it.image || '' }; }); }, onPick: function (p) { if (p && p.id != null) countPid(String(p.id), p.name); } });
+        lens();
         return;
       }
-      if (e.target.closest('[data-sr-undo]')) { var h = hist.pop(); if (h) { if (h.p) counts[h.p] = Math.max(0, counts[h.p] - 1); else unknown.pop(); paint(); } host.querySelector('[data-sr-in]').focus(); return; }
+      if (e.target.closest('[data-sr-undo]')) { var h = hist.pop(); if (h) { if (h.p) counts[h.p] = Math.max(0, counts[h.p] - (h.n || 1)); else unknown.pop(); paint(); } host.querySelector('[data-sr-in]').focus(); return; }
       if (e.target.closest('[data-sr-cam]')) { if (g.GMTScan && GMTScan.camera) GMTScan.camera(function (c) { scan(c); }, { title: 'امسح باركود القطعة', continuous: true }); else { var last = host.querySelector('[data-sr-last]'); last.textContent = 'الكاميرا غير متاحة بهالصفحة — استعمل السكانر أو اكتب الباركود وEnter.'; cue('error'); } }
     });
     host.querySelector('[data-sr-in]').addEventListener('keydown', function (e) {
@@ -125,7 +208,7 @@
       if ((s.short.length || unknown.length) && !host.dataset.ack) {
         e.stopImmediatePropagation(); e.preventDefault();
         if (host.dataset.confirming) return;
-        var msg = 'نتيجة المسح: ناقص ' + s.short.length + ' صنف' + (unknown.length ? ' · ' + unknown.length + ' باركود مو بالفاتورة' : '') + (s.over.length ? ' · زيادة ' + s.over.length : '') + '\nبيترحّل يلي انمسح بس، والباقي بيضلّ بالفاتورة مفتوح. متابعة؟';
+        var msg = 'نتيجة المسح: ناقص ' + s.short.length + ' صنف' + (unknown.length ? ' · ' + unknown.length + ' قطعة مو بالفاتورة' : '') + (s.over.length ? ' · زيادة ' + s.over.length : '') + '\nبيترحّل يلي انمسح بس، والباقي بيضلّ بالفاتورة مفتوح. متابعة؟';
         var last = host.querySelector('[data-sr-last]');
         if (!g.GMTAsk || typeof GMTAsk.confirm !== 'function') {
           last.textContent = 'ما قدرنا نطلب تأكيد النقص — ما تمّ الترحيل. حدّث الصفحة أو راجع المدير.'; cue('error'); return;

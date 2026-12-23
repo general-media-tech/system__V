@@ -15,7 +15,7 @@ const BK = 'daraa';
   await pg.click('#gmt-cashlog-menu'); await pg.waitForSelector('[data-cash-row]', { timeout: 15000 }).catch(() => {});
   ok(await vis('bp-cash') === 'visible' && await vis('branch-stats-bar') === 'visible', 'انفتح السجلّ: تبويب «الصندوق»');
   const stmt = await pg.evaluate(() => [...document.querySelectorAll('[data-cash-row]')].map(e => e.innerText.replace(/\s+/g, ' ')).join(' | '));
-  ok(/الإدارة سحبت من الصندوق/.test(stmt) && /−\$250/.test(stmt) && /الرصيد/.test(stmt), 'فيه الحركة بمبلغها ورصيدها: ' + stmt.slice(0, 120));
+  ok(/الإدارة سحبت من الصندوق/.test(stmt) && /−\$250/.test(stmt) && /إلك عند الإدارة \$250/.test(stmt), 'فيه الحركة بمبلغها ورصيدها: ' + stmt.slice(0, 120));
   await pg.click('#bp-back'); await pg.evaluate(() => toggleHdrMoreMenu({ stopPropagation() {} })); await pg.waitForTimeout(300);
   await pg.click('#gmt-sendremit-menu'); await pg.waitForSelector('#sr-log', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2500);
   ok(await vis('gmt-send-remit') !== 'missing' && await vis('sr-log') === 'visible', 'وإشعارات الإدارة لسّا موجودة بـ«بعت للإدارة»');

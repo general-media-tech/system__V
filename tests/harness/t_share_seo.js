@@ -1,0 +1,21 @@
+// (STO-F72 · F91) صفحات المنتجات لجوجل: بتنقرا وبتتفهرس · السعر حيّ متل المتجر · ?s=1 بيفتح المتجر فوراً · ولا كلمة داخلية للزبون
+const fs = require('fs'), path = require('path'), H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const R = path.join(__dirname, '../..'), rd = f => fs.readFileSync(path.join(R, f), 'utf8');
+(async () => {
+  const files = fs.readdirSync(path.join(R, 'p')).filter(f => /\.html$/.test(f) && !/^k_|^index/.test(f)), bad = { ld: [], h1: [], ni: [], leak: [], price: [], link: [] }; let withSpecs = 0;
+  for (const f of files) { const h = rd('p/' + f), ld = [...h.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch (_) { return null; } });
+    if (ld.some(x => !x) || !ld.some(x => x && x['@type'] === 'BreadcrumbList')) bad.ld.push(f); if (ld.some(x => x && x['@type'] === 'Product' && x.name && x.description)) withSpecs++;
+    if ((h.match(/<h1>/g) || []).length !== 1 || !/rel="canonical"/.test(h)) bad.h1.push(f); if (/noindex|http-equiv="refresh"/.test(h)) bad.ni.push(f);
+    if (/المورد|المورّد|المالك|الفاتورة|USD \d|المخزون\s*:|يحتاج مراجعة|تعارض/.test(h.replace(/<(title|h1)>[^<]*/g, ''))) bad.leak.push(f); if (/"price":|"offers"|id="price"[^>]*>[^<]/.test(h.replace(/<!--x-->[\s\S]*?<!--\/x-->/g, ''))) bad.price.push(f);
+    for (const m of h.matchAll(/<li><a href="([^"]+)"/g)) if (!fs.existsSync(path.join(R, 'p', m[1]))) bad.link.push(f + '⇐' + m[1]); }
+  ok(files.length > 500 && !bad.ld.length && withSpecs > files.length * 0.95, 'بيانات منظّمة سليمة بكلّ صفحة (' + files.length + ' · منها كاملة ' + withSpecs + ') ' + bad.ld.slice(0, 2));
+  ok(!bad.h1.length && !bad.ni.length, 'عنوان رئيسي واحد ورابط أساسي وبلا noindex ولا تحويل إجباري ' + bad.h1.concat(bad.ni).slice(0, 2));
+  ok(!bad.leak.length, 'بلا كلام داخلي (مورّد · مالك · مخزون) ' + bad.leak.slice(0, 3)); ok(!bad.price.length, 'السعر مو مكتوب بالملفّ ' + bad.price.slice(0, 2)); ok(!bad.link.length, 'روابط «من القسم نفسه» كلّها موجودة ' + bad.link.slice(0, 2));
+  const sm = rd('sitemap-products.xml'), ix = rd('p/index.html'); ok(files.every(f => sm.includes('/p/' + f + '<') && ix.includes('href="' + f + '"')), 'خريطة الموقع وصفحة «جميع المنتجات» فيهن كلّ المنتجات'); ok(!/\/k_/.test(sm), 'الباقات المؤقّتة مو بالخريطة');
+  const G = require('../../gmt-specs.js').GMTSpecs; ok(G.pubLines('أ\nالمخزون :52\nUSD 30.00\nب — من فاتورة المورّد X (البند 1)') === 'أ\nب' && G.forPublic([{ label: 'السرعة', value: '120MB/s (من المالك)' }])[0].value === '120MB/s', 'المتجر والصفحات بنفس التنظيف');
+  await H.seed(); const [a, b] = await H.call('/rest/v1/products', [{ name: 'أ', price: 110 }, { name: 'ب', price: 12.5 }]); const f0 = files.find(f => /data-inv="/.test(rd('p/' + f)) && !/data-opt/.test(rd('p/' + f)));
+  const o = await H.open('p/' + f0, { w: 390, h: 844, wait: 1500 }); const t = await o.pg.evaluate(async ids => { const out = []; for (const id of ids) { document.body.setAttribute('data-inv', id); document.getElementById('price').textContent = ''; await new Promise(r => { const s = document.createElement('script'); s.src = 'p.js?x=' + id; s.onload = r; document.head.appendChild(s); }); await new Promise(r => setTimeout(r, 500)); out.push([document.getElementById('price').textContent, (JSON.parse(document.getElementById('ld').textContent).offers || {}).price]); } return { out, stay: location.pathname, hs: document.documentElement.scrollWidth - innerWidth, go: document.querySelector('.go').getAttribute('href') }; }, [a.id, b.id]);
+  ok(t.out[0][0] === '$109.99' && t.out[0][1] === '109.99' && t.out[1][0] === '$12.50', 'السعر حيّ وبعرض المتجر نفسه: ' + JSON.stringify(t.out)); ok(/\/p\//.test(t.stay) && t.hs <= 0 && /store\.html#product=/.test(t.go), 'الصفحة بتضلّ مفتوحة، بلا تمرير أفقي، وزرّها للمتجر');
+  await o.pg.goto(H.BASE + 'p/' + f0 + '?s=1', { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(1200); ok(/store\.html$/.test(new URL(o.pg.url()).pathname), 'رابط المشاركة (?s=1) بيفتح المتجر فوراً'); await o.browser.close();
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('✘ ' + e.stack.slice(0, 400)); process.exit(1); });

@@ -379,6 +379,14 @@
       '<div style="display:flex;gap:6px;margin-top:10px"><button data-eu-save style="border:0;background:#0f1219;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">💾 حفظ</button><button data-eu-cancel-form style="' + BTN + '">رجوع</button></div></div>';
   }
 
+  /* (PUR-F60 · seq 2483) رقم ممسوح عن إشعار الشركة ⇐ القطعة: مطابقة تامّة أوّلاً، وإلّا الرقم جوّا باركود أطول (DPD/رابط QR) أو العكس */
+  function matchTrack(code, list) {
+    var k = function (x) { return String(x == null ? '' : x).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[^0-9A-Za-z]/g, '').toUpperCase(); };
+    var n = k(code); if (n.length < 6) return [];
+    var L = (list || []).filter(function (x) { return x && x.status !== 'cancelled' && k(x.tracking); });
+    var ex = L.filter(function (x) { return k(x.tracking) === n; }); if (ex.length) return ex;
+    return L.filter(function (x) { var t = k(x.tracking); return (t.length >= 10 && n.indexOf(t) >= 0) || (n.length >= 10 && t.indexOf(n) >= 0); });
+  }
   function open(o) {
     o = o || {};
     var old = document.querySelector('[data-euparcels]'); if (old) old.remove();
@@ -392,7 +400,7 @@
     var inv = function () { try { return (typeof o.invoices === 'function' ? o.invoices() : o.invoices) || []; } catch (_) { return []; } };
     var FILTERS = [['all', 'الكلّ'], ['open', 'مفتوحة'], ['arrived', 'وصلتني'], ['problem', 'مشاكل'], ['cancelled', 'ملغاة']];
     /* (PUR-F38 · المالك ٢١ ك١ «بنرات تقلب فيها يمين يسار: بالطريق · واصلة · بانتظار الاستلام · مستلمة … وبس انختمت الفاتورة بيروحوا من قوائم الشراء») */
-    var BANS = [['way', '🚚', 'بالطريق', ['bought', 'shipped', 'transit']], ['delivered', '📬', 'واصلة', ['delivered']], ['pickup', '🏪', 'بانتظار الاستلام', ['pickup']], ['arrived', '✅', 'مستلمة', ['arrived']]];
+    var BANS = [['pickup', '🏪', 'بانتظار الاستلام', ['pickup']], ['delivered', '📬', 'واصلة', ['delivered']], ['way', '🚚', 'بالطريق', ['bought', 'shipped', 'transit']], ['arrived', '✅', 'مستلمة', ['arrived']]];
     /* لون كل مجموعة = دلالي من الهوية (أزرق معلومة · عنبري تنبيه · أحمر GMT للمطلوب منك · أخضر نجاح · رمادي أرشيف) — بالحركة نفسها: دخول متتابع + نبض لـ«بانتظار الاستلام» + ضغط */
     var TONE = { way: ['#2563eb', '#eff6ff'], delivered: ['#b45309', '#fffbeb'], pickup: ['#D5001C', '#fef2f2'], arrived: ['#15803d', '#f0fdf4'], problem: ['#dc2626', '#fef2f2'], cancelled: ['#64748b', '#f1f5f9'], closed: ['#64748b', '#f1f5f9'] };
     (function () {
@@ -458,6 +466,7 @@
       else if (st.f !== 'all' || st.q.trim()) el.innerHTML = L.map(C).join('');
       else el.innerHTML = GROUPS.map(function (G) {
         var R = L.filter(function (s) { return G[2].indexOf(s.status) >= 0; }); if (!R.length) return '';
+        if (G[0] === 'act') R = G[2].reduce(function (a, k) { return a.concat(R.filter(function (s) { return s.status === k; })); }, []);   /* (seq 2485) بانتظار الاستلام أوّل شي، بعدها واصلة */
         var lim = G[0] === 'done' && !st.showDone ? 3 : G[0] === 'x' && !st.showDone ? 0 : R.length;
         return '<div data-eu-group="' + G[0] + '" style="margin-bottom:6px"><div class="u-section" style="margin-top:14px">' + G[1] + ' <span style="color:var(--u-ink-3,#5b6472);font-weight:800">(' + R.length + ')</span></div>' +
           R.slice(0, lim).map(C).join('') + (R.length > lim ? '<button data-eu-showdone style="' + BTN + ';width:100%;margin-bottom:6px">عرض الكلّ (' + R.length + ')</button>' : '') + '</div>';
@@ -502,7 +511,7 @@
     function paint() {
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
       box.innerHTML = '<div class="u-head" style="align-items:center"><span class="u-head__name">📦 شحناتي بأوروبا</span><span class="u-head__sep"></span><span class="u-head__sub">المشتريات الأوروبية</span>' +
-        '<span style="margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:100%"><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-live-go class="u-btn u-btn--primary u-btn--sm" title="بيفتح 4tracking بتبويب خلفيّ بمتصفّحك ويرجّع الحالة هون (بحاجة إضافة كروم)">🔄 تحديث حيّ</button><a data-eu-ext href="gmt-track-ext.zip" download class="u-btn u-btn--second u-btn--sm" style="text-decoration:none" title="إضافة كروم على الكمبيوتر — فكّ الضغط ثمّ chrome://extensions ⇐ وضع المطوّر ⇐ تحميل إضافة غير مضغوطة">🧩 تثبيت الإضافة</a><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
+        '<span style="margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:100%"><button data-eu-scan class="u-btn u-btn--dark u-btn--sm">📷 امسح واستلم</button><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-live-go class="u-btn u-btn--primary u-btn--sm" title="بيفتح 4tracking بتبويب خلفيّ بمتصفّحك ويرجّع الحالة هون (بحاجة إضافة كروم)">🔄 تحديث حيّ</button><a data-eu-ext href="gmt-track-ext.zip" download class="u-btn u-btn--second u-btn--sm" style="text-decoration:none" title="إضافة كروم على الكمبيوتر — فكّ الضغط ثمّ chrome://extensions ⇐ وضع المطوّر ⇐ تحميل إضافة غير مضغوطة">🧩 تثبيت الإضافة</a><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
         '<details data-eu-where style="margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 10px;background:#f8fafc"><summary style="cursor:pointer;font-size:12.5px;font-weight:900;color:#0f172a">✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟</summary>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.9;color:#334155;margin-top:4px">' +
           '① <b>قطعة وحدة فيها كذا شي</b> (كاميرا + بطارية…) ⇐ عالقطعة ⇐ <b>🧩 فكّك</b> ⇐ كلّ قطعة باسمها ونسبتها ⇐ «تطبيق عالفاتورة»<br>' +
@@ -772,9 +781,113 @@
       audit({ action: 'eu_parcel_status', entity: 'gmt_eu_parcels', entityId: String(s.id), entityName: s.title, field: 'الحالة', oldValue: stName(s.status), newValue: stName(k) + (patch.cancel_reason ? ' — ' + patch.cancel_reason : '') });
       return r;
     }
+    /* ═══ (PUR-F60 · seq 2483) «بمسح رقم التتبّع عن الإشعار وبأكّد الاستلام» — كذا إشعار ورا بعض (كاميرا · قارئ لاسلكي · كتابة) ⇐ كلّ رقم قطعته ⇐ تأكيد واحد.
+       ما بتنكتب ولا حالة قبل كبسة التأكيد، والكتابة من patchStatus نفسها. */
+    function scanReceive() {
+      var S = [], busy = false;   /* {code, ids[], done} */
+      var v = document.createElement('div'); v.setAttribute('data-eu-scanbox', ''); v.setAttribute('data-gmt-modal', '');
+      GMTUI.cover(v, 'z-index:9600;background:#f1f5f9;overflow:auto;box-sizing:border-box');
+      v.dir = 'rtl';
+      v.innerHTML = '<div style="max-width:620px;margin:0 auto;padding:12px;box-sizing:border-box"><div class="u-head" style="align-items:center"><span class="u-head__name">📷 امسح واستلم</span><button type="button" data-sc-x class="u-btn u-btn--second u-btn--sm" style="margin-inline-start:auto">✕ إغلاق</button></div>' +
+        '<div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:8px">قرّب الكاميرا على الباركود أو الرقم — بيقرا لحاله، وبعدها أكّد فوراً.</div>' +
+        '<button type="button" data-sc-cam class="u-btn u-btn--primary" style="width:100%;margin-bottom:8px">📷 افتح الكاميرا</button>' +
+        '<div style="display:flex;gap:6px;margin-bottom:10px"><input data-sc-in dir="ltr" autocomplete="off" placeholder="أو اكتب الرقم / القارئ اللاسلكي" class="u-field" style="flex:1;min-width:0"><button type="button" data-sc-add class="u-btn u-btn--second">أضف</button></div>' +
+        '<div data-sc-list></div><div data-sc-left></div></div>';
+      document.body.appendChild(v);
+      var row = function (id) { return parcelById(id); };
+      function pend() { return S.filter(function (x) { return x.ids.length === 1 && row(x.ids[0]) && isOpen(row(x.ids[0])); }); }
+      function pick(s) { var ph = arr(s.photos).filter(function (p) { return p && validUrl(p.url); })[0]; return ph ? '<img src="' + esc(ph.url) + '" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px;flex:none">' : '<span style="width:52px;height:52px;border-radius:10px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none">📦</span>'; }
+      function paintScan() {
+        var P = pend(), noTr = LIST.filter(function (s) { return isOpen(s) && !String(s.tracking || '').trim(); });
+        v.querySelector('[data-sc-list]').innerHTML = S.map(function (x, i) {
+          var M = x.ids.map(row).filter(Boolean), s = M[0], one = M.length === 1, col, msg, act = '';
+          if (!M.length) { col = '#dc2626'; msg = 'ما في قطعة بهالرقم'; act = noTr.length ? '<select data-sc-link="' + i + '" class="u-field" style="margin-top:6px"><option value="">اربطه بقطعة لسّا بلا رقم…</option>' + noTr.map(function (q) { return '<option value="' + esc(q.id) + '">' + esc(q.title) + '</option>'; }).join('') + '</select>' : ''; }
+          else if (!one) { col = '#dc2626'; msg = 'هالرقم على ' + M.length + ' قطع — صحّح الرقم أوّلاً: ' + M.map(function (q) { return esc(q.title); }).join(' · '); }
+          else if (x.done) { col = '#15803d'; msg = '✅ تأكّد استلامها هلّق'; }
+          else if (s.status === 'arrived') { col = '#64748b'; msg = 'مستلمة من قبل'; }
+          else { col = '#1d4ed8'; msg = 'جاهزة للتأكيد · ' + esc(stName(s.status)); if (P.length > 1) act = '<button type="button" data-sc-one="' + esc(s.id) + '"' + (busy ? ' disabled' : '') + ' class="u-btn u-btn--second u-btn--sm" style="margin-top:6px">✅ أكّد هي بس</button>'; }
+          return '<div data-sc-row="' + esc(x.code) + '" class="u-card u-card--tight" style="margin-bottom:8px;border-inline-start:5px solid ' + col + '"><div style="display:flex;gap:10px;align-items:center">' + (one ? pick(s) : '') +
+            '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:15px;overflow-wrap:anywhere">' + (one ? esc(s.title) : '❓') + '</div>' + (one && s.seller ? '<div style="font-size:12px;color:#475569">👤 ' + esc(s.seller) + '</div>' : '') +
+            '<div dir="ltr" style="font-size:12px;color:#64748b;text-align:right;overflow-wrap:anywhere">' + esc(x.code) + '</div><div style="font-size:12.5px;font-weight:800;color:' + col + '">' + msg + '</div>' + act + '</div>' +
+            (x.done ? '' : '<button type="button" data-sc-del="' + i + '" aria-label="شيل من القائمة" class="u-btn u-btn--second u-btn--sm">✕</button>') + '</div></div>';
+        }).join('') + (P.length ? '<button type="button" data-sc-ok class="u-btn u-btn--primary" style="width:100%;position:sticky;bottom:8px"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ عم أكّد…' : '✅ أكّد استلام ' + (P.length === 1 ? 'القطعة' : 'الـ' + P.length + ' قطع')) + '</button>' : '');
+        var seen = {}; S.forEach(function (x) { x.ids.forEach(function (id) { seen[String(id)] = 1; }); });
+        var left = LIST.filter(function (s) { return (s.status === 'pickup' || s.status === 'delivered') && !seen[String(s.id)]; });
+        v.querySelector('[data-sc-left]').innerHTML = left.length ? '<div style="margin-top:12px;font-size:12.5px;font-weight:800;color:#92400e;background:#fffbeb;border-radius:12px;padding:8px 12px">📍 لسّا ناطرين استلام وما انمسحوا (' + left.length + '):' + left.map(function (s) { return '<div>• ' + esc(s.title) + '</div>'; }).join('') + '</div>' : '';
+      }
+      function take(code) {
+        code = String(code == null ? '' : code).trim(); if (!code) return '';
+        var M = matchTrack(code, LIST), key = M.length ? M.map(function (s) { return s.id; }).join() : normTrack(code);
+        if (S.some(function (x) { return (x.ids.length ? x.ids.join() : normTrack(x.code)) === key; })) return 'ممسوح قبل شوي' + (M[0] ? ': ' + M[0].title : '');
+        S.unshift({ code: M.length === 1 ? M[0].tracking : code, ids: M.map(function (s) { return s.id; }) }); paintScan();
+        try { if (!M.length && g.GMTSound) GMTSound.play('warn'); } catch (_) {}
+        return !M.length ? '⚠️ ما في قطعة بهالرقم: ' + code : M.length > 1 ? '⚠️ الرقم على كذا قطعة' : M[0].title + (isOpen(M[0]) ? '' : ' — مستلمة من قبل');
+      }
+      var inp = v.querySelector('[data-sc-in]'), buf = '', last = 0;
+      function fromInput() { var c = inp.value; inp.value = ''; var m = take(c); if (/^(⚠️|ممسوح)/.test(m)) toast(m, 'err'); }
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); fromInput(); } });
+      /* القارئ اللاسلكي والتركيز برّا الخانة */
+      function keys(e) {
+        if (!v.isConnected) { document.removeEventListener('keydown', keys, true); return; }
+        if (/^(input|select|textarea)$/i.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) return;
+        var now = Date.now();
+        if (e.key === 'Enter' || e.key === 'Tab') { var c = buf; buf = ''; if (c.length >= 6 && now - last < 300) { e.preventDefault(); e.stopPropagation(); var m = take(c); if (/^(⚠️|ممسوح)/.test(m)) toast(m, 'err'); } return; }
+        if (e.key && e.key.length === 1) { if (now - last > 120) buf = ''; buf += e.key; last = now; }
+      }
+      document.addEventListener('keydown', keys, true);
+      function shut() { document.removeEventListener('keydown', keys, true); v.remove(); paintList(); }
+      v._gmtClose = shut;
+      v.addEventListener('change', async function (e) {
+        var se = e.target.closest && e.target.closest('[data-sc-link]'); if (!se || !se.value) return;
+        var x = S[Number(se.getAttribute('data-sc-link'))], q = row(se.value); if (!x || !q) return; se.disabled = true;
+        try {
+          var tv = normTrack(x.code), d = dupTrack(tv, q.id); if (d) { toast(dupMsg(d), 'err'); paintScan(); return; }
+          var pt = { tracking: tv, updated_at: new Date().toISOString(), updated_by: who() || null }, cg = carrierOf(tv, [q.title, q.note, q.status_note].join(' '));
+          if ((!q.carrier || q.carrier === 'other') && cg && cg !== 'other') pt.carrier = cg;
+          var rr = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(q.id) + '&or=(tracking.is.null,tracking.eq.)', pt);
+          if (!rr || !rr.length) toast('القطعة صار إلها رقم من مكان تاني — حدّثتلك القائمة', 'err');
+          else { audit({ action: 'eu_parcel_tracking', entity: 'gmt_eu_parcels', entityId: String(q.id), entityName: q.title, field: 'رقم التتبّع', oldValue: q.tracking || '', newValue: tv }); x.ids = [q.id]; x.code = tv; }
+          await loadAll();
+        } catch (err) { toast('تعذّر الربط: ' + emsg(err), 'err'); }
+        paintScan();
+      });
+      v.addEventListener('click', async function (e) {
+        var t = e.target; if (!t.closest) return; e.stopPropagation();
+        if (t.closest('[data-sc-x]')) { shut(); return; }
+        if (t.closest('[data-sc-add]')) { fromInput(); return; }
+        var dl = t.closest('[data-sc-del]'); if (dl) { if (!busy) { S.splice(Number(dl.getAttribute('data-sc-del')), 1); paintScan(); } return; }
+        if (t.closest('[data-sc-cam]')) {
+          if (!(g.GMTScan && GMTScan.camera)) { toast('الماسح لسّا عم يتحمّل — جرّب بعد ثانية', 'err'); return; }
+          GMTScan.camera(function (c) {
+            var n0 = S.length, m = take(c), x = S[0];
+            if (S.length > n0 && x.ids.length === 1) {   /* مسحة وحدة ⇒ الكاميرا بتسكّر وزرّ التأكيد قدّامك */
+              var cb = v.querySelector('[data-sc-cam]'); if (cb) { cb.textContent = '📷 امسح قطعة تانية'; cb.className = 'u-btn u-btn--second'; } v.scrollTop = 0; toast('✓ ' + m, 'ok'); return { close: true };
+            }
+            return m;
+          }, { continuous: true, track: true, title: '📷 امسح الباركود أو الرقم المكتوب (Sendungs-ID)', showLabelText: false, known: function () { return LIST.filter(isOpen).map(function (s) { return String(s.tracking || '').replace(/\s+/g, ''); }).filter(Boolean); } });
+          return;
+        }
+        var o1 = t.closest('[data-sc-one]'); if (o1 || t.closest('[data-sc-ok]')) {
+          if (busy) return; if (!isAdm()) { toast('تأكيد «وصلتني» للأدمن بس', 'err'); return; }
+          var P = pend(), ok = 0; if (o1) P = P.filter(function (x) { return String(x.ids[0]) === o1.getAttribute('data-sc-one'); }); busy = true; paintScan();
+          for (var i = 0; i < P.length; i++) {
+            var s = row(P[i].ids[0]); if (!s || !isOpen(s)) continue;
+            var d3 = dupTrack(s.tracking, s.id); if (d3) { toast(dupMsg(d3), 'err'); continue; }
+            try { if (await patchStatus(s, 'arrived')) { P[i].done = true; ok++; } } catch (err) { toast('«' + String(s.title || '').slice(0, 30) + '»: ' + emsg(err), 'err'); }
+          }
+          try { await loadAll(); } catch (_) {}
+          busy = false; paintScan(); paintList();
+          if (ok) toast('✅ تأكّد استلام ' + ok + (ok < P.length ? ' من ' + P.length + ' — الباقي لسّا بالقائمة' : ''), ok < P.length ? 'err' : 'ok');
+        }
+      });
+      paintScan();
+      if (g.GMTScan && GMTScan.camera && !(g.matchMedia && matchMedia('(pointer:fine)').matches)) v.querySelector('[data-sc-cam]').click();   /* عالموبايل: الكاميرا بتفتح لحالها */
+      if (g.matchMedia && matchMedia('(pointer:fine)').matches) inp.focus();
+    }
     w.addEventListener('click', async function (e) {
       var t = e.target; if (!t.closest) return;
       if (t === w || t.closest('[data-eu-x]')) { w.remove(); return; }
+      if (t.closest('[data-eu-scan]')) { scanReceive(); return; }
       if (t.closest('[data-eu-new]')) { st.edit = 'new'; st.autoCarrier = true; paint(); return; }
       if (t.closest('[data-eu-cancel-form]')) { st.edit = null; paint(); return; }
       var nv = t.closest('[data-eu-nav]'); if (nv) { var bs = box.querySelector('[data-eu-bans]'); if (bs) bs.scrollBy({ left: Number(nv.getAttribute('data-eu-nav')) * -Math.max(140, bs.clientWidth * 0.7), behavior: 'smooth' }); return; }   /* RTL: scrollLeft سالب ⇒ التالي = يسار */
@@ -931,6 +1044,6 @@
     loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);
