@@ -122,7 +122,7 @@
     var SR = null;
     if (added > 0 && L.some(function (i) { return (i.serials || []).length; })) {
       try {
-        if (!g.GMTSerialReceive) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-serial-receive.js?v=20261215b411'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+        if (!g.GMTSerialReceive) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-serial-receive.js?v=20261215b412'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
         SR = g.GMTSerialReceive ? await GMTSerialReceive.forInvoice((F && F.row) || lk[0] || s, { by: 'purchases', destOf: function () { return br; } }) : { error: 'وحدة الأرقام ما انحمّلت' };
         var sm = g.GMTSerialReceive ? GMTSerialReceive.sayOf(SR) : { text: '⚠️ ' + SR.error, bad: true };
         if (sm.text) { if (sm.bad && g.GMTAsk) await GMTAsk.alert(sm.text, { title: '🔢 أرقام الأجهزة' }); else (g.toast || g.showToast || function () {})(sm.text, 'ok'); }
