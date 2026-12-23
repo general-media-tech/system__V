@@ -34,6 +34,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### CAT-F01a
+- منجز: ✅ ٢٣ ك١ — الفحص انعمل مباشرة على القاعدة (قراءة): ١١ باقة · ٦٣ بند · ٠ منتج ناقص · ٠ اسم مبدَّل. فروق سعر مخزَّن قديم بس (محوّل EF-EOS R ‏٧٠→٧٥ · RP ‏٥٨٥→٦٥٠) وما بتأثّر (السعر بينقرا من الجرد الحيّ — س2251). ⚠️ ٩ باقات `products` فيها نصّ JSON مو مصفوفة ⇐ أيّ SQL لازم يفكّها: `(products#>>'{}')::jsonb`. الأداة المستقلّة ما إلها لزوم لـ١١ باقة.
 - العنوان: أداة `tools/catalog/bundles_audit.js` — تدقيق بنود الباقات (منتج ناقص · اسم مختلف · سعر قديم) قراءة فقط + اختبار
 - الملفّات: `tools/catalog/bundles_audit.js` (جديد) · `tests/harness/t_bundles_audit.js` (جديد) · `tests/harness/fixtures/bundles_mini.json` (جديد)
 - للقراءة: `tools/catalog/catalog_audit.js` · `tools/monitor/offers_audit.sql` · `gmt-packages.js`
