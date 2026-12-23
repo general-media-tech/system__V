@@ -21,7 +21,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(doc.total === sub.toFixed(2) + ' $', '④ الإجمالي = (سعر × 2) + 25 − خصم 10: ' + doc.total);
   await pg.selectOption('#q-cur', 'syp'); await pg.fill('#q-rate', '11000'); await pg.waitForTimeout(700);
   const syp = await pg.evaluate(() => ({ t: document.getElementById('q-total').textContent, d: document.getElementById('pv').contentDocument.body.innerText }));
-  ok(/ل\.س$/.test(syp.t) && /ليرة سورية/.test(syp.d) && /سعر الصرف 11,000/.test(syp.d), '⑤ بالليرة السورية مع سعر الصرف: ' + syp.t);
+  ok(/ S\.P$/.test(syp.t) && /ليرة سورية S\.P/.test(syp.d) && !/سعر الصرف|11,000/.test(syp.d), '⑤ (seq 2076) بالليرة برمز S.P وبلا سعر الصرف على الورقة: ' + syp.t);
   await pg.evaluate(() => { window.__wa = []; window.open = function (u) { window.__wa.push(String(u)); return null; }; });
   await pg.click('#q-wa'); await pg.waitForFunction(() => window.__wa.length > 0, null, { timeout: 8000 }).catch(() => {}); /* (B1068) صورة العرض عبر المشاركة أوّلاً ثمّ wa.me ⇒ ننتظر */ const wa = await pg.evaluate(() => window.__wa.slice(-1)[0] || '');
   ok(/^https:\/\/wa\.me\/963933123456\?text=/.test(wa) && decodeURIComponent(wa).includes('عرض سعر'), '⑥ واتساب إلى رقم العميل برسالة العرض ' + wa.slice(0, 60));
