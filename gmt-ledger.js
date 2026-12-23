@@ -432,6 +432,9 @@
     if (ctx.debtEvents && window.GMTDebts && GMTDebts.cashMoves) {
       var DM = GMTDebts.cashMoves(ctx.debtEvents, range, inRange);
       L.debtIn += DM.in; L.debtOut += DM.out;
+      /* (ACC-D04d) منها الجمعية (أقساط طلعت · قبضة دخلت) — جزء من الديون فوق، للعرض لحالها بس (مو ربح ولا مصروف) */
+      var JM = GMTDebts.cashMoves(ctx.debtEvents.filter(function (e) { return e && String(e.person_name || '').trim().indexOf('جمعية:') === 0; }), range, inRange);
+      L.jamIn = JM.in; L.jamOut = JM.out;
     }
     /* (A1200) مال دخل/طلع من الصندوق برّا البيع والشراء: ضخّ المالك · سحبه · إضافات تانية */
     (ctx.finMoves || []).forEach(function (f) {

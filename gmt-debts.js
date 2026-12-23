@@ -265,6 +265,14 @@
       '<button class="gd-btn" data-gd-jnew title="جمعية: أقساط بتدفعها وقبضة بتستلمها — مو ربح ولا مصروف">🤝 جمعية جديدة</button>' +
       '</div><div data-gd-jam></div><div data-gd-list>' + body + '</div>';
     jamRender(el.querySelector('[data-gd-jam]'));
+    /* (ACC-D04d) مجموع الجمعيات بمربّعات الديون فوق: الصافي لحالو (مو ربح ولا دين زبون) */
+    if (jams().length) jamLib().then(function (J) {
+      var net = jams().reduce(function (t, d) { var S = J.summary(d, evsOf(d)); return t + (S ? S.net : 0); }, 0), k = el.querySelector('.gd-k');
+      if (!k || k.querySelector('[data-gd-jtot]')) return;
+      var c = doc.createElement('div'); c.setAttribute('data-gd-jtot', ''); c.style.cssText = 'background:#eef2ff;border-color:#c7d2fe';
+      c.innerHTML = '<span>🤝 الجمعيات (صافي)</span><b style="color:' + (net >= 0 ? '#15803d' : '#b91c1c') + '">' + (net >= 0 ? 'إلي ' : 'عليّ ') + money(Math.abs(net)) + '</b><span>' + jams().length + ' جمعية · مو ربح</span>';
+      k.appendChild(c);
+    }).catch(function () {});
     el.querySelector('[data-gd-dir]').value = ST.dir; el.querySelector('[data-gd-status]').value = ST.status; el.querySelector('[data-gd-src]').value = ST.src;
     if (!el.__gdWired) { wire(el); el.__gdWired = 1; }
   }
