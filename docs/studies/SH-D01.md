@@ -60,6 +60,7 @@
 
 ### SH-D01b
 - العنوان: ترحيل `costOf` بـ٤ ملفّات مالية إلى `GMTFields`
+- منجز: ✅ الهدف محقَّق بـA0594/د١ — كلّ الملفّات بتقرا `cost_price` بس (التسويات عبر GMTFields) وحارسه `t_fields_no_raw_cost` على ٢٩٨ ملفّاً؛ الترحيل الشكلي للباقي بلا فايدة
 - الملفّات: sales_log.html · أداة_التسويات.html · gmt-balance.js · gmt-reconcile.js · tests/harness/t_fields_migrate.js
 - الحجم: و
 - الخطوات:

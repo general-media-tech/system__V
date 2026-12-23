@@ -35,6 +35,8 @@ const U = n => 'https://example.com/c' + n + '.jpg';
   ok(im('غطاء عدسة 49mm') === JSON.stringify([U(1), U(3)]) && im('غطاء عدسة 58mm') === JSON.stringify([U(1), U(3), U(7)]), 'الحذف والترتيب في الجرد (والصورة الخاصّة بـ58mm باقية)');
   ok(im('حقيبة درون Avata') === JSON.stringify([U(50)]), 'عائلةٌ أخرى (الحقائب) لم تُمسّ');
   /* ③ السعر: قطرٌ بسعرٍ مختلف ⇒ سعر قيمته · الخيار يغيّر السعر · سعر القائمة = الأقلّ */
+  /* (seq 2408) السعر واحد: سعر الجرد بيتغيّر، والمتجر بيقراه منه */
+  await H.call('/rest/v1/products?id=eq.' + id('77'), { price: 9 }, 'PATCH'); await H.call('/rest/v1/products?id=eq.' + id('49'), { price: 4 }, 'PATCH');
   const r3 = await pg.evaluate(async (cid) => GMTStoreSync.setValueFields(cid, { price: 9 }), id('77'));
   await pg.evaluate(async (cid) => GMTStoreSync.setValueFields(cid, { price: 4 }), id('49'));
   st = (await H.call('/rest/v1/gmt_store?id=eq.1&select=products', undefined, 'GET'))[0].products;

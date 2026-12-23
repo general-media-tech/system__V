@@ -64,13 +64,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(btn2 === 1, 'زرّ «🔗 اربطهما الآن ثمّ عدّل المنتج» في البطاقة');
   await pg.evaluate(() => { window.__opened = null; window.invOpenFullEdit = id => { window.__opened = String(id); }; });
   await pg.evaluate(() => document.querySelector('#bulk-content [data-sim] [data-sa="link"]').click());
-  await pg.waitForSelector('.gmtask-ov', { timeout: 5000 }).catch(() => {});
-  await pg.evaluate(() => { const o = document.querySelector('.gmtask-ov'); if (o) [...o.querySelectorAll('button')].find(b => /سعر المتجر/.test(b.textContent)).click(); });
+  /* (seq 2408) السعر واحد: سعر الجرد بيتاخد بلا سؤال */
   await pg.waitForFunction(() => window.__opened, null, { timeout: 10000 }).catch(() => {});
   const st = (await H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GET'))[0].products.find(x => x.id === 's1');
   const ib = (await H.call('/rest/v1/products?id=eq.' + B + '&select=*', undefined, 'GET'))[0];
-  const op = await pg.evaluate(() => window.__opened);
-  ok(op === B && /#product=s1/.test(ib.store_url || '') && Number(ib.price) === 15 && st.barcode === ib.barcode && Number(st.price) === 15, 'رُبطا مباشرةً (رابط المتجر · السعر الموحّد $15 · الباركود) ثمّ فُتحت صفحة تعديل منتج الجرد: ' + JSON.stringify({ op: op === B, url: ib.store_url, p: ib.price, sb: st.barcode }));
+  const op = await pg.evaluate(() => window.__opened), document_ask = await pg.evaluate(() => !!document.querySelector('.gmtask-ov'));
+  ok(op === B && /#product=s1/.test(ib.store_url || '') && Number(ib.price) > 0 && st.barcode === ib.barcode && Number(st.price) === Number(ib.price) && !document_ask, 'رُبطا مباشرةً (رابط المتجر · سعر الجرد هو السعر بلا سؤال · الباركود) ثمّ فُتحت صفحة تعديل منتج الجرد: ' + JSON.stringify({ op: op === B, url: ib.store_url, p: ib.price, sb: st.barcode }));
   ok(await pg.evaluate(() => !document.querySelector('#bulk-content [data-sim]')), 'اختفى من المتشابهات بعد الربط');
   // ② التسعير لكل الظاهر
   await f('no_group');

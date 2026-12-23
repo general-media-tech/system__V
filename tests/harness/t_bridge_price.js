@@ -14,10 +14,10 @@ const inv = id => H.call('/rest/v1/products?id=eq.' + id + '&select=price,store_
     // ١) الربط: سعر الجرد ≠ سعر المتجر ⇒ يظهر «سعر جديد» · كتابته تفعّل الحفظ · الحفظ يطبّقه على الاثنين
     const P = prods.find(p => p.barcode) || prods[0];
     const s0 = await pg.evaluate(id => { openLinkModal(id); mlSelect('p_1', 50); const sec = document.getElementById('ml-price-section'); return { shown: !sec.classList.contains('hidden'), custom: !!document.getElementById('ml-custom-price'), save: document.getElementById('ml-save-btn').disabled }; }, P.id);
-    ok(s0.shown && s0.custom && s0.save, W + ': نافذة الربط: الخيارات الثلاثة (الجرد · المتجر · ✏️ سعر جديد) والحفظ معطّل قبل الاختيار: ' + JSON.stringify(s0));
+    ok(s0.shown && s0.custom && !s0.save && await pg.evaluate(() => mlPriceChoice === 'inv' && document.getElementById('ml-btn-store').offsetParent === null), W + ': (seq 2408) نافذة الربط: سعر الجرد هو السعر بلا سؤال · ما في «سعر المتجر» · والحفظ جاهز: ' + JSON.stringify(s0));
     await pg.fill('#ml-custom-price', '123.456');
     const s1 = await pg.evaluate(() => ({ save: document.getElementById('ml-save-btn').disabled, chosen: document.getElementById('ml-price-chosen').textContent }));
-    ok(!s1.save && /\$123\.46 على الجرد والمتجر/.test(s1.chosen), W + ': كتابة السعر الجديد تفعّل الحفظ: «' + s1.chosen + '»');
+    ok(!s1.save && /\$123\.46 على الجرد/.test(s1.chosen), W + ': كتابة السعر الجديد تفعّل الحفظ: «' + s1.chosen + '»');
     await pg.evaluate(() => mlSave()); await pg.waitForTimeout(600);
     const st1 = await store(), iv1 = await inv(P.id);
     ok(Number((st1.products.find(p => p.id === 'p_1') || {}).price) === 123.46 && Number(iv1.price) === 123.46, W + ': الربط بالسعر الجديد ⇒ المتجر $' + (st1.products.find(p => p.id === 'p_1') || {}).price + ' · الجرد $' + iv1.price);
