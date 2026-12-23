@@ -849,6 +849,7 @@ window.GMT_INTERNAL = 1;</script>
         }
 
         // Sends a file (the signed contract PDF) as a Telegram document with a caption.
+        /* (A1958) بيرجّع وصل/ما وصل — كان يبلع الخطأ فرسالة الاحتياط ما بتنبعت والمحل ما بيعرف بالتفعيل */
         async function sendTelegramDocument(blob, filename, caption) {
             try {
                 const form = new FormData();
@@ -857,13 +858,15 @@ window.GMT_INTERNAL = 1;</script>
                 form.append('parse_mode', 'HTML');
                 form.append('document', blob, filename);
                 const ctrl2 = new AbortController();
-                const t2 = setTimeout(() => ctrl2.abort(), 20000);   /* ملفٌّ أكبر ⇒ مهلةٌ أطول */
-                await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument`, {
+                const t2 = setTimeout(() => ctrl2.abort(), 60000);   /* ملفٌّ أكبر ⇒ مهلةٌ أطول */
+                const r2 = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument`, {
                     method: 'POST', signal: ctrl2.signal, body: form
                 });
                 clearTimeout(t2);
+                return r2.ok;
             } catch (e) {
                 console.error('Telegram sendDocument failed:', e);
+                return false;
             }
         }
         // =====================================================
@@ -1655,7 +1658,7 @@ window.GMT_INTERNAL = 1;</script>
                 const canvas = await html2canvas(container, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
                 const imgData = canvas.toDataURL('image/png');
                 const pdf = new jspdf.jsPDF({ unit: 'px', format: [canvas.width / 2, canvas.height / 2] });
-                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2, undefined, 'FAST');   /* (A1958) ضغط بلا خسارة: كان الملفّ ~١٩ ميغا وما بيوصل على نت ضعيف، صار ~٠٫٤ — الصورة نفسها */
                 return pdf.output('blob');
             } finally {
                 document.body.removeChild(container);
@@ -1669,10 +1672,11 @@ window.GMT_INTERNAL = 1;</script>
             // 1) سجلّ التفعيل الدائم كُتب قبل تعليم الكفالة (TASK-A0525) — لا يُكرَّر هنا
 
             // 2) Build the signed contract PDF and send it to Telegram
+            let caption = '';
             try {
                 const pdfBlob = await generateActivationContractPDFBlob(data, payload);
                 const filename = `Warranty-Activation-${shortId}.pdf`;
-                const caption =
+                caption =
                     `✅ <b>تم تفعيل الكفالة الإلكترونية</b>\n\n` +
                     `👤 العميل: ${data.c}\n` +
                     `📦 المنتج: ${data.p}\n` +
@@ -1680,14 +1684,12 @@ window.GMT_INTERNAL = 1;</script>
                     `🕒 وقت التفعيل: ${payload.activation_date} ${payload.activation_time}\n` +
                     `🌐 IP: ${payload.ip_address || '---'}\n` +
                     `💻 الجهاز: ${payload.device_type || '---'} — ${payload.operating_system || '---'} — ${payload.browser_name || '---'}`;
-                await sendTelegramDocument(pdfBlob, filename, caption);
+                if (!await sendTelegramDocument(pdfBlob, filename, caption)) throw new Error('sendDocument');
             } catch (e) {
                 console.error('Failed to build/send activation PDF to Telegram:', e);
                 // Fallback: at least send a text alert so the shop isn't left with zero notification
-                sendTelegramMessage(
-                    `✅ تم تفعيل الكفالة الإلكترونية للعميل ${data.c} (${data.s})، ` +
-                    `لكن تعذّر إنشاء/إرسال ملف PDF تلقائياً. يمكنك مراجعة بيانات الجلسة من لوحة الإدارة أو قاعدة البيانات مباشرة.`
-                );
+                await sendTelegramMessage((caption || `✅ تم تفعيل الكفالة الإلكترونية للعميل ${data.c} (${data.s})`) +
+                    `\n\n⚠️ ملفّ العقد لم يصل مع هذه الرسالة — بيانات التفعيل محفوظة في لوحة الإدارة.`);
             }
         }
 
