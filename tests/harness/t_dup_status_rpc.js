@@ -8,7 +8,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     const M = GMT_DB.MAIN, call = (name) => fetch(M.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: '{"p_limit":80}' }).catch(() => 0);
     const count = () => { try { return GMTBug.list().filter(x => /خطر ازدواج|تكرّرت/.test(JSON.stringify(x))).length; } catch (e) { return -1; } };
     const b0 = count();
-    await call('gmt_cc_deliveries_status'); await call('gmt_cc_deliveries_status');
+    for (const n of ['gmt_cc_deliveries_status', 'gmt_cc_accounts_list', 'gmt_usage', 'gmt_tracking_health']) { await call(n); await call(n); }
     const a1 = count();
     await call('some_write_rpc'); await call('some_write_rpc');
     const a2 = count();
