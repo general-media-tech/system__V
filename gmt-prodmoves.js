@@ -209,7 +209,7 @@
   function onKey(e) {
     if (e.key !== 'Escape') return; var b = doc.getElementById('movement-modal'); if (!b) return;
     var v = b.querySelector('[data-pm-docv]'); e.stopPropagation();
-    if (v && v.style.display !== 'none') v.style.display = 'none'; else close();
+    if (v && getComputedStyle(v).display !== 'none') v.style.display = 'none'; else close();   /* كانت أوّل Esc ما بتعمل شي (style.display فاضي قبل ما ينفتح مستند) */
   }
   var CSS = '#movement-modal{position:fixed;inset:0;z-index:9600;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:10px;direction:rtl;font-family:inherit}' +
     '#movement-modal .pm-box{background:#fff;border-radius:16px;width:100%;max-width:700px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.3)}' +

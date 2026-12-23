@@ -510,10 +510,9 @@
       list.map(function (d) { return '<tr><td>' + fmtD(d.created_at) + '</td><td>' + esc(d.person_name) + '</td><td>' + (SRC[d.src || 'manual'].t) + (d.ref ? ' ' + esc(d.ref) : '') + '</td><td>' + (DIR[d.direction] || DIR.owed_to_me).t + '</td><td>' + money(d.amount) + '</td><td>' + money(d._paid || 0) + '</td><td><b>' + money(remainOf(d)) + '</b></td><td>' + fmtD(d.due_date) + '</td><td>' + esc(d.note || '') + '</td></tr>'; }).join('') + '</tbody></table>';
   }
   function printWin(title, html) {
-    var w = global.open('', '_blank'); if (!w) { toast('المتصفّح منع نافذة الطباعة', 'err'); return; }
-    w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}th{background:#f1f5f9}h2{margin:0 0 6px}</style></head><body>' +
-      '<h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + new Date().toLocaleString('ar-SY') + '</div>' + html + '<script>setTimeout(function(){print()},300)<\/script></body></html>');
-    w.document.close();
+    if (!global.GMTPrintOpen) { toast('مكوّن الطباعة ما انحمّل — حدّث الصفحة', 'err'); return; }
+    global.GMTPrintOpen('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;padding:16px}th{background:#f1f5f9}h2{margin:0 0 6px}</style></head><body>' +
+      '<h2>' + esc(title) + '</h2><div style="font-size:11px;color:#64748b;margin-bottom:10px">' + new Date().toLocaleString('ar-SY') + '</div>' + html + '</body></html>', { say: function (m) { toast(m, 'err'); } });   /* (PRT-D01d) */
   }
   /* (ACC-F03 «فواتير الدين») سند لكلّ دين: الأصل · الدفعات (بلا المعكوسة) · الباقي · التوقيع — نفس شكل العقود (css/style.css) */
   function docHTML(d, evs) {
@@ -521,7 +520,7 @@
     var L = (evs || []).filter(function (e) { return (e.kind === 'payment' || e.kind === 'writeoff') && !und[String(e.id)]; }).slice().sort(function (a, b) { return String(a.at || a.created_at).localeCompare(String(b.at || b.created_at)) || String(a.created_at || '').localeCompare(String(b.created_at || '')); });
     var rem = remainOf(d), mine = d.direction !== 'i_owe', nm = esc(d.person_name || '—'), left = num(d.amount), no = 'D-' + String(d.id).slice(0, 8).toUpperCase(), day = function (x) { return '<span dir="ltr">' + esc(String(x || '').slice(0, 10)) + '</span>'; };
     var row = function (k, v) { return '<tr><td class="k">' + k + '</td><td>' + v + '</td></tr>'; };
-    return '<div class="sheet"><div class="c-head"><div class="logo">General Media Tech<small>جنرال ميديا تك — سند دين</small></div><div class="meta">الرقم: <b style="color:#C00012" dir="ltr">' + esc(no) + '</b><br>طُبع: ' + day(today()) + '</div></div>' +
+    return '<div class="sheet"><div class="c-head"><div class="logo">General Media Tech<small>جنرال ميديا تيك — سند دين</small></div><div class="meta">الرقم: <b style="color:#C00012" dir="ltr">' + esc(no) + '</b><br>طُبع: ' + day(today()) + '</div></div>' +
       '<div class="c-title">' + (rem > 0.005 ? 'سند دين' : 'سند دين — مسدَّد بالكامل') + '<small>' + (mine ? 'مبلغ مترتّب للشركة بذمّة: ' : 'مبلغ مترتّب على الشركة لصالح: ') + nm + '</small></div>' +
       '<table class="c-data">' + row(mine ? 'المدين' : 'الدائن', nm + (d.phone ? ' — <span dir="ltr">' + esc(d.phone) + '</span>' : '')) + row('المبلغ الأصلي', '<b dir="ltr">' + money(d.amount) + '</b>') + row('تاريخ الدين', day(d.created_at)) + (d.due_date ? row('موعد السداد', day(d.due_date)) : '') + (d.linked_invoice_number ? row('فاتورة', '<span dir="ltr">#' + esc(d.linked_invoice_number) + '</span>') : '') + (d.note ? row('البيان', esc(d.note)) : '') + '</table>' +
       (L.length ? '<table class="c-data c-table"><tr><th style="width:24%">التاريخ</th><th>الحركة</th><th style="width:20%">المبلغ</th><th style="width:20%">الباقي بعدها</th></tr>' + L.map(function (e) { left = r2(left - num(e.amount)); return '<tr><td>' + day(e.at || e.created_at) + '</td><td>' + (e.kind === 'writeoff' ? 'مسامحة' : 'دفعة') + (e.note ? ' — ' + esc(e.note) : '') + '</td><td dir="ltr" style="text-align:center">' + money(e.amount) + '</td><td dir="ltr" style="text-align:center">' + money(Math.max(0, left)) + '</td></tr>'; }).join('') + '</table>' : '') +

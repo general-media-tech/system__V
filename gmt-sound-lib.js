@@ -22,10 +22,18 @@
   }
   function resolve(id) { return ALIASES[id] || id; }
   function fileOf(id) { return BASE + resolve(id) + '.mp3'; }
+  /* XHR مو fetch عن قصد: gmt-core بيراقب كلّ fetch ⇒ صوت الكبسة كان ينحسب «أثر شبكة» فكاشف الأزرار الميّتة ما بيبلّغ عن شي، وانقطاع النت بملفّ صوت كان ينسجّل «خطأ حرج» */
+  function bytes(u) {
+    return new Promise(function (res, rej) {
+      var x = new XMLHttpRequest(); x.open('GET', u); x.responseType = 'arraybuffer'; x.timeout = 60000;
+      x.onload = function () { if (x.status >= 200 && x.status < 300 && x.response) res(x.response); else rej(new Error('404')); };
+      x.onerror = x.ontimeout = x.onabort = function () { rej(new Error('net')); }; x.send();
+    });
+  }
   function buffer(id) {
     var key = resolve(id); if (bufs[key]) return Promise.resolve(bufs[key]); if (loading[key]) return loading[key];
     var a = ac(); if (!a) return Promise.reject(new Error('no-audio'));
-    return loading[key] = fetch(fileOf(id)).then(function (r) { if (!r.ok) throw new Error('404'); return r.arrayBuffer(); })
+    return loading[key] = bytes(fileOf(id))
       .then(function (ab) { return new Promise(function (res, rej) { a.decodeAudioData(ab, res, rej); }); })
       .then(function (b) { bufs[key] = b; delete loading[key]; return b; }, function (e) { delete loading[key]; throw e; });
   }

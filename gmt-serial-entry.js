@@ -3,6 +3,7 @@
    (INV-F39a) عقد مستقلّ: GMTSerialEntry.open({product, qty, existing, check, onSave}).
    • يستنتج النوع من GMTSerial.need(product) · لا يكتب قاعدة البيانات بنفسه.
    • يدعم الكتابة واللصق متعدد الأسطر وماسح USB والكاميرا عند توفرها.
+   • title · note · okText (اختياري) نصوص النافذة · first رقم أوّل · z طبقة · onMaker(code,msg) لو انمسح باركود الشركة بدل رقم القطعة
    • (INV-F41a · seq 2176) `money:true` (أدمن) + `unitCost` ⇒ خانتا «كلفتها» و«تاريخ شرائها» لكلّ رقم (اختياريّتان)؛ بلا money تبقى القيم المحفوظة كما هي ولا تُعرض.
    • لا يقبل مرشحاً غامضاً دون اختيار صريح، ولا يقبل تكراراً أو تجاوزاً للكمية.
    ═════════════════════════════════════════════════════════════════ */
@@ -53,14 +54,14 @@
     var w = doc.createElement('div');
     w.id = 'gmt-serial-entry';
     w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;';
+    w.style.cssText = 'position:fixed;inset:0;z-index:' + (o.z || 150) + ';background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;';
     w.innerHTML = '<div role="dialog" aria-modal="true" aria-label="أرقام القطع" style="background:#fff;border-radius:20px;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:14px;font-family:inherit;box-shadow:0 18px 60px rgba(0,0,0,.25)">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">🔢 أرقام القطع — ' + esc(name) + '</b><button type="button" data-se-x aria-label="إغلاق" style="width:32px;height:32px;border:0;border-radius:50%;background:#f1f5f9;font-size:16px;cursor:pointer">✕</button></div>' +
-      '<div style="font-size:11px;color:#64748b;font-weight:700;margin:4px 0 8px">اكتب رقم كل قطعة أو الصق عدة أسطر — ' + (need === 'imei' ? 'IMEI (١٥ خانة)' : need === 'serial' ? 'رقم تسلسلي' : need === 'both' ? 'IMEI أو رقم تسلسلي' : 'IMEI أو رقم تسلسلي') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">' + esc(o.title || '🔢 أرقام القطع') + ' — ' + esc(name) + '</b><button type="button" data-se-x aria-label="إغلاق" style="width:32px;height:32px;border:0;border-radius:50%;background:#f1f5f9;font-size:16px;cursor:pointer">✕</button></div>' +
+      '<div style="font-size:11px;color:#64748b;font-weight:700;margin:4px 0 8px">اكتب رقم كل قطعة أو الصق عدة أسطر — ' + (need === 'imei' ? 'IMEI (١٥ خانة)' : need === 'serial' ? 'رقم تسلسلي' : 'IMEI أو رقم تسلسلي') + (o.note ? '<br>' + esc(o.note) : '') + '</div>' +
       '<div style="display:flex;gap:6px"><input data-se-in dir="ltr" autocomplete="off" inputmode="text" placeholder="امسح أو اكتب ثم Enter" style="flex:1;min-width:0;padding:9px 10px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:14px"><button type="button" data-se-cam title="الكاميرا" aria-label="الكاميرا" style="display:' + (cameraAvailable ? 'inline-flex' : 'none') + ';border:1.5px solid #cbd5e1;border-radius:10px;padding:0 12px;font-size:16px;cursor:pointer">📷</button></div>' +
-      '<button type="button" data-se-photo style="display:' + (photoAvailable ? 'block' : 'none') + ';width:100%;margin-top:6px;border:1.5px solid #e2e8f0;border-radius:10px;padding:9px;background:#f8fafc;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">📸 صوّر الرقم</button>' +
+      '<button type="button" data-se-photo style="display:' + (photoAvailable ? 'block' : 'none') + ';width:100%;margin-top:6px;border:1.5px solid #e2e8f0;border-radius:10px;padding:9px;background:#f8fafc;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer">📸 ما انقرا الباركود؟ صوّر الرقم</button>' +
       '<div data-se-msg role="status" aria-live="polite" style="min-height:20px;font-size:12px;font-weight:800;margin:6px 0"></div><div data-se-list></div>' +
-      '<button type="button" data-se-ok style="width:100%;margin-top:8px;border:0;background:#D5001C;color:#fff;border-radius:12px;padding:11px;font-size:13px;font-weight:900;cursor:pointer">💾 حفظ الأرقام</button></div>';
+      '<button type="button" data-se-ok style="width:100%;margin-top:8px;border:0;background:#D5001C;color:#fff;border-radius:12px;padding:11px;font-size:13px;font-weight:900;cursor:pointer">' + esc(o.okText || '💾 حفظ الأرقام') + '</button></div>';
 
     var $ = function (q) { return w.querySelector(q); };
     var busy = false, closed = false, queue = Promise.resolve(), historyPushed = false;
@@ -103,6 +104,15 @@
           if (x && x.kind === 'imei') return typeof S.luhn === 'function' && S.luhn(x.code);
           return true;
         });
+        if (!candidates.length && !(r.candidates || []).length && (r.makers || []).length) {   /* EAN/UPC على العلبة: واحد لكلّ العلب — مو رقم هالقطعة */
+          var mk = r.makers[0].code; msg('ℹ️ ' + mk + ' باركود الشركة (واحد لكلّ العلب) — امسح رقم القطعة نفسه: S/N أو IMEI', '#b45309');
+          if (o.onMaker) { try { await o.onMaker(mk, msg); } catch (_) {} }
+          return;
+        }
+        if (!candidates.length && !(r.candidates || []).length && (r.model || []).length && need !== 'imei' && g.GMTAsk && g.GMTAsk.confirm) {   /* شكله رمز موديل (NE2003) — بس في أرقام قطع قصيرة بتشبهه ⇒ منسأل بدل ما نرفض */
+          if (!(await g.GMTAsk.confirm('«' + r.model[0] + '» شكله رمز موديل مو رقم قطعة.\nمتأكّد إنّه الرقم المكتوب على القطعة نفسها؟', { title: '🔢 تأكيد الرقم', okText: 'إي، رقم القطعة' }))) { msg('أُلغي', '#64748b'); return; }
+          candidates = [{ code: r.model[0], kind: 'serial', sure: true }];
+        }
         if (!candidates.length) {
           msg('⛔ ' + ((r.candidates || []).length ? 'القراءة لا تحوي ' + (need === 'imei' ? 'IMEI صالحاً' : 'رقماً تسلسلياً مناسباً') : 'ما لقيت رقم بالقراءة'));
           return;
@@ -157,7 +167,7 @@
         }
       }
     }
-    function onEsc(e) { if (e.key === 'Escape') close(false); }
+    function onEsc(e) { if (e.key === 'Escape' && !doc.querySelector('.gmtask-ov')) close(false);   /* سؤال مفتوح فوقها ⇒ Escape إله هو */ }
     function onPop() { close(true); }
 
     var inp = $('[data-se-in]');
@@ -185,7 +195,7 @@
       historyPushed = true;
       g.addEventListener('popstate', onPop);
     } catch (_) { historyPushed = false; }
-    w._gmtSerialClose = close;
+    w._gmtSerialClose = close; w._gmtClose = close;
     w.addEventListener('click', async function (e) {
       if (e.target === w || (e.target.closest && e.target.closest('[data-se-x]'))) { close(); return; }
       var d = e.target.closest && e.target.closest('[data-se-del]');
@@ -212,6 +222,7 @@
       }
     });
     doc.body.appendChild(w); paint();
+    if (o.first) queueLine(o.first);
     try { inp.focus(); } catch (_) {}
     return { close: close, list: function () { return list.map(function (x) { return own({ code: x.code, kind: x.kind }, x); }); } };
   }

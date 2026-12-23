@@ -22,11 +22,12 @@
 
   function read(k, d) { try { return JSON.parse(global.localStorage.getItem(k) || 'null') || d; } catch (_) { return d; } }
   function write(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
-  function all() { return read(LS, []); }
+  var memL = null;   /* (PRT-F42) ذاكرة الهاتف ممتلئة ⇒ الطابور بيضلّ شغّال من الذاكرة المؤقّتة بدل ما توقف الطباعة */
+  function all() { return memL || read(LS, []); }
   function store(L) {
     var im = 0; L.forEach(function (j) { if (j.img) { im++; if (im > KEEP_IMG) j.img = null; } });
     if (L.length > MAX) { var keep = 0; L = L.filter(function (j) { var open = ['queued', 'paused', 'failed', 'interrupted', 'printing'].indexOf(j.st) >= 0; if (open) return true; keep++; return keep <= MAX; }); }
-    if (!write(LS, L)) { L.forEach(function (j) { j.img = null; }); write(LS, L); }   /* الذاكرة ممتلئة ⇒ نضحّي بالصور لا بالسجلّ */
+    memL = null; if (!write(LS, L)) { L.forEach(function (j) { j.img = null; }); if (!write(LS, L)) memL = L; }   /* الذاكرة ممتلئة ⇒ نضحّي بالصور لا بالسجلّ */
     try { global.dispatchEvent(new CustomEvent('gmt-print-queue')); } catch (_) {}
   }
   function get(id) { return all().filter(function (j) { return j.id === id; })[0] || null; }
@@ -34,13 +35,13 @@
   function who() { try { var s = JSON.parse(global.localStorage.getItem('gmt_session') || 'null') || {}; return { by: s.display_name || s.username || global.localStorage.getItem('gmt_operator_name') || '', br: s.branch_name || s.branch_key || '' }; } catch (_) { return { by: '', br: '' }; } }
   function hash(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
   function flat(items) { var o = []; (items || []).forEach(function (it) { for (var k = 0; k < Math.max(0, Math.round(Number(it.qty) || 0)); k++) o.push(it); }); return o; }
-  function sigOf(spec) { return hash((spec.kind || '') + '|' + (spec.items || []).map(function (i) { return [i.grp == null ? '' : i.grp, i.barcode, i.qty].concat(i.data ? [JSON.stringify(i.data)] : []).join(':'); }).join(';') + '|' + (spec.cfg ? spec.cfg.w + 'x' + spec.cfg.h + (spec.cfg.tpl ? '#' + spec.cfg.tpl + 'v' + spec.cfg.tplV : '') + (spec.cfg.lay ? '@' + JSON.stringify(spec.cfg.lay) : '') + (spec.cfg.name === false ? '-n' : '') + (spec.cfg.code === false ? '-k' : '') + (spec.cfg.two ? '-2' : '') : '')); }
+  function sigOf(spec) { return hash((spec.kind || '') + '|' + (spec.items || []).map(function (i) { return [i.grp == null ? '' : i.grp, i.barcode, i.qty].concat(i.data ? [JSON.stringify(i.data)] : []).join(':'); }).join(';') + '|' + (spec.cfg ? spec.cfg.w + 'x' + spec.cfg.h + (spec.cfg.tpl ? '#' + spec.cfg.tpl + 'v' + spec.cfg.tplV : '') + (spec.cfg.lay ? '@' + JSON.stringify(spec.cfg.lay) : '') + (spec.cfg.name === false ? '-n' : '') + (spec.cfg.code === false ? '-k' : '') + (spec.cfg.two ? '-2' : '') + (spec.cfg.strip ? '-s' : '') : '')); }
 
   /* ── الإنشاء ── */
   function add(spec) {
     spec = spec || {}; var A = P.active(), w = who(), items = (spec.items || []).map(function (i) { return { grp: i.grp, gl: i.gl || undefined, data: i.data || undefined, name: i.name || '', barcode: String(i.barcode || '').trim(), qty: Math.max(0, Math.round(Number(i.qty) || 0)) }; }).filter(function (i) { return i.qty > 0 && i.barcode; });
     var j = { id: spec.id || ('pj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), kind: spec.kind || 'label', title: spec.title || titleOf(items), ref: spec.ref || '', by: w.by, br: w.br, at: now(), st: 'queued', sig: sigOf({ kind: spec.kind || 'label', items: items, cfg: spec.cfg }),
-      items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, two: !!spec.cfg.two && !spec.cfg.strip, sep: spec.cfg.sep !== false && !spec.cfg.strip, lay: spec.cfg.lay || undefined, pairMm: spec.cfg.pairMm, cut: spec.cfg.cut, ggapMm: spec.cfg.ggapMm, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY, tpl: spec.cfg.tpl || '', tplV: spec.cfg.tplV || 0, tplN: spec.cfg.tplN || '' } : null,
+      items: items, cfg: spec.cfg ? { w: spec.cfg.w, h: spec.cfg.h, dens: spec.cfg.dens, speed: spec.cfg.speed, name: spec.cfg.name, code: spec.cfg.code, strip: !!spec.cfg.strip, two: !!spec.cfg.two && !spec.cfg.strip, sep: spec.cfg.sep !== false && !spec.cfg.strip, lay: spec.cfg.lay || undefined, pairMm: spec.cfg.pairMm, cut: spec.cfg.cut, ggapMm: spec.cfg.ggapMm, gapMm: spec.cfg.gapMm, maxMm: spec.cfg.maxMm, paper: spec.cfg.paper, offX: spec.cfg.offX, offY: spec.cfg.offY, tpl: spec.cfg.tpl || '', tplV: spec.cfg.tplV || 0, tplN: spec.cfg.tplN || '', rollN: spec.cfg.rollN || 0 } : null,
       total: flat(items).length, sent: 0, tries: 0, err: '', pid: A.printer && A.printer.id || '', pn: A.printer && A.printer.name || '', mid: A.media && A.media.id || '', mn: A.media ? A.media.w + '×' + A.media.h : '', reprintOf: spec.reprintOf || '' };
     if (!j.total) throw new Error('لا ملصقات للطباعة');
     var L = all(); if (L.some(function (x) { return x.id === j.id; })) return get(j.id);   /* نفس المعرّف ⇒ نفس المهمّة، لا نسخة ثانية */
@@ -114,6 +115,8 @@
       return !q || [j.title, j.ref, j.by, j.pn, j.err, j.id].concat((j.items || []).map(function (i) { return i.name + ' ' + i.barcode + ' ' + (i.grp == null ? '' : i.grp); })).join(' ').toLowerCase().indexOf(q) >= 0;
     });
   }
+  /* نفس الدفعة وقفت بنصّها (انقطاع/تحديث صفحة) بآخر ٢٤ ساعة ⇒ منعرض «كمّل» بدل ما تنطبع من الأوّل */
+  function unfinished(spec) { recover(); var s = sigOf({ kind: spec.kind || 'label', items: spec.items, cfg: spec.cfg }), t = Date.now(); return all().filter(function (j) { return j.sig === s && j.sent > 0 && j.sent < j.total && ['printing', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0 && t - Date.parse(j.end || j.at) < 864e5; })[0] || null; }
   /* تشغيل بعد إغلاق/انقطاع: مهمّة «عم تنبعت» بلا نبض ⇒ «انقطعت» — لا تُستأنف وحدها (ممكن ملصق طلع وما عرفنا) */
   function recover() { var L = all(), ch = 0; L.forEach(function (j) { if (j.st === 'printing' && !live[j.id] && Date.now() - (j.beat || 0) >= BEAT) { j.st = 'interrupted'; j.end = now(); j.err = 'التطبيق سكّر أو انقطع أثناء الطباعة — انبعت ' + j.sent + ' من ' + j.total; ch++; } }); if (ch) store(L); return ch; }
 
@@ -192,5 +195,5 @@
   }
 
   recover();
-  P.queue = { seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  P.queue = { seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, unfinished: unfinished, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);
