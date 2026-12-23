@@ -12,6 +12,10 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-brain.js'), 'utf8');
     { short_id: 'WT-2', product_name: 'Old Cam', serial_no: 'SN654321', status: 'active', expiry_date: '2020-01-01', invoice_no: 'S-2' }, { short_id: 'WT-3', product_name: 'Cancelled Cam', serial_no: 'SN777777', status: 'cancelled', expiry_date: '2099-01-01', invoice_no: 'S-3' }]);
   const at = '2026-12-20T10:00:00Z', L = (q, src, o) => Object.assign({ q, src, page: 'pos.html', created_at: at }, o || {});
   await H.call('/rest/v1/gmt_brain_log', [L('كم عندنا dji neo ؟', 'nf'), L('كم عندنا DJI neo', 'nf'), L('كم عندنا  dji neo؟', 'nf'), L('سؤال للذكاء 777', 'llm'), L('سؤال محلّي جاوبه', 'local'), L('سؤال معلّم', 'nf', { reviewed: 'taught' })]);
+  /* (BRAIN-F27) منتج واحد من طردين: السعر = سعر السطر، والطرد جزء مو قطعة */
+  const P1 = '11111111-1111-4111-8111-111111111111', P2 = '22222222-2222-4222-8222-222222222222';
+  await H.call('/rest/v1/gmt_eu_parcels', [{ id: P1, title: 'Zork 360 الدرون', status: 'transit', bought_at: '2026-12-23', eur_total: 400, eur_price: 400 }, { id: P2, title: 'ريموت', status: 'transit', bought_at: '2026-12-23', eur_total: 100, eur_price: 100 }]);
+  await H.call('/rest/v1/import_log', [{ inv_number: 'EU-T-1', supplier: 'مورّد', status: 'transit', inv_date: '2026-12-23', currency: 'USD', eur_rate: 1.1, items_snapshot: [{ id: 'zork', name: 'Zork 360 كومبو', qty: 1, unit_price: 550, eur: { merged: true, from_parcels: [P1, P2] } }] }]);
   const run = async (page, init) => { const o = await H.open(page, { init, w: 430, h: 900, wait: 4000 }); const ask = q => o.pg.evaluate(async q => String(await GMTBrain._localAnswer(q) || ''), q); return { o, ask }; };
   let { o, ask } = await run('orders.html', H.ADMIN_INIT), a;
   a = await ask('وين وصل طرد 99999990001'); ok(/DJI Neo Test/.test(a) && /DPD/.test(a) && /بنقطة الاستلام/.test(a) && /جاهز للاستلام/.test(a) && !/777|€/.test(a), 'طرد أوروبا برقم التتبّع بلا سعر');
@@ -31,6 +35,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-brain.js'), 'utf8');
   a = await ask('زبون بدو اضاءة بحدود 5 دولار'); ok(/ما لقيت شي ضمن هالشروط/.test(a) && /LED Panel 300/.test(a) && /\$120/.test(a) && /مو متوفّر/.test(a) && /طلبات_غير_متوفرة\.html/.test(a), 'أقرب خيارين خارج الميزانية');
   a = await ask('زبون بدو اضاءة بحدود 120 دولار'); ok(/LED Panel 300/.test(a) && !/ما لقيت شي/.test(a), 'الترشيح العادي متل ما كان');
   ok(/ما عندنا أصلاً صنف/.test(await ask('زبون بدو مايك بحدود 5 دولار')), 'نوع ما عنّا منه');
+  a = await ask('شو أرخص سعر دفعناه بـ zork 360'); ok(/550\.00/.test(a) && !/440\.00/.test(a) && /1 قطعة/.test(a), 'منتج من طردين = قطعة وحدة بسعرها الكامل: ' + a.replace(/<[^>]+>/g, ' ').slice(0, 90));
   await o.pg.evaluate(() => GMTBrain.open()); await o.pg.waitForTimeout(700);
   const clicked = await o.pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /تقرير الأسئلة الفاشلة/.test(x.textContent)); if (b) b.click(); return !!b; }); await o.pg.waitForTimeout(1500);
   const t = await o.pg.evaluate(() => document.body.innerText); ok(clicked && /3×/.test(t) && /2 صيغة/.test(t) && /الأكثر فشلاً/.test(t) && /سؤال للذكاء 777/.test(t) && !/سؤال محلّي جاوبه|سؤال معلّم/.test(t), 'تقرير الأسئلة الفاشلة مجمَّع');

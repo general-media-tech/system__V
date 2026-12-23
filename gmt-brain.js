@@ -1275,6 +1275,9 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
       var rt = rate[x.invoice_id] || lastRate; return { name: String(x.title || ''), eur: Number(x.eur_total), usd: rt ? Number(x.eur_total) * rt : null, qty: 1, at: String(x.bought_at || '').slice(0, 10), src: 'شحنات أوروبا', by: x.source || '', id: String(x.id) }; });
     var hitL = buyMatch(lines, terms), hitP = buyMatch(parcels, terms), ids = {}, seen = {};
     hitL.forEach(function (l) { if (l.pid) ids[l.pid] = 1; }); lines.forEach(function (l) { if (l.pid && ids[l.pid] && hitL.indexOf(l) < 0) hitL.push(l); });   /* نفس المنتج باسم تاني بفاتورة تانية */
+    /* (BRAIN-F27 · C2556) منتج واحد وصل بطردين (درون + ريموت): السطر هو السعر، وطرودو أجزاء مو قطع لحالها */
+    var piece = {}; lines.forEach(function (l) { if (l.par.length > l.qty) l.par.forEach(function (k) { piece[k] = 1; }); });
+    hitP = hitP.filter(function (x) { return !piece[x.id]; });
     hitP.forEach(function (x) { seen[x.id] = 1; });
     /* سطر الفاتورة المولَّد من قطع أوروبا = متوسّط ⇐ منعدّ القطع نفسها بأسعارها الحقيقية بداله */
     hitL = hitL.filter(function (l) { return !(l.par.length && l.par.every(function (k) { return seen[k]; })); });
