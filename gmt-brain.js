@@ -276,7 +276,7 @@
     R.score = R.total ? Math.round(R.pass * 100 / R.total) : 0;
     return R;
   }
-  function isAdvise(qs) { return /رشح|رشّح|اقترح|زبون بدو|زبون بيدور|بدو|بدي|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|إنش|mm|ملم|ميجا|ma?h\b|بطارية|عدسة|اضاءة|إضاءة|اضائة|حامل|مايك|ترايبود/i.test(String(qs || '')); }
+  function isAdvise(qs) { if (/ضمان|كفال/.test(qs)) return false; return /رشح|رشّح|اقترح|زبون بدو|زبون بيدور|بدو|بدي|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|إنش|mm|ملم|ميجا|ma?h\b|بطارية|عدسة|اضاءة|إضاءة|اضائة|حامل|مايك|ترايبود/i.test(String(qs || '')); }
   /* ── (TASK-B0552 · B1086 «ما فيها خيارات ولا شغل») جواب الترشيح الفوري: «فهمت: …» + بطاقات بسبب الاختيار + أزرار شغل ──
      📋 رسالة للزبون · 🧾 عرض سعر · 🔎 فتح المنتج · فلاتر «أرخص · أقوى · بس المتوفّر» · 🧠 العقل بالتفصيل — بلا رصيد */
   function adviseHTML(qs, adv) {
@@ -1273,27 +1273,41 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var rng = '&created_at=gte.' + encodeURIComponent(P.a.toISOString()) + (P.b ? '&created_at=lt.' + encodeURIComponent(P.b.toISOString()) : '');
     var inv = await qAll('invoices?select=id,customer_name' + rng + (me ? '&branch_key=eq.' + encodeURIComponent(me.key) : '') + '&order=id.asc'); if (!Array.isArray(inv)) return null;
     inv = inv.filter(function (r) { return !String(r.customer_name || '').startsWith('[تدريب]'); }).map(function (r) { return r.id; });
+    /* بند مكتوب باليد بلا ربط بمنتج («Dji neo»، «600d») ⇐ بينطبّق بنفس مطابقة الأسماء بدل ما يضيع من العدد */
+    var hand = function (nm) { nm = String(nm || '').trim(); return nm && S._pick && S._pick([{ id: 0, name: nm }], sl).length ? nm : ''; };
     var got = {}, tot = 0, put = function (nm, k) { got[nm] = (got[nm] || 0) + k; tot += k; };
     for (var i = 0; i < inv.length; i += 150) {
       var it = await qAll('invoice_items?select=product_id,product_name,qty&invoice_id=in.(' + inv.slice(i, i + 150).join(',') + ')&order=id.asc'); if (!Array.isArray(it)) return null;
-      it.forEach(function (x) { var nm = ids[x.product_id] || names[String(x.product_name || '').trim()]; if (nm) put(nm, Number(x.qty) || 0); });
+      it.forEach(function (x) { var nm = ids[x.product_id] || names[String(x.product_name || '').trim()] || (x.product_id ? '' : hand(x.product_name)); if (nm) put(nm, Number(x.qty) || 0); });
     }
     var od = await periodOrders(P, me); if (!od) return null;
     od.forEach(function (o) {
       var a = []; try { a = typeof o.items_json === 'string' ? JSON.parse(o.items_json || '[]') : (o.items_json || []); } catch (_) {}
       if (!Array.isArray(a) || !a.length) a = [{ name: o.product, qty: o.qty }];
-      a.forEach(function (x) { var nm = ids[x.id || x.product_id] || names[String(x.name || '').trim()]; if (nm) put(nm, Math.abs(Number(x.qty) || 1)); });
+      a.forEach(function (x) { var nm = ids[x.id || x.product_id] || names[String(x.name || '').trim()] || (x.id || x.product_id ? '' : hand(x.name)); if (nm) put(nm, Math.abs(Number(x.qty) || 1)); });
     });
     var top = Object.keys(got).sort(function (a, b) { return got[b] - got[a]; });
     return (me ? 'انباع بفرعك ' : 'انباع بكلّ الفروع ') + h(P.t) + ': <b>' + tot + ' قطعة</b>' + (top.length ? '' : ' من ' + h(L[0].name) + (L.length > 1 ? ' وأشباهه' : '')) +
       top.slice(0, 8).map(function (k) { return '<br>• ' + h(k) + ' — <b>' + got[k] + '</b>'; }).join('') + (top.length > 8 ? '<br>… و' + (top.length - 8) + ' غيرهم' : '') +
       '<br><span style="font-size:11px;color:#526077">⚡ من بنود الفواتير والأوردرات مباشرةً — بلا استهلاك رصيد</span>';
   }
+  /* «شو الأوردرات المعلقة عندي» · «كم أوردر بالطريق» ⇐ قائمة (كان يدوّر على زبون اسمه «معلقه») */
+  async function ordersList(n) {
+    if (!/(^| )(ال)?(اوردرات|اوردراتي|طلبيات|طلبيه|اوردر)( |$)/.test(n)) return null;
+    var G = /(^| )(ال)?(معلق|معلقه|معلقين|جديد|جديده|ناطر|ناطره)( |$)|قيد التجهيز|ما انشحن/.test(n) ? ['المعلقة', ['pending', 'prepared']] : /بالطريق|عالطريق|مشحون/.test(n) ? ['اللي بالطريق', ['shipped']] : /مرتجع/.test(n) ? ['المرتجعة', ['returned']] : /(تحصيل|ما تحصل)/.test(n) ? ['اللي ناطرة التحصيل', ['delivered']] : null;
+    if (!G || !n.split(' ').every(function (w) { return BIZ_W.test(w) || /^(ال)?(اوردرات|اوردراتي|طلبيات|طلبيه|اوردر|معلق|معلقه|معلقين|جديد|جديده|ناطر|ناطره|تجهيز|تحصيل|مشحون|مشحونه|مرتجع|مرتجعه|مرتجعات)$|^(قيد|بالطريق|عالطريق|عندي|معي|في|ما|انشحن|انشحنت|تحصلت|لسا|لسه|اللي|بانتظار)$/.test(w); })) return null;
+    var me = null; if (!isAdm()) { me = await myBranch(); if (!me) return null; }
+    var L = await qAll('gmt_orders?select=id,name,status,branch,prepared_branch,created_at,is_deleted&status=in.(' + G[1].join(',') + ')&order=created_at.desc'); if (!L) return null;
+    L = L.filter(function (o) { return !o.is_deleted && (!me || [me.key, me.name].indexOf(o.prepared_branch || o.branch) >= 0); });
+    return '📦 الأوردرات ' + G[0] + (me ? ' بفرعك' : '') + ': <b>' + L.length + '</b>' + L.slice(0, 10).map(function (o) { return '<br>• <b>' + h(o.name || '—') + '</b>' + (me ? '' : ' · ' + h(o.branch || '—')) + ' · ' + new Date(o.created_at).toLocaleDateString('en-GB'); }).join('') + (L.length > 10 ? '<br>… و' + (L.length - 10) + ' غيرهم' : '') +
+      '<br><a href="orders.html" style="font-weight:900">فتح الأوردرات</a><br><span style="font-size:11px;color:#526077">⚡ من الأوردرات مباشرةً — بلا استهلاك رصيد</span>';
+  }
   async function bizAnswer(qn) {
     var n = kbNorm(latinNum(qn)), adm = isAdm(); if (n.length > 120 || /^(كيف|شلون|وين|ليش|اكتب)( |$)/.test(n)) return null;
     var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
     if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
       return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وعمولتك.';
+    if (/اوردر|طلبي/.test(n)) return ordersList(n);
     var sale = /(^| )(ال|و)?(مبيعات|مبيعاتنا|مبيعاتي|مبيوع|بعنا|بعت|انباع|انباعت|انباعو)( |$)/.test(n); if (!sale && !profit) return null;
     var rest = n.split(' ').filter(function (w) { return !BIZ_W.test(w); });
     if (rest.length) return (sale && !profit) ? await soldAnswer(qn, n) : null;
@@ -1331,6 +1345,8 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var SR = await loadSources(), sl = SR ? SR.fromQuestion(qn) : null, srcMiss = false;
     if (sl && !(sl.bare && /واط|وات|ميجا|انش|إنش/.test(qn))) {
       var ra = await SR.answer(sl, srcCtx());
+      /* بطارية/شاحن/كفر لموديل ما اسمه مكتوب عليها ⇐ من عمود التوافق قبل «ما في» */
+      if (ra && ra.empty && sl.kind && sl.kind !== 'camera' && /\d/.test(sl.product || '')) { try { var cm0 = await compatAnswer('شو بيركب على ' + sl.product + ' ' + ((SR.KINDS || {})[sl.kind] || '')); var lb = (/«([^»]*)»/.exec(cm0 || '') || [])[1] || ''; if (cm0 && /\$|متوفّر/.test(cm0) && (sl.product.match(/\d+/g) || []).every(function (d) { return new RegExp('(^|\\D)' + d + '(\\D|$)').test(lb); })) return cm0;   /* «neo 2» مو «neo» */ } catch (_) {} }
       if (ra && ra.html && (!ra.empty || ra.need || ra.facts.found === 0 && !sl.bare && /[a-z0-9]/i.test(sl.product || '') || sl.intent === 'shortage' || sl.intent === 'average')) return ra.html;
       srcMiss = !!(ra && ra.empty);
     }
