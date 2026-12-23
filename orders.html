@@ -195,7 +195,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-suggest.js?v=20261215b391"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b1023"></script>
+  <script src="gmt-staff.js?v=20261215b1028"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -6567,7 +6567,7 @@ window.openCarrierRemits = async (company0) => {
             <div class="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
               <div class="grid grid-cols-2 gap-2">
                 <label class="text-[10px] font-black text-gray-500">مبلغ الحوالة الفعلي $<input type="number" step="0.01" min="0" data-rm-amt class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
-                <label class="text-[10px] font-black text-gray-500">تاريخ الوصول<input type="date" data-rm-date value="${new Date().toISOString().slice(0, 10)}" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
+                <label class="text-[10px] font-black text-gray-500">تاريخ الوصول<input type="date" data-rm-date value="${window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)}" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
                 <label class="text-[10px] font-black text-gray-500">مرجع الحوالة<input data-rm-ref class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold" dir="ltr"></label>
                 <label class="text-[10px] font-black text-gray-500">الفرع المستلِم<input data-rm-br class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold"></label>
               </div>
@@ -6608,7 +6608,7 @@ window.openCarrierRemits = async (company0) => {
             const btn = w.querySelector('[data-rm-save]'); btn.disabled = true; msg.textContent = '';
             try {
                 const row = (await _remitReq('POST', 'gmt_carrier_remits', { company: cur, branch: w.querySelector('[data-rm-br]').value.trim() || null, amount_usd: amt, expected_usd: e2, diff_reason: d ? reason : null,
-                    received_at: w.querySelector('[data-rm-date]').value || new Date().toISOString().slice(0, 10), ref: w.querySelector('[data-rm-ref]').value.trim() || null, note: w.querySelector('[data-rm-note]').value.trim() || null,
+                    received_at: w.querySelector('[data-rm-date]').value || (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)), ref: w.querySelector('[data-rm-ref]').value.trim() || null, note: w.querySelector('[data-rm-note]').value.trim() || null,
                     order_ids: picked.map(o => Number(o.id)), created_by: getOperatorName() || null }))[0];
                 const bad = [];
                 for (const o of picked) { const r = await saveTransferState(o.id, 'received'); if (!r.ok) bad.push('#' + o.id); }
@@ -13324,14 +13324,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1027"></script>
+<script src="gmt-pwa.js?v=20261215b1028"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1027"></script>
+<script src="gmt-whatsnew.js?v=20261215b1028"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

@@ -561,7 +561,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261215b395" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261215b953"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b1023"></script>
+  <script src="gmt-staff.js?v=20261215b1028"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261215b785"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -2319,7 +2319,7 @@ async function recordInvoiceCollection(invId, branchKey) {
     const res = await adminCashPost({
       branch_key: branchKey || inv.branch_key, amount: Math.round(amt * 100) / 100,
       note: mark + ' — نقلٌ من صندوق الفرع إلى الإدارة',
-      transfer_date: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+      transfer_date: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
       confirmed_by: 'admin',
     });
     const t = Array.isArray(res) ? res[0] : (Array.isArray(res?.data) ? res.data[0] : res);
@@ -3645,7 +3645,7 @@ async function savePartialTransfer(branchKey, pendingFull) {
       branch_key   : branchKey,
       amount,
       note         : note || (remaining>0.01?`تحصيل جزئي — متبقي ${remaining.toFixed(2)}$`:'تحصيل كامل'),
-      transfer_date: new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),
+      transfer_date: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
       confirmed_by : 'admin',
     });
     const newT = Array.isArray(res)?res[0]:res;
@@ -3739,7 +3739,7 @@ async function saveTransfer() {
       branch_key  : branchKey,
       amount,
       note        : note || null,
-      transfer_date: new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),
+      transfer_date: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
       confirmed_by: 'admin',
     });
     const newT = Array.isArray(res) ? res[0] : res;
@@ -4475,7 +4475,7 @@ function expenseCardHtml(e) {
    الحساب أوّل النافذة (المصروفات العامة للشركة · المسحوبات الشخصية للمدير · مصروف فرع) + السبب + المبلغ + التاريخ */
 function openAddExpenseModal(isGeneral) {
   const acct = isGeneral === 'drawing' ? 'drawing' : (isGeneral ? 'general' : 'branch');
-  const _today = (window.GMTLedger && GMTLedger.localYMD) ? GMTLedger.localYMD(new Date()) : new Date().toISOString().slice(0, 10);
+  const _today = window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10);
   document.getElementById('modal-title').textContent = acct === 'drawing' ? '👤 المسحوبات الشخصية للمدير' : (acct === 'general' ? '➕ مصروف عام للشركة' : '🏪 تسجيل مصروف فرع');
   document.getElementById('modal-body').innerHTML = `
     <div style="margin-bottom:12px;">
@@ -4624,7 +4624,7 @@ async function saveExpense(isGeneral) {
 
   if (!title) { showToast('أدخل السبب', 'err'); return; }
   /* التاريخ: اليوم ⇒ الآن · يومٌ سابق ⇒ ظهرُ ذلك اليوم بالتوقيت المحلّي (فلا ينزاح لشهرٍ آخر) */
-  const _today = (window.GMTLedger && GMTLedger.localYMD) ? GMTLedger.localYMD(new Date()) : new Date().toISOString().slice(0, 10);
+  const _today = window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10);
   if (dateStr && !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) { showToast('أدخل تاريخاً صحيحاً', 'err'); return; }
   if (dateStr && dateStr > _today) { showToast('التاريخ في المستقبل', 'err'); return; }
   const createdAt = (!dateStr || dateStr === _today) ? new Date().toISOString() : new Date(dateStr + 'T12:00:00').toISOString();
@@ -4659,7 +4659,7 @@ async function saveExpense(isGeneral) {
     if (rec) allExpenses.unshift(rec);
     /* (A1201) «من جيبي» ⇐ ضخّ المالك مربوط بالمصروف (ref exp:id) — الصندوق صافيه صفر وحساب المالك بيزيد */
     if (rec && rec.id && isGeneral && !isDrawing && (_src === 'owner' || _src === 'loan') && window.GMTPoPay && GMTPoPay.srcApply) {   /* (A1213 ب٣) نفس التسجيل */
-      try { const fr = await GMTPoPay.srcApply(_src, _lender, _usdNow, (createdAt || '').slice(0, 10) || _today, 'مصروف «' + title + '»', 'exp:' + rec.id);
+      try { const fr = await GMTPoPay.srcApply(_src, _lender, _usdNow, dateStr || _today, 'مصروف «' + title + '»', 'exp:' + rec.id);
             const f0 = Array.isArray(fr) ? fr[0] : null; if (f0 && f0.kind) allFinMoves.unshift(f0); if (_src === 'loan') await loadManualDebts(); }
       catch (eF) { showToast('⚠️ المصروف انحفظ بس ' + (_src === 'loan' ? 'الدين' : 'ضخّ المالك') + ' ما انكتب: ' + eF.message, 'err'); }
     }
@@ -7276,7 +7276,7 @@ async function accFinMove(dir, nature, prev) {
     title: isIn ? '💵 دخل مال للصندوق' : '➖ طلع مال من الصندوق', okText: 'سجّل',
     fields: [{ k: 'kind', label: 'شو هو؟', options: opts, value: opts[0].v },
              { k: 'amount', label: 'المبلغ $', type: 'number', value: '', dir: 'ltr' },
-             { k: 'at', label: 'التاريخ', type: 'date', value: new Date().toISOString().slice(0, 10) },
+             { k: 'at', label: 'التاريخ', type: 'date', value: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)) },
              { k: 'note', label: 'ملاحظة (لشو / من مين)', value: '' }],
     live: x => x.kind !== 'loan' && parseFloat(x.amount) > 0 ? (w => ({ text: 'شو بيصير؟\n' + accWhatIfText(w) + (w.short ? '\n⚠️ الصندوق ما بيكفّي لهالمبلغ.' : ''), warn: w.short }))(accWhatIf({ move: { kind: x.kind, amount: parseFloat(x.amount), box: 'admin', at: x.at, note: x.note } })) : '',
     submit: x => {
@@ -7294,7 +7294,7 @@ async function accFinMove(dir, nature, prev) {
     if (warn.length && !await GMTAsk.confirm(warn.join('\n') + '\n\nبدّك تسجّلها هيك؟', { title: own.title, danger: true, okText: 'سجّلها هيك', cancelText: 'رجوع' })) return accFinMove(dir, nature, x);
     x.note = [nature === 'owner_settlement' ? 'تسوية مستحقات المالك' : '', String(x.note || '').trim()].filter(Boolean).join(' — ');
   }
-  const row = { kind: x.kind, amount: Math.round(parseFloat(x.amount) * 100) / 100, box: 'admin', at: x.at || new Date().toISOString().slice(0, 10),
+  const row = { kind: x.kind, amount: Math.round(parseFloat(x.amount) * 100) / 100, box: 'admin', at: x.at || (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
     party: /^owner_/.test(x.kind) ? (GMTLedger.finCfg().ownerNames[0] || 'المالك') : null, note: String(x.note || '').trim() || null,
     created_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', voided: false };
   if (own) row.nature = nature;
@@ -8529,14 +8529,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1027"></script>
+<script src="gmt-pwa.js?v=20261215b1028"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b1027"></script>
+<script src="gmt-whatsnew.js?v=20261215b1028"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

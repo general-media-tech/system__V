@@ -3765,7 +3765,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
 
   const money = (n) => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const today = () => (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10));   /* (POS-F46) يوم دمشق مو يوم الجهاز */
   const monthStart = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };   /* (مراجعة ACCT-11) مكوّنات محلّية — toISOString كانت تُرجع آخر يومٍ من الشهر السابق عند UTC+3 */
 
   const S = { branchKey: null, cashier: '', from: monthStart(), to: today(), data: null, busy: false };
@@ -5740,7 +5740,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
         tag_ar: 'عرض خاص', tag_color: '#CC0000',
         image_url: (o.images && o.images[0]) || o.image_url || null,
         link_url: cfg.storeUrl || null,
-        published_at: new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),
+        published_at: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
       };
       if (nid) { await rest(DB.site, 'PATCH', `${DB.site.table}?id=eq.${nid}`, card); newNid = nid; }
       else { const ins = (await rest(DB.site, 'POST', DB.site.table, card, { Prefer: 'return=representation' }))?.[0]; newNid = ins?.id != null ? String(ins.id) : null; }
