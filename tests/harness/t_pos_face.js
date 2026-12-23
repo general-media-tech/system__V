@@ -11,7 +11,7 @@ async function run(w, h, mobile) {
   const pm = await missing(pg, '#v-products *', PANEL); ok(!pm.length, n + ': البحث والعدسة والباركود والفلاتر الأربعة والعملة كلّها ظاهرة ' + pm);
   const wide = w >= 1280;
   if (!wide) await pg.evaluate(() => document.getElementById('hdr-more-btn').click());
-  await pg.waitForTimeout(200);
+  await pg.waitForTimeout(500);
   const mm = await missing(pg, '#hdr-more-menu .hdr-more-item, #hdr-more-menu .hdr-btn', MENU); ok(!mm.length, n + ': الـ' + MENU.length + ' عنصر بالقائمة كلّها موجودة وظاهرة ' + mm);
   const box = await pg.evaluate(() => { const m = document.getElementById('hdr-more-menu'), r = m.getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, W: innerWidth, Hh: innerHeight, secs: m.querySelectorAll('.hdr-more-sec').length, scroll: m.scrollHeight <= m.clientHeight + 1 || getComputedStyle(m).overflowY === 'auto' }; });
   ok(box.l >= 0 && box.r <= box.W + 1 && box.b <= box.Hh + 1 && box.secs === 4 && box.scroll, n + ': القائمة كلّها جوّا الشاشة ومقسومة ٤ أقسام ' + JSON.stringify(box));
@@ -29,6 +29,9 @@ async function run(w, h, mobile) {
     ok(y.top < 400 && y.rows <= 3 && y.acts <= 3, n + ': مو معجّق — أوّل منتج من ' + y.top + 'px · ' + y.rows + ' أسطر فوقه · ' + y.acts + ' أزرار بالترويسة'); }
   /* المجموعات بكبسة */
   { const gr = await pg.evaluate(() => { const b = document.querySelector('.pos-grp'), v = () => getComputedStyle(document.getElementById('catsRow')).display !== 'none'; if (!b) return v(); const a = v(); b.click(); const c = v(); document.querySelector('.pos-grp').click(); return !a && c && !v(); }); ok(gr, n + ': «المجموعات ▾» بتفتحها وبتطويها'); }
+  /* كان ينحطّ جوّا البانر المخفي ⇒ الموظّف ما بيعرف إنّه في بضاعة ناطرته */
+  { const w8 = await pg.evaluate(() => { _incomingTransfers = [{ id: 'x1', created_at: new Date().toISOString(), total_qty: 3 }]; renderIncomingBadge(); const v = i => { const e = document.getElementById(i); const r = e && e.getBoundingClientRect(); return !!r && r.width > 40 && r.top < innerHeight && r.left >= 0 && r.right <= innerWidth + 1 && !e.closest('#hdr-more-menu'); }; const o = [v('inc-trf-strip'), v('inc-trf-btn'), document.documentElement.scrollWidth <= innerWidth + 1, document.querySelector('.hdr-branch').getBoundingClientRect().width > 25]; _incomingTransfers = []; renderIncomingBadge(); return o; });
+    ok(w8.every(Boolean), n + ': «بضاعة ناطرة استلامك» والزرّ الأزرق ظاهرين برّا البانر ' + w8); }
   /* إضافة بكبسة وحدة · السعر ما بيتغطّى */
   const add = await pg.evaluate(async () => { const before = Object.keys(cart).length; const c = [...document.querySelectorAll('.prod-card')].filter(x => x.querySelector('.prod-quick-add')).slice(0, 3); const ids = c.map(x => x.getAttribute('onclick').match(/'([^']+)'/)[1]); for (const id of ids) document.querySelector(`.prod-card[onclick*="'${id}'"] .prod-quick-add`).click(); await new Promise(r => setTimeout(r, 300));
     const hit = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top); let clash = 0;

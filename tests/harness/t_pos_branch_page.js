@@ -91,6 +91,12 @@ const SHOT = process.env.SHOT_DIR;
   await pg.evaluate(() => openDailyClose()); await pg.waitForSelector('#daily-close-modal [aria-label="إغلاق"]', { timeout: 10000 }).catch(() => {});
   await pg.evaluate(() => document.querySelector('#daily-close-modal [aria-label="إغلاق"]').click()); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => !document.getElementById('daily-close-modal')), '⑩ زرّ إغلاق «تقفيل اليوم» بيسكّر (كان ميّت: متغيّر محلّي)');
+  // ⑫ (POS-F30c · seq 2447) «صفحتي»: كم معي · كم سلّمت · كم عمولتي = نفس أرقام الصندوق و«كشفي» و«نظرة عامة» بالظبط
+  await pg.evaluate(() => { closeBranchStats(); return openBranchPage('home'); }); await pg.waitForSelector('[data-ph="box"]', { timeout: 12000 }).catch(() => {});
+  const hn = { box: await txt('[data-ph="box"]'), sent: await txt('[data-ph="sent"]'), comm: await txt('[data-ph="comm"]') };
+  const hm = await pg.evaluate(async () => { const { R } = await _stmtFetch(), n = posMyNumbers(R); return { n, box: R.box, exp: R.expected, owed: R.owed }; });
+  ok(/معك بالصندوق 6\.00/.test(hn.box) && Math.abs(hm.n.box - hm.exp) < 0.005 && Math.abs(hm.n.owed - hm.owed) < 0.005, '⑫ «معك بالصندوق» 6.00 = رصيد الصندوق المتوقَّع، والعمولة = كشفي: ' + JSON.stringify([hn, hm]));
+  ok(Math.abs(hm.n.sentAll - 250) < 0.005 && /سلّمت هالشهر/.test(hn.sent), '⑫ «سلّمت» من الأوّل 250 = «مرحّل للإدارة» بنظرة عامة (بلا المرفوض ولا العمولة ولا المعكوس)');
   // ⑪ فشل القراءة = رسالة مو «صفر»
   await pg.route('**/rest/v1/branch_transfers**', (r) => r.fulfill({ status: 500, body: '{}' }));
   await pg.evaluate(() => { closeBranchStats(); document.getElementById('bp-cash').innerHTML = ''; return openBranchPage('cash'); });

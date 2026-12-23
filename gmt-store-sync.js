@@ -290,27 +290,53 @@
     if (id == null || !String(name || '').trim()) return;
     _nq.set(String(id), String(name).trim()); clearTimeout(_pt); _pt = setTimeout(flushPrices, 2000);
   }
+  /* ══ (PUR-F33) المنتج يلي انسعّر وقائمته بقسم «منتجات مخفية» ⇒ بتنتقل لقسم إخوته لحالها.
+     قبل: gmt_store_promote_stubs بترقّي المخفي إذا كان بلا صور بس؛ يلي إله صورة وسعره صفر كان يضلّ مخفي بعد ما ينسعّر.
+     الشروط: سعر > 0 · صورة · قسم بالجرد · مو keep_hidden (المالك خبّاها قصداً) · مو عائلة · وكان سعر القائمة صفر (أوّل تسعير بس). */
+  const HID = 'c_hidden_products';
+  const catsOf = p => { const a = (Array.isArray(p && p.category_ids) && p.category_ids.length) ? p.category_ids : [p && p.category_id]; return a.filter(Boolean).map(String); };
+  const isHid = p => { const c = catsOf(p); return !c.length || c.every(x => x === HID); };
+  /* القسم = الأكتر تكراراً بين قوائم نفس القسم الفرعي بالجرد، وإلا نفس القسم الرئيسي · بلا إخوة ⇒ '' (بتضلّ مخفية، ما منحزر) */
+  function pickCat(prods, sibs, sub) {
+    const by = new Map(sibs.map(r => [String(r.id), r]));
+    const top = same => { const n = new Map(); prods.forEach(x => { const r = x && by.get(String(x.inv_id || '')), c = String((x && x.category_id) || ''); if (r && c && c !== HID && same(r)) n.set(c, (n.get(c) || 0) + 1); });
+      return [...n.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || ''; };
+    return (sub && top(r => String(r.cat_sub || '') === String(sub))) || top(() => true);
+  }
+  function unhide(sp, inv, sibs, prods) {
+    if (!inv || !inv.cat_main || String(sp.keep_hidden) === 'true' || !isHid(sp)) return null;
+    const imgs = (Array.isArray(sp.images) && sp.images.length) ? sp.images : [...new Set([].concat(Array.isArray(inv.images) ? inv.images : [], inv.image_url || []).filter(u => /^https:\/\//.test(String(u || ''))))].slice(0, 7);
+    if (!imgs.length) return null;
+    const c = pickCat(prods, sibs, inv.cat_sub); if (!c) return null;
+    return { images: imgs, category_id: c, category_ids: [c], promoted_from_stub: new Date().toISOString().slice(0, 10) };
+  }
   async function flushPrices() {
     if (!_pq.size && !_nq.size) return { changed: false };
     const batch = new Map(_pq); _pq.clear();
     const names = new Map(_nq); _nq.clear();
-    const d = M(); let urls = {};
+    const d = M(); let urls = {}; const inv = {}, sibs = {};
     try {
       const ids = [...new Set([...batch.keys(), ...names.keys()])].filter(x => /^[0-9a-f-]{8,}$/i.test(x));
       if (d && ids.length) {
-        const g = await fetch(d.url + '/rest/v1/products?select=id,store_url&id=in.(' + ids.join(',') + ')', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
-        if (g.ok) (await g.json()).forEach(r => { urls[String(r.id)] = sidOf(r.store_url); });
+        const g = await fetch(d.url + '/rest/v1/products?select=id,store_url,cat_main,cat_sub,image_url,images&id=in.(' + ids.join(',') + ')', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+        if (g.ok) (await g.json()).forEach(r => { urls[String(r.id)] = sidOf(r.store_url); inv[String(r.id)] = r; });
+        for (const m of new Set([...batch.keys()].filter(id => batch.get(id) > 0 && inv[id] && inv[id].cat_main).map(id => inv[id].cat_main))) {
+          const q = await fetch(d.url + '/rest/v1/products?select=id,cat_sub&cat_main=eq.' + encodeURIComponent(m) + '&limit=1000', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+          if (q.ok) sibs[m] = await q.json();
+        }
       }
     } catch (_) {}
     try {
       const res = await edit(prods => {
-        let changed = false; const touched = [];
+        let changed = false; const touched = [], shown = [];
         const out = prods.map(sp => {
           if (!sp) return sp;
           let next = sp;
           const own = [...batch.keys()].find(id => String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id]));
           if (own != null && Number(sp.price || 0) !== batch.get(own) && !famIds(sp).length) {
             next = Object.assign({}, next, { price: batch.get(own) }); changed = true; touched.push(sp.name || sp.id);
+            const up = batch.get(own) > 0 && !(Number(sp.price) > 0) ? unhide(sp, inv[own], sibs[(inv[own] || {}).cat_main] || [], prods) : null;
+            if (up) { Object.assign(next, up); shown.push(sp.name || sp.id); }
           }
           /* الاسم: قائمةٌ لمنتجٍ واحد فقط (العائلة اسمها اسم المجموعة «فلتر UV» — لا يُستبدل باسم أحد أقطارها) */
           const ownN = [...names.keys()].find(id => String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id]));
@@ -335,8 +361,9 @@
           }
           return next;
         });
-        return changed ? { changed: true, products: out, touched } : { changed: false };
+        return changed ? { changed: true, products: out, touched, shown } : { changed: false };
       });
+      if (res && res.changed && res.shown.length) audit({ action: 'store_unhide', field: 'category_id', entity_name: res.shown.slice(0, 20).join(' · '), reason: 'PUR-F33: انسعّر أوّل مرّة ⇒ طلع من «منتجات مخفية» لقسم إخوته' });
       if (res && res.changed) audit({ action: 'price_sync', field: names.size ? 'price,name' : 'price', entity_name: (res.touched || []).slice(0, 20).join(' · '), new_value: JSON.stringify([...batch.entries()].slice(0, 50)), reason: 'المالك seq 573: سعر الجرد ⇐ المتجر فوراً' });
       return res;
     } catch (e) { batch.forEach((v, k) => { if (!_pq.has(k)) _pq.set(k, v); }); names.forEach((v, k) => { if (!_nq.has(k)) _nq.set(k, v); }); clearTimeout(_pt); _pt = setTimeout(flushPrices, 15000); return { changed: false, error: String(e && e.message || e) }; }
