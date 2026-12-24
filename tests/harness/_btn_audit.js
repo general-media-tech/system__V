@@ -16,6 +16,9 @@ const clean = l => { const m = String(l).split(/">|'>/); return m[m.length - 1].
 function sourceOf(url) {
   let html = ''; try { html = fs.readFileSync(path.join(ROOT, url), 'utf8'); } catch (_) {}
   let all = html; (html.match(/<script[^>]+src="([^"?]+)/g) || []).forEach(m => { const f = m.replace(/.*src="/, ''); if (!/^https?:/.test(f)) { try { all += '\n' + fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (_) {} } });
+  /* والملفّات اللي بتنحمّل كسول (GMTLazyLib.need('…')) — زرّها موجود بس مو بالتحميل الأوّل */
+  let lz = ''; try { lz = fs.readFileSync(path.join(ROOT, 'gmt-lazylib.js'), 'utf8'); } catch (_) {}
+  new Set([...html.matchAll(/GMTLazyLib\.need\('(\w+)'/g)].map(m => m[1])).forEach(k => { const m = lz.match(new RegExp('\\b' + k + ":\\s*\\{\\s*src:\\s*'([^']+)'")); if (m) try { all += '\n' + fs.readFileSync(path.join(ROOT, m[1]), 'utf8'); } catch (_) {} });
   return all;
 }
 /* قلب الملصق: أطول مقطع حروف (عربي/لاتيني) ≥٣ بعد شطب الإيموجي والأرقام */

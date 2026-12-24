@@ -4,7 +4,7 @@
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const ASSETS = [['فان ستاريكس', 5500], ['مجموعة لابتوبات مع هاند سكان', 1000], ['أعلام وبرواز', 150], ['رفوف وستاندات', 1000], ['مجموعة عرض', 150], ['كاميرات مراقبة', 50]];
-const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const ymd = d => new Date(d.getTime() + 3 * 36e5).toISOString().slice(0, 10);   /* يوم دمشق متل GMTClock */
 (async () => {
   // ① الرئيسيّة: «مصروف» للأدمن ⇒ الإدارة · للموظّف ⇒ نقطة البيع كما كان
   await H.seed();
