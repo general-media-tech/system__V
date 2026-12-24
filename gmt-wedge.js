@@ -114,7 +114,7 @@
     c = String(c == null ? '' : c).replace(/[\u0000-\u001f]/g, '').trim(); if (/^https?:/i.test(c)) return '';
     var gs = /^\](?:C1|d2|Q3|e0)/.test(c), m; c = c.replace(/^\][A-Za-z]\d(?=.{4})/, ''); m = alts(c); if (m.serial) return m.serial;
     if ((m = /^\(21\)(.{4,20})$/.exec(c)) || (gs && (m = /^21(.{6,20})$/.exec(c))) || ((m = /^21(\d{12})$/.exec(c)) && !gtin(c))) return m[1];   /* ١٤ رقم أوّلها 21 وما بتصحّ كباركود منتج ⇒ سيريال كانون (١٢ رقم) */
-    return c.replace(/^(?:serial\s*(?:no|number)?\.?|s\s*\/\s*n|sn(?=\s*[:#\-]))\s*[:#\-]?\s*/i, '').trim();
+    return c.replace(/^(?:serial\s*(?:no|number)?\.?|s\s*\/\s*n|sn(?=\s*[:#\-]|\s*\d{8,}$))\s*[:#\-]?\s*/i, '').trim();
   }
   function gtin(s) { return /^(\d{8}|\d{12,14})$/.test(s) && ck(('000000' + s).slice(-14)); }
   /* القارئ اللاسلكي وقف لحظة بعد أوّل خانة (نايم · بلوتوث بطيء · الصفحة مضغوطة) ⇒ أوّل الكود كان ينقصّ وبيطلع كود غلط.

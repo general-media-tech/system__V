@@ -521,6 +521,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b1248"></script>
+  <script src="gmt-invsearch.js?v=20261215b1253" defer></script><!-- (SH-F52 · seq 2671) بحث جوّا الفاتورة -->
   <script src="gmt-mic.js?v=20261215b1138" defer></script>
 <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه رسائل الإدارة -->
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
@@ -553,7 +554,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-ledger.js?v=20261215b1158"></script>
   <script src="gmt-boxcount.js?v=20261215b1032"></script>
   <script src="gmt-debts.js?v=20261215b1202"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
-  <script src="gmt-wedge.js?v=20261215b1248" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
+  <script src="gmt-wedge.js?v=20261215b1253" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
   <script src="gmt-modal.js?v=20261215b1078"></script> <!-- (SH-D04f/g/h) -->
 <script src="gmt-commbox.js?v=20261215b838"></script>
   <script src="gmt-deposits.js?v=20261215b395"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
@@ -2009,6 +2010,7 @@ async function openInvoiceDetail(invId) {
   const serialCodesOf = item => { let v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(x => x && (x.code || x)).filter(Boolean); };
   try {
     const items = await sb('GET', `/rest/v1/invoice_items?invoice_id=eq.${inv.id}&select=*`);
+    window._admInvItems = Array.isArray(items) ? items : [];   /* (SH-F52) للبحث جوّا الفاتورة */
     const _invoiceImgMap = await window.admProdImgs((Array.isArray(items) ? items : []).map(item => item.product_id));
     itemsHtml = (Array.isArray(items)?items:[]).map(item => `
       <div class="item-row">
@@ -2042,7 +2044,7 @@ async function openInvoiceDetail(invId) {
     </div>
     ${!inv.order_id && !inv.is_refund && Number(inv.total) > 0 ? admOrderFromDocBtn('sale', inv.id, inv.inv_number) : ''}
 
-    <div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:14px;">
+    <div data-adm-inv-items style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:14px;">
       ${itemsHtml}
     </div>
 
@@ -2125,6 +2127,8 @@ async function openInvoiceDetail(invId) {
       </button>
     </div>`}
   `;
+  /* (SH-F52 · المالك seq 2671) بحث جوّا فاتورة المبيع + «شو ناقصها» — عرض بس */
+  try { const _b = document.querySelector('#modal-body [data-adm-inv-items]'); if (_b && window.GMTInvSearch && _b.querySelector('.item-row')) GMTInvSearch.bar({ key: 'adm-inv', host: _b.parentNode, before: _b, tbody: () => _b, data: k => (window._admInvItems || [])[k], money: true, chips: ['dup'] }); } catch (_) {}
 }
 
 // ══════════════════════════════════════════
@@ -2775,6 +2779,8 @@ function _cv3_renderProds() {
       <td class="${pr==null?'':pr>=0?'profit-g':'profit-r'}" id="cv3-pp-${i}" style="color:${_cv3_prClr(pr)};font-weight:800;">${_cv3_prTxt(pr)}</td>
     </tr>`;
   }).join('');
+  /* (SH-F52 · seq 2671) بحث جوّا الفاتورة فوق جدول البنود — نفس الشريط لو الفاتورة نفسها، جديد لو تغيّرت */
+  try { if (window.GMTInvSearch) { const _tb = tbody.closest('table'); if (window._cv3Gis && window._cv3Gis.el.isConnected && window._cv3GisFor === _cv3_sel) window._cv3Gis.run(); else { window._cv3GisFor = _cv3_sel; window._cv3Gis = GMTInvSearch.bar({ key: 'cv3', host: _tb.parentNode.parentNode, before: _tb.parentNode, tbody: () => tbody, data: k => (_cv3_sel && _cv3_sel.items || [])[k], money: false, chips: ['dup'] }); } } } catch (_) {}
 }
 
 function _cv3_onProdComm(i, val) {
@@ -8534,15 +8540,15 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1248"></script>
+<script src="gmt-pwa.js?v=20261215b1262"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1248"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b1248"></script>
-<script src="gmt-refresh.js?v=20261215b1248"></script>
+<script src="gmt-whatsnew.js?v=20261215b1262"></script>
+<script src="gmt-refresh.js?v=20261215b1253"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
