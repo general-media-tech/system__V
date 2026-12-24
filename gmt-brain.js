@@ -1903,7 +1903,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       body: JSON.stringify({ page: (location.pathname.split('/').pop() || '').slice(0, 80), by_name: by || null, q: String(question).replace(/^__LLM__/, '').slice(0, 1000), src: src, answer: txt.slice(0, 1200) }) }).catch(function () {}); } catch (_) {}
   }
   /* (C2585 «كيف بدي اخليه يشغّل الذكاء الاصطناعي») «*» أو «!» أو «بالذكاء/دقّق» بأوّل السؤال ⇐ للذكاء دغري */
-  var FORCE_AI = /^\s*(?:[*!✨]+|بالذكاء|دقّ?ق)(?:\s*[:،,\-]\s*|\s+|(?=[^\s]))/;
+  var FORCE_AI = /^\s*(?:[*!✨]+\s*|(?:بالذكاء|دقّ?ق)(?:\s*[:،,\-]\s*|\s+))/;   /* الكلمة بدها فراغ بعدها — «دققلي الفاتورة» كانت تصير «لي الفاتورة» */
   function forceAI(q) { q = String(q || ''); var m = FORCE_AI.exec(q); return m && q.slice(m[0].length).trim() ? '__LLM__' + q.slice(m[0].length).trim() : q; }
   async function ask(question) {
     question = forceAI(question);

@@ -58,6 +58,8 @@ LESSONS.forEach(l => { if (SAY[l.key]) l.say = l.say.concat(SAY[l.key]); });
   console.log('— عالطريق');
   a = T(await K('في كل فواتير اوروبا القادمه كم نيو 2 كومبو في')); console.log('     ⇒ ' + a.slice(0, 250)); ok(/5 قطعة .*على الطريق/.test(a), '(C2585) «فواتير أوروبا القادمة» = عالطريق مو سؤال للذكاء');
   a = T(await K('* كم 250d بدرعا')); ok(/ERR|not-configured|الذكاء/.test(a) && !/بـدرعا/.test(a), '(C2585) «*» بأوّل السؤال ⇐ للذكاء ← ' + a.slice(0, 80));
+  { const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'gmt-brain.js'), 'utf8'), i = src.indexOf('var FORCE_AI'), f = new Function(src.slice(i, src.indexOf('async function ask(question)')) + ';return forceAI;')();
+    ok(f('* كم') === '__LLM__كم' && f('بالذكاء: كم') === '__LLM__كم' && f('دقق كم بعنا') === '__LLM__كم بعنا' && f('دققلي الفاتورة') === 'دققلي الفاتورة' && f('*') === '*', '(C2585) «دقق كم…» للذكاء، و«دققلي الفاتورة» بتضلّ متل ما هي'); }
   ok(await pg.evaluate(() => GMTBrainSources.norm('كم 700 دي') === 'كم 700d' && GMTBrainSources.norm('فلاش 430 اي اكس') === 'فلاش 430ex'), '(C2585) «700 دي» = 700d · «430 اي اكس» = 430ex');
   await Q('كم نيو 2 كومبو عندنا عالطريق', t => /5 قطعة .*على الطريق/.test(t) && /ألمانيا 5/.test(t) && !/€/.test(t) && !/Neo Fly More Combo/.test(t) && /0 لسّا بالبريد · 1 بمستودع التجميع بأوروبا/.test(t), '(seq 2204) 5 عالطريق · الطرد الواصل لحاله · الكرتونة الفاضية ما انحسبت');
   await Q('كم فلاش ٤٣٠ على الطريق؟', t => /1 قطعة على الطريق/.test(t) && /منها 1 وصلت/.test(t), 'الطرد الواصل ما انحسب عالطريق');
