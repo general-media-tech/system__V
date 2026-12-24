@@ -1790,10 +1790,12 @@
   /* (HOME · B1983 «احصرها عادي») النقطة الحمرا بس لتحديثات آخر ٧ أيّام (٢١ يوم كانت لسّا ٣٦٨ نقطة — التحديثات ~٣٠ باليوم): كانت «٧٥٤ ميزة لم تجرّبها» ⇒ نقطة على كلّ زرّ وكلّ أداة ⇒ ما عادت تدلّ على شي.
      الأقدم بيضلّ بـ«ما الجديد» (مقروء) بس بلا نقطة تنبيه. بند بلا تاريخ ⇒ بيعدّ حديث إذا من آخر ٣٠ إصدار. */
   function tryWindowMs() { var d = global.GMT_WN_TRY_DAYS; return (d > 0 ? d : 7) * 24 * 3600 * 1000; }   /* قابل للتعديل للاختبار */
+  var _wnTop = 0;
   function recentNews(n) {
     var t = Date.parse(n && n.at || '');
-    if (isFinite(t)) return Date.now() - t <= tryWindowMs();
-    var top = 0; for (var i = 0; i < NEWS.length; i++) if (NEWS[i].v > top) top = NEWS[i].v;
+    /* ٣١٨ نشرة بأسبوع واحد ⇒ السبع أيّام لحالها ما عادت تحصر: آخر ٦٠ بس بياخدوا نقطة حمرا، والباقي بيضلّ بالقائمة */
+    var top = _wnTop; if (!top) { for (var i = 0; i < NEWS.length; i++) if (NEWS[i].v > top) top = NEWS[i].v; _wnTop = top; }
+    if (isFinite(t)) return Date.now() - t <= tryWindowMs() && (global.GMT_WN_TRY_DAYS > 7 || n.v > top - 60);
     return !!n && (global.GMT_WN_TRY_DAYS > 7 || n.v >= top - 30);
   }
   function untried(n, map) {

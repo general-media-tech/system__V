@@ -13,7 +13,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   if (r.has) {
     ok(r.old === 0, 'بند أقدم من ٧ أيّام ما بيعدّ «لم تجرّبها» (' + r.old + ')');
     ok(r.fresh > 0 && r.fresh <= r.recent, 'الحديث بس: ' + r.fresh + ' من ' + r.recent + ' (بدل مئات)');
-    ok(r.fresh < 200, 'العدد معقول (<٢٠٠): ' + r.fresh);
+    ok(r.fresh <= 60, 'العدد معقول (≤ ٦٠): ' + r.fresh);
   }
   const real = errs.filter(e => !/Failed to load resource|favicon/.test(e)); ok(!real.length, 'بلا أخطاء جافاسكربت: ' + real.slice(0, 2).join(' | '));
   await browser.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

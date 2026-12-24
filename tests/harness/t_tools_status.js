@@ -6,8 +6,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (
   const { browser, pg, errs } = await H.open('system_tools.html', { w: 1200, h: 900, wait: 3000 });
   // جدول مفقود (كالقاعدة الحقيقية: 404 · 42P01) · قاعدة الكفالات لا تردّ إطلاقاً
   await pg.route(/\/rest\/v1\/gmt_job_applications\?/, r => r.fulfill({ status: 404, contentType: 'application/json', body: '{"code":"42P01","message":"relation \\"gmt_job_applications\\" does not exist"}' }));
-  const W = await pg.evaluate(() => new URL(GMT_DB.WARRANTY.url).host);
-  await pg.route(u => u.host === W, r => r.abort('connectionrefused'));
+  await pg.route(/\/rest\/v1\/warranties\?/, r => r.abort('connectionrefused'));   /* الكفالات صارت على نفس عنوان الرئيسية ⇒ منقطع جدولها بس */
   await pg.click('#ts-run');
   await pg.waitForFunction(() => /أعد الفحص/.test(document.getElementById('ts-run').textContent), null, { timeout: 30000 });
   const res = await pg.evaluate(() => Object.fromEntries(GMTToolsStatus.results().map(x => [x.n, x.s + '|' + x.m.join(' · ')])));

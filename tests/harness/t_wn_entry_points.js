@@ -18,6 +18,8 @@ for (let i = 0; i < parts.length; i += 2) {
   if (AUTO.includes(v)) continue; // ميزة تلقائية (شاشة تحديث..) ما إلها مدخل
   const gm = body.match(/go:\s*\[([\s\S]*?)\]\s*(?:,|\})/);
   if (!gm && tag === 'إصلاح') continue; // الإصلاحات بلا مدخل جديد مقبولة
+  const pg = [...((body.match(/pages:\s*\[([^\]]*)\]/) || [])[1] || '').matchAll(/'([^']+)'/g)].map(x => x[1]);
+  if (!gm && pg.length) { ok(pg.every(p => fs.existsSync(path.join(root, p.split(/[?#]/)[0]))), v + ': بلا go[] ⇒ الزرّ بيفتح صفحتها (goList التلقائي): ' + pg.join(' · ')); continue; }
   checked++;
   if (!gm) { ok(false, 'بطاقة ' + v + ' (' + tag + ') بلا go[] — المستخدم ما بيلاقي المدخل'); continue; }
   const items = [...gm[1].matchAll(/p:\s*'([^']+)'\s*,\s*sel:\s*'([^']+)'/g)];
