@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>إعدادات الأجهزة — GMT</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico">
+<script>window.GMT_INTERNAL = 1;</script>
+<script src="gmt-config.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261215b828"></script>
+<script src="gmt-apierr.js?v=20261214a122"></script>
+<script src="gmt-tools.js?v=20261215b1202"></script>
+<script src="gmt-account.js?v=20261215b938"></script>
+<script src="gmt-ask.js?v=20261215b342"></script>
+<script src="gmt-oplog.js?v=20261215b337"></script>
+<script src="gmt-icons.js?v=20261125b23"></script>
+<script src="gmt-sound.js?v=20261221a1" defer></script>
+<script src="gmt-wedge.js?v=20261215b1202"></script>
+<script src="gmt-labels.js?v=20261215b1202"></script>
+<script src="gmt-mic.js?v=20261215b1138" defer></script>
+<script src="gmt-modal.js?v=20261215b1078"></script>
+<script src="gmt-print.js?v=20261215b785"></script>
+<script src="gmt-print-ui.js?v=20261215b1202"></script>
+<script src="gmt-phomemo.js?v=20261215b1202"></script>
+<script src="gmt-push.js?v=20261215b977"></script>
+<!-- ══ (LNS-F43 · PRT-F51 · المالك seq 2618 «قارئ الباركود حطه بالاعدادات الاجهزه … وصول الطابعات … وكل شيء ممكن ندمجه … بحث عن الطابعه واليه بحث عن الباركود … كانه سيستم»)
+     كلّ جهاز بمحلّ واحد: موصول ولا لأ هلّق · زرّ بحث · المعرّفين بكلّ الفروع.
+     القارئ بيشتغل كيبورد ⇒ أوّل مسحة هي اللي بتعرّفه (المتصفّح ما بيقدر يعدّد الكيبوردات) · الطابعة: GMTPhomemo.find / سائقين GMTPrint. ══ -->
+<style>
+:root{--red:#D5001C;--ln:rgba(15,18,25,.1);--tx:#0f1219;--mu:#5b6472;--ok:#047857}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.7 Cairo,'Segoe UI',Tahoma,system-ui,sans-serif}
+.w{max-width:1060px;margin:0 auto;padding:14px 14px 48px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.top h1{font-size:20px;margin:0;flex:1}
+.bk{border:1px solid var(--ln);background:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-weight:800;color:var(--tx);text-decoration:none}
+.g{display:grid;gap:12px}@media(min-width:900px){.g{grid-template-columns:1fr 1fr;align-items:start}.wide{grid-column:1/-1}.g3{grid-template-columns:repeat(4,1fr)!important}}
+.g3{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:560px){.g3{gap:8px}.g3 .c{padding:12px}.g3 .hd{gap:8px}.g3 .hd .i{width:34px;height:34px}.g3 h2{font-size:14.5px}.g3 .btn{width:100%;padding:10px 6px;font-size:13.5px}}
+.c{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:16px;min-width:0}
+.c h2{font-size:16px;margin:0 0 4px}.c p{margin:0 0 10px;color:var(--mu);font-size:14px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.hd h2{flex:1;margin:0}.hd .i{width:42px;height:42px;border-radius:13px;background:#f1f5f9;display:grid;place-items:center;flex:none}
+.chip{font-size:12.5px;font-weight:800;border-radius:99px;padding:3px 10px;background:#f1f5f9;color:var(--mu);white-space:nowrap}.chip.on{background:#d1fae5;color:#065f46}.chip.bad{background:#fee2e2;color:#991b1b}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:var(--red);color:#fff;border-radius:12px;padding:11px 16px;min-height:44px;font:inherit;font-weight:900;cursor:pointer;text-decoration:none}
+.btn.s{background:#fff;color:var(--tx);border:1.5px solid var(--ln)}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.live{border-top:1px solid #f1f5f9;margin-top:12px;padding-top:12px}.live:empty{display:none}
+.test{text-align:center;border:2px dashed #cbd5e1;border-radius:16px;padding:12px;margin-bottom:8px}.test canvas{max-width:100%;height:auto}
+.good{background:#ecfdf5;border:1px solid #6ee7b7;border-radius:14px;padding:12px;margin-bottom:8px}.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}.li:last-child{border:0}.li>div{flex:1;min-width:0}.li small{display:block;color:var(--mu)}
+video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:8px;max-height:260px}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><a class="bk" href="home.html">رجوع</a><h1>إعدادات الأجهزة</h1></div>
+  <div class="g">
+    <section class="c" id="d-scan"><div class="hd"><span class="i" data-i="barcode"></span><h2>قارئ الباركود</h2><span class="chip" id="s-scan"></span></div>
+      <p id="t-scan"></p><div class="row"><button class="btn" type="button" id="b-scan">ابحث عن قارئ الباركود</button><a class="btn s" href="قارئ_الباركود.html">التعليمات والتسمية</a></div><div class="live" id="l-scan" role="status"></div></section>
+    <section class="c" id="d-print"><div class="hd"><span class="i" data-i="print"></span><h2>الطابعة</h2><span class="chip" id="s-print"></span></div>
+      <p id="t-print"></p><div class="row"><button class="btn" type="button" id="b-print">ابحث عن الطابعة</button><button class="btn s" type="button" id="b-pset">إعدادات الطباعة</button></div><div class="live" id="l-print" role="status"></div></section>
+  </div>
+  <div class="g3" style="margin-top:12px">
+    <section class="c"><div class="hd"><span class="i" data-i="camera"></span><h2>الكاميرا</h2></div><p><span class="chip" id="s-cam"></span></p><button class="btn s" type="button" id="b-cam">جرّب الكاميرا</button><div class="live" id="l-cam" role="status"></div></section>
+    <section class="c"><div class="hd"><span class="i" data-i="mic"></span><h2>المايك</h2></div><p><span class="chip" id="s-mic"></span></p><button class="btn s" type="button" id="b-mic">جرّب المايك</button><div class="live" id="l-mic" role="status"></div></section>
+    <section class="c"><div class="hd"><span class="i" data-i="bell"></span><h2>الإشعارات</h2></div><p><span class="chip" id="s-push"></span></p><button class="btn s" type="button" id="b-push">إعدادات الإشعارات</button></section>
+    <section class="c"><div class="hd"><span class="i" data-i="volume"></span><h2>السمّاعة</h2></div><p><span class="chip" id="s-snd"></span></p><button class="btn s" type="button" id="b-snd">شغّل صوت تجربة</button></section>
+  </div>
+  <div class="g" style="margin-top:12px">
+    <section class="c wide"><h2>أجهزتنا المعرّفة</h2><p>طابعات وقارئات كلّ الفروع.</p><div id="list"><p>عم حمّل…</p></div></section>
+    <section class="c wide"><h2>أجهزة فينا نضيفها</h2><p>مو عنّا هلّق. إذا جبت واحد منهم منوصله بالنظام.</p><div id="more"></div></section>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var P = window.GMTPrint, UA = navigator.userAgent, IOS = /iPhone|iPad/.test(UA), MOB = /Android|iPhone|iPad|Mobile/.test(UA) || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100), TEST = 'GMT-2026';
+  var DEV = ''; try { DEV = localStorage.getItem('gmt_scanner_dev') || ''; } catch (_) {}
+  function chip(id, t, k) { var e = $(id); e.textContent = t; e.className = 'chip' + (k ? ' ' + k : ''); }
+  function when(t) { var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'long' }) + ' ' + d.toLocaleTimeString('ar-SY', { hour: 'numeric', minute: '2-digit' }); }
+  document.querySelectorAll('[data-i]').forEach(function (e) { var n = e.getAttribute('data-i'); e.innerHTML = n === 'mic' ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>' : (window.GMTIcon ? GMTIcon.svg(n, 22) : ''); });
+
+  /* ── قارئ الباركود ── */
+  var finding = false, tmr = 0;
+  function paintScan() {
+    var i = window.GMTWedge && GMTWedge.info(); chip('s-scan', i ? 'معرّف بهالجهاز' : 'لسّا ما انعرف', i ? 'on' : '');
+    $('t-scan').textContent = i ? 'آخر مسحة: ' + when(i.at) + '. بيشتغل بكلّ الصفحات لحاله.' : 'وصّله بسلك أو بالقطعة أو بلوتوث، واكبس «ابحث».';
+  }
+  function hidBtn() {
+    return navigator.hid && !MOB ? '<button class="btn s" type="button" id="b-hid">اختاره من أجهزة الكمبيوتر</button>' : '';
+  }
+  function hidGo() {
+    var b = $('b-hid'); if (!b) return; b.onclick = async function () {
+      var d = []; try { d = await navigator.hid.requestDevice({ filters: [] }); } catch (_) {}
+      var m = $('hid-m'); if (!d.length) { m.textContent = 'ما اخترت شي. إذا القارئ مو بالقائمة عادي، المسحة بتكفّي.'; return; }
+      GMTWedge.remember(d[0]); m.textContent = 'انحفظ: ' + (d[0].productName || 'جهاز بلا اسم') + '. المرّة الجاية بس ينشبك بيطلعلك خبر.';
+    };
+  }
+  function scanStart() {
+    finding = true; clearTimeout(tmr); $('b-scan').disabled = true;
+    $('l-scan').innerHTML = '<b>عم دوّر… امسح هالباركود بالقارئ</b><div class="test"><canvas id="bc" aria-label="باركود البحث عن القارئ"></canvas></div><div id="scan-tip"></div><div class="row">' + hidBtn() + '<button class="btn s" type="button" id="b-scan-x">وقّف البحث</button></div><div id="hid-m" style="margin-top:6px;color:var(--mu)"></div>';
+    var go = function () { if ($('bc')) GMTBarcodeSvg.draw($('bc'), TEST, { width: 3, height: 80, margin: 12, fontSize: 18, displayValue: true }); };
+    if (window.JsBarcode) go(); else { var s = document.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = go; document.head.appendChild(s); }
+    $('b-scan-x').onclick = scanStop; hidGo();
+    tmr = setTimeout(function () { if (!finding || !$('scan-tip')) return; $('scan-tip').innerHTML = '<div class="warn">لسّا ما وصل شي. ' + (MOB ? 'افتح بلوتوث الموبايل واختار القارئ (اسمه غالباً فيه Scanner أو Barcode)، وارجع امسح.' : 'تأكّد إنّ القطعة أو السلك بمنفذ USB وإنّ القارئ بيضوّي لمّا تضغط الزناد، وارجع امسح.') + '</div>'; }, window.__devTip || 15000);
+  }
+  function scanStop() { finding = false; clearTimeout(tmr); $('l-scan').innerHTML = ''; $('b-scan').disabled = false; }
+  GMTWedge.on(function (code) {
+    setTimeout(paintScan, 0); try { GMTSound.play('ok'); } catch (_) {}
+    clearTimeout(tmr); finding = false; $('b-scan').disabled = false;
+    $('l-scan').innerHTML = '<div class="good"><b>لقيناه، القارئ موصول وشغّال</b><div>انقرأ: <b dir="ltr">' + esc(code) + '</b></div></div><a class="btn" href="قارئ_الباركود.html">سمّيه ليبيّن عند الأدمن</a>';
+  }, { minLen: 4 });
+  $('b-scan').onclick = function () { this.blur(); scanStart(); };
+
+  /* ── الطابعة ── */
+  function live(p) { var d = p && drv(p); return !!(d && p.conn !== 'system' && d.info().connected && (!p.device || !p.device.name || p.device.name === d.info().name)); }
+  function drv(p) { var M = P.MODELS[p.model] || {}; return M.protocol === 'transport' ? P.drivers[p.conn === 'serial' ? 'serial' : 'usb'] : P.drivers[M.protocol]; }
+  var CONN = { bluetooth: 'بلوتوث', usb: 'سلك USB', serial: 'منفذ COM', system: 'طابعة النظام' };
+  function paintPrint() {
+    var a = P.active().printer; if (!a) { chip('s-print', 'ما في طابعة'); $('t-print').textContent = 'شغّل الطابعة وقرّبها، واكبس «ابحث».'; return; }
+    var on = live(a); chip('s-print', on ? 'موصولة هلّق' : 'معرّفة', on ? 'on' : '');
+    $('t-print').textContent = a.name + ' · ' + (CONN[a.conn] || '') + (a.lastOk ? ' · آخر طباعة ' + when(a.lastOk) : '') + (on || a.conn === 'system' ? '' : '. لتطبع هلّق اكبس «ابحث» واختارها.');
+  }
+  function printStart() {
+    var pl = P.platform(), L = $('l-print');
+    L.innerHTML = '<b>كيف موصولة الطابعة؟</b><div class="row" style="margin-top:8px">' + (pl.bluetooth ? '<button class="btn s" type="button" data-find="bluetooth">بلوتوث</button>' : '') + (pl.usb ? '<button class="btn s" type="button" data-find="usb">سلك USB</button>' : '') + (pl.serial ? '<button class="btn s" type="button" data-find="serial">منفذ COM</button>' : '') + '<button class="btn s" type="button" data-find="system">طابعة ورق عادية</button></div>' +
+      (pl.bluetooth ? '' : '<div class="warn" style="margin-top:8px">' + (IOS ? 'الآيفون ما بيسمح للمواقع توصل على طابعة بلوتوث. جرّب من موبايل أندرويد أو كمبيوتر بمتصفّح كروم.' : 'هالمتصفّح ما بيدعم طابعة البلوتوث. افتح الصفحة بمتصفّح كروم.') + '</div>') + '<div id="p-res" style="margin-top:10px"></div>';
+  }
+  /* نفس الجهاز (اسمه) ⇒ نفس الطابعة · طابعة من نفس الموديل بلا جهاز محفوظ ⇒ منربطها · غير هيك جديدة. ما منلمس الطابعة الافتراضية */
+  function settle(conn, inf) {
+    var nm = inf.name || '', all = P.printers(), mid = P.modelFromName(nm), hit = all.filter(function (p) { return nm && p.conn === conn && p.device && p.device.name === nm; })[0], isNew = false;
+    if (!hit && mid) hit = all.filter(function (p) { return p.conn === conn && p.model === mid && !(p.device && p.device.name); })[0];
+    if (!hit && !nm && conn !== 'bluetooth') hit = all.filter(function (p) { return p.conn === conn && !(p.device && p.device.name); })[0];   /* COM ما بيعطي اسم ⇒ ما منكرّرها */
+    if (!hit && !mid && conn === 'bluetooth') return { err: 'انوصلنا على «' + (nm || 'جهاز بلا اسم') + '»، بس ما عرفنا موديلها. افتح «إعدادات الطباعة» واختار الموديل بإيدك.' };
+    if (!hit) { hit = P.addPrinter({ model: mid || 'wide-label', conn: conn, name: mid ? P.MODELS[mid].name : (nm || 'طابعة ' + CONN[conn]), device: { name: nm, id: inf.id || '' } }); isNew = true; }
+    else P.updatePrinter(hit.id, { device: { name: nm, id: inf.id || '' } });
+    return { p: P.getPrinter(hit.id) || hit, isNew: isNew };
+  }
+  function printDone(r) {
+    var R = $('p-res'); if (r.err) { R.innerHTML = '<div class="warn">' + esc(r.err) + '</div>'; return; }
+    R.innerHTML = '<div class="good"><b>لقيناها: ' + esc(r.p.name) + '</b><div>' + (r.isNew ? 'انضافت لأجهزتنا.' : 'معرّفة عنّا من قبل، وصارت موصولة.') + (r.p.device && r.p.device.name ? ' اسم الجهاز: <span dir="ltr">' + esc(r.p.device.name) + '</span>' : '') + '</div></div><button class="btn" type="button" id="b-ptest">اطبع ورقة تجربة</button><div id="pt-m" style="margin-top:6px;font-weight:800"></div>';
+    $('b-ptest').onclick = async function () {
+      var b = this, m = $('pt-m'); b.disabled = true; m.style.color = 'var(--mu)'; m.textContent = 'عم تنبعت…';
+      var x; try { x = await P.runTest('print', r.p.id); } catch (e) { x = { ok: false, error: e && e.message }; }
+      m.style.color = x && x.ok !== false ? 'var(--ok)' : '#b91c1c'; m.textContent = x && x.ok !== false ? 'انبعتت الورقة للطابعة.' : 'ما طبعت: ' + (x && (x.error || (x.errors || [])[0]) || 'جرّب مرّة تانية'); b.disabled = false; paintPrint();
+    };
+    paintPrint(); load();
+  }
+  async function printFind(conn, any) {
+    var R = $('p-res'), bs = document.querySelectorAll('[data-find]');
+    if (conn === 'system') { var s = P.printers().filter(function (p) { return p.conn === 'system'; })[0]; printDone(s ? { p: s } : { p: P.addPrinter({ model: 'system', conn: 'system' }), isNew: true }); return; }
+    R.innerHTML = '<b>عم دوّر… اختار الطابعة من القائمة اللي طلعت.</b>'; bs.forEach(function (b) { b.disabled = true; });
+    try {
+      var inf; if (conn === 'bluetooth') inf = await GMTPhomemo.find(any); else { await P.drivers[conn].disconnect(); await P.drivers[conn].connect(); inf = P.drivers[conn].info(); if (conn === 'serial') inf.name = ''; }
+      printDone(settle(conn, inf));
+    } catch (e) {
+      var no = (e && (e.noDev || e.name === 'NotFoundError')); R.innerHTML = '<div class="warn">' + (no ? 'ما انختارت طابعة. تأكّد إنّها شغّالة وقريبة، وسكّر تطبيقها بالموبايل لأنّه بيمسكها.' : 'ما قدرنا نوصل عليها: ' + esc(e && e.message || e)) + '</div>' + (conn === 'bluetooth' && !any ? '<button class="btn s" type="button" id="b-any">ما لقيتها، اعرض كلّ أجهزة البلوتوث</button>' : '');
+      if ($('b-any')) $('b-any').onclick = function () { printFind('bluetooth', true); };
+    }
+    bs.forEach(function (b) { b.disabled = false; });
+  }
+  $('b-print').onclick = printStart; $('l-print').addEventListener('click', function (e) { var b = e.target.closest('[data-find]'); if (b) printFind(b.getAttribute('data-find')); });
+  $('b-pset').onclick = function () { P.openSettings('printers'); };
+
+  /* ── الكاميرا والمايك والإشعارات والسمّاعة ── */
+  var ST = { granted: ['مسموحة', 'on'], denied: ['ممنوعة بالمتصفّح', 'bad'], prompt: ['لسّا ما انطلب الإذن', ''] };
+  async function perm(kind, id) {
+    var has = true; try { has = (await navigator.mediaDevices.enumerateDevices()).some(function (d) { return d.kind === (kind === 'camera' ? 'videoinput' : 'audioinput'); }); } catch (_) {}
+    if (!has) { chip(id, 'ما في بهالجهاز'); return; }
+    var s = 'prompt'; try { s = (await navigator.permissions.query({ name: kind })).state; } catch (_) {} var x = ST[s] || ST.prompt; chip(id, kind === 'camera' ? x[0] : x[0].replace('مسموحة', 'مسموح').replace('ممنوعة', 'ممنوع'), x[1]);
+  }
+  /* الكاميرا من GMTCamera والمايك من GMTMic: نفس اللي بتستعملهم كلّ الصفحات ⇒ التجربة هون = التجربة الحقيقية */
+  var cam = null;
+  function camOff() { if (cam) GMTCamera.stop(cam); cam = null; $('l-cam').innerHTML = ''; $('b-cam').disabled = false; }
+  $('b-cam').onclick = async function () {
+    this.disabled = true; $('l-cam').innerHTML = ''; try {
+      cam = await GMTCamera.open({ owner: 'devices', onLost: camOff });
+      $('l-cam').innerHTML = '<video autoplay muted playsinline></video><button class="btn s" type="button" id="x-cam">سكّر الكاميرا</button>'; $('l-cam').querySelector('video').srcObject = cam; $('x-cam').onclick = camOff;
+    } catch (e) { $('l-cam').innerHTML = '<div class="warn">' + esc(e && e.message) + '</div>'; this.disabled = false; } perm('camera', 's-cam');
+  };
+  $('b-mic').onclick = function () {
+    if (!window.GMTMic) { $('l-mic').innerHTML = '<div class="warn">الكتابة بالصوت ما بيدعمها هالمتصفّح. جرّب كروم.</div>'; return; }
+    if (!$('mic-in')) $('l-mic').innerHTML = '<label for="mic-in" style="font-weight:800;font-size:13px">احكي، ولازم يطلع كلامك هون</label><input id="mic-in" type="search" placeholder="كلامك" style="width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:11px;font:inherit;margin-top:4px">';
+    $('mic-in').value = ''; GMTMic.start($('mic-in')); setTimeout(function () { perm('microphone', 's-mic'); }, 3000);
+  };
+  async function paintPush() { var s = 'unsupported'; try { s = await Promise.race([GMTPush.status(), new Promise(function (r) { setTimeout(function () { r('off'); }, 4000); })]); } catch (_) {} var x = { on: ['شغّالة', 'on'], off: ['مو مفعّلة', ''], denied: ['ممنوعة بالمتصفّح', 'bad'], 'ios-install': ['ثبّت التطبيق أوّلاً', ''], unsupported: ['ما بيدعمها هالمتصفّح', ''] }[s] || ['مو مفعّلة', '']; chip('s-push', x[0], x[1]); }
+  $('b-push').onclick = function () { GMTPush.openPanel(['pos'].concat(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? ['admin'] : [])); };
+  function muted() { try { return !!(window.GMTSound && !GMTSound.isOn()); } catch (_) { return false; } }
+  function paintSnd() { chip('s-snd', muted() ? 'الصوت مكتوم بالنظام' : 'الصوت شغّال', muted() ? 'bad' : 'on'); }
+  $('b-snd').onclick = function () { try { GMTSound.play('ok'); } catch (_) {} paintSnd(); };
+
+  /* ── المعرّفين بكلّ الفروع ── */
+  function val(v) { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (_) { return null; } }
+  async function load() {
+    var def = (P.active().printer || {}).id, h = P.printers().map(function (p) { return '<div class="li" data-k="printer"><div><b>' + esc(p.name) + (p.id === def ? ' <span class="chip">الأساسية</span>' : '') + '</b><small>طابعة · ' + (CONN[p.conn] || 'بلا وصل') + (p.device && p.device.name ? ' · <span dir="ltr">' + esc(p.device.name) + '</span>' : '') + (p.enabled ? '' : ' · موقوفة') + '</small></div>' + (live(p) ? '<span class="chip on">موصولة هلّق</span>' : '') + '</div>'; });
+    try {
+      var d = GMT_DB.MAIN, r = await fetch(d.url + '/rest/v1/gmt_settings?key=like.scanner_dev:*&select=key,value', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      var L = (await r.json()).map(function (x) { return Object.assign({ key: x.key }, val(x.value)); }).filter(function (x) { return x.who; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+      L.forEach(function (x) { h.push('<div class="li" data-k="scanner"><div><b>' + (x.no ? 'قارئ ' + esc(x.no) + ' — ' : 'قارئ — ') + esc(x.who) + '</b><small>قارئ باركود · ' + esc(x.device) + (x.model ? ' · ' + esc(x.model) : '') + ' · ' + esc(when(x.at)) + '</small></div>' + (x.key === 'scanner_dev:' + DEV ? '<span class="chip on">هالجهاز</span>' : '') + '</div>'); });
+      if (!L.length) h.push('<div class="li"><div><b>ولا قارئ مسمّى لسّا</b><small>اكبس «ابحث عن قارئ الباركود» وبعدها سمّيه.</small></div></div>');
+    } catch (e) { h.push('<div class="warn">ما قدرت جيب القارئات. تأكّد من النت.</div>'); }
+    $('list').innerHTML = h.join('');
+  }
+  $('more').innerHTML = [['طابعة ملصقات عريضة ١٠ سم', 'ملصق الشحنة كامل. بتنوصل بسلك USB من كروم الكمبيوتر. النظام محضّر إلها، وبدّها تجربة أوّل ما توصل.'], ['طابعة فواتير حرارية', 'فاتورة صغيرة عند البيع. بتشتغل هلّق كطابعة ورق عادية، وفينا نعملها أمر طباعة مباشر.'], ['درج نقود', 'بيفتح لحاله مع كلّ فاتورة كاش. بيتوصّل بطابعة الفواتير، فبدّه طابعة منها أوّل.'], ['ميزان USB', 'وزن الكرتونة بينكتب لحاله بالشحنة. لازم نشوف الموديل قبل الشراء.'], ['بطاقات NFC', 'بتلمس البطاقة بموبايل أندرويد وبتفتح المنتج أو الكفالة.']].map(function (x) { return '<div class="li"><div><b>' + x[0] + '</b><small>' + x[1] + '</small></div></div>'; }).join('');
+
+  paintScan(); paintPrint(); perm('camera', 's-cam'); perm('microphone', 's-mic'); paintPush(); addEventListener('load', paintSnd); load();
+  if (P.pull) P.pull().then(function () { paintPrint(); load(); }).catch(function () {});
+  var fh = /^#(scanner|printer)$/.exec(location.hash); if (fh) (fh[1] === 'scanner' ? scanStart : printStart)();
+})();
+</script>
+<script src="gmt-pwa.js?v=20261215b1202"></script>
+<script src="gmt-whatsnew.js?v=20261215b1202"></script>
+</body>
+</html>

@@ -2134,7 +2134,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
         add('me', '🩺 افحص صحة النظام');
         var t0 = add('bot', '<span style="opacity:.5">جارٍ الفحص…</span>');
         var res = await healthReport(true).catch(function (e) { return { error: e.message }; });
-        t0.querySelector('div').innerHTML = res && res.ok
+        t0.querySelector('div').innerHTML = res && res.offline ? '<b style="color:#b45309">النت ضعيف أو مقطوع على هالجهاز</b><br>ما قدرت افحص. جرّب بعد شوي — ما في عطل بالنظام مرصود.' : res && res.ok
           ? '<b style="color:#15803d">✅ النظام سليم</b><br>ما في مشاكل مرصودة.'
           : '<b style="color:#b91c1c">⚠️ ' + ((res && res.issues) || []).length + ' مشكلة</b><br>' +
             fmt(((res && res.issues) || []).join('\n')) +
@@ -2243,6 +2243,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
     } catch (e) { console.warn('[GMT] استثناء إرسال التقرير:', e); return false; }
   }
 
+  var NET_RX = /لا اتصال ب(القواعد|الإنترنت)|قاعدةٌ لم تردّ الآن|تعذّر التحقّق من \d+ ملفّ|Failed to fetch|Load failed|NetworkError|انقطع الطلب|signal is aborted|AbortError|timed? ?out/i;
   async function healthReport(force) {
     var issues = [];
     // ① الفحص الذاتي (أصول · جداول · دوال · هوية · عامل الخدمة)
@@ -2263,9 +2264,19 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       }
     } catch (_) {}
     // ③ أخطاء الجلسة
-    if (errLog.length) issues.push('🟠 أخطاء جلسة: ' + errLog.length + ' — ' + errLog.slice(-3).join(' | ').slice(0, 300));
+    var errs = errLog.filter(function (x) { return !NET_RX.test(String(x)); });
+    if (errs.length) issues.push('🟠 أخطاء جلسة: ' + errs.length + ' — ' + errs.slice(-3).join(' | ').slice(0, 300));
+
+    /* (NOTIF-F09 · seq 2619) انقطع النت ثواني عالجهاز وقت الفحص ⇒ كان ينبعت للمالك «لا اتصال بالقواعد (MAIN · STORE · SITE)» والسيرفر شغّال.
+       نت الجهاز مو مشكلة نظام: بنشيل بنوده · ما ضلّ غيرها ⇒ ما بينبعت شي وبينعاد الفحص بعد ٢٠ دقيقة */
+    var net = issues.filter(function (x) { return NET_RX.test(x); });
+    if (net.length) issues = issues.filter(function (x) { return !NET_RX.test(x); });
 
     lastHealth = { at: Date.now(), issues: issues.slice(0, 20) };   // (OWN-05#13) يُرفق مع أسئلة العقل التالية
+    if (!issues.length && net.length) {
+      if (force) showLocal('النت ضعيف أو مقطوع على هالجهاز — ما قدرنا نفحص، جرّب بعد شوي');
+      return { ok: false, offline: true, issues: [] };
+    }
     if (!issues.length) {
       if (force) showLocal('✅ النظام سليم — ما في مشاكل مرصودة');
       return { ok: true, issues: [] };
@@ -2300,7 +2311,8 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       setTimeout(function () {
         /* (CRIT-F06 · seq 2495) بيقرا الجرد والمتجر كاملين (~٣ م.ب) ⇒ صفحة وحدة بس باليوم، ومو أوّل ما تفتح: الحجز قبل القراءة مو بعدها */
         try { if (Date.now() - (Number(localStorage.getItem(RPT_KEY)) || 0) < 86400000) return; localStorage.setItem(RPT_KEY, String(Date.now() - 86400000 + 1200000)); } catch (_) {}
-        healthReport(false).then(function () {
+        healthReport(false).then(function (h) {
+          if (h && h.offline) return;   /* الحجز فوق (٢٠ دقيقة) بيضلّ ⇒ بينعاد بعدها */
           try { localStorage.setItem(RPT_KEY, String(Date.now())); } catch (_) {}
         }).catch(function () {});
       }, 40000);   // بعد استقرار الصفحة وانتهاء الفحص الذاتي

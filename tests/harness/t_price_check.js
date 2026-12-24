@@ -1,4 +1,4 @@
-// (LNS-F43 · seq 2609 · 2624) شاشة فحص السعر للزبون: مسحة ⇐ سعر البيع بس. ممنوع توصل كلفة أو جملة أو كمّيات للشاشة العامّة.
+// (LNS-F44 · seq 2609 · 2624) شاشة فحص السعر للزبون: مسحة ⇐ سعر البيع بس. ممنوع توصل كلفة أو جملة أو كمّيات للشاشة العامّة.
 const H = require('./h.js'), fs = require('fs');
 let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
 const src = fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'), SCAN = eval('`' + /const SCAN = `([\s\S]*?)`;/.exec(src)[1] + '`');

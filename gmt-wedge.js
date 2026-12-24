@@ -64,6 +64,11 @@
     if (!B.n) { B.t0 = now; B.el = el; }
     if (e.getModifierState && e.getModifierState('CapsLock')) B.caps = true; B.raw += e.key; B.us += usKey(e); B.n++; B.last = now;
   }, true);
-  g.GMTWedge = { on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4 }); }, info: info, usKey: usKey };
+  /* (LNS-F43 · seq 2618) كمبيوتر + قارئ اختاره صاحبه مرّة من «الأجهزة» ⇒ أوّل ما ينشبك السلك أو القطعة بيطلع خبر فوراً، قبل أيّ مسحة */
+  var HK = 'gmt_scanner_hid';
+  function known(d) { var L = []; try { L = JSON.parse(g.localStorage.getItem(HK) || '[]'); } catch (_) {} return !!d && L.some(function (x) { return x.v === d.vendorId && x.p === d.productId; }); }
+  function remember(d) { if (!d || known(d)) return; try { var L = JSON.parse(g.localStorage.getItem(HK) || '[]'); L.push({ v: d.vendorId, p: d.productId, n: d.productName || '' }); g.localStorage.setItem(HK, JSON.stringify(L.slice(-10))); } catch (_) {} }
+  try { var nh = g.navigator && g.navigator.hid; if (nh && nh.addEventListener) nh.addEventListener('connect', function (e) { if (!known(e.device)) return; var t = 'انوصل قارئ الباركود — جاهز، امسح على طول'; if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); }); } catch (_) { /* متصفّح بلا WebHID */ }
+  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4 }); }, info: info, usKey: usKey };
   g.GMTWedgeQ = { push: function (c) { cbs.push(c); } };
 })(typeof window !== 'undefined' ? window : globalThis);
