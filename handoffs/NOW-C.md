@@ -1,6 +1,6 @@
 # NOW-C (24 ك1 · live b1202 · seq 2633)
 - PUR مختومة: كلّ اختباراتها ناجحة على الحيّ (buy_plans 34 · sections 22 · pur_today 5 · eu_serial 17 · merged 7 · newer_guard 4 · poship_stages 20 · inbound_fee 13) · R11a ✅ + حزمة 0061 متحقّقة
-- ناطر المالك: PUR-F80 (موافقة تعديل gmt_eu_parcel_sync) · عمود section · صورة Neo 2 كومبو (سيريالها ⇐ سطر Neo 2 بفاتورته بنفس الدور)
+- ⏸️ C2634 «تخطاهم حاليا» — لا تسأل: PUR-F80 (موافقة تعديل gmt_eu_parcel_sync) · عمود section · صورة Neo 2 كومبو (سيريالها ⇐ سطر Neo 2 بفاتورته بنفس الدور)
 
 # NOW-C (24 ك1 · بعد b1173 · seq 2621)
 - P74 (C2615) على claude/session-C: صورة فيها أرقام ⇐ تنكتب بنفس الدور — بتنزل مع أوّل نشرة
