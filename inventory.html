@@ -9115,13 +9115,14 @@ async function _importNewProducts(rows, brOf) {
   const nk = v => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase(), uuid = v => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(v || ''));
   const seen = new Set(); (allProducts || []).forEach(p => { seen.add('i' + p.id); if (nk(p.barcode)) seen.add('b' + nk(p.barcode)); seen.add('n' + nk(p.name)); });
   const out = { added: 0, exist: 0, noname: 0, failed: 0, why: '' }, fresh = [];
+  const extra = _IMP_EXTRA.filter(k => rows.some(p => p && p[k] != null && p[k] !== '' || (k === 'group_name' && p && p.group)));   /* الخانات الموجودة بالملفّ بس */
   rows.forEach(p => {
     if (!p || !nk(p.name)) { out.noname++; return; }
     const kb = 'b' + nk(p.barcode), kn = 'n' + nk(p.name), byName = kb === 'b';   /* الاسم بيحكم بس لمّا السطر بلا باركود: نفس الاسم بباركودين = قطعتين */
     if ((p.id && seen.has('i' + p.id)) || (byName ? seen.has(kn) : seen.has(kb))) { out.exist++; return; }
     if (p.id) seen.add('i' + p.id); if (!byName) seen.add(kb); seen.add(kn);
     const n = { id: uuid(p.id) ? p.id : generateId(), name: String(p.name).trim(), short: p.short || '', price: Number(p.price) || 0, barcode: String(p.barcode || '').trim() || generateBarcode(), image_url: p.image_url || '', created_at: p.addedAt || p.created_at || new Date().toISOString() };
-    _IMP_EXTRA.forEach(k => { n[k] = p[k] === undefined || p[k] === '' ? null : p[k]; }); if (!n.group_name && p.group) n.group_name = p.group;
+    extra.forEach(k => { n[k] = p[k] === undefined || p[k] === '' ? null : p[k]; }); if (p.group && !n.group_name) n.group_name = p.group;
     columns.filter(c => !c.fixed && c.includeInTotal).forEach(c => { n[c.key] = Number(brOf(p, c.key)) || 0; });
     fresh.push(n);
   });

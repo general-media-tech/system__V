@@ -8,7 +8,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 (async () => {
   await H.seed();
   const mk = (name, o) => Object.assign({ name, barcode: 'G' + name.length + Math.random().toString().slice(2, 9), price: 10, haleb: 1, daraa: 1, group_name: '', category: '' }, o);
-  const [A, B, C, D] = await H.call('/rest/v1/products', [mk('مجموعات أ'), mk('مجموعات ب'), mk('مجموعات ج'), mk('مجموعات شاهد', { group_name: "ثابتة's", category: 'تصنيف شاهد' })]);
+  const [A, B, C, D] = await H.call('/rest/v1/products', [mk('عدسة سيغما'), mk('حقيبة ظهر'), mk('ميكروفون رود'), mk('بطارية شاهد', { group_name: "ثابتة's", category: 'تصنيف شاهد' })]);
   const [T1, T2] = await H.call('/rest/v1/branch_stock_transfers', ['TRF-SG1', 'TRF-SG2'].map(n => ({ transfer_number: n, from_branch: 'haleb', from_branch_name: 'حلب', to_branch: 'homs', to_branch_name: 'حمص', status: 'pending', created_at: new Date().toISOString() })));
   const { browser, pg, errs } = await H.open('inventory.html', { w: 1366, h: 900, wait: 5000, mobile: false, init: H.ADMIN_INIT });
   let down = false;
@@ -33,7 +33,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(/ما انحفظ/.test(m) && !/✅|بنجاح/.test(m) && await shown(C) === '/', 'saveGroupCreate: انرفض الحفظ ⇐ بيقولها والمعروض ما بيكذب: ' + m);
 
   /* gmSaveGroup */
-  const ren = (o, n) => act(async ([o, n]) => { gmOpenGroupModal(o); document.getElementById('gm-group-name-input').value = n; await gmSaveGroup(); }, [o, n]);
+  const ren = (o, n) => act(async ([o, n]) => { await gmOpenGroupModal(o); document.getElementById('gm-group-name-input').value = n; await gmSaveGroup(); }, [o, n]);
   down = true; m = await ren('أولى', 'فاشلة'); down = false;
   ok(!/✅/.test(m) && m && await shown(A) === 'أولى/أولى', 'gmSaveGroup: انرفض ⇐ ما في «تمّ»: ' + m);
   m = await ren('أولى', 'معدّلة'); ok((await row(A)).group_name === 'معدّلة' && (await row(B)).group_name === 'معدّلة' && /✅/.test(m), 'gmSaveGroup: الاسم الجديد عالمنتجين');
@@ -43,7 +43,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await pg.evaluate(() => { window.__yes = true; gmCloseModal('gm-group-modal'); });
 
   /* gmApplyAssign */
-  const asg = ids => act(async ids => { gmOpenAssignModal('معدّلة'); gmAssignSelected = new Set(ids); await gmApplyAssign(); }, ids);
+  const asg = ids => act(async ids => { await gmOpenAssignModal('معدّلة'); gmAssignSelected = new Set(ids); await gmApplyAssign(); }, ids);
   down = true; m = await asg([A.id, B.id, C.id]); down = false; ok(!/✅/.test(m) && m && await shown(C) === '/', 'gmApplyAssign: انرفض ⇐ ما في «تمّ»: ' + m);
   m = await asg([A.id, C.id]);
   ok((await row(C)).group_name === 'معدّلة' && !(await row(B)).group_name && (await row(D)).group_name === "ثابتة's", 'gmApplyAssign: ج دخل · ب طلع · الشاهد ثابت');
@@ -55,13 +55,13 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok((await row(B)).group_name === "ثابتة's", 'gmSetProdGroup: كبسة على مجموعة اسمها فيه فاصلة علوية بتشتغل');
   down = true; m = await act(async id => gmSetProdGroup(id, 'معدّلة'), B.id); down = false;
   ok(!/✅/.test(m) && m && await shown(B) === "ثابتة's/ثابتة's", 'gmSetProdGroup: انرفض ⇐ ما في «تمّ»: ' + m);
-  await pg.evaluate(() => { try { gmCloseModal('gm-group-modal'); } catch (_) {} gmOpenGroupModal(); });
+  await pg.evaluate(async () => { try { gmCloseModal('gm-group-modal'); } catch (_) {} await gmOpenGroupModal(); });
   ok(await pg.evaluate(() => !!document.getElementById('gm-group-name-input')), 'gmOpenProdGroupModal: نافذة «مجموعة جديدة» بترجع بخانة الاسم'); await pg.evaluate(() => gmCloseModal('gm-group-modal'));
-  await pg.evaluate(() => { gmSwitchTab('groups'); [...document.querySelectorAll('#gm-groups-list [title="حذف"]')].find(b => b.getAttribute('onclick').includes('ثابتة')).click(); });
+  await pg.evaluate(() => { gmSwitchTab('groups'); [...document.querySelectorAll('#gm-groups-list [title="حذف"]')].find(b => b.getAttribute('onclick').includes('ثابتة')).click(); }); await pg.waitForTimeout(300);
   ok(/ثابتة's/.test(await pg.evaluate(() => document.getElementById('gm-confirm-title').textContent)), 'زرّ حذف مجموعة اسمها فيه فاصلة علوية بيفتح التأكيد');
 
   /* gmConfirmDeleteGroup */
-  const del = g => act(async g => { gmConfirmDeleteGroup(g); document.getElementById('gm-confirm-ok-btn').click(); await new Promise(r => setTimeout(r, 500)); }, g);
+  const del = g => act(async g => { await gmConfirmDeleteGroup(g); document.getElementById('gm-confirm-ok-btn').click(); await new Promise(r => setTimeout(r, 500)); }, g);
   down = true; m = await del('معدّلة'); down = false; ok(!/✅/.test(m) && m && (await row(A)).group_name === 'معدّلة' && await shown(A) === 'معدّلة/معدّلة', 'gmConfirmDeleteGroup: انرفض ⇐ ما في «تمّ»: ' + m);
   await del('معدّلة'); ok(!(await row(A)).group_name && !(await row(C)).group_name && (await row(D)).group_name === "ثابتة's" && await count() === n0, 'gmConfirmDeleteGroup: انفكّ الربط والمنتجات كلّها موجودة');
 
@@ -91,7 +91,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   /* saveBulkImages */
   await pg.evaluate(() => openBulkImgModal()); await pg.waitForTimeout(1200);
   m = await act(async () => saveBulkImages()); ok(m && !(await row(A)).image_url, 'saveBulkImages: بلا صور ⇐ تنبيه بلا كتابة: ' + m);
-  await pg.evaluate(async ([b, n1, n2]) => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await handleBulkImgSelect([new File([u], n1 + '.png', { type: 'image/png' }), new File([u.slice()], n2 + '.png', { type: 'image/png' })]); }, [PNG.toString('base64'), 'مجموعات أ', 'مجموعات ب']);
+  await pg.evaluate(async ([b, n1, n2]) => { const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); await handleBulkImgSelect([new File([u], n1 + '.png', { type: 'image/png' }), new File([u.slice()], n2 + '.png', { type: 'image/png' })]); }, [PNG.toString('base64'), 'عدسة سيغما', 'حقيبة ظهر']);
   await pg.waitForTimeout(1500); m = await act(async () => saveBulkImages()); await pg.waitForTimeout(800);
   ok((await row(A)).image_url && (await row(B)).image_url && !(await row(C)).image_url && !(await row(D)).image_url, 'saveBulkImages: الصورتين عالمنتجين الصحيحين بس: ' + m);
   await pg.evaluate(() => closeModal('bulk-img-modal'));
@@ -103,7 +103,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(num('بلا صورة', rep.img) && num('بلا مجموعة', rep.grp), 'openMissingReport: العدّادات = الحساب اليدوي: ' + [rep.img, rep.grp] + ' ' + rep.t.slice(0, 90)); await pg.evaluate(() => document.getElementById('gmt-missing').remove());
 
   /* stHandleSignatureFile */
-  await H.call('/rest/v1/stock_transfer_items', [{ transfer_id: T1.id, product_id: A.id, product_name: 'مجموعات أ', qty: 1 }]);
+  await H.call('/rest/v1/stock_transfer_items', [{ transfer_id: T1.id, product_id: A.id, product_name: 'عدسة سيغما', qty: 1 }]);
   const sig = (id, type, name) => act(async ([id, type, b]) => { await loadStockTransfers(); let e = document.getElementById('st-received-by'); if (!e) { e = document.createElement('input'); e.id = 'st-received-by'; document.body.appendChild(e); } e.value = 'مستلم تجربة'; const u = Uint8Array.from(atob(b), c => c.charCodeAt(0)); stHandleSignatureFile({ target: { files: [new File([u], 'x', { type })], value: 'x' } }, id); await new Promise(r => setTimeout(r, 3000)); }, [id, type, PNG.toString('base64')]);
   const tr = async t => (await get('branch_stock_transfers?id=eq.' + t.id + '&select=*'))[0];
   m = await sig(T1.id, 'application/pdf'); ok(/لازم يكون صورة/.test(m) && (await tr(T1)).status === 'pending', 'stHandleSignatureFile: ملفّ مو صورة ⇐ مرفوض والنقل ما تحرّك');

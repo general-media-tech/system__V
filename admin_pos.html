@@ -8240,7 +8240,8 @@ async function openStockTransferDetailAdmin(id) {
   document.getElementById('modal').style.display = 'flex';
 
   let items = [];
-  try { items = await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`); } catch (e) {}
+  try { items = await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`); }
+  catch (e) { document.getElementById('modal-body').innerHTML = '<div data-tr-err style="text-align:center;padding:20px;color:#b91c1c;font-weight:800">ما قدرنا نجيب بنود النقل — سكّر النافذة وافتحها كمان مرّة</div>'; return; }   /* (ADM-X06) كان يعرض «القطع: 0 · تكلفة: $0» كأنّها فاضية */
   if (!Array.isArray(items)) items = [];
   /* (٨ ث — تدقيق المطابقة) بنود النقل غالباً بلا image_url (الفحص الحيّ: ٠ صور) — نأخذ صورة المنتج نفسه */
   try {
