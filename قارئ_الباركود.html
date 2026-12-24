@@ -175,7 +175,7 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
   /* كروم الكمبيوتر بس: القارئ الموصول بسلك أو قطعة أحياناً بيعطي اسم الشركة والموديل */
   if (navigator.hid && !MOB) { $('r-hid').hidden = false; $('r-hid').onclick = async function () {
     var m = $('r-msg'); try { var d = await navigator.hid.requestDevice({ filters: [] }); if (!d.length) { m.style.color = 'var(--mu)'; m.textContent = 'إذا القارئ ما طلع بالقائمة عادي، بيضلّ شغّال.'; return; }
-      MODEL = (d[0].productName || 'بلا اسم') + ' (' + d[0].vendorId.toString(16).padStart(4, '0') + ':' + d[0].productId.toString(16).padStart(4, '0') + ')'; m.style.color = 'var(--ok)'; m.textContent = 'الموديل: ' + MODEL + ' — اكبس «احفظ القارئ».'; } catch (_) { m.style.color = 'var(--mu)'; m.textContent = 'المتصفّح ما قدر يعرف الموديل، والقارئ بيضلّ شغّال.'; } }; }
+      GMTWedge.remember(d[0]); MODEL = (d[0].productName || 'بلا اسم') + ' (' + d[0].vendorId.toString(16).padStart(4, '0') + ':' + d[0].productId.toString(16).padStart(4, '0') + ')'; m.style.color = 'var(--ok)'; m.textContent = 'الموديل: ' + MODEL + ' — اكبس «احفظ القارئ».'; } catch (_) { m.style.color = 'var(--mu)'; m.textContent = 'المتصفّح ما قدر يعرف الموديل، والقارئ بيضلّ شغّال.'; } }; }
 
   /* ── تفريغ الذاكرة ── */
   var BATCH = { on: false, m: {}, n: 0,

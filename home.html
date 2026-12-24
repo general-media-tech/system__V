@@ -192,7 +192,7 @@ a.btn{text-decoration:none}
 .drw{position:fixed;inset:0;z-index:9000}.drw .bk{position:absolute;inset:0;background:rgba(15,18,25,.45)}
 .drw .pn{position:absolute;top:0;bottom:0;right:0;width:min(84%,330px);background:#fff;overflow:auto;box-shadow:-20px 0 40px rgba(15,18,25,.2);animation:drwin .25s ease;display:flex;flex-direction:column}
 .drw .side{display:flex!important;position:static!important;height:auto!important;width:auto!important;border:0!important;flex:1;flex-direction:column}
-.drw .dft{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line,rgba(15,18,25,.08));position:sticky;bottom:0;background:#fff}
+.drw .dft{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line,rgba(15,18,25,.08));position:sticky;bottom:0;background:#fff}
 .drw .side .me{position:static!important;margin:12px 0 4px!important;inset:auto!important}
 .drw .dft .btn{justify-content:center}
 @keyframes drwin{from{transform:translateX(100%)}}
@@ -1239,6 +1239,7 @@ a.btn{text-decoration:none}
     ov.innerHTML = '<div class="bk"></div><div class="pn">' + side() +
       '<div class="dft"><button class="btn sm" type="button" data-act="refresh">' + ic('refresh', 15) + 'تحديث</button>' +
       '<button class="btn sm" type="button" data-act="sound">' + ic('volume', 15) + 'الصوت</button>' +
+      '<a class="btn sm" href="إعدادات_الأجهزة.html">' + ic('settings', 15) + 'الأجهزة</a>' +
       '<button class="btn sm" type="button" data-act="news">' + ic('sparkle', 15) + 'ما الجديد</button></div></div>';
     ov.querySelector('.bk').addEventListener('click', function () { ov.remove(); });
     ov.addEventListener('click', function (e) { if (e.target.closest('a[href]') || e.target.closest('[data-act="news"],[data-act="me"],[data-act="admin"],[data-act="logout"]')) setTimeout(function () { ov.remove(); }, 0); });
