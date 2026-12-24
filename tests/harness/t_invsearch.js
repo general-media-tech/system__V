@@ -11,7 +11,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-invsearch.js'), 'utf
   await pg.addScriptTag({ content: SRC });
   await pg.evaluate(() => {
     window.L = [
-      { id: 'p1', name: 'Canon 700D body', barcode: 'CAN700', qty: 3, unitPrice: 300, salePrice: 420, image_url: 'x.jpg', serials: [{ code: '063031001611' }] },
+      { id: 'p1', name: 'Canon 700D body', barcode: 'CAN700', qty: 3, unitPrice: 300, salePrice: 420, image_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', serials: [{ code: '063031001611' }] },
       { id: 'p2', name: 'بطارية LP-E6', barcode: '', qty: 2, unitPrice: 15, salePrice: 25, image_url: 'y.jpg' },
       { id: '', name: 'شاحن جديد مو بالجرد', barcode: 'NEW1', qty: 1, unitPrice: 0, salePrice: 0 },
       { id: 'p1', name: 'Canon 700D body', barcode: 'CAN700', qty: 1, unitPrice: 300, salePrice: 420, image_url: 'x.jpg' },
@@ -34,6 +34,12 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-invsearch.js'), 'utf
   await pg.click('[data-gis-c="dup"]'); ok(await vis() === 5, 'كبسة تانية بترجّع الكلّ');
   ok(await pg.evaluate(() => document.querySelectorAll('#tb tr').length) === 5, 'عرض بس: ولا بند انشال من الجدول');
   ok(await pg.evaluate(() => B.has(['can700']) && !B.has(['nope'])), 'has(): المسحة بتعرف إذا القطعة بالفاتورة');
+  await pg.evaluate(() => B.clear());
+  const pre = await pg.evaluate(() => { const e = new CustomEvent('gmt-scan', { detail: { code: 'CAN700' }, cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; });
+  const card = await pg.evaluate(() => { const c = document.querySelector('.gis-card'); return c && { img: c.querySelector('img') && c.querySelector('img').getAttribute('src'), t: c.textContent }; });
+  ok(pre && card && /^data:image/.test(card.img) && /Canon 700D/.test(card.t) && /بالفاتورة: 4 قطعة/.test(card.t), 'المسحة (seq 2676): بطاقة المنتج بصورته واسمه وكمّيته بالفاتورة — ' + JSON.stringify(card));
+  await pg.click('[data-gis-hx]'); ok(await pg.evaluate(() => !document.querySelector('.gis-card')), '✕ بتسكّر البطاقة');
+  ok(await pg.evaluate(() => { const e = new CustomEvent('gmt-scan', { detail: { code: 'NOTHERE' }, cancelable: true }); document.dispatchEvent(e); return !e.defaultPrevented && !document.querySelector('.gis-card'); }), 'مسحة لقطعة مو بالفاتورة ⇐ ما بتنمسك (بطاقة المسح العادية)');
   ok(!errs.length, 'بلا أخطاء JS ' + errs.join(' | '));
   await browser.close();
   console.log(fails ? `FAIL ${fails}/${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

@@ -29,12 +29,13 @@
   function css() {
     if (doc.getElementById('gis-css')) return; var s = doc.createElement('style'); s.id = 'gis-css';
     s.textContent = '@media screen{.gis-off{display:none!important}}@media print{.gis{display:none!important}}.gis{direction:rtl;margin:0 0 8px}.gis-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gis input{flex:1 1 220px;min-width:0;min-height:44px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700;background:#fff;color:#0f1219}.gis button{border:1.5px solid #cbd5e1;background:#fff;color:#0f1219;border-radius:10px;padding:7px 12px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.gis button[aria-pressed=true]{background:#0f1219;border-color:#0f1219;color:#fff}.gis-c{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}@media(max-width:700px){.gis-c{flex-wrap:nowrap;overflow-x:auto}.gis-c button{flex:none;white-space:nowrap}}.gis-c:empty{display:none}.gis-s{font-size:12.5px;font-weight:800;margin-top:6px}.gis-s:empty{display:none}#inv-toolbar{right:0;left:0}.gis{min-width:0;max-width:100%}#inv-toolbar .gis{flex:1 0 100%;width:100%;margin:4px 0 0}#inv-toolbar .gis-s{color:#fff}';
+    s.textContent += '.gis-card{display:flex;gap:12px;align-items:center;border:2px solid #0f1219;border-radius:14px;padding:10px;margin-top:8px;background:#fff}.gis-card img{width:96px;height:96px;object-fit:contain;border-radius:10px;background:#f8fafc;flex:0 0 auto}.gis-card .gis-noimg{font-size:44px;width:96px;text-align:center}.gis-card div{flex:1;min-width:0}.gis-card b{display:block;font-size:15px;overflow-wrap:anywhere}.gis-card span{font-size:12.5px;color:#334155;font-weight:700}.gis-card button{min-height:40px;min-width:40px}';
     doc.head.appendChild(s);
   }
   function bar(o) {
     css(); var old = BARS.filter(function (b) { return b.key === o.key; })[0]; if (old) old.kill();
     var el = doc.createElement('div'), chip = '', B; el.className = 'gis no-print'; el.setAttribute('data-gis', o.key);
-    el.innerHTML = '<div class="gis-r"><input type="search" data-gis-q autocomplete="off" placeholder="ابحث جوّا الفاتورة: اسم أو باركود" aria-label="ابحث جوّا الفاتورة"><button type="button" data-gis-x hidden>اعرض الكلّ</button></div><div class="gis-c"></div><div class="gis-s" role="status"></div>';
+    el.innerHTML = '<div class="gis-r"><input type="search" data-gis-q autocomplete="off" placeholder="ابحث جوّا الفاتورة: اسم أو باركود" aria-label="ابحث جوّا الفاتورة"><button type="button" data-gis-x hidden>اعرض الكلّ</button></div><div class="gis-c"></div><div class="gis-s" role="status"></div><div class="gis-hit" aria-live="polite"></div>';
     if (o.before) o.host.insertBefore(el, o.before); else o.host.appendChild(el);
     var q = el.querySelector('input'), cBox = el.querySelector('.gis-c'), sum = el.querySelector('.gis-s'), x = el.querySelector('[data-gis-x]');
     function rows() { return [].slice.call(o.tbody().children); }
@@ -53,11 +54,17 @@
       if (!run()) return; var tr = rows().filter(function (t) { return !t.classList.contains('gis-off'); })[0], r = tr && tr.getBoundingClientRect(), stick = el.closest('.sticky'), top = (stick || el).getBoundingClientRect().bottom;
       if (r && (r.top < top || r.top > g.innerHeight - 90)) { var p = tr.parentElement, dy = r.top - (stick ? top : Math.max(top, 160)) - 60; for (; p && p !== doc.body; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 2) { p.scrollTop += dy; return; } g.scrollBy(0, dy); }   /* عمودي بس: الفاتورة أعرض من الموبايل */
     }
-    function clear() { q.value = ''; chip = ''; run(); }
+    function clear() { q.value = ''; chip = ''; el.querySelector('.gis-hit').innerHTML = ''; run(); }
     var T = 0; q.addEventListener('input', function () { clearTimeout(T); T = setTimeout(show, 90); });
     q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && q.value) { e.stopPropagation(); clear(); } if (e.key === 'Enter') { e.preventDefault(); clearTimeout(T); show(); } });
-    el.addEventListener('click', function (e) { var c = e.target.closest('[data-gis-c]'); if (c) { chip = chip === c.getAttribute('data-gis-c') ? '' : c.getAttribute('data-gis-c'); show(); } else if (e.target.closest('[data-gis-x]')) { clear(); q.focus(); } });
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-gis-hx]')) { el.querySelector('.gis-hit').innerHTML = ''; return; } var c = e.target.closest('[data-gis-c]'); if (c) { chip = chip === c.getAttribute('data-gis-c') ? '' : c.getAttribute('data-gis-c'); show(); } else if (e.target.closest('[data-gis-x]')) { clear(); q.focus(); } });
     B = { key: o.key, el: el, run: run, clear: clear, set: function (v) { q.value = v; chip = ''; show(); return run(); }, live: function () { return el.isConnected && el.getClientRects().length > 0; },
+      /* (SH-F52 · المالك seq 2676 «لما امسحه … يعرضلي ياه وصورته») بطاقة المنتج الممسوح: الصورة · الاسم · كمّيته بالفاتورة */
+      flash: function () {
+        var R = read(), vis = R.L.filter(function (r) { return !r.tr.classList.contains('gis-off'); }); if (!vis.length) return;
+        var l = vis[0].l, q = vis.reduce(function (a, r) { return a + (r.l.id && r.l.id === l.id || r === vis[0] ? r.l.qty : 0); }, 0), h = el.querySelector('.gis-hit');
+        h.innerHTML = '<div class="gis-card">' + (l.img ? '<img src="' + esc(l.img) + '" alt="" onerror="this.remove()">' : '<span class="gis-noimg">📦</span>') + '<div><b>' + esc(l.name) + '</b><span>' + (q ? 'بالفاتورة: ' + q + ' قطعة' : '') + (l.bc ? ' · <bdi>' + esc(l.bc) + '</bdi>' : '') + '</span></div><button type="button" data-gis-hx aria-label="سكّر">✕</button></div>';
+      },
       has: function (codes) { return read().L.some(function (r) { return codes.some(function (c) { return tight(r.l.bc) === tight(c) || (tight(c).length > 5 && tight(r.l.extra).indexOf(tight(c)) >= 0); }); }); }, kill: function () { el.remove(); BARS.splice(BARS.indexOf(B), 1); } };
     BARS.push(B); run(); return B;
   }
@@ -80,7 +87,7 @@
   doc.addEventListener('gmt-scan', function (e) {
     if (e.defaultPrevented) return; var A = g.GMTWedge && g.GMTWedge.alts ? g.GMTWedge.alts(e.detail.code) : { codes: [e.detail.code], serial: '' }, codes = A.codes.concat(A.serial || []);
     var inv = doc.getElementById('invModal'), open = inv && inv.classList.contains('inv-open'), top = BARS.filter(function (b) { return b.live() && (open ? b.key === 'view' : true); }).pop(); if (!top || !top.has(codes)) return;
-    e.preventDefault(); codes.some(function (c) { return top.set(c) > 0; }); top.el.scrollIntoView({ block: 'nearest' }); try { g.GMTSound && g.GMTSound.cue && g.GMTSound.cue('scan'); } catch (_) {}
+    e.preventDefault(); codes.some(function (c) { return top.set(c) > 0; }); try { top.flash(); } catch (_) {} top.el.scrollIntoView({ block: 'nearest' }); try { g.GMTSound && g.GMTSound.cue && g.GMTSound.cue('scan'); } catch (_) {}
   });
   g.GMTInvSearch = { bar: bar, line: line, _hit: hit };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', wire); else wire();
