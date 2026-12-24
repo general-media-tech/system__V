@@ -37,7 +37,9 @@ function server() {
     const p = await o.pg.evaluate(() => { const b = document.getElementById('gmt-pop-bg'); return b && { r: b.getAttribute('role'), m: b.getAttribute('aria-modal'), l: (document.getElementById(b.getAttribute('aria-labelledby')) || {}).textContent, f: document.activeElement && document.activeElement.className }; });
     ok(p && p.r === 'alertdialog' && p.m === 'true' && /مصروف/.test(p.l) && /go/.test(p.f), how + ': المنبثقة ظاهرة ومعنونة والتركيز على زرّ الإجراء');
     const url = o.pg.url();
-    if (how === 'back') await o.pg.goBack().catch(() => {}); else if (how === 'esc') await o.pg.keyboard.press('Escape'); else await o.pg.click('#gmt-pop-bg .go');
+    if (how === 'go') { S.items[0].u = '#x'; await o.pg.evaluate(async () => { const b = document.querySelector('#gmt-pop-bg .go'); b.click(); await new Promise(r => setTimeout(r, 600)); b.click(); }); await sleep(300);
+      ok(S.calls.filter(c => c.action === 'act').length === 1, '(NOTIF-F08) كبستين ورا بعض ⇒ «تمّ» انبعتت مرّة وحدة (' + S.calls.filter(c => c.action === 'act').length + ')'); }
+    if (how === 'back') await o.pg.goBack().catch(() => {}); else if (how === 'esc') await o.pg.keyboard.press('Escape'); 
     await sleep(1200);
     const sn = S.calls.filter(c => c.action === 'snooze'), gone = !(await o.pg.evaluate(() => !!document.getElementById('gmt-pop-bg')));
     if (how === 'go') ok(!sn.length && S.items[0].done, 'زرّ الإجراء ⇒ تمّ، بلا تأجيل');
