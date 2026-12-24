@@ -13,6 +13,8 @@
 (function (global) {
   'use strict';
   if (global.GMTLens) return;
+  /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
+  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1078'; document.head.appendChild(_w); }
   var doc = global.document;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function visionURL() {
