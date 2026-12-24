@@ -331,7 +331,7 @@
   }
 
   /* (LNS-F46 · seq 2636 «وين ما كنا») القارئ بيشتغل بكلّ صفحة داخلية: هالملفّ موجود فيهم كلّهم */
-  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1212'; doc.head.appendChild(_w); }
+  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1222'; doc.head.appendChild(_w); }
 
   function init() {
     place();
