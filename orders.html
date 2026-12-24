@@ -162,6 +162,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-wedge.js?v=20261215b1097" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
+  <script src="gmt-orderpick.js?v=20261224a1" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
   <script src="gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
@@ -472,6 +473,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             <div class="flex items-center gap-2 mb-4 px-1">
                 <i data-lucide="inbox" class="w-5 h-5 text-blue-400"></i>
                 <h2 class="text-xs font-black text-blue-700 uppercase tracking-wider">طلبات قيد التجهيز</h2>
+                <button type="button" onclick="openPickList()" data-hint="امسح قطع الأوردر بالقارئ: بيعلّم الصح وبينبّهك إذا في غلط أو ناقص قبل الشحن." class="ms-auto min-h-[44px] px-4 rounded-xl bg-white border border-gray-200 text-gray-800 text-xs font-black hover:bg-gray-50">تجهيز بالمسح</button>
             </div>
             <div id="list-pending" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </section>
@@ -1881,6 +1883,7 @@ async function loadOrders(opt) {
         if (_prevIds) { const fresh = orders.filter(o => !_prevIds.has(String(o.id))); if (fresh.length) setTimeout(() => ordNewAlert(fresh), 0); }
         setConnStatus(true);
         render();
+        if (window.GMTOrderPick) GMTOrderPick.sync(orders.filter(pickable), () => render());   /* (ORD-F51) مين انفحصت قطعه من باقي الأجهزة */
         try { localStorage.setItem(CK, JSON.stringify({ at: Date.now(), rows: orders })); } catch (_) {}
     } catch(e) {
         setConnStatus(false);
@@ -2570,7 +2573,7 @@ function cardHTML(o) {
             : (o.entered_by ? `<div class="mb-1"><span style="background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:2px 7px;font-size:9px;font-weight:800;color:#374151;">👨‍💼 ${escH(o.entered_by)}</span></div>` : '')}
         <div class="flex justify-between items-start mb-3 pl-6">
             <div>
-                <h4 class="font-black text-gray-800 text-sm flex items-center gap-1.5 flex-wrap">${escH(o.name)}${notifyDots(o)}</h4>
+                <h4 class="font-black text-gray-800 text-sm flex items-center gap-1.5 flex-wrap">${escH(o.name)}${notifyDots(o)}${window.GMTOrderPick ? GMTOrderPick.chip(o) : ''}</h4>
                 <p class="text-[10px] text-gray-400 font-bold">${escH(o.phone||'')}</p>
             </div>
             <div class="shrink-0 text-left">${orderAmountHTML(o, c.text)}${window.GMTPrepaid ? GMTPrepaid.chip(o) : ''}</div>
@@ -2677,9 +2680,14 @@ function otherButtonsHTML(o, c, actionBtn) {
 function _onclickOf(html) {
     const m = /onclick="([^"]+)"/.exec(html || ''); return m ? m[1].replace(/&quot;/g, '"') : '';
 }
+/* (ORD-F51 · seq 2624) تجهيز بالمسح — الفحص كلّه بـgmt-orderpick.js، وما بيغيّر حالة الأوردر */
+function pickable(o) { return !!(o && window.GMTOrderPick && !o.is_deleted && (o.status === 'pending' || o.status === 'prepared') && !isFrozen(o) && !needsConfirm(o)); }
+window.openPickOrder = id => { const o = orders.find(x => String(x.id) === String(id)); if (o && pickable(o)) GMTOrderPick.open(o, { onDone: () => render() }); };
+window.openPickList = () => { if (window.GMTOrderPick) GMTOrderPick.list(orders.filter(pickable), { onDone: () => render() }); else showToast('الصفحة لسّا عم تحمّل — جرّب بعد ثانية', 'err'); };
 function cardMoreItems(o) {
     const items = [];
     const later = SHIPPED_OR_LATER.indexOf(o.status) !== -1;     // شُحن فما بعد
+    if (pickable(o)) items.push({ ic: '📟', t: 'تجهيز بالمسح (فحص القطع)', off: 'امسح كلّ قطعة قبل الشحن — بينبّهك عالغلط والناقص', on: 'openPickOrder(' + o.id + ')' });   // (ORD-F51)
     /* ❄️ (TASK-0316) تجميد/فكّ + تبليغ التجميد + تبليغ وصول المنتجات (أوردرٌ مرتبطٌ بفاتورة نقل) */
     if (o.status === 'pending' || o.status === 'prepared') {
         if (isFrozen(o)) {
