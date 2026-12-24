@@ -18,6 +18,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const PI = EU.pickupInfo('Die Sendung liegt im Hermes PaketShop HOTO Service, SchloesserStr. 13, 99084 Erfurt max. 7 Werktage zur Abholung bereit.', '2026-12-07T15:33:00+02:00');
   ok(PI && PI.shop === 'HOTO Service, SchloesserStr. 13, 99084 Erfurt' && PI.days === 7 && PI.until === '2026-12-15' && /google\.com\/maps/.test(PI.map) && EU.addWorkdays('2026-12-12', 1) === '2026-12-14', '(B1518) pickupInfo: المحلّ + آخر يوم (أيام شغل الإثنين–السبت) ' + JSON.stringify(PI && PI.until));
   ok(EU.cleanTxt('300€ واصلة لعند المالك بألمانيا (B1479)') === '300€ واصلة لعند المالك بألمانيا' && EU.cleanTxt('كرتونة فارغة · seq B1490') === 'كرتونة فارغة' && EU.stageOf('pickup') === 3 && EU.stageOf('cancelled') === -1, '(B1518) cleanTxt بيشيل مراجع seq الداخلية · stageOf');
+  /* (PUR-R11b) البحث بكلّ الحقول */
+  const IV = { 981: { id: 981, inv_number: 'DE-TEST-1' } }, has = (s, q, iv) => EU.searchText(s, iv || {}).includes(q);
+  const PX = { title: 'Blitz', tracking: 'AB12', seller: 'Max', note: 'Karton', carrier: 'dpd', status: 'transit', source: 'kleinanzeigen', invoice_id: '981', parts: JSON.stringify([{ name: 'بطارية LP-E6', pname: 'Canon Akku' }]) };
+  ok(has(PX, 'dpd') && has({ title: 'x', carrier: 'post' }, 'deutsche'), '(R11b) الشركة'); ok(has(PX, 'lp-e6') && has(PX, 'canon akku'), '(R11b) القطع المفكّكة (نصّ JSON كمان)');
+  ok(has(PX, 'بالطريق') && EU.searchText({ status: 'transit' }, {}).startsWith('بالطريق'), '(R11b) الحالة بلا إيموجي'); ok(has(PX, 'kleinanzeigen') && has({ source: 'ebay' }, 'ebay'), '(R11b) المصدر');
+  ok(has(PX, 'de-test-1', IV) && has(PX, '#981') && has({ invoice_id: 981 }, 'de-test-1', IV), '(R11b) الفاتورة: رقم أو نصّ'); ok(['blitz', 'ab12', 'max', 'karton'].every(q => has(PX, q)), '(R11b) الحقول القديمة لسّا بتلاقي');
+  ok(EU.searchText({}) === '' && EU.searchText(null, {}) === '' && !has({ title: 'x', carrier: 'other', source: 'other' }, 'غير'), '(R11b) الفاضي و«غيرها» ما بيعطوا شي');
+  /* (PUR-R11c) شارة «تطابق» */
+  const W = (q, iv) => EU.matchWhy(PX, q, iv).join('|');
+  ok(W('dpd') === 'الشركة' && W('de-test', IV) === 'الفاتورة' && W('ab12') === 'التتبّع' && W('max') === 'البائع' && W('karton') === 'الملاحظة', '(R11c) تسمية كلّ حقل'); ok(W('بالطريق') === 'الحالة' && W('kleinanz') === 'المصدر' && W('lp-e6') === 'قطعة مفكّكة: بطارية LP-E6', '(R11c) الحالة · المصدر · القطعة');
+  ok(W('') === '' && W('blitz') === '' && EU.matchWhy(null, 'x').length === 0, '(R11c) بلا بحث أو بالعنوان ⇒ بلا شارة'); ok(EU.matchWhy({ tracking: 'zz', seller: 'zz', note: 'zz', parts: [{ name: 'zz' }] }, 'zz').length === 3, '(R11c) ٣ بالكتير');
+  ok(EU.matchWhy({ parts: [{ name: '<b>q1' }] }, 'q1')[0] === 'قطعة مفكّكة: <b>q1', '(R11c) النصّ متل ما هو (التهريب بالعرض)');
   await H.seed();
   await H.call('/rest/v1/import_log', [{ id: 981, inv_number: 'DE-TEST-1', inv_type: 'germany', supplier: 'تجميع ألمانيا', inv_date: '2026-12-01', status: 'transit', total_amount: 0, eur_rate: 1.10, items_snapshot: [], created_at: '2026-12-01T00:00:00Z' }]);
   await H.call('/rest/v1/import_log', [{ id: 982, inv_number: 'EU-TEST-2', inv_type: 'germany', supplier: 'تجميع', inv_date: '2026-11-01', status: 'arrived', total_amount: 130.83, eur_rate: 1.1, created_at: '2026-11-01T00:00:00Z',

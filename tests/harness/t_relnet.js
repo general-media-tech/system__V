@@ -1,0 +1,47 @@
+// (المالك seq 2603) «شبكة العلاقات»: المطابقة بالموديل بالضبط · نافذة المنتج فيها الزرّ · كبسة عقطعة بتصير بالنصّ والرجوع خطوة · موبايل بلا تمرير أفقي
+global.window = global; global.GMT_COMPAT_NOLOAD = true; require('../../gmt-compat-kb.js'); global.GMTKit = require('../../gmt-kit.js');
+const N = require('../../gmt-relnet.js'); delete global.window; const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms)), real = e => e.filter(x => !/Failed to load resource|status of|ERR_/.test(x)), page = encodeURI('المنتجات.html');
+const cam = (n, b) => ({ name: n, cat_main: 'الكاميرات', cat_sub: 'كاميرات كانون جديدة', compat: 'عدسات Canon EF وEF-S · بطارية ' + b + ' · بطاقات SD', specs: { __model: n.replace('Canon ', ''), 'البطارية': b } }),
+  acc = (n, s, c, x) => Object.assign({ name: n, cat_main: 'إكسسوارات الكاميرا', cat_sub: s, compat: c }, x), lens = (n, md, c, sp) => ({ name: n, cat_main: 'العدسات', cat_sub: 'عدسات كانون', compat: c, specs: Object.assign({ __model: md }, sp) }),
+  dr = (n, s, c, x) => Object.assign({ name: n, cat_main: 'الدرونات', cat_sub: s, compat: c }, x), fl = (n, c, sp) => ({ name: n, cat_main: 'الإضاءة', cat_sub: 'فلاشات', compat: c, specs: sp || {} });
+const HS = 'قاعدة الفلاش القياسية (Hot Shoe) — كانون ونيكون';
+const RAW = [cam('Canon EOS 70D', 'LP-E6'), Object.assign(cam('Canon EOS 70D أوبن بوكس', 'LP-E6'), { cat_sub: 'أوبن بوكس ومستعمل' }), cam('Canon EOS 250D', 'LP-E17'), cam('Canon EOS 700D', 'LP-E8'),
+  cam('Canon EOS M50', 'LP-E12'), cam('Canon EOS M50 Mark II', 'LP-E12'),
+  lens('عدسة 18-135 STM', 'EF-S 18-135mm f/3.5-5.6 IS STM', 'Canon EOS 70D · Canon EOS 250D · Canon EOS R (بمحوّل EF-EOS R)', { 'قطر الفلتر': '67 مم', 'الهود المتوافق': 'EW-73B' }),
+  lens('عدسة 18-135 نانو', 'EF-S 18-135mm f/3.5-5.6 IS USM', 'Canon EOS 70D', { 'قطر الفلتر': '67 مم', 'الهود المتوافق': 'EW-73D' }),
+  acc('بطارية LP-E6', 'بطاريات وشواحن', 'Canon EOS 60D · 70D · 80D'), acc('شاحن LC-E6', 'بطاريات وشواحن', 'بطارية LP-E6'), acc('بطارية LP-E17', 'بطاريات وشواحن', 'Canon EOS 250D · R10'),
+  acc('كفر سيليكون 700D', 'كفرات سيليكون', 'Canon EOS 700D'), acc('كفر M50', 'كفرات سيليكون', 'Canon EOS M50'), acc('هود EW-73B', 'هودات العدسات', 'Canon EF-S 18-135mm f/3.5-5.6'), acc('فلتر UV قطر 67mm', 'فلاتر العدسات', 'عدسات بقطر 67مم'), acc('فلتر UV قطر 58mm', 'فلاتر العدسات', 'عدسات بقطر 58مم'),
+  dr('DJI Avata 360 كومبو', 'درونات', 'تطبيق DJI Fly', { specs: { 'التخزين': 'بطاقة microSD' } }), dr('DJI Avata 2 كومبو', 'درونات', 'تطبيق DJI Fly'), dr('مراوح DJI Avata 360', 'ملحقات الدرون', 'DJI Avata 360'), dr('بطارية أفاتا', 'ملحقات الدرون', 'DJI Avata (الجيل الأول) — لا تناسب DJI Avata 2'), dr('مراوح DJI Avata 2', 'ملحقات الدرون', 'DJI Avata 2'),
+  fl('Yongnuo YN560 II فلاش', HS, { 'أوضاع التشغيل': 'يدوي · تابع ضوئي' }), fl('Yongnuo YN560 III فلاش', HS, { 'اللاسلكي': 'مستقبل 2.4GHz مدمج' }), fl('تريغر فلاش يونغو', ''), fl('Canon Speedlite 430EX II فلاش', 'كاميرات كانون EOS — E-TTL')];
+(async () => {
+  const L = RAW.map((p, i) => Object.assign({ id: 'x' + i, price: 10 + i }, p)), P = n => L.find(p => p.name === n), r = n => N.relate(P(n), L), nm = a => a.map(x => x.p.name).join(' | '), has = (a, n) => a.some(x => x.p.name === n);
+  let R = r('Canon EOS 70D');
+  ok(has(R.acc, 'عدسة 18-135 STM') && has(R.acc, 'بطارية LP-E6') && has(R.acc, 'شاحن LC-E6'), '70D: عدستها وبطاريتها وشاحنها: ' + nm(R.acc));
+  ok(!has(R.acc, 'بطارية LP-E17') && !has(R.acc, 'كفر سيليكون 700D'), 'وما بتاخد بطارية ولا كفر كاميرا تانية (70D ≠ 700D)');
+  ok(nm(R.same) === 'Canon EOS 70D أوبن بوكس', 'نفس الموديل: الأوبن بوكس بس');
+  ok(!has(r('Canon EOS M50 Mark II').acc, 'كفر M50') && has(r('Canon EOS M50').acc, 'كفر M50'), 'M50 مو M50 Mark II');
+  R = r('عدسة 18-135 STM');
+  ok(has(R.acc, 'هود EW-73B') && has(R.acc, 'فلتر UV قطر 67mm') && !has(R.acc, 'فلتر UV قطر 58mm'), 'العدسة: هودها وفلتر قياسها بس'); ok(has(R.host, 'Canon EOS 250D') && !has(R.host, 'Canon EOS 700D'), 'وبتركب عالكاميرات المذكورة بتوافقها بس');
+  ok(!has(r('عدسة 18-135 نانو').acc, 'هود EW-73B') && !R.same.length && has(R.alt, 'عدسة 18-135 نانو'), 'النانو هودها EW-73D ⇐ ما بينعرض EW-73B · وSTM وUSM بدائل مو نفس الموديل');
+  R = r('DJI Avata 360 كومبو'); ok(nm(R.acc) === 'مراوح DJI Avata 360', 'Avata 360: ملحقاتها بس (مو Avata ولا Avata 2): ' + nm(R.acc)); ok(!has(r('DJI Avata 2 كومبو').acc, 'بطارية أفاتا'), '«لا تناسب Avata 2» ⇐ ما بتنعرض عليها');
+  ok(has(r('Yongnuo YN560 III فلاش').acc, 'تريغر فلاش يونغو') && !has(r('Yongnuo YN560 II فلاش').acc, 'تريغر فلاش يونغو'), 'التريغر للـIII (مستقبل مدمج) مو للـII');
+  ok(!has(r('Yongnuo YN560 III فلاش').host, 'Canon EOS 250D') && has(r('Canon Speedlite 430EX II فلاش').host, 'Canon EOS 250D'), '250D بلا دبّوس وسط ⇐ فلاش كانون بس');
+  ok(!JSON.stringify(N.relate(Object.assign({ cost_price: 777 }, P('Canon EOS 70D')), L)).includes('777'), 'ما في كلفة بالعلاقات');
+  /* الشاشة */
+  await H.seed(); await H.call('/rest/v1/products', RAW.map((p, i) => Object.assign({ barcode: 'RN' + i, price: 10 + i, haleb: i % 3, cost_price: 987, group_name: 'شبكة' }, p)));
+  for (const w of [390, 1366]) {
+    const { browser, pg, errs } = await H.open(page, { init: H.STAFF_INIT, w, h: 844, wait: 3000 });
+    await pg.fill('#q', 'RN0'); await sleep(500); await pg.evaluate(() => [...document.querySelectorAll('#grid .card')].find(c => /Canon EOS 70D$/.test(c.querySelector('b').textContent)).click()); await sleep(300);
+    await pg.click('[data-relnet-open]'); await sleep(500);
+    const t = await pg.evaluate(() => { const d = document.querySelector('[data-relnet]'), b = d.getBoundingClientRect(); return { n: d.querySelectorAll('[data-rn-map] button').length, g: [...d.querySelectorAll('[data-rn-g]')].map(x => x.dataset.rnG).join(), x: document.documentElement.scrollWidth <= innerWidth + 1, in: b.left >= -1 && b.right <= innerWidth + 1, cost: /987/.test(d.innerHTML), out: [...d.querySelectorAll('.rn-n')].filter(z => { const r = z.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).length }; });
+    ok(t.n >= 6 && t.g === 'acc,same,alt', w + ': الشبكة والمجموعات ظاهرة: ' + JSON.stringify(t)); ok(t.x && t.in && !t.out && !t.cost, w + ': جوّا الشاشة وبلا كلفة');
+    if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + w + '.png' });
+    await pg.evaluate(() => [...document.querySelectorAll('[data-rn-map] button')].find(b => /18-135 STM/.test(b.textContent)).click()); await sleep(250);
+    ok(await pg.evaluate(() => /18-135 STM/.test(document.querySelector('.rn-c').textContent) && !document.querySelector('[data-rn-back]').hidden), w + ': كبسة عالعدسة ⇐ صارت بالنصّ');
+    await pg.keyboard.press('Escape'); await sleep(250); ok(await pg.evaluate(() => /70D/.test(document.querySelector('.rn-c').textContent)), w + ': رجوع ⇐ الكاميرا'); await pg.keyboard.press('Escape'); await sleep(300);
+    ok(await pg.evaluate(() => !document.querySelector('[data-relnet]')), w + ': وبعدها بتسكّر'); ok(!real(errs).length, w + ': بلا أخطاء ' + real(errs).slice(0, 2)); await browser.close();
+  }
+  console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS ' + pass); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error('CRASH', e.message); process.exit(2); });

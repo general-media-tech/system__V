@@ -1,0 +1,189 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   gmt-relnet.js — «شبكة العلاقات» لأيّ منتج (المالك seq 2603 «اعملي لها الان شبكه علاقات»)
+   كلّ علاقة طالعة من بيانات المنتج نفسه (التوافقات · الموديل · القسم · المواصفات) ومطابقة الموديل بالمساواة، مو بالتشابه:
+     ملحقات  = شو بيركب عليه / بيشتغل معه        تركب   = على شو بيركب هو
+     نفس     = نفس الموديل بحالة أو نسخة تانية     بدائل  = نفس النوع والاستعمال، موديل تاني
+   ما بنعرف علاقة أكيدة ⇒ ما بنعرض شي. ما بيقرا ولا بيعرض كلفة شراء.
+   صافٍ (بيشتغل بـNode كمان): GMTRelNet.relate(prod, all) ⇒ { acc:[{p,why,k}], host:[…], same:[…], alt:[…] }
+   واجهة: GMTRelNet.open(prod, all, { stock(p) }) — كبسة على أيّ قطعة بتصير هي النصّ، ورجوع خطوة خطوة.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function (g) {
+  'use strict';
+  if (g.GMTRelNet) return;
+  function T(s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[–—−－]/g, '-'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); }
+
+  /* ── كاميرات كانون المذكورة بنصّ: «EOS M50 Mark II» ≠ «M50» · «R6 Mark II» ≠ «R6» · R وRP بس لمّا يكونوا لحالهم ── */
+  var CAM_RE = /(^|[^A-Za-z0-9])(?:EOS\s*)?(\d{1,4}D|M\d{1,3}|R\d{1,3}|RP|R|M)(?:\s*(?:Mark|Mk)?\s*(II|III|IV)(?![A-Za-z]))?(?=$|[^A-Za-z0-9])/g;
+  function cams(t) {
+    var out = [], m; t = T(t).replace(/(\d{1,4})d(?![a-z0-9])/g, '$1D').replace(/\b(eos)\b/gi, 'EOS'); CAM_RE.lastIndex = 0;
+    while ((m = CAM_RE.exec(t))) { out.push((m[2] + (m[3] || '')).toUpperCase()); CAM_RE.lastIndex = m.index + m[0].length; }
+    return uniq(out);
+  }
+  /* ── عدسات: القاعدة + البعد + أوّل فتحة (إن انكتبت) ── */
+  var LENS_RE = /(EF-S|EF-M|EF|RF-S|RF)\s*(\d{1,3}(?:\s*-\s*\d{1,3})?)\s*(?:mm|مم)?(?:\s*f\s*\/?\s*([\d.]+))?/gi;
+  function lenses(t) {
+    var out = [], m; t = T(t); LENS_RE.lastIndex = 0;
+    while ((m = LENS_RE.exec(t))) out.push({ mt: m[1].toUpperCase(), f: m[2].replace(/\s/g, ''), a: m[3] ? String(parseFloat(m[3])) : '' });
+    return out;
+  }
+  function lensSame(a, b) { return a.mt === b.mt && a.f === b.f && (!a.a || !b.a || a.a === b.a); }
+  function drones(t) { var K = g.GMTKit; return K && K.droneModels ? K.droneModels(t).models : []; }
+  function diam(t) { var out = [], re = /(\d{2})\s*(?:mm|مم|ملم)/gi, m; t = T(t); while ((m = re.exec(t))) out.push(+m[1]); return uniq(out); }
+  function hoodOf(t) { return uniq((T(t).toUpperCase().match(/\b(?:ET|EW|ES)[- ]?\d{2,3}\s?(?:B|C|D|F|II|III)?(?![A-Z0-9])/g) || []).map(function (x) { return x.replace(/[- ]/g, ''); })); }
+  function batOf(t) { return uniq((T(t).toUpperCase().replace(/LC[- ]?E/g, 'LP-E').match(/LP[- ]?E\s?\d{1,2}/g) || []).map(function (x) { return x.replace(/[- ]/g, ''); })); }
+
+  var SKIP_SHOE = /^(M|M2|M10|M100|M200)$/, NO_PIN = /^(2000D|4000D|250D|R100)$/;   /* بلا قاعدة فلاش (M10/M100/M200) · قاعدتها بلا الدبّوس الأوسط ⇒ فلاش من غير كانون ما بيومض عليها */
+  var MEMO = null;
+  function ent(p) {
+    if (MEMO) { var c = MEMO.get(p); if (c) return c; }
+    var n = T(p.name), main = T(p.cat_main), sub = T(p.cat_sub), cp = T(typeof p.compat === 'string' ? p.compat : ''), sp = p.specs && typeof p.specs === 'object' && !Array.isArray(p.specs) ? p.specs : {};
+    if (!main && p.category) { var pt = T(p.category).split('›'); main = (pt[0] || '').trim(); sub = (pt[1] || '').trim(); }
+    var md = T(sp.__model || sp['الموديل'] || ''), all = n + ' ' + md, desc = T(sp.__desc), e = { p: p, main: main, sub: sub, n: n, cp: cp, md: md, t: 'other' };
+    var spt = Object.keys(sp).filter(function (k) { return k.indexOf('__') !== 0; }).map(function (k) { return k + ' ' + (typeof sp[k] === 'object' ? '' : sp[k]); }).join(' · '); e.spt = T(spt);
+    if (/^كاميرات كانون|أوبن بوكس/.test(sub) && main === 'الكاميرات') e.t = /فلاش/.test(n) ? 'other' : 'cam';
+    else if (main === 'العدسات') e.t = 'lens';
+    else if (main === 'الدرونات') e.t = sub === 'درونات' ? 'drone' : 'dacc';
+    else if (sub === 'فلاشات') { var fk = g.GMTKit ? g.GMTKit.flashKind(p.name) : ''; e.t = /ستاند|stand/i.test(n) ? 'fmod' : fk === 'trig' ? 'trig' : fk === 'mod' ? 'fmod' : fk === 'studio' ? 'studio' : /speedlite|فلاش|flash|yn ?\d|tt ?\d|v\d{3}/i.test(n) ? 'flash' : 'other'; }
+    else if (/^هيد لايت/.test(sub)) e.t = 'head';
+    else if (sub === 'بانيل ليد' || sub === 'تيوب لايت') e.t = 'panel';
+    else if (/^سوفت بوكس/.test(sub)) e.t = 'mod';
+    else if (/^ستاندات الإضاءة/.test(sub)) e.t = 'stand';
+    else if (sub === 'بطاريات وشواحن') e.t = /قبض|grip|BG-?E/i.test(n) ? 'grip' : /شاحن|charger|LC-?E/i.test(n) ? 'charger' : /وهمي|dummy/i.test(n) ? 'dummy' : /بطاري|battery|LP-?\s?E/i.test(n) ? 'bat' : 'other';
+    else if (/^هودات/.test(sub)) e.t = 'hood';
+    else if (/^أغطية/.test(sub)) e.t = 'cap';
+    else if (/^فلاتر/.test(sub)) e.t = 'filter';
+    else if (/^كفرات/.test(sub)) e.t = 'skin';
+    else if (/^ادابتر/.test(sub)) e.t = 'adapter';
+    else if (sub === 'حقائب الكاميرا' && !/جيمبال|ستاند|حقيبة حمل|gimbal/i.test(n)) e.t = 'bag';
+    else if (/^كروت/.test(sub)) e.t = /reader|قارئ|ريدر|وصل|كبل|كابل/i.test(n) ? 'other' : /micro|مايكرو|tf/i.test(n) ? 'msd' : /ذاكر|\bsd|كرت|كارت|card/i.test(n) ? 'sd' : 'other';
+    else if (main === 'إكسسوارات الكاميرا') e.t = /ستراب|حزام|strap/i.test(n) ? 'strap' : 'cacc';
+    if (e.t === 'cam') { e.key = cams(md || n)[0] || cams(n)[0] || ''; e.bat = batOf(e.spt + ' ' + cp); }
+    if (e.t === 'lens') { e.L = lenses(md)[0] || lenses(n)[0] || lenses(T(p.alt_names))[0] || null; e.on = cams(cp); e.mot = (/STM|USM/i.exec(md + ' ' + n + ' ' + T(p.alt_names)) || [''])[0].toUpperCase(); var fd = /قطر الفلتر\s*(\d{2})/.exec(e.spt) || /(\d{2})\s*(?:mm|مم)\s*$/.exec(''); e.d = fd ? +fd[1] : 0; e.hood = hoodOf(e.spt); }
+    if (e.t === 'drone') { var K = g.GMTKit; e.key = K ? K.droneModels(n).first || K.droneModels(md).first || '' : ''; }
+    if (e.t === 'dacc') e.on = uniq(drones(cp.split(/لا (?:ت|ي)ناسب|ولا (?:ت|ي)ناسب|مو ل/)[0]).concat(cp ? [] : drones(n)));
+    if (/^(bat|charger|grip|dummy|skin|cacc|strap|adapter)$/.test(e.t)) { e.on = cams((e.t === 'strap' ? n : '') + ' ' + cp.split(/لا (?:ت|ي)ناسب/)[0]); e.bat = batOf(n + ' ' + md); }
+    if (/^(hood|cap|filter)$/.test(e.t)) { e.LL = lenses(cp); e.dd = diam(n); e.hood = hoodOf(all); }
+    if (/^(head|studio|mod)$/.test(e.t)) e.bow = /bowens|باونز|بوينز|بونز/i.test(cp + ' ' + e.spt + ' ' + n + ' ' + desc);
+    e.brand = /yongnuo|يونغ|يونق|\byn ?\d/i.test(all) ? 'yongnuo' : /godox|جودوكس/i.test(all) ? 'godox' : /canon|كانون/i.test(all) ? 'canon' : '';
+    if (MEMO) MEMO.set(p, e); return e;
+  }
+
+  /* ── a ملحق لـ b؟ ⇒ نصّ السبب أو '' ── */
+  function fits(a, b) {
+    if (b.t === 'cam' && b.key) {
+      if (a.t === 'lens') return a.on.indexOf(b.key) >= 0 ? 'عدسة بتركب عليها' : '';
+      if (/^(bat|charger|dummy)$/.test(a.t)) { if (a.on.indexOf(b.key) >= 0) return a.bat[0] ? a.bat[0].replace('LPE', 'LP-E') : 'مذكورة بالتوافق'; return a.bat.length && b.bat.length === 1 && a.bat[0] === b.bat[0] ? b.bat[0].replace('LPE', 'LP-E') : ''; }
+      if (/^(grip|skin|cacc|strap|adapter)$/.test(a.t)) return a.on.indexOf(b.key) >= 0 ? 'لنفس الموديل بالاسم' : '';
+      if (a.t === 'flash') { if (SKIP_SHOE.test(b.key)) return ''; if (a.brand === 'canon') return 'فلاش كانون'; return NO_PIN.test(b.key) || !/hot ?shoe|كانون|canon/i.test(a.cp) ? '' : 'على قاعدة الفلاش'; }
+      if (a.t === 'sd') return /\bSD\b/i.test(b.spt + ' ' + b.cp) ? 'بطاقة SD' : '';
+      return '';
+    }
+    if (b.t === 'lens' && b.L) {
+      if (a.t === 'hood') { if (b.hood.length && a.hood.length) return a.hood.some(function (h) { return b.hood.indexOf(h) >= 0; }) ? 'هود ' + a.hood[0].replace(/^(E[TWS])/, '$1-') : ''; return a.LL.some(function (l) { return lensSame(l, b.L); }) ? 'هود لهالعدسة' : ''; }
+      if (a.t === 'cap' || a.t === 'filter') { if (b.d && a.dd.indexOf(b.d) >= 0) return b.d + ' مم'; return !a.dd.length && a.LL.some(function (l) { return lensSame(l, b.L); }) ? 'مذكورة بالتوافق' : ''; }
+      return '';
+    }
+    if (b.t === 'drone' && b.key) return a.t === 'dacc' && a.on.indexOf(b.key) >= 0 ? 'لنفس الموديل بالضبط' : a.t === 'msd' && /micro ?sd/i.test(b.spt) ? 'بطاقة microSD' : '';
+    if (b.t === 'flash') {
+      if (a.t === 'fmod') return /ستاند|stand/i.test(a.n) ? 'ستاند فلاش' : 'بيركب عراس الفلاش';
+      if (a.t === 'trig') return a.brand && a.brand === b.brand && (a.brand !== 'yongnuo' || /2[.,]4|مستقبل/.test(b.spt + ' ' + b.cp)) ? 'تريغر نفس الماركة' : '';   /* YN560 II بلا مستقبل مدمج ⇒ التريغر ما بيشغّله لحاله */
+      return '';
+    }
+    if (b.t === 'bat') return a.t === 'charger' && a.bat.length && a.bat[0] === b.bat[0] ? 'بيشحنها' : '';
+    if (b.t === 'head' || b.t === 'studio') { if (a.t === 'mod') return a.bow && b.bow ? 'حربة Bowens' : ''; return a.t === 'stand' && g.GMTKit && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n) ? 'ستاند إضاءة' : ''; }
+    if (b.t === 'panel') return a.t === 'stand' && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n) ? 'ستاند إضاءة' : '';
+    return '';
+  }
+  function sameModel(a, b) {
+    if (a.t !== b.t) return false;
+    if (a.t === 'cam' || a.t === 'drone') return !!a.key && a.key === b.key;
+    if (a.t === 'lens') return !!(a.L && b.L && a.L.a && b.L.a && lensSame(a.L, b.L) && a.mot === b.mot);
+    var x = a.md.toLowerCase().replace(/[^a-z0-9]/g, ''), y = b.md.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return x.length >= 4 && /\d/.test(x) && x === y;
+  }
+  function altOk(a, b) {
+    if (a.t !== b.t || a.sub !== b.sub && !(a.t === 'cam')) return false; if (a.t === 'other') return !!a.sub;
+    if (a.t === 'dacc') return a.on.some(function (m) { return b.on.indexOf(m) >= 0; }) && kindD(a.n) === kindD(b.n) && !!kindD(a.n);
+    if (/^(bat|charger|dummy|grip)$/.test(a.t)) return !!a.bat[0] && a.bat[0] === b.bat[0] || a.t === 'grip' && a.on.some(function (m) { return b.on.indexOf(m) >= 0; });
+    if (/^(skin|strap|hood|cap|adapter|cacc|trig)$/.test(a.t)) return false;
+    if (a.t === 'filter') return a.dd.some(function (d) { return b.dd.indexOf(d) >= 0; });
+    if (a.t === 'lens') { if (!a.L || !b.L || a.L.mt.slice(0, 2) !== b.L.mt.slice(0, 2) || (a.L.f.indexOf('-') > 0) !== (b.L.f.indexOf('-') > 0) || !a.on.some(function (c) { return b.on.indexOf(c) >= 0; })) return false; var m = function (l) { var x = l.f.split('-').map(Number); return (x[0] + (x[1] || x[0])) / 2; }, r = m(a.L) / m(b.L); return r > .6 && r < 1.67; }
+    if (a.t === 'mod') return !!kindM(a.n) && kindM(a.n) === kindM(b.n);
+    if (a.t === 'cam') return series(a.key) === series(b.key);
+    if (a.t === 'head' || a.t === 'studio') return a.bow === b.bow;
+    return true;
+  }
+  function kindM(n) { return /سوفت|softbox/i.test(n) ? 'soft' : /عاكس|reflector/i.test(n) ? 'ref' : ''; }
+  function series(k) { return /^C?\d+D/.test(k) ? 'D' : String(k).charAt(0); }
+  function knum(k) { return parseInt(String(k).replace(/^\D+/, ''), 10) || 0; }
+  function kindD(n) { return /بطاري|battery/i.test(n) ? 'bat' : /شاحن|charg/i.test(n) ? 'chg' : /واقي|guard|مصد|bumper/i.test(n) ? 'grd' : /مراوح|prop/i.test(n) ? 'prp' : /حقيب|شنط|case|bag/i.test(n) ? 'bag' : /فلتر|فلاتر|filter/i.test(n) ? 'flt' : /هبوط|landing/i.test(n) ? 'leg' : ''; }
+  var KIND = { lens: 'عدسات', bat: 'بطاريات وشواحن', charger: 'بطاريات وشواحن', dummy: 'بطاريات وشواحن', grip: 'قبضات', flash: 'فلاشات', trig: 'تريغر', fmod: 'ملحقات الفلاش', skin: 'كفرات', strap: 'أحزمة', hood: 'هودات', cap: 'أغطية', filter: 'فلاتر', adapter: 'محوّلات', sd: 'بطاقات ذاكرة', msd: 'بطاقات ذاكرة', mod: 'سوفت بوكس وعواكس', stand: 'ستاندات', cam: 'كاميرات', drone: 'درونات', dacc: 'ملحقات الدرون', head: 'إضاءة استوديو', studio: 'إضاءة استوديو', panel: 'ألواح إضاءة', cacc: 'لوازم كاميرا', bag: 'حقائب' };
+  var ORD = ['cam', 'drone', 'lens', 'bat', 'charger', 'dummy', 'grip', 'adapter', 'flash', 'trig', 'fmod', 'hood', 'filter', 'cap', 'mod', 'stand', 'skin', 'strap', 'sd', 'cacc', 'dacc', 'msd'];
+  function relate(prod, all) {
+    MEMO = MEMO || new WeakMap();
+    var a = ent(prod), R = { acc: [], host: [], same: [], alt: [] }, price = Number(prod.price) || 0;
+    (all || []).forEach(function (q) {
+      if (!q || q === prod || String(q.id) === String(prod.id)) return; var b = ent(q), w;
+      if (sameModel(a, b)) { R.same.push({ p: q, why: 'نفس الموديل', k: KIND[b.t] || 'أخرى', t: b.t }); return; }
+      if ((w = fits(b, a))) { R.acc.push({ p: q, why: w, k: b.t === 'dacc' ? KD[kindD(b.n)] || 'ملحقات تانية' : KIND[b.t] || 'أخرى', t: b.t }); return; }
+      if ((w = fits(a, b))) { R.host.push({ p: q, why: w, k: KIND[b.t] || 'أخرى', t: b.t }); return; }
+      if (altOk(a, b)) R.alt.push({ p: q, why: a.t === 'other' ? 'من نفس القسم' : 'نفس النوع', k: KIND[b.t] || 'أخرى', t: b.t });
+    });
+    var o = function (x) { var i = ORD.indexOf(x.t); return i < 0 ? 99 : i; }, img = function (x) { return x.p.image_url ? 0 : 1; };
+    ['acc', 'host', 'same'].forEach(function (k) { R[k].sort(function (x, y) { return o(x) - o(y) || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0) || img(x) - img(y) || (Number(x.p.price) || 0) - (Number(y.p.price) || 0); }); });
+    R.alt.sort(function (x, y) { var d = function (z) { var v = Number(z.p.price) || 0; return price && v ? Math.abs(v - price) : 1e6 + (z.t === 'cam' ? Math.abs(knum(ent(z.p).key) - knum(a.key)) : 0); }; return d(x) - d(y) || img(x) - img(y); }); R.alt = R.alt.slice(0, 8);
+    return R;
+  }
+  var KD = { bat: 'بطاريات', chg: 'شواحن', grd: 'حماية', prp: 'مراوح', bag: 'حقائب', flt: 'فلاتر', leg: 'أرجل هبوط' };
+
+  /* ── الرسم: القطعة بالنصّ وحواليها الأقرب من كلّ مجموعة (لغاية ١٢)، والقائمة الكاملة تحت ── */
+  var G = [['acc', 'بيركب عليها وبيمشي معها', '#D5001C'], ['host', 'هي بتركب على', '#0f1219'], ['same', 'نفس الموديل', '#64748b'], ['alt', 'بدائلها', '#94a3b8']];
+  function pick(R, max) {
+    var out = [], q = G.map(function (x) { var seen = {}, first = [], rest = []; R[x[0]].forEach(function (r) { (seen[r.k] ? rest : first).push(r); seen[r.k] = 1; }); return { c: x[2], g: x[0], l: first.concat(rest) }; }), i = 0;
+    while (out.length < max && q.some(function (z) { return z.l.length; })) { var z = q[i++ % q.length]; if (z.l.length) out.push({ r: z.l.shift(), c: z.c, g: z.g }); }
+    return out.sort(function (x, y) { return G.findIndex(function (v) { return v[0] === x.g; }) - G.findIndex(function (v) { return v[0] === y.g; }); });
+  }
+  function pic(p, cls) { return p.image_url ? '<img class="' + cls + '" src="' + esc(p.image_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'' + cls + '\'}))">' : '<span class="' + cls + '"></span>'; }
+  function css() {
+    if (document.getElementById('gmt-relnet-css')) return; var s = document.createElement('style'); s.id = 'gmt-relnet-css';
+    s.textContent = '.rn{direction:rtl;font-family:inherit;color:#0f1219}.rn-map{position:relative;width:100%;max-width:560px;margin:0 auto;aspect-ratio:1}.rn-map svg{position:absolute;inset:0;width:100%;height:100%}' +
+      '.rn-n{position:absolute;transform:translate(-50%,-50%);width:19%;border:0;background:none;padding:0;font:inherit;cursor:pointer;text-align:center;color:inherit}.rn-i{display:block;width:62%;aspect-ratio:1;margin:0 auto;border-radius:50%;background:#fff;border:2.5px solid var(--c);object-fit:contain;box-sizing:border-box}' +
+      '.rn-n b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px;line-height:1.3;font-weight:700;margin-top:3px;background:rgba(255,255,255,.88);border-radius:6px;overflow-wrap:anywhere}.few .rn-n{width:25%}.few .rn-c,.rn-c{width:29%;cursor:default}.rn-c .rn-i{width:88%;border-width:4px}.rn-c b{font-size:12px;font-weight:900}' +
+      '.rn-s{margin-top:14px}.rn-s h4{margin:0 0 4px;font-size:14px;font-weight:900;border-inline-start:4px solid var(--c);padding-inline-start:8px}.rn-k{font-size:12px;color:#64748b;font-weight:800;margin:8px 0 2px}' +
+      '.rn-r{display:flex;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid #f1f5f9;background:none;padding:7px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;min-height:44px}.rn-t{width:38px;height:38px;flex:none;border-radius:9px;object-fit:contain;background:#f8fafc}.rn-r span.x{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:700;line-height:1.4}.rn-r small{display:block;color:#64748b;font-weight:500;font-size:11.5px}.rn-r em{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap;text-align:end}' +
+      '.rn-m{border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;margin-top:6px;min-height:40px}.rn-n:focus-visible,.rn-r:focus-visible,.rn-m:focus-visible{outline:3px solid #D5001C;outline-offset:2px}';
+    document.head.appendChild(s);
+  }
+  function view(p, all, o) {
+    var R = relate(p, all), N = pick(R, (g.innerWidth || 999) < 600 ? 8 : 12), n = N.length, stock = o.stock || function () { return null; };
+    var pos = N.map(function (x, i) { var a = -Math.PI / 2 + 2 * Math.PI * i / n; return [50 + 39 * Math.cos(a), 48 + 38 * Math.sin(a)]; });
+    var map = n ? '<div class="rn-map' + (n <= 8 ? ' few' : '') + '" data-rn-map><svg viewBox="0 0 100 100" aria-hidden="true">' + N.map(function (x, i) { return '<line x1="50" y1="48" x2="' + pos[i][0].toFixed(1) + '" y2="' + pos[i][1].toFixed(1) + '" stroke="' + x.c + '" stroke-width=".55"' + (x.g === 'alt' ? ' stroke-dasharray="1.5 1.5"' : '') + '/>'; }).join('') + '</svg>' +
+      '<div class="rn-n rn-c" style="left:50%;top:48%;--c:#D5001C">' + pic(p, 'rn-i') + '<b>' + esc(p.name) + '</b></div>' +
+      N.map(function (x, i) { return '<button type="button" class="rn-n" data-rn="' + esc(x.r.p.id) + '" title="' + esc(x.r.p.name + ' — ' + x.r.why) + '" style="left:' + pos[i][0].toFixed(1) + '%;top:' + pos[i][1].toFixed(1) + '%;--c:' + x.c + '">' + pic(x.r.p, 'rn-i') + '<b>' + esc(x.r.p.name) + '</b></button>'; }).join('') + '</div>' : '';
+    var row = function (r) { var s = stock(r.p), v = Number(r.p.price) || 0; return '<button type="button" class="rn-r" data-rn="' + esc(r.p.id) + '">' + pic(r.p, 'rn-t') + '<span class="x">' + esc(r.p.name) + '<small>' + esc(r.why) + '</small></span><em>' + (v ? '<span dir="ltr">$' + v + '</span>' : '<span style="color:#64748b">بلا سعر</span>') + (s == null ? '' : '<small style="color:' + (s > 0 ? '#047857' : '#b91c1c') + '">' + (s > 0 ? 'متوفّر ' + s : 'مو متوفّر') + '</small>') + '</em></button>'; };
+    var lists = G.map(function (x) {
+      var L = R[x[0]]; if (!L.length) return ''; var ks = uniq(L.map(function (r) { return r.k; }));
+      return '<section class="rn-s" data-rn-g="' + x[0] + '" style="--c:' + x[2] + '"><h4>' + x[1] + ' (' + L.length + ')</h4>' + ks.map(function (k) {
+        var l = L.filter(function (r) { return r.k === k; }); return (ks.length > 1 ? '<div class="rn-k">' + esc(k) + ' (' + l.length + ')</div>' : '') + l.slice(0, 4).map(row).join('') + (l.length > 4 ? '<div hidden>' + l.slice(4).map(row).join('') + '</div><button type="button" class="rn-m" data-rn-more>باقي ' + (l.length - 4) + '</button>' : '');
+      }).join('') + '</section>';
+    }).join('');
+    return '<div class="rn" data-relnet="' + esc(p.id) + '">' + (map || '<div style="text-align:center;color:#64748b;padding:28px 10px">ما في علاقات مؤكّدة لهالقطعة. إذا بتكتب توافقاتها بمواصفاتها بتطلع هون لحالها.</div>') + lists + '</div>';
+  }
+  function open(p, all, o) {
+    o = o || {}; css(); MEMO = new WeakMap(); var path = [p], m;
+    function back() { if (path.length < 2) return false; path.pop(); draw(); return true; }
+    function draw() { var c = path[path.length - 1]; m.setTitle('شبكة العلاقات' + (path.length > 1 ? ' · ' + (path.length - 1) + ' خطوة' : '')); m.setBody(view(c, all, o)); m.body.scrollTop = 0; b.hidden = path.length < 2; if (m.footer) m.footer.style.display = b.hidden ? 'none' : ''; }
+    m = g.GMTModal.open({ title: 'شبكة العلاقات', body: '', size: 'lg', id: 'gmt-relnet', onBack: back, footer: '<button type="button" class="rn-m" data-rn-back hidden style="margin:0">رجوع للقطعة اللي قبل</button>' });
+    var b = m.el.querySelector('[data-rn-back]');
+    m.el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-rn-back]')) { back(); return; }
+      var mo = e.target.closest('[data-rn-more]'); if (mo) { mo.previousElementSibling.hidden = false; mo.remove(); return; }
+      var x = e.target.closest('[data-rn]'); if (!x) return; var q = all.find(function (z) { return String(z.id) === x.getAttribute('data-rn'); }); if (q) { path.push(q); draw(); }
+    });
+    draw(); return m;
+  }
+  g.GMTRelNet = { relate: relate, open: open, _ent: ent, _cams: cams, _lenses: lenses };
+  if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
+})(typeof window !== 'undefined' ? window : globalThis);

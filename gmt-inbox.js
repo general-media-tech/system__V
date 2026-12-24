@@ -21,7 +21,9 @@
     var key = JSON.stringify(body || {});
     if (inflight[key]) return inflight[key];
     var p = call0(body); inflight[key] = p;
-    var done = function () { delete inflight[key]; };
+    /* (seq 2602 · سجلّ الأخطاء ×11) «تمّ» أو توثيق الجهاز كان ينبعت مرّتين ورا بعض (الأوّل خلص والتاني لحقه) ⇒ نفس الردّ بيتشاركوه ٣ ثواني */
+    var keep = body && (body.action === 'act' || body.via === 'push') ? 3000 : 0;
+    var done = function (r) { if (keep && r && !r.offline) setTimeout(function () { delete inflight[key]; }, keep); else delete inflight[key]; };
     p.then(done, done);
     return p;
   }
@@ -130,7 +132,7 @@
     doc.addEventListener('keydown', onKey, true);
     try { bg.querySelector('.go').focus(); } catch (_) {}
     try { global.GMTSound && GMTSound.cue && GMTSound.cue('notify'); } catch (_) {}
-    bg.querySelector('.go').onclick = function () { doc.removeEventListener('keydown', onKey, true); withToken({ action: 'act', ids: [id] }).then(function () { location.href = it.u || 'مركز_الإشعارات.html'; }); };
+    bg.querySelector('.go').onclick = function () { doc.removeEventListener('keydown', onKey, true); withToken({ action: 'act', ids: [id] }).then(function () { bg.remove(); location.href = it.u || 'مركز_الإشعارات.html'; }); };
     bg.querySelector('.later').onclick = function () { if (!bg.isConnected) return; doc.removeEventListener('keydown', onKey, true); bg.remove(); withToken({ action: 'snooze', ids: [id], minutes: 30 }).then(function () { shownPopup = 0; ls('gmt_inbox_popup_seen', null); }); };
   }
   function start() {

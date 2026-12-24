@@ -14,7 +14,7 @@
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
   var r2 = function (v) { return Math.round(num(v) * 100) / 100; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var today = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var today = function () { try { if (typeof GMTClock !== 'undefined' && GMTClock.today) return GMTClock.today(); } catch (_) {} var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var DIR = { owed_to_me: { t: 'إلي عنده', s: 'هو بيدفعلي', ico: '💰', clr: '#b91c1c', bg: '#fef2f2' },
               i_owe: { t: 'إلو عندي', s: 'أنا بدفعله', ico: '💸', clr: '#334155', bg: '#f1f5f9' } };
   /* (seq A1197) «مو بس الديون اليدوية — فواتير بيع أو شراء بالدين» ⇐ نفس التبويب بيجمع ٣ مصادر */

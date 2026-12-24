@@ -181,6 +181,21 @@
   var KINDS = { actual: 'القطعة الفعلية', contents: 'المحتويات/الملحقات', box: 'العلبة', details: 'تفاصيل/عيوب' };
   function arr(v) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = null; } } return Array.isArray(v) ? v : []; }
   function parts(s) { return arr(s && s.parts); }
+  /* (PUR-R11b/c · س1534) حقول البحث من مكان واحد: البحث بيدوّر فيها، وشارة «تطابق» بتقول من وين طلع الطرد */
+  function searchFields(s, invById) {
+    s = s || {}; var inv = s.invoice_id != null ? (invById || {})[String(s.invoice_id)] : null;
+    var F = [['', s.title], ['التتبّع', s.tracking], ['البائع', s.seller], ['الملاحظة', s.note], ['الشركة', s.carrier && s.carrier !== 'other' ? s.carrier + ' ' + (CARRIERS[s.carrier] || '') : ''],
+      ['الفاتورة', s.invoice_id != null ? '#' + s.invoice_id + ' ' + String(inv && inv.inv_number || '') : '']];
+    parts(s).forEach(function (p) { p = p || {}; F.push(['قطعة مفكّكة: ' + String(p.name || p.pname || '').slice(0, 24), String(p.name || '') + ' ' + String(p.pname || '')]); });
+    F.push(['الحالة', STATUS[s.status] ? STATUS[s.status][0].replace(/^[^\u0621-\u064Aa-z]+/i, '') : ''], ['المصدر', s.source && s.source !== 'other' ? s.source + ' ' + (SOURCES[s.source] || '') : '']);
+    return F.map(function (f) { return [f[0], String(f[1] == null ? '' : f[1]).toLowerCase()]; });
+  }
+  function searchText(s, invById) { return searchFields(s, invById).map(function (f) { return f[1]; }).filter(Boolean).join(' \n '); }
+  function matchWhy(s, q, invById) {
+    q = String(q || '').trim().toLowerCase(); if (!q) return [];
+    var F = searchFields(s, invById); if (F[0][1].indexOf(q) >= 0) return [];   /* العنوان ظاهر أصلاً */
+    return F.slice(1).filter(function (f) { return f[1].indexOf(q) >= 0; }).map(function (f) { return f[0]; }).slice(0, 3);
+  }
   function tplKey(s) {
     var it = arr(s && s.items)[0];
     if (it && it.product_id) return 'p:' + it.product_id;
@@ -299,7 +314,8 @@
     if (s.status !== 'arrived' || !isAdm() || !serOpen(inv)) return ''; var h = serSpot(inv, s); if (!h) return '';
     return '<button data-eu-ser="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">🔢 ' + (h.mine.length ? '<span dir="ltr">' + esc(h.mine.map(serCode).join(' · ')) + '</span>' + (h.mine.length < h.qty ? ' (' + h.mine.length + '/' + h.qty + ')' : '') : 'امسح السيريال') + '</button>';
   }
-  function card(s, invById, more) {
+  function card(s, invById, more, q) {
+    var why = q ? matchWhy(s, q, invById) : [];
     var c = STATUS[s.status] || STATUS.bought, pl = PILL[s.status] || PILL.bought, d = daysSince(s.bought_at), late = ['bought', 'shipped', 'transit'].indexOf(s.status) >= 0 && d != null && d > 10, inv = s.invoice_id != null ? invById[String(s.invoice_id)] : null;
     var url = trackUrl(s.carrier, s.tracking, s.track_url), tot = num(s.eur_total != null ? s.eur_total : eurTotal(s)), sNote = cleanTxt(s.status_note), nNote = cleanTxt(s.note);
     if (/^تلقائي:/.test(sNote)) sNote = '';   /* (B1518) الحالة التلقائية ظاهرة بالشارة والحدث — بلا تكرار */
@@ -320,6 +336,7 @@
       /* الاسم + الحالة */
       '<div style="display:flex;gap:8px;align-items:flex-start;min-width:0"><b style="flex:1;min-width:0;font-size:16px;line-height:1.5;word-break:break-word;color:var(--u-ink,#0f1219)">' + esc(s.title) + '</b>' +
       '<span data-eu-pill class="u-pill ' + pl[0] + '" style="flex-shrink:0;font-size:12px">' + pl[1] + '</span></div>' +
+      (why.length ? '<div data-eu-why style="font-size:12px;font-weight:700;color:var(--gmt-warning,#b45309);margin-top:2px">🔎 تطابق: ' + esc(why.join(' · ')) + '</div>' : '') +
       (late ? '<div data-eu-late class="u-pill u-pill--danger" style="margin-top:6px">✕ متأخّرة — ' + d + ' يوم من الشراء</div>' : '') +
       /* بطاقة المعلومات: التتبّع (سطر كامل) ثمّ الشركة | الشراء ثمّ € | $ */
       '<div class="u-info" style="grid-template-columns:1fr 1fr;margin-top:10px;border-radius:var(--u-r2,14px)">' +
@@ -443,7 +460,7 @@
     })();
     function invClosed(s) { var iv = s && s.invoice_id != null ? inv().find(function (x) { return String(x.id) === String(s.invoice_id); }) : null; return !!iv && iv.status === 'arrived'; }   /* فاتورة التجميع انختمت (وصلت كلّها) ⇒ قطعها بالأرشيف */
     function shown() {
-      var q = st.q.trim().toLowerCase();
+      var q = st.q.trim().toLowerCase(), byId = {}; if (q) inv().forEach(function (x) { byId[String(x.id)] = x; });
       return LIST.filter(function (s) {
         var cl = invClosed(s);
         if (st.f === 'closed') { if (!cl) return false; } else if (cl) return false;
@@ -451,7 +468,7 @@
         var B = BANS.filter(function (b) { return b[0] === st.f; })[0];
         if (B && B[3].indexOf(s.status) < 0) return false;
         if ((st.f === 'problem' || st.f === 'cancelled') && s.status !== st.f) return false;
-        return !q || [s.title, s.tracking, s.seller, s.note].some(function (x) { return String(x || '').toLowerCase().indexOf(q) >= 0; });
+        return !q || searchText(s, byId).indexOf(q) >= 0;
       }).sort(byNewest);
     }
     /* (B1518) الترتيب حسب «شو لازم أعمل»: لازم تتصرّف ⇐ بالطريق ⇐ وصلتني (آخر ٣ + عرض الكلّ) ⇐ ملغاة (مطويّة) */
@@ -484,7 +501,7 @@
     try { g.postMessage({ gmtTrackPing: 1 }, g.location.origin); } catch (_) {}
     function paintList() {
       var I = inv(), byId = {}; I.forEach(function (x) { byId[String(x.id)] = x; });
-      var L = shown(), el = box.querySelector('[data-eu-list]'), C = function (s) { return card(s, byId, !!st.more[String(s.id)]); };
+      var L = shown(), el = box.querySelector('[data-eu-list]'), C = function (s) { return card(s, byId, !!st.more[String(s.id)], st.q); };
       if (LOADERR && !LIST.length) el.innerHTML = '<div data-eu-loaderr role="alert" style="text-align:center;background:#fee2e2;color:#991b1b;border-radius:12px;font-size:13px;font-weight:800;padding:16px">⚠️ ما قدرت جيب القطع من القاعدة (الاتصال ضعيف أو مقطوع) — الأصفار فوق مو حقيقية.<br><button data-eu-retry style="margin-top:8px;border:0;background:#991b1b;color:#fff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:900;cursor:pointer">🔄 جرّب كمان مرّة</button></div>';
       else if (!L.length) el.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:20px">ما في قطع هون.</div>';
       else if (st.f !== 'all' || st.q.trim()) el.innerHTML = L.map(C).join('');
@@ -546,7 +563,7 @@
         '<div data-eu-stalled></div>' +
         '<div data-eurusd-slot></div>' +         '<div data-eu-sum style="display:block;min-width:0;max-width:100%;margin-bottom:8px"></div>' +
         (st.edit !== null ? form(cur, inv()) : '') +
-        '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · ملاحظة" class="u-field" style="margin-bottom:8px">' +
+        '<input data-eu-q type="search" value="' + esc(st.q) + '" placeholder="🔍 ابحث: القطعة · رقم التتبّع · البائع · الشركة · الفاتورة · الحالة · الملاحظة" class="u-field" style="margin-bottom:8px">' +
         '<div class="u-tabs" style="margin-bottom:6px">' + FILTERS.map(function (t) { return '<button data-eu-f="' + t[0] + '" class="u-tab">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div data-eu-list data-gmt-list data-gmt-title="شحناتي بأوروبا"></div>';
       try { if (window.GMTEurUsd) GMTEurUsd.mount(box.querySelector('[data-eurusd-slot]')); } catch (_) {}
@@ -1133,6 +1150,6 @@
     loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { serSpot: serSpot, matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { searchText: searchText, matchWhy: matchWhy, serSpot: serSpot, matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);
