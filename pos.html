@@ -3714,7 +3714,7 @@ async function checkIncomingTransfer(id) {
   let items = null;
   try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
   if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
-  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b1253'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b1263'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
   const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
   const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
@@ -5210,6 +5210,12 @@ function clearCustomerInvoiceFilter() {
   renderInvoiceHistory();
 }
 window.openMyCustInvoices = openMyCustInvoices;
+/* (SH-F52) شريط «ابحث جوّا الفاتورة» (gmt-invsearch.js) بينحمّل وقت أوّل فاتورة بس */
+function _posInvSearch(el, items) {
+  const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
+  if (window.GMTInvSearch) return go();
+  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b1263'; s.onload = go; document.head.appendChild(s);
+}
 
 async function openInvoiceHistory() {
   goTo('v-invoices');
@@ -5556,6 +5562,10 @@ function renderInvoiceHistory() {
         <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e5e7eb;">
           <span style="background:#dcfce7;color:#15803d;font-size:10px;font-weight:800;padding:3px 8px;border-radius:5px;">✓ نُفّذت${inv.admin_exec_by ? ' · ' + escH(inv.admin_exec_by) : ''}</span>
         </div>` : '')}
+      <div data-inv-acts style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><!-- (SH-F52 · المالك seq 2671 «في زر عرض الفاتورة … وابني شبكة») -->
+        <button type="button" data-inv-view onclick="event.stopPropagation();openInvDetailModal(this.dataset.invid)" data-invid="${inv.id}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">🧾 عرض الفاتورة</button>
+        ${inv.customer_phone && !historyCustomerPhone ? `<button type="button" data-inv-cust onclick="event.stopPropagation();openMyCustInvoices(this.dataset.ph, this.dataset.nm)" data-ph="${escH(inv.customer_phone)}" data-nm="${escH(inv.customer_name || '')}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #cbd5e1;background:#fff;color:#1d4ed8;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">👤 كلّ فواتير ${escH(inv.customer_name || 'الزبون')}</button>` : ''}
+      </div>
     </div>`;
   };
   /* (POS-F30g) كانت ٤٠٠ فاتورة بتنرسم سوا، ومع كلّ حرف بالبحث ⇐ وقفة على الموبايل الضعيف. هلّق ٣٠، والباقي بيلحق مع النزول */
@@ -6316,6 +6326,8 @@ async function openInvDetailModal(invId) {
             </div>
           </div>`;
         }).join('');
+        /* (SH-F52 · المالك seq 2671) بحث جوّا فاتورة المبيع + «شو ناقصها» — عرض بس، بلا تركيز تلقائي (المسحة بتضلّ للقارئ) */
+        _posInvSearch(itemsEl, items);
         /* (INV-F41b) أدمن: متوسط الكلفة الفعلية للقطع المباعة بأرقامها مقابل كلفة الفاتورة — عرض فقط */
         if (window.GMTRole && GMTRole.isAdmin() && window.withSerialStock && window.GMTSerial && items.some(i => GMTSerial.codesOf(i).length)) { const cx = document.createElement('div'); itemsEl.after(cx); withSerialStock(S => S.saleCost(cx, items)); }
         const dbComm = comms.length>0 ? Number(comms[0].amount||totalComm) : totalComm;
@@ -14018,14 +14030,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1262"></script>
+<script src="gmt-pwa.js?v=20261215b1263"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b1248"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1262"></script>
+<script src="gmt-whatsnew.js?v=20261215b1263"></script>
 <script src="gmt-refresh.js?v=20261215b1253"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
