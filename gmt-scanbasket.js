@@ -10,6 +10,8 @@
 (function (g) {
   'use strict';
   if (g.GMTBasket) return;
+  /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
+  if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1097'; document.head.appendChild(_w); }
   var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
   function load() { try { var j = JSON.parse(localStorage.getItem(K) || 'null'); if (j && Array.isArray(j.items)) return j; } catch (_) {} return { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), branch: '', by: '', at: Date.now(), items: [] }; }
   function save(b) { b.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(b)); } catch (_) {} try { document.dispatchEvent(new CustomEvent('gmt-basket-change', { detail: { count: count() } })); } catch (_) {} return b; }
@@ -45,6 +47,7 @@
   function to(action) { var b = load(); save(b); return '?basket=' + encodeURIComponent(b.id) + '&a=' + encodeURIComponent(action || ''); }
   /* كيبورد الجهاز عربي ⇒ القارئ بيطلع حروف عربية: مناخد الزرّ نفسه (e.code) بدل الحرف */
   function latin(e) {
+    if (g.GMTWedge) return g.GMTWedge.usKey(e);
     if (e.key.charCodeAt(0) < 128) return e.key;
     var c = String(e.code || ''), m = /^Key([A-Z])$/.exec(c); if (m) return e.shiftKey ? m[1] : m[1].toLowerCase();
     m = /^(?:Digit|Numpad)(\d)$/.exec(c); return m ? m[1] : c === 'Minus' ? '-' : e.key;

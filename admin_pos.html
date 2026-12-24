@@ -552,6 +552,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-ledger.js?v=20261215b953"></script>
   <script src="gmt-boxcount.js?v=20261215b1032"></script>
   <script src="gmt-debts.js?v=20261215b1078"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-wedge.js?v=20261215b1097" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
   <script src="gmt-modal.js?v=20261215b1078"></script> <!-- (SH-D04f/g/h) -->
 <script src="gmt-commbox.js?v=20261215b838"></script>
   <script src="gmt-deposits.js?v=20261215b395"></script><!-- (ACC-D03) ودائع بربح شهري + مستحقّات قريبة -->
@@ -560,7 +561,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-carrierstmt.js?v=20261215b395" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261215b1078"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-books.js?v=20261215b1088"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261215b1028"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261215b785"></script>
@@ -8240,7 +8241,8 @@ async function openStockTransferDetailAdmin(id) {
   document.getElementById('modal').style.display = 'flex';
 
   let items = [];
-  try { items = await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`); } catch (e) {}
+  try { items = await sb('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`); }
+  catch (e) { document.getElementById('modal-body').innerHTML = '<div data-tr-err style="text-align:center;padding:20px;color:#b91c1c;font-weight:800">ما قدرنا نجيب بنود النقل — سكّر النافذة وافتحها كمان مرّة</div>'; return; }   /* (ADM-X06) كان يعرض «القطع: 0 · تكلفة: $0» كأنّها فاضية */
   if (!Array.isArray(items)) items = [];
   /* (٨ ث — تدقيق المطابقة) بنود النقل غالباً بلا image_url (الفحص الحيّ: ٠ صور) — نأخذ صورة المنتج نفسه */
   try {
@@ -8531,14 +8533,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1083"></script>
+<script src="gmt-pwa.js?v=20261215b1108"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1079"></script>
+<script src="gmt-brain.js?v=20261215b1108"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b1083"></script>
+<script src="gmt-whatsnew.js?v=20261215b1108"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

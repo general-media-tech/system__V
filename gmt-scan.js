@@ -29,6 +29,8 @@
     'use strict';
 
     var ZX_SRC = 'lib/zxing.min.js';
+    /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
+    if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1097'; document.head.appendChild(_w); }
     var _listening = false;
 
     function toast(msg, kind) {
@@ -984,33 +986,12 @@
         if (_listening) return;                 // منصتٌ واحد لكل صفحة
         _listening = true;
         opt = opt || {};
-        var maxGap = opt.maxGap || 35;          // ms بين حرفين
-        var minLen = opt.minLen || 4;
-        var buf = '', last = 0;
-
-        document.addEventListener('keydown', function (e) {
-            var el = e.target;
-            var tag = el && el.tagName;
-            /* لا نلتقط في مناطق النصّ الحرّ ولا كلمات السرّ: هناك قد يكتب إنسانٌ
-               بسرعة لصقٍ أو تكرار، والخطأ هناك مكلف. */
-            if (tag === 'TEXTAREA' || (tag === 'INPUT' && /password/i.test(el.type || ''))) { buf = ''; return; }
-
-            var now = Date.now();
-            if (now - last > maxGap) buf = '';   // فاصل بشري ⇒ ابدأ من جديد
-            last = now;
-
-            if (e.key === 'Enter') {
-                var code = buf; buf = '';
-                if (code.length >= minLen) {
-                    e.preventDefault();          // لا نُرسل النموذج بضغطة السكانر
-                    try { if (global.GMTSound) GMTSound.play('scan'); } catch (e2) {}      /* (١١ ت١) صفير القراءة */
-                    if (onCode) onCode(curCode(code), 'scanner');
-                }
-                return;
-            }
-            if (e.key && e.key.length === 1 && /[A-Za-z0-9\-_.]/.test(e.key)) buf += e.key;
-            else buf = '';
-        }, true);
+        /* (LNS-F41) الفهم كلّه بـgmt-wedge.js: حروف كبيرة · كيبورد عربي · بلوتوث · Tab · QR */
+        var it = { minLen: opt.minLen || 4, fn: function (code) {
+            try { if (global.GMTSound) GMTSound.play('scan'); } catch (e2) {}      /* (١١ ت١) صفير القراءة */
+            if (onCode) onCode(curCode(code), 'scanner');
+        } };
+        if (global.GMTWedge) global.GMTWedge.on(it.fn, it); else (global.GMTWedgeQ = global.GMTWedgeQ || []).push(it);
     }
 
     /* ── ③ الأسهل: زرّ بجانب حقل + إنصات للسكانر ─────────────────────────── */

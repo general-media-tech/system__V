@@ -131,7 +131,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
   }
   async function markDone(r, how) {
     var d = db(); var at = new Date().toISOString();
-    await fetch(d.url + '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(r.id), { method: 'PATCH', headers: H({ Prefer: 'return=minimal' }), body: JSON.stringify({ contacted_at: at, contacted_by: who() }) }).catch(function () {});
+    var res = await fetch(d.url + '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(r.id), { method: 'PATCH', headers: H({ Prefer: 'return=representation' }), body: JSON.stringify({ contacted_at: at, contacted_by: who() }) }).then(function (x) { return x.ok ? x.json() : []; }).catch(function () { return []; });
+    if (!res || !res.length) { $('msg').textContent = 'ما انحفظت علامة «تواصلنا» مع ' + (r.name || 'الزبون') + ' — اكبسها كمان مرّة'; return; }
     r.contacted_at = at; r.contacted_by = who(); audit('signup_contact', r.id, r.name, how); paint();
   }
   async function load() {
@@ -168,8 +169,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1078" defer></script>
-<script src="gmt-pwa.js?v=20261215b1083"></script>
-<script src="gmt-whatsnew.js?v=20261215b1083"></script>
+<script src="gmt-pwa.js?v=20261215b1108"></script>
+<script src="gmt-whatsnew.js?v=20261215b1108"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>
