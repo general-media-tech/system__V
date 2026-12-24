@@ -29,8 +29,13 @@
   function css() {
     if (doc.getElementById('gis-css')) return; var s = doc.createElement('style'); s.id = 'gis-css';
     s.textContent = '@media screen{.gis-off{display:none!important}}@media print{.gis{display:none!important}}.gis{direction:rtl;margin:0 0 8px}.gis-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gis input{flex:1 1 220px;min-width:0;min-height:44px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700;background:#fff;color:#0f1219}.gis button{border:1.5px solid #cbd5e1;background:#fff;color:#0f1219;border-radius:10px;padding:7px 12px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.gis button[aria-pressed=true]{background:#0f1219;border-color:#0f1219;color:#fff}.gis-c{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}@media(max-width:700px){.gis-c{flex-wrap:nowrap;overflow-x:auto}.gis-c button{flex:none;white-space:nowrap}}.gis-c:empty{display:none}.gis-s{font-size:12.5px;font-weight:800;margin-top:6px}.gis-s:empty{display:none}#inv-toolbar{right:0;left:0}.gis{min-width:0;max-width:100%}#inv-toolbar .gis{flex:1 0 100%;width:100%;margin:4px 0 0}#inv-toolbar .gis-s{color:#fff}';
-    s.textContent += '.gis-card{display:flex;gap:12px;align-items:center;border:2px solid #0f1219;border-radius:14px;padding:10px;margin-top:8px;background:#fff}.gis-card img{width:96px;height:96px;object-fit:contain;border-radius:10px;background:#f8fafc;flex:0 0 auto}.gis-card .gis-noimg{font-size:44px;width:96px;text-align:center}.gis-card div{flex:1;min-width:0}.gis-card b{display:block;font-size:15px;overflow-wrap:anywhere}.gis-card span{font-size:12.5px;color:#334155;font-weight:700}.gis-card button{min-height:40px;min-width:40px}';
+    s.textContent += '.gis-card{display:flex;gap:12px;align-items:center;border:2px solid #0f1219;border-radius:14px;padding:10px;margin-top:8px;background:#fff}.gis-card img{width:96px;height:96px;object-fit:contain;border-radius:10px;background:#f8fafc;flex:0 0 auto}.gis-card .gis-noimg{font-size:44px;width:96px;text-align:center}.gis-card div{flex:1;min-width:0}.gis-card b{display:block;font-size:15px;overflow-wrap:anywhere}.gis-card span{font-size:12.5px;color:#334155;font-weight:700}.gis-card button{min-height:40px;min-width:40px}.gis-card .gis-pc{display:block;margin-top:6px;border:1.5px solid #0f1219;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}';
     doc.head.appendChild(s);
+  }
+  /* (SH-F52 · الشبكة) من القطعة الممسوحة لتفاصيلها كاملة — gmt-prodcard.js تبع A2 (PUR-F87) بينحمّل وقت الحاجة بس */
+  function prodCard(id) {
+    if (g.GMTProdCard) return g.GMTProdCard.open(id);
+    var s = doc.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b1253'; s.onload = function () { if (g.GMTProdCard) g.GMTProdCard.open(id); }; doc.head.appendChild(s);
   }
   function bar(o) {
     css(); var old = BARS.filter(function (b) { return b.key === o.key; })[0]; if (old) old.kill();
@@ -57,13 +62,13 @@
     function clear() { q.value = ''; chip = ''; el.querySelector('.gis-hit').innerHTML = ''; run(); }
     var T = 0; q.addEventListener('input', function () { clearTimeout(T); T = setTimeout(show, 90); });
     q.addEventListener('keydown', function (e) { if (e.key === 'Escape' && q.value) { e.stopPropagation(); clear(); } if (e.key === 'Enter') { e.preventDefault(); clearTimeout(T); show(); } });
-    el.addEventListener('click', function (e) { if (e.target.closest('[data-gis-hx]')) { el.querySelector('.gis-hit').innerHTML = ''; return; } var c = e.target.closest('[data-gis-c]'); if (c) { chip = chip === c.getAttribute('data-gis-c') ? '' : c.getAttribute('data-gis-c'); show(); } else if (e.target.closest('[data-gis-x]')) { clear(); q.focus(); } });
+    el.addEventListener('click', function (e) { var pc = e.target.closest('[data-gis-pc]'); if (pc) { prodCard(pc.getAttribute('data-gis-pc')); return; } if (e.target.closest('[data-gis-hx]')) { el.querySelector('.gis-hit').innerHTML = ''; return; } var c = e.target.closest('[data-gis-c]'); if (c) { chip = chip === c.getAttribute('data-gis-c') ? '' : c.getAttribute('data-gis-c'); show(); } else if (e.target.closest('[data-gis-x]')) { clear(); q.focus(); } });
     B = { key: o.key, el: el, run: run, clear: clear, set: function (v) { q.value = v; chip = ''; show(); return run(); }, live: function () { return el.isConnected && el.getClientRects().length > 0; },
       /* (SH-F52 · المالك seq 2676 «لما امسحه … يعرضلي ياه وصورته») بطاقة المنتج الممسوح: الصورة · الاسم · كمّيته بالفاتورة */
       flash: function () {
         var R = read(), vis = R.L.filter(function (r) { return !r.tr.classList.contains('gis-off'); }); if (!vis.length) return;
         var l = vis[0].l, q = vis.reduce(function (a, r) { return a + (r.l.id && r.l.id === l.id || r === vis[0] ? r.l.qty : 0); }, 0), h = el.querySelector('.gis-hit');
-        h.innerHTML = '<div class="gis-card">' + (l.img ? '<img src="' + esc(l.img) + '" alt="" onerror="this.remove()">' : '<span class="gis-noimg">📦</span>') + '<div><b>' + esc(l.name) + '</b><span>' + (q ? 'بالفاتورة: ' + q + ' قطعة' : '') + (l.bc ? ' · <bdi>' + esc(l.bc) + '</bdi>' : '') + '</span></div><button type="button" data-gis-hx aria-label="سكّر">✕</button></div>';
+        h.innerHTML = '<div class="gis-card">' + (l.img ? '<img src="' + esc(l.img) + '" alt="" onerror="this.remove()">' : '<span class="gis-noimg">📦</span>') + '<div><b>' + esc(l.name) + '</b><span>' + (q ? 'بالفاتورة: ' + q + ' قطعة' : '') + (l.bc ? ' · <bdi>' + esc(l.bc) + '</bdi>' : '') + '</span>' + (l.id ? '<button type="button" data-gis-pc="' + esc(l.id) + '" class="gis-pc">تفاصيل المنتج</button>' : '') + '</div><button type="button" data-gis-hx aria-label="سكّر">✕</button></div>';
       },
       has: function (codes) { return read().L.some(function (r) { return codes.some(function (c) { return tight(r.l.bc) === tight(c) || (tight(c).length > 5 && tight(r.l.extra).indexOf(tight(c)) >= 0); }); }); }, kill: function () { el.remove(); BARS.splice(BARS.indexOf(B), 1); } };
     BARS.push(B); run(); return B;
