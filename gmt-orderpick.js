@@ -130,7 +130,7 @@
   }
   function camera() {
     var run = function () { g.GMTScan.camera(function (c) { once(String(c)); }); }; if (g.GMTScan) return run();
-    var s = doc.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1097'; s.onload = run; s.onerror = function () { if (cur) say('الكاميرا ما فتحت', 'am', 'جرّب مرّة تانية أو اكتب الباركود.'); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1222'; s.onload = run; s.onerror = function () { if (cur) say('الكاميرا ما فتحت', 'am', 'جرّب مرّة تانية أو اكتب الباركود.'); }; doc.head.appendChild(s);
   }
   function start(o, onDone, first) {
     var L = linesOf(o), s = store()[o.id], S = sig(L), m = win('تجهيز: ' + (o.name || 'أوردر'));
@@ -140,7 +140,8 @@
     if (first) { var l = L.find(function (x) { return same(x, first); }); if (l) add(l); }
   }
   function okOf(o) { var S = sig(linesOf(o)); if (done[o.id] === S) return true; var s = store()[o.id]; if (!s || s.sig !== S) return false; return linesOf(o).every(function (l) { return s.got[l.k] && s.got[l.k][0] >= l.need; }); }
-  if (g.GMTWedge) g.GMTWedge.on(once); else (g.GMTWedgeQ = g.GMTWedgeQ || []).push({ fn: once, minLen: 4 });
+  function hear(code) { if (!cur) return false; once(code); }   /* (LNS-F46) النافذة مسكّرة ⇒ المسحة مو إلنا */
+  if (g.GMTWedge) g.GMTWedge.on(hear); else (g.GMTWedgeQ = g.GMTWedgeQ || []).push({ fn: hear, minLen: 4 });
   g.GMTOrderPick = {
     open: function (o, opt) { if (o) start(o, opt && opt.onDone); },
     list: function (orders, opt) { var m = win('تجهيز بالمسح'); cur = { m: m, orders: orders || [], show: orders || [], onDone: opt && opt.onDone, msg: { t: 'امسح رقم الأوردر أو أيّ قطعة منه', k: '', sub: 'أو اختاره من هون' } }; paint(); },

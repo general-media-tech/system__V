@@ -7,19 +7,21 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.ico">
 <script>window.GMT_INTERNAL = 1;</script>
+<script>if (/[?&]in=1/.test(location.search)) document.documentElement.className += ' in1';   /* (LNS-F46 · seq 2637) جوّا نافذة بنقطة البيع: بلا رأس */</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261215b828"></script>
 <script src="gmt-mic.js?v=20261215b1138" defer></script>
 <script src="gmt-apierr.js?v=20261214a122"></script>
-<script src="gmt-tools.js?v=20261215b1208"></script>
+<script src="gmt-tools.js?v=20261215b1222"></script>
 <script src="gmt-account.js?v=20261215b938"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
-<script src="gmt-wedge.js?v=20261215b1202"></script>
+<script src="gmt-wedge.js?v=20261215b1222"></script>
 <script src="gmt-labels.js?v=20261215b1202"></script>
-<script src="gmt-scanbasket.js?v=20261215b1202"></script>
+<script src="gmt-scanner-setup.js?v=20261215b1222"></script>
+<script src="gmt-scanbasket.js?v=20261215b1222"></script>
 <!-- ══ (LNS-F42 · المالك seq 2609 «نافذه للبحث عن الاسكانر وتعريفه وصله يعني من كل جهاز … اعطيه التعليمات كيف يشغله وكيف يوصله … ميزات موجوده ممكن نستفيد منها»)
      القارئ (CN-2026-0007 · ٥ قطع · USB/بلوتوث/2.4G) بيشتغل كيبورد بالطرق التلاتة ⇒ المتصفّح ما بيقدر «يدوّر» عليه، بس أوّل مسحة بتكشفه: هالصفحة بتستناها وبتعرّف الجهاز فيها.
      الفهم نفسه بـgmt-wedge.js. القارئات المسجّلة: gmt_settings · scanner_dev:<معرّف الجهاز>. ══ -->
@@ -46,6 +48,7 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
 .li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9}.li>div{flex:1;min-width:0}.li small{display:block;color:var(--mu)}
 .big{font-size:26px;font-weight:900}.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
 .use{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(min-width:900px){.use{grid-template-columns:repeat(4,1fr)}}.use a{border:1px solid var(--ln);border-radius:14px;padding:12px;text-decoration:none;color:var(--tx);font-weight:800}.use small{display:block;color:var(--mu);font-weight:600}
+.in1 .top,.in1 #use{display:none}.in1 #cmds{order:1}.in1 .g>.c{order:2}.in1 .g>#st{order:0}.in1 .w{padding-top:10px}
 </style>
 </head>
 <body>
@@ -81,15 +84,17 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
       <h2>القارئات المسجّلة</h2><div id="list"><p>عم حمّل…</p></div>
     </section>
 
+    <section class="c wide" id="cmds"><h2>إعدادات القارئ</h2><div id="ss"></div></section>
+
     <section class="c wide">
       <h2>تفريغ ذاكرة القارئ</h2>
-      <p>هالنوع من القارئات فيه عادةً وضع تخزين: بتمشي بالمستودع بلا موبايل وبتمسح، وبعدين بتفرّغ الكلّ هون دفعة وحدة. باركود تشغيل الوضع بيكون بورقة القارئ (Inventory Mode).</p>
+      <p>هالنوع من القارئات فيه عادةً وضع تخزين: بتمشي بالمستودع بلا موبايل وبتمسح، وبعدين بتفرّغ الكلّ هون دفعة وحدة. شغّل الوضع من «إعدادات القارئ» فوق: «ابدأ التخزين».</p>
       <div class="row"><button class="btn s" id="b-on" type="button" aria-pressed="false">ابدأ الاستقبال</button><span class="big" id="b-n" hidden>0</span></div>
       <div id="b-list"></div>
       <div class="row" id="b-act" hidden style="margin-top:10px"><button class="btn" id="b-basket" type="button">حطّهم بسلّة المسح</button><button class="btn s" id="b-copy" type="button">انسخ القائمة</button><button class="btn s" id="b-clr" type="button">فضّي</button></div>
     </section>
 
-    <section class="c wide"><h2>وين بتستعمله؟</h2><div class="use">
+    <section class="c wide" id="use"><h2>وين بتستعمله؟</h2><p>وين ما كنت، امسح: بنقطة البيع بتنضاف للسلّة، وبباقي الصفحات بيطلعلك المنتج وسعره ووين موجود.</p><div class="use">
       <a href="pos.html">البيع<small>كلّ مسحة بتنضاف للسلّة</small></a><a href="inventory.html">الجرد والبحث<small>المسحة بتفتح المنتج</small></a>
       <a href="purchase.html">استلام المشتريات<small>باركود العلبة والسيريال</small></a><a href="orders.html">الأوردرات<small>رقم التتبّع بخانة البحث</small></a></div></section>
   </div>
@@ -98,7 +103,7 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var UA = navigator.userAgent, WIN = /Windows/.test(UA), MOB = /Android|iPhone|iPad|Mobile/.test(UA) || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100), TEST = 'GMT-2026', now = 0, last = null, PROD = null, MODEL = '';
+  var UA = navigator.userAgent, WIN = /Windows/.test(UA), MOB = (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) || /Android|iPhone|iPad|Mobile/.test(UA) || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100), TEST = 'GMT-2026', now = 0, last = null, PROD = null, MODEL = '';
   var DEV = ''; try { DEV = localStorage.getItem('gmt_scanner_dev') || ''; if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem('gmt_scanner_dev', DEV); } } catch (_) { DEV = 'd' + Date.now().toString(36); }
   function db() { return (window.GMT_DB && GMT_DB.MAIN) || {}; }
   function hd(x) { var d = db(); return Object.assign({ apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, x || {}); }
@@ -121,14 +126,16 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
     phone: ['بلوتوث موبايل', 'للموبايل والتابلت.', ['شيل قطعة الـUSB من الكمبيوتر إذا كانت موصولة، لأنّ القارئ بيوصل على جهاز واحد بس.', 'افتح إعدادات البلوتوث بالموبايل.', 'اختار القارئ من القائمة. اسمه غالباً فيه Scanner أو Barcode أو HID.', 'ارجع لهون وامسح الباركود.']],
     pc: ['بلوتوث كمبيوتر', 'إذا الكمبيوتر فيه بلوتوث وما بدّك تستعمل القطعة.', ['افتح إعدادات البلوتوث بالكمبيوتر واكبس «إضافة جهاز».', 'اختار القارئ من القائمة.', 'امسح الباركود من الشاشة.']]
   };
+  function oldIOS() { var m = /(?:iPhone|iPad|iPod).* OS (\d+)_(\d+)/.exec(UA) || (navigator.maxTouchPoints > 1 && /Macintosh.*Version\/(\d+)\.(\d+)/.exec(UA)); return !!m && (+m[1] < 13 || (+m[1] === 13 && +m[2] < 4)); }
   var way = MOB ? 'phone' : 'dongle';
   function paintWays() {
     $('tabs').innerHTML = Object.keys(WAYS).map(function (k) { return '<button type="button" data-way="' + k + '" aria-pressed="' + (k === way) + '">' + WAYS[k][0] + '</button>'; }).join('');
     var W = WAYS[way], bt = way === 'phone' || way === 'pc';
     $('how').innerHTML = '<p>' + W[1] + '</p><ol>' + W[2].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
       (way === 'pc' && WIN ? '<a class="btn s" href="ms-settings:bluetooth" style="margin-top:6px">افتح بلوتوث ويندوز</a>' : '') +
-      (bt ? '<div class="warn">ما بيّن بالقائمة؟ القارئ لسّا على وضع القطعة أو السلك. بورقة التعليمات اللي معه في باركود اسمه Bluetooth أو HID: امسحه مرّة، وبعدها دوّر عليه.</div>' : '') +
-      (way === 'phone' ? '<div class="warn">اختفى الكيبورد من الموبايل؟ عادي، لأنّ القارئ بيتعرّف ككيبورد. بيرجع بس تطفي القارئ، أو من إعدادات الكيبورد: «أظهر لوحة المفاتيح».</div>' : '');
+      (bt ? '<div class="warn">ما بيّن بالقائمة؟ القارئ لسّا على وضع القطعة أو السلك. من «إعدادات القارئ» تحت، امسح «وضع البلوتوث» وبعده «اربط من جديد»، وارجع دوّر عليه.</div>' : '') +
+      (way === 'phone' ? '<div class="warn">اختفى الكيبورد من الموبايل؟ عادي، لأنّ القارئ بيتعرّف ككيبورد. بالآيباد كبستين سريعات عالزناد بيرجّعوه، وإذا لأ امسح «كبستين عالزناد بيظهّروا الكيبورد» من «إعدادات القارئ» تحت. بالأندرويد من إعدادات الكيبورد: «أظهر لوحة المفاتيح».</div>' : '') +
+      (oldIOS() ? '<div class="warn">نظام هالآيباد قديم، ونقطة البيع بدّها iOS 13.4 وطالع. حدّثه من الإعدادات، وإذا ما في تحديث استعمل جهاز تاني للبيع.</div>' : '');
   }
   $('tabs').onclick = function (e) { var b = e.target.closest('[data-way]'); if (b) { way = b.getAttribute('data-way'); paintWays(); } };
 
@@ -141,6 +148,7 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
     var k = String(code).trim().toUpperCase(); return PROD.find(function (p) { return String(p.barcode || '').trim().toUpperCase() === k; }) || null;
   }
   async function hit(code) {
+    if (GMTWedge.topBox()) return false;   /* باركود أمر مفتوح ⇒ المسحة إله */
     now++; last = code; try { if (window.GMTSound && GMTSound.play) GMTSound.play('ok'); } catch (_) {}
     if (BATCH.on) { BATCH.add(code); return; }
     var i = GMTWedge.info(), box = $('res'); paintSt();
@@ -194,11 +202,12 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
     if (n && await GMTAsk.confirm('انضافت ' + n + ' قطعة لسلّة المسح.' + (bad.length ? '\n' + bad.length + ' كود مو مربوط بمنتج، وضلّوا هون بالقائمة.' : ''), { title: 'سلّة المسح', okText: 'افتح السلّة', cancelText: 'خلّيني هون' })) location.href = (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? 'inventory.html?basket=1' : 'home.html';
     else if (!n) GMTAsk.alert('ولا كود منهم مربوط بمنتج عنّا.');
   };
-  paintWays(); paintSt(); load();
+  GMTScannerSetup.mount($('ss')); paintWays(); paintSt(); load();
   window.__sc = { BATCH: BATCH };
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b1218"></script>
-<script src="gmt-whatsnew.js?v=20261215b1218"></script>
+<script src="gmt-refresh.js?v=20261215b1222"></script>
+<script src="gmt-pwa.js?v=20261215b1222"></script>
+<script src="gmt-whatsnew.js?v=20261215b1222"></script>
 </body>
 </html>

@@ -886,7 +886,7 @@
     var serDone = null;
     /* ═══ (PUR-F60 · seq 2483) «بمسح رقم التتبّع عن الإشعار وبأكّد الاستلام» — كذا إشعار ورا بعض (كاميرا · قارئ لاسلكي · كتابة) ⇐ كلّ رقم قطعته ⇐ تأكيد واحد.
        ما بتنكتب ولا حالة قبل كبسة التأكيد، والكتابة من patchStatus نفسها. */
-    function scanReceive() {
+    function scanReceive(c0) {   /* c0: رقم جاي من شبكة المسح (gmt-scancard.js) */
       var S = [], busy = false;   /* {code, ids[], done} */
       var v = document.createElement('div'); v.setAttribute('data-eu-scanbox', ''); v.setAttribute('data-gmt-modal', '');
       GMTUI.cover(v, 'z-index:9600;background:#f1f5f9;overflow:auto;box-sizing:border-box');
@@ -985,7 +985,7 @@
           if (ok) toast('✅ تأكّد استلام ' + ok + (ok < P.length ? ' من ' + P.length + ' — الباقي لسّا بالقائمة' : ''), ok < P.length ? 'err' : 'ok');
         }
       });
-      paintScan();
+      paintScan(); if (c0) { take(c0); return; }
       if (g.GMTScan && GMTScan.camera && !(g.matchMedia && matchMedia('(pointer:fine)').matches)) v.querySelector('[data-sc-cam]').click();   /* عالموبايل: الكاميرا بتفتح لحالها */
       if (g.matchMedia && matchMedia('(pointer:fine)').matches) inp.focus();
     }
@@ -1147,7 +1147,7 @@
       }
     });
     paint();
-    loadAll().then(function () { if (document.body.contains(w)) paintList(); }); loadBot();
+    loadAll().then(function () { if (document.body.contains(w)) { paintList(); if (o.scan) scanReceive(o.scan); } }); loadBot();
     return w;
   }
   g.GMTEuParcels = { searchText: searchText, matchWhy: matchWhy, serSpot: serSpot, matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };

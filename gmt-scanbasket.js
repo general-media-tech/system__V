@@ -11,7 +11,7 @@
   'use strict';
   if (g.GMTBasket) return;
   /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-  if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1202'; document.head.appendChild(_w); }
+  if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1222'; document.head.appendChild(_w); }
   var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
   function load() { try { var j = JSON.parse(localStorage.getItem(K) || 'null'); if (j && Array.isArray(j.items)) return j; } catch (_) {} return { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), branch: '', by: '', at: Date.now(), items: [] }; }
   function save(b) { b.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(b)); } catch (_) {} try { document.dispatchEvent(new CustomEvent('gmt-basket-change', { detail: { count: count() } })); } catch (_) {} return b; }
@@ -54,7 +54,12 @@
   }
   var bound = false;
   function listen(opts) {
-    if (bound) return; bound = true; opts = opts || {}; var buf = '', last = 0, GAP = opts.gap || 90;   /* (LNS-F40 · seq 2457) البلوتوث بيبعت الحروف أبطأ من السلك */
+    if (bound) return; bound = true; opts = opts || {};
+    if (g.GMTWedge || g.GMTWedgeQ || document.querySelector('script[src*="gmt-wedge.js"]')) {   /* (LNS-F46) الفهم بمكان واحد · opts.when() = السلّة مفتوحة */
+      var hear = function (code) { if (opts.when && !opts.when()) return false; var r = add(code, 1, 'scan'); if (typeof opts.onScan === 'function') opts.onScan(r, code); }, out = function (_, f) { return !f; };
+      if (g.GMTWedge) g.GMTWedge.on(hear, { when: out }); else (g.GMTWedgeQ = g.GMTWedgeQ || []).push({ fn: hear, minLen: 4, when: out }); return;
+    }
+    var buf = '', last = 0, GAP = opts.gap || 90;   /* (LNS-F40 · seq 2457) البلوتوث بيبعت الحروف أبطأ من السلك */
     document.addEventListener('keydown', function (e) {
       var t = e.target || {}; if (/^(input|textarea|select)$/i.test(t.tagName || '') || t.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
       var now = Date.now();
