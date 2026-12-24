@@ -5210,6 +5210,12 @@ function clearCustomerInvoiceFilter() {
   renderInvoiceHistory();
 }
 window.openMyCustInvoices = openMyCustInvoices;
+/* (SH-F52) شريط «ابحث جوّا الفاتورة» (gmt-invsearch.js) بينحمّل وقت أوّل فاتورة بس */
+function _posInvSearch(el, items) {
+  const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
+  if (window.GMTInvSearch) return go();
+  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b1253'; s.onload = go; document.head.appendChild(s);
+}
 
 async function openInvoiceHistory() {
   goTo('v-invoices');
@@ -5556,6 +5562,10 @@ function renderInvoiceHistory() {
         <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #e5e7eb;">
           <span style="background:#dcfce7;color:#15803d;font-size:10px;font-weight:800;padding:3px 8px;border-radius:5px;">✓ نُفّذت${inv.admin_exec_by ? ' · ' + escH(inv.admin_exec_by) : ''}</span>
         </div>` : '')}
+      <div data-inv-acts style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><!-- (SH-F52 · المالك seq 2671 «في زر عرض الفاتورة … وابني شبكة») -->
+        <button type="button" data-inv-view onclick="event.stopPropagation();openInvDetailModal(this.dataset.invid)" data-invid="${inv.id}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">🧾 عرض الفاتورة</button>
+        ${inv.customer_phone && !historyCustomerPhone ? `<button type="button" data-inv-cust onclick="event.stopPropagation();openMyCustInvoices(this.dataset.ph, this.dataset.nm)" data-ph="${escH(inv.customer_phone)}" data-nm="${escH(inv.customer_name || '')}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #cbd5e1;background:#fff;color:#1d4ed8;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">👤 كلّ فواتير ${escH(inv.customer_name || 'الزبون')}</button>` : ''}
+      </div>
     </div>`;
   };
   /* (POS-F30g) كانت ٤٠٠ فاتورة بتنرسم سوا، ومع كلّ حرف بالبحث ⇐ وقفة على الموبايل الضعيف. هلّق ٣٠، والباقي بيلحق مع النزول */
@@ -6316,6 +6326,8 @@ async function openInvDetailModal(invId) {
             </div>
           </div>`;
         }).join('');
+        /* (SH-F52 · المالك seq 2671) بحث جوّا فاتورة المبيع + «شو ناقصها» — عرض بس، بلا تركيز تلقائي (المسحة بتضلّ للقارئ) */
+        _posInvSearch(itemsEl, items);
         /* (INV-F41b) أدمن: متوسط الكلفة الفعلية للقطع المباعة بأرقامها مقابل كلفة الفاتورة — عرض فقط */
         if (window.GMTRole && GMTRole.isAdmin() && window.withSerialStock && window.GMTSerial && items.some(i => GMTSerial.codesOf(i).length)) { const cx = document.createElement('div'); itemsEl.after(cx); withSerialStock(S => S.saleCost(cx, items)); }
         const dbComm = comms.length>0 ? Number(comms[0].amount||totalComm) : totalComm;
