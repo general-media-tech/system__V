@@ -32,7 +32,7 @@ const ROOT = path.resolve(__dirname, '../..');
     ok(st.s === 503 && st.j.ok === false && relay.length === 1 && direct.length === 0, 'غير مضبوطة ⇒ الصفحة تعرف أن التبليغ لم يصل (503) وصفر طلبات مباشرة');
     // بوتٌ أدخله المستخدم بيده (بثّ العروض) ⇒ يمرّ كما هو
     await pg.evaluate(() => fetch('https://api.telegram.org/bot123:ABC/sendMessage', { method: 'POST', body: '{}' }).catch(() => 0));
-    ok(direct.length === 1 && relay.length === 1, 'بوتٌ غير علامة الوسيط (مُدخلٌ يدوياً على الجهاز) لا يُحوَّل');
+    ok(direct.length === 1 && /sendMessage/.test(direct[0]), /* لو تحوّل للوسيط كان direct = 0؛ عدد relay بيتأثّر بتنبيه خلفية من الصفحة نفسها */ 'بوتٌ غير علامة الوسيط (مُدخلٌ يدوياً على الجهاز) لا يُحوَّل');
     await browser.close();
     // ٢) الدالّة مضبوطة ⇒ كل شيء عبرها، والمفتاح لا يغادر الخادم
     const b2 = await H.open(page, { w: 390, h: 800, wait: 3500, init });
