@@ -7,6 +7,8 @@
    GMTScanRecv.index(items) ⇒ فهرس الباركودات (يتسامح بصفر EAN/UPC البادئ وبالمسافات والحروف الكبيرة)
    GMTScanRecv.match(code, idx) ⇒ pid | null           (صافٍ · يُختبر بلا متصفّح)
    GMTScanRecv.summary(counts, need) ⇒ { scanned, need, ok, short:[pid], over:[pid] }
+   (LNS-F47 · seq 2636) امسح ⇐ «كم قطعة؟» ⇐ مقارنة فورية مع الفاتورة. مو إجباري. أوّل مسحة بتبلّش العدّ لحالها · «صوّر المنتج» بفواتير الاستلام بس (GMTGuidePhoto)
+   GMTScanRecv.check({ title, label, items:[{id,name,barcode,qty,image_url}], onSave(report), onReceive() }) — نفس العدّ لفاتورة نقل (بلا أيّ تغيير بالمخزون)
    GMTScanRecv.attach(ov, items, { remainOf(pid), extraBarcodes(pid), productOf(pid), label }) — شريط المسح فوق جدول «وصلت»
    ═════════════════════════════════════════════════════════════════════ */
 (function (g) {
@@ -41,15 +43,17 @@
     var scroll = body.closest('.overflow-auto'); if (!scroll || !scroll.parentNode) return null;
     var host = document.createElement('div'); host.setAttribute('data-sr', '');
     host.style.cssText = 'border:1.5px dashed #0f1219;border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#f8fafc';
-    host.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" data-sr-start style="background:#0f1219;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">📷 استلام بالمسح — صفّر وامسح كلّ قطعة</button>' +
-      '<span style="font-size:11.5px;color:#475569">أو اترك الكمّيات متل ما هي إذا وصل كلّ شي</span></div><div data-sr-box style="display:none;margin-top:8px">' +
-      '<div style="display:flex;gap:6px"><input data-sr-in placeholder="امسح الباركود هون (السكانر بيكتب لحاله) أو اكتبه وEnter" autocomplete="off" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;direction:ltr;text-align:right">' +
+    host.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" data-sr-start style="background:#0f1219;color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer">📷 تقفيل بالمسح</button>' +
+      '<span style="font-size:11.5px;color:#475569">امسح أيّ قطعة وبيبلّش العدّ لحاله. مو إجباري: إذا وصل كلّ شي اترك الكمّيات متل ما هي.</span></div><div data-sr-box style="display:none;margin-top:8px">' +
+      '<div style="display:flex;gap:6px"><input data-sr-in placeholder="امسح القطعة، أو اكتب باركودها" aria-label="باركود القطعة" autocomplete="off" style="flex:1;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;direction:ltr;text-align:right">' +
       '<button type="button" data-sr-cam style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;cursor:pointer" title="كاميرا">📷</button><button type="button" data-sr-undo style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="تراجع عن آخر مسحة">↶</button></div>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="display:flex;gap:5px;align-items:center;font-size:12px;font-weight:800;color:#334155;cursor:pointer"><input type="checkbox" data-sr-blind> 🙈 عدّ أعمى (كمّية الفاتورة مخفيّة لحدّ ما تخلّص)</label><button type="button" data-sr-lens style="border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer" title="صوّر القطعة ⇐ بتطلع من أصناف هالفاتورة ⇐ اكتب العدد ⇐ اللي بعدها">🔍 صوّر القطع بالعدسة</button><button type="button" data-sr-reveal style="display:none;border:0;background:#0f1219;color:#fff;border-radius:10px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer">👁️ خلّصت العدّ — قارن مع الفاتورة</button></div>' +
-      '<div data-sr-draft></div><div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
+      '<div data-sr-one></div><div data-sr-draft></div><div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
     scroll.parentNode.insertBefore(host, scroll);
+    var FB = null; if (items.length >= 5) { var mk = function () { if (body.isConnected) FB = g.GMTInvSearch.bar({ key: 'recv', host: scroll.parentNode, before: scroll, tbody: function () { return body; }, data: function (i, tr) { return tr && tr.dataset.pid ? Object.assign({}, itemOf(tr.dataset.pid), { serials: [], notes: ((o.extraBarcodes && o.extraBarcodes(tr.dataset.pid)) || []).join(' ') }) : {}; }, chips: ['left', 'over'] }); };   /* (PUR-F86) بحث جوّا نافذة الوصول والتقفيل */
+      if (g.GMTInvSearch) setTimeout(mk, 0); else { var fs = document.createElement('script'); fs.src = 'gmt-invsearch.js?v=20261215b1232'; fs.onload = mk; document.head.appendChild(fs); } }
     var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false, confirmSeq = 0, blind = false, revealed = false; /* (SH-D16c) لا ينطبق: hist سجلّ مسح لحظيّ append-only بلا timestamp؛ ترتيبه هو تسلسل المسح لا قائمة سجلات تاريخية */
-    var blindPref = function () { try { return localStorage.getItem('gmt_blind_recv') !== '0'; } catch (_) { return true; } };
+    var blindPref = function () { try { return localStorage.getItem('gmt_blind_recv') === '1'; } catch (_) { return false; }   /* (seq 2636) المقارنة فوراً هي الأصل */ };
     var bx = host.querySelector('[data-sr-blind]'); blind = o.blind != null ? !!o.blind : blindPref(); bx.checked = blind;
     bx.addEventListener('change', function () { blind = bx.checked; revealed = false; try { localStorage.setItem('gmt_blind_recv', blind ? '1' : '0'); } catch (_) {} paint(); });
     items.forEach(function (it) { var pid = String(it.id), r = o.remainOf ? o.remainOf(pid) : (Number(it.qty) || 0); if (r > 0) { need[pid] = r; counts[pid] = 0; names[pid] = it.name || pid; } });
@@ -63,7 +67,7 @@
       catch (_) { if (!host.dataset.nosave) { host.dataset.nosave = '1'; host.querySelector('[data-sr-draft]').innerHTML = '<div style="background:#fef2f2;color:#991b1b;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12.5px;font-weight:900">⚠️ الهاتف ما عم يحفظ العدّ (الذاكرة ممتلئة). لا تسكّر الصفحة قبل الترحيل.</div>'; } }
     }
     function scanned() { return Object.keys(counts).reduce(function (a, k) { return a + counts[k]; }, 0) + unknown.length; }
-    function resetCount() { on = true; revealed = false; delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; Object.keys(counts).forEach(function (k) { counts[k] = 0; }); unknown = []; hist = []; host.querySelector('[data-sr-draft]').innerHTML = ''; host.querySelector('[data-sr-box]').style.display = ''; paint(); host.querySelector('[data-sr-in]').focus(); }
+    function resetCount() { on = true; revealed = false; delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; Object.keys(counts).forEach(function (k) { counts[k] = 0; }); unknown = []; hist = []; one(null); host.querySelector('[data-sr-draft]').innerHTML = ''; host.querySelector('[data-sr-box]').style.display = ''; paint(); host.querySelector('[data-sr-in]').focus(); }
     function askReset() {
       if (!scanned()) return resetCount();
       if (!g.GMTAsk || typeof GMTAsk.confirm !== 'function') { host.querySelector('[data-sr-last]').textContent = 'في عدّ شغّال — كمّل عليه.'; return; }
@@ -83,7 +87,7 @@
       host.querySelector('[data-sr-draft]').innerHTML = '<div style="background:#ecfdf5;color:#065f46;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:12.5px;font-weight:900;line-height:1.8">↩️ رجّعنا عدّك: ' + scanned() + ' قطعة (آخر مسحة ' + ago + '). كمّل من محلّ ما وقفت. <button type="button" data-sr-zero style="border:1px solid #065f46;background:#fff;color:#065f46;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer">ابدأ من الصفر</button></div>';
     }
     function row(pid) { return body.querySelector('tr[data-pid="' + (g.CSS && CSS.escape ? CSS.escape(pid) : pid) + '"]'); }
-    function paint() { try { paint0(); } finally { save(); } }
+    function paint() { try { paint0(); if (FB) FB.run(); } finally { save(); } }
     function paint0() {
       Object.keys(need).forEach(function (pid) {
         var tr = row(pid); if (!tr) return; var inp = tr.querySelector('[data-mv]'), c = counts[pid], n = need[pid];
@@ -130,7 +134,7 @@
       if (g.GMTLens && GMTLens.open) return GMTLens.open(opts);
       if (typeof g.gmtLensOpen === 'function') return g.gmtLensOpen(opts);
       var l = host.querySelector('[data-sr-last]'); l.textContent = '⏳ عم تتحمّل العدسة…';
-      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b1202';
+      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b1232';
       sc.onload = function () { l.textContent = ''; GMTLens.open(opts); }; sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
       document.head.appendChild(sc);
     }
@@ -201,18 +205,51 @@
           .then(function (ok) { if (!ok) last.innerHTML += ' <span style="color:#b45309">(الصورة ما انحفظت — تأكّد من النت)</span>'; else last.innerHTML += ' <span style="color:#475569">· صورتها محفوظة بسجلّ العدسة</span>'; });
       };
     }
+    /* آخر مسحة: كم قطعة؟ العدد بيحلّ محلّ الـ«١» تبع هالمسحة، فكلّ كرتونة إلها عددها وكلّهم بينجمعوا */
+    var cur = null;
+    function commit() { if (!cur) return; var x = host.querySelector('[data-one-n]'); if (x) setN(x.value, true); }
+    function setN(v, quiet) {
+      v = normCode(v); if (!cur || !/^\d{1,4}$/.test(v)) { if (cur && !quiet) one(cur); return false; } v = Number(v); if (v === cur.n) return true;
+      counts[cur.p] = Math.max(0, counts[cur.p] - cur.n + v); cur.n = v; delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; paint(); said(cur.p); if (!quiet) one(cur); return true;
+    }
+    function said(pid) {
+      var last = host.querySelector('[data-sr-last]'), c = counts[pid], n = need[pid], over = c > n;
+      if (blind && !revealed) { last.innerHTML = '<span style="color:#15803d">✓ ' + esc(names[pid]) + ' — ' + c + '</span>'; return; }
+      last.innerHTML = '<span style="color:' + (over ? '#b45309">⚠️ ' : '#15803d">✓ ') + esc(names[pid]) + ' — ' + c + '/' + n + (over ? ' (زيادة ' + (c - n) + ')' : c === n ? ' (كامل)' : ' (باقي ' + (n - c) + ')') + '</span>';
+    }
+    function one(h) {
+      cur = h; var el = host.querySelector('[data-sr-one]'); if (!h) { el.innerHTML = ''; return; }
+      var it = itemOf(h.p), rest = need[h.p] - counts[h.p] + h.n, open = !(blind && !revealed);
+      el.innerHTML = '<div style="border:2px solid #0f1219;border-radius:12px;padding:10px;margin-top:8px;background:#fff"><div style="display:flex;gap:8px;align-items:center">' + thumb(prodOf(it)) + '<b style="font-size:14px;min-width:0;overflow-wrap:anywhere">' + esc(names[h.p]) + '</b></div>' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap"><label for="sr-one-n" style="font-size:13.5px;font-weight:900">كم قطعة؟</label><button type="button" data-one-m style="' + BTN + ';min-width:44px" aria-label="نقّص">−</button><input id="sr-one-n" data-one-n inputmode="numeric" autocomplete="off" value="' + h.n + '" style="width:76px;text-align:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font:inherit;font-size:16px;font-weight:900"><button type="button" data-one-p style="' + BTN + ';min-width:44px" aria-label="زيد">+</button>' +
+        (open && rest > 1 ? '<button type="button" data-one-all="' + rest + '" style="' + BTN + '">كلّ الباقي ' + rest + '</button>' : '') + (o.check ? '' : '<button type="button" data-one-ph style="' + BTN + '">صوّر المنتج</button>') + '</div>' +
+        '<div data-one-msg role="status" style="font-size:12.5px;color:#475569;margin-top:6px">' + (o.check ? 'اكتب العدد، أو امسح اللي بعدها.' : 'اكتب العدد، أو امسح اللي بعدها. الصورة بتدرّب العدسة وبتبيّن للموظّفين بس.') + '</div></div>';
+      var x = el.querySelector('[data-one-n]'); x.onchange = function () { if (cur !== h) return; if (!setN(x.value, true)) x.value = h.n; };   /* بلا إعادة رسم: الكبسة عالزرّ اللي جنبه بتضلّ */
+      x.onkeydown = function (e) { if (e.key === 'Enter' && !e.__gmtWedge && cur === h) { e.preventDefault(); if (setN(x.value)) host.querySelector('[data-sr-in]').focus(); } };
+      el.querySelector('[data-one-m]').onclick = function () { setN(String(Math.max(1, h.n - 1))); }; el.querySelector('[data-one-p]').onclick = function () { setN(String(h.n + 1)); };
+      var al = el.querySelector('[data-one-all]'); if (al) al.onclick = function () { setN(al.getAttribute('data-one-all')); };
+      var ph = el.querySelector('[data-one-ph]'); if (ph) ph.onclick = async function () {
+        var m = function (t) { var q = host.querySelector('[data-one-msg]'); if (q && cur === h) q.textContent = t; };
+        ph.disabled = true; if (!g.GMTGuidePhoto) { m('لحظة…'); try { await new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = 'gmt-guidephoto.js?v=20261215b1232'; z.onload = ok; z.onerror = bad; document.head.appendChild(z); }); } catch (_) { ph.disabled = false; m('ما انحمّلت الكاميرا. تأكّد من النت وجرّب من جديد.'); return; } }
+        var res = await g.GMTGuidePhoto.take({ id: it.id, name: names[h.p] }, { by: by(), source: ('استلام ' + (o.label || '')).trim(), onBusy: m }); ph.disabled = false;
+        m(res === 'ok' ? 'انحفظت الصورة، والعدسة تعلّمتها. فيك تصوّرها من جهة تانية كمان.' : res === 'net' ? 'ما انحفظت الصورة. تأكّد من النت وصوّر من جديد.' : 'اكتب العدد، أو امسح اللي بعدها.');
+      };
+    }
     function scan(code) {
-      code = normCode(code); if (!code) return;
+      code = normCode(code); if (!code) return; commit();
+      if (!on) { on = true; revealed = false; host.querySelector('[data-sr-box]').style.display = ''; }
+      /* رقم قصير بعد المسحة = كم قطعة (مو باركود) */
+      if (cur && /^\d{1,4}$/.test(code) && !match(code, idx)) { setN(code); return; }
       delete host.dataset.ack; confirmSeq++; delete host.dataset.confirming; /* (WAREH-F02) أي مسح جديد يلغي تأكيداً قيد الانتظار ويفرض تأكيداً جديداً */
       var pid = match(code, idx), last = host.querySelector('[data-sr-last]');
-      if (!pid) { unknown.push(code); hist.push({ u: code }); last.innerHTML = '<span style="color:#b91c1c">❓ ' + esc(code) + ' — مو بهالفاتورة</span>'; cue('error'); paint(); return; }
+      if (!pid && g.GMTWedge && GMTWedge.alts) GMTWedge.alts(code).codes.some(function (c) { return (pid = match(c, idx)); });
+      if (!pid) { one(null); unknown.push(code); hist.push({ u: code }); last.innerHTML = '<span style="color:#b91c1c">❓ ' + esc(code) + ' — مو بهالفاتورة</span>'; cue('error'); paint(); return; }
       if (need[pid] == null) { last.innerHTML = '<span style="color:#64748b">ℹ️ ' + esc(names[pid] || code) + ' — رُحّل كامل سابقاً</span>'; cue('error'); return; }
-      counts[pid]++; hist.push({ p: pid });
-      if (blind && !revealed) { last.innerHTML = '<span style="color:#15803d">✓ ' + esc(names[pid]) + ' — ' + counts[pid] + '</span>'; cue('scan'); paint(); return; }
-      var over = counts[pid] > need[pid];
-      last.innerHTML = (over ? '<span style="color:#b45309">⚠️ ' : '<span style="color:#15803d">✓ ') + esc(names[pid]) + ' — ' + counts[pid] + '/' + need[pid] + (over ? ' (زيادة)' : '') + '</span>';
-      cue(over ? 'error' : 'scan'); paint();
+      var h = { p: pid, n: 1 }; counts[pid]++; hist.push(h); paint(); said(pid); one(h);
+      cue(!(blind && !revealed) && counts[pid] > need[pid] ? 'error' : 'scan');
     }
+    /* القارئ بيشتغل وين ما كان المؤشّر بهالنافذة، وأوّل مسحة بتبلّش العدّ لحالها */
+    ov.addEventListener('gmt-scan', function (e) { e.preventDefault(); scan(e.detail.code); });
     host.addEventListener('click', function (e) {
       if (e.target.closest('[data-sr-start]')) {
         askReset(); return;
@@ -223,8 +260,8 @@
         lens();
         return;
       }
-      if (e.target.closest('[data-sr-undo]')) { var h = hist.pop(); if (h) { if (h.p) counts[h.p] = Math.max(0, counts[h.p] - (h.n || 1)); else unknown.pop(); paint(); } host.querySelector('[data-sr-in]').focus(); return; }
-      if (e.target.closest('[data-sr-cam]')) { if (g.GMTScan && GMTScan.camera) GMTScan.camera(function (c) { scan(c); }, { title: 'امسح باركود القطعة', continuous: true }); else { var last = host.querySelector('[data-sr-last]'); last.textContent = 'الكاميرا غير متاحة بهالصفحة — استعمل السكانر أو اكتب الباركود وEnter.'; cue('error'); } }
+      if (e.target.closest('[data-sr-undo]')) { one(null); var h = hist.pop(); if (h) { if (h.p) counts[h.p] = Math.max(0, counts[h.p] - (h.n || 1)); else unknown.pop(); paint(); } host.querySelector('[data-sr-in]').focus(); return; }
+      if (e.target.closest('[data-sr-cam]')) { if (o.check && !(g.GMTScan && GMTScan.camera)) return; if (g.GMTScan && GMTScan.camera) GMTScan.camera(function (c) { scan(c); }, { title: 'امسح باركود القطعة', continuous: true }); else { var last = host.querySelector('[data-sr-last]'); last.textContent = 'الكاميرا غير متاحة بهالصفحة — استعمل السكانر أو اكتب الباركود وEnter.'; cue('error'); } }
     });
     host.querySelector('[data-sr-in]').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); scan(this.value); this.value = ''; }
@@ -232,7 +269,7 @@
     /* «✅ نفّذ الترحيل» بالمسح وفيه نقص ⇒ تأكيد (الباقي بيضلّ مفتوح للترحيل لاحقاً — بلا تكرار) */
     var go = ov.querySelector('#arr-go');
     if (go) go.addEventListener('click', function (e) {
-      if (!on) return;
+      if (!on) return; commit();
       if (blind && !revealed) { e.stopImmediatePropagation(); e.preventDefault(); reveal(); return; }   /* (WAREH-D01) لازم تشوف المقارنة قبل الترحيل */
       var s = summary(counts, need);
       if ((s.short.length || unknown.length) && !host.dataset.ack) {
@@ -258,9 +295,32 @@
     }, true);
     ov.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-dest]')) save(); });
     ov.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#arr-apply-all')) setTimeout(save, 0); });
-    restore();
-    return { scan: scan, countPid: countPid, reveal: reveal, counts: counts, need: need, unknown: unknown, summary: function () { return summary(counts, need); } };
+    if (o.check) { host.querySelector('[data-sr-start]').parentNode.style.display = 'none'; host.querySelector('[data-sr-lens]').style.display = 'none'; }
+    restore(); if (o.check && !on) resetCount();
+    return { scan: scan, commit: commit, hist: hist, restart: askReset, countPid: countPid, reveal: reveal, counts: counts, need: need, unknown: unknown, summary: function () { return summary(counts, need); } };
   }
-  g.GMTScanRecv = { index: index, match: match, summary: summary, attach: attach, normCode: normCode };
+  /* نتيجة العدّ: كلّ سطر شو المكتوب وشو وصل، والمختلف فوق */
+  function report(sc, items) {
+    var nm = {}; items.forEach(function (it) { nm[String(it.id)] = it.name; });
+    var L = Object.keys(sc.need).map(function (p) { return { id: p, name: nm[p] || p, need: sc.need[p], got: sc.counts[p], diff: sc.counts[p] - sc.need[p] }; }).sort(function (a, b) { return (b.diff ? 1 : 0) - (a.diff ? 1 : 0); }), bad = L.filter(function (x) { return x.diff; });
+    var T = L.reduce(function (a, x) { a.need += x.need; a.got += x.got; return a; }, { need: 0, got: 0 });
+    return { lines: L, bad: bad, unknown: sc.unknown.slice(), need: T.need, got: T.got, ok: !bad.length && !sc.unknown.length,
+      text: (!bad.length && !sc.unknown.length) ? 'مطابق: ' + T.got + ' قطعة' : 'وصل ' + T.got + ' من ' + T.need + (bad.length ? ' · ' + bad.map(function (x) { return x.name + ' ' + (x.diff < 0 ? 'ناقص ' + -x.diff : 'زيادة ' + x.diff); }).join('، ') : '') + (sc.unknown.length ? ' · مو بالفاتورة: ' + sc.unknown.join('، ') : '') };
+  }
+  function check(p) {
+    /* نفس الصنف بأكتر من سطر بيصير سطر واحد بمجموعهم */
+    var by = {}, items = []; (p.items || []).forEach(function (it) { if (it.id == null || !(Number(it.qty) > 0)) return; var k = String(it.id); if (by[k]) by[k].qty += Number(it.qty); else items.push(by[k] = Object.assign({}, it, { id: k, qty: Number(it.qty) })); });
+    var sc, saved = false, m = g.GMTModal.open({ title: p.title || 'تقفيل الاستلام', size: 'lg', id: 'gmt-recv-check', onClose: function () { if (!saved && p.back) p.back(); }, body: '<p style="margin:0 0 10px;font-size:13.5px">امسح القطعة واكتب كم قطعة، والمقارنة بتطلع فوراً. هالخطوة مو إجبارية، وما بتغيّر المخزون.</p><div class="overflow-auto" style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13.5px"><thead><tr style="background:#f8fafc"><th style="text-align:right;padding:8px">المنتج</th><th style="padding:8px;width:70px">بالفاتورة</th></tr></thead><tbody id="arr-body">' +
+      items.map(function (it) { return '<tr data-pid="' + esc(it.id) + '" style="border-top:1px solid #e2e8f0"><td style="padding:8px;font-weight:700;overflow-wrap:anywhere">' + esc(it.name) + '</td><td style="padding:8px;text-align:center;font-weight:900">' + it.qty + '</td></tr>'; }).join('') + '</tbody></table></div>',
+      footer: [{ text: 'احفظ النتيجة', kind: 'primary', onClick: function () { sc.commit(); var R = report(sc, items); if (!R.got && !R.unknown.length) { g.GMTAsk.alert('لسّا ما مسحت شي.'); return false; } fin(R); return false; } }, { text: 'رجوع', kind: 'ghost' }] });
+    async function fin(R) {
+      var ok = await p.onSave(R); if (ok === false) { g.GMTAsk.alert('ما انحفظت النتيجة. عدّك محفوظ على هالجهاز، تأكّد من النت واكبس «احفظ النتيجة» من جديد.'); return; }
+      try { localStorage.removeItem('gmt_recv_draft:' + (p.label || '')); } catch (_) {}
+      saved = true; m.close(); if (p.after) p.after(R);
+    }
+    sc = attach(m.el, items, { label: p.label || '', blind: false, check: true, productOf: p.productOf });
+    return { sc: sc, report: function () { return report(sc, items); }, close: function () { m.close(); } };
+  }
+  g.GMTScanRecv = { check: check, report: report, index: index, match: match, summary: summary, attach: attach, normCode: normCode };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTScanRecv;
 })(typeof window !== 'undefined' ? window : globalThis);

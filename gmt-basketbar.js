@@ -331,12 +331,12 @@
   async function init() {
     if (!g.GMTBasket || !isAdmin()) return;
     btn = doc.createElement('button'); btn.type = 'button'; btn.id = 'gmt-basket-btn'; btn.setAttribute('data-gmt-basket', '1');
-    btn.title = 'سلّة المسح — أيّ ضربة سكانر بتنضاف هون · 📷 كاميرا من جوّا'; btn.setAttribute('data-keep-fab', '1');
+    btn.title = 'سلّة المسح — افتحها وامسح: كلّ مسحة بتنضاف هون · 📷 كاميرا من جوّا'; btn.setAttribute('data-keep-fab', '1');
     btn.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9000;display:none;align-items:center;gap:4px;border:0;border-radius:999px;background:#0f1219;color:#fff;padding:9px 14px;font-weight:900;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;font-family:inherit';
     btn.addEventListener('click', open); doc.body.appendChild(btn);
     var list = await loadProducts(); g.GMTBasket.setProducts(list); ready = true;
     /* السكانر (لوحة مفاتيح): المجهول ما بينضاف — ممكن يكون كتابة عادية */
-    g.GMTBasket.listen({ onScan: function (r, code) {
+    g.GMTBasket.listen({ when: function () { return !!ov; }, onScan: function (r, code) {   /* (LNS-F46) السلّة مسكّرة ⇒ بطاقة المسحة: السعر ووين موجود، ومنها عالسلّة */
       if (custodyCode(code)) return;
       if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); } else { sound('warn'); toast('🧺 باركود مجهول: ' + code + ' — ضيفه من الخانة اليدوية إذا بدّك تحفظه'); }
       paintBtn(); paintList();

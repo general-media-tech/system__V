@@ -78,7 +78,8 @@ async function trackReceived() {
   const b = await stage('7700113');
   ok(/^تم الشحن/.test(b), 'أوردر مشحون لم يُستلم ⇒ «تم الشحن»: ' + b.slice(0, 40));
   /* 400 = فحص gmt-selfcheck لدالّة add_branch_stock في القاعدة الوهمية (لا تنفّذها) — ليس من الصفحة */
-  const own = errs.filter(e => !/status of 400 \(Bad Request\)/.test(e));
+  /* 404 = دالّة gmt_track_order مو موجودة بالقاعدة الوهمية (بالحيّ موجودة، والصفحة بترجع للطريقة القديمة) */
+  const own = errs.filter(e => !/status of 400 \(Bad Request\)|status of 404 \(Not Found\)/.test(e));
   ok(!own.length, 'لا أخطاء JS ' + own.join(' | '));
   await browser.close();
 }

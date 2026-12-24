@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1468,
-  "covered": 642,
-  "uncovered": 826,
-  "pct": 43.7
+  "buttons": 1473,
+  "covered": 648,
+  "uncovered": 825,
+  "pct": 44.0
  },
  "pages": {
   "admin_pos.html": {
@@ -56,7 +56,7 @@
   },
   "guarantee_admin.html": {
    "buttons": 10,
-   "covered": 5
+   "covered": 6
   },
   "guard_bots.html": {
    "buttons": 5,
@@ -83,8 +83,8 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 188,
-   "covered": 68
+   "buttons": 189,
+   "covered": 69
   },
   "passwords.html": {
    "buttons": 6,
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 197,
-   "covered": 94
+   "buttons": 199,
+   "covered": 97
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -151,12 +151,12 @@
    "covered": 6
   },
   "إعدادات_الأجهزة.html": {
-   "buttons": 19,
+   "buttons": 21,
    "covered": 19
   },
   "الأمان_والمستخدمون.html": {
    "buttons": 17,
-   "covered": 10
+   "covered": 11
   },
   "العروض_والتسعير.html": {
    "buttons": 7,

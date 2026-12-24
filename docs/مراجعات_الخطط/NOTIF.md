@@ -4,6 +4,8 @@
 
 
 > **الختم (٢٣ ك١ 2026 · seq 2555):** 11 بند إله فحص ناجح · 5 منشور بلا فحص خاصّ فيه · 3 ناطر قرار أو وقته. انشغّلت كلّ فحوص نقطة البيع والموازنة والإشعارات (111 اختبار) وكلّها ناجحة.
+>
+> **بعد الختم (٢٤ ك١ · seq 2626):** F08 وF09 (أخطاء) انصلحوا وانتشروا — الختم قائم.
 
 | البند | الحالة | مين اشتغله | طلب المالك (seq · أوّله) | الحكم |
 |---|---|---|---|---|
@@ -26,6 +28,8 @@
 | NOTIF-X05 | 📦 حزمة جاهزة | — · Claude العادي GMT-PKG-0061-B-NOTIF-NEXT-e0 (dropped) | — | ✅ انعمل عنّا ضمن NOTIF-F06 |
 | NOTIF-X06 | 📦 حزمة جاهزة | — · Claude العادي GMT-PKG-0061-B-NOTIF-NEXT-e0 (dropped) | — | ✅ انعمل عنّا ضمن NOTIF-F06 |
 | NOTIF-X07 | 📦 حزمة جاهزة | — · Claude العادي GMT-PKG-0061-B-NOTIF-NEXT-e0 (dropped) | — | ✅ انعمل عنّا ضمن NOTIF-F06 |
+| NOTIF-F08 | ✅ b1157 | الجلسة G | 2602 | ✅ `t_inbox_popup_a11y` |
+| NOTIF-F09 | ✅ b1197 | الجلسة G | 2619 | ✅ `t_health_offline` |
 
 ## الفحص
 - الكود: `node tests/harness/syntax.js` · `node tests/harness/t_notify_kinds.js` · `node tests/harness/t_dup_reads.js` · `node tests/harness/t_tool_charter.js` · `node tests/harness/t_assets_versions.js` · `node tests/harness/t_brain_x.js` · `node tests/harness/t_btn_admin_sovereign_t.js` · `node tests/harness/t_inbox_center.js` · `node tests/harness/t_notify_all_kinds.js`

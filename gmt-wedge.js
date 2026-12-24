@@ -3,7 +3,11 @@
    ① الحروف الكبيرة: القارئ بيبعت Shift قبلها ⇒ كانت تمسح اللي انقرأ  ② كيبورد الجهاز عربي/ألماني ⇒ بتطلع حروف غلط  ③ البلوتوث أبطأ من السلك
    ④ قارئ بينهي بـTab مو Enter  ⑤ رموز QR فيها / : ؟
    GMTWedge.on(fn, {minLen})  ⇐ fn(code) مع كلّ مسحة   ·  GMTWedge.info()  ⇐ شو تعرّفنا عليه بهالجهاز
-   جوّا خانة كتابة: بيصلّح الكود بمكانه وبيترك Enter لصاحب الخانة. ما بيلمس كلمات السرّ ولا النصّ الحرّ. */
+   جوّا خانة كتابة: بيصلّح الكود بمكانه وبيترك Enter لصاحب الخانة. ما بيلمس كلمات السرّ ولا النصّ الحرّ.
+   (LNS-F46 · seq 2630/2636 «مجرد ما دقينا باركود لحاله ياخذ وين ما كنا») برّا الخانات المسحة ما بتضيع أبداً، بالترتيب:
+     ① مين مسجّل بالصفحة: on(fn,{when}) — ترجيع false = «مو إلي»  ② النافذة المفتوحة: حدث gmt-scan (preventDefault = أخدتها) أو خانة الباركود فيها
+     ③ خانة عليها data-wedge  ④ شبكة المسح (gmt-scancard.js): منتج · قطعة · أوردر · نقل · شحنة أوروبا · كفالة، حسب الصفحة والصلاحية.
+   قارئ بلا Enter بالآخر ⇒ بنعرف إنّه خلّص من السكتة · أوامر إعداد القارئ (%%SpecCode…) ما بتنحسب منتج · آيباد: خانة مخفيّة بتلقط المسحة. */
 (function (g) {
   'use strict';
   if (g.GMTWedge || !g.document) return;
@@ -22,7 +26,8 @@
     var k = e.key, d = '٠١٢٣٤٥٦٧٨٩'.indexOf(k); if (k.length === 1 && d >= 0) return String(d);
     return AR[k] ? (sh ? AR[k].toUpperCase() : AR[k]) : k;
   }
-  var B = null;
+  var B = null, IDLE = 0, idleAt = 0, CAT = null;
+  var ALT = '';
   function burst() { return { raw: '', us: '', n: 0, t0: 0, last: 0, el: null, caps: false }; }
   B = burst();
   /* مسحة ولّا إيد؟ برّا الخانات أيّ سلسلة سريعة · جوّا خانة منتشدّد أكتر، لأنّ في ناس بتكتب بسرعة */
@@ -38,37 +43,120 @@
     try { g.localStorage.setItem(KEY, JSON.stringify(now)); } catch (_) { /* تخزين مقفول: بيشتغل بلا ما يتذكّر */ }
     if (!was) { var t = 'تعرّف النظام على قارئ الباركود — جاهز، امسح على طول'; try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); } catch (_) {} }
   }
+  /* ── وين بتروح المسحة ── */
+  function toast(t, k) { try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, k || 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, k === 'warn' ? 'err' : 'success'); } catch (_) {} }
+  function seen(el) { if (!el || el.disabled || !el.getClientRects().length) return false; var s = g.getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none'; }
+  var DLG = '[data-gmt-modal],[role=dialog],[aria-modal=true],.gmt-modal-ov,.gmt-modal-bg,[id$="-overlay"],[id$="-modal"],.modal,dialog';
+  /* النافذة اللي قدّام: العنصر بنصّ الشاشة ⇐ أقرب نافذة ثابتة فوقه */
+  function topBox() {
+    var e = doc.elementFromPoint(g.innerWidth / 2, g.innerHeight / 2), hit = null;
+    for (; e && e !== doc.body && e.nodeType === 1; e = e.parentElement) { if (e.matches(DLG)) hit = hit || e; if (hit && (g.getComputedStyle(e).position === 'fixed' || e.tagName === 'DIALOG')) return hit; }
+    return null;
+  }
+  function field(root) {
+    var L = [].slice.call(root.querySelectorAll('[data-wedge],input')).filter(function (i) { return i !== CAT && i.tagName === 'INPUT' && !i.readOnly && /^(text|search|tel|number|)$/.test(i.getAttribute('type') || '') && seen(i); });
+    var tx = function (i) { return [i.placeholder, i.getAttribute('aria-label'), i.id].join(' '); };
+    return L.filter(function (i) { return i.hasAttribute('data-wedge'); })[0] ||
+      L.filter(function (i) { var t = tx(i); return /باركود|سيريال|السكانر|القارئ|barcode|imei/i.test(t) && (/ابحث|بحث|امسح|مسح|search|scan/i.test(t) || !i.value); })[0] || null;   /* خانة تعديل فيها باركود محفوظ ما منلمسها */
+  }
+  function feed(el, code) {
+    el.focus(); setVal(el, code); el.dispatchEvent(new Event('change', { bubbles: true }));
+    var k = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }); k.__gmtWedge = true; el.dispatchEvent(k);
+  }
+  function emit(root, code) { var ev = new CustomEvent('gmt-scan', { bubbles: true, cancelable: true, detail: { code: code } }); root.dispatchEvent(ev); return ev.defaultPrevented; }
+  function guest() { try { if (g.GMTRole && g.GMTRole.isAdmin()) return false; } catch (_) {} try { var s = JSON.parse(g.localStorage.getItem('gmt_session') || 'null'); return !(s && (s.id != null || s.username)); } catch (_) { return true; } }
+  function route(code) {
+    if (doc.body.classList.contains('gmt-locked') || [].some.call(doc.querySelectorAll('input[type=password]'), seen)) return;   /* شاشة دخول */
+    var box = topBox(), root = box || doc.body, el;
+    if (emit(root, code)) return;
+    el = box ? field(box) : [].filter.call(doc.querySelectorAll('input[data-wedge]'), seen)[0]; if (el) { feed(el, code); return; }   /* برّا النوافذ: شبكة المسح أشمل من خانة بحث الصفحة */
+    if (box) { toast('انقرأ ' + code + ' — سكّر هالنافذة وامسح من جديد', 'warn'); return; }
+    if (!guest()) card(code);
+  }
+  function card(code) {
+    if (g.GMTScanCard) return g.GMTScanCard.show(code);
+    var s = doc.createElement('script'); s.src = 'gmt-scancard.js?v=20261215b1232'; s.onload = function () { if (g.GMTScanCard) g.GMTScanCard.show(code); }; s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
+  }
+  var cfgs = [];
+  function deliver(code, el, inField) {   /* ⇒ true: انأخدت */
+    if (/^%%(SpecCode[0-9A-F]{2}|[0-9A-F]{2})$/i.test(code)) {   /* أمر إعداد وصلنا كتابة ⇒ القارئ ما نفّذه */
+      if (inField) setVal(el, String(el.value).replace(code, ''));
+      cfgs.forEach(function (f) { try { f(code); } catch (x) { console.error(x); } }); if (!cfgs.length) toast('هاد أمر إعداد، والقارئ ما عرفه. ما تغيّر شي.', 'warn'); return true;
+    }
+    var took = false;
+    cbs.forEach(function (c) { if (code.length < (c.minLen || 4) || (c.when && !c.when(el, inField))) return; try { if (c.fn(code, 'scanner', inField ? el : null) !== false) took = true; } catch (x) { took = true; console.error(x); } });
+    if (!took && !inField) { route(code); took = true; }
+    return took;
+  }
+  function codeOf(b) {
+    var fixed = b.raw !== b.us && ascii(b.us) && (b.caps || b.raw.toLowerCase() !== b.us.toLowerCase()), code = fixed ? b.us : b.raw;   /* فرق حالة الحروف لحاله بلا CapsLock ⇒ الجهاز بعتها كبيرة بلا Shift: الأصل صحّ */
+    return ascii(code) ? { code: code.replace(/^\][A-Za-z]\d(?=.{4})/, ''), fixed: fixed } : null;   /* عربي · ألماني (y⇄z) · CapsLock ⇒ المفتاح نفسه مو الحرف */
+  }
+  /* نفس الباركود بأشكاله: UPC بـ١٢ أو ١٣ رقم · باركود العلب الطويل (GS1: 01 باركود المنتج · 21 السيريال) */
+  function alts(c) {
+    c = String(c).trim(); var L = [c], sn = '', m = /^\(?01\)?(\d{14})(.+)$/.exec(c), add2 = function (v) { if (L.indexOf(v) < 0) L.push(v); };
+    if (m && ck(m[1])) {
+      add2(m[1]); var r = m[2].replace(/^(?:\(?1[1357]\)?\d{6})+/, ''), s = /^\(?21\)?(.{4,})$/.exec(r); if (s) sn = s[1];
+      if (m[1][0] === '0') { add2(m[1].slice(1)); if (m[1][1] === '0') add2(m[1].slice(2)); }
+    }
+    if (/^\d{12}$/.test(c)) add2('0' + c); if (/^0\d{12}$/.test(c)) add2(c.slice(1)); if (/^0\d{13}$/.test(c)) { add2(c.slice(1)); if (c[1] === '0') add2(c.slice(2)); }
+    return { codes: L, serial: sn };
+  }
+  function ck(d) { var t = 0; for (var i = 0; i < 13; i++) t += +d[i] * (i % 2 ? 1 : 3); return (10 - t % 10) % 10 === +d[13]; }
+  /* قارئ بلا Enter: سكت بعد دفعة سريعة وفيها أرقام ⇒ خلّص */
+  function idle() {
+    var b = B; if (b.inField || b.n < 8 || (b.last - b.t0) / (b.n - 1) > 60 || (b.us.match(/\d/g) || []).length < 4) return;
+    var c = codeOf(b); if (!c) return; B = burst(); idleAt = Date.now(); if (CAT) CAT.value = ''; learn(b, 'none', c.fixed); deliver(c.code, b.el, false);
+  }
+  /* آيباد/آيفون: سفاري القديم ما بيوصّل المسحة إذا ما في خانة مفتوحة ⇒ خانة مخفيّة بتنفتح بعد أيّ لمسة، بس عالأجهزة اللي عليها قارئ */
+  function ios() { var n = g.navigator || {}; return /iPhone|iPad|iPod/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1); }
+  function hold() {
+    var a = doc.activeElement; if (!ios() || !(info() || cfgs.length) || (a && a !== doc.body && a !== CAT && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName)) || (a && a.isContentEditable)) return;
+    if (!CAT) { CAT = doc.createElement('input'); CAT.id = 'gmt-wedge-catch'; CAT.setAttribute('inputmode', 'none'); CAT.setAttribute('autocomplete', 'off'); CAT.setAttribute('autocorrect', 'off'); CAT.setAttribute('autocapitalize', 'off'); CAT.setAttribute('aria-hidden', 'true'); CAT.tabIndex = -1; CAT.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none'; doc.body.appendChild(CAT); }
+    try { CAT.focus({ preventScroll: true }); } catch (_) { CAT.focus(); }
+  }
+  doc.addEventListener('click', function () { setTimeout(hold, 0); }, true);
   doc.addEventListener('keydown', function (e) {
-    if (e.__gmtWedge || !e.key || e.isComposing) return;
-    var el = e.target || {}, tag = el.tagName, field = tag === 'INPUT' && !/^(checkbox|radio|button|submit|range|file|color)$/i.test(el.type || '');
-    if (tag === 'TEXTAREA' || el.isContentEditable || (field && /password/i.test(el.type || '')) || e.ctrlKey || e.metaKey || e.altKey) { B = burst(); return; }
+    if (e.__gmtWedge || e.defaultPrevented || !e.key || e.isComposing) return;
+    var el = e.target || {}, tag = el.tagName, field = tag === 'INPUT' && el !== CAT && !/^(checkbox|radio|button|submit|range|file|color)$/i.test(el.type || '');
+    if (tag === 'TEXTAREA' || el.isContentEditable || (field && /password/i.test(el.type || '')) || e.ctrlKey || e.metaKey || (e.altKey && !/^Numpad\d$/.test(e.code || '') && e.key !== 'Alt')) { B = burst(); ALT = ''; return; }
+    if (e.key === 'Alt') { ALT = ''; return; } if (e.altKey) { ALT += e.code.slice(-1); return; }   /* وضع «كلّ اللغات» بالقارئ: كلّ حرف = Alt + رقمه */
     var now = e.timeStamp || (g.performance ? performance.now() : Date.now());   /* وقت الكبسة نفسها مو وقت ما وصلتنا: صفحة علّقت لحظة كانت تقصّ أوّل الكود ⇒ منتج غلط */
+    clearTimeout(IDLE);
     if (e.key === 'Enter' || e.key === 'Tab') {
-      var b = B, end = e.key; B = burst();
+      var b = B, end = e.key; B = burst(); if (CAT) CAT.value = '';
+      if (!b.n && idleAt && Date.now() - idleAt < 700) { idleAt = 0; e.preventDefault(); return; }   /* Enter متأخّر لمسحة انأخدت */
       if (b.el !== el || now - b.last > GAP * 3 || !isScan(b, field)) return;
-      var fixed = b.raw !== b.us && ascii(b.us) && (b.caps || b.raw.toLowerCase() !== b.us.toLowerCase()),   /* فرق حالة الحروف لحاله بلا CapsLock ⇒ الجهاز بعتها كبيرة بلا Shift: الأصل صحّ */
-          code = fixed ? b.us : b.raw; if (!ascii(code)) return;   /* عربي · ألماني (y⇄z) · CapsLock ⇒ المفتاح نفسه مو الحرف */
+      var c0 = codeOf(b); if (!c0) return; var fixed = c0.fixed, code = c0.code;
       if (field && fixed && String(el.value).slice(-b.raw.length) === b.raw) setVal(el, String(el.value).slice(0, -b.raw.length) + code);
       learn(b, end, fixed);
+      if (field && /^\d{8,}$/.test(code) && (el.type === 'number' || (/numeric|decimal/.test(el.inputMode || '') && String(b.v0).length < 6 && !/باركود|سيريال|هاتف|موبايل|رقم|barcode|imei|phone/i.test([el.placeholder, el.getAttribute('aria-label'), el.id, el.name].join(' '))))) { setVal(el, b.v0); e.preventDefault(); e.stopImmediatePropagation(); el.blur(); deliver(code, el, false); return; }   /* مسح والمؤشّر بخانة العدد ⇒ كان الباركود يصير هو العدد */
       if (field && end === 'Tab' && /\d/.test(code)) {   /* الخانة ناطرة Enter — القارئ بعت Tab */
         e.preventDefault(); el.dispatchEvent(new Event('change', { bubbles: true }));
         var k = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }); k.__gmtWedge = true; el.dispatchEvent(k);
       }
-      var hit = cbs.filter(function (c) { return code.length >= (c.minLen || 4); });
-      if (hit.length) { e.preventDefault(); hit.forEach(function (c) { try { c.fn(code, 'scanner'); } catch (x) { console.error(x); } }); }
+      if (deliver(code, el, field)) { e.preventDefault(); if (!field) e.stopImmediatePropagation(); }   /* برّا الخانات: مسحة وحدة ⇒ مين يستقبلها واحد */
       return;
     }
     if (e.key.length > 1 && !AR[e.key]) { if (!/^(Shift|CapsLock|AltGraph|NumLock)$/.test(e.key)) B = burst(); return; }   /* Shift مو نهاية الكود */
     if (e.key === ' ') { B = burst(); return; }
     if (B.n && (now - B.last > GAP || B.el !== el)) B = burst();
-    if (!B.n) { B.t0 = now; B.el = el; }
-    if (e.getModifierState && e.getModifierState('CapsLock')) B.caps = true; B.raw += e.key; B.us += usKey(e); B.n++; B.last = now;
+    add(e.key, usKey(e), now, el, field, e.getModifierState && e.getModifierState('CapsLock'));
   }, true);
+  doc.addEventListener('keyup', function (e) {
+    if (e.key !== 'Alt' || !ALT) return; var c = Number(ALT), el = e.target || {}; ALT = ''; if (!(c > 32 && c < 127)) return;
+    c = String.fromCharCode(c); add(c, c, e.timeStamp || Date.now(), el, el.tagName === 'INPUT' && el !== CAT, false);
+  }, true);
+  function add(ch, us, now, el, field, caps) {
+    if (B.n && (now - B.last > GAP * 2 || B.el !== el)) B = burst();
+    if (!B.n) { B.t0 = now; B.el = el; B.v0 = field ? el.value : ''; }
+    if (caps) B.caps = true; B.raw += ch; B.us += us; B.n++; B.last = now; B.inField = field; if (!field && B.n >= 8) IDLE = setTimeout(idle, 300);
+  }
   /* (LNS-F43 · seq 2618) كمبيوتر + قارئ اختاره صاحبه مرّة من «الأجهزة» ⇒ أوّل ما ينشبك السلك أو القطعة بيطلع خبر فوراً، قبل أيّ مسحة */
   var HK = 'gmt_scanner_hid';
   function known(d) { var L = []; try { L = JSON.parse(g.localStorage.getItem(HK) || '[]'); } catch (_) {} return !!d && L.some(function (x) { return x.v === d.vendorId && x.p === d.productId; }); }
   function remember(d) { if (!d || known(d)) return; try { var L = JSON.parse(g.localStorage.getItem(HK) || '[]'); L.push({ v: d.vendorId, p: d.productId, n: d.productName || '' }); g.localStorage.setItem(HK, JSON.stringify(L.slice(-10))); } catch (_) {} }
   try { var nh = g.navigator && g.navigator.hid; if (nh && nh.addEventListener) nh.addEventListener('connect', function (e) { if (!known(e.device)) return; var t = 'انوصل قارئ الباركود — جاهز، امسح على طول'; if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); }); } catch (_) { /* متصفّح بلا WebHID */ }
-  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4 }); }, info: info, usKey: usKey };
+  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, topBox: topBox, card: card, alts: alts, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
   g.GMTWedgeQ = { push: function (c) { cbs.push(c); } };
 })(typeof window !== 'undefined' ? window : globalThis);

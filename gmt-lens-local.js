@@ -386,12 +386,12 @@
   }
   async function addSample(p, v, opts) {
     opts = opts || {};
-    var packed = pack(v), admin = !!opts.admin, pid = String(p.id);
-    try {
+    var packed = v ? pack(v) : '', admin = !!opts.admin, pid = String(p.id);
+    if (v) try {
       var L = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]') || [];
       L.unshift({ pid: pid, vec: packed, at: Date.now() }); localStorage.setItem(LOCAL_KEY, JSON.stringify(L.slice(0, 300)));
     } catch (_) {}
-    if (IDX) (IDX[pid] = IDX[pid] || []).push({ v: v, kind: 'mine' });
+    if (v && IDX) (IDX[pid] = IDX[pid] || []).push({ v: v, kind: 'mine' });
     var k = sbKey(); if (!k) return false;
     try {
       var r = await fetch(sbBase() + '/rest/v1/gmt_lens_samples', {

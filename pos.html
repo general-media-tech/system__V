@@ -1430,7 +1430,7 @@ window.GMT_FEATURES = [
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b1202"></script>
+<script src="gmt-tools.js?v=20261215b1222"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b938"></script>
 <style id="gmt-cv-grid">
@@ -1488,9 +1488,9 @@ window.GMT_FEATURES = [
 <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
   <script src="gmt-stock.js?v=20261215b785" defer></script>
-<script src="gmt-transfer-print.js?v=20261213a114" defer></script>
+<script src="gmt-transfer-print.js?v=20261215b1232" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="gmt-scan.js?v=20261215b1202" defer></script>
+<script src="gmt-scan.js?v=20261215b1232" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b1202" defer></script>
@@ -1508,12 +1508,12 @@ window.GMT_FEATURES = [
   <script src="gmt-dist.js?v=20261215b391" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-lens.js?v=20261215b1202" defer></script>
+  <script src="gmt-lens.js?v=20261215b1232" defer></script>
   <script src="gmt-labels.js?v=20261215b1202"></script>
 <script src="gmt-staff.js?v=20261215b1142"></script>
 <script src="gmt-commbox.js?v=20261215b838"></script>
 <script src="gmt-lazylib.js?v=20261215b785" defer></script>
-<script src="gmt-scanbasket.js?v=20261215b1202" defer></script>
+<script src="gmt-scanbasket.js?v=20261215b1232" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-custledger.js?v=20261215b785"></script>
@@ -1723,7 +1723,7 @@ window.GMT_FEATURES = [
             تقرير المنتجات (مبيعاً/راكد)
           </button>
           <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
-          <button class="hdr-more-item" id="gmt-scanner-menu" data-hint="وصّل قارئ الباركود اليدوي وعرّفه على هالجهاز، مع التعليمات." onclick="closeHdrMoreMenu();window.open('قارئ_الباركود.html','_blank')"><i data-icon="barcode" data-icon-size="16"></i> قارئ الباركود</button>
+          <button class="hdr-more-item" id="gmt-scanner-menu" data-hint="الصوت والبلوتوث واللاسلكي وكلّ إعدادات القارئ بالعربي: امسح باركودها من الشاشة." onclick="closeHdrMoreMenu();posDevices('scan')"><i data-icon="barcode" data-icon-size="16"></i> إعدادات قارئ الباركود</button>
           <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
           <div class="hdr-more-sec">المصاري</div>
           <!-- (A1842 · بلاغ المالك 14 ك1) «سجلّ حركة الصندوق مو ظاهر ولا اله أثر ولا في هيك زرّ — عرفته من شو الجديد» ⇐ كان جوّا «إحصائيات الفرع» المخفيّة؛ هلّق مدخلان مباشران -->
@@ -1738,7 +1738,8 @@ window.GMT_FEATURES = [
             📤 بعت للإدارة
           </button>
           <div class="hdr-more-sec">الإشعارات والمساعدة</div>
-          <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();window.open('إعدادات_الأجهزة.html','_blank')"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
+          <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();posDevices()"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
+          <button class="hdr-more-item" id="gmt-addprinter-menu" data-hint="أيّ طابعة: بلوتوث أو سلك أو طابعة الجهاز. بتنعرّف مرّة وبتضلّ." onclick="closeHdrMoreMenu();posDevices('print')"><i data-icon="print" data-icon-size="16"></i> أضف طابعة</button>
           <a class="hdr-more-item" href="مركز_الإشعارات.html" data-gmt-bell data-hint="مركز الإشعارات: كل إشعاراتك محفوظة — غير المقروء · المؤجّل · الأرشيف">📥 صندوق الإشعارات</a>
           <button class="hdr-more-item" onclick="closeHdrMoreMenu();window.GMTPush&&GMTPush.openPanel(['pos'].concat((window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())?['admin']:[]))" data-hint="إشعارات فورية: أوردر جديد · عرض · تغيّر سعر · فاتورة نقل — حتى والتطبيق مغلق">
             <span style="width:15px;text-align:center">🔔</span>
@@ -3694,11 +3695,48 @@ async function openIncomingTransfers() {
       (warn ? '<div style="font-size:11.5px;color:#991b1b;margin-top:4px">⚠️ ناقصة — ' + escH(String(t.note || '').split(' | ')[0]) + '</div>' : '') +
       (resume ? '<div data-trf-resume style="font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:6px">⏳ استلامٌ بدأ ولم يكتمل' +
         (t.received_by ? ' (' + escH(String(t.received_by).split(' · ')[0]) + ')' : '') + ' — غالباً انقطع الاتصال. «أكمِل الاستلام» يضيف الباقي فقط، وما أُضيف لا يُضاف مرّتين.</div>' : '') +
-      '<div style="text-align:left;margin-top:9px;display:flex;gap:6px;justify-content:flex-end">' +
+      (_trfCheckOf(t) ? '<div data-trf-check style="font-size:12px;margin-top:6px;color:#334155;overflow-wrap:anywhere">آخر تقفيل: ' + escH(_trfCheckOf(t)) + '</div>' : '') +
+      '<div style="text-align:left;margin-top:9px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">' +
+        (resume ? '' : '<button data-trf-chk onclick="checkIncomingTransfer(\'' + t.id + '\')" style="background:#fff;border:1.5px solid #0f1219;color:#0f1219;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:800;cursor:pointer">تقفيل بالمسح</button>') +
         '<button onclick="viewIncomingItems(\'' + t.id + '\')" style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:5px 12px;font-size:11.5px;cursor:pointer">📋 البنود</button>' +
         '<button onclick="confirmIncomingTransfer(\'' + t.id + '\')" style="background:' + (resume ? '#b45309' : '#15803d') + ';color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:11.5px;font-weight:700;cursor:pointer">' + (resume ? '↻ أكمِل الاستلام' : '✔ تأكيد الاستلام') + '</button>' +
       '</div></div>';
   }).join('');
+}
+
+/* (LNS-F47 · seq 2636) تقفيل فاتورة النقل بالمسح: مسح + كم قطعة + مقارنة فورية. مو إجباري، وما بيغيّر المخزون ولا حالة الفاتورة: النتيجة بتنكتب بملاحظتها وبسجلّ العمليات. */
+const TRF_CHK = 'تقفيل بالمسح ';
+function _trfCheckOf(t) { const L = String(t.note || '').split(' | ').filter(x => x.indexOf(TRF_CHK) === 0); return L.length ? L[L.length - 1].slice(TRF_CHK.length) : ''; }
+async function checkIncomingTransfer(id) {
+  const t = (_incomingTransfers || []).find(x => String(x.id) === String(id)); if (!t) return;
+  let items = null;
+  try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
+  if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b1232'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
+  const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
+  const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
+  window._trfCheck = GMTScanRecv.check({ back: () => openIncomingTransfers(),
+    title: 'تقفيل ' + (t.transfer_number || ''), label: t.transfer_number || String(id),
+    items: items.map(i => ({ id: i.product_id || i.product_name, name: i.product_name || P(i).name || '—', barcode: i.barcode || P(i).barcode || '', image_url: i.image_url || P(i).image_url || '', qty: i.qty })),
+    onSave: async R => {
+      const who = (currentUser && (currentUser.display_name || currentUser.name)) || 'نقطة البيع';
+      try {
+        const q = `${CONFIG.SUPABASE_URL}/rest/v1/branch_stock_transfers?id=eq.${id}`, g0 = await sbFetch(q + '&select=note', { headers: sbHeaders() }); if (!g0.ok) return false;
+        const old = String(((await g0.json())[0] || {}).note || ''), line = TRF_CHK + (R.text + ' · ' + who + ' ' + _srvIso().slice(0, 10)).replace(/ \| /g, ' / ').slice(0, 900);
+        const w = await sbFetch(q, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ note: (old ? old + ' | ' : '') + line }) });
+        if (!w.ok || (await w.json()).length !== 1) return false;
+      } catch (e) { return false; }
+      try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'transfer_check', entity: 'branch_stock_transfers', entityId: id, entityName: t.transfer_number || '', reason: R.text.slice(0, 900) }); } catch (e) {}
+      if (!R.ok) try { sendTelegram('<b>فرق بتقفيل فاتورة نقل</b>\n<b>الفاتورة:</b> ' + escH(t.transfer_number || id) + '\n<b>الفرع:</b> ' + escH(branch.name || branch.key) + '\n' + escH(R.text.slice(0, 1500)) + '\n<b>عدّها:</b> ' + escH(who)); } catch (e) {}
+      return true;
+    },
+    after: async R => {
+      await openIncomingTransfers();
+      if (R.ok) return confirmIncomingTransfer(id);
+      await GMTAsk.alert('انحفظ الفرق، ووصل للإدارة.\n\n' + R.text + '\n\nانتبه: «تأكيد الاستلام» بيدخّل كمّية الفاتورة كلّها على فرعك، فاتّفق مع الإدارة قبل ما تأكّد.');
+    }
+  });
 }
 
 async function viewIncomingItems(id) {
@@ -11651,6 +11689,31 @@ async function posSearchEnter(e) {
   e.preventDefault(); if (await posSerialScan(v) && inp.value.trim() === v) { inp.value = ''; renderProds(); }
 }
 
+/* (LNS-F46 · seq 2637) إعدادات القارئ والطابعة جوّا نقطة البيع: نفس الصفحتين بنافذة، والسلّة بتضلّ متل ما هي */
+function posDevices(w) {
+  const src = w === 'scan' ? 'قارئ_الباركود.html?in=1' : 'إعدادات_الأجهزة.html?in=1' + (w === 'print' ? '&add=print' : '');
+  const m = GMTModal.open({ title: w === 'scan' ? 'إعدادات قارئ الباركود' : w === 'print' ? 'أضف طابعة' : 'إعدادات الأجهزة', size: 'full', id: 'pos-devices', body: '<iframe src="' + src + '" title="الأجهزة" allow="bluetooth; usb; serial; hid; camera; microphone; clipboard-write" style="border:0;width:100%;height:100%;display:block"></iframe>' });
+  m.body.style.padding = '0'; m.body.style.overflow = 'hidden'; m.body.querySelector('iframe').onload = function () { try { this.contentWindow.focus(); } catch (_) {} };
+}
+/* (LNS-F46 · المالك seq 2630/2636 «لازم لما امسح … والموظف فاتح نقطة البيع بدون زر البحث») القارئ المربوط: المسحة بتنضاف للسلّة لحالها.
+   ما كان في سطر بيستقبلها برّا خانة البحث ⇒ كانت تضيع. نافذة مفتوحة ⇒ المسحة إلها. */
+window.posWedge = function posWedge(raw, fromCard) {
+  if (typeof currentUser === 'undefined' || !currentUser || !branch || !branch.key) return true;
+  const el = document.activeElement;
+  const inS = !fromCard && el && el.id === 'searchInput' && el.offsetParent; if (!fromCard && !inS && el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.id !== 'gmt-wedge-catch') return false;   /* خانة تانية (اسم · هاتف): المسحة إلها */
+  const v = (document.querySelector('.view.active') || {}).id || '';
+  if (!fromCard && (GMTWedge.topBox() || (v && !/^v-(products|cart|checkout)$/.test(v)))) return false;
+  const w = GMTWedge.alts(raw), L = w.codes.concat(window.GMTOldCodes ? [String(GMTOldCodes.to(raw))] : []).map(x => x.trim().toLowerCase()), hit = f => allProducts.find(x => { const v = String(x[f] || '').trim().toLowerCase(); return v && L.includes(v); });
+  const p = hit('barcode') || hit('maker_barcode');
+  if (inS) { el.value = p ? raw : ''; posSearchTyping(); }   /* بخانة البحث: بيبيّن المنتج وبينضاف كمان · مسحة ورا مسحة كانت تلزق بالكود القديم */
+  const again = () => { const a = (document.querySelector('.view.active') || {}).id; if (a === 'v-cart') renderCart(); else if (a === 'v-checkout') renderCheckout(); };
+  const snd = k => { try { GMTSound.play(k); } catch (_) {} };
+  if (!p || w.serial) { posSerialScan(w.serial || raw).then(hit => { if (hit) { snd('scan'); again(); } else if (p) { addToCartFromDetail(p.id); snd('scan'); again(); } else if (fromCard) showToast('مو ظاهر بنقطة البيع', 'err'); else GMTWedge.card(raw); }); return true; }
+  const had = (cart[p.id] || {}).qty || 0; addToCartFromDetail(p.id); snd(((cart[p.id] || {}).qty || 0) > had ? 'scan' : 'warn'); again(); return true;
+};
+(window.GMTWedge ? f => GMTWedge.on(f) : f => (window.GMTWedgeQ = window.GMTWedgeQ || []).push({ fn: f, minLen: 4 }))(c => window.posWedge(c));
+(function () { let c = null; try { c = new URLSearchParams(location.search).get('scan'); } catch (_) {} if (!c) return; let n = 0;   /* من بطاقة المسحة: «بيعه» */
+  const t = setInterval(() => { if (typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key && typeof allProducts !== 'undefined' && allProducts.length) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} posWedge(c, true); } else if (++n > 120) clearInterval(t); }, 500); })();
 function manualBarcodeSearch() {
   const inp  = document.getElementById('manual-barcode');
   const code = (inp?.value || '').trim();
@@ -13940,15 +14003,15 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1202"></script>
-<script src="gmt-selfcheck.js?v=20261205a47"></script>
+<script src="gmt-pwa.js?v=20261215b1232"></script>
+<script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1197"></script>
+<script src="gmt-brain.js?v=20261215b1222"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1202"></script>
-<script src="gmt-refresh.js?v=20261124b2"></script>
+<script src="gmt-whatsnew.js?v=20261215b1232"></script>
+<script src="gmt-refresh.js?v=20261215b1232"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
 <script>

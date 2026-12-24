@@ -30,7 +30,7 @@
 
     var ZX_SRC = 'lib/zxing.min.js';
     /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-    if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1202'; document.head.appendChild(_w); }
+    if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1232'; document.head.appendChild(_w); }
     var _listening = false;
 
     function toast(msg, kind) {
@@ -988,8 +988,7 @@
         opt = opt || {};
         /* (LNS-F41) الفهم كلّه بـgmt-wedge.js: حروف كبيرة · كيبورد عربي · بلوتوث · Tab · QR */
         var it = { minLen: opt.minLen || 4, fn: function (code) {
-            try { if (global.GMTSound) GMTSound.play('scan'); } catch (e2) {}      /* (١١ ت١) صفير القراءة */
-            if (onCode) onCode(curCode(code), 'scanner');
+            return onCode ? onCode(curCode(code), 'scanner') : undefined;
         } };
         if (global.GMTWedge) global.GMTWedge.on(it.fn, it); else (global.GMTWedgeQ = global.GMTWedgeQ || []).push(it);
     }
@@ -1040,8 +1039,9 @@
         /* (TASK-A0538) عدّة حقول في الصفحة: السكانر يملأ الحقل الذي فيه المؤشّر (كان أوّل حقلٍ رُبط دائماً) */
         input.__gmtScanFire = fire;
         listen(function (code, how) {
-            var a = document.activeElement;
-            if (a && a !== input && a.__gmtScanFire) return a.__gmtScanFire(code, how);
+            var a = document.activeElement; if (a === input || (a && a.__gmtScanFire)) try { if (global.GMTSound) GMTSound.play('scan'); } catch (e2) {}      /* (١١ ت١) صفير القراءة */
+            if (a && a !== input && a.__gmtScanFire) { a.__gmtScanFire(code, how); return; }
+            if (a !== input && /بحث|ابحث|search/i.test([input.placeholder, input.id, input.type].join(' '))) return false;   /* (LNS-F46) خانة بحث والمؤشّر برّاها ⇒ شبكة المسح (gmt-scancard.js) بتعرف كلّ الأنواع */
             fire(code, how);
         });
         return btn;

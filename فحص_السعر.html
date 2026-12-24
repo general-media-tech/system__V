@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>معرفة السعر — General Media Tech</title>
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="store.webmanifest">
+<script>window.GMT_PUBLIC = 1;</script>
+<script src="gmt-config.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261215b828"></script>
+<script src="gmt-fx.js?v=20261220b3"></script>
+<script src="gmt-oldcodes.js?v=20261215b386"></script>
+<script src="gmt-wedge.js?v=20261215b1232"></script>
+<script src="gmt-sound.js?v=20261221a1" defer></script>
+<!-- ══ (LNS-F44 · المالك seq 2609 + 2624) شاشة فحص السعر للزبون: تابلت أو كمبيوتر بالصالة + قارئ الباركود ⇐ بيمسح القطعة بيشوف سعرها.
+     للقراءة بس: بتجيب (الاسم · الباركود · الصورة · سعر البيع) وبس — ممنوع ينطلب منها كلفة أو جملة أو كمّيات. السعر كما بالفاتورة (قاعدة السنت للمتجر وحده · seq 577). ══ -->
+<style>
+:root{color-scheme:light;--red:#D5001C;--ink:#0f1219;--mu:#5b6472;--ln:rgba(15,18,25,.1)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.7 Cairo,'Segoe UI',Tahoma,system-ui,sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:3px solid var(--red)}
+header img{height:44px;width:44px}header b{flex:1;font-size:18px;line-height:1.3}header small{display:block;color:var(--mu);font-weight:600;font-size:13px}
+.ib{border:1.5px solid var(--ln);background:#fff;border-radius:14px;min-width:48px;min-height:48px;padding:0 14px;font:inherit;font-size:14px;font-weight:800;color:var(--ink);cursor:pointer}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+#idle svg{width:min(62vw,340px);height:auto;color:var(--ink)}
+#idle h1{font-size:clamp(26px,5vw,46px);line-height:1.35;margin:18px 0 4px}
+#idle p{color:var(--mu);margin:0;font-size:clamp(16px,2.2vw,21px)}
+.beam{animation:b 2.2s ease-in-out infinite}@keyframes b{0%,100%{transform:translateY(-34px)}50%{transform:translateY(34px)}}
+@media(prefers-reduced-motion:reduce){.beam{animation:none}}
+#item{display:grid;gap:22px;align-items:center;width:min(1080px,100%)}
+#item .im{background:#fff;border:1px solid var(--ln);border-radius:26px;aspect-ratio:1;width:min(100%,440px);margin:0 auto;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#item img{width:100%;height:100%;object-fit:contain;padding:14px}
+#item h2{font-size:clamp(22px,3.4vw,36px);line-height:1.4;margin:0 0 10px;overflow-wrap:anywhere}
+.pr{font-size:clamp(52px,10vw,104px);font-weight:900;line-height:1.1;color:var(--red)}
+.sy{font-size:clamp(22px,3.6vw,38px);font-weight:800;margin-top:6px}
+.ask{font-size:clamp(24px,4vw,40px);font-weight:900}
+.nt{color:var(--mu);font-size:15px;margin-top:14px}
+@media(min-width:760px) and (orientation:landscape){#item{grid-template-columns:minmax(0,420px) minmax(0,1fr);text-align:start}}
+@media(max-width:480px){#item .im{width:min(70vw,280px)}}
+footer{padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);display:flex;gap:8px;justify-content:center}
+footer input{flex:1;max-width:360px;min-width:0;border:1.5px solid var(--ln);border-radius:14px;padding:0 14px;min-height:48px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+</style>
+</head>
+<body>
+<header><img src="gmt-icon-192.png" alt=""><b>General Media Tech<small>وكيل Canon الرسمي</small></b><button type="button" class="ib" id="full">ملء الشاشة</button></header>
+<main aria-live="polite">
+  <section id="idle">
+    <svg viewBox="0 0 320 170" fill="currentColor" aria-hidden="true"><path d="M20 20h10v130H20zM38 20h5v130h-5zM50 20h14v130H50zM72 20h5v130h-5zM84 20h9v130h-9zM102 20h4v130h-4zM114 20h15v130h-15zM137 20h5v130h-5zM150 20h9v130h-9zM168 20h4v130h-4zM180 20h14v130h-14zM202 20h9v130h-9zM219 20h4v130h-4zM231 20h12v130h-12zM251 20h5v130h-5zM264 20h9v130h-9zM281 20h5v130h-5zM292 20h8v130h-8z"/><rect class="beam" x="4" y="82" width="312" height="6" rx="3" fill="#D5001C"/></svg>
+    <h1>امسح باركود المنتج لمعرفة سعره</h1><p>وجّه القارئ إلى الباركود الموجود على العلبة</p>
+  </section>
+  <section id="item" hidden></section>
+  <section id="none" hidden><div class="ask" id="none-t"></div><p class="nt" id="none-s"></p></section>
+</main>
+<footer><input id="code" inputmode="numeric" autocomplete="off" dir="ltr" data-no-mic aria-label="رقم الباركود" placeholder="رقم الباركود"><button type="button" class="ib" id="go">عرض السعر</button><button type="button" class="ib" id="cam">الكاميرا</button></footer>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, LS = 'gmt_pricecheck_v1', COLS = 'id,name,barcode,maker_barcode,price,image_url', SHOW = 25000, REFRESH = 300000;
+  var list = [], at = 0, timer = 0, seq = 0, cur = null;
+  function norm(c) { return String(c == null ? '' : c).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/\s+/g, '').toUpperCase(); }
+  /* قارئ بيبعت UPC بصفر قدّامه (١٢ ⇄ ١٣ رقم) ⇐ نفس الباركود */
+  function codes(code) { var c = norm(code), s = /^\d{11,14}$/.test(c) ? c.replace(/^0+/, '') : ''; return s ? [c, '0' + c, c.replace(/^0/, ''), s].filter(function (x, i, a) { return a.indexOf(x) === i; }) : [String(code).trim()]; }
+  function eq(a, b) { a = norm(a); b = norm(b); return !!a && (a === b || (/^\d{11,14}$/.test(a) && /^\d{11,14}$/.test(b) && a.replace(/^0+/, '') === b.replace(/^0+/, ''))); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  async function get(q) {
+    var D = window.GMT_DB && GMT_DB.MAIN, ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 9000);
+    try { var r = await fetch(D.url + '/rest/v1/products?select=' + COLS + q, { signal: ac.signal, headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
+  }
+  /* القائمة كلّها بالجهاز ⇐ السعر بيطلع فوراً وبيشتغل لو النت ضعيف · وبيتأكّد من السيرفر بعدها */
+  async function load() {
+    try {
+      var all = [], p; for (var i = 0; i < 20; i++) { p = await get('&order=id.asc&limit=1000&offset=' + i * 1000); all = all.concat(p); if (p.length < 1000) break; }
+      if (!all.length) return; list = all; at = Date.now(); try { localStorage.setItem(LS, JSON.stringify({ at: at, list: all })); } catch (_) {}
+    } catch (_) { /* انقطاع: النسخة المحفوظة بتكمّل */ }
+  }
+  try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && Array.isArray(c.list)) { list = c.list; at = c.at || 0; } } catch (_) {}
+  function find(code) {
+    var k = norm(code), a = norm(window.GMTOldCodes ? GMTOldCodes.to(code) : code);
+    return list.find(function (p) { return eq(p.barcode, a); }) || list.find(function (p) { return eq(p.maker_barcode, k); }) || null;
+  }
+  function view(id) { ['idle', 'item', 'none'].forEach(function (x) { $(x).hidden = x !== id; }); clearTimeout(timer); if (id !== 'idle') timer = setTimeout(function () { view('idle'); }, SHOW); }
+  function snd(k) { try { if (window.GMTSound) GMTSound.play(k); } catch (_) {} }
+  function paint(p) {
+    cur = p;
+    var v = Number(p.price) || 0, sy = v > 0 && window.GMTFx ? GMTFx.sypOf(v, p.id) : 0, usd = '\u2066$' + v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069';
+    $('item').innerHTML = '<div class="im">' + (p.image_url ? '<img alt="" src="' + esc(p.image_url) + '">' : '<img alt="" src="gmt-icon-192.png" style="opacity:.25;padding:26%">') + '</div><div><h2>' + esc(p.name) + '</h2>' +
+      (v > 0 ? '<div class="pr" id="price">' + usd + '</div>' + (sy ? '<div class="sy" id="syp">\u2066' + sy.toLocaleString('en-US') + ' S.P\u2069</div>' : '') : '<div class="ask" id="price">يُرجى سؤال الموظّف عن السعر</div>') +
+      '<div class="nt">للاستفسار عن المواصفات والتوفّر، يسعد فريقنا بمساعدتك.</div></div>';
+    var im = $('item').querySelector('img'); im.onerror = function () { im.onerror = null; im.src = 'gmt-icon-192.png'; im.style.cssText = 'opacity:.25;padding:26%'; };
+    view('item');
+  }
+  function none(t, s) { $('none-t').textContent = t; $('none-s').textContent = s; view('none'); }
+  async function show(code) {
+    code = String(code || '').trim(); if (!code) return; var my = ++seq, p = find(code); $('code').value = ''; $('code').blur();
+    if (p) { snd('scan.success'); paint(p); }
+    try {   /* السعر الأخير من السيرفر: تغيّر من لمّا نزلت القائمة ⇐ بيتصلّح قدّام الزبون فوراً */
+      var a = window.GMTOldCodes ? GMTOldCodes.to(code) : code, q = function (x) { return encodeURIComponent('"' + String(x).replace(/["\\]/g, '') + '"'); };
+      var r = await get(p ? '&id=eq.' + encodeURIComponent(p.id) : '&or=(barcode.in.(' + [String(a)].concat(codes(code)).map(q).join(',') + '),maker_barcode.in.(' + codes(code).map(q).join(',') + '))&limit=2');
+      if (my !== seq) return;
+      if (r[0]) { if (!p) snd('scan.success'); if (!p || ['price', 'name', 'image_url'].some(function (k) { return String(p[k]) !== String(r[0][k]); })) paint(r[0]); if (p) Object.assign(p, r[0]); else list.push(r[0]); return; }
+      snd('error'); none('لم نتعرّف على هذا الباركود', 'جرّب مسح الملصق الآخر على العلبة، أو تفضّل بسؤال أحد موظّفينا.');
+    } catch (_) { if (my === seq && !p) { snd('error'); none('تعذّر عرض السعر الآن', 'يُرجى المحاولة بعد لحظات، أو سؤال أحد موظّفينا.'); } }
+  }
+  var lastC = '', lastT = 0;
+  function feed(code) { var n = Date.now(); if (code === lastC && n - lastT < 400) return; lastC = code; lastT = n; show(code); }   /* نفس المسحة بتوصل من الخانة ومن القارئ سوا */
+  GMTWedge.on(feed);
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); feed($('code').value.trim()); } });
+  $('go').onclick = function () { feed($('code').value.trim()); };
+  $('cam').onclick = function () {
+    var run = function () { GMTScan.camera(function (c) { feed(c); }); };
+    if (window.GMTScan) return run();
+    var s = document.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1232'; s.onload = run; s.onerror = function () { none('تعذّر فتح الكاميرا', 'يُرجى المحاولة مرّة أخرى أو كتابة رقم الباركود.'); }; document.head.appendChild(s);
+  };
+  var root = document.documentElement; $('full').hidden = !root.requestFullscreen;
+  $('full').onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); awake(); };
+  document.addEventListener('fullscreenchange', function () { $('full').textContent = document.fullscreenElement ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'; });
+  /* الشاشة ما بتنطفي وهي معروضة للزبائن */
+  var lock = null; async function awake() { try { if (navigator.wakeLock && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch (_) {} }
+  document.addEventListener('visibilitychange', function () { awake(); if (!document.hidden && Date.now() - at > REFRESH) load(); });
+  document.addEventListener('gmt-fx-change', function () { if (!$('item').hidden && cur) paint(cur); });
+  awake(); load(); setInterval(load, REFRESH);
+  if (window.GMTFx && GMTFx.load) { setInterval(function () { GMTFx.load().catch(function () {}); }, REFRESH); }
+})();
+</script>
+</body>
+</html>
