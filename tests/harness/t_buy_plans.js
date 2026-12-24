@@ -81,6 +81,7 @@ const btn = (pg, re) => pg.evaluate(src => { const b = [...document.querySelecto
   ok(pl.length === 5 && pl[0].qty === 25 && pl[0].price === 5.43 && pl[1].qty === 20 && pl[1].name === 'هودات EW-63C' && pl[2].qty === 1 && pl[3].name === 'ستاند 280' && pl[3].qty === 1 && pl[4].qty === 10 && pl[4].name === 'بطارية LP-E6', 'لصق: إكسل (اسم⇥كمّية⇥سعر) · «× 20» · أمنية بلا كمّية ' + JSON.stringify(pl));
   /* التصدير: عرض سعر بلا أسعار · فاتورة بالأسعار · عمود ID للرجوع */
   const xl = await pg.evaluate(async () => {
+    localStorage.setItem('gmt_bp_bysec', '0');   /* (PUR-D21c) هون منفحص الشكل العادي — الأقسام بـt_buy_plans_sections */
     const items = GMTBuyPlans._S.items.filter(x => x.plan_id === 'p-1' && !x.voided);
     const q = await GMTBuyPlans._build(items, 'quote'), iv = await GMTBuyPlans._build(items, 'invoice');
     const rd = async f => { const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.blob.arrayBuffer()); const ws = wb.worksheets[0]; let fr = 0, tots = [];
