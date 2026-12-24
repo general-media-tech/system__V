@@ -505,7 +505,8 @@ def parse_plans(text=None):
         if rm:
             cells = [c.strip() for c in line.strip().strip('|').split('|')]
             iid = rm.group(1)
-            if len(cells) < 4:
+            if len(cells) < 4:   # (س2579) كان البند يضيع بصمت من المركز والمراجعات
+                print('⚠️ بند ناقص خانات (بدّه ٤ على الأقلّ) سطر %d: %s' % (i + 1, iid), file=sys.stderr)
                 continue
             key = iid
             if key in seen:

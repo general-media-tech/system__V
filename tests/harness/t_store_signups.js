@@ -15,6 +15,11 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const rows = await pg.evaluate(() => [...document.querySelectorAll('[data-sg-row]')].map(r => r.innerText.replace(/\s+/g, ' ')));
   ok(rows.length === 2 && /سامي/.test(rows[0]) && /رنا/.test(rows[1]), 'المسجّلين بالمتجر بس (مو زبائن الكاشير) · الأحدث فوق: ' + rows.map(r => r.slice(0, 12)).join(' | '));
   ok(rows.every(r => /جديد/.test(r)) && /W-AAA111/.test(rows[1]) && /حلب/.test(rows[1]), 'كلّ واحد «جديد» + كوبونه + مدينته');
+  /* (seq A2 · 24 ك1) الحفظ فشل ⇐ ما بينعلّم «تواصلنا» */
+  await pg.route(/\/gmt_customers\?id=eq\./, r => r.request().method() === 'PATCH' ? r.fulfill({ status: 503, body: '{}' }) : r.fallback());
+  await pg.click('[data-sg-done="7001"]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => /ما انحفظت/.test(document.getElementById('msg').textContent) && document.querySelectorAll('[data-sg-row]').length === 2), 'الحفظ فشل ⇐ بيقولها والزبون بيضلّ «جديد»');
+  await pg.unroute(/\/gmt_customers\?id=eq\./);
   await pg.click('[data-sg-wa="7001"]'); await pg.waitForTimeout(800);
   const u = await pg.evaluate(() => window.__opened[0] || '');
   const txt = decodeURIComponent((u.split('text=')[1] || ''));

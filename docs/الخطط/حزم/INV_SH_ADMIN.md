@@ -507,6 +507,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 **القبول:** `node tests/harness/t_inv_groups_import.js` ⇒ ١١ دالّة × (فعل + حالة سلبيّة) PASS **عندك** · `syntax.js` نظيف.
 **المزالق:** `importJsonData` يتوقّع شكل ملفّ معيّن ⇒ اقرأ الدالّة أولاً واشتقّ الشكل منها (لا تخمّن) · رفع الملفّات بـPlaywright = `setInputFiles` على `<input type=file>` · اسم الدالّة حرفيّاً بنصّ الاختبار.
 **حجم:** M
+- منجز: ✅ ٢٤ ك١ (الجلسة B) `t_inv_groups_import` ٣١ — وطلع معه: «تمّ» كاذبة بالمجموعات والاستيراد (INV-F51)
 
 ---
 
@@ -814,6 +815,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 **القبول:** `node tests/harness/t_coverage_ratchet.js` ⇒ `ALL PASS` **عندك** على الـJSON المنشور · جرّب يدويّاً: أضف اسماً وهميّاً للدين بنسخة مؤقّتة من الـJSON ⇒ يفشل (ثمّ ارجع) · `syntax.js` نظيف.
 **المزالق:** الـJSON فيه عناصر بلا `fn` (أزرار inline) ⇒ تجاهلها بالدين · نفس الدالّة ممكن تتكرّر بزرّين (`invPriceSave` ×٢) ⇒ المفتاح فريد بالاسم، لا تكرّر · مسار الـJSON نسبيّ لجذر المستودع (`path.resolve(__dirname,'..','..')`).
 **حجم:** S
+- منجز: ✅ ٢٤ ك١ (الجلسة B) `t_coverage_ratchet` ٤ — المصفوفة تولّدت من جديد، والدين المالي/المخزني = ٠
 
 ### ADM-X01 — اختبار: أدوات الأدمن مخفيّة عن الموظّف (ADMIN-F04b)
 - منجز: ✅ GMT-PKG-0047 (متحقّق A 20 ك1 · اختباراته خضر)
@@ -969,6 +971,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 **القبول:** `node tests/harness/t_pos_admin_writers.js` ⇒ ٤ دوالّ PASS **عندك** · `syntax.js` نظيف.
 **المزالق:** `executeAdminInvoice` ممكن يتطلّب سياق بيع كامل (زبون/دفع) ⇒ اقرأ الدالّة وجهّز الحالة منها وسجّل بالتقرير لو ما قدرت بدون تعديل كود · اعتراض الطباعة: `page.addInitScript(()=>{window.print=()=>{window.__printed=1}})` · اسم الدالّة حرفيّاً بنصّ الاختبار.
 **حجم:** M
+- منجز: ✅ ٢٤ ك١ (الجلسة B) `t_pos_admin_writers` ١٧ — وطلع معه: تفاصيل النقل كانت تعرض صفر لمّا البنود ما بتوصل
 
 ---
 
