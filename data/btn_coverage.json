@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1469,
-  "covered": 643,
+  "buttons": 1468,
+  "covered": 642,
   "uncovered": 826,
-  "pct": 43.8
+  "pct": 43.7
  },
  "pages": {
   "admin_pos.html": {
@@ -151,8 +151,8 @@
    "covered": 6
   },
   "إعدادات_الأجهزة.html": {
-   "buttons": 20,
-   "covered": 20
+   "buttons": 19,
+   "covered": 19
   },
   "الأمان_والمستخدمون.html": {
    "buttons": 17,

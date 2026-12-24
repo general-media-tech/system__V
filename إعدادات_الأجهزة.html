@@ -18,6 +18,7 @@
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <script src="gmt-wedge.js?v=20261215b1097"></script>
 <script src="gmt-labels.js?v=20261215b1078"></script>
+<script src="gmt-mic.js?v=20261215b1138" defer></script>
 <script src="gmt-modal.js?v=20261215b1078"></script>
 <script src="gmt-print.js?v=20261215b785"></script>
 <script src="gmt-print-ui.js?v=20261215b1078"></script>
@@ -46,7 +47,7 @@ body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.7 Cairo,'Segoe UI',
 .test{text-align:center;border:2px dashed #cbd5e1;border-radius:16px;padding:12px;margin-bottom:8px}.test canvas{max-width:100%;height:auto}
 .good{background:#ecfdf5;border:1px solid #6ee7b7;border-radius:14px;padding:12px;margin-bottom:8px}.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:8px}
 .li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9}.li:last-child{border:0}.li>div{flex:1;min-width:0}.li small{display:block;color:var(--mu)}
-video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:8px;max-height:260px}.bar{height:12px;border-radius:9px;background:#e5e7eb;overflow:hidden;margin-bottom:8px}.bar i{display:block;height:100%;width:0;background:var(--ok)}
+video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:8px;max-height:260px}
 </style>
 </head>
 <body>
@@ -168,21 +169,19 @@ video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:
     if (!has) { chip(id, 'ما في بهالجهاز'); return; }
     var s = 'prompt'; try { s = (await navigator.permissions.query({ name: kind })).state; } catch (_) {} var x = ST[s] || ST.prompt; chip(id, kind === 'camera' ? x[0] : x[0].replace('مسموحة', 'مسموح').replace('ممنوعة', 'ممنوع'), x[1]);
   }
-  var str = {};
-  function stopM(k) { if (str[k]) { str[k].getTracks().forEach(function (t) { t.stop(); }); str[k] = null; } $('l-' + k).innerHTML = ''; $('b-' + k).disabled = false; }
-  function why(e, w) { return e && e.name === 'NotAllowedError' ? w + ' ممنوع بالمتصفّح. اسمحله من إشارة القفل جنب عنوان الصفحة.' : e && e.name === 'NotFoundError' ? 'ما في ' + w + ' بهالجهاز.' : 'ما اشتغل ' + w + '. إذا في برنامج تاني ماسكه سكّره وجرّب.'; }
+  /* الكاميرا من GMTCamera والمايك من GMTMic: نفس اللي بتستعملهم كلّ الصفحات ⇒ التجربة هون = التجربة الحقيقية */
+  var cam = null;
+  function camOff() { if (cam) GMTCamera.stop(cam); cam = null; $('l-cam').innerHTML = ''; $('b-cam').disabled = false; }
   $('b-cam').onclick = async function () {
-    this.disabled = true; try {
-      var s = str.cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      $('l-cam').innerHTML = '<video autoplay muted playsinline></video><button class="btn s" type="button" id="x-cam">سكّرها</button>'; $('l-cam').querySelector('video').srcObject = s; $('x-cam').onclick = function () { stopM('cam'); };
-    } catch (e) { $('l-cam').innerHTML = '<div class="warn">' + why(e, 'فتح الكاميرا') + '</div>'; this.disabled = false; } perm('camera', 's-cam');
+    this.disabled = true; $('l-cam').innerHTML = ''; try {
+      cam = await GMTCamera.open({ owner: 'devices', onLost: camOff });
+      $('l-cam').innerHTML = '<video autoplay muted playsinline></video><button class="btn s" type="button" id="x-cam">سكّر الكاميرا</button>'; $('l-cam').querySelector('video').srcObject = cam; $('x-cam').onclick = camOff;
+    } catch (e) { $('l-cam').innerHTML = '<div class="warn">' + esc(e && e.message) + '</div>'; this.disabled = false; } perm('camera', 's-cam');
   };
-  $('b-mic').onclick = async function () {
-    this.disabled = true; try {
-      var s = str.mic = await navigator.mediaDevices.getUserMedia({ audio: true }), AC = new (window.AudioContext || window.webkitAudioContext)(), an = AC.createAnalyser(), buf; an.fftSize = 512; buf = new Uint8Array(an.fftSize); AC.createMediaStreamSource(s).connect(an);
-      $('l-mic').innerHTML = '<b>احكي أيّ شي</b><div class="bar"><i></i></div><button class="btn s" type="button" id="x-mic">خلص</button>'; $('x-mic').onclick = function () { stopM('mic'); };
-      (function tick() { var i = document.querySelector('#l-mic .bar i'); if (!i || !str.mic) { AC.close(); return; } an.getByteTimeDomainData(buf); var m = 0; buf.forEach(function (v) { m = Math.max(m, Math.abs(v - 128)); }); i.style.width = Math.min(100, m * 1.6) + '%'; requestAnimationFrame(tick); })();
-    } catch (e) { $('l-mic').innerHTML = '<div class="warn">' + why(e, 'المايك') + '</div>'; this.disabled = false; } perm('microphone', 's-mic');
+  $('b-mic').onclick = function () {
+    if (!window.GMTMic) { $('l-mic').innerHTML = '<div class="warn">الكتابة بالصوت ما بيدعمها هالمتصفّح. جرّب كروم.</div>'; return; }
+    if (!$('mic-in')) $('l-mic').innerHTML = '<label for="mic-in" style="font-weight:800;font-size:13px">احكي، ولازم يطلع كلامك هون</label><input id="mic-in" type="search" placeholder="كلامك" style="width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:11px;font:inherit;margin-top:4px">';
+    $('mic-in').value = ''; GMTMic.start($('mic-in')); setTimeout(function () { perm('microphone', 's-mic'); }, 3000);
   };
   async function paintPush() { var s = 'unsupported'; try { s = await Promise.race([GMTPush.status(), new Promise(function (r) { setTimeout(function () { r('off'); }, 4000); })]); } catch (_) {} var x = { on: ['شغّالة', 'on'], off: ['مو مفعّلة', ''], denied: ['ممنوعة بالمتصفّح', 'bad'], 'ios-install': ['ثبّت التطبيق أوّلاً', ''], unsupported: ['ما بيدعمها هالمتصفّح', ''] }[s] || ['مو مفعّلة', '']; chip('s-push', x[0], x[1]); }
   $('b-push').onclick = function () { GMTPush.openPanel(['pos'].concat(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin() ? ['admin'] : [])); };
@@ -206,7 +205,6 @@ video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:
 
   paintScan(); paintPrint(); perm('camera', 's-cam'); perm('microphone', 's-mic'); paintPush(); addEventListener('load', paintSnd); load();
   if (P.pull) P.pull().then(function () { paintPrint(); load(); }).catch(function () {});
-  addEventListener('pagehide', function () { ['cam', 'mic'].forEach(stopM); });
   var fh = /^#(scanner|printer)$/.exec(location.hash); if (fh) (fh[1] === 'scanner' ? scanStart : printStart)();
 })();
 </script>
