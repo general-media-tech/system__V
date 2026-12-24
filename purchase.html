@@ -217,6 +217,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261215b828"></script>
+  <script src="gmt-mic.js?v=20261215b1138" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261215b953"></script>
   <script src="gmt-modal.js?v=20261215b1078"></script> <!-- (SH-D04f/g/h) -->
@@ -230,11 +231,11 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-poreports.js?v=20261130a22"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-pcenter.js?v=20261212a97b"></script><!-- (B1542–B1543) 🧭 وين صارت + مرحلة وحدة لكلّ الفواتير والشحنات -->
-  <script src="gmt-poship.js?v=20261212a97b"></script>
+  <script src="gmt-poship.js?v=20261215b1133"></script>
   <script src="gmt-pocompare.js?v=20261212a97b"></script><!-- (PUR-D08b) قارن رسالتي --><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
-  <script src="gmt-euparcels.js?v=20261215b1003"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-euparcels.js?v=20261215b1133"></script><!-- شحناتي بأوروبا -->
   <script src="gmt-spare-boxes.js?v=20261215b857" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261215b878" defer></script>
   <script src="gmt-serial-entry.js?v=20261215b833" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
@@ -243,7 +244,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-suggest.js?v=20261215b1032"></script><!-- (CAT-F02) البحث المشترك -->
   <script src="gmt-poextra.js?v=20261215b391"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
-  <script src="gmt-poreceive.js?v=20261215b1078"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
+  <script src="gmt-poreceive.js?v=20261215b1133"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261215b126"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
   <script src="gmt-popay.js?v=20261206a50"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
@@ -1230,6 +1231,9 @@ let currentInvModal='import'; // 'import' or 'instant'
    {id, kind:'import'|'instant'} من القائمة · {draft:true, kind} مسودة لم تُحفظ بعد. كلّ حفظٍ يقرأ منها وحدها. */
 window._invOpen = null;
 window._shipById=function(id){ return (ships||[]).find(x=>String(x.id)===String(id))||null; };
+/* (PUR · من بروفة G ١/١/٢٠٢٧) «اليوم» بتوقيت دمشق مو UTC: من ١٢ لـ٣ الصبح كان ينكتب تاريخ مبارح وليلة راس السنة بسنة قديمة */
+function _gmtToday(){ try{ if(window.GMTClock&&GMTClock.today) return GMTClock.today(); }catch(_){} return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function _gmtPlusDays(n,months){ const d=new Date(_gmtToday()+'T12:00:00'); if(months) d.setMonth(d.getMonth()+months); else d.setDate(d.getDate()+n); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 /* (C2540 · تدقيق) شحنة «بالطريق» عدّت موعد وصولها (EU-2026-0001: الموعد 15 ك1 وما في ولا تنبيه) ⇐ شارة حمرا بعدد الأيّام */
 function _etaDaysLate(s,today){ if(!s||s.status!=='transit'||!s.eta_date) return 0; const t=today||new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10); const e=String(s.eta_date).slice(0,10); if(!(e<t)) return 0; return Math.round((Date.parse(t)-Date.parse(e))/864e5); }
 function _etaLate(s){ const n=_etaDaysLate(s); return n>0?'<div data-eta-late class="text-[10px] font-black mt-1" style="color:#b91c1c">⏰ متأخّرة '+n+' يوم عن موعد الوصول</div>':''; }
@@ -1936,7 +1940,7 @@ function resetForm(){
   document.getElementById('remaining-display').textContent='$ 0.00';
   setType('germany'); renderCart(); updateSum();
   const _etaEl=document.getElementById('in-eta');
-  if(_etaEl&&!_etaEl.value){const _d=new Date();_d.setMonth(_d.getMonth()+3);_etaEl.value=_d.toISOString().slice(0,10);}
+  if(_etaEl&&!_etaEl.value){_etaEl.value=_gmtPlusDays(0,3);}
 }
 
 // ── INSTANT MODAL ────────────────────────────────────────
@@ -2729,9 +2733,9 @@ function toUSD(priceInput){
 function gv(id){return parseFloat(document.getElementById(id)?.value)||0;}
 function autoEta(){
   const el=document.getElementById('in-eta');
-  if(el&&!el.value){const d=new Date();d.setDate(d.getDate()+45);el.value=d.toISOString().slice(0,10);}
+  if(el&&!el.value){el.value=_gmtPlusDays(45);}
 }
-function markShippedToday(){ const el=document.getElementById('in-eta'); if(!el)return; const d=new Date(); d.setDate(d.getDate()+45); el.value=d.toISOString().slice(0,10); el.dispatchEvent(new Event('change',{bubbles:true})); }
+function markShippedToday(){ const el=document.getElementById('in-eta'); if(!el)return; el.value=_gmtPlusDays(45); el.dispatchEvent(new Event('change',{bubbles:true})); }
 function updateTotalCosts(){
   const t=gv('cost-transport')+gv('cost-shipping')+gv('cost-customs')+gv('cost-local')+gv('cost-transfer');
   document.getElementById('total-costs-display').textContent='$ '+t.toFixed(2);
@@ -2757,7 +2761,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 function insCstDefault(){ try{ const paid=cashOrNull(document.getElementById('ins-cash-payment').value)||0, goods=insCart.reduce((s,c)=>s+(c.qty*(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice)),0); return paid>=goods-0.005&&goods>0?'paid':'unpaid'; }catch(_){return 'unpaid';} }
 function insCostStatus(){ if(!((parseFloat((document.getElementById('ins-expenses')||{}).value)||0)>0)) return null;
   const st=(window.__insCst&&window.__insCst.cost_local)||insCstDefault();
-  return {cost_local: st==='paid'?{state:'paid',paid_at:new Date().toISOString().slice(0,10),paid_by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||null}:{state:st}}; }
+  return {cost_local: st==='paid'?{state:'paid',paid_at:_gmtToday(),paid_by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||null}:{state:st}}; }
 /* بعد الحفظ: كلّ خانة حالتها متل ما اخترت (نفس دالّة نافذة الدفعات ⇒ الدفتر و«من وين» والسجلّ) */
 async function applyFormCst(row){
   if(!row||row.id==null||!window.GMTPoPay||!GMTPoPay.setCostState)return;
@@ -4139,7 +4143,7 @@ async function _learnInvName(prod,name,price){
     const cur=Array.isArray(prod.invoice_names)?prod.invoice_names:[];
     if(cur.some(x=>x&&_invNameKey(x.n)===k)) return false;
     const sup=String((document.getElementById('in-supplier')||{}).value||'').trim();
-    const nx=cur.concat([{n:String(name).slice(0,200),at:new Date().toISOString().slice(0,10),src:'استيراد إكسل'+(sup?' · '+sup:''),usd:Number(price)||undefined}]);
+    const nx=cur.concat([{n:String(name).slice(0,200),at:_gmtToday(),src:'استيراد إكسل'+(sup?' · '+sup:''),usd:Number(price)||undefined}]);
     await sb('PATCH','/rest/v1/products?id=eq.'+encodeURIComponent(prod.id),{invoice_names:nx},{Prefer:'return=minimal'});
     prod.invoice_names=nx; return true;
   }catch(_){ return false; }
@@ -4561,7 +4565,7 @@ async function packApply(){
   rows.forEach(x=>{ if(ord[d_items_ref.indexOf(x.it)]!=null) x.it._raw=Object.assign({},x.it._raw||{},{ctn:Math.floor(x.k/10000),ctn_of:nC}); });
   /* ② الختم **قبل** إعادة البناء (إعادة البناء تُنشئ البنود من جديد): مجموع التكاليف = الحاليّة مع الجمارك والشحن المستعملين في التوزيع */
   const g=f=>{const el=document.querySelector('#invPage [data-field="'+f+'"]');return parseFloat((el?.textContent||'0').replace(/[^\d.-]/g,''))||0;};
-  const tot=g('ct')+g('cl')+g('cx')+n('pack-c-customs')+n('pack-c-ship'), src=_PK.file+' · '+new Date().toISOString().slice(0,10)+' · محرّك الباكينج';
+  const tot=g('ct')+g('cl')+g('cx')+n('pack-c-customs')+n('pack-c-ship'), src=_PK.file+' · '+_gmtToday()+' · محرّك الباكينج';
   let k=0;
   rows.forEach(x=>{ if(!x.a||x.a.unit==null||(x.it._raw&&x.it._raw.asset)) return; x.it._raw=GMTPacking.stamp(x.it._raw||{},x.a,src,A.basis,tot); k++; });
   rows.sort((a,b)=>a.k-b.k);
@@ -5301,7 +5305,7 @@ async function saveShipment(){
     // ── أولاً: احفظ المنتجات الجديدة (pending) ──
     for(const item of cart){
       if(!item.product._pending)continue;
-      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;_npAlt(np,item.product);if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:new Date().toISOString().slice(0,10)}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
+      try{const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;_npAlt(np,item.product);if(item.product._excelRow&&item.product._excelRow.name)np.invoice_names=[{n:String(item.product._excelRow.name),src:'فاتورة شراء (Excel)',usd:Number(item.product._excelRow.netCost)||null,at:_gmtToday()}];/* (TASK-0287) اسم الفاتورة ثابت */if(item.product._excelRow&&Array.isArray(item.product._excelRow.images)&&item.product._excelRow.images.length>1)np.images=item.product._excelRow.images.filter(u=>u&&!String(u).startsWith('data:'));   /* (B1107) صور المونتاج */getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});const res=await sb('POST','/rest/v1/products',np);const saved=Array.isArray(res)?res[0]:res;if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;}}catch(e){console.warn('خطأ حفظ منتج جديد:',e);}
     }
 
     if(editId){
@@ -8177,13 +8181,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1123"></script>
+<script src="gmt-pwa.js?v=20261215b1138"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1108"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1123"></script>
+<script src="gmt-whatsnew.js?v=20261215b1138"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

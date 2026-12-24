@@ -90,7 +90,7 @@
     });
     o.eurOpen = r2(o.eurOpen); o.eurAll = r2(o.eurAll); return o;
   }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { try { if (g.GMTClock && GMTClock.today) return GMTClock.today(); } catch (_) {} var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function daysSince(d) { if (!d) return null; return Math.floor((new Date(today() + 'T00:00:00Z') - new Date(String(d).slice(0, 10) + 'T00:00:00Z')) / 864e5); }
   function fmt(x) { return String(r2(num(x))); }
   function money2(x) { return r2(num(x)).toFixed(2); }

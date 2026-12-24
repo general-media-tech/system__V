@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261215b1123';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261215b1138';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -115,18 +115,71 @@ const CORE = [
    يبقى مضيفو الخطوط فقط خارجيين. */
 const LIB_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
+/* ══ (seq 2601 «التحديث بيطوّل نصّ دقيقة … ينزل ويتثبّت بالخلفية») ══
+   كان التثبيت ينزّل «gmt-core.js» والصفحة بتطلب «gmt-core.js?v=…» ⇒ اللي نزل بالخلفية ما كان ينفع، وكلّ الملفّات تنزل من جديد قدّام المستخدم.
+   هلّق: ① ملفّ بـ?v= محتواه ثابت لاسمه (كلّ تعديل بيغيّر الرقم — t_assets_versions) ⇒ من الجهاز فوراً، وكلّ ١٢ ساعة منتأكّد منه بالخلفية
+          ② التثبيت بينزّل نفس الروابط اللي بتطلبها الرئيسية وآخر الصفحات اللي فتحها الجهاز، واللي ما تغيّر ما بينزل مرّة تانية. */
+const VER_TTL = 12 * 3600e3, WARM_PAGES = 5;
+function isVer(url) { return url.origin === location.origin && /\.(js|css)$/.test(url.pathname) && /^\?v=[\w.-]+$/.test(url.search); }
+function verRefs(html, base) {
+  const out = new Set(), re = /(?:src|href)="([^"]+\.(?:js|css)\?v=[\w.-]+)"/g; let m;
+  while ((m = re.exec(html))) { try { const u = new URL(m[1], base); if (isVer(u)) out.add(u.href); } catch (_) {} }
+  return [...out];
+}
+async function getTimed(u, ms, opt) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(u, Object.assign({ signal: ac.signal }, opt)); if (!r.ok) throw new Error('http ' + r.status); return new Response(await r.blob(), { status: 200, headers: r.headers }); }
+  finally { clearTimeout(t); }
+}
+/* بيرجّع: اسم الملفّ ⇐ رابطه بالنسخة الجديدة. فشل أيّ شي هون ما بيوقّف التثبيت */
+async function warmPages(c, step) {
+  const map = {};
+  try {
+    const seen = new Set(), pages = [], home = new URL('./home.html', self.registration.scope).href;
+    for (const r of (await c.keys()).reverse()) {   /* آخر اللي انفتح أوّلاً */
+      const u = new URL(r.url); if (u.origin !== location.origin || !/\.html$/.test(u.pathname) || PUBLIC_RE.test(u.pathname) || seen.has(u.pathname)) continue;
+      seen.add(u.pathname); if (pages.length < WARM_PAGES - 1) pages.push(u.origin + u.pathname);
+    }
+    if (!pages.includes(home)) pages.push(home);
+    const refs = new Set();
+    await Promise.all(pages.map(async (p) => {
+      try { const r = await getTimed(p, 25000, { cache: 'no-cache' }), html = await r.clone().text(); if (!/<html/i.test(html)) return; await c.put(p, r); verRefs(html, p).forEach(x => refs.add(x)); } catch (_) {}
+    }));
+    const todo = [...refs]; step(todo.length, 0);
+    const work = async () => { for (let u; (u = todo.shift());) {
+      try { if (!(await c.match(u, { ignoreVary: true }))) await c.put(u, await getTimed(u, 25000)); map[new URL(u).pathname] = u; } catch (_) {}
+      step(0, 1);
+    } };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(work));
+  } catch (_) {}
+  return map;
+}
+/* الملفّات القديمة: كلّ نشرة كانت تترك نسختها ⇒ منحتفظ بآخر نسختين لكلّ ملفّ */
+async function pruneVers(c) {
+  const by = {};
+  for (const r of await c.keys()) {
+    const u = new URL(r.url);
+    if (/\/sw\.js$/.test(u.pathname)) { await c.delete(r); continue; }
+    if (isVer(u)) (by[u.pathname] = by[u.pathname] || []).push(r);
+  }
+  for (const k in by) for (const r of by[k].slice(0, -2)) await c.delete(r);
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(PAGES);
     const failed = [];
     /* (seq A1812 «شريط تقدم مع نسبة») كلّ ملفّ بيتخزّن ⇐ رسالة تقدّم للصفحات المفتوحة (شاشة «جاري التحديث» بتعرض النسبة) */
-    let done = 0, last = 0; const total = CORE.length;
+    let done = 0, last = 0, total = CORE.length;
     const wins = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).catch(() => []);
     const tell = (force) => { if (!force && done - last < 4) return; last = done;
       wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-progress', done, total }); } catch (_) {} }); };
     /* (المالك: «التحديث علق عند 91% بإعادة المحاولة دايماً» — تطبيق مثبّت) c.add بلا مهلة: ملفّ واحد معلَّق على نت بطيء ⇒ التثبيت كلّه ينقتل بعد دقائق ويبدأ من الصفر بحلقة.
        هلّق: مهلة ٢٠ث لكلّ ملفّ + محاولة ثانية واحدة ⇒ التثبيت بيخلص دايماً (≤٤٠ث) والملفّ اللي فشل بيتحمّل وقت الاستعمال (failed بالتقرير). */
+    const vers = await warmPages(c, (more, fin) => { total += more; done += fin; tell(!!more); });
     const one = async (u) => {
+      const same = vers[new URL(u, self.registration.scope).pathname], hit = same && await c.match(same, { ignoreVary: true });
+      if (hit) { await c.put(u, hit.clone()); return; }   /* نزل فوق بنفس المحتوى ⇒ بلا تنزيل تاني */
       for (let k = 0; k < 2; k++) {
         const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
         try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw new Error('http ' + r.status); await c.put(u, r); return; }
@@ -137,7 +190,7 @@ self.addEventListener('install', (e) => {
     await Promise.all(CORE.map(u => one(u).catch(() => failed.push(u)).finally(() => { done++; tell(done === total); })));
     if (failed.length) console.warn('[GMT sw] لم تُخزَّن عند التثبيت:', failed);
     /* (A1823 · SH-F17) «التحقق من سلامة الملفات»: نتيجة التخزين الحقيقية للصفحات المفتوحة — شاشة التحديث بتعرضها مرحلة لحالها */
-    wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-verify', version: VERSION, total, failed: failed.length }); } catch (_) {} });
+    wins.forEach(w => { try { w.postMessage({ type: 'gmt-upd-verify', version: VERSION, total: CORE.length, failed: failed.length }); } catch (_) {} });
     self.skipWaiting();
   })());
 });
@@ -151,7 +204,7 @@ self.addEventListener('activate', (e) => {
       .filter(k => k !== PAGES && k !== OCR && k !== IMGS && k !== 'gmt-push-state' && !k.startsWith(VERSION))
       .map(k => caches.delete(k)));
     /* (seq 598) صور img/p التي دخلت كاش الصفحات خطأً ⇒ تُحذف منه (تحرير تخزين الجهاز) */
-    try { const pc = await caches.open(PAGES); for (const r of await pc.keys()) if (/\/img\/p\//.test(r.url)) await pc.delete(r); } catch (_) {}
+    try { const pc = await caches.open(PAGES); for (const r of await pc.keys()) if (/\/img\/p\//.test(r.url)) await pc.delete(r); await pruneVers(pc); } catch (_) {}
     await self.clients.claim();
   })());
 });
@@ -299,9 +352,16 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     e.respondWith((async () => {
       const c = await caches.open(PAGES);
+      if (isVer(url)) {
+        const hit = await c.match(req, { ignoreVary: true });
+        if (hit) {
+          if (!(Date.now() - Date.parse(hit.headers.get('date') || '') < VER_TTL)) e.waitUntil(fetch(url.href, { cache: 'no-cache' }).then(r => { if (r.ok) return c.put(req, r); }).catch(() => {}));
+          return hit;
+        }
+      }
       try {
         const res = await fresh(req, url);
-        if (res && res.ok) c.put(req, res.clone());
+        if (res && res.ok && !/\/sw\.js$/.test(url.pathname)) c.put(req, res.clone());
         return res;
       } catch (err) {
         const hit = await offlineFallback(c, req);

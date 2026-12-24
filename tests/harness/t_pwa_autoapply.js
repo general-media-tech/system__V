@@ -57,6 +57,12 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ')
   ok(!(await alive(pg)) && (await mk(pg)) === 'B', '② الصفحة مخفيّة + لحظة آمنة ⇒ تحدّثت لحالها للنسخة B');
   await ctx.close();
 
+  // ②ب (seq 2601) الصفحة ظاهرة وما حدا لمسها ⇒ بتتحدّث لحالها · وإذا في كتابة بخانة ⇒ ما بتنلمس
+  ({ ctx, pg } = await fresh({ hidden: 60000, away: 60000, bg: 25000, cycle: 3000, idle: 2500 })); await pg.waitForTimeout(5500);
+  ok(!(await alive(pg)) && (await mk(pg)) === 'B', '②ب مفتوحة وما انلمست ⇒ تحدّثت لحالها'); await ctx.close();
+  ({ ctx, pg } = await fresh({ hidden: 60000, away: 60000, bg: 25000, cycle: 3000, idle: 2500 }, async p => p.evaluate(() => { const i = document.createElement('input'); i.id = 'zz-t'; document.body.appendChild(i); i.value = 'فاتورة'; i.focus(); }))); await pg.waitForTimeout(5500);
+  ok(await alive(pg), '②ب عم يكتب بخانة ⇒ ما انعاد التحميل'); await ctx.close();
+
   // ③ «فتحت التطبيق» بعد غياب ⇒ تحديث فوري عند الرجوع (مو بالخلفية)
   ({ ctx, pg } = await fresh({ hidden: 60000, away: 900, bg: 25000, cycle: 3000 }));
   await pg.waitForTimeout(1300);
