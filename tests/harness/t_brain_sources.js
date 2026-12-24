@@ -56,7 +56,10 @@ LESSONS.forEach(l => { if (SAY[l.key]) l.say = l.say.concat(SAY[l.key]); });
   await Q('كم كاميرا نيو 2 كومبو عنا', t => !/€/.test(t), 'كلفة الشراء المكتوبة بالاسم ما بتطلع');
 
   console.log('— عالطريق');
-  await Q('كم نيو 2 كومبو عندنا عالطريق', t => /5 قطعة .*على الطريق/.test(t) && /ألمانيا 5/.test(t) && !/€/.test(t) && !/Neo Fly More Combo/.test(t) && /0 لسا بالبريد · 1 انسلّمت/.test(t), '(seq 2204) 5 عالطريق · الطرد الواصل لحاله · الكرتونة الفاضية ما انحسبت');
+  a = T(await K('في كل فواتير اوروبا القادمه كم نيو 2 كومبو في')); console.log('     ⇒ ' + a.slice(0, 250)); ok(/5 قطعة .*على الطريق/.test(a), '(C2585) «فواتير أوروبا القادمة» = عالطريق مو سؤال للذكاء');
+  a = T(await K('* كم 250d بدرعا')); ok(/ERR|not-configured|الذكاء/.test(a) && !/بـدرعا/.test(a), '(C2585) «*» بأوّل السؤال ⇐ للذكاء ← ' + a.slice(0, 80));
+  ok(await pg.evaluate(() => GMTBrainSources.norm('كم 700 دي') === 'كم 700d' && GMTBrainSources.norm('فلاش 430 اي اكس') === 'فلاش 430ex'), '(C2585) «700 دي» = 700d · «430 اي اكس» = 430ex');
+  await Q('كم نيو 2 كومبو عندنا عالطريق', t => /5 قطعة .*على الطريق/.test(t) && /ألمانيا 5/.test(t) && !/€/.test(t) && !/Neo Fly More Combo/.test(t) && /0 لسّا بالبريد · 1 بمستودع التجميع بأوروبا/.test(t), '(seq 2204) 5 عالطريق · الطرد الواصل لحاله · الكرتونة الفاضية ما انحسبت');
   await Q('كم فلاش ٤٣٠ على الطريق؟', t => /1 قطعة على الطريق/.test(t) && /منها 1 وصلت/.test(t), 'الطرد الواصل ما انحسب عالطريق');
   await Q('سواء عنا بالمخزون او على الطريق mini 4k', t => /المجموع 2/.test(t) && /ألمانيا 4/.test(t), 'مخزون + عالطريق سوا');
   await Q('بدي انت تعرفلي سواء عنا بالمخزون او على الطريق', t => /عن أيّ منتج/.test(t), 'بلا اسم منتج ⇒ بيسأل عن أيّ منتج');
@@ -107,7 +110,7 @@ LESSONS.forEach(l => { if (SAY[l.key]) l.say = l.say.concat(SAY[l.key]); });
 
   /* فحص ثابت: الأعمدة المقروءة موجودة بالقاعدة الحيّة، وما في فلتر ilike على jsonb، ولا كتابة */
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'gmt-brain-sources.js'), 'utf8');
-  const LIVE = { gmt_eu_parcels: 'title status tracking bought_at', gmt_orders: 'name phone status shipping_company tracking_number created_at branch order_number is_deleted', invoices: 'total branch_key customer_name', inv_columns: 'key_name display_name is_branch', branch_stock_transfers: 'id transfer_number from_branch from_branch_name title', stock_transfer_items: 'transfer_id product_name qty', v_product_avg_cost: 'product_id buys qty avg_cost min_cost max_cost last_cost last_at', v_product_purchase_history: 'product_id supplier' };
+  const LIVE = { gmt_eu_parcels: 'title status tracking bought_at invoice_id', import_log: 'id inv_number inv_type sealed_at items_snapshot status', gmt_orders: 'name phone status shipping_company tracking_number created_at branch order_number is_deleted', invoices: 'total branch_key customer_name', inv_columns: 'key_name display_name is_branch', branch_stock_transfers: 'id transfer_number from_branch from_branch_name title', stock_transfer_items: 'transfer_id product_name qty', v_product_avg_cost: 'product_id buys qty avg_cost min_cost max_cost last_cost last_at', v_product_purchase_history: 'product_id supplier' };
   let bad = []; for (const m of src.matchAll(/'([a-z_]+)\?select=([a-z_,]+)&?/g)) if (m[1] !== 'products') m[2].split(',').forEach(c => { if (!LIVE[m[1]] || !LIVE[m[1]].split(' ').includes(c)) bad.push(m[1] + '.' + c); });
   ok(!bad.length, 'أعمدة موجودة بالقاعدة الحيّة ← ' + bad.join(','));
   const il = [...src.matchAll(/([a-z_]+)=?\.?ilike/g)].map(m => m[1]); ok(il.every(c => ['phone', 'tracking_number', 'order_number', 'name', 'supplier'].includes(c)), 'ilike على أعمدة text بس ← ' + [...new Set(il)].join(','));

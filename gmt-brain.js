@@ -1142,7 +1142,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
   }
   async function purchRows(terms) {
     var key = terms.slice().sort(function (a, b) { return (/\d/.test(b) ? 1 : 0) - (/\d/.test(a) ? 1 : 0) || b.length - a.length; })[0];
-    var all = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,eur_total,carrier&status=neq.cancelled&order=bought_at.desc&limit=400');
+    var all = await q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,eur_total,carrier,invoice_id&status=neq.cancelled&order=bought_at.desc&limit=400');
     if (!Array.isArray(all)) return null;
     var nzt = function (x) { return String(x || '').toLowerCase(); };
     var direct = all.filter(function (r) { var n = nzt(r.title); return terms.every(function (x) { return n.indexOf(x) >= 0; }); });
@@ -1214,12 +1214,12 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var ST = { bought: 'اشتريت', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: 'مشكلة' };
     var wantRoad = /(على الطريق|عالطريق|بالطريق|في الطريق|جاي|جايين|جاية|لسا ما وصل|لسه ما وصل)/.test(latinNum(qn));
     var all = rows;
-    if (wantRoad) rows = rows.filter(function (r) { return r.status !== 'arrived'; });
+    if (wantRoad) { var oi = await q('MAIN', 'import_log?select=id&status=eq.transit&inv_type=eq.germany'), op = {}; (Array.isArray(oi) ? oi : []).forEach(function (i) { op[i.id] = 1; }); rows = rows.filter(function (r) { return r.status !== 'arrived' || !r.invoice_id || op[r.invoice_id]; }); }   /* (C2585) */
     var by = {}; rows.forEach(function (r) { by[r.status] = (by[r.status] || 0) + 1; });
     var trk = {}; rows.forEach(function (r) { if (r.tracking) trk[r.tracking] = 1; });
     var parts = Object.keys(by).map(function (k) { return (ST[k] || k) + ' ' + by[k]; });
     var list = rows.slice(0, 6).map(function (r) { return '• ' + h(r.title) + ' — ' + (ST[r.status] || r.status) + (isAdm() ? ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>') : ''); }).join('<br>');
-    return '🛒 <b>' + rows.length + ' قطعة</b> ' + (wantRoad ? '<b>على الطريق</b> (لسا ما وصلت) ' : '') + 'بالشحنات الأوروبية تخصّ «' + h(terms.join(' ')) + '»' + (rows.length ? ' (' + parts.join(' · ') + ')' : '') + (wantRoad && all.length !== rows.length ? ' — ومجموع ما اشتريته منه ' + all.length + ' (منها ' + (all.length - rows.length) + ' وصلت)' : '') +
+    return '🛒 <b>' + rows.length + ' قطعة</b> ' + (wantRoad ? '<b>على الطريق</b> (ما وصلت سوريا) ' : '') + 'بالشحنات الأوروبية تخصّ «' + h(terms.join(' ')) + '»' + (rows.length ? ' (' + parts.join(' · ') + ')' : '') + (wantRoad && all.length !== rows.length ? ' — ومجموع ما اشتريته منه ' + all.length + ' (منها ' + (all.length - rows.length) + ' وصلت)' : '') +
       (Object.keys(trk).length < rows.length ? ' <span style="font-size:11px;color:#92400e">— ملاحظة: ' + Object.keys(trk).length + ' أرقام تتبّع مختلفة فقط (ممكن طردان بنفس الرقم)</span>' : '') +
       '<br>' + (list || '<i>ما في شي على الطريق حالياً</i>') + (rows.length > 6 ? '<br>… و' + (rows.length - 6) + ' كمان' : '') +
       '<br><span style="font-size:11px;color:#526077">⚡ من «شحناتي بأوروبا» مباشرةً (المنتج متعرَّف من الاسم/الأسماء البديلة/التصنيف) — بلا استهلاك رصيد · فواتير الصين/سوريا بـ<a href="purchase.html">purchase.html</a></span>';
@@ -1902,7 +1902,11 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     try { fetch(d.url + '/rest/v1/gmt_brain_log', { method: 'POST', headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ page: (location.pathname.split('/').pop() || '').slice(0, 80), by_name: by || null, q: String(question).replace(/^__LLM__/, '').slice(0, 1000), src: src, answer: txt.slice(0, 1200) }) }).catch(function () {}); } catch (_) {}
   }
+  /* (C2585 «كيف بدي اخليه يشغّل الذكاء الاصطناعي») «*» أو «!» أو «بالذكاء/دقّق» بأوّل السؤال ⇐ للذكاء دغري */
+  var FORCE_AI = /^\s*(?:[*!✨]+|بالذكاء|دقّ?ق)(?:\s*[:،,\-]\s*|\s+|(?=[^\s]))/;
+  function forceAI(q) { q = String(q || ''); var m = FORCE_AI.exec(q); return m && q.slice(m[0].length).trim() ? '__LLM__' + q.slice(m[0].length).trim() : q; }
   async function ask(question) {
+    question = forceAI(question);
     var RT = null, slots = null, rr = null, cc = null, raw = question.replace(/^__LLM__/, '');   /* raw: «طيب و…» بتفيد المتابعة */
     if (/^\s*(?:تقرير فحص|هاي المشاكل المرصودة)/.test(question)) question = '__LLM__' + question;   /* نصّ من النظام نفسه (تقرير الصحّة · الفاحص) مو سؤال عن منتج ⇐ للذكاء دغري */
     /* (مراجعة سجلّ العقل 16 ك1: «طيب. كم r100 عنا؟» راح للذكاء ⇐ «ما لقيت») حشو بأوّل الجملة ما بيغيّر المعنى */
@@ -1946,7 +1950,9 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     // أرفق البيانات الحيّة المتعلّقة بالسؤال — كي يجيب من بياناتك لا من معرفته
     try { ctx.liveData = await collectLiveData(question); } catch (e) { ctx.liveData = { error: 'تعذّر جلب البيانات الحيّة' }; }
     /* (19 ك1) سؤال مشتريات/شحنات ما لقى له جواب محلّي ⇒ الذكاء الاصطناعي يشوف قائمة الشحنات الأوروبية الحيّة بدل «ما لقيت بالسياق» */
-    try { if (purchIntent(question)) { var pl = await purchLive(); if (pl) { ctx.liveData = ctx.liveData || {}; ctx.liveData.euParcels = pl; ctx.liveData.euParcelsNote = 'قائمة الشحنات الأوروبية الحيّة (t=الاسم · s=الحالة: bought اشتريت · shipped انبعتت · transit بالطريق · pickup بنقطة الاستلام · delivered سلّمتها الشركة · arrived وصلت · trk=عندها رقم تتبّع). عدّ منها وطابق المنتج بالاسم/الموديل/التصنيف حتى لو الكتابة بالعربي أو الأرقام عربية.'; } } } catch (_) {}
+    /* (C2585) رقم «عالطريق» المحسوب من النظام نفسه — الذكاء بيبني عليه وما بيعدّ من حالات الطرود */
+    try { var SR = await loadSources(), sl = SR && SR.fromQuestion(question); if (sl && (sl.intent === 'inbound' || sl.intent === 'stock')) { var sa = await SR.answer(sl, srcCtx()); if (sa && sa.html && !sa.empty) { ctx.liveData = ctx.liveData || {}; ctx.liveData.systemAnswer = String(sa.html).replace(/<br>/g, '\n').replace(/<[^>]+>/g, ''); ctx.liveData.systemAnswerNote = 'أرقام محسوبة من الجرد والفواتير (اعتمدها). «عالطريق» = كلّ ما لم يُستلَم في سوريا، ومنه الواصل إلى مستودع التجميع بأوروبا.'; } } } catch (_) {}
+    try { if (purchIntent(question)) { var pl = await purchLive(); if (pl) { ctx.liveData = ctx.liveData || {}; ctx.liveData.euParcels = pl; ctx.liveData.euParcelsNote = 'قائمة الشحنات الأوروبية الحيّة (t=الاسم · s=الحالة: bought اشتريت · shipped انبعتت · transit بالطريق · pickup بنقطة الاستلام · delivered سلّمتها الشركة · arrived وصلت لمستودع التجميع بأوروبا (ولسّا عالطريق لسوريا حتى تُستلَم فاتورتها) · trk=عندها رقم تتبّع). عدّ منها وطابق المنتج بالاسم/الموديل/التصنيف حتى لو الكتابة بالعربي أو الأرقام عربية.'; } } } catch (_) {}
     if (staffQ) ctx.liveData = await staffLive(ctx.liveData);
     /* (TASK-B0546) صفحات النظام المتعلّقة بالسؤال — كي يعرف «وين» كلّ شي بدل «ما لقيت بالسياق» */
     try { if (global.GMTTools) { var pm = (GMTTools.match ? GMTTools.match(question, staffQ ? 'staff' : 'admin') : []).slice(0, 8); ctx.systemPages = (pm.length ? pm : GMTTools.all.filter(function (x) { return !x.p && (!staffQ || x.a === 'staff'); })).slice(0, 40).map(function (x) { return x.t + ' ⇐ ' + x.f + ' — ' + (x.d || ''); }); } } catch (_) {}
@@ -2007,6 +2013,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
           '<div id="gb-chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>' +
           '<div style="display:flex;gap:8px">' +
             '<input id="gb-in" placeholder="اسأل عن أي خطأ أو خطوة بالنظام…" style="flex:1;padding:11px 13px;border:1.5px solid #e5e7eb;border-radius:12px;font-family:inherit;font-size:13px;font-weight:600;outline:none">' +
+            '<button id="gb-ai" type="button" title="جاوب بالذكاء الاصطناعي (بيستهلك رصيد)" aria-label="جاوب بالذكاء" style="background:#0f172a;color:#fff;border:0;border-radius:12px;padding:0 12px;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer">✨</button>' +
             '<button id="gb-send" style="background:#D5001C;color:#fff;border:0;border-radius:12px;padding:0 18px;font-family:inherit;font-weight:900;font-size:13px;cursor:pointer">اسأل</button>' +
           '</div>' +
         '</div>' +
@@ -2088,6 +2095,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
     });
 
     var busy = false;
+    var lastQ = '';
     async function send(q) {
       q = (q || input.value || '').trim();
       if (q === '__ALIBABA__') { productImportDialog(null); return; }
@@ -2137,12 +2145,14 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       }
       if (!q || busy) return;
       busy = true; input.value = '';
+      q = forceAI(q); lastQ = q.replace(/^__LLM__/, '');
       add('me', esc(q.replace(/^__LLM__/, '🧠 ')));
       var t = add('bot', '<span style="opacity:.5">جارٍ التفكير…</span>');
       try {
         LAST_SRC = '';
         var a = await ask(q);
         t.querySelector('div').innerHTML = (a && a.__html) ? String(a) : fmt(a);
+        if (LAST_SRC && LAST_SRC !== 'llm') t.querySelector('div').insertAdjacentHTML('beforeend', '<div style="margin-top:6px"><button type="button" data-ga-act="llm" data-q="' + esc(lastQ).replace(/"/g, '&quot;') + '" style="border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✨ جاوب بالذكاء (بيستهلك رصيد)</button></div>');
         brainLog(q, LAST_SRC || 'local', a);
       } catch (e) {
         brainLog(q, 'err', e && e.message);
@@ -2181,6 +2191,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       if (a === 'llm') { send('__LLM__' + d('q')); return; }
     });
     p.querySelector('#gb-send').onclick = function () { send(); };
+    p.querySelector('#gb-ai').onclick = function () { var v = input.value.trim() || lastQ; if (v) send('__LLM__' + forceAI(v).replace(/^__LLM__/, '')); else input.focus(); };
     input.onkeydown = function (e) { if (e.key === 'Enter') send(); };
     if (preset) send(preset);
   }
