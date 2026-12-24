@@ -132,7 +132,7 @@ def self_test():
 
 
 # (seq 2361 «كلشي بينشر يزانن مع مركز القيادة تقدمه») ثلاث خطوات — ولا وحدة بتوقف النشر إذا فشلت
-CC_GEN = ('data/cc_ws/', 'data/command_center', 'data/brain_digest.json', 'docs/studies/README.md')
+CC_GEN = ('data/cc_ws/', 'data/command_center', 'data/brain_digest.json', 'docs/studies/README.md', 'data/btn_coverage.json')   # (seq 2610) قياس الأزرار مولّد كمان ⇐ نشرتين سوا كانوا يوقّفوا عليه
 
 
 def cc_build():
