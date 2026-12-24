@@ -436,6 +436,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b828"></script>
+  <script src="gmt-mic.js?v=20261215b1138" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -679,7 +680,7 @@ window.GMT_PUBLIC = 1;</script>
 <div id="search-bar" class="fixed top-[60px] left-0 right-0 z-40 bg-white border-b border-gray-100 px-4 py-3 transform -translate-y-full transition-transform duration-300 shadow-sm">
     <div class="flex items-center gap-3 bg-light rounded-[12px] px-4 py-2.5">
         <i class="ph ph-magnifying-glass text-gray-400 text-lg flex-shrink-0"></i>
-        <input id="search-input" type="text" placeholder="ابحث عن منتج..."
+        <input id="search-input" data-no-mic type="text" placeholder="ابحث عن منتج..."
             class="flex-1 bg-transparent outline-none text-sm font-sans text-dark placeholder-gray-400"
             oninput="_srType(this.value)">
         <button id="search-mic" type="button" onclick="storeVoiceSearch()" class="hidden text-gray-400 hover:text-primary flex-shrink-0" title="بحث بالصوت" aria-label="بحث بالصوت">
@@ -4857,7 +4858,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1133"></script>
+<script src="gmt-pwa.js?v=20261215b1138"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
