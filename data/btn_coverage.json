@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1433,
-  "covered": 608,
-  "uncovered": 825,
-  "pct": 42.4
+  "covered": 609,
+  "uncovered": 824,
+  "pct": 42.5
  },
  "pages": {
   "admin_pos.html": {
@@ -32,7 +32,7 @@
   },
   "center.html": {
    "buttons": 38,
-   "covered": 5
+   "covered": 6
   },
   "central_inspector.html": {
    "buttons": 11,
