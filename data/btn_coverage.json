@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1476,
-  "covered": 648,
-  "uncovered": 828,
-  "pct": 43.9
+  "covered": 650,
+  "uncovered": 826,
+  "pct": 44.0
  },
  "pages": {
   "admin_pos.html": {
@@ -72,7 +72,7 @@
   },
   "inventory.html": {
    "buttons": 261,
-   "covered": 117
+   "covered": 118
   },
   "labels.html": {
    "buttons": 7,
@@ -96,7 +96,7 @@
   },
   "pos.html": {
    "buttons": 200,
-   "covered": 97
+   "covered": 98
   },
   "preview_ui2.html": {
    "buttons": 4,

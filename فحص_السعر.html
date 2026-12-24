@@ -10,10 +10,10 @@
 <script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ شاشة الأسعار الخفيفة. force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}if(!k0)location.replace('price.html')}</script>
 <script>window.GMT_PUBLIC = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b828"></script>
+<script src="gmt-core.js?v=20261215b1248"></script>
 <script src="gmt-fx.js?v=20261220b3"></script>
 <script src="gmt-oldcodes.js?v=20261215b386"></script>
-<script src="gmt-wedge.js?v=20261215b1242"></script>
+<script src="gmt-wedge.js?v=20261215b1248"></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (LNS-F44 · المالك seq 2609 + 2624) شاشة فحص السعر للزبون: تابلت أو كمبيوتر بالصالة + قارئ الباركود ⇐ بيمسح القطعة بيشوف سعرها.
      للقراءة بس: بتجيب (الاسم · الباركود · الصورة · سعر البيع) وبس — ممنوع ينطلب منها كلفة أو جملة أو كمّيات. السعر كما بالفاتورة (قاعدة السنت للمتجر وحده · seq 577). ══ -->
@@ -113,7 +113,7 @@ footer input{flex:1;max-width:360px;min-width:0;border:1.5px solid var(--ln);bor
   $('cam').onclick = function () {
     var run = function () { GMTScan.camera(function (c) { feed(c); }); };
     if (window.GMTScan) return run();
-    var s = document.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1242'; s.onload = run; s.onerror = function () { none('تعذّر فتح الكاميرا', 'يُرجى المحاولة مرّة أخرى أو كتابة رقم الباركود.'); }; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1248'; s.onload = run; s.onerror = function () { none('تعذّر فتح الكاميرا', 'يُرجى المحاولة مرّة أخرى أو كتابة رقم الباركود.'); }; document.head.appendChild(s);
   };
   var root = document.documentElement; $('full').hidden = !root.requestFullscreen;
   $('full').onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen().catch(function () {}); awake(); };
