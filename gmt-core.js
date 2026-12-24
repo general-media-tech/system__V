@@ -2419,7 +2419,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   }
 
   /* (SH-F51) نفس نتيجة التنزيل الكامل بالضبط — أو null ⇒ تنزيل كامل. updated_at بيتغيّر من القاعدة مع كلّ تعديل (كمّية · سعر · اسم).
-     كامل إذا: ما في نسخة كاملة · عمرها فوق يوم · صفّ محفوظ ناقصه updated_at · تغيّر أكتر من ٢٥٠ · اختفى أكتر من ٢٠ · أعمدة الجدول تغيّرت. */
+     كامل إذا: ما في نسخة كاملة · عمرها فوق يوم · تغيّر أكتر من ٢٥٠ · اختفى أكتر من ٢٠ · أعمدة الجدول تغيّرت. */
   async function deltaProducts(sbConfig, cacheKey) {
     const DAY = 24 * 3600 * 1000, c = await dbGet(STORE_DATA, cacheKey);
     if (!c || !c.fullAt || Date.now() - c.fullAt > DAY || Date.now() < c.fullAt || !Array.isArray(c.rows) || !c.rows.length) return null;
@@ -2427,7 +2427,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     const idx = await get('/rest/v1/products?select=id,updated_at&order=id.asc&limit=10000');
     if (!Array.isArray(idx) || !idx.length) return null;
     const have = new Map(); c.rows.forEach(r => { if (r && r.id != null) have.set(String(r.id), r); });
-    const need = idx.filter(x => { const r = have.get(String(x.id)); return !r || !x.updated_at || r.updated_at !== x.updated_at; }).map(x => String(x.id));
+    const dirty = new Set(c.dirty || []);
+    const need = idx.filter(x => { const r = have.get(String(x.id)); return !r || dirty.has(String(x.id)) || !x.updated_at || r.updated_at !== x.updated_at; }).map(x => String(x.id));
     if (need.length > 250 || (!window.GMTFetchAll && idx.length >= 1000)) return null;
     const seen = new Set(idx.map(x => String(x.id))); let gone = 0; have.forEach((_, k) => { if (!seen.has(k)) gone++; });
     if (gone > 20 || seen.size !== idx.length) return null;   /* فهرس ناقص أو مكرّر ⇒ ما منشيل منتجات على أساسه */
@@ -2603,7 +2604,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /** replaceCollection — استبدالٌ كامل لمجموعة (لا دمج: المحذوف من القاعدة يُحذف هنا) */
     async replaceCollection(name, rows) {
       if (!Array.isArray(rows)) return false;
-      await dbPut(STORE_DATA, { key: 'col_' + name, rows, savedAt: Date.now() });
+      await dbPut(STORE_DATA, { key: 'col_' + name, rows, savedAt: Date.now(), fullAt: Date.now() });   /* (SH-F51) تنزيل كامل فعلاً؛ أعمدة ناقصة بيمسكها فحص الأعمدة بـdeltaProducts */
       await dbPut(STORE_META, { key: 'meta_' + name, count: rows.length, updatedAt: Date.now() });
       return true;
     },
@@ -2633,7 +2634,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
         }
       });
 
-      await dbPut(STORE_DATA, { key: cacheKey, rows, savedAt: Date.now() });
+      await dbPut(STORE_DATA, { key: cacheKey, rows, savedAt: Date.now(), fullAt: (cached && cached.fullAt) || 0,
+        dirty: [...new Set([].concat((cached && cached.dirty) || [], items.map(x => String(x && x.id))))] });   /* (SH-F51) تعديل محلّي ⇒ هالصفوف بس بترجع تنقرا من القاعدة بالفتحة الجاية */
     },
 
     /**
