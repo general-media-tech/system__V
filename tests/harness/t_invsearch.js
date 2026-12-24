@@ -38,6 +38,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-invsearch.js'), 'utf
   const pre = await pg.evaluate(() => { const e = new CustomEvent('gmt-scan', { detail: { code: 'CAN700' }, cancelable: true }); document.dispatchEvent(e); return e.defaultPrevented; });
   const card = await pg.evaluate(() => { const c = document.querySelector('.gis-card'); return c && { img: c.querySelector('img') && c.querySelector('img').getAttribute('src'), t: c.textContent }; });
   ok(pre && card && /^data:image/.test(card.img) && /Canon 700D/.test(card.t) && /بالفاتورة: 4 قطعة/.test(card.t), 'المسحة (seq 2676): بطاقة المنتج بصورته واسمه وكمّيته بالفاتورة — ' + JSON.stringify(card));
+  ok(await pg.evaluate(() => { window.__pc = null; window.GMTProdCard = { open: id => { __pc = id; } }; document.querySelector('[data-gis-pc]').click(); return __pc === 'p1'; }), '«تفاصيل المنتج» من البطاقة بتفتح GMTProdCard للمنتج نفسه (شبكة)');
   await pg.click('[data-gis-hx]'); ok(await pg.evaluate(() => !document.querySelector('.gis-card')), '✕ بتسكّر البطاقة');
   ok(await pg.evaluate(() => { const e = new CustomEvent('gmt-scan', { detail: { code: 'NOTHERE' }, cancelable: true }); document.dispatchEvent(e); return !e.defaultPrevented && !document.querySelector('.gis-card'); }), 'مسحة لقطعة مو بالفاتورة ⇐ ما بتنمسك (بطاقة المسح العادية)');
   ok(!errs.length, 'بلا أخطاء JS ' + errs.join(' | '));
