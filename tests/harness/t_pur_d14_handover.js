@@ -50,7 +50,7 @@ test('handover card renders parcel, tracking URL, status, delivery and missing r
     trackUrl: function (carrier, n) { return carrier === 'dpd' ? 'https://track.example/' + n : ''; },
     arEvent: function (event) { return event === 'left_at_door' ? 'تُرك عند الباب' : ''; }
   };
-  global.GMTPCenter = PCenter;
+  global.GMTPCenter = PCenter; global.window = global; /* البطاقة بتسأل window.GMT… (متصفّح) */
   var html = PoShip.card({ id: 8, ref: 'SHP-8', status: 'warehouse', mode: 'sea', carrier: 'dpd', invoice_ids: ['22'], handover: {
     carrier: 'dpd', parcels: [{ n: fourteen, doc_id: null, live: { status: 'بالطريق', event: 'left_at_door' }, delivered_at: '2026-12-12' }]
   } }, { '22': { id: 22, inv_type: 'germany' } }, {});
@@ -63,7 +63,7 @@ test('handover card renders parcel, tracking URL, status, delivery and missing r
 });
 
 test('missing or malformed handover preserves exact legacy card HTML', function () {
-  delete global.GMTPCenter; delete global.GMTEuParcels;
+  delete global.window; delete global.GMTPCenter; delete global.GMTEuParcels;
   var ship = { id: 1, ref: 'SHP-TEST', status: 'booked', mode: 'sea', invoice_ids: [] };
   var html = PoShip.card(ship, {}, {});
   var hash = crypto.createHash('sha256').update(html).digest('hex');
