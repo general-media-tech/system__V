@@ -9,7 +9,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function local() {
     if (g.GMTLensLocal) return Promise.resolve(g.GMTLensLocal);
-    return busy = busy || new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-lens-local.js?v=20261215b1038'; s.onload = function () { ok(g.GMTLensLocal); }; s.onerror = function () { busy = null; bad(new Error('net')); }; doc.head.appendChild(s); });
+    return busy = busy || new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'gmt-lens-local.js?v=20261215b1232'; s.onload = function () { ok(g.GMTLensLocal); }; s.onerror = function () { busy = null; bad(new Error('net')); }; doc.head.appendChild(s); });
   }
   function shrink(src, w, h) { var k = Math.min(1, MAX / Math.max(w, h)), c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; }
   function ofFile(f) { return new Promise(function (ok, bad) { var u = URL.createObjectURL(f), im = new Image(); im.onload = function () { var c = shrink(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); ok(c); }; im.onerror = function () { URL.revokeObjectURL(u); bad(new Error('img')); }; im.src = u; }); }

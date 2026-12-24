@@ -75,7 +75,7 @@
   }
   function card(code) {
     if (g.GMTScanCard) return g.GMTScanCard.show(code);
-    var s = doc.createElement('script'); s.src = 'gmt-scancard.js?v=20261215b1222'; s.onload = function () { if (g.GMTScanCard) g.GMTScanCard.show(code); }; s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-scancard.js?v=20261215b1232'; s.onload = function () { if (g.GMTScanCard) g.GMTScanCard.show(code); }; s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
   }
   var cfgs = [];
   function deliver(code, el, inField) {   /* ⇒ true: انأخدت */

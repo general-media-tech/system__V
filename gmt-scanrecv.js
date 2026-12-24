@@ -51,7 +51,7 @@
       '<div data-sr-one></div><div data-sr-draft></div><div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
     scroll.parentNode.insertBefore(host, scroll);
     var FB = null; if (items.length >= 5) { var mk = function () { if (body.isConnected) FB = g.GMTInvSearch.bar({ key: 'recv', host: scroll.parentNode, before: scroll, tbody: function () { return body; }, data: function (i, tr) { return tr && tr.dataset.pid ? Object.assign({}, itemOf(tr.dataset.pid), { serials: [], notes: ((o.extraBarcodes && o.extraBarcodes(tr.dataset.pid)) || []).join(' ') }) : {}; }, chips: ['left', 'over'] }); };   /* (PUR-F86) بحث جوّا نافذة الوصول والتقفيل */
-      if (g.GMTInvSearch) setTimeout(mk, 0); else { var fs = document.createElement('script'); fs.src = 'gmt-invsearch.js?v=20261215b1222'; fs.onload = mk; document.head.appendChild(fs); } }
+      if (g.GMTInvSearch) setTimeout(mk, 0); else { var fs = document.createElement('script'); fs.src = 'gmt-invsearch.js?v=20261215b1232'; fs.onload = mk; document.head.appendChild(fs); } }
     var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false, confirmSeq = 0, blind = false, revealed = false; /* (SH-D16c) لا ينطبق: hist سجلّ مسح لحظيّ append-only بلا timestamp؛ ترتيبه هو تسلسل المسح لا قائمة سجلات تاريخية */
     var blindPref = function () { try { return localStorage.getItem('gmt_blind_recv') === '1'; } catch (_) { return false; }   /* (seq 2636) المقارنة فوراً هي الأصل */ };
     var bx = host.querySelector('[data-sr-blind]'); blind = o.blind != null ? !!o.blind : blindPref(); bx.checked = blind;
@@ -134,7 +134,7 @@
       if (g.GMTLens && GMTLens.open) return GMTLens.open(opts);
       if (typeof g.gmtLensOpen === 'function') return g.gmtLensOpen(opts);
       var l = host.querySelector('[data-sr-last]'); l.textContent = '⏳ عم تتحمّل العدسة…';
-      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b1222';
+      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b1232';
       sc.onload = function () { l.textContent = ''; GMTLens.open(opts); }; sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
       document.head.appendChild(sc);
     }
@@ -230,7 +230,7 @@
       var al = el.querySelector('[data-one-all]'); if (al) al.onclick = function () { setN(al.getAttribute('data-one-all')); };
       var ph = el.querySelector('[data-one-ph]'); if (ph) ph.onclick = async function () {
         var m = function (t) { var q = host.querySelector('[data-one-msg]'); if (q && cur === h) q.textContent = t; };
-        ph.disabled = true; if (!g.GMTGuidePhoto) { m('لحظة…'); try { await new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = 'gmt-guidephoto.js?v=20261215b1222'; z.onload = ok; z.onerror = bad; document.head.appendChild(z); }); } catch (_) { ph.disabled = false; m('ما انحمّلت الكاميرا. تأكّد من النت وجرّب من جديد.'); return; } }
+        ph.disabled = true; if (!g.GMTGuidePhoto) { m('لحظة…'); try { await new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = 'gmt-guidephoto.js?v=20261215b1232'; z.onload = ok; z.onerror = bad; document.head.appendChild(z); }); } catch (_) { ph.disabled = false; m('ما انحمّلت الكاميرا. تأكّد من النت وجرّب من جديد.'); return; } }
         var res = await g.GMTGuidePhoto.take({ id: it.id, name: names[h.p] }, { by: by(), source: ('استلام ' + (o.label || '')).trim(), onBusy: m }); ph.disabled = false;
         m(res === 'ok' ? 'انحفظت الصورة، والعدسة تعلّمتها. فيك تصوّرها من جهة تانية كمان.' : res === 'net' ? 'ما انحفظت الصورة. تأكّد من النت وصوّر من جديد.' : 'اكتب العدد، أو امسح اللي بعدها.');
       };

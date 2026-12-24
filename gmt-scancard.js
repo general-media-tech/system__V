@@ -167,7 +167,7 @@
   /* (LNS-F47) الصور الإرشادية من الاستلام: للموظّفين بس */
   function guide(h) {
     if (!h.pid) return; var go = function () { var b = doc.querySelector('[data-scan-card]'); if (b && HITS.indexOf(h) >= 0) g.GMTGuidePhoto.strip(b, h.pid, h.title); };
-    if (g.GMTGuidePhoto) return go(); var s = doc.createElement('script'); s.src = 'gmt-guidephoto.js?v=20261215b1222'; s.onload = go; doc.head.appendChild(s);
+    if (g.GMTGuidePhoto) return go(); var s = doc.createElement('script'); s.src = 'gmt-guidephoto.js?v=20261215b1232'; s.onload = go; doc.head.appendChild(s);
   }
   async function show(code) {
     code = String(code || '').trim(); if (!code || !g.GMTModal) return; var my = ++seq, x = parse(code), pre = ORDER[page()] || [], ids = (x.serial !== code && x.serial ? ['serial'].concat(pre.filter(function (k) { return k !== 'serial'; })) : pre), bad = []; ids = ids.concat(BASE.filter(function (k) { return ids.indexOf(k) < 0; }));
