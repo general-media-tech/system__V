@@ -3997,6 +3997,7 @@ window.pm2Sync=pm2Sync;
     <button class="st-subtab" id="st-subtab-cancelled" onclick="switchStockTransferSubTab('cancelled')"
       style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);white-space:nowrap;cursor:pointer;">ملغاة</button>
   </div>
+  <input id="st-list-q" type="search" autocomplete="off" placeholder="🔎 ابحث بفواتير النقل: الرقم · الفرع · مين عملها · التاريخ" aria-label="ابحث بفواتير النقل" oninput="clearTimeout(window._stLqT);window._stLqT=setTimeout(stListSearch,120)" style="width:100%;box-sizing:border-box;min-height:44px;margin:0 0 10px;border:1.5px solid var(--border);border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700;background:var(--surface);color:var(--text)"><!-- (SH-F52 · seq 2671) -->
   <div id="transfer-panel-list"></div>
   <div style="margin-top:18px;font-size:11px;color:var(--text3);text-align:center;">
     💡 هذه ميزة منفصلة عن "نقل المخزون السريع" (<span style="color:var(--red);">🔁</span>) — هذه فاتورة رسمية موثّقة تتطلب تأكيد استلام،
@@ -14494,7 +14495,11 @@ function renderStockTransferList() {
     wrap.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text3);font-size:13px;">لا توجد فواتير نقل حتى الآن</div>`;
     return;
   }
-  wrap.innerHTML = allStockTransfers.map(t => {
+  /* (SH-F52 · المالك seq 2671) بحث بفواتير النقل: الرقم · الفرعين · مين عملها · التاريخ · الملاحظة — بأرقام عربية أو إنكليزية */
+  const _q = _stNorm((document.getElementById('st-list-q') || {}).value).split(' ').filter(Boolean);
+  const _shown = !_q.length ? allStockTransfers : allStockTransfers.filter(t => { const h = _stNorm([t.transfer_number, t.from_branch_name, t.to_branch_name, t.created_by, t.title, t.note, t.notes, String(t.created_at || '').slice(0, 10)].join(' ')); return _q.every(w => h.indexOf(w) >= 0); });
+  if (!_shown.length) { wrap.innerHTML = `<div style="text-align:center;padding:40px 16px;color:var(--text3);font-size:13px;">ما في فاتورة نقل بهالبحث</div>`; return; }
+  wrap.innerHTML = _shown.map(t => {
     /* (11 ت١) كل حالة باسمها العربي — كانت needs_settlement/receiving/reopening تظهر كلّها «في الطريق»، فلا يعرف أحد أن الفاتورة ناقصة */
     const statusMap = {
       pending:          { label: '🟡 في الطريق', color: '#b45309' },
@@ -14523,9 +14528,12 @@ function renderStockTransferList() {
           <span>👤 ${escHtml(t.created_by || '—')}</span>
           <span>${dateStr}</span>
         </div>
+        <button type="button" data-st-view onclick="event.stopPropagation();openStockTransferDetail('${t.id}')" style="margin-top:8px;width:100%;min-height:40px;border:1.5px solid var(--text);background:var(--surface);color:var(--text);border-radius:10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">عرض الفاتورة</button>
       </div>`;
   }).join('');
 }
+function _stNorm(v) { return String(v == null ? '' : v).toLowerCase().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+function stListSearch() { const a = document.querySelector('.st-subtab.active'); const f = a && a.id ? a.id.replace('st-subtab-', '') : 'all'; try { renderStockTransferListFiltered(f || 'all'); } catch (_) { renderStockTransferList(); } }
 
 function switchStockTransferSubTab(filter) {
   document.querySelectorAll('.st-subtab').forEach(b => b.classList.remove('active'));
@@ -15435,7 +15443,7 @@ async function openStockTransferDetail(id) {
     <div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:700;">
       👤 ${escHtml(t.created_by||'—')} · ${new Date(t.created_at).toLocaleDateString('ar-SY')}
     </div>
-    <div style="max-height:200px;overflow-y:auto;margin-bottom:10px;border:1px solid var(--border);border-radius:10px;">
+    <div data-st-items style="max-height:200px;overflow-y:auto;margin-bottom:10px;border:1px solid var(--border);border-radius:10px;">
       ${list.map((i,idx) => `
         <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;${idx%2?'background:var(--surface2)':''}">
           ${i.image_url ? `<img data-orig-src="${escHtml(i.image_url)}" src="${IMG_PLACEHOLDER}" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:var(--surface2);" onerror="this.style.visibility='hidden'">` : '<div style="width:40px;height:40px;background:var(--surface2);border-radius:8px;flex:0 0 auto;"></div>'}
@@ -15502,6 +15510,12 @@ async function openStockTransferDetail(id) {
     ` : ''}
   `;
   document.getElementById('st-detail-modal').style.display = 'flex';
+  /* (SH-F52 · المالك seq 2671 «خانة البحث بفاتورة الشراء … حطها بالفواتير وكلشي») بحث جوّا فاتورة النقل + «شو ناقصها» — عرض بس */
+  try {
+    await loadLibAsync('GMTInvSearch', 'gmt-invsearch.js?v=20261215b1243', () => !!window.GMTInvSearch);
+    const _box = document.querySelector('#st-detail-body [data-st-items]');
+    if (_box && stCurrentDetail === t && window.GMTInvSearch) GMTInvSearch.bar({ key: 'st-detail', host: _box.parentNode, before: _box, tbody: () => _box, data: k => list[k], money: false, chips: ['bc', 'link', 'img', 'dup'] });
+  } catch (_) {}
   /* (INV-F33 · A1735) «🧾 من وين اشتريناه» — لفواتير التسوية/إعادة الإنشاء فقط · بلا أسعار · الفشل صامت */
   if (t.from_branch === 'rebuild' || t.to_branch === 'rebuild') {
     try {

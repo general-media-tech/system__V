@@ -1,7 +1,7 @@
 /* gmt-invsearch.js — بحث جوّا الفاتورة نفسها + «شو ناقصها» (PUR-F86 · المالك seq 2653 «مافي بحث داخل فاتورة الشراء ابدا»)
    خانة وحدة فوق البنود: بالاسم أو الباركود أو الملاحظة، أو بمسحة من القارئ · وأزرار بعدد البنود الناقصة: بلا سعر · بلا باركود · مو مربوط بالجرد · مكرّر …
    عرض بس: ما بترتّب ولا بتغيّر ولا بتشيل بند، والطباعة والحفظ بياخدوا الفاتورة كلّها دايماً.
-   GMTInvSearch.bar({ key, host, tbody, data(i, tr), money, chips:[…] }) — فاتورة المشتريات (عرض · تعديل · فورية) بتتركّب لحالها · نافذة الوصول والتقفيل من gmt-scanrecv.js */
+   GMTInvSearch.bar({ key, host, tbody, data(i, tr), money, chips:[…] }) · (SH-F52) الصفوف tr أو div · السطر بيقبل product_name/product_id — فاتورة المشتريات (عرض · تعديل · فورية) بتتركّب لحالها · نافذة الوصول والتقفيل من gmt-scanrecv.js */
 (function (g) {
   'use strict';
   if (g.GMTInvSearch) return;
@@ -12,8 +12,8 @@
   function n(v) { v = Number(v); return isFinite(v) ? v : 0; }
   /* سطر الفاتورة بشكل واحد من أيّ مكان إجا */
   function line(x) {
-    x = x || {}; var r = x._raw || {}, p = x.product || {}, asset = !!(x.asset || r.asset), nm = x.name || p.name || '';
-    return { name: nm, id: x.id || p.id || r.id || '', bc: x.barcode || p.barcode || r.barcode || '', extra: [p.short, x.notes, r.notes, p.maker_barcode, x.maker_barcode].concat(x.serials || r.serials || []).map(function (y) { return y && typeof y === 'object' ? y.code || '' : y || ''; }).join(' '),
+    x = x || {}; var r = x._raw || {}, p = x.product || {}, asset = !!(x.asset || r.asset), nm = x.name || x.product_name || p.name || '';
+    return { name: nm, id: x.product_id || x.id || p.id || r.id || '', bc: x.barcode || p.barcode || r.barcode || '', extra: [p.short, x.notes, r.notes, p.maker_barcode, x.maker_barcode].concat(x.serials || r.serials || []).map(function (y) { return y && typeof y === 'object' ? y.code || '' : y || ''; }).join(' '),
       qty: n(x.qty), buy: n(x.unitPrice != null ? x.unitPrice : x.unit_price), sale: n(x.salePrice != null ? x.salePrice : x.sale_price != null ? x.sale_price : p.price), img: x.image_url || p.image_url || r.image_url || '', asset: asset || (!(x.id || p.id || r.id) && /كرتونة\s+(شحن\s+)?فارغة|كراتين|كرتونتين/.test(nm)) };
   }
   var CHIPS = {
@@ -28,7 +28,7 @@
   }
   function css() {
     if (doc.getElementById('gis-css')) return; var s = doc.createElement('style'); s.id = 'gis-css';
-    s.textContent = '@media screen{tr.gis-off{display:none!important}}@media print{.gis{display:none!important}}.gis{direction:rtl;margin:0 0 8px}.gis-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gis input{flex:1 1 220px;min-width:0;min-height:44px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700;background:#fff;color:#0f1219}.gis button{border:1.5px solid #cbd5e1;background:#fff;color:#0f1219;border-radius:10px;padding:7px 12px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.gis button[aria-pressed=true]{background:#0f1219;border-color:#0f1219;color:#fff}.gis-c{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}@media(max-width:700px){.gis-c{flex-wrap:nowrap;overflow-x:auto}.gis-c button{flex:none;white-space:nowrap}}.gis-c:empty{display:none}.gis-s{font-size:12.5px;font-weight:800;margin-top:6px}.gis-s:empty{display:none}#inv-toolbar{right:0;left:0}.gis{min-width:0;max-width:100%}#inv-toolbar .gis{flex:1 0 100%;width:100%;margin:4px 0 0}#inv-toolbar .gis-s{color:#fff}';
+    s.textContent = '@media screen{.gis-off{display:none!important}}@media print{.gis{display:none!important}}.gis{direction:rtl;margin:0 0 8px}.gis-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gis input{flex:1 1 220px;min-width:0;min-height:44px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700;background:#fff;color:#0f1219}.gis button{border:1.5px solid #cbd5e1;background:#fff;color:#0f1219;border-radius:10px;padding:7px 12px;min-height:40px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.gis button[aria-pressed=true]{background:#0f1219;border-color:#0f1219;color:#fff}.gis-c{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}@media(max-width:700px){.gis-c{flex-wrap:nowrap;overflow-x:auto}.gis-c button{flex:none;white-space:nowrap}}.gis-c:empty{display:none}.gis-s{font-size:12.5px;font-weight:800;margin-top:6px}.gis-s:empty{display:none}#inv-toolbar{right:0;left:0}.gis{min-width:0;max-width:100%}#inv-toolbar .gis{flex:1 0 100%;width:100%;margin:4px 0 0}#inv-toolbar .gis-s{color:#fff}';
     doc.head.appendChild(s);
   }
   function bar(o) {

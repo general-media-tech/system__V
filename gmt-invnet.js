@@ -1,9 +1,9 @@
 /* gmt-invnet.js — «📜 فواتير هالمنتج» (SH-F52 · المالك seq 2671 «وتوسع بهالشغل وابني شبكة»)
    من المنتج لكلّ فاتورة هو فيها: مبيع (نقطة البيع) · شراء (المشتريات) · نقل بين الفروع — كلّ سطر بزرّ «عرض الفاتورة» بيفتحها بصفحتها.
    ومن الفاتورة للزبون: كبسة على اسم الزبون ⇒ فواتيره كلّها (نفس النافذة) · ورجوع خطوة خطوة.
-   عرض بس · ما بيعرض كلفة شراء ولا رقم تلفون · بحث جوّا القائمة (اسم · رقم · زبون · فرع) بأرقام عربية أو إنكليزية.
+   فواتير الشراء للأدمن بس (opt.admin) · عرض بس · ما بيعرض كلفة شراء ولا رقم تلفون · بحث جوّا القائمة (اسم · رقم · زبون · فرع) بأرقام عربية أو إنكليزية.
    صافٍ (Node كمان): GMTInvNet.rows({sales, purchases, transfers}, pid) ⇒ [{kind, id, no, at, who, where, qty, price, refund, href}]
-   واجهة: GMTInvNet.open(prod, { get(path) })  ·  GMTInvNet.openCustomer(name, { get }) */
+   واجهة: GMTInvNet.open(prod, { get(path), admin })  ·  GMTInvNet.openCustomer(name, { get }) */
 (function (g) {
   'use strict';
   if (g.GMTInvNet) return;
@@ -30,7 +30,7 @@
     (src.transfers || []).forEach(function (it) {
       var t = it.branch_stock_transfers || it.transfer || {}; if (!t.id && !it.transfer_id) return;
       out.push({ kind: 'move', id: t.id || it.transfer_id, no: t.transfer_number || '', at: t.created_at || it.created_at, who: '', where: [t.from_branch_name, t.to_branch_name].filter(Boolean).join(' ⇐ '),
-        qty: n(it.qty), price: null, href: 'inventory.html?transfer=' + encodeURIComponent(t.id || it.transfer_id) });
+        qty: n(it.qty), price: null, href: 'inventory.html?trf=' + encodeURIComponent(t.id || it.transfer_id) });
     });
     return out.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); });
   }
@@ -96,12 +96,12 @@
   }
   function enc(s) { return encodeURIComponent(s); }
   async function open(prod, opt) {
-    var S = { title: '📜 فواتير ' + (prod.name || ''), sub: 'كلّ فاتورة فيها هالمنتج: مبيع · شراء · نقل', rows: null, opt: opt };
+    var S = { title: '📜 فواتير ' + (prod.name || ''), sub: 'كلّ فاتورة فيها هالمنتج: مبيع' + (opt.admin ? ' · شراء' : '') + ' · نقل', rows: null, opt: opt };
     STACK.push(S); draw(S);
     try {
       var id = enc(prod.id), get = opt.get, A = await Promise.all([
         get('invoice_items?select=invoice_id,qty,actual_price,unit_price,branch_key,created_at,invoices(id,inv_number,created_at,customer_name,branch_name,is_refund)&product_id=eq.' + id + '&order=created_at.desc&limit=300'),
-        get('import_log?select=id,inv_number,created_at,status,items_snapshot&items_snapshot=cs.' + enc(JSON.stringify([{ id: prod.id }])) + '&order=created_at.desc&limit=100').catch(function () { return []; }),
+        !opt.admin ? Promise.resolve([]) : get('import_log?select=id,inv_number,created_at,status,items_snapshot&items_snapshot=cs.' + enc(JSON.stringify([{ id: prod.id }])) + '&order=created_at.desc&limit=100').catch(function () { return []; }),
         get('stock_transfer_items?select=transfer_id,qty,created_at,branch_stock_transfers(id,transfer_number,created_at,from_branch_name,to_branch_name)&product_id=eq.' + id + '&order=created_at.desc&limit=200').catch(function () { return []; })
       ]);
       S.rows = rows({ sales: A[0], purchases: A[1], transfers: A[2] }, prod.id);
