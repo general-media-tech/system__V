@@ -385,23 +385,25 @@ window.GMT_PUBLIC = 1;</script>
     </script>
 <script>
 /* م20: دعوة بارزة لتفعيل الإشعارات (مرة واحدة) */
-document.addEventListener('DOMContentLoaded', () => {
+/* (بلاغ زبون ٢٤ ك١ · WAR-F09) «تفعيل» كان ياخد إذن المتصفّح بس وبلا اشتراك ⇐ ما كان يوصل شي. صار يفتح «ابقَ على اطلاع» (هي بتشترك فعلياً)،
+   واللي فعّل بالطريقة القديمة (إذن بلا اشتراك) بترجعله الدعوة. */
+document.addEventListener('DOMContentLoaded', async () => {
   try {
     if (!('Notification' in window)) return;
-    if (Notification.permission !== 'default') return;
-    if (localStorage.getItem('gmt_notif_prompted') === '1') return;
+    const perm = Notification.permission, seen = localStorage.getItem('gmt_notif_prompted');
+    if (perm === 'denied' || seen === '2' || (seen === '1' && perm !== 'granted')) return;
+    if (perm === 'granted') { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg && reg.pushManager && await reg.pushManager.getSubscription()) return; }
     /* (٧ ي-٤ · المراجعة البصريّة) كانت شريطاً عائماً أسفل الشاشة يظهر وحده. الدعوة باقية (طلبك) لكن في مكانها:
        بطاقةٌ تحت صندوق البحث، ضمن الصفحة — لا تطفو ولا تغطّي شيئاً. */
     const b = document.createElement('div');
     b.id = 'gmt-nf';
     b.style.cssText = 'width:100%;max-width:28rem;margin:16px auto 0;background:#111827;color:#fff;border-radius:16px;padding:13px 15px;font-family:Cairo,Arial,sans-serif;direction:rtl;display:flex;align-items:center;gap:10px;box-sizing:border-box;';
-    b.innerHTML = '<div style="flex:1;font-size:12.5px;font-weight:700;line-height:1.7;">🔔 فعّل الإشعارات ليصلك كل جديد عن كفالتك وعروض جنرال ميديا تيك</div>'+
-      '<button id="gmt-nf-ok" style="background:#e11d48;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap;">تفعيل</button>'+
-      '<button id="gmt-nf-x" style="background:transparent;color:#5b6472;border:none;font-size:16px;cursor:pointer;">✕</button>';
+    b.innerHTML = '<div style="flex:1;font-size:12.5px;font-weight:700;line-height:1.7;">🔔 فعّل الإشعارات لتصلك عروض جنرال ميديا تيك وأخبارها</div>'+
+      '<a id="gmt-nf-ok" href="ابق_على_اطلاع.html" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;background:#e11d48;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap;">تفعيل</a>'+
+      '<button id="gmt-nf-x" aria-label="إغلاق" style="min-width:44px;min-height:44px;background:transparent;color:#cbd5e1;border:none;font-size:16px;cursor:pointer;">✕</button>';
     const box = document.getElementById('searchInput') && document.getElementById('searchInput').closest('.max-w-md');
     if (box && box.parentNode) box.parentNode.insertBefore(b, box.nextSibling); else return;
-    document.getElementById('gmt-nf-ok').onclick = async e => { const t = e.currentTarget; t.disabled = true; t.textContent = 'جارٍ التفعيل…';   /* (seq 2602 · بلاغ «زر بلا أثر») نافذة الإذن من المتصفّح نفسه ⇐ بيبيّن فوراً إنّ الضغطة وصلت */ try { await Notification.requestPermission(); } catch(_){} localStorage.setItem('gmt_notif_prompted','1'); b.remove(); };
-    document.getElementById('gmt-nf-x').onclick  = () => { localStorage.setItem('gmt_notif_prompted','1'); b.remove(); };
+    document.getElementById('gmt-nf-x').onclick  = () => { localStorage.setItem('gmt_notif_prompted','2'); b.remove(); };
   } catch (_) {}
 });
 </script>

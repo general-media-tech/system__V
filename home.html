@@ -1408,7 +1408,11 @@ a.btn{text-decoration:none}
     }
     else if (k === 'win-help') winHelp();
     else if (k === 'install-later') { lsSet(LS_INST_OFF, String(Date.now())); fillDevice(); }
-    else if (k === 'notif') { if ('Notification' in window) Notification.requestPermission().then(function () { fillDevice(); }, function () { fillDevice(); }); }
+    else if (k === 'notif') {   /* (HOME-F04 · نفس بلاغ WAR-F09) كان ياخد إذن المتصفّح بس ⇐ الموظّف يفكّر حاله فعّل وما يوصله شي. صار يشترك فعلياً ويقول النتيجة */
+      a.disabled = true;
+      var pj = window.GMTPush ? GMTPush.enable(['pos', 'orders']) : Promise.resolve({ ok: false, msg: 'الصفحة لسّا عم تحمّل — جرّب بعد ثواني' });
+      pj.catch(function (e) { return { ok: false, msg: (e && e.message) || 'تعذّر التفعيل' }; }).then(function (r) { a.disabled = false; toast(r && r.ok ? 'تفعّلت الإشعارات على هالجهاز' : ((r && r.msg) || 'تعذّر التفعيل')); fillDevice(); });
+    }
     else if (k === 'img-stop') { try { W().cancel(); } catch (_) {} toast('أُوقف تنزيل الصور — يُكمل في الفتحة القادمة'); }
     else if (k === 'img-go') { imgOk = false; startImages(null, true); }
     else if (k === 'img-ok') { imgOk = true; fillDevice(); }
