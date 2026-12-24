@@ -394,7 +394,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   }
   function status(t) { $('b-st').textContent = t || ''; }
   function prog(p) { var el = $('prog'); el.style.display = p == null ? 'none' : ''; if (p != null) el.firstElementChild.style.width = Math.round(p * 100) + '%'; }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { try { if (window.GMTClock && GMTClock.today) return GMTClock.today(); } catch (_) {} var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function dl(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 
   /* صورةٌ مصغّرة JPEG لتضمينها في Excel (لا تُوقف الملف إن تعذّرت) */
