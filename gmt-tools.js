@@ -266,7 +266,7 @@
        customer = بتنفتح لأيّ حدا · gate = فيها دخولها لحالها · staff = بدها دخول · admin = للإدارة (أو منح) */
   var PAGE_KIND = {
     'home.html': 'gate', 'index.html': 'gate', 'pos.html': 'gate',
-    'ابق_على_اطلاع.html': 'customer',
+    'ابق_على_اطلاع.html': 'customer', '404.html': 'customer',
     'plan.html': 'staff', 'guard_bots_19.html': 'staff', 'دراسة_الرئيسية.html': 'staff', 'معاينة_فاتورة.html': 'staff'
   };
   /* صفحة موظّفين إلها وجه للزبون بالرابط: شهادة كفالته برقمها (QR القديم والجديد) · أماكن الاستلام من صفحة التتبّع */
