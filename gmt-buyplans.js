@@ -18,7 +18,7 @@
   if (g.GMTBuyPlans) return;
   var TP = 'gmt_buy_plans', TI = 'gmt_buy_plan_items';
   var STS = { want: { t: 'بدّي ياه', c: '#475569', b: '#f1f5f9' }, asked: { t: 'طلبنا سعر', c: '#1d4ed8', b: '#eff6ff' }, ordered: { t: 'طلبناه', c: '#b45309', b: '#fffbeb' },
-    bought: { t: 'اشتريناه ✓', c: '#15803d', b: '#ecfdf5' }, dropped: { t: 'ألغيناه', c: '#94a3b8', b: '#f8fafc' } };
+    undecided: { t: 'لسّا ما قرّرنا', c: '#7c3aed', b: '#f5f3ff' }, bought: { t: 'اشتريناه ✓', c: '#15803d', b: '#ecfdf5' }, dropped: { t: 'ألغيناه', c: '#94a3b8', b: '#f8fafc' } };
   var ORG = { china: '🇨🇳 الصين', syria: '🇸🇾 سوريا', local: '🏪 محلي', germany: '🇩🇪 ألمانيا', other: '🌐 غير ذلك' };
   var TRANSIT = ['china', 'germany'];          /* أعمدة «على الطريق» بالجرد (inv_columns) */
   var S = { plans: [], items: [], buys: null, sales: {}, cur: null, q: '', st: '', sel: {}, undo: [], fold: {} };
@@ -97,6 +97,8 @@
     ['أغطية', /\bcaps?\b|غطاء|أغطي|cover/]
   ];
   var SEC_OTHER = 'متفرّقات';
+  var SEC_EN = {"هودات": "Lens hoods", "شواحن": "Chargers", "بطاريات": "Batteries", "فلاشات وتريغر": "Flashes & triggers", "خلفيات": "Backdrops", "إضاءة": "Lighting", "سوفت بوكس وعاكسات وصناديق تصوير": "Softboxes, reflectors & photo boxes", "قشاطات وسترات": "Straps & vests", "شنط": "Bags", "كفرات وحماية": "Cases & protection", "أغطية": "Caps & covers", "ستاندات وترايبودات": "Stands & tripods", "متفرّقات": "Others" };
+
   function secOf(x) {
     var pr = x.product_id && prodIndex().byId[x.product_id];
     var t = String([x.spec, x.name, pr && pr.name].join(' ')).toLowerCase();
@@ -266,7 +268,7 @@
       return '<button type="button" class="bp-card" data-plan="' + esc(p.id) + '"><h3>' + esc(p.name) + '</h3><div class="m">' +
         (p.origin && ORG[p.origin] ? '<span>' + ORG[p.origin] + '</span>' : '') + '<span>' + c.n + ' بند · ' + fq(c.pcs) + ' قطعة' + (c.nb > 1 ? ' · ' + c.nb + ' دفعات' : '') + '</span>' +
         (c.val ? '<span>≈ ' + money(c.val) + '</span>' : '') + '</div><div class="m" style="margin-top:4px">' +
-        ['want', 'asked', 'ordered', 'bought'].filter(function (k) { return c[k]; }).map(function (k) { return '<span class="bp-pill" style="background:' + STS[k].b + ';color:' + STS[k].c + '">' + STS[k].t + ' ' + c[k] + '</span>'; }).join('') + '</div>' +
+        ['want', 'undecided', 'asked', 'ordered', 'bought'].filter(function (k) { return c[k]; }).map(function (k) { return '<span class="bp-pill" style="background:' + STS[k].b + ';color:' + STS[k].c + '">' + STS[k].t + ' ' + c[k] + '</span>'; }).join('') + '</div>' +
         (q && hits.length ? '<div class="m" style="margin-top:4px;color:#D5001C;font-weight:800">🔎 ' + hits.length + ' بند: ' + esc(hits.slice(0, 3).map(function (x) { return x.name; }).join(' · ')) + '</div>' : '') +
         '<div class="bp-strip">' + imgs.map(function (x) { return '<img loading="lazy" alt="" src="' + esc(x.image_url) + '">'; }).join('') + '</div></button>';
     }).join('');
@@ -304,10 +306,20 @@
     loadSales(ids).then(function () { if (S.cur === id) paintPlan(); });
   }
   function closePlan() { var m = document.getElementById('bp-m'); if (m) m.remove(); S.cur = null; paintList(); }
+  /* (PUR-D21d · جداول إكسل المالك الأربعة) «الفاتورة النهائية» = اشتريناه · «غير محدّد» = لسّا ما قرّرنا · «الكميات المخفّضة» = كمّيته نزلت عن الأصل · «المتبقّي للطلب القادم» = اللي نزل من دفعة لدفعة بعدها */
+  var VIEWS = [['final', '✅ الفاتورة النهائية'], ['undecided', '❔ غير محدّد'], ['reduced', '➖ الكميات المخفّضة'], ['next', '⏭️ المتبقّي للطلب القادم']];
+  function inView(x, v) {
+    if (v === 'final') return x.status === 'bought';
+    if (v === 'undecided') return x.status === 'undecided';
+    if (v === 'reduced') return x.status !== 'dropped' && num(x.orig_qty) > num(x.qty);
+    if (v === 'next') return x.status !== 'dropped' && !!x.moved_from;
+    return true;
+  }
   function visItems() {
     var q = N(S.iq);
     return itemsOf(S.cur).filter(function (x) {
       if (S.st && x.status !== S.st) return false;
+      if (S.vw && !inView(x, S.vw)) return false;
       if (q && N([x.name, x.spec, x.note, x.link].join(' ')).indexOf(q) < 0) return false;
       return true;
     });
@@ -385,6 +397,7 @@
       '<div class="bp-tools"><input class="in" id="bp-iq" type="search" style="flex:1;min-width:170px" placeholder="🔎 دوّر بالبنود" value="' + esc(S.iq) + '">' +
       '<button class="chip' + (!S.st ? ' on' : '') + '" type="button" data-st="">الكلّ ' + all.length + '</button>' +
       Object.keys(STS).filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip' + (S.st === k ? ' on' : '') + '" type="button" data-st="' + k + '">' + STS[k].t + ' ' + cnt[k] + '</button>'; }).join('') +
+      '</div><div class="bp-tools bp-views">' + VIEWS.map(function (v) { var n = all.filter(function (x) { return inView(x, v[0]); }).length; return '<button class="chip' + (S.vw === v[0] ? ' on' : '') + '" type="button" data-vw="' + v[0] + '"' + (n ? '' : ' disabled') + '>' + v[1] + ' ' + n + '</button>'; }).join('') +
       '<button class="chip' + (bySecOn() ? ' on' : '') + '" type="button" data-a="bysec" title="تجميع البنود حسب القسم (هودات · بطاريات · إضاءة…) وكلّ قسم مع مجموعه">🗂️ حسب القسم</button>' +
       '<button class="chip" type="button" data-a="selall">☑ تحديد الظاهر</button>' + (nsel ? '<button class="chip on" type="button" data-a="selnone">✕ ' + nsel + ' محدّد</button><button class="chip" type="button" data-a="bulk">⚙️ للمحدّد…</button>' : '') + '</div>' +
       '<div class="bp-hdr"><span></span><span></span><span>البند · الدراسة (عنّا · على الطريق · مبيع · اشترينا)</span><span>الكمّية</span><span>سعر المورّد $</span><span>التوتال $</span><span>سعرنا $</span><span>الحالة</span><span>ملاحظة</span><span></span></div><div data-grid>';
@@ -478,6 +491,7 @@
   }
   async function onPlanClick(e) {
     var st = e.target.closest('[data-st]'); if (st) { S.st = st.getAttribute('data-st'); paintPlan(); return; }
+    var vw = e.target.closest('[data-vw]'); if (vw) { var v0 = vw.getAttribute('data-vw'); S.vw = S.vw === v0 ? '' : v0; paintPlan(); return; }
     var gb = e.target.closest('[data-go-b]'); if (gb) { var tg = gb.getAttribute('data-go-b'), el = tg ? document.getElementById('bp-b' + tg) : document.getElementById('bp-m'); if (el && el.scrollIntoView && tg) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); else if (el) el.scrollTop = 0; return; }
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), row = b.closest('[data-it]'), x = row && itemById(row.getAttribute('data-it'));
@@ -720,12 +734,17 @@
     [5, 14, 36, 34, 8, 14, 12, 26, 10].forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
     /* (PUR-F22 · A1400 «متل ملف الإكسل») أكتر من دفعة ⇐ كلّ دفعة لحالها مع TOTAL تبعها + TOTAL الكلّ بالآخر (سطور بلا ID ⇐ رجوع العرض بيتجاهلها) */
     var groups = {}; items.forEach(function (x) { var bn = x.batch || 1; (groups[bn] = groups[bn] || []).push(x); });
-    var gk = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }), multi = gk.length > 1, rn = 4, no = 0, rowOf = [], ord = [], subs = [];
+    var gk = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; }), multi = gk.length > 1, oneSec = null, rn = 4, no = 0, rowOf = [], ord = [], subs = [];
     var totLine = function (r, lbl, e, gg) { r.getCell(4).value = lbl; r.getCell(5).value = { formula: e }; r.getCell(7).value = { formula: gg }; r.getCell(7).numFmt = '#,##0.00'; r.font = { bold: true }; r.eachCell({ includeEmpty: true }, function (c, i) { if (i <= 9) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF3C4' } }; }); };
     gk.forEach(function (bn) {
       if (multi) { ws.mergeCells('A' + rn + ':I' + rn); var hc = ws.getCell('A' + rn); hc.value = 'Batch ' + bn; hc.font = { bold: true, color: { argb: 'FFFFFFFF' } }; hc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1219' } }; rn++; }
-      var first = rn;
-      groups[bn].forEach(function (x) {
+      var first = rn, secSubs = [];
+      var parts = [groups[bn]];
+      if (bySecOn()) { var SG = {}; groups[bn].forEach(function (x) { var k = secOf(x); (SG[k] = SG[k] || []).push(x); }); parts = Object.keys(SG).sort(function (a, b) { return secRank(a) - secRank(b); }).map(function (k) { var a = SG[k]; a.sec = k; return a; }); }
+      parts.forEach(function (part) {
+      var sfirst = rn;
+      if (part.sec) { ws.mergeCells('A' + rn + ':I' + rn); var sc = ws.getCell('A' + rn); sc.value = (SEC_EN[part.sec] || part.sec) + ' — ' + part.sec; sc.font = { bold: true, color: { argb: 'FF7F1D1D' } }; sc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1F2' } }; rn++; sfirst = rn; }
+      part.forEach(function (x) {
         var p = priceOf(x, mode), r = ws.getRow(rn); no++;
         r.values = [no, '', x.name || '', x.spec || '', num(x.qty), p != null ? num(p) : null, { formula: 'IF(F' + rn + '="","",E' + rn + '*F' + rn + ')' }, '', x.id];
         r.height = 66; r.alignment = { vertical: 'middle', wrapText: true };
@@ -734,10 +753,16 @@
         r.getCell(9).font = { size: 8, color: { argb: 'FF94A3B8' } };
         rowOf.push(rn); ord.push(x); rn++;
       });
-      if (multi) { totLine(ws.getRow(rn), 'TOTAL Batch ' + bn, 'SUM(E' + first + ':E' + (rn - 1) + ')', 'SUM(G' + first + ':G' + (rn - 1) + ')'); subs.push(rn); rn += 2; }
+      if (part.sec) { totLine(ws.getRow(rn), 'TOTAL ' + (SEC_EN[part.sec] || part.sec), 'SUM(E' + sfirst + ':E' + (rn - 1) + ')', 'SUM(G' + sfirst + ':G' + (rn - 1) + ')'); secSubs.push(rn); rn++; }
+      });
+      if (secSubs.length) {
+        if (multi) { totLine(ws.getRow(rn), 'TOTAL Batch ' + bn, secSubs.map(function (r) { return 'E' + r; }).join('+'), secSubs.map(function (r) { return 'G' + r; }).join('+')); subs.push(rn); rn += 2; }
+        else oneSec = secSubs;
+      } else if (multi) { totLine(ws.getRow(rn), 'TOTAL Batch ' + bn, 'SUM(E' + first + ':E' + (rn - 1) + ')', 'SUM(G' + first + ':G' + (rn - 1) + ')'); subs.push(rn); rn += 2; }
       else subs.push([first, rn - 1]);
     });
     if (multi) totLine(ws.getRow(rn), 'TOTAL (all batches)', subs.map(function (r) { return 'E' + r; }).join('+'), subs.map(function (r) { return 'G' + r; }).join('+'));
+    else if (oneSec) totLine(ws.getRow(rn), 'TOTAL', oneSec.map(function (r) { return 'E' + r; }).join('+'), oneSec.map(function (r) { return 'G' + r; }).join('+'));
     else totLine(ws.getRow(rn), 'TOTAL', 'SUM(E4:E' + (rn - 1) + ')', 'SUM(G4:G' + (rn - 1) + ')');
     var done = 0;
     await (async function () { var i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async function () { while (i < items.length) { var k = i++; var t = await thumb(ord[k].image_url); if (t) { var id = wb.addImage({ base64: t.data, extension: 'jpeg' }); ws.addImage(id, { tl: { col: 1.06, row: rowOf[k] - 1 + 0.06 }, ext: { width: t.w * 0.75, height: t.h * 0.75 } }); } done++; } })); })();
