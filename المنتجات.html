@@ -15,6 +15,7 @@
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
 <script src="gmt-lens.js?v=20261215b1097" defer></script>
 <script src="gmt-compat-kb.js?v=20261208a79"></script>
+<script src="gmt-kit.js?v=20261215b785" defer></script><script src="gmt-modal.js?v=20261215b1078" defer></script><script src="gmt-relnet.js?v=1" defer></script><!-- (seq 2603) شبكة علاقات المنتج -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-tools.js?v=20261215b1058"></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
@@ -126,8 +127,9 @@ body{padding-bottom:64px}
       '<b>التوفّر بالفروع</b><table>' + per + '</table>' +
       (specs ? '<b style="display:block;margin-top:10px">المواصفات</b><table>' + specs + '</table>' : '') +
       (p.compat ? '<div style="margin-top:8px"><b>متوافق مع:</b> ' + esc(p.compat) + '</div>' : '') +
-      '<button style="margin-top:12px;width:100%;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer" data-x>إغلاق</button></div>';
-    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
+      '<button type="button" data-relnet-open style="margin-top:12px;width:100%;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer">شبكة العلاقات — شو بيركب عليها وشو بدائلها</button>' +
+      '<button style="margin-top:8px;width:100%;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer" data-x>إغلاق</button></div>';
+    ov.addEventListener('click', function (e) { if (e.target.closest('[data-relnet-open]')) { if (window.GMTRelNet) GMTRelNet.open(p, all, { stock: total }); return; } if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
     document.body.appendChild(ov);
     try { if (window.GMTPlanBadge) GMTPlanBadge.fill(ov); } catch (_) {}
   }
