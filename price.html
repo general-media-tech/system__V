@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أسعار المنتجات · General Media Tech</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الأسعار">
+<link rel="icon" href="favicon.ico"><link rel="apple-touch-icon" href="gmt-icon-192.png">
+<!-- ══ (LNS-F51 · المالك seq 2660) شاشة أسعار خفيفة للأجهزة القديمة (آيباد 2 و3 · سفاري 9): بحث بالاسم أو مسح باركود ⇐ السعر والصورة. للقراءة بس.
+     ⚠️ هالصفحة لازم تضلّ جافاسكربت قديمة: بلا async ولا => ولا let/const ولا fetch ولا Promise ولا CSS grid/متغيّرات، وبلا أيّ ملفّ من ملفّات النظام
+     (كلّها بلغة أحدث وما بتقوم هنيك) ⇐ الفحص: tests/harness/t_price_old.js. نفس أعمدة فحص_السعر.html: ممنوع كلفة أو جملة أو كمّيات. ══ -->
+<style>
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+body{margin:0;background:#fff;color:#0f1219;font:17px/1.6 'Segoe UI',Tahoma,Arial,sans-serif;-webkit-text-size-adjust:100%}
+header{padding:12px 16px;border-bottom:3px solid #D5001C;overflow:hidden}
+header img{height:42px;width:42px;float:right;margin-left:12px}header b{display:block;font-size:18px;line-height:1.3}header small{color:#5b6472;font-size:13px;font-weight:bold}
+form{margin:0;padding:14px 16px;background:#f7f8fa;border-bottom:1px solid #e5e7eb;position:relative}
+#code{display:block;width:100%;height:52px;border:2px solid #cbd5e1;border-radius:14px;padding:0 14px 0 128px;font:inherit;font-size:18px;background:#fff;color:#0f1219;-webkit-appearance:none;margin:0}
+#code:focus{outline:0;border-color:#D5001C}
+#go{position:absolute;left:22px;top:20px;height:40px;width:112px;border:0;border-radius:10px;background:#D5001C;color:#fff;font:inherit;font-weight:bold;-webkit-appearance:none;cursor:pointer}
+#main{padding:18px 16px 30px;max-width:1000px;margin:0 auto}
+.c{text-align:center;padding:40px 10px}.c h1{font-size:30px;line-height:1.4;margin:0 0 6px}.c p{color:#5b6472;margin:0;font-size:18px}
+.im{width:300px;height:300px;line-height:296px;margin:0 auto;border:1px solid #e5e7eb;border-radius:22px;text-align:center;overflow:hidden;background:#fff}
+.im img{max-width:270px;max-height:270px;vertical-align:middle}
+#item{text-align:center}#item h2{font-size:26px;line-height:1.4;margin:16px 0 6px;word-wrap:break-word}
+.pr{font-size:76px;font-weight:bold;line-height:1.15;color:#D5001C}.sy{font-size:30px;font-weight:bold}.ask{font-size:28px;font-weight:bold;color:#D5001C}
+.nt{color:#5b6472;font-size:15px;margin-top:12px}
+.r{display:block;width:100%;border:1px solid #e5e7eb;border-radius:14px;background:#fff;padding:10px 14px;margin:0 0 8px;font:inherit;text-align:right;color:#0f1219;min-height:52px;overflow:hidden;cursor:pointer;-webkit-appearance:none}
+.r b{float:left;color:#D5001C;font-size:20px;margin-right:12px}
+#old{background:#fff7ed;border-bottom:1px solid #fed7aa;color:#7c2d12;padding:10px 16px;font-size:15px}#old a{color:#7c2d12;font-weight:bold}
+#at{color:#5b6472;font-size:13px;text-align:center;padding:0 16px 20px}
+@media(min-width:760px){.im{float:right;width:380px;height:380px;line-height:376px;margin-left:28px}.im img{max-width:350px;max-height:350px}#item{text-align:right;overflow:hidden}#item h2{margin-top:30px;font-size:30px}.pr{font-size:92px}}
+</style>
+</head>
+<body>
+<div id="old" style="display:none">هذا الجهاز قديم ولا يفتح النظام الكامل، لذلك فُتحت شاشة الأسعار الخفيفة. النظام الكامل يحتاج نظام iPadOS 13.4 أو أحدث. <a href="home.html?force=1">متابعة إلى النظام على أيّ حال</a></div>
+<header><img src="gmt-icon-192.png" alt=""><b>General Media Tech</b><small>وكيل Canon الرسمي</small></header>
+<form id="f" action="#"><input id="code" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="اسم المنتج أو الباركود" placeholder="اسم المنتج أو الباركود"><button type="submit" id="go">عرض السعر</button></form>
+<div id="main" aria-live="polite"></div>
+<div id="at"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, LS = 'gmt_priceold_v1', COLS = 'id,name,barcode,maker_barcode,price,image_url', PG = 1000;
+  var D = null, S = { list: [], old: {}, rate: 0, u: {}, du: 50, at: 0 }, timer = 0, seq = 0, keys = [];
+  if (/[?&]old=1/.test(location.search)) $('old').style.display = 'block';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* القارئ على كيبورد عربي بيبعت حروف عربية ⇐ منرجّعها (نفس جدول gmt-wedge.js) */
+  var AR = 'ضصثقفغعهخحشسيبلاتنمئءؤرىة', EN = 'qwertyuiopasdfghjklzxcvnm';
+  function digits(s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }); }
+  function latin(s) { return s.replace(/لا/g, 'b').replace(/[\u0621-\u064a]/g, function (c) { var i = AR.indexOf(c); return i < 0 ? c : EN.charAt(i); }); }
+  function norm(c) { return digits(c).replace(/^\][A-Za-z]\d/, '').replace(/\s+/g, '').toUpperCase(); }
+  function eq(a, b) { a = norm(a); b = norm(b); return !!a && (a === b || (/^\d{11,14}$/.test(a) && /^\d{11,14}$/.test(b) && a.replace(/^0+/, '') === b.replace(/^0+/, ''))); }
+  function word(s) { return digits(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\u064b-\u0652]/g, ''); }
+  function num(v, d) { var p = (d ? v.toFixed(2).replace(/\.?0+$/, '') : String(Math.round(v))).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+$)/g, ','); return p.join('.'); }
+  /* نفس معادلة GMTFx.sypOf حرفياً (t_price_old بيقارنهم) */
+  function syp(p) { var v = Number(p.price) || 0; if (!(v > 0) || !(S.rate > 0)) return 0; var u = S.u[p.id] || S.du || 50; return Math.ceil(Math.round(v * S.rate * 1e6) / 1e6 / u) * u; }
+
+  function xhr(url, h, cb) {
+    var x = new XMLHttpRequest(), done = false, fin = function (e, t) { if (done) return; done = true; clearTimeout(to); cb(e, t); }, to = setTimeout(function () { try { x.abort(); } catch (e) {} fin('timeout'); }, 15000);
+    x.open('GET', url, true); for (var k in h) if (h.hasOwnProperty(k)) x.setRequestHeader(k, h[k]);
+    x.onreadystatechange = function () { if (x.readyState === 4) fin(x.status >= 200 && x.status < 300 ? null : 'HTTP ' + x.status, x.responseText); };
+    x.send(null);
+  }
+  /* العنوان والمفتاح العامّ من gmt-config.js كنصّ (الملفّ نفسه بلغة أحدث وما بيقوم هون) ⇐ ما في نسخة تانية بتقدم */
+  function conf(cb) {
+    if (D) return cb(null);
+    xhr('gmt-config.js', {}, function (e, t) { var m = !e && /MAIN\s*:\s*\{[\s\S]*?url\s*:\s*['"]([^'"]+)['"][\s\S]*?key\s*:\s*['"]([^'"]+)['"]/.exec(t); if (!m) return cb(e || 'config'); D = { url: m[1], key: m[2] }; cb(null); });
+  }
+  function get(q, cb) { conf(function (e) { if (e) return cb(e); xhr(D.url + '/rest/v1/' + q, { apikey: D.key, Authorization: 'Bearer ' + D.key }, function (e2, t) { var j = null; if (!e2) try { j = JSON.parse(t); } catch (x) { e2 = 'json'; } cb(e2, j); }); }); }
+  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} stamp(); }
+  function stamp(bad) { var d = new Date(S.at); $('at').innerHTML = S.at ? 'آخر تحديث للأسعار: <span dir="ltr">' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + d.getDate() + '/' + (d.getMonth() + 1) + '</span>' + (bad ? ' · لا يوجد اتصال حاليّاً' : '') : bad ? 'تعذّر الاتصال، ستُعاد المحاولة تلقائيّاً.' : ''; }
+  function load() {
+    var all = [];
+    (function page(n) {
+      get('products?select=' + COLS + '&order=id.asc&limit=' + PG + '&offset=' + n * PG, function (e, L) {
+        if (e || !L || typeof L.length !== 'number') return stamp(true);
+        all = all.concat(L); if (L.length === PG && n < 19) return page(n + 1);
+        if (all.length) { S.list = all; S.at = new Date().getTime(); save(); if ($('w8')) idle(); }
+      });
+    })(0);
+    get('gmt_fx_rates?select=id,approved,decided_at&status=eq.approved&order=decided_at.desc,id.desc&limit=1', function (e, L) { if (!e && L && L[0] && Number(L[0].approved) > 0) { S.rate = Number(L[0].approved); save(); } });
+    get('gmt_product_syp?select=product_id,unit&unit=not.is.null&limit=5000', function (e, L) { if (e || !L) return; var m = {}, i; for (i = 0; i < L.length; i++) m[L[i].product_id] = Number(L[i].unit); S.u = m; save(); });
+    get('gmt_settings?select=value&key=eq.fx_cfg', function (e, L) { var c = {}; if (e) return; try { c = JSON.parse((L && L[0] && L[0].value) || '{}'); } catch (x) {} S.du = { 10: 10, 50: 50, 100: 100 }[Number(c.default_unit)] || 50; save(); });
+    get('gmt_settings?select=key,value&key=like.' + encodeURIComponent('bcalias:*') + '&limit=1000', function (e, L) { if (e || !L) return; var m = {}, i; for (i = 0; i < L.length; i++) if (L[i].value) m[norm(L[i].key.slice(8))] = String(L[i].value).replace(/"/g, ''); S.old = m; save(); });
+  }
+  try { var c0 = JSON.parse(localStorage.getItem(LS) || 'null'); if (c0 && c0.list && c0.list.length) S = c0; } catch (e) {}
+
+  function find(code) {
+    var i, L = S.list, id; for (i = 0; i < L.length; i++) if (eq(L[i].barcode, code)) return L[i];
+    if ((id = S.old[norm(code)])) for (i = 0; i < L.length; i++) if (String(L[i].id) === id) return L[i];
+    for (i = 0; i < L.length; i++) if (eq(L[i].maker_barcode, code)) return L[i]; return null;
+  }
+  function names(q) {
+    var w = word(q).split(/\s+/), out = [], i, k, n, hit; for (i = 0; i < S.list.length && out.length < 40; i++) { if (!(Number(S.list[i].price) > 0)) continue; n = word(S.list[i].name); hit = true; for (k = 0; k < w.length; k++) if (w[k] && n.indexOf(w[k]) < 0) { hit = false; break; } if (hit) out.push(S.list[i]); }
+    return out;
+  }
+  function back(ms) { clearTimeout(timer); timer = setTimeout(idle, ms); }
+  function idle() { clearTimeout(timer); $('main').innerHTML = S.list.length ? '<div class="c" id="idle"><h1>اكتب اسم المنتج أو امسح الباركود</h1><p>يظهر السعر والصورة مباشرة</p></div>' : '<div class="c" id="w8"><h1>جارٍ تحميل الأسعار…</h1><p>تستغرق المرّة الأولى لحظات</p></div>'; }
+  function msg(t, s) { $('main').innerHTML = '<div class="c" id="none"><h1>' + esc(t) + '</h1><p>' + esc(s) + '</p></div>'; back(25000); }
+  function paint(p) {
+    var v = Number(p.price) || 0, s = syp(p);
+    $('main').innerHTML = '<div id="item"><div class="im"><img id="pic" alt="" src="' + esc(p.image_url || 'gmt-icon-192.png') + '"></div><h2>' + esc(p.name) + '</h2>' +
+      (v > 0 ? '<div class="pr" id="price" dir="ltr" style="text-align:inherit">$' + num(v, 1) + '</div>' + (s ? '<div class="sy" id="syp" dir="ltr" style="text-align:inherit">' + num(s) + ' S.P</div>' : '') : '<div class="ask" id="price">يُرجى سؤال الموظّف عن السعر</div>') + '<div class="nt">للاستفسار عن المواصفات والتوفّر، يسعد فريقنا بمساعدتك.</div></div>';
+    var im = $('pic'); im.onerror = function () { im.onerror = null; im.src = 'gmt-icon-192.png'; }; back(60000);   /* صور webp ما بيعرضها سفاري القديم ⇐ شعارنا بدل مربّع مكسور */
+  }
+  /* السعر الأخير من السيرفر: تغيّر بعد ما نزلت القائمة ⇐ بيتصلّح قدّام الزبون */
+  function open(p) {
+    var my = ++seq; paint(p);
+    get('products?select=' + COLS + '&id=eq.' + encodeURIComponent(p.id), function (e, L) { if (e || my !== seq || !L || !L[0]) return; if (String(L[0].price) !== String(p.price) || L[0].name !== p.name || L[0].image_url !== p.image_url) { for (var k in L[0]) p[k] = L[0][k]; paint(p); } });
+  }
+  function show(q) {
+    q = String(q || '').replace(/^\s+|\s+$/g, ''); if (!q) return; if (!S.list.length) return stamp(true);
+    var my, L, i, h, p = find(q) || find(latin(q)); if (p) return open(p);
+    L = names(q); if (L.length === 1) return open(L[0]); my = ++seq;
+    if (!L.length) return msg(/^[\x21-\x7e٠-٩]+$/.test(q) && /\d{4}/.test(digits(q)) ? 'لم نتعرّف على هذا الباركود' : 'لا يوجد منتج بهذا الاسم', 'جرّب كلمة أقصر، أو تفضّل بسؤال أحد موظّفينا.');
+    h = ''; for (i = 0; i < L.length; i++) h += '<button type="button" class="r" data-i="' + i + '"><b dir="ltr">$' + num(Number(L[i].price), 1) + '</b>' + esc(L[i].name) + '</button>';
+    $('main').innerHTML = '<div id="list">' + h + '</div>'; back(120000);
+    var B = $('main').getElementsByTagName('button'); for (i = 0; i < B.length; i++) B[i].onclick = function () { if (my === seq) { open(L[Number(this.getAttribute('data-i'))]); window.scrollTo(0, 0); } };
+  }
+  $('code').onkeydown = function () { keys.push(new Date().getTime()); if (keys.length > 40) keys.shift(); };
+  $('f').onsubmit = function () {
+    var v = $('code').value, n = keys.length, scan = n > 5 && (keys[n - 1] - keys[0]) / (n - 1) < 80; keys = []; $('code').value = '';
+    if (!scan) $('code').blur();   /* كتابة إيد ⇐ الكيبورد بينزل · مسحة قارئ ⇐ الخانة بتضلّ ناطرة المسحة الجاية */
+    show(v); return false;
+  };
+  idle(); stamp(); load(); setInterval(load, 300000);
+})();
+</script>
+</body>
+</html>

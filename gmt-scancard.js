@@ -69,7 +69,7 @@
       return (await prod((x.pid ? 'id=eq.' + E(x.pid) : 'or=(barcode.in.' + inL(x.alts) + ',maker_barcode.in.' + inL(x.alts) + ')') + '&limit=3')).map(function (p) { return { t: 'منتج', title: p.name, body: pBody(p), pid: p.id, acts: pActs(p, p.barcode || x.code) }; });
     } },
     serial: { n: 'أرقام القطع', when: function (x) { return x.serial.length >= 4; }, find: async function (x) {
-      var L = await get('gmt_serials?select=code,product_id,product_name,status,branch_key,sale_invoice_id,sale_inv_number,purchase_invoice_id,purchased_at&status=neq.void&code=in.' + inL([x.serial.toUpperCase(), x.serial]) + '&limit=2'), out = [];
+      var L = await get('gmt_serials?select=code,product_id,product_name,status,branch_key,sale_invoice_id,sale_inv_number,purchase_invoice_id,purchased_at&status=neq.void&code=in.' + inL([x.serial.toUpperCase(), x.serial, x.code]) + '&limit=2'), out = [];
       for (var i = 0; i < L.length; i++) {
         var s = L[i], p = s.product_id ? (await prod('id=eq.' + E(s.product_id) + '&limit=1'))[0] : null, sold = s.status === 'sold', A = [];
         if (!sold && p) A = pActs(p, s.code);
@@ -80,8 +80,13 @@
       }
       return out;
     } },
-    order: { n: 'الأوردرات', when: function (x) { return x.code.length >= 4; }, find: async function (x) {
-      var c = q(x.code), L = await get('gmt_orders?select=id,name,status,branch,items_json,product,qty,tracking_number,shipping_company,invoice_id,invoice_number,transfer_invoice_no,is_deleted&or=(tracking_number.eq.' + c + ',serial_code.eq.' + c + ',order_number.eq.' + c + ')&order=id.desc&limit=4');
+    sale: { n: 'فواتير البيع', when: function (x) { return !!x.sale; }, find: async function (x) {   /* (LNS-F49) باركود فاتورة البيع المطبوعة */
+      return (await get('invoices?select=id,inv_number,branch_key,branch_name,items_count,payment_status,is_refund,created_at&inv_number=eq.' + E(x.sale) + '&limit=2')).map(function (s) {
+        var ok = own(s.branch_key); return { t: s.is_refund ? 'فاتورة مرتجع' : 'فاتورة بيع', title: s.inv_number, sub: [s.branch_name || brn(s.branch_key), day(s.created_at), ok && s.items_count && s.items_count + ' قطعة'].filter(Boolean).join(' · '), tag: ok ? '' : tag('من فرع تاني'), acts: ok ? [a('افتح الفاتورة', 'pos.html?view=' + E(s.id) + '&inv=' + E(s.inv_number), 1)] : [] };
+      });
+    } },
+    order: { n: 'الأوردرات', when: function (x) { return x.code.length >= 4 && !x.sale; }, find: async function (x) {
+      var c = q(x.order || x.code), L = await get('gmt_orders?select=id,name,status,branch,items_json,product,qty,tracking_number,shipping_company,invoice_id,invoice_number,transfer_invoice_no,is_deleted&or=(tracking_number.eq.' + c + ',serial_code.eq.' + c + ',order_number.eq.' + c + ')&order=id.desc&limit=4');
       return L.filter(function (o) { return o.is_deleted !== true; }).map(function (o) {
         if (!own(o.branch)) return { t: 'أوردر', title: 'أوردر لفرع ' + (o.branch || 'تاني'), tag: tag(ORD[o.status] || o.status), acts: [] };
         var it = arr(o.items_json); if (!it.length && o.product) it = [{ name: o.product, qty: o.qty }];
@@ -117,7 +122,7 @@
       var c = q(x.code); return (await get('gmt_po_shipments?select=id,ref,carrier,tracking,status,eta,cartons&or=(tracking.eq.' + c + ',ref.eq.' + c + ',express_no.eq.' + c + ')&limit=2')).map(function (s) { return { t: 'شحنة مشتريات', title: s.ref || s.tracking, sub: [s.carrier, s.cartons && s.cartons + ' كرتونة', s.eta && 'متوقّعة ' + day(s.eta)].filter(Boolean).join(' · '), acts: [a('افتح الشحنات', 'purchase.html?ships=1', 1)] }; });
     } },
     warranty: { n: 'الكفالات', when: function (x) { return x.wid || x.serial.length >= 5; }, find: async function (x) {
-      var s = q(x.serial), L = await get('warranties?select=short_id,customer_name,product_name,serial_no,invoice_no,expiry_date,status,branch_name&or=(' + (x.wid ? 'short_id.eq.' + q(x.wid) : 'serial_no.eq.' + s + ',serial_no.eq.' + q('SN-' + x.serial) + ',serial_number.eq.' + s + ',imei_no.eq.' + s) + ')&limit=3');
+      var s = q(x.serial), L = await get('warranties?select=short_id,customer_name,product_name,serial_no,invoice_no,expiry_date,status,branch_name&or=(' + (x.wid ? 'short_id.eq.' + q(x.wid) : 'serial_no.ilike.*' + E(x.serial.replace(/[^\w.\/-]/g, '')) + ',serial_number.eq.' + s + ',imei_no.eq.' + s) + ')&limit=3');
       return L.map(function (w) { var off = /cancel|void|ملغ/i.test(w.status || ''), end = w.expiry_date && w.expiry_date < new Date().toISOString().slice(0, 10); return { t: 'كفالة', title: w.product_name || 'كفالة', sub: own(w.branch_name) && w.customer_name ? 'الزبون: ' + w.customer_name : '', tag: tag(off ? 'الكفالة ملغاة' : end ? 'خلصت الكفالة بـ' + day(w.expiry_date) : 'الكفالة سارية' + (w.expiry_date ? ' لـ' + day(w.expiry_date) : ''), !off && !end), acts: [a('افتح الكفالة', 'guarantee.html?w=' + E(w.short_id), 1)] }; });
     } },
     custody: { n: 'الودائع', when: function (x) { return /^CUS-\d{1,8}$/i.test(x.code); }, find: async function (x) {
@@ -125,16 +130,17 @@
     } }
   };
   /* مين أوّل حسب الصفحة */
-  var ORDER = { 'orders.html': ['order', 'transfer'], 'purchase.html': ['parcel', 'purchase', 'cargo'], 'مستودع.html': ['purchase', 'transfer', 'parcel'], 'guarantee.html': ['warranty', 'serial'], 'guarantee_admin.html': ['warranty', 'serial'] }, BASE = ['product', 'serial', 'order', 'transfer', 'parcel', 'purchase', 'cargo', 'warranty', 'custody'];
+  var ORDER = { 'orders.html': ['order', 'transfer'], 'purchase.html': ['parcel', 'purchase', 'cargo'], 'مستودع.html': ['purchase', 'transfer', 'parcel'], 'guarantee.html': ['warranty', 'serial'], 'guarantee_admin.html': ['warranty', 'serial'] }, BASE = ['sale', 'product', 'serial', 'order', 'transfer', 'parcel', 'purchase', 'cargo', 'warranty', 'custody'];
 
   function parse(code) {
-    var x = { code: code, alts: [code], serial: code, pid: '', wid: '' }, m;
+    var x = { code: code, alts: [code], serial: code, pid: '', wid: '', sale: '', order: '' }, m;
     if (/^https?:\/\//i.test(code)) {   /* رمز QR من ملصقاتنا */
       x.alts = []; x.serial = ''; if ((m = /guarantee\.html\?(?:.*&)?w=([\w-]+)/i.exec(code))) x.wid = m[1];
       else if ((m = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(code))) x.pid = m[1].toLowerCase();
       return x;
     }
-    var W = g.GMTWedge && g.GMTWedge.alts ? g.GMTWedge.alts(code) : { codes: [code] }; x.alts = W.codes.slice(); if (W.serial) x.serial = W.serial;
+    if ((m = /^(?:IN-([\x21-\x7e]{1,3})|OR)-(\d\d)(\d\d)(\d{4})(\d{6})$/i.exec(code))) { var no = m[2] + '-' + m[3] + '-' + m[4] + '#' + m[5]; if (m[1]) x.sale = m[1] + ' ' + no; else x.order = no; }   /* gmt-code128.js */
+    var W = g.GMTWedge && g.GMTWedge.alts ? g.GMTWedge.alts(code) : { codes: [code] }; x.alts = W.codes.slice(); var sn = g.GMTWedge && g.GMTWedge.serial ? g.GMTWedge.serial(code) : W.serial; if (sn) x.serial = sn;
     if (g.GMTOldCodes) { var o = String(g.GMTOldCodes.to(code)); if (x.alts.indexOf(o) < 0) x.alts.push(o); }
     return x;
   }

@@ -2418,6 +2418,34 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     } catch (_) { return []; }
   }
 
+  /* (SH-F51) نفس نتيجة التنزيل الكامل بالضبط — أو null ⇒ تنزيل كامل. updated_at بيتغيّر من القاعدة مع كلّ تعديل (كمّية · سعر · اسم).
+     كامل إذا: ما في نسخة كاملة · عمرها فوق يوم · صفّ محفوظ ناقصه updated_at · تغيّر أكتر من ٢٥٠ · اختفى أكتر من ٢٠ · أعمدة الجدول تغيّرت. */
+  async function deltaProducts(sbConfig, cacheKey) {
+    const DAY = 24 * 3600 * 1000, c = await dbGet(STORE_DATA, cacheKey);
+    if (!c || !c.fullAt || Date.now() - c.fullAt > DAY || Date.now() < c.fullAt || !Array.isArray(c.rows) || !c.rows.length) return null;
+    const get = p => window.GMTFetchAll ? window.GMTFetchAll(q => sbRequest(sbConfig, q), p) : sbRequest(sbConfig, p);
+    const idx = await get('/rest/v1/products?select=id,updated_at&order=id.asc&limit=10000');
+    if (!Array.isArray(idx) || !idx.length) return null;
+    const have = new Map(); c.rows.forEach(r => { if (r && r.id != null) have.set(String(r.id), r); });
+    const need = idx.filter(x => { const r = have.get(String(x.id)); return !r || !x.updated_at || r.updated_at !== x.updated_at; }).map(x => String(x.id));
+    if (need.length > 250 || (!window.GMTFetchAll && idx.length >= 1000)) return null;
+    const seen = new Set(idx.map(x => String(x.id))); let gone = 0; have.forEach((_, k) => { if (!seen.has(k)) gone++; });
+    if (gone > 20 || seen.size !== idx.length) return null;   /* فهرس ناقص أو مكرّر ⇒ ما منشيل منتجات على أساسه */
+    const cols = r => Object.keys(r).filter(k => k[0] !== '_').sort().join(), got = new Map();
+    const probe = need.length ? need : [String(idx[0].id)];   /* صفّ واحد عالأقلّ ⇒ منعرف إذا انضاف عمود */
+    for (let i = 0; i < probe.length; i += 60) {
+      const part = await sbRequest(sbConfig, '/rest/v1/products?id=in.(' + probe.slice(i, i + 60).map(encodeURIComponent).join(',') + ')');
+      if (!Array.isArray(part)) return null;
+      part.forEach(r => got.set(String(r.id), r));
+    }
+    const s1 = got.values().next().value; if (!s1) return null;
+    const sig = cols(s1); if (c.rows.some(r => cols(r) !== sig)) return null;
+    const rows = [];
+    for (const x of idx) { const r = got.get(String(x.id)) || have.get(String(x.id)); if (!r) return null; rows.push(r); }
+    await dbPut(STORE_DATA, { key: cacheKey, rows, savedAt: Date.now(), fullAt: c.fullAt });
+    return rows;
+  }
+
   const GMTCache = {
 
     /**
@@ -2441,6 +2469,11 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       let offline = false;
 
       try {
+        /* (SH-F51 · seq 2657) المنتجات كانت تنزل كاملة (~٥٥٠ك مضغوطة) بكلّ فتحة ⇒ فهرس صغير (id+updated_at) وبعده بس اللي تغيّر */
+        if (table === 'products' && idField === 'id') {
+          const d = await deltaProducts(sbConfig, cacheKey).catch(e => { console.warn('[GMTCache] delta → full:', e && e.message); return null; });
+          if (d) { await dbPut(STORE_META, { key: metaKey, count: d.length, updatedAt: Date.now() }); return { rows: d, fromCache: false, offline: false }; }
+        }
         // جلب كامل للبيانات من Supabase
         const path = `/rest/v1/${table}?order=${idField}.asc&limit=10000`;
         /* (ARC-MD-06#19) Supabase يقطع عند 1000 صفّ بصمت ⇒ كان كاش المنتجات يحفظ أوّل 1000 فقط ويختفي الباقي من البيع والبحث */
@@ -2450,7 +2483,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
           rows = fresh;
 
           // حفظ في الكاش مع الطابع الزمني
-          await dbPut(STORE_DATA, { key: cacheKey, rows, savedAt: Date.now() });
+          await dbPut(STORE_DATA, { key: cacheKey, rows, savedAt: Date.now(), fullAt: Date.now() });
           await dbPut(STORE_META, { key: metaKey, count: rows.length, updatedAt: Date.now() });
 
           return { rows, fromCache: false, offline: false };

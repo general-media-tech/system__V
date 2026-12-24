@@ -7,7 +7,7 @@ const src = fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'), SCAN = eval('`' 
   const it = (p, q) => ({ product_id: p.id, barcode: p.barcode, name: p.name, qty: q, price: p.price });
   await H.call('/rest/v1/products?id=eq.' + P[4].id, { maker_barcode: '0012345678905' }, 'PATCH');
   await H.call('/rest/v1/gmt_orders', [
-    { name: 'زبون أوّل', phone: '0900000001', status: 'pending', price: 300, qty: 1, product: 'x', serial_code: 'GMT-T-0001', items_json: JSON.stringify([it(P[0], 2), it(P[1], 1), it(P[4], 1)]), created_at: now, is_deleted: false },
+    { name: 'زبون أوّل', phone: '0900000001', status: 'pending', price: 300, qty: 1, product: 'x', serial_code: '22-12-2026#000248', items_json: JSON.stringify([it(P[0], 2), it(P[1], 1), it(P[4], 1)]), created_at: now, is_deleted: false },
     { name: 'زبون تاني', phone: '0900000002', status: 'pending', price: 100, qty: 1, product: 'y', serial_code: 'GMT-T-0002', items_json: JSON.stringify([{ name: P[2].name, qty: 1 }, { name: P[0].name, qty: 1 }]), created_at: now, is_deleted: false },
     { name: 'زبون مجمّد', phone: '0900000003', status: 'pending', price: 100, qty: 1, product: 'z', serial_code: 'GMT-T-0003', frozen_at: now, items_json: JSON.stringify([it(P[3], 1)]), created_at: now, is_deleted: false }]);
   await H.call('/rest/v1/gmt_serials', [{ code: 'SN700D000123', product_id: P[2].id, product_name: P[2].name, status: 'in_stock' }, { code: 'SNSOLD00099', product_id: P[2].id, product_name: P[2].name, status: 'sold' }]);
@@ -21,7 +21,7 @@ const src = fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'), SCAN = eval('`' 
     await scan(P[0].barcode); r = await st(); ok(r.o === 2 && /2 أوردرات/.test(r.msg), W + ': قطعة مشتركة ⇐ بيسأل أيّ أوردر');
     await scan(P[2].barcode); r = await st(); ok(/زبون تاني/.test(r.t) && r.c === '1/1 0/1', W + ': قطعة بأوردر واحد ⇐ فتحه وعلّمها: ' + r.t + ' ' + r.c);
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(250); ok(!(await st()), W + ': Esc بيسكّر');
-    await pg.evaluate(() => openPickList()); await scan('GMT-T-0001'); r = await st(); ok(/زبون أوّل/.test(r.t) && r.c === '0/2 0/1 0/1', W + ': رقم الأوردر ⇐ فتحه: ' + r.c);
+    await pg.evaluate(() => openPickList()); await scan('OR-22122026000248'); r = await st(); ok(/زبون أوّل/.test(r.t) && r.c === '0/2 0/1 0/1', W + ': رقم الأوردر ⇐ فتحه: ' + r.c);
     await scan(P[0].barcode); r = await st(); ok(r.c === '1/2 0/1 0/1' && /ok/.test(r.k) && /ضايل 3/.test(r.msg), W + ': مسحة صح');
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/op' + w + '.png' });
     await scan(P[3].barcode); r = await st(); ok(/no/.test(r.k) && /مو من هالأوردر/.test(r.msg) && r.msg.includes(P[3].name) && r.c === '1/2 0/1 0/1', W + ': قطعة غلط ⇐ تنبيه وما انحسبت');
@@ -29,7 +29,7 @@ const src = fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'), SCAN = eval('`' 
     await scan('012345678905'); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': باركود الشركة انعرف ولو ناقصه صفر');
     await scan('SNSOLD00099'); r = await st(); ok(/مو من هالأوردر/.test(r.msg), W + ': سيريال لمنتج تاني ⇐ مو من الأوردر');
     /* سكّر ورجاع ⇐ بيكمّل من محلّه */
-    await pg.click('#gmt-orderpick [data-gmt-modal-x]'); await pg.evaluate(() => openCardMore(orders.find(x => x.serial_code === 'GMT-T-0001').id)); await pg.click('#card-more-ov button:has-text("تجهيز بالمسح")'); await pg.waitForTimeout(300); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': من ⋮ ⇐ كمّل من محلّه: ' + r.c);
+    await pg.click('#gmt-orderpick [data-gmt-modal-x]'); await pg.evaluate(() => openCardMore(orders.find(x => x.serial_code === '22-12-2026#000248').id)); await pg.click('#card-more-ov button:has-text("تجهيز بالمسح")'); await pg.waitForTimeout(300); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': من ⋮ ⇐ كمّل من محلّه: ' + r.c);
     await scan('9988776655ZZ'); ok(await pg.locator('#gmt-orderpick [data-op-is]').count() === 1, W + ': رمز مجهول ⇐ بيسأل أيّ قطعة (الناقصة بس)');
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/opask' + w + '.png' });
     await pg.click('#gmt-orderpick button:has-text("ولا وحدة")'); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': «ولا وحدة» ما بتحسب شي');

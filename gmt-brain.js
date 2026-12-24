@@ -22,7 +22,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
-  if (global.GMTBrain) return;
+  if (global.GMTBrain && !global.GMTBrain.__lazy) return;
 
   /* صفحات الزبون — لا يُحمَّل فيها إطلاقاً */
   var CUSTOMER_PAGES = ['store.html', 'site.html', 'search.html', 'track_order.html', 'hiring.html'];
@@ -31,7 +31,7 @@
 
   var CFG_KEY = 'gmt_brain_endpoint';
   var HIST = [];
-  var errLog = [];
+  var errLog = (global.__gmtBrainEarly || []).slice(-40);   /* أخطاء قبل ما يتحمّل العقل (gmt-brain-load.js) */
 
   /* التقاط أخطاء الجلسة — مادة خام لتفسيرها لاحقاً */
   (function captureErrors() {
