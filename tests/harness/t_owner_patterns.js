@@ -373,4 +373,8 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
     t.split('\n').forEach((l, i) => { for (const m of l.replace(/(^|[\s;{}])\/\/.*$/, '$1').matchAll(/(["'`>])([^"'`<>]*[\u0600-\u06FF][^"'`<>]*)/g)) { const w = m[2].match(W); if (w && !/console\.\w+\($/.test(l.slice(0, m.index))) bad.push(f + ':' + (i + 1) + ' «' + w[1] + '»'); } }); }
   ok(!bad.length, 'P73: كلام عامي بنصّ بيشوفه الزبون: ' + bad.slice(0, 8).join(' · ') + (bad.length > 8 ? ' … ' + bad.length : '')); }
 
+/* ── P74 (C2615): صورة فيها أرقام ⇐ الأرقام بتنكتب بنفس الدور (الأرشيف الخاصّ للكتابة بس — ما حدا بيرجع يقراه) */
+{ const cm = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ms = fs.readFileSync(path.join(ROOT, 'tools/owner_media_sync.py'), 'utf8');
+  ok(/C2615[^\n]*gmt_serials[^\n]*بنفس الدور/.test(cm) && /C2615/.test(ms), 'P74: صورة فيها أرقام ⇐ بتنكتب بنفس الدور (CLAUDE.md 6ق + تذكير أداة الرفع)'); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

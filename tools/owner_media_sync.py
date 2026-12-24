@@ -49,3 +49,4 @@ for f in files:
 idxp=sys.argv[1] if len(sys.argv)>1 else None
 if idxp: open(idxp,'w',encoding='utf-8').write('\n'.join(idx))
 print('uploaded',ok,'dup',skip,'of',len(files))
+if ok: print('⚠️ (C2615 · P74) الأرشيف للكتابة بس — إذا بالصورة أرقام (سيريال · IMEI · تتبّع · فاتورة) اكتبها هلّق بجدولها الخاصّ (gmt_serials …)، بعدين ما حدا بيقدر يقراها')
