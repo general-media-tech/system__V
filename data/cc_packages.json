@@ -3299,6 +3299,188 @@
    "note": "C 24 ك1: نفّذتهم الجلسة B (PUR-R11b/c/d · b1142) — t_eu_search_ui 14 · t_eu_parcels — ما انتظرنا Claude العادي (ختم المشروع seq 2597)",
    "at": "2026-12-24T14:29:16+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0076-P-PUR-7d687016f",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D09",
+    "PUR-F45",
+    "PUR-F47a"
+   ],
+   "baseline": "7d687016f",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): 00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md",
+    "tests/harness/t_track_extract.js",
+    "tools/ext-tracking/track.js"
+   ],
+   "at": "2026-12-24T23:32:55+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0077-P-ORD-7d687016f",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-F49"
+   ],
+   "baseline": "7d687016f",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): 00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md"
+   ],
+   "at": "2026-12-24T23:32:59+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0078-P-PRT-7d687016f",
+   "plan": {
+    "code": "PRT",
+    "name": "الطباعة والملصقات"
+   },
+   "items": [
+    "PRT-F33"
+   ],
+   "baseline": "7d687016f",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): 00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md"
+   ],
+   "at": "2026-12-24T23:33:07+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0079-P-WEB-7d687016f",
+   "plan": {
+    "code": "WEB",
+    "name": "الموقع الرسمي"
+   },
+   "items": [
+    "WEB-X04"
+   ],
+   "baseline": "7d687016f",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md",
+    "tests/harness/t_web_x04_404.js"
+   ],
+   "at": "2026-12-24T23:33:12+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0079-P-WEB-7d687016f",
+   "plan": {
+    "code": "WEB",
+    "name": "الموقع الرسمي"
+   },
+   "items": [
+    "WEB-X04"
+   ],
+   "baseline": "7d687016f",
+   "state": "needs_fix",
+   "note": "Needs correction — رجوع للذراع بتعليمات تصحيح",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md",
+    "tests/harness/t_web_x04_404.js"
+   ],
+   "at": "2026-12-24T23:33:58+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0076-P-PUR-7d687016f",
+   "plan": {
+    "code": "PUR",
+    "name": "المشتريات"
+   },
+   "items": [
+    "PUR-D09",
+    "PUR-F45",
+    "PUR-F47a"
+   ],
+   "baseline": "7d687016f",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): 00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md",
+    "tests/harness/t_track_extract.js",
+    "tools/ext-tracking/track.js"
+   ],
+   "at": "2026-12-24T23:34:13+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0077-P-ORD-7d687016f",
+   "plan": {
+    "code": "ORD",
+    "name": "الأوردرات"
+   },
+   "items": [
+    "ORD-F49"
+   ],
+   "baseline": "7d687016f",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): 00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md"
+   ],
+   "at": "2026-12-24T23:34:14+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0078-P-PRT-7d687016f",
+   "plan": {
+    "code": "PRT",
+    "name": "الطباعة والملصقات"
+   },
+   "items": [
+    "PRT-F33"
+   ],
+   "baseline": "7d687016f",
+   "state": "review",
+   "note": "Requires architecture review — عدّل ملفّات برّا الحزمة (مسموح · A1848): 00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md — راجع الفرق فيهن قبل الدمج",
+   "merged": [
+    "00_#U0627#U0628#U062f#U0623_#U0647#U0648#U0646.md"
+   ],
+   "at": "2026-12-24T23:34:15+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0076-P-PUR-7d687016f",
+   "state": "verified",
+   "note": "انأخذ استخراج pickCardText + t_track_extract (٦) · D09/F45 كانوا منجزين عنّا من قبل",
+   "at": "2026-12-24T23:36:51+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0077-P-ORD-7d687016f",
+   "state": "dropped",
+   "note": "بلا كود · «تعارض» الصورة ١ غلط قراءة من العامل: المطبوع = الباركود",
+   "at": "2026-12-24T23:36:51+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0078-P-PRT-7d687016f",
+   "state": "dropped",
+   "note": "مراجعة بلا كود — الميزة موجودة ومنشورة",
+   "at": "2026-12-24T23:36:51+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0079-P-WEB-7d687016f",
+   "state": "dropped",
+   "note": "عنّا 404.html منشورة من 23 ك1 ونجحت بفحص العامل ٢٠/٢٠",
+   "at": "2026-12-24T23:36:51+00:00",
+   "session": ""
   }
  ]
 }
