@@ -6,12 +6,13 @@ const SCAN = `window.__scan = async (code, o) => { o = o || {};
   const AR = { q:'ض',w:'ص',e:'ث',r:'ق',t:'ف',y:'غ',u:'ع',i:'ه',o:'خ',p:'ح',a:'ش',s:'س',d:'ي',f:'ب',g:'ل',h:'ا',j:'ت',k:'ن',l:'م',z:'ئ',x:'ء',c:'ؤ',v:'ر',b:'لا',n:'ى',m:'ة' };
   const P = { '-':'Minus','/':'Slash','?':'Slash','.':'Period',':':'Semicolon','_':'Minus','=':'Equal' }, SH = /[A-Z?:_]/;
   const el = o.el ? document.querySelector(o.el) : document.body; if (o.el) el.focus();
-  const fire = (key, c, sh) => { const e = new KeyboardEvent('keydown', { key, code: o.nocode ? '' : c, shiftKey: sh && !o.noshift, modifierCapsLock: !!o.caps, bubbles: true, cancelable: true }); const r = el.dispatchEvent(e); if (r && o.el && (key.length === 1 || key === 'لا')) { el.value += key; el.dispatchEvent(new Event('input', { bubbles: true })); } return r; };
-  const t0 = performance.now(); let k = 0;
+  const fire = (key, c, sh) => { const e = new KeyboardEvent('keydown', { key, code: o.nocode ? '' : c, shiftKey: sh && !o.noshift, modifierCapsLock: !!o.caps, bubbles: true, cancelable: true }); const r = el.dispatchEvent(e); if (r && o.el && (key.length === 1 || /^ل[اأإآ]$/.test(key))) { el.value += key; el.dispatchEvent(new Event('input', { bubbles: true })); } return r; };
+  let t0 = performance.now(), k = 0;
   for (const ch of code) { k++; while (performance.now() - t0 < k * (o.ms || 12)) await new Promise(r => setTimeout(r, 1));
     const sh = SH.test(ch), low = ch.toLowerCase(), c = /[a-z]/.test(low) ? 'Key' + low.toUpperCase() : /\\d/.test(ch) ? 'Digit' + ch : P[ch]; if (sh) fire('Shift', 'ShiftLeft', true);
     let key = ch; if (o.lay === 'ar' && AR[low]) key = AR[low]; if (o.lay === 'ar' && ch === '/') key = 'ظ'; if (o.lay === 'de') key = ({ y:'z', z:'y', Y:'Z', Z:'Y', '-':'ß' })[ch] || ch; if (o.caps && /[a-z]/i.test(ch)) key = sh ? low : low.toUpperCase();
-    fire(key, c, sh); }
+    if (o.lay === 'ar' && sh) key = ({ g: 'لأ', t: 'لإ', b: 'لآ' })[low] || key;
+    fire(key, c, sh); if (k === o.stopAt) { const u = performance.now(); while (performance.now() - u < o.stop) await new Promise(r => setTimeout(r, 5)); t0 += o.stop; } }
   fire(o.end || 'Enter', o.end || 'Enter', false); await new Promise(r => setTimeout(r, 30)); };`;
 (async () => {
   await H.seed();
@@ -29,6 +30,9 @@ const SCAN = `window.__scan = async (code, o) => { o = o || {};
   g = await sc('Ab12Cd34', { caps: true }); ok(g === 'Ab12Cd34', 'CapsLock شغّال: ' + g);
   g = await sc('ABC98765', { noshift: true }); ok(g === 'ABC98765', 'جهاز بيبعت الحرف الكبير بلا Shift: ' + g);
   g = await sc('6971575490012', { ms: 70 }); ok(g === '6971575490012', 'بلوتوث بطيء (٧٠ م.ث): ' + g);
+  /* (LNS-F48) القارئ اللاسلكي وقف لحظة بنصّ الكود · وحرف كبير على كيبورد عربي بيجي حرفين «لأ» */
+  for (const [c, x, m] of [['6971575490012', { stopAt: 1, stop: 300 }, 'وقفة بعد أوّل خانة'], ['6971575490012', { stopAt: 1, stop: 700 }, 'وقفة طويلة بعد أوّل خانة'], ['6971575490012', { stopAt: 5, stop: 300 }, 'وقفة بنصّ الكود'], ['X003ABC12Z', { stopAt: 1, stop: 250 }, 'كود حروف ووقفة قصيرة'], ['GT-78B', { lay: 'ar' }, 'G وT وB كبار على كيبورد عربي'], ['GTB-789', { lay: 'ar', nocode: true }, 'نفسها بجهاز ما بيعطي رقم المفتاح']]) { g = await sc(c, x); ok(g === c, '🐞 ' + m + ': ' + g); }
+  g = await pg.evaluate(async () => { window.__got = []; document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '5', code: 'Digit5', bubbles: true })); await new Promise(r => setTimeout(r, 300)); await __scan('6971575490012', {}); return window.__got.join('|'); }); ok(g === '6971575490012', 'رقم انكبس بالغلط قبل المسحة ما بيلزق بباركود صحيح: ' + g);
   /* الصفحة علّقت ٣٠٠ م.ث بنصّ المسحة (كبسات حقيقية من المتصفّح) ⇒ الكود كامل */
   await pg.evaluate(() => { window.__got = []; document.activeElement && document.activeElement.blur(); setTimeout(() => { const t = performance.now(); while (performance.now() - t < 300); }, 15); });
   await Promise.all([...'6971575490012'].map(c => pg.keyboard.press(c)).concat(pg.keyboard.press('Enter'))); await pg.waitForTimeout(300); g = await pg.evaluate(() => window.__got.join('|')); ok(g === '6971575490012', 'الجهاز علّق لحظة: الكود كامل: ' + g);
