@@ -31,13 +31,13 @@ function server() {
 (async () => {
   await H.seed();
   for (const how of ['back', 'esc', 'go']) {
-    const S = server(); S.tok = 'c'.repeat(64); S.items[0].u = 'home.html?x=1';
+    const S = server(); S.tok = 'c'.repeat(64); S.items[0].u = how === 'go' ? '#x' : 'home.html?x=1';
     const o = await H.open('home.html', { init: H.STAFF_INIT + ";localStorage.setItem('gmt_inbox_token','" + 'c'.repeat(64) + "')", w: 390, mobile: true, wait: 1500 });
     await o.ctx.route('**/functions/v1/notify-inbox**', S.handle); await o.pg.reload(); await sleep(3500);
     const p = await o.pg.evaluate(() => { const b = document.getElementById('gmt-pop-bg'); return b && { r: b.getAttribute('role'), m: b.getAttribute('aria-modal'), l: (document.getElementById(b.getAttribute('aria-labelledby')) || {}).textContent, f: document.activeElement && document.activeElement.className }; });
     ok(p && p.r === 'alertdialog' && p.m === 'true' && /مصروف/.test(p.l) && /go/.test(p.f), how + ': المنبثقة ظاهرة ومعنونة والتركيز على زرّ الإجراء');
     const url = o.pg.url();
-    if (how === 'go') { S.items[0].u = '#x'; await o.pg.evaluate(async () => { const b = document.querySelector('#gmt-pop-bg .go'); b.click(); await new Promise(r => setTimeout(r, 600)); b.click(); }); await sleep(300);
+    if (how === 'go') { await o.pg.evaluate(async () => { const b = document.querySelector('#gmt-pop-bg .go'); b.click(); await new Promise(r => setTimeout(r, 600)); b.click(); }); await sleep(300);
       ok(S.calls.filter(c => c.action === 'act').length === 1, '(NOTIF-F08) كبستين ورا بعض ⇒ «تمّ» انبعتت مرّة وحدة (' + S.calls.filter(c => c.action === 'act').length + ')'); }
     if (how === 'back') await o.pg.goBack().catch(() => {}); else if (how === 'esc') await o.pg.keyboard.press('Escape'); 
     await sleep(1200);
