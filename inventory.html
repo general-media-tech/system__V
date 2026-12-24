@@ -7076,24 +7076,19 @@ async function saveGroupCreate() {
 
   const ids = [...gcSelectedIds];
 
-  // تحديث محلي أولاً
-  ids.forEach(id => {
-    const p = allProducts.find(x => String(x.id) === String(id));
-    if (p) p.group_name = name;
-  });
-
-  if (!isDemo) {
-    // حفظ في Supabase — batch PATCH باستخدام id=in.(x,y,z) الصحيح لـ PostgREST
-    const batchSize = 10;
-    let hasError = false;
-    for (let i = 0; i < ids.length; i += batchSize) {
-      const batch = ids.slice(i, i + batchSize);
+  /* (INV-X13) القاعدة أوّلاً: كان الجرد يعرض المجموعة الجديدة ولو الحفظ انرفض */
+  const local = L => L.forEach(id => { const p = allProducts.find(x => String(x.id) === String(id)); if (p) p.group_name = name; });
+  if (isDemo) local(ids);
+  else {
+    let bad = 0, why = '';
+    for (let i = 0; i < ids.length; i += 10) {
+      const batch = ids.slice(i, i + 10);
       const { error } = await sbFetch('PATCH', `/rest/v1/products?id=in.(${batch.join(',')})`, { group_name: name });
-      if (error) { hasError = true; console.error('Group save error:', error); }
+      if (error) { bad += batch.length; why = error; } else local(batch);
     }
-    if (hasError) {
-      hideLoading();
-      showToast('⚠️ حدث خطأ أثناء الحفظ في Supabase، تحقق من الاتصال', 'error');
+    if (bad) {
+      hideLoading(); renderAll();
+      showToast(`⚠️ ما انحفظ ${bad} من ${ids.length} منتج (${why}) — عيد المحاولة`, 'error');
       return;
     }
   }
@@ -9113,55 +9108,46 @@ function showJsonPreview(data) {
   table.innerHTML = html;
 }
 
+/* (INV-X13 · seq 2579) كاتب واحد لاستيراد JSON وExcel. كان ينبعت عمود مو موجود بالقاعدة ⇐ كلّ الملفّ ينرفض و«✅ تم استيراد» تطلع.
+   هلّق: بينضاف المنتج الناقص بس · الموجود (نفس المعرّف أو الباركود، أو الاسم إذا السطر بلا باركود) ما بينلمس لا سعره ولا مخزونه · وبيقول شو صار بالظبط */
+const _IMP_EXTRA = ['wholesale_price', 'cost_price', 'net_cost', 'group_name', 'category', 'brand', 'alt_names', 'search_terms', 'compat', 'specs', 'min_stock', 'store_url', 'extra_groups', 'images', 'maker_barcode', 'serial_req'];
+async function _importNewProducts(rows, brOf) {
+  const nk = v => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase(), uuid = v => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(v || ''));
+  const seen = new Set(); (allProducts || []).forEach(p => { seen.add('i' + p.id); if (nk(p.barcode)) seen.add('b' + nk(p.barcode)); seen.add('n' + nk(p.name)); });
+  const out = { added: 0, exist: 0, noname: 0, failed: 0, why: '' }, fresh = [];
+  rows.forEach(p => {
+    if (!p || !nk(p.name)) { out.noname++; return; }
+    const kb = 'b' + nk(p.barcode), kn = 'n' + nk(p.name), byName = kb === 'b';   /* الاسم بيحكم بس لمّا السطر بلا باركود: نفس الاسم بباركودين = قطعتين */
+    if ((p.id && seen.has('i' + p.id)) || (byName ? seen.has(kn) : seen.has(kb))) { out.exist++; return; }
+    if (p.id) seen.add('i' + p.id); if (!byName) seen.add(kb); seen.add(kn);
+    const n = { id: uuid(p.id) ? p.id : generateId(), name: String(p.name).trim(), short: p.short || '', price: Number(p.price) || 0, barcode: String(p.barcode || '').trim() || generateBarcode(), image_url: p.image_url || '', created_at: p.addedAt || p.created_at || new Date().toISOString() };
+    _IMP_EXTRA.forEach(k => { n[k] = p[k] === undefined || p[k] === '' ? null : p[k]; }); if (!n.group_name && p.group) n.group_name = p.group;
+    columns.filter(c => !c.fixed && c.includeInTotal).forEach(c => { n[c.key] = Number(brOf(p, c.key)) || 0; });
+    fresh.push(n);
+  });
+  if (isDemo) { allProducts = [...allProducts, ...fresh]; out.added = fresh.length; return out; }
+  for (let i = 0; i < fresh.length; i += 20) {
+    const batch = fresh.slice(i, i + 20), r = await sbFetch('POST', '/rest/v1/products', batch);
+    if (!r.error) { out.added += batch.length; continue; }
+    if (/خطأ في الشبكة|يتحدّث من الخادم/.test(r.error)) { out.failed += fresh.length - i; out.why = r.error; break; }
+    for (const one of batch) { const q = await sbFetch('POST', '/rest/v1/products', [one]); if (q.error) { out.failed++; out.why = q.error; } else out.added++; }
+  }
+  return out;
+}
+async function _importFinish(o) {
+  hideLoading();
+  if (o.added && !isDemo) await loadProducts(); else if (o.added) renderAll();
+  if (!o.failed) closeModal('import-modal');
+  const say = [o.added ? 'انضاف ' + o.added + ' منتج' : 'ما انضاف ولا منتج'].concat(o.exist ? o.exist + ' موجود من قبل وما انلمس' : [], o.noname ? o.noname + ' سطر بلا اسم' : [], o.failed ? o.failed + ' ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say({ message: o.why }) : o.why) : []).join(' · ');
+  showToast((o.failed ? '⚠️ ' : o.added ? '✅ ' : 'ℹ️ ') + say, o.failed ? 'error' : o.added ? 'success' : 'warning');
+}
 async function importJsonData() {
   if (!pendingImportData) return;
+  const full = pendingImportData._schema === 'gmt_inventory_backup' && Array.isArray(pendingImportData.products);
+  if (!full && !Array.isArray(pendingImportData)) { showToast('صيغة الملف غير معروفة', 'error'); return; }
+  if (!isDemo && invStaleBlock('استيراد')) return;
   showLoading('جارٍ الاستيراد...');
-
-  const products = pendingImportData.map(p => {
-    const normalized = {
-      id: p.id || generateId(),
-      name: p.name || '',
-      short: p.short || '',
-      price: Number(p.price) || 0,
-      barcode: p.barcode || '',
-      image_url: p.image_url || '',
-      created_at: p.addedAt || p.created_at || new Date().toISOString(),
-    };
-
-    // Handle branches
-    const branches = p.branches || {};
-    columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => {
-      normalized[col.key] = Number(branches[col.key] || p[col.key] || 0);
-    });
-
-    return normalized;
-  });
-
-  if (isDemo) {
-    allProducts = [...products];
-  } else {
-    // Upsert in batches
-    const batchSize = 20;
-    for (let i = 0; i < products.length; i += batchSize) {
-      const batch = products.slice(i, i + batchSize);
-      const r = await sbFetch('POST', '/rest/v1/products?on_conflict=id', batch);
-      if (r.error && !r.error.includes('does not exist')) {
-        // Table might not exist, try to create it first
-        showToast('ملاحظة: تأكد من وجود جدول products في Supabase', 'warning');
-      }
-    }
-  }
-
-  hideLoading();
-  closeModal('import-modal');
-
-  if (isDemo) {
-    renderAll();
-    showToast(`تم استيراد ${products.length} منتج بنجاح`, 'success');
-  } else {
-    await loadProducts();
-    showToast(`تم استيراد ${products.length} منتج بنجاح`, 'success');
-  }
+  await _importFinish(await _importNewProducts(full ? pendingImportData.products : pendingImportData, (p, k) => (p._branches || p.branches || {})[k] ?? p[k]));
 }
 
 // Excel Import
@@ -9221,7 +9207,7 @@ function showExcelPreview(headers, data) {
 
   // Mapping UI
   const targetFields = [
-    { key: 'id', label: '🔑 المعرّف الفريد (id) — لتحديث المنتج بدل تكراره' },
+    { key: 'id', label: '🔑 المعرّف الفريد (id) — حتى ما يتكرّر المنتج الموجود' },
     { key: 'name', label: 'اسم المنتج' },
     { key: 'short', label: 'الاسم المختصر' },
     { key: 'price', label: 'السعر' },
@@ -9264,6 +9250,7 @@ function showExcelPreview(headers, data) {
 
 async function importExcelData() {
   if (!excelRawData) return;
+  if (!isDemo && invStaleBlock('استيراد')) return;
   showLoading('جارٍ الاستيراد...');
 
   const getMapVal = (key) => {
@@ -9286,11 +9273,11 @@ async function importExcelData() {
   const products = excelRawData.map(row => {
     const existingId = getIdCell(row);
     const p = {
-      id: existingId || generateId(),
-      name: getCell(row, 'name') || 'منتج بدون اسم',
+      id: existingId,
+      name: getCell(row, 'name'),
       short: getCell(row, 'short'),
       price: Number(getCell(row, 'price')) || 0,
-      barcode: getCell(row, 'barcode') || generateBarcode(),
+      barcode: getCell(row, 'barcode'),
       image_url: getCell(row, 'image_url'),
       created_at: new Date().toISOString(),
     };
@@ -9308,19 +9295,7 @@ async function importExcelData() {
     return p;
   });
 
-  if (isDemo) {
-    allProducts = [...allProducts, ...products];
-  } else {
-    for (let i = 0; i < products.length; i += 20) {
-      await sbFetch('POST', '/rest/v1/products?on_conflict=id', products.slice(i, i + 20));
-    }
-  }
-
-  hideLoading();
-  closeModal('import-modal');
-  if (isDemo) renderAll();
-  else await loadProducts();
-  showToast(`تم استيراد ${products.length} منتج من Excel`, 'success');
+  await _importFinish(await _importNewProducts(products, (p, k) => p[k]));
 }
 
 // PDF Import
@@ -12198,6 +12173,14 @@ function gmGetSB(){
   return _gmSB;
 }
 
+/* (INV-X13) كاتب واحد للمجموعات: مكتبة القاعدة ما بترمي الخطأ (بترجّعه بـerror) ⇐ كانت «✅ تمّ» تطلع ولو الحفظ انرفض. بيرجّع كم منتج تعدّل فعلاً */
+async function gmGroupWrite(sb, name, narrow){
+  const {data,error}=await narrow(sb.from('products').update({group_name:name})).select('id');
+  if(error) throw error; return (data||[]).length;
+}
+async function gmGroupWriteIds(sb, name, ids){ let n=0; for(let i=0;i<ids.length;i+=100) n+=await gmGroupWrite(sb,name,q=>q.in('id',ids.slice(i,i+100))); if(n<ids.length) throw new Error('انحفظ '+n+' من '+ids.length+' — حدّث الصفحة وعيد'); return n; }
+function gmGroupLocal(hit, name){ [gmAllProducts, typeof allProducts!=='undefined'?allProducts:[]].forEach(L=>L.forEach(p=>{ if(hit(p)) p.group_name=name; })); }
+
 async function gmInit(){
   gmInited=true;
   if(typeof allProducts!=='undefined'&&allProducts.length>0){ gmAllProducts=JSON.parse(JSON.stringify(allProducts)); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();return; }
@@ -12259,7 +12242,7 @@ function gmRenderGroupChips(){
   const wrap=document.getElementById('gm-group-chips'); if(!wrap) return;
   wrap.innerHTML=names.map(g=>{
     const act=gmCurrentFilter===g;
-    return `<div data-g="${escH(g)}" onclick="gmSetFilter('${escH(g)}')" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;background:${act?'var(--red)':'#F5F5F5'};color:${act?'#fff':'#555'};margin-left:6px;margin-bottom:4px;white-space:nowrap;">${escH(g)} <span style="background:rgba(0,0,0,.1);border-radius:99px;padding:1px 6px;font-size:10px;">${gmAllProducts.filter(p=>p.group_name===g).length}</span></div>`;
+    return `<div data-g="${escH(g)}" onclick="gmSetFilter(${escH(JSON.stringify(g))})" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;background:${act?'var(--red)':'#F5F5F5'};color:${act?'#fff':'#555'};margin-left:6px;margin-bottom:4px;white-space:nowrap;">${escH(g)} <span style="background:rgba(0,0,0,.1);border-radius:99px;padding:1px 6px;font-size:10px;">${gmAllProducts.filter(p=>p.group_name===g).length}</span></div>`;
   }).join('');
 }
 
@@ -12278,9 +12261,9 @@ function gmRenderGroups(){
         <div style="min-width:0;flex:1;"><div style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escH(g)}</div><div style="font-size:12px;color:#5b6472;margin-top:2px;">${prods.length} منتج</div></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">
-        <button onclick="gmOpenAssignModal('${escH(g)}')" style="padding:6px 12px;background:var(--red);color:white;border:none;border-radius:9px;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">تعيين</button>
-        <button onclick="gmOpenGroupModal('${escH(g)}')" style="width:32px;height:32px;background:#F5F5F5;border:none;border-radius:9px;cursor:pointer;font-size:14px;" title="تعديل">✏️</button>
-        <button onclick="gmConfirmDeleteGroup('${escH(g)}')" style="width:32px;height:32px;background:#fee2e2;border:none;border-radius:9px;cursor:pointer;font-size:14px;" title="حذف">🗑️</button>
+        <button onclick="gmOpenAssignModal(${escH(JSON.stringify(g))})" style="padding:6px 12px;background:var(--red);color:white;border:none;border-radius:9px;font-size:12px;font-weight:700;font-family:'Cairo',sans-serif;cursor:pointer;">تعيين</button>
+        <button onclick="gmOpenGroupModal(${escH(JSON.stringify(g))})" style="width:32px;height:32px;background:#F5F5F5;border:none;border-radius:9px;cursor:pointer;font-size:14px;" title="تعديل">✏️</button>
+        <button onclick="gmConfirmDeleteGroup(${escH(JSON.stringify(g))})" style="width:32px;height:32px;background:#fee2e2;border:none;border-radius:9px;cursor:pointer;font-size:14px;" title="حذف">🗑️</button>
       </div>
     </div>`;
   }).join('');
@@ -12319,6 +12302,8 @@ async function gmSaveGroup(){
   const name    = document.getElementById('gm-group-name-input')?.value?.trim();
   const oldName = document.getElementById('gm-group-id')?.value || '';
   if(!name){ showToast('أدخل اسم المجموعة','warning'); return; }
+  if(oldName && oldName!==name && gmAllProducts.some(p=>p.group_name===name) &&
+     !(await GMTAsk.confirm('في مجموعة اسمها «'+name+'» من قبل. إذا كمّلت بتنضمّ منتجات «'+oldName+'» إلها وبيصيروا مجموعة وحدة.',{title:'دمج مجموعتين',okText:'ادمجهم'}))) return;
   gmCloseModal('gm-group-modal');
   const sb = gmGetSB();
 
@@ -12327,10 +12312,9 @@ async function gmSaveGroup(){
     showLoading('جارٍ إعادة التسمية...');
     if(!sb){ hideLoading(); showToast('❌ تعذّر الاتصال بقاعدة البيانات — لم تُحفظ إعادة التسمية','error'); return; }
     try{
-      await sb.from('products').update({group_name:name}).eq('group_name',oldName);
+      await gmGroupWrite(sb,name,q=>q.eq('group_name',oldName));
     }catch(e){ showToast('❌ فشل: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); hideLoading(); return; }
-    gmAllProducts.forEach(p=>{ if(p.group_name===oldName) p.group_name=name; });
-    if(typeof allProducts!=='undefined') allProducts.forEach(p=>{ if(p.group_name===oldName) p.group_name=name; });
+    gmGroupLocal(p=>p.group_name===oldName, name);
     hideLoading();
     showToast(`✅ تمت إعادة التسمية إلى "${name}"`);
     gmUpdateStats(); gmRenderGroupChips(); gmRenderCurrent();
@@ -12412,9 +12396,8 @@ async function gmApplyAssign(){
   const sb=gmGetSB();
   if(!sb){ hideLoading(); showToast('❌ تعذّر الاتصال بقاعدة البيانات — لم يُحفظ أي تعيين','error'); return; }
   try{
-    if(toAdd.length) await sb.from('products').update({group_name:gmAssignGroupName}).in('id',toAdd); if(toRm.length) await sb.from('products').update({group_name:''}).in('id',toRm);
-    gmAllProducts.forEach(p=>{ if(toAdd.includes(p.id)) p.group_name=gmAssignGroupName; if(toRm.includes(p.id)) p.group_name=''; });
-    if(typeof allProducts!=='undefined') allProducts.forEach(p=>{ if(toAdd.includes(p.id)) p.group_name=gmAssignGroupName; if(toRm.includes(p.id)) p.group_name=''; });
+    if(toAdd.length){ await gmGroupWriteIds(sb,gmAssignGroupName,toAdd); gmGroupLocal(p=>toAdd.includes(p.id), gmAssignGroupName); }
+    if(toRm.length){ await gmGroupWriteIds(sb,'',toRm); gmGroupLocal(p=>toRm.includes(p.id), ''); }
     showToast(`✅ تم (${toAdd.length} أُضيف, ${toRm.length} أُزيل)`);
   }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
   hideLoading(); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();
@@ -12432,7 +12415,7 @@ function gmOpenProdGroupModal(productId){
       <div style="width:34px;height:34px;background:#e5e7eb;border-radius:8px;display:flex;align-items:center;justify-content:center;">🔓</div>
       <span style="font-size:14px;font-weight:600;color:${!prod.group_name?'var(--red)':'#555'};">بدون مجموعة</span>
     </div>
-    ${groups.map(g=>`<div onclick="gmSetProdGroup('${productId}','${escH(g)}')" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer;background:${prod.group_name===g?'#FEF0F0':'#f5f5f5'};border:1.5px solid ${prod.group_name===g?'rgba(196,18,48,.3)':'transparent'};">
+    ${groups.map(g=>`<div onclick="gmSetProdGroup('${productId}',${escH(JSON.stringify(g))})" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer;background:${prod.group_name===g?'#FEF0F0':'#f5f5f5'};border:1.5px solid ${prod.group_name===g?'rgba(196,18,48,.3)':'transparent'};">
       <div style="width:34px;height:34px;background:#FEF0F0;border-radius:8px;display:flex;align-items:center;justify-content:center;">📁</div>
       <span style="font-size:14px;font-weight:600;color:${prod.group_name===g?'var(--red)':'#333'};">${escH(g)}</span>
       <span style="margin-right:auto;font-size:11px;color:#5b6472;">${gmAllProducts.filter(p=>p.group_name===g).length} منتج</span>
@@ -12448,9 +12431,8 @@ async function gmSetProdGroup(productId,groupName){
   const sb=gmGetSB();
   if(!sb){ hideLoading(); showToast('❌ تعذّر الاتصال — لم يُحفظ التغيير','error'); return; }
   try{
-    await sb.from('products').update({group_name:groupName}).eq('id',productId);
-    prod.group_name=groupName;
-    if(typeof allProducts!=='undefined'){ const i=allProducts.findIndex(x=>String(x.id) === String(productId)); if(i>=0) allProducts[i].group_name=groupName; }
+    await gmGroupWriteIds(sb,groupName,[productId]);
+    gmGroupLocal(p=>String(p.id)===String(productId), groupName);
     showToast(groupName?`✅ تم نقل إلى "${groupName}"`:'✅ تمت الإزالة');
   }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
   hideLoading(); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();
@@ -12472,9 +12454,8 @@ async function gmDeleteGroup(groupName){
   const sb=gmGetSB();
   if(!sb){ hideLoading(); showToast('❌ تعذّر الاتصال — لم تُحذف المجموعة','error'); return; }
   try{
-    await sb.from('products').update({group_name:''}).eq('group_name',groupName);
-    gmAllProducts.forEach(p=>{if(p.group_name===groupName)p.group_name='';});
-    if(typeof allProducts!=='undefined') allProducts.forEach(p=>{if(p.group_name===groupName)p.group_name='';});
+    await gmGroupWrite(sb,'',q=>q.eq('group_name',groupName));
+    gmGroupLocal(p=>p.group_name===groupName, '');
     showToast('✅ تم حذف المجموعة');
   }catch(e){showToast('خطأ: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error');}
   hideLoading(); gmUpdateStats();gmRenderGroupChips();gmRenderCurrent();
@@ -15546,6 +15527,7 @@ function stShowCameraOverlay(stream, transferId) {
 
 function stHandleSignatureFile(ev, transferId) {
   const file = ev.target.files?.[0];
+  if (file && !/^image\//.test(file.type)) { ev.target.value = ''; showToast('التوقيع لازم يكون صورة', 'error'); return; }
   if (file) stConfirmReceived(transferId, file);
 }
 
@@ -15665,11 +15647,11 @@ async function stConfirmReceived(transferId, signatureBlob) {
       return;
     }
 
-    let signatureUrl = null;
+    let signatureUrl = null, _sigBad = false;
     if (signatureBlob) {
       const fileName = `${transferId}_${Date.now()}.jpg`;
       const up = await sbUploadToBucket('transfer-signatures', fileName, signatureBlob);
-      if (!up.error) signatureUrl = up.url;
+      if (!up.error) signatureUrl = up.url; else _sigBad = true;
     }
 
     /* المسار الواحد المشترك مع نقطة البيع (gmt-stock.js): إضافة ⇐ إنزال «في الطريق» ⇐ وسم البند */
@@ -15728,7 +15710,7 @@ async function stConfirmReceived(transferId, signatureBlob) {
     hideLoading();
     const extra = (R.waiting.length ? ' · ' + R.waiting.length + ' بند بانتظار التسوية' : '') + ((R.already || []).length ? ' · ' + R.already.length + ' كان واصل من قبل وما انحسب مرّتين' : '') +
                   (R.skipped.filter(x => /سابقاً/.test(x.why)).length ? ' · تُخطّي ما استُلم سابقاً' : '');
-    showToast('✅ تم تأكيد الاستلام' + extra, 'success');
+    showToast('✅ تم تأكيد الاستلام' + extra + (_sigBad ? ' · ⚠️ صورة التوقيع ما انرفعت' : ''), _sigBad ? 'warning' : 'success');
     if (_splitOk) await GMTAsk.alert('📦 تعذّرت إضافة ' + _hard.length + ' بند:\n• ' + _hard.map(f => f.name + ' — ' + f.why).join('\n• ') +
       '\n\nفُصل إلى فاتورةٍ جديدة معلّقة ' + _split.number + ' حتى يُصلَح — والفاتورة ' + (t.transfer_number || '') + ' اكتملت ولم تعلق.', { title: 'استلامٌ مع فصل' });
     closeModal('st-detail-modal');
@@ -16303,78 +16285,6 @@ function exportJsonFull() {
 window.exportJsonFull = exportJsonFull;
 
 // ─────────────────────────────────────────────
-// تحسين importJsonData — تعرّف على صيغة النسخة الاحتياطية الكاملة
-// ─────────────────────────────────────────────
-const _origImportJsonData = window.importJsonData;
-window.importJsonData = async function() {
-  if (!pendingImportData) return;
-
-  // هل هي نسخة احتياطية كاملة من exportJsonFull؟
-  let sourceProducts = pendingImportData;
-  let hasFullBackup = false;
-
-  if (pendingImportData._schema === 'gmt_inventory_backup' && Array.isArray(pendingImportData.products)) {
-    sourceProducts = pendingImportData.products;
-    hasFullBackup = true;
-  } else if (!Array.isArray(pendingImportData)) {
-    showToast('صيغة الملف غير معروفة', 'error');
-    return;
-  }
-
-  showLoading('جارٍ الاستيراد...');
-
-  const products = sourceProducts.map(p => {
-    const normalized = {
-      id: p.id || generateId(),
-      name: p.name || '',
-      short: p.short || '',
-      price: Number(p.price) || 0,
-      barcode: p.barcode || '',
-      image_url: p.image_url || '',
-      created_at: p.addedAt || p.created_at || new Date().toISOString(),
-      group: p.group || '',
-      in_transit: p.in_transit || null,
-    };
-
-    // استعادة الفروع — إذا كانت نسخة كاملة استخدم _branches وإلا حاول الطريقة القديمة
-    if (hasFullBackup && p._branches) {
-      Object.assign(normalized, p._branches);
-    } else {
-      const branches = p.branches || {};
-      columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => {
-        normalized[col.key] = Number(branches[col.key] || p[col.key] || 0);
-      });
-    }
-
-    return normalized;
-  });
-
-  if (isDemo) {
-    allProducts = [...products];
-  } else {
-    const batchSize = 20;
-    for (let i = 0; i < products.length; i += batchSize) {
-      const batch = products.slice(i, i + batchSize);
-      const r = await sbFetch('POST', '/rest/v1/products?on_conflict=id', batch);
-      if (r.error && !r.error.includes('does not exist')) {
-        showToast('ملاحظة: تأكد من وجود جدول products في Supabase', 'warning');
-      }
-    }
-  }
-
-  hideLoading();
-  closeModal('import-modal');
-
-  if (isDemo) {
-    renderAll();
-    showToast(`✅ تم استيراد ${products.length} منتج${hasFullBackup ? ' (نسخة كاملة)' : ''}`, 'success');
-  } else {
-    await loadProducts();
-    showToast(`✅ تم استيراد ${products.length} منتج${hasFullBackup ? ' (نسخة احتياطية كاملة)' : ''}`, 'success');
-  }
-};
-
-// ─────────────────────────────────────────────
 // تعديل قائمة التصدير — إضافة تصدير النسخة الكاملة
 // ─────────────────────────────────────────────
 (function patchExportModal() {
@@ -16393,7 +16303,7 @@ window.importJsonData = async function() {
       fullOpt.innerHTML = `
         <div class="opt-icon">💾</div>
         <div class="opt-title">نسخة احتياطية كاملة (JSON+)</div>
-        <div class="opt-desc">تشمل الفروع والأعمدة — قابلة للاستعادة 100%</div>
+        <div class="opt-desc">تشمل الفروع والأعمدة — الاستيراد منها بيرجّع المنتجات الناقصة، والموجود ما بينلمس</div>
       `;
       jsonOption.insertAdjacentElement('afterend', fullOpt);
     }
