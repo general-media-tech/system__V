@@ -197,6 +197,10 @@
     }
     return { poPays: got[0], receipts: got[1], closed: got[2], stock: stock, stockReady: stockReady, custody: custody };
   }
+  /* (بروفة ١/١/٢٠٢٧) السنة بتنقفل من ٣١/١٢ تبعها وطالع بس — كان أوّل يوم بالسنة يطلع زرّ «اقفل» للسنة الجديدة، وبلا رجعة */
+  function today() { try { if (g.GMTClock && GMTClock.today) return GMTClock.today(); } catch (_) {} return ymd(new Date().toISOString()); }
+  function canClose(y) { return today() >= y + '-12-31'; }
+  function canRedo(y) { return today() <= (Number(y) + 1) + '-01-31'; }   /* لقطة انحفظت بنصّ آخر يوم ⇒ بتتحدّث لآخر ك٢، والقديمة بتضلّ محفوظة جوّاها */
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) { return ''; } }
 
   /* ── النافذة ── */
@@ -261,6 +265,11 @@
           body = '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px;line-height:2">🔒 سنة <b>' + st.year + '</b> انقفلت ' + esc(String(cr.closed_at).slice(0, 10)) + (cr.closed_by ? ' · ' + esc(cr.closed_by) : '') + '<br>' +
             'وقت الإقفال: المبيعات ' + fmt(cr.snapshot.summary.sales) + '$ · الصندوق ' + fmt(cr.snapshot.position.cash) + '$ · لنا ' + fmt(cr.snapshot.position.receivables.total) + '$ · علينا ' + fmt(cr.snapshot.position.payables.total) + '$ · البضاعة ' + fmt(cr.snapshot.position.stock.value) + '$' +
             (Math.abs(d2) > 0.01 ? '<div data-bk-drift style="color:#b45309;font-weight:900">⚠️ مبيعات ' + st.year + ' تغيّرت بعد الإقفال بـ' + fmt(d2) + '$ — في فاتورة انضافت/انعدّلت بتاريخ قديم</div>' : '<div style="color:#15803d;font-weight:800">✓ أرقام السنة ما تغيّرت بعد الإقفال</div>') + '</div>';
+          if ((Math.abs(d2) > 0.01 || Math.abs(d1) > 0.01) && canRedo(st.year)) body += '<button data-bk-redo style="' + BTN + ';display:block;width:100%;margin-top:10px;padding:10px;font-size:13px">حدّث لقطة ' + st.year + ' بأرقام هلّق (اللقطة الأولى بتضلّ محفوظة)</button>';
+        } else if (!canClose(st.year)) {
+          var py = st.year - 1, need = years[py] && !closedRow(py);
+          body = '<div data-bk-early style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;font-size:13px;line-height:2"><b>سنة ' + st.year + ' لسّا ماشية</b><br>الإقفال بيفتح يوم 31/12/' + st.year + '.' +
+            (need ? '<button data-bk-goyear="' + py + '" style="display:block;width:100%;margin-top:10px;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:10px;font:inherit;font-size:14px;font-weight:900;cursor:pointer">روح لإقفال سنة ' + py + '</button>' : '') + '</div>';
         } else {
           body = '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;font-size:13px;line-height:2">' +
             '<b>🔒 إقفال سنة ' + st.year + '</b><br>بيحفظ لقطة آخر السنة: المبيعات · المصاريف · المشتريات · الصندوق · ما لنا · ما علينا (المورّدين والشحن والجمارك والعمولات والعرابين) · البضاعة · الأصول — وبتصير هي «المدوّر» أوّل السنة الجديدة.<br>' +
@@ -278,8 +287,22 @@
       if (t === w || t.closest('[data-bk-x]')) { MOD.close(); return; }
       if (t.closest('[data-bk-retry]')) { loadExtras(); return; }
       var tb = t.closest('[data-bk-tab]'); if (tb) { st.tab = tb.getAttribute('data-bk-tab'); paint(); return; }
+      var gy = t.closest('[data-bk-goyear]'); if (gy) { st.year = +gy.getAttribute('data-bk-goyear'); paint(); return; }
+      if (t.closest('[data-bk-redo]')) {
+        var cr0 = closedRow(st.year); if (!cr0 || !canRedo(st.year) || !X.stockReady || position(ctx()).financingError) { if (typeof g.toast === 'function') g.toast('ما بقدر حدّث اللقطة هلّق — حدّث الصفحة وجرّب', 'err'); return; }
+        if (!(await GMTAsk.confirm('تحدّث لقطة إقفال ' + st.year + ' بأرقام هلّق؟ اللقطة الأولى بتضلّ محفوظة.', { title: 'تحديث لقطة الإقفال' }))) return;
+        try {
+          var o0 = cr0.snapshot, sn = closeSnapshot(ctx(), st.year); sn.before = (o0.before || []).concat([{ at: cr0.closed_at, by: cr0.closed_by || null, summary: o0.summary, position: o0.position }]);
+          var nr = { snapshot: sn, closed_at: new Date().toISOString(), closed_by: who() || null }, ch = await req('PATCH', 'gmt_fiscal_years?year=eq.' + st.year, nr, 'return=representation');
+          if (!Array.isArray(ch) || !ch.length) throw new Error('ما تغيّر شي');
+          Object.assign(cr0, nr); try { g.GMTAudit && GMTAudit.log({ action: 'fiscal_year_reclose', entity: 'gmt_fiscal_years', entityId: String(st.year), oldValue: 'مبيعات ' + o0.summary.sales + '$', newValue: 'مبيعات ' + sn.summary.sales + '$' }); } catch (_) {}
+          paint(); if (typeof g.toast === 'function') g.toast('تحدّثت لقطة ' + st.year, 'ok');
+        } catch (er) { if (typeof g.toast === 'function') g.toast('تعذّر التحديث: ' + er.message, 'err'); }
+        return;
+      }
       if (t.closest('[data-bk-csv]')) { var b = new Blob([csv(journal(ctx(), yearRange(st.year)))], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'السجل_المالي_' + st.year + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); return; }
       if (t.closest('[data-bk-close]')) {
+        if (!canClose(st.year)) { paint(); return; }
         if (!X || !X.stockReady) { if (typeof g.toast === 'function') g.toast('الإقفال متوقف: بيانات المخزون غير مكتملة', 'err'); return; }
         if (position(ctx()).financingError) { if (typeof g.toast === 'function') g.toast('الإقفال متوقف: الودائع ما تحمّلت — حدّث الصفحة', 'err'); return; }
         var ok = g.GMTAsk && GMTAsk.confirm ? await GMTAsk.confirm('تقفل سنة ' + st.year + ' وتحفظ أرقامها كمدوّر للسنة الجديدة؟', { title: '🔒 إقفال السنة' }) : g.confirm('إقفال السنة؟');
