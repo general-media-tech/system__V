@@ -7742,6 +7742,8 @@ function openDetailModal(id) {
     </div>`;
   }
 
+  /* (LNS-F47 · seq 2636) الصور الإرشادية اللي صوّرها المستلم — للموظّفين بس، ما بتنكتب بصور المنتج */
+  html += '<div data-guide-photos></div>';
   /* (PUR-F21 دَين ①) «🛒 بخطّة شراء» بجانب المخزون — الخانة بتنملي بعد ما يخلص التحميل */
   html += `<div data-plan-badge="${escHtml(String(p.id))}" style="margin:0 0 8px;min-height:0"></div>`;
 
@@ -7865,6 +7867,7 @@ function openDetailModal(id) {
 
   document.getElementById('detail-modal-body').innerHTML = html;
   try { if (window.GMTPlanBadge) GMTPlanBadge.fill(document.getElementById('detail-modal-body')); } catch (_) {}
+  { const gp = document.querySelector('#detail-modal-body [data-guide-photos]'); loadLibAsync('GMTGuidePhoto', 'gmt-guidephoto.js?v=20261215b1232', () => !!window.GMTGuidePhoto).then(() => { if (gp && gp.isConnected) return GMTGuidePhoto.strip(gp, p.id, p.name); }).catch(() => { /* الصور الإرشادية زيادة: المنتج بيبيّن بلاها */ }); }
   try {
     const _dc = columns.filter(c => c.includeInTotal);
     GMTDist.render(document.getElementById('detail-dist'), { mode: 'product', products: [p], isAdmin: !!(window.GMTRole && GMTRole.isAdmin()),
@@ -13455,7 +13458,7 @@ const ST_SCHEMA_SQL = "alter table public.stock_transfer_items\n  add column if 
 function stRows(r){ return Array.isArray(r?.data)?r.data:(Array.isArray(r)?r:[]); }
 function stHasCols(it){ return !!it && ('requested_qty' in it) && ('waived_qty' in it); }
 function stNamesFromNote(t){
-  const m=String((t&&t.note)||'').match(/تعذّر خصم\s*\d+\s*صنف\s*:\s*(.+)$/);
+  const m=String((t&&t.note)||'').match(/تعذّر خصم\s*\d+\s*صنف\s*:\s*(.+?)(?= \| |$)/);   /* (LNS-F47) الملاحظة بيلحقها « | تقفيل بالمسح …» ⇐ مو جزء من اسم آخر صنف */
   return m ? m[1].split(/[،,]\s*/).map(x=>x.trim()).filter(Boolean) : [];
 }
 /* نموذج عرض موحَّد لبند فاتورة نقل: المطلوب/المنقول/المشطوب/المعلَّق */
@@ -15366,6 +15369,31 @@ async function _saveStockTransferInner() {
 // ─────────────────────────────────────────────
 // تفاصيل فاتورة النقل + تأكيد الاستلام
 // ─────────────────────────────────────────────
+/* (LNS-F47 · seq 2636) «تقفيل بالمسح»: المستلم بيمسح القطع وبتتقارن بالفاتورة — اختياري · ما بيغيّر المخزون · النتيجة بملاحظة الفاتورة. الفحص كلّه بـGMTScanRecv.check */
+async function stScanCheck(id) {
+  const t = allStockTransfers.find(x => String(x.id) === String(id)); if (!t) return;
+  try {
+    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1232', () => !!(window.GMTScanRecv && GMTScanRecv.check));
+    const { data } = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
+    const items = (Array.isArray(data) ? data : []).map(i => { const v = stView(i, t), p = allProducts.find(x => String(x.id) === String(i.product_id)) || {}; return { id: i.product_id, name: v.name, barcode: i.barcode || p.barcode || '', qty: v.moved, image_url: v.image_url || p.image_url || '' }; }).filter(i => i.qty > 0);
+    if (!items.length) { showToast('ما في قطع بهالفاتورة لتنمسح', 'warning'); return; }
+    closeModal('st-detail-modal');
+    GMTScanRecv.check({ title: 'تقفيل بالمسح', label: t.transfer_number || '', items, onSave: R => stScanSave(t, R), back: () => openStockTransferDetail(id), after: () => openStockTransferDetail(id) });
+  } catch (e) { showToast('ما فتح المسح: ' + (window.GMTApiErr ? GMTApiErr.say(e) : (e && e.message) || e), 'error'); }
+}
+const ST_CHK = 'تقفيل بالمسح ';   /* نفس صيغة نقطة البيع (checkIncomingTransfer) */
+function stCheckOf(t) { const L = String((t && t.note) || '').split(' | ').filter(x => x.indexOf(ST_CHK) === 0); return L.length ? L[L.length - 1].slice(ST_CHK.length) : ''; }
+async function stScanSave(t, R) {
+  const who = (window.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الأدمن', path = `/rest/v1/branch_stock_transfers?id=eq.${encodeURIComponent(t.id)}`;
+  try {
+    const g = await sbFetch('GET', path + '&select=note'), row = Array.isArray(g.data) && g.data[0]; if (!row) return false;   /* الملاحظة الأخيرة من القاعدة: حدا تاني ممكن كتب عليها */
+    const old = String(row.note || ''), line = ST_CHK + (R.text + ' · ' + who + ' ' + new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Damascus' })).replace(/ \| /g, ' / ').slice(0, 900), note = (old ? old + ' | ' : '') + line;
+    const w = await sbFetch('PATCH', path, { note }, { Prefer: 'return=representation' }); if (!w || w.error || !Array.isArray(w.data) || w.data.length !== 1) return false;
+    t.note = note;
+  } catch (_) { return false; }
+  try { window.GMTAudit && GMTAudit.log({ action: 'transfer_check', entity: 'branch_stock_transfers', entityId: String(t.id), entityName: t.transfer_number || '', reason: R.text.slice(0, 900) }); } catch (_) {}
+  showToast(R.ok ? 'العدّ مطابق للفاتورة' : 'انحفظ الفرق على الفاتورة', R.ok ? 'success' : 'warning'); return true;
+}
 async function openStockTransferDetail(id) {
   let t = allStockTransfers.find(x => String(x.id) === String(id));
   /* (seq A1350 · P10) كانت ترجع بصمت إذا قائمة النقل لسّا ما انحمّلت (فتح من «حركة المنتج» أو رابط) ⇐ منجيبها من القاعدة */
@@ -15444,6 +15472,9 @@ async function openStockTransferDetail(id) {
         <div style="font-size:11px;color:var(--warning);font-weight:700;margin-bottom:10px;background:#fef3c7;border-radius:8px;padding:7px 10px;">
           📸 صوّر الفاتورة الورقية بعد التوقيع عليها واكتب اسمك الكامل
         </div>
+        <!-- (LNS-F47 · seq 2636) اختياري: ما بيغيّر المخزون ولا بيوقف الاستلام -->
+        <button type="button" class="btn btn-ghost" data-st-scan style="width:100%;min-height:44px;margin-bottom:8px;" onclick="stScanCheck('${t.id}')">تقفيل بالمسح (اختياري)</button>
+        ${stCheckOf(t) ? `<div data-st-chk style="font-size:12px;font-weight:800;line-height:1.8;border-radius:9px;padding:8px 10px;margin-bottom:8px;${/^مطابق/.test(stCheckOf(t)) ? 'background:#ecfdf5;color:#065f46' : 'background:#fff7ed;color:#9a3412'}">آخر تقفيل: ${escHtml(stCheckOf(t))}${/^مطابق/.test(stCheckOf(t)) ? '' : '<br>انتبه: تأكيد الاستلام بيدخّل كمّية الفاتورة كلّها على الفرع. اتّفق على الفرق قبل ما تأكّد.'}</div>` : ''}
         <input type="text" id="st-received-by" class="form-input" placeholder="اسم المستلم الكامل" style="margin-bottom:8px;">
         <div style="display:flex;gap:8px;">
           <button class="btn btn-ghost" style="flex:1;" onclick="document.getElementById('st-signature-file').click()">📎 رفع صورة التوقيع</button>
@@ -16771,13 +16802,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1232"></script>
+<script src="gmt-pwa.js?v=20261215b1238"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1222"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1232"></script>
+<script src="gmt-whatsnew.js?v=20261215b1238"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
