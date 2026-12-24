@@ -51,7 +51,7 @@
 
   /* (TASK-B0516 · المالك seq 830/834) داخل «مساحة العمل» (workspace.html) الصفحةُ في إطارٍ تحت شريط تبويبات القشرة:
      لا شريط علويّ ثانٍ ولا أزرار عائمة — القشرة فيها الرئيسية والتنقّل والإشعارات. */
-  var EMBED = (function () { try { return global.parent !== global && !!global.parent.GMT_WS_SHELL; } catch (_) { return false; } })();
+  var EMBED = (function () { try { return global.parent !== global && (!!global.parent.GMT_WS_SHELL || /\bin1\b/.test(document.documentElement.className)); } catch (_) { return false; } })();
   global.GMT_WS_EMBED = EMBED;
   if (EMBED) {
     try {
@@ -329,6 +329,9 @@
       el.style.top = 'calc(var(--gmt-topbars, 0px) + ' + base + 'px)';
     });
   }
+
+  /* (LNS-F46 · seq 2636 «وين ما كنا») القارئ بيشتغل بكلّ صفحة داخلية: هالملفّ موجود فيهم كلّهم */
+  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1212'; doc.head.appendChild(_w); }
 
   function init() {
     place();

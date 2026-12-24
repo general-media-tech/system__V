@@ -43,7 +43,7 @@ const SCAN = `window.__scan = async (code, o) => { o = o || {};
   await pg.evaluate(() => { window.__got = []; }); g = await inp('kamera', { ms: 75 }); ok(g === 'kamera' && await pg.evaluate(() => window.__got.length === 0), 'خانة: كتابة إيد سريعة ما بتنحسب مسحة');
   await pg.evaluate(() => { window.__got = []; }); await pg.evaluate(() => __scan('12345678', { el: '#wp' })); await pg.evaluate(() => __scan('12345678', { el: '#wt' })); ok(await pg.evaluate(() => window.__got.length === 0), 'كلمة السرّ والنصّ الحرّ ما بينلمسوا');
   /* البحث بالجرد من المسحة نفسها */
-  await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await sc('X003ABC12Z', { lay: 'ar' }); ok(await pg.evaluate(() => document.getElementById('search-input').value) === 'X003ABC12Z', 'المسحة بتوصل لبحث الجرد');
+  await pg.evaluate(() => document.activeElement && document.activeElement.blur()); await sc('X003ABC12Z', { lay: 'ar' }); await pg.waitForTimeout(1500); ok(await pg.evaluate(() => /X003ABC12Z/.test((document.querySelector('[data-scan-card]') || {}).textContent || '') || window.__got.indexOf('X003ABC12Z') >= 0), 'المسحة برّا خانة بحث الجرد ⇒ شبكة المسح (LNS-F46)');
   const je = o.errs.filter(x => !/Failed to load resource|status of|Estimating/.test(x)); ok(!je.length, 'لا أخطاء JS ' + je.slice(0, 2).join(' | ')); await o.browser.close();
   /* سلّة المسح بنقطة البيع بتفهم نفس الشي */
   const q = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 5500 }); await q.pg.evaluate(SCAN);

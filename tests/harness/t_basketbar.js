@@ -11,11 +11,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.waitForFunction(() => !!document.getElementById('gmt-basket-btn'), null, { timeout: 8000 }).catch(() => {});
   ok(await pg.evaluate(() => !!document.getElementById('gmt-basket-btn')), 'الأدمن: زرّ 🧺 موجود');
   await pg.waitForFunction(() => window.GMTBasketBar && true, null, { timeout: 3000 }).catch(() => {});
+  /* (LNS-F46) السلّة مسكّرة ⇒ المسحة لشبكة المسح مو للسلّة · مفتوحة ⇒ بتنضاف */
+  await pg.evaluate(() => document.getElementById('gmt-basket-btn').click());
   /* ضربة سكانر سريعة: حروف متتالية بلا فاصل + Enter */
   await pg.evaluate(async code => { window.GMTBasket.setProducts([{ id: 'T1', name: 'منتج اختبار', barcode: code }]); for (const ch of code) { document.dispatchEvent(new KeyboardEvent('keydown', { key: ch, bubbles: true })); } document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, String(P.barcode));
   const n1 = await pg.evaluate(() => window.GMTBasket.count());
   ok(n1 === 1, 'ضربة سكانر ⇒ السلّة ' + n1);
-  await pg.evaluate(() => document.getElementById('gmt-basket-btn').click());
   const m = await pg.evaluate(() => { const o = document.getElementById('gmt-basket-ov'); return { has: !!o, modal: o && o.getAttribute('data-gmt-modal'), rows: o ? o.querySelectorAll('[data-bb-row]').length : 0 }; });
   ok(m.has && m.modal === 'static' && m.rows === 1, 'النافذة data-gmt-modal وفيها صفّ: ' + JSON.stringify(m));
   /* 🏷️ ملصقات: يمرّر الباركود والكمّية لـGMTLabels.openSheet (طباعة فقط) */

@@ -2385,7 +2385,7 @@
       var fresh = setInterval(function () { if (!isBusy()) { clearInterval(fresh); markSeen(); paintBadge(); } }, 1500);
       return;
     }
-    var _embed = false; try { _embed = global.parent !== global && !!global.parent.GMT_WS_SHELL; } catch (e) {}
+    var _embed = false; try { _embed = global.parent !== global && (!!global.parent.GMT_WS_SHELL || /\bin1\b/.test(document.documentElement.className)); } catch (e) {}
     if (unseenCount() > 0 && !_embed) {   /* (TASK-B0516) لا تُفتح «شو الجديد» وحدها داخل كلّ إطارٍ في مساحة العمل */
       var tries = 0;
       var tick = setInterval(function () {

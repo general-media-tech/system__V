@@ -1723,7 +1723,7 @@ window.GMT_FEATURES = [
             تقرير المنتجات (مبيعاً/راكد)
           </button>
           <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
-          <button class="hdr-more-item" id="gmt-scanner-menu" data-hint="وصّل قارئ الباركود اليدوي وعرّفه على هالجهاز، مع التعليمات." onclick="closeHdrMoreMenu();window.open('قارئ_الباركود.html','_blank')"><i data-icon="barcode" data-icon-size="16"></i> قارئ الباركود</button>
+          <button class="hdr-more-item" id="gmt-scanner-menu" data-hint="الصوت والبلوتوث واللاسلكي وكلّ إعدادات القارئ بالعربي: امسح باركودها من الشاشة." onclick="closeHdrMoreMenu();posDevices('scan')"><i data-icon="barcode" data-icon-size="16"></i> إعدادات قارئ الباركود</button>
           <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
           <div class="hdr-more-sec">المصاري</div>
           <!-- (A1842 · بلاغ المالك 14 ك1) «سجلّ حركة الصندوق مو ظاهر ولا اله أثر ولا في هيك زرّ — عرفته من شو الجديد» ⇐ كان جوّا «إحصائيات الفرع» المخفيّة؛ هلّق مدخلان مباشران -->
@@ -1738,7 +1738,8 @@ window.GMT_FEATURES = [
             📤 بعت للإدارة
           </button>
           <div class="hdr-more-sec">الإشعارات والمساعدة</div>
-          <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();window.open('إعدادات_الأجهزة.html','_blank')"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
+          <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();posDevices()"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
+          <button class="hdr-more-item" id="gmt-addprinter-menu" data-hint="أيّ طابعة: بلوتوث أو سلك أو طابعة الجهاز. بتنعرّف مرّة وبتضلّ." onclick="closeHdrMoreMenu();posDevices('print')"><i data-icon="print" data-icon-size="16"></i> أضف طابعة</button>
           <a class="hdr-more-item" href="مركز_الإشعارات.html" data-gmt-bell data-hint="مركز الإشعارات: كل إشعاراتك محفوظة — غير المقروء · المؤجّل · الأرشيف">📥 صندوق الإشعارات</a>
           <button class="hdr-more-item" onclick="closeHdrMoreMenu();window.GMTPush&&GMTPush.openPanel(['pos'].concat((window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())?['admin']:[]))" data-hint="إشعارات فورية: أوردر جديد · عرض · تغيّر سعر · فاتورة نقل — حتى والتطبيق مغلق">
             <span style="width:15px;text-align:center">🔔</span>
@@ -11651,6 +11652,31 @@ async function posSearchEnter(e) {
   e.preventDefault(); if (await posSerialScan(v) && inp.value.trim() === v) { inp.value = ''; renderProds(); }
 }
 
+/* (LNS-F46 · seq 2637) إعدادات القارئ والطابعة جوّا نقطة البيع: نفس الصفحتين بنافذة، والسلّة بتضلّ متل ما هي */
+function posDevices(w) {
+  const src = w === 'scan' ? 'قارئ_الباركود.html?in=1' : 'إعدادات_الأجهزة.html?in=1' + (w === 'print' ? '&add=print' : '');
+  const m = GMTModal.open({ title: w === 'scan' ? 'إعدادات قارئ الباركود' : w === 'print' ? 'أضف طابعة' : 'إعدادات الأجهزة', size: 'full', id: 'pos-devices', body: '<iframe src="' + src + '" title="الأجهزة" allow="bluetooth; usb; serial; hid; camera; microphone; clipboard-write" style="border:0;width:100%;height:100%;display:block"></iframe>' });
+  m.body.style.padding = '0'; m.body.style.overflow = 'hidden'; m.body.querySelector('iframe').onload = function () { try { this.contentWindow.focus(); } catch (_) {} };
+}
+/* (LNS-F46 · المالك seq 2630/2636 «لازم لما امسح … والموظف فاتح نقطة البيع بدون زر البحث») القارئ المربوط: المسحة بتنضاف للسلّة لحالها.
+   ما كان في سطر بيستقبلها برّا خانة البحث ⇒ كانت تضيع. نافذة مفتوحة ⇒ المسحة إلها. */
+window.posWedge = function posWedge(raw, fromCard) {
+  if (typeof currentUser === 'undefined' || !currentUser || !branch || !branch.key) return true;
+  const el = document.activeElement;
+  const inS = !fromCard && el && el.id === 'searchInput' && el.offsetParent; if (!fromCard && !inS && el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.id !== 'gmt-wedge-catch') return false;   /* خانة تانية (اسم · هاتف): المسحة إلها */
+  const v = (document.querySelector('.view.active') || {}).id || '';
+  if (!fromCard && (GMTWedge.topBox() || (v && !/^v-(products|cart|checkout)$/.test(v)))) return false;
+  const w = GMTWedge.alts(raw), L = w.codes.concat(window.GMTOldCodes ? [String(GMTOldCodes.to(raw))] : []).map(x => x.trim().toLowerCase()), hit = f => allProducts.find(x => { const v = String(x[f] || '').trim().toLowerCase(); return v && L.includes(v); });
+  const p = hit('barcode') || hit('maker_barcode');
+  if (inS) { el.value = p ? raw : ''; posSearchTyping(); }   /* بخانة البحث: بيبيّن المنتج وبينضاف كمان · مسحة ورا مسحة كانت تلزق بالكود القديم */
+  const again = () => { const a = (document.querySelector('.view.active') || {}).id; if (a === 'v-cart') renderCart(); else if (a === 'v-checkout') renderCheckout(); };
+  const snd = k => { try { GMTSound.play(k); } catch (_) {} };
+  if (!p || w.serial) { posSerialScan(w.serial || raw).then(hit => { if (hit) { snd('scan'); again(); } else if (p) { addToCartFromDetail(p.id); snd('scan'); again(); } else if (fromCard) showToast('مو ظاهر بنقطة البيع', 'err'); else GMTWedge.card(raw); }); return true; }
+  const had = (cart[p.id] || {}).qty || 0; addToCartFromDetail(p.id); snd(((cart[p.id] || {}).qty || 0) > had ? 'scan' : 'warn'); again(); return true;
+};
+(window.GMTWedge ? f => GMTWedge.on(f) : f => (window.GMTWedgeQ = window.GMTWedgeQ || []).push({ fn: f, minLen: 4 }))(c => window.posWedge(c));
+(function () { let c = null; try { c = new URLSearchParams(location.search).get('scan'); } catch (_) {} if (!c) return; let n = 0;   /* من بطاقة المسحة: «بيعه» */
+  const t = setInterval(() => { if (typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key && typeof allProducts !== 'undefined' && allProducts.length) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} posWedge(c, true); } else if (++n > 120) clearInterval(t); }, 500); })();
 function manualBarcodeSearch() {
   const inp  = document.getElementById('manual-barcode');
   const code = (inp?.value || '').trim();

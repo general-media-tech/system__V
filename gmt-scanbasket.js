@@ -54,7 +54,12 @@
   }
   var bound = false;
   function listen(opts) {
-    if (bound) return; bound = true; opts = opts || {}; var buf = '', last = 0, GAP = opts.gap || 90;   /* (LNS-F40 · seq 2457) البلوتوث بيبعت الحروف أبطأ من السلك */
+    if (bound) return; bound = true; opts = opts || {};
+    if (g.GMTWedge || g.GMTWedgeQ || document.querySelector('script[src*="gmt-wedge.js"]')) {   /* (LNS-F46) الفهم بمكان واحد · opts.when() = السلّة مفتوحة */
+      var hear = function (code) { if (opts.when && !opts.when()) return false; var r = add(code, 1, 'scan'); if (typeof opts.onScan === 'function') opts.onScan(r, code); }, out = function (_, f) { return !f; };
+      if (g.GMTWedge) g.GMTWedge.on(hear, { when: out }); else (g.GMTWedgeQ = g.GMTWedgeQ || []).push({ fn: hear, minLen: 4, when: out }); return;
+    }
+    var buf = '', last = 0, GAP = opts.gap || 90;   /* (LNS-F40 · seq 2457) البلوتوث بيبعت الحروف أبطأ من السلك */
     document.addEventListener('keydown', function (e) {
       var t = e.target || {}; if (/^(input|textarea|select)$/i.test(t.tagName || '') || t.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
       var now = Date.now();
