@@ -767,15 +767,19 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
   paintSnd(); setTimeout(paintSnd, 600);
 
   /* ── دعوة الإشعارات: مرّةً واحدة، في مكانها تحت الهيرو، ولا تُلحّ ── */
-  document.addEventListener('DOMContentLoaded', function () {
+  /* (WEB-F23 · ٢٤ ك١) «تفعيل» كان ياخد إذن المتصفّح بس وبلا اشتراك ⇐ ما كان يوصل شي. صار يفتح «ابقَ على اطلاع» (الاشتراك الفعلي)،
+     واللي أعطى الإذن قبل وما إله اشتراك بترجعله الدعوة. نفس منطق search.html. */
+  document.addEventListener('DOMContentLoaded', async function () {
     try {
-      if (!('Notification' in window) || Notification.permission !== 'default' || localStorage.getItem('gmt_notif_prompted')) return;
+      if (!('Notification' in window)) return;
+      var perm = Notification.permission, seen = localStorage.getItem('gmt_notif_prompted');
+      if (perm === 'denied' || seen === '2' || (seen === '1' && perm !== 'granted')) return;
+      if (perm === 'granted') { var reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg && reg.pushManager && await reg.pushManager.getSubscription()) return; }
       var b = document.createElement('div'); b.className = 'nf-b'; b.id = 'gmt-nf';
       b.innerHTML = '<svg class="ic" style="width:26px;height:26px;color:#D5001C"><use href="#ui-bell"/></svg><div><b>فعّل الإشعارات</b><small>لتصلك العروض الجديدة وآخر الأخبار من مجموعة ميديا تيك أولاً بأول.</small></div>' +
-        '<button type="button" class="btn p" id="gmt-nf-ok">تفعيل</button><button type="button" class="ib" id="gmt-nf-x" aria-label="إغلاق" style="width:36px;height:36px"><svg class="ic"><use href="#ui-x"/></svg></button>';
+        '<a class="btn p" id="gmt-nf-ok" style="min-height:44px" href="ابق_على_اطلاع.html">تفعيل</a><button type="button" class="ib" id="gmt-nf-x" aria-label="إغلاق" style="width:44px;height:44px"><svg class="ic"><use href="#ui-x"/></svg></button>';
       $('nf-slot').appendChild(b);
-      $('gmt-nf-ok').onclick = async function () { try { await Notification.requestPermission(); } catch (_) {} localStorage.setItem('gmt_notif_prompted', '1'); b.remove(); };
-      $('gmt-nf-x').onclick = function () { localStorage.setItem('gmt_notif_prompted', '1'); b.remove(); };
+      $('gmt-nf-x').onclick = function () { localStorage.setItem('gmt_notif_prompted', '2'); b.remove(); };
     } catch (_) {}
   });
 
