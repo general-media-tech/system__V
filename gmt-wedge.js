@@ -16,7 +16,7 @@
   var US = { Minus: '-_', Equal: '=+', Slash: '/?', Period: '.>', Comma: ',<', Semicolon: ';:', Quote: '\'"', BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Backquote: '`~', NumpadDecimal: '..', NumpadSubtract: '--', NumpadDivide: '//', NumpadAdd: '++', NumpadMultiply: '**' };
   var DG = ')!@#$%^&*(';
   /* أجهزة بلا e.code (بعض أندرويد): الحرف العربي ⇐ مفتاحه */
-  var AR = { 'ض': 'q', 'ص': 'w', 'ث': 'e', 'ق': 'r', 'ف': 't', 'غ': 'y', 'ع': 'u', 'ه': 'i', 'خ': 'o', 'ح': 'p', 'ش': 'a', 'س': 's', 'ي': 'd', 'ب': 'f', 'ل': 'g', 'ا': 'h', 'ت': 'j', 'ن': 'k', 'م': 'l', 'ئ': 'z', 'ء': 'x', 'ؤ': 'c', 'ر': 'v', 'لا': 'b', 'ى': 'n', 'ة': 'm' };
+  var AR = { 'ض': 'q', 'ص': 'w', 'ث': 'e', 'ق': 'r', 'ف': 't', 'غ': 'y', 'ع': 'u', 'ه': 'i', 'خ': 'o', 'ح': 'p', 'ش': 'a', 'س': 's', 'ي': 'd', 'ب': 'f', 'ل': 'g', 'ا': 'h', 'ت': 'j', 'ن': 'k', 'م': 'l', 'ئ': 'z', 'ء': 'x', 'ؤ': 'c', 'ر': 'v', 'لا': 'b', 'ى': 'n', 'ة': 'm', 'لأ': 'G', 'لإ': 'T', 'لآ': 'B' };
   function ascii(s) { return /^[\x21-\x7e]+$/.test(s); }
   function usKey(e) {
     var c = String(e.code || ''), m = /^Key([A-Z])$/.exec(c), sh = !!e.shiftKey;
@@ -102,11 +102,23 @@
     if (/^\d{12}$/.test(c)) add2('0' + c); if (/^0\d{12}$/.test(c)) add2(c.slice(1)); if (/^0\d{13}$/.test(c)) { add2(c.slice(1)); if (c[1] === '0') add2(c.slice(2)); }
     return { codes: L, serial: sn };
   }
+  function gtin(s) { return /^(\d{8}|\d{12,14})$/.test(s) && ck(('000000' + s).slice(-14)); }
+  /* القارئ اللاسلكي وقف لحظة بعد أوّل خانة (نايم · بلوتوث بطيء · الصفحة مضغوطة) ⇒ أوّل الكود كان ينقصّ وبيطلع كود غلط.
+     منرجّع القطعة اللي قبل الوقفة: إذا الباركود ما بيصحّ (خانة التحقّق) إلا معها، أو هي خانة-تنتين والوقفة قصيرة والباقي سريع كتير. */
+  function whole(b) {
+    var h = b.head; if (!h || gtin(b.us)) return b;
+    var fast = (b.last - b.t0) / (b.n - 1) <= 60, j = { raw: h.raw + b.raw, us: h.us + b.us, n: h.n + b.n, t0: b.t0 - (b.last - b.t0) / (b.n - 1) * h.n, last: b.last, el: b.el, caps: h.caps || b.caps, v0: h.v0, inField: b.inField };
+    return gtin(j.us) || (h.n <= 2 && b.wait <= 400 && fast) ? j : b;
+  }
+  function next(now, el, gap) {
+    if (!B.n || (now - B.last <= gap && B.el === el)) return;
+    var p = B; B = burst(); if (p.el === el && now - p.last <= 900) { B.head = p; B.wait = now - p.last; }
+  }
   function ck(d) { var t = 0; for (var i = 0; i < 13; i++) t += +d[i] * (i % 2 ? 1 : 3); return (10 - t % 10) % 10 === +d[13]; }
   /* قارئ بلا Enter: سكت بعد دفعة سريعة وفيها أرقام ⇒ خلّص */
   function idle() {
     var b = B; if (b.inField || b.n < 8 || (b.last - b.t0) / (b.n - 1) > 60 || (b.us.match(/\d/g) || []).length < 4) return;
-    var c = codeOf(b); if (!c) return; B = burst(); idleAt = Date.now(); if (CAT) CAT.value = ''; learn(b, 'none', c.fixed); deliver(c.code, b.el, false);
+    b = whole(b); var c = codeOf(b); if (!c) return; B = burst(); idleAt = Date.now(); if (CAT) CAT.value = ''; learn(b, 'none', c.fixed); deliver(c.code, b.el, false);
   }
   /* آيباد/آيفون: سفاري القديم ما بيوصّل المسحة إذا ما في خانة مفتوحة ⇒ خانة مخفيّة بتنفتح بعد أيّ لمسة، بس عالأجهزة اللي عليها قارئ */
   function ios() { var n = g.navigator || {}; return /iPhone|iPad|iPod/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1); }
@@ -126,7 +138,7 @@
     if (e.key === 'Enter' || e.key === 'Tab') {
       var b = B, end = e.key; B = burst(); if (CAT) CAT.value = '';
       if (!b.n && idleAt && Date.now() - idleAt < 700) { idleAt = 0; e.preventDefault(); return; }   /* Enter متأخّر لمسحة انأخدت */
-      if (b.el !== el || now - b.last > GAP * 3 || !isScan(b, field)) return;
+      if (b.el !== el || now - b.last > GAP * 3 || !isScan(b, field)) return; b = whole(b);
       var c0 = codeOf(b); if (!c0) return; var fixed = c0.fixed, code = c0.code;
       if (field && fixed && String(el.value).slice(-b.raw.length) === b.raw) setVal(el, String(el.value).slice(0, -b.raw.length) + code);
       learn(b, end, fixed);
@@ -138,9 +150,9 @@
       if (deliver(code, el, field)) { e.preventDefault(); if (!field) e.stopImmediatePropagation(); }   /* برّا الخانات: مسحة وحدة ⇒ مين يستقبلها واحد */
       return;
     }
-    if (e.key.length > 1 && !AR[e.key]) { if (!/^(Shift|CapsLock|AltGraph|NumLock)$/.test(e.key)) B = burst(); return; }   /* Shift مو نهاية الكود */
+    if (e.key.length > 1 && !AR[e.key] && !/^[\u0600-\u06ff]{2,3}$/.test(e.key)) { if (!/^(Shift|CapsLock|AltGraph|NumLock)$/.test(e.key)) B = burst(); return; }   /* Shift مو نهاية الكود */
     if (e.key === ' ') { B = burst(); return; }
-    if (B.n && (now - B.last > GAP || B.el !== el)) B = burst();
+    next(now, el, GAP);
     add(e.key, usKey(e), now, el, field, e.getModifierState && e.getModifierState('CapsLock'));
   }, true);
   doc.addEventListener('keyup', function (e) {
@@ -148,7 +160,7 @@
     c = String.fromCharCode(c); add(c, c, e.timeStamp || Date.now(), el, el.tagName === 'INPUT' && el !== CAT, false);
   }, true);
   function add(ch, us, now, el, field, caps) {
-    if (B.n && (now - B.last > GAP * 2 || B.el !== el)) B = burst();
+    next(now, el, GAP * 2);
     if (!B.n) { B.t0 = now; B.el = el; B.v0 = field ? el.value : ''; }
     if (caps) B.caps = true; B.raw += ch; B.us += us; B.n++; B.last = now; B.inField = field; if (!field && B.n >= 8) IDLE = setTimeout(idle, 300);
   }
