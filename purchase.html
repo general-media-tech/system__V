@@ -223,9 +223,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-modal.js?v=20261215b1078"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-buytrend.js?v=20261215b785"></script><!-- (PUR-F51) تغيّر أسعار الشراء -->
   <script src="gmt-poitem.js?v=20261215b803"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
-  <script src="gmt-scan.js?v=20261215b1222" defer></script>
+  <script src="gmt-scan.js?v=20261215b1232" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-scanrecv.js?v=20261215b1222"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
+  <script src="gmt-scanrecv.js?v=20261215b1232"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
@@ -1886,7 +1886,7 @@ function openEdit(id){
   const s=ships.find(x=>String(x.id)===String(id)); if(!s)return;
   editId=id; fileUrl=s.invoice_file_url||''; imgUrl=''; exRows=[]; try{GMTPoExtra.refresh();}catch(_){}
   cart=(s.items_snapshot||[]).map(i=>({
-    product:prods.find(p=>String(p.id) === String(i.id))||{id:i.id,name:i.name,barcode:i.barcode,image_url:i.image_url},
+    product:prodById(i.id)||{id:i.id,name:i.name,barcode:i.barcode,image_url:i.image_url},
     _raw:i,   /* (PUR-R14 · B1676) كلّ حقول السطر الأصليّة (eur · from_parcel · extra …) بتضلّ بعد «حفظ» — كانت بتضيع بتعديل فاتورة أوروبا */
     isNew:i.is_new||false,
     qty:i.qty, unitPrice:i.unit_price||0,origUnitPrice:(i.orig_unit_price!=null?i.orig_unit_price:null),_origUnitPrice:(i.orig_unit_price!=null?i.orig_unit_price:undefined),
@@ -2418,7 +2418,7 @@ function openInstantInvData(s,invNum,branchName){
   currentInvModal='instant';
   /* (TASK-0339 · المالك seq 573 «كثير منتجات في فواتير الفورية لا يوجد لها صور») 63 بنداً كانت بلا صورة في نسخة الفاتورة
      بينما للمنتج صورة ⇒ الاسم والصورة يُقرآن من المنتج الحيّ (كما فاتورة الاستيراد) · ومنتجٌ حُذف من الجرد يُوسَم بذلك لا «غير مربوط» */
-  const _live=i=>{const pid=i.id||(i.product&&i.product.id);return pid?(prods||[]).find(x=>String(x.id)===String(pid)):null;};
+  const _live=i=>{const pid=i.id||(i.product&&i.product.id);return pid?(prodById(pid)||null):null;};
   const _loaded=Array.isArray(prods)&&prods.length>0;
   const items=(s.items_snapshot||[]).map(i=>{const lp=_live(i);const _pid=(i.id||(i.product&&i.product.id)||null);const _cart=s._draft?(insCart||[]).find(c=>String(c.product?.id)===String(_pid)):null;return({
     id:_pid,_raw:(i.product?{...(i._raw||{})}:{...i}),_cartRef:_cart||null,serials:_serialsOf(i),
@@ -2897,7 +2897,7 @@ function addToCart(id){
 function rmCart(i){cart.splice(i,1);renderCart();updateSum();}
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1222'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1232'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 function purLens(where){
   gmtLensOpen({ products:()=>prods||[], isAdmin:!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin()), by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||'',
@@ -4309,7 +4309,7 @@ function autoSector(items){
   (items||[]).forEach(i=>{
     if(!i) return;
     const id=i.product?.id ?? i.id ?? (i._raw&&i._raw.id);
-    const p=(id!=null&&prods.find(x=>String(x.id)===String(id)))||i.product||null;
+    const p=(id!=null&&prodById(id))||i.product||null;
     const g=String((p&&p.group_name)||'').trim(); if(!g) return;
     const q=Number(i.qty)||1, up=Number(i.unitPrice!=null?i.unitPrice:i.unit_price)||0;
     cnt[g]=(cnt[g]||0)+q; val[g]=(val[g]||0)+q*up;
@@ -4425,7 +4425,7 @@ function openInvFromList(id){
   window._invOpen={id:s.id,kind:'import'};
   // دمج بيانات المنتجات الحية من cache (اسم، صورة، أسعار) مع snapshot الفاتورة
   const enriched={...s,items_snapshot:(s.items_snapshot||[]).map(i=>{
-    const p=prods.find(x=>String(x.id) === String(i.id))||{};
+    const p=prodById(i.id)||{};
     return{
       ...i,
       // الاسم والصورة: من قاعدة البيانات (أحدث)
@@ -4459,7 +4459,7 @@ function closeInvModal(){document.getElementById('invModal').classList.remove('i
 /* ── الباكينج ليست والجمارك (gmt-packing.js) ── */
 let _PK=null;
 function _pkItems(){   /* بنود الفاتورة مُغناةً بأسماء المنتج البديلة (الوصف في الباكينج إنجليزيّ غالباً) */
-  return (d_items_ref||[]).map(it=>{ const id=it.product?.id||it.id||(it._raw&&it._raw.id); const p=id?prods.find(x=>String(x.id)===String(id)):null;
+  return (d_items_ref||[]).map(it=>{ const id=it.product?.id||it.id||(it._raw&&it._raw.id); const p=id?prodById(id):null;
     return { id:id, name:it.name, alt_names:[p&&p.alt_names,p&&p.search_terms].filter(Boolean).join(' '), qty:Number(it.qty)||0, orig_unit_price:_origOf(it), unit_price:_origOf(it), asset:!!(it._raw&&it._raw.asset) }; });
 }
 function packOpen(){
@@ -5554,7 +5554,7 @@ async function markArrived(id){
   items.forEach(it=>{ const pid=String(it.id); moved[pid]=Math.max(Number(_field[pid]||0), Number(_ledger[pid]||0)); });
 
   // مُرحّلة بالكامل فعلاً (حسب السجل)؟ ⇒ صحّح الحالة القديمة وامنع إعادة الترحيل
-  const _fullyMoved = items.every(it => (Number(moved[String(it.id)]||0)) >= (Number(it.qty)||0));
+  const _fullyMoved = _arrMerge(items).every(it => (Number(moved[String(it.id)]||0)) >= (Number(it.qty)||0));
   if(_fullyMoved){
     if(!s.transferred){
       try{
@@ -5645,9 +5645,16 @@ async function markArrived(id){
   /* (TASK-B0549) باركود المنتج بالجرد كمان (لو البند بالفاتورة بلا باركود) — للاستلام بالمسح */
   await _arrSerLoad(s, items);
   window._arrProdBar={}; items.forEach(it=>{ const p=byId.get(String(it.id)); if(p&&p.barcode) window._arrProdBar[String(it.id)]=[p.barcode]; });
-  openArrivalModal(s, src, items, moved, avail);
+  openArrivalModal(s, src, _arrMerge(items), moved, avail);
 }
 
+/* (PUR-F86) نفس المنتج بأكتر من سطر بالفاتورة (CN-2026-0008: ٣٠+٣٠+٣٠): «المنقول» محفوظ بالمنتج مو بالسطر، فاستلام سطر واحد كان يعتبر الباقي واصل
+   ⇒ بالاستلام بيصيروا سطر واحد بمجموعهم. الفاتورة نفسها وأسعارها وأسطرها ما بتتغيّر. */
+function _arrMerge(items){
+  const by=new Map(), out=[];
+  (items||[]).forEach(it=>{ const k=it.id!=null&&it.id!==''?String(it.id):null, o=k&&by.get(k); if(o) o.qty+=Number(it.qty)||0; else { const c={...it,qty:Number(it.qty)||0}; out.push(c); if(k) by.set(k,c); } });
+  return out;
+}
 function openArrivalModal(s, src, items, moved, avail){
   /* (B1541 · المالك «الادمن بس بيحقله») ترحيل الواصل للمخزون للأدمن بس */
   /* (WAREH-F01 · A1916) الأدمن، أو موظّف الأدمن منحه «استلام البضاعة» (purchase.html?tab=recv) — جهاز المستودع. كان الحارس «أدمن بس» يكسر الجهاز للموظّف الممنوح */
@@ -5783,7 +5790,7 @@ async function _arrSerCheck(plan,items,moved){
   return true;
 }
 async function executeArrival(s, src, plan){
-  const items=(s.items_snapshot||[]).filter(it=>!_purNonStock(it));
+  const _lines=(s.items_snapshot||[]).filter(it=>!_purNonStock(it)), items=_arrMerge(_lines);
   const moved=_movedMap(s);
   const okList=[], failedItems=[];
   toast('⏳ جارٍ الترحيل…','ok');
@@ -5860,7 +5867,7 @@ async function executeArrival(s, src, plan){
   }
   /* (INV-F39d · seq 2173–2176) أرقام IMEI/Serial المسجَّلة بسطور الفاتورة ⇒ gmt_serials (in_stock + فاتورة الشراء + سعر السطر + تاريخ الشراء).
      بعد اكتمال الترحيل فقط · لا يكتب فوق سجلّ موجود · فاتورة بلا أرقام = لا شيء يتغيّر. */
-  { const _okRows=plan.filter(r=>r._ok); if(_okRows.length) await _registerSerials({...s,...patch},items,moved,_okRows); }   /* الجزئي كمان: الأرقام المحدَّدة بس (أو السطر اللي اكتمل) */
+  { const _okRows=plan.filter(r=>r._ok); if(_okRows.length) await _registerSerials({...s,...patch},_lines,moved,_okRows); }   /* الجزئي كمان: الأرقام المحدَّدة بس (أو السطر اللي اكتمل) */
   render();
   try{ if(window.GMTStoreSync&&GMTStoreSync.refreshIncoming) GMTStoreSync.refreshIncoming(); }catch(_){}   /* الفاتورة وصلت ⇒ يزول «على الطريق» (seq 775) */
 
@@ -6105,7 +6112,16 @@ var _gmtM_SH_D04q_4 = GMTModal.open({ bare: true, id: 'purHistModal' });
 function eh(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function er(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
 function genBar(){return '6'+String(Date.now()).slice(-11)+String(Math.floor(Math.random()*100)).padStart(2,'0');}
-function fd(d){if(!d)return'—';try{return new Date(d).toLocaleDateString('ar-SY',{year:'numeric',month:'short',day:'numeric'});}catch(_){return d;}}
+/* (PUR-F81) المنتج من رقمه بفهرس بدل دورة على كلّ المنتجات لكلّ بند (فاتورة ١٢٠ بند × ٧٠٠ منتج). المكان بينتحقّق كلّ مرّة ⇐ أيّ تبديل بالقائمة = فهرس جديد. */
+let _pxA=null,_pxN=-1,_pxM=null;
+function prodById(id){
+  const A=(typeof prods!=='undefined'&&prods)||[],k=String(id);
+  if(_pxA!==A||_pxN!==A.length){_pxM=new Map();A.forEach((x,i)=>{const q=String(x&&x.id);if(!_pxM.has(q))_pxM.set(q,i);});_pxA=A;_pxN=A.length;}
+  const i=_pxM.get(k);if(i!==undefined&&A[i]&&String(A[i].id)===k)return A[i];
+  const r=A.find(x=>x&&String(x.id)===k);if(r)_pxN=-1;return r;
+}
+let _fdF=null;   /* (PUR-F81) منسّق تاريخ واحد — toLocaleDateString كانت تبنيه من جديد لكلّ بطاقة */
+function fd(d){if(!d)return'—';try{const t=new Date(d);if(isNaN(t))return t.toLocaleDateString('ar-SY');_fdF=_fdF||new Intl.DateTimeFormat('ar-SY',{year:'numeric',month:'short',day:'numeric'});return _fdF.format(t);}catch(_){return d;}}
 let _saveLock=false,_saveLockTimer=null;
 function btnLoad(msg){if(_saveLock)return;_saveLock=true;const b=document.getElementById('saveBtn');if(b){b.disabled=true;b.innerHTML=`<div style="width:17px;height:17px;border:2.5px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;margin-left:6px;"></div>${msg}`;}clearTimeout(_saveLockTimer);_saveLockTimer=setTimeout(()=>{_saveLock=false;btnReset();},30000);}
 function btnReset(){_saveLock=false;clearTimeout(_saveLockTimer);const b=document.getElementById('saveBtn');if(b){b.disabled=false;b.innerHTML='<i data-lucide="cloud-upload" class="w-5 h-5"></i> حفظ سحابياً';lucide.createIcons();}}
@@ -8181,20 +8197,21 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1222"></script>
+<script src="gmt-pwa.js?v=20261215b1232"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1222"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1222"></script>
-<script src="gmt-refresh.js?v=20261215b1222"></script>
+<script src="gmt-whatsnew.js?v=20261215b1232"></script>
+<script src="gmt-refresh.js?v=20261215b1232"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
+<script src="gmt-invsearch.js?v=20261215b1232"></script>
 <script>
 /* (TASK-0333 · المالك seq 563 «انظر إلى نشرة الأسعار أو القائمة المنسدلة بشكل عام») القوائم المنسدلة (فلترة الأعمدة · نشرة أسعار · …) كانت
    تُفتح من حافّة الزرّ فتخرج عن الشاشة على الهاتف ويُقصّ نصفها. الآن كلّ قائمةٍ تُفتح تُزاح لتبقى داخل الشاشة كاملةً، وإن كانت أطول من الشاشة تُمرَّر بداخلها. */

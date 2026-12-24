@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1472,
-  "covered": 645,
-  "uncovered": 827,
-  "pct": 43.8
+  "buttons": 1473,
+  "covered": 648,
+  "uncovered": 825,
+  "pct": 44.0
  },
  "pages": {
   "admin_pos.html": {
@@ -56,7 +56,7 @@
   },
   "guarantee_admin.html": {
    "buttons": 10,
-   "covered": 5
+   "covered": 6
   },
   "guard_bots.html": {
    "buttons": 5,
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 198,
-   "covered": 96
+   "buttons": 199,
+   "covered": 97
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -156,7 +156,7 @@
   },
   "الأمان_والمستخدمون.html": {
    "buttons": 17,
-   "covered": 10
+   "covered": 11
   },
   "العروض_والتسعير.html": {
    "buttons": 7,

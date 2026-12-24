@@ -7,15 +7,15 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const [A, B] = await H.call('/rest/v1/products', [{ name: 'أعمى أ', barcode: 'BL-A', price: 10, china: 2, haleb: 0 }, { name: 'أعمى ب', barcode: 'BL-B', price: 10, china: 3, haleb: 0 }]);
   await H.call('/rest/v1/import_log', [{ id: 961, inv_number: 'IMP-BL-1', inv_type: 'china', status: 'transit', supplier: 'م', total_amount: 50, cash_payment: 0, transferred: false,
     items_snapshot: [{ id: A.id, name: A.name, barcode: 'BL-A', qty: 2, unit_price: 10 }, { id: B.id, name: B.name, barcode: 'BL-B', qty: 3, unit_price: 10 }] }]);
-  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT + ";try{localStorage.removeItem('gmt_blind_recv')}catch(e){}", w: 1366, h: 900, mobile: false, wait: 7000 });
+  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT + ";try{if(!localStorage.getItem('gmt_blind_recv'))localStorage.setItem('gmt_blind_recv','1')}catch(e){}", w: 1366, h: 900, mobile: false, wait: 7000 });
   await pg.evaluate(() => { window.__audit = []; window.GMTAudit = Object.assign(window.GMTAudit || {}, { log: o => window.__audit.push(o) }); window.GMTAsk.confirm = async () => true; });
   await pg.evaluate(() => markArrived('961')); await pg.waitForSelector('#gmt-arrival-ov [data-sr-start]', { timeout: 15000 });
-  ok(await pg.evaluate(() => document.querySelector('[data-sr-blind]').checked), 'الأعمى مفعّل افتراضياً');
+  ok(await pg.evaluate(() => document.querySelector('[data-sr-blind]').checked), 'العدّ الأعمى لمن اختاره (الأصل صار المقارنة الفورية · seq 2636)');
   await pg.click('[data-sr-start]');
   for (const c of ['BL-A', 'BL-A', 'BL-B']) { await pg.fill('[data-sr-in]', c); await pg.press('[data-sr-in]', 'Enter'); }
   const b = await pg.evaluate(() => ({ sum: document.querySelector('[data-sr-sum]').textContent, badges: [...document.querySelectorAll('[data-sr-badge]')].map(x => x.textContent), hid: getComputedStyle(document.querySelector('#arr-body tr td:nth-child(2)')).visibility, rv: getComputedStyle(document.querySelector('[data-sr-reveal]')).display }));
   ok(/مسحت 3 قطعة/.test(b.sum) && !/من 5/.test(b.sum), 'الملخّص بلا كمّية الفاتورة: ' + b.sum);
-  ok(b.badges.join() === '🔢 2,🔢 1', 'الشارات أرقام العدّ بس: ' + b.badges.join());
+  ok(b.badges.map(x => x.replace(/[^\d\/]/g, '')).join() === '2,1', 'الشارات أرقام العدّ بس: ' + b.badges.join());
   ok(b.hid === 'hidden', 'عمود «المطلوب» مخفي أثناء العدّ');
   ok(b.rv !== 'none', 'زرّ «خلّصت العدّ — قارن» ظاهر');
   // «نفّذ الترحيل» قبل الكشف ⇒ بيكشف بس

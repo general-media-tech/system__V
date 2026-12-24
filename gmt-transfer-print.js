@@ -161,6 +161,7 @@ function print(t, o) {
         <tr><td style="background:#dbe4f7;color:#1f348f;padding:5px 9px;font-size:12px;font-weight:700;border:1px solid #fff;">التوقيت</td><td style="padding:5px 9px;font-size:12px;font-weight:700;border:1px solid #eee;">${timeStr}</td></tr>
         <tr><td style="background:#dbe4f7;color:#1f348f;padding:5px 9px;font-size:12px;font-weight:700;border:1px solid #fff;">رقم الفاتورة</td><td style="padding:5px 9px;font-size:12px;font-weight:700;border:1px solid #eee;">${escHtml(t.transfer_number)}</td></tr>
         <tr><td style="background:#dbe4f7;color:#1f348f;padding:5px 9px;font-size:12px;font-weight:700;border:1px solid #fff;">الحالة</td><td style="padding:5px 9px;font-size:12px;font-weight:700;border:1px solid #eee;">${statusTxt}</td></tr>
+        ${SH || !/^[\x21-\x7e]+$/.test(t.transfer_number || '') ? '' : `<tr><td colspan="2" style="padding:6px 4px 2px;text-align:center"><svg class="bc-svg" data-trf-bc data-code="${escHtml(t.transfer_number)}" style="height:44px;max-width:100%;display:block;margin:0 auto"></svg></td></tr>` /* (LNS-F47) مسحة وحدة بتفتح الفاتورة */}
       </table>
     </td>
   </tr></table>

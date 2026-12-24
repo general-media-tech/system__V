@@ -18,9 +18,9 @@
 <script src="gmt-account.js?v=20261215b938"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
-<script src="gmt-scan.js?v=20261215b1222"></script>
+<script src="gmt-scan.js?v=20261215b1232"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-<script src="gmt-scanrecv.js?v=20261215b1222"></script>
+<script src="gmt-scanrecv.js?v=20261215b1232"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ TASK-B0551 · TASK-A0587 · المالك seq A1026 «بدنا نستفيد من هي» (جهاز إدارة المستودعات: استلام بالمسح · جرد · نقل · ملصقات) · طابور Q1 · seq B1082 «فكّر بالشغل».
@@ -90,7 +90,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   /* الباقي من كلّ بند (المطلوب − المرحَّل) — بلا أسعار (الموظّف ما بيحتاجها) */
   function left(inv) { var mv = inv.transfer_moved || {}; if (typeof mv === 'string') { try { mv = JSON.parse(mv); } catch (_) { mv = {}; } }
     /* (PUR-F55) أصول المحل والكراتين الفارغة ما بتنستلم للجرد */
-    return arr(inv.items_snapshot).filter(function (it) { return it && !(it.asset === true || (!it.id && /كرتونة\s+(شحن\s+)?فارغة|كراتين|كرتونتين/.test(it.name || ''))); }).map(function (it) { return { it: it, rem: Math.max(0, (Number(it.qty) || 0) - (Number(mv[it.id]) || 0)) }; }).filter(function (x) { return x.rem > 0; }); }
+    var used = {}; return arr(inv.items_snapshot).filter(function (it) { return it && !(it.asset === true || (!it.id && /كرتونة\s+(شحن\s+)?فارغة|كراتين|كرتونتين/.test(it.name || ''))); }).map(function (it) { var q = Number(it.qty) || 0, got = Math.min(q, Math.max(0, (Number(mv[it.id]) || 0) - (used[it.id] || 0))); used[it.id] = (used[it.id] || 0) + got; return { it: it, rem: q - got }; }).filter(function (x) { return x.rem > 0; }); }
   var OPEN = [];
   /* (seq B1082) الاستلام بيفتح شاشة المشتريات المقفولة للموظّف ⇒ بدل شاشة قفل: كلمة واضحة شو بيلزمه (المنحة بيعطيها المدير بس) */
   function canRecv() { try { return !window.GMTPerm || !GMTPerm.can || GMTPerm.can('purchase.html'); } catch (_) { return true; } }
@@ -134,7 +134,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 })();
 </script>
 <script src="gmt-lazylib.js?v=20261215b785"></script>
-<script src="gmt-scanbasket.js?v=20261215b1222"></script>
+<script src="gmt-scanbasket.js?v=20261215b1232"></script>
 <script src="gmt-basketfile.js?v=20261215b357"></script>
 <script src="gmt-basketstore.js?v=20261219a1"></script>
 <script src="gmt-basketrecv.js?v=20261220a1"></script>
@@ -154,8 +154,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1202" defer></script>
-<script src="gmt-pwa.js?v=20261215b1222"></script>
-<script src="gmt-whatsnew.js?v=20261215b1222"></script>
-<script src="gmt-refresh.js?v=20261215b1222"></script>
+<script src="gmt-pwa.js?v=20261215b1232"></script>
+<script src="gmt-whatsnew.js?v=20261215b1232"></script>
+<script src="gmt-refresh.js?v=20261215b1232"></script>
 </body>
 </html>
