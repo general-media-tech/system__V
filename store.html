@@ -347,10 +347,13 @@ window.GMT_PUBLIC = 1;</script>
     /* ══ (STO-F40) تصميم الكمبيوتر — من ١٠٢٤ وطالع · الموبايل والتابلت كما هم ══ */
     #desk-head,.sec-all,#desk-tools{display:none}
     /* (STO-F69) */
-    #store-top-search{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:12px 16px 4px;border:1px solid #e1e4e8;background:#f5f6f8;color:#5b6472;border-radius:14px;padding:0 14px;min-height:46px;font:600 14.5px Cairo,sans-serif;cursor:pointer;text-align:right}#store-top-search i{font-size:19px}
-    #store-cur-bar{position:sticky;top:var(--hd-h,69px);z-index:39;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:6px 14px;background:#fff;border-bottom:1px solid #e5e7eb}
-    .scb-t{font-size:13.5px;font-weight:800;color:#0f1219}.scb-g{display:inline-flex;border:2px solid #0f1219;border-radius:999px;overflow:hidden;background:#fff}
-    .scb-g button{border:0;padding:0 16px;min-height:40px;font:900 14px Cairo,sans-serif;cursor:pointer}
+    #store-top-search{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;border:1px solid #e1e4e8;background:#f5f6f8;color:#5b6472;border-radius:14px;padding:0 14px;min-height:48px;font:600 14.5px Cairo,sans-serif;cursor:pointer;text-align:right}#store-top-search i{font-size:19px}#store-top-search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    /* (STO-F95 · seq 2610) العملة صارت بسطر البحث وبنفس شكله (كانت سطرين بإطار أسود) */
+    #store-cur-bar{position:sticky;top:var(--hd-h,69px);z-index:39;display:flex;align-items:stretch;gap:8px;padding:6px 16px;background:#fff}
+    .cur-seg{display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid #e1e4e8;background:#f5f6f8;border-radius:14px}
+    .cur-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:54px;min-height:40px;padding:0 8px;border:0;border-radius:11px;background:none;color:#5b6472;font:700 11.5px/1 Cairo,sans-serif;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+    .cur-seg b{font:800 14.5px/1 Cairo,sans-serif}.cur-seg button[aria-pressed=true]{background:#0f1219;color:#fff;box-shadow:0 1px 3px rgba(15,18,25,.25)}
+    #store-staff-home{align-items:center;justify-content:center;flex:none;width:48px;min-height:48px;border:1px solid #f3c6cd;background:#fff5f6;color:#D5001C;border-radius:14px;font-size:22px;text-decoration:none}
     .work-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.work-row button{display:flex;align-items:center;gap:10px;min-height:56px;border:1px solid #e6e8eb;border-radius:14px;background:#fff;padding:8px 14px;font-size:22px;cursor:pointer;text-align:right}.work-row span{font:700 13.5px/1.4 Cairo,sans-serif;color:#111}@media(min-width:1024px){.work-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
     #choose-btn{width:100%;min-height:52px;margin-top:10px;border:0;border-radius:14px;background:#111;color:#fff;font:800 14px Cairo,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 14px;cursor:pointer}#choose-btn i{font-size:20px}
     /* (STO-F70) القلب · (STO-F71) سطر التوصيل والدفع والكفالة · (STO-F68) حالة التوفّر */
@@ -380,7 +383,7 @@ window.GMT_PUBLIC = 1;</script>
       #dh-app{display:flex;gap:6px}#dh-app>i:not([hidden]){display:grid;place-items:center;width:44px;height:48px}
       .dh-acts>button:hover,#dh-app>i:hover{background:#f4f5f7;color:#D5001C}.dh-acts i{font-size:24px}
       .dh-badge{position:absolute;top:2px;inset-inline-start:8px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#D5001C;color:#fff;font:700 11px/18px Tajawal,sans-serif;text-align:center}.dh-badge[hidden]{display:none}
-      .dh-cur{display:inline-flex;border:1px solid #111;border-radius:10px;overflow:hidden;margin-inline-end:8px}.dh-cur button{border:0;height:38px;padding:0 11px;font:700 13px Tajawal,Cairo,sans-serif;cursor:pointer;white-space:nowrap}
+      .dh-cur{margin-inline-end:8px}
       .dh-nav{border-top:1px solid #eef0f3}.dh-nav .dh-in{display:flex;align-items:center;gap:6px;height:46px}
       .dh-all{display:inline-flex;align-items:center;gap:6px;flex:none;height:46px;padding:0 0 0 14px;border:0;background:none;font:800 14px Tajawal,Cairo,sans-serif;color:#111;cursor:pointer}.dh-all:hover{color:#D5001C}
       #dh-cats{display:flex;flex-wrap:wrap;height:46px;overflow:hidden;flex:1;min-width:0}
@@ -517,7 +520,7 @@ window.GMT_PUBLIC = 1;</script>
     <button type="button" class="dh-logo" data-dh="home" aria-label="الرئيسية"><img src="logo.jpg" alt="" onerror="this.onerror=null;this.src=GMT_BRAND.logo"><span>General Media Tech</span></button>
     <div id="dh-search"></div>
     <div class="dh-acts">
-      <span class="dh-cur" role="group" aria-label="عملة عرض الأسعار"><button type="button" data-store-cur="usd">دولار $</button><button type="button" data-store-cur="syp">ليرة S.P</button></span>
+      <span class="cur-seg dh-cur" role="group" aria-label="عملة عرض الأسعار"><button type="button" data-store-cur="usd" aria-pressed="true" title="اعرض الأسعار بالدولار"><b>$</b><span>دولار</span></button><button type="button" data-store-cur="syp" aria-pressed="false" title="اعرض الأسعار بالليرة السورية"><b dir="ltr">S.P</b><span>ليرة</span></button></span>
       <span id="dh-app"></span>
       <button type="button" data-dh="offers"><i class="ph ph-seal-percent"></i>العروض</button>
       <button type="button" data-dh="comments"><i class="ph ph-star"></i>التقييمات</button>
@@ -561,15 +564,12 @@ window.GMT_PUBLIC = 1;</script>
 </header>
 
 <!-- (STO-F69 · seq 2432) البحث ظاهر فوق بالموبايل + اختيار العملة بمكان واحد: الشريط بيضلّ ثابت تحت الهيدر مع النزول (كان معه زرّ عائم بيغطّي المنتجات) -->
-<button type="button" id="store-top-search" onclick="openSearchBar()"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>ابحث عن منتج…</span></button>
-<!-- (seq 2100 «زرّ الليرة أو الدولار مو واضح للشخص العادي») نصّ صريح + زرّان بكلمات — أي زائر بيعرف إنه يقدر يبدّل العملة -->
+<!-- (seq 2100 «زرّ الليرة أو الدولار مو واضح للشخص العادي») رمز + كلمة لكلّ عملة · (seq 2610) بسطر البحث نفسه -->
 <div id="store-cur-bar" data-store-cur-bar>
-  <a id="store-staff-home" data-staff-home href="home.html" style="display:none;align-items:center;gap:6px;border:2px solid #D5001C;color:#D5001C;background:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:900;text-decoration:none;min-height:44px"><i class="ph ph-house"></i> العودة للرئيسية</a><!-- (seq 2104) لحساب الموظّف/الأدمن بس -->
-  <span class="scb-t">عملة عرض الأسعار:</span>
-  <span class="scb-g" role="group" aria-label="اختر عملة عرض الأسعار">
-    <button type="button" data-store-cur="usd" dir="rtl">دولار $</button>
-    <button type="button" data-store-cur="syp" dir="rtl">ليرة S.P</button>
-  </span>
+  <a id="store-staff-home" data-staff-home href="home.html" title="العودة للرئيسية" aria-label="العودة للرئيسية" style="display:none"><i class="ph ph-house" aria-hidden="true"></i><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">العودة للرئيسية</span></a><!-- (seq 2104) لحساب الموظّف/الأدمن بس -->
+  <button type="button" id="store-top-search" onclick="openSearchBar()"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><span>ابحث عن منتج…</span></button>
+  <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">عملة عرض الأسعار:</span>
+  <span class="cur-seg" role="group" aria-label="عملة عرض الأسعار"><button type="button" data-store-cur="usd" aria-pressed="true" title="اعرض الأسعار بالدولار"><b>$</b><span>دولار</span></button><button type="button" data-store-cur="syp" aria-pressed="false" title="اعرض الأسعار بالليرة السورية"><b dir="ltr">S.P</b><span>ليرة</span></button></span>
 </div>
 
 <script>
@@ -4756,7 +4756,7 @@ function _gmtIncompleteNote(){
     } catch (_) {}
 }
 /* (seq 2076) تبديل عملة العرض بالمتجر ⇒ إعادة رسم الأسعار والسلّة */
-function paintStoreCur(){ const c = storeCur(); document.querySelectorAll('[data-store-cur]').forEach(b => { const on = b.getAttribute('data-store-cur') === c; b.style.background = on ? (c === 'syp' ? '#D5001C' : '#0f1219') : '#fff'; b.style.color = on ? '#fff' : '#0f1219'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
+function paintStoreCur(){ const c = storeCur(); document.querySelectorAll('[data-store-cur]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-store-cur') === c ? 'true' : 'false')); }
 document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-store-cur]'); if (!b) return; if (window.GMTFx && GMTFx.setDisp) GMTFx.setDisp(b.getAttribute('data-store-cur')); });
 /* (المالك seq 2081 «حتى بالمتجر» — الواجهة كلّها مباشرة) نافذة القطعة المفتوحة بيتبدّل سعرها كمان بلا ما تنسكّر */
 function _pmRepaintPrice(){ try { const el = document.getElementById('product-modal-price'); const m = document.getElementById('product-modal'); if (!el || !m || m.classList.contains('hidden') || !_pmId) return; const prod = (store.products || []).find(p => String(p.id) === String(_pmId)); const v = Number(el.dataset.selectedPrice || el.dataset.basePrice) || 0; if (v > 0) el.textContent = (_pmQty || 1) > 1 ? smQ(v, _pmQty, prod && (prod.inv_id || prod.id)) : smU(v, prod && (prod.inv_id || prod.id)); } catch (_) {} }

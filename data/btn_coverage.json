@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1433,
+  "buttons": 1434,
   "covered": 608,
-  "uncovered": 825,
+  "uncovered": 826,
   "pct": 42.4
  },
  "pages": {
@@ -159,7 +159,7 @@
    "covered": 4
   },
   "المنتجات.html": {
-   "buttons": 4,
+   "buttons": 5,
    "covered": 1
   },
   "تفعيل_عقل_النظام.html": {
