@@ -66,7 +66,7 @@
   /* ── العقد: x = {code, alts[], serial, pid, wid} ── */
   var NODES = {
     product: { n: 'المنتجات', when: function (x) { return x.alts.length || x.pid; }, find: async function (x) {
-      return (await prod((x.pid ? 'id=eq.' + E(x.pid) : 'or=(barcode.in.' + inL(x.alts) + ',maker_barcode.in.' + inL(x.alts) + ')') + '&limit=3')).map(function (p) { return { t: 'منتج', title: p.name, body: pBody(p), acts: pActs(p, p.barcode || x.code) }; });
+      return (await prod((x.pid ? 'id=eq.' + E(x.pid) : 'or=(barcode.in.' + inL(x.alts) + ',maker_barcode.in.' + inL(x.alts) + ')') + '&limit=3')).map(function (p) { return { t: 'منتج', title: p.name, body: pBody(p), pid: p.id, acts: pActs(p, p.barcode || x.code) }; });
     } },
     serial: { n: 'أرقام القطع', when: function (x) { return x.serial.length >= 4; }, find: async function (x) {
       var L = await get('gmt_serials?select=code,product_id,product_name,status,branch_key,sale_invoice_id,sale_inv_number,purchase_invoice_id,purchased_at&status=neq.void&code=in.' + inL([x.serial.toUpperCase(), x.serial]) + '&limit=2'), out = [];
@@ -162,6 +162,12 @@
     paint('<div style="font-size:12.5px;font-weight:800;color:#5b6472">' + esc(h.t) + '</div><div style="font-weight:900;font-size:17px;overflow-wrap:anywhere">' + esc(h.title) + '</div>' + (h.sub ? '<div style="color:#5b6472;overflow-wrap:anywhere">' + esc(h.sub) + '</div>' : '') + (h.tag || '') + '<div style="margin-top:10px">' + (h.body || '') + '</div>' +
       (h.acts.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + h.acts.join('') + '</div>' : '') +
       (HITS.length > 1 ? '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b>كمان طلع بنفس الباركود</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' + HITS.map(function (o, j) { return j === i ? '' : '<button type="button" data-sc-alt="' + j + '" style="' + WH + ';justify-content:flex-start;text-align:start">' + esc(o.t + ': ' + o.title) + '</button>'; }).join('') + '</div></div>' : ''), code);
+    guide(h);
+  }
+  /* (LNS-F47) الصور الإرشادية من الاستلام: للموظّفين بس */
+  function guide(h) {
+    if (!h.pid) return; var go = function () { var b = doc.querySelector('[data-scan-card]'); if (b && HITS.indexOf(h) >= 0) g.GMTGuidePhoto.strip(b, h.pid, h.title); };
+    if (g.GMTGuidePhoto) return go(); var s = doc.createElement('script'); s.src = 'gmt-guidephoto.js?v=20261215b1222'; s.onload = go; doc.head.appendChild(s);
   }
   async function show(code) {
     code = String(code || '').trim(); if (!code || !g.GMTModal) return; var my = ++seq, x = parse(code), pre = ORDER[page()] || [], ids = (x.serial !== code && x.serial ? ['serial'].concat(pre.filter(function (k) { return k !== 'serial'; })) : pre), bad = []; ids = ids.concat(BASE.filter(function (k) { return ids.indexOf(k) < 0; }));

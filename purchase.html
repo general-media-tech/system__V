@@ -5554,7 +5554,7 @@ async function markArrived(id){
   items.forEach(it=>{ const pid=String(it.id); moved[pid]=Math.max(Number(_field[pid]||0), Number(_ledger[pid]||0)); });
 
   // مُرحّلة بالكامل فعلاً (حسب السجل)؟ ⇒ صحّح الحالة القديمة وامنع إعادة الترحيل
-  const _fullyMoved = items.every(it => (Number(moved[String(it.id)]||0)) >= (Number(it.qty)||0));
+  const _fullyMoved = _arrMerge(items).every(it => (Number(moved[String(it.id)]||0)) >= (Number(it.qty)||0));
   if(_fullyMoved){
     if(!s.transferred){
       try{
@@ -5645,9 +5645,16 @@ async function markArrived(id){
   /* (TASK-B0549) باركود المنتج بالجرد كمان (لو البند بالفاتورة بلا باركود) — للاستلام بالمسح */
   await _arrSerLoad(s, items);
   window._arrProdBar={}; items.forEach(it=>{ const p=byId.get(String(it.id)); if(p&&p.barcode) window._arrProdBar[String(it.id)]=[p.barcode]; });
-  openArrivalModal(s, src, items, moved, avail);
+  openArrivalModal(s, src, _arrMerge(items), moved, avail);
 }
 
+/* (PUR-F86) نفس المنتج بأكتر من سطر بالفاتورة (CN-2026-0008: ٣٠+٣٠+٣٠): «المنقول» محفوظ بالمنتج مو بالسطر، فاستلام سطر واحد كان يعتبر الباقي واصل
+   ⇒ بالاستلام بيصيروا سطر واحد بمجموعهم. الفاتورة نفسها وأسعارها وأسطرها ما بتتغيّر. */
+function _arrMerge(items){
+  const by=new Map(), out=[];
+  (items||[]).forEach(it=>{ const k=it.id!=null&&it.id!==''?String(it.id):null, o=k&&by.get(k); if(o) o.qty+=Number(it.qty)||0; else { const c={...it,qty:Number(it.qty)||0}; out.push(c); if(k) by.set(k,c); } });
+  return out;
+}
 function openArrivalModal(s, src, items, moved, avail){
   /* (B1541 · المالك «الادمن بس بيحقله») ترحيل الواصل للمخزون للأدمن بس */
   /* (WAREH-F01 · A1916) الأدمن، أو موظّف الأدمن منحه «استلام البضاعة» (purchase.html?tab=recv) — جهاز المستودع. كان الحارس «أدمن بس» يكسر الجهاز للموظّف الممنوح */
@@ -5783,7 +5790,7 @@ async function _arrSerCheck(plan,items,moved){
   return true;
 }
 async function executeArrival(s, src, plan){
-  const items=(s.items_snapshot||[]).filter(it=>!_purNonStock(it));
+  const _lines=(s.items_snapshot||[]).filter(it=>!_purNonStock(it)), items=_arrMerge(_lines);
   const moved=_movedMap(s);
   const okList=[], failedItems=[];
   toast('⏳ جارٍ الترحيل…','ok');
@@ -5860,7 +5867,7 @@ async function executeArrival(s, src, plan){
   }
   /* (INV-F39d · seq 2173–2176) أرقام IMEI/Serial المسجَّلة بسطور الفاتورة ⇒ gmt_serials (in_stock + فاتورة الشراء + سعر السطر + تاريخ الشراء).
      بعد اكتمال الترحيل فقط · لا يكتب فوق سجلّ موجود · فاتورة بلا أرقام = لا شيء يتغيّر. */
-  { const _okRows=plan.filter(r=>r._ok); if(_okRows.length) await _registerSerials({...s,...patch},items,moved,_okRows); }   /* الجزئي كمان: الأرقام المحدَّدة بس (أو السطر اللي اكتمل) */
+  { const _okRows=plan.filter(r=>r._ok); if(_okRows.length) await _registerSerials({...s,...patch},_lines,moved,_okRows); }   /* الجزئي كمان: الأرقام المحدَّدة بس (أو السطر اللي اكتمل) */
   render();
   try{ if(window.GMTStoreSync&&GMTStoreSync.refreshIncoming) GMTStoreSync.refreshIncoming(); }catch(_){}   /* الفاتورة وصلت ⇒ يزول «على الطريق» (seq 775) */
 
@@ -8195,6 +8202,7 @@ try {
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
+<script src="gmt-invsearch.js?v=20261215b1222"></script>
 <script>
 /* (TASK-0333 · المالك seq 563 «انظر إلى نشرة الأسعار أو القائمة المنسدلة بشكل عام») القوائم المنسدلة (فلترة الأعمدة · نشرة أسعار · …) كانت
    تُفتح من حافّة الزرّ فتخرج عن الشاشة على الهاتف ويُقصّ نصفها. الآن كلّ قائمةٍ تُفتح تُزاح لتبقى داخل الشاشة كاملةً، وإن كانت أطول من الشاشة تُمرَّر بداخلها. */

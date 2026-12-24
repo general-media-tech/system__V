@@ -25,7 +25,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const st = await pg.evaluate(() => ({ mv: [...document.querySelectorAll('#arr-body tr')].map(tr => tr.querySelector('[data-mv]').value), sum: document.querySelector('[data-sr-sum]').textContent, unk: document.querySelector('[data-sr-unk]').textContent, badge: [...document.querySelectorAll('[data-sr-badge]')].map(b => b.textContent) }));
   ok(st.mv.join() === '2,1', 'المسح عبّى «ينقل الآن»: أ 2 · ب 1 (ب بلا باركود بالفاتورة — انعرف من الجرد): ' + st.mv.join());
   ok(/مسحت 3 من 5/.test(st.sum) && /ناقص 1/.test(st.sum) && /غير معروف 1/.test(st.sum), 'الملخّص: ' + st.sum);
-  ok(/XYZ-404/.test(st.unk) && st.badge[0].startsWith('✅') && st.badge[1].startsWith('⏳'), 'المجهول بينذكر · شارات ✅ كامل / ⏳ ناقص');
+  ok(/XYZ-404/.test(st.unk) && /^(✅)?\s*2\/2/.test(st.badge[0]) && /^(⏳)?\s*1\/3/.test(st.badge[1]), 'المجهول بينذكر · شارات ✅ كامل / ⏳ ناقص');
   await pg.fill('[data-sr-in]', 'SCAN-B'); await pg.press('[data-sr-in]', 'Enter'); await pg.click('[data-sr-undo]');
   ok(await pg.evaluate(() => document.querySelectorAll('#arr-body [data-mv]')[1].value) === '1', '↶ تراجع عن آخر مسحة');
   await pg.click('#arr-go'); await pg.waitForTimeout(4000);

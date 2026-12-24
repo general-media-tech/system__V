@@ -130,7 +130,7 @@
       var c0 = codeOf(b); if (!c0) return; var fixed = c0.fixed, code = c0.code;
       if (field && fixed && String(el.value).slice(-b.raw.length) === b.raw) setVal(el, String(el.value).slice(0, -b.raw.length) + code);
       learn(b, end, fixed);
-      if (field && /^\d{8,}$/.test(code) && (el.type === 'number' || (/numeric|decimal/.test(el.inputMode || '') && String(b.v0).length < 6 && !/باركود|سيريال|هاتف|موبايل|رقم|barcode|imei|phone/i.test([el.placeholder, el.getAttribute('aria-label'), el.id, el.name].join(' '))))) { setVal(el, b.v0); e.preventDefault(); el.blur(); deliver(code, el, false); return; }   /* مسح والمؤشّر بخانة العدد ⇒ كان الباركود يصير هو العدد */
+      if (field && /^\d{8,}$/.test(code) && (el.type === 'number' || (/numeric|decimal/.test(el.inputMode || '') && String(b.v0).length < 6 && !/باركود|سيريال|هاتف|موبايل|رقم|barcode|imei|phone/i.test([el.placeholder, el.getAttribute('aria-label'), el.id, el.name].join(' '))))) { setVal(el, b.v0); e.preventDefault(); e.stopImmediatePropagation(); el.blur(); deliver(code, el, false); return; }   /* مسح والمؤشّر بخانة العدد ⇒ كان الباركود يصير هو العدد */
       if (field && end === 'Tab' && /\d/.test(code)) {   /* الخانة ناطرة Enter — القارئ بعت Tab */
         e.preventDefault(); el.dispatchEvent(new Event('change', { bubbles: true }));
         var k = new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }); k.__gmtWedge = true; el.dispatchEvent(k);

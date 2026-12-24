@@ -3695,11 +3695,48 @@ async function openIncomingTransfers() {
       (warn ? '<div style="font-size:11.5px;color:#991b1b;margin-top:4px">⚠️ ناقصة — ' + escH(String(t.note || '').split(' | ')[0]) + '</div>' : '') +
       (resume ? '<div data-trf-resume style="font-size:11.5px;color:#92400e;background:#fffbeb;border-radius:8px;padding:6px 8px;margin-top:6px">⏳ استلامٌ بدأ ولم يكتمل' +
         (t.received_by ? ' (' + escH(String(t.received_by).split(' · ')[0]) + ')' : '') + ' — غالباً انقطع الاتصال. «أكمِل الاستلام» يضيف الباقي فقط، وما أُضيف لا يُضاف مرّتين.</div>' : '') +
-      '<div style="text-align:left;margin-top:9px;display:flex;gap:6px;justify-content:flex-end">' +
+      (_trfCheckOf(t) ? '<div data-trf-check style="font-size:12px;margin-top:6px;color:#334155;overflow-wrap:anywhere">آخر تقفيل: ' + escH(_trfCheckOf(t)) + '</div>' : '') +
+      '<div style="text-align:left;margin-top:9px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap">' +
+        (resume ? '' : '<button data-trf-chk onclick="checkIncomingTransfer(\'' + t.id + '\')" style="background:#fff;border:1.5px solid #0f1219;color:#0f1219;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:800;cursor:pointer">تقفيل بالمسح</button>') +
         '<button onclick="viewIncomingItems(\'' + t.id + '\')" style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:5px 12px;font-size:11.5px;cursor:pointer">📋 البنود</button>' +
         '<button onclick="confirmIncomingTransfer(\'' + t.id + '\')" style="background:' + (resume ? '#b45309' : '#15803d') + ';color:#fff;border:none;border-radius:8px;padding:5px 14px;font-size:11.5px;font-weight:700;cursor:pointer">' + (resume ? '↻ أكمِل الاستلام' : '✔ تأكيد الاستلام') + '</button>' +
       '</div></div>';
   }).join('');
+}
+
+/* (LNS-F47 · seq 2636) تقفيل فاتورة النقل بالمسح: مسح + كم قطعة + مقارنة فورية. مو إجباري، وما بيغيّر المخزون ولا حالة الفاتورة: النتيجة بتنكتب بملاحظتها وبسجلّ العمليات. */
+const TRF_CHK = 'تقفيل بالمسح ';
+function _trfCheckOf(t) { const L = String(t.note || '').split(' | ').filter(x => x.indexOf(TRF_CHK) === 0); return L.length ? L[L.length - 1].slice(TRF_CHK.length) : ''; }
+async function checkIncomingTransfer(id) {
+  const t = (_incomingTransfers || []).find(x => String(x.id) === String(id)); if (!t) return;
+  let items = null;
+  try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
+  if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b1222'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
+  const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
+  const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
+  window._trfCheck = GMTScanRecv.check({ back: () => openIncomingTransfers(),
+    title: 'تقفيل ' + (t.transfer_number || ''), label: t.transfer_number || String(id),
+    items: items.map(i => ({ id: i.product_id || i.product_name, name: i.product_name || P(i).name || '—', barcode: i.barcode || P(i).barcode || '', image_url: i.image_url || P(i).image_url || '', qty: i.qty })),
+    onSave: async R => {
+      const who = (currentUser && (currentUser.display_name || currentUser.name)) || 'نقطة البيع';
+      try {
+        const q = `${CONFIG.SUPABASE_URL}/rest/v1/branch_stock_transfers?id=eq.${id}`, g0 = await sbFetch(q + '&select=note', { headers: sbHeaders() }); if (!g0.ok) return false;
+        const old = String(((await g0.json())[0] || {}).note || ''), line = TRF_CHK + (R.text + ' · ' + who + ' ' + _srvIso().slice(0, 10)).replace(/ \| /g, ' / ').slice(0, 900);
+        const w = await sbFetch(q, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ note: (old ? old + ' | ' : '') + line }) });
+        if (!w.ok || (await w.json()).length !== 1) return false;
+      } catch (e) { return false; }
+      try { window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'transfer_check', entity: 'branch_stock_transfers', entityId: id, entityName: t.transfer_number || '', reason: R.text.slice(0, 900) }); } catch (e) {}
+      if (!R.ok) try { sendTelegram('<b>فرق بتقفيل فاتورة نقل</b>\n<b>الفاتورة:</b> ' + escH(t.transfer_number || id) + '\n<b>الفرع:</b> ' + escH(branch.name || branch.key) + '\n' + escH(R.text.slice(0, 1500)) + '\n<b>عدّها:</b> ' + escH(who)); } catch (e) {}
+      return true;
+    },
+    after: async R => {
+      await openIncomingTransfers();
+      if (R.ok) return confirmIncomingTransfer(id);
+      await GMTAsk.alert('انحفظ الفرق، ووصل للإدارة.\n\n' + R.text + '\n\nانتبه: «تأكيد الاستلام» بيدخّل كمّية الفاتورة كلّها على فرعك، فاتّفق مع الإدارة قبل ما تأكّد.');
+    }
+  });
 }
 
 async function viewIncomingItems(id) {
