@@ -77,11 +77,17 @@
     if (g.GMTScanCard) return g.GMTScanCard.show(code);
     var s = doc.createElement('script'); s.src = 'gmt-scancard.js?v=20261215b1232'; s.onload = function () { if (g.GMTScanCard) g.GMTScanCard.show(code); }; s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
   }
-  var cfgs = [];
+  var cfgs = [], cmds = (g.GMTWedgeCmdQ || []).slice();
   function deliver(code, el, inField) {   /* ⇒ true: انأخدت */
+    var cm = /^GMT-DO-([A-Z0-9]{1,8})$/i.exec(code); if (cm) {   /* (LNS-F49) ورقة أوامر الكاشير */
+      if (inField) setVal(el, String(el.value).replace(code, '')); if (cmds.length) cmds.forEach(function (f) { f(cm[1].toUpperCase()); }); else toast('هاد أمر لنقطة البيع. افتحها وامسحه هنيك.', 'warn'); return true;
+    }
     if (/^%%(SpecCode[0-9A-F]{2}|[0-9A-F]{2})$/i.test(code)) {   /* أمر إعداد وصلنا كتابة ⇒ القارئ ما نفّذه */
       if (inField) setVal(el, String(el.value).replace(code, ''));
       cfgs.forEach(function (f) { try { f(code); } catch (x) { console.error(x); } }); if (!cfgs.length) toast('هاد أمر إعداد، والقارئ ما عرفه. ما تغيّر شي.', 'warn'); return true;
+    }
+    if (!guest() && /^https?:\/\/\S*guarantee\.html\?(?:\S*&)?w=[\w-]+/i.test(code)) {   /* (LNS-F50) رمز شهادة الكفالة ⇒ الكفالة نفسها، وين ما كان المؤشّر (كان الرابط ينكتب بخانة السيريال) */
+      if (inField) setVal(el, String(el.value).replace(code, '')); card(code); return true;
     }
     var took = false;
     cbs.forEach(function (c) { if (code.length < (c.minLen || 4) || (c.when && !c.when(el, inField))) return; try { if (c.fn(code, 'scanner', inField ? el : null) !== false) took = true; } catch (x) { took = true; console.error(x); } });
@@ -90,7 +96,8 @@
   }
   function codeOf(b) {
     var fixed = b.raw !== b.us && ascii(b.us) && (b.caps || b.raw.toLowerCase() !== b.us.toLowerCase()), code = fixed ? b.us : b.raw;   /* فرق حالة الحروف لحاله بلا CapsLock ⇒ الجهاز بعتها كبيرة بلا Shift: الأصل صحّ */
-    return ascii(code) ? { code: code.replace(/^\][A-Za-z]\d(?=.{4})/, ''), fixed: fixed } : null;   /* عربي · ألماني (y⇄z) · CapsLock ⇒ المفتاح نفسه مو الحرف */
+    /* (LNS-F50) قارئ بيبعت نوع الباركود قدّام الكود (]C1…) كان يصير جزء من سيريال الكفالة. ونوع GS1 اللي فيه بس (21) ⇒ الباقي هو السيريال */
+    return ascii(code) ? { code: code.replace(/^\](?:C1|d2|Q3|e0)21(?=[^()]{6,20}$)/, '').replace(/^\][A-Za-z]\d(?=.{4})/, ''), fixed: fixed } : null;   /* عربي · ألماني (y⇄z) · CapsLock ⇒ المفتاح نفسه مو الحرف */
   }
   /* نفس الباركود بأشكاله: UPC بـ١٢ أو ١٣ رقم · باركود العلب الطويل (GS1: 01 باركود المنتج · 21 السيريال) */
   function alts(c) {
@@ -101,6 +108,13 @@
     }
     if (/^\d{12}$/.test(c)) add2('0' + c); if (/^0\d{12}$/.test(c)) add2(c.slice(1)); if (/^0\d{13}$/.test(c)) { add2(c.slice(1)); if (c[1] === '0') add2(c.slice(2)); }
     return { codes: L, serial: sn };
+  }
+  /* (LNS-F50) السيريال الصافي من أيّ مسحة: «Sn-…» · «S/N: …» · نوع الباركود ]C1 · (21) لحالها أو بعد باركود المنتج · رابط ⇒ مو سيريال */
+  function serial(c) {
+    c = String(c == null ? '' : c).replace(/[\u0000-\u001f]/g, '').trim(); if (/^https?:/i.test(c)) return '';
+    var gs = /^\](?:C1|d2|Q3|e0)/.test(c), m; c = c.replace(/^\][A-Za-z]\d(?=.{4})/, ''); m = alts(c); if (m.serial) return m.serial;
+    if ((m = /^\(21\)(.{4,20})$/.exec(c)) || (gs && (m = /^21(.{6,20})$/.exec(c))) || ((m = /^21(\d{12})$/.exec(c)) && !gtin(c))) return m[1];   /* ١٤ رقم أوّلها 21 وما بتصحّ كباركود منتج ⇒ سيريال كانون (١٢ رقم) */
+    return c.replace(/^(?:serial\s*(?:no|number)?\.?|s\s*\/\s*n|sn(?=\s*[:#\-]))\s*[:#\-]?\s*/i, '').trim();
   }
   function gtin(s) { return /^(\d{8}|\d{12,14})$/.test(s) && ck(('000000' + s).slice(-14)); }
   /* القارئ اللاسلكي وقف لحظة بعد أوّل خانة (نايم · بلوتوث بطيء · الصفحة مضغوطة) ⇒ أوّل الكود كان ينقصّ وبيطلع كود غلط.
@@ -131,6 +145,7 @@
   doc.addEventListener('keydown', function (e) {
     if (e.__gmtWedge || e.defaultPrevented || !e.key || e.isComposing) return;
     var el = e.target || {}, tag = el.tagName, field = tag === 'INPUT' && el !== CAT && !/^(checkbox|radio|button|submit|range|file|color)$/i.test(el.type || '');
+    if (e.ctrlKey && B.n && e.timeStamp - B.last < GAP * 2 && (e.key === 'Control' || e.code === 'BracketRight')) { e.preventDefault(); return; }   /* فاصل GS1 بنصّ باركود العلبة (بيوصل Ctrl+]) كان يضيّع أوّل الكود */
     if (tag === 'TEXTAREA' || el.isContentEditable || (field && /password/i.test(el.type || '')) || e.ctrlKey || e.metaKey || (e.altKey && !/^Numpad\d$/.test(e.code || '') && e.key !== 'Alt')) { B = burst(); ALT = ''; return; }
     if (e.key === 'Alt') { ALT = ''; return; } if (e.altKey) { ALT += e.code.slice(-1); return; }   /* وضع «كلّ اللغات» بالقارئ: كلّ حرف = Alt + رقمه */
     var now = e.timeStamp || (g.performance ? performance.now() : Date.now());   /* وقت الكبسة نفسها مو وقت ما وصلتنا: صفحة علّقت لحظة كانت تقصّ أوّل الكود ⇒ منتج غلط */
@@ -140,7 +155,7 @@
       if (!b.n && idleAt && Date.now() - idleAt < 700) { idleAt = 0; e.preventDefault(); return; }   /* Enter متأخّر لمسحة انأخدت */
       if (b.el !== el || now - b.last > GAP * 3 || !isScan(b, field)) return; b = whole(b);
       var c0 = codeOf(b); if (!c0) return; var fixed = c0.fixed, code = c0.code;
-      if (field && fixed && String(el.value).slice(-b.raw.length) === b.raw) setVal(el, String(el.value).slice(0, -b.raw.length) + code);
+      if (field && (fixed || code !== b.raw) && String(el.value).slice(-b.raw.length) === b.raw) setVal(el, String(el.value).slice(0, -b.raw.length) + code);
       learn(b, end, fixed);
       if (field && /^\d{8,}$/.test(code) && (el.type === 'number' || (/numeric|decimal/.test(el.inputMode || '') && String(b.v0).length < 6 && !/باركود|سيريال|هاتف|موبايل|رقم|barcode|imei|phone/i.test([el.placeholder, el.getAttribute('aria-label'), el.id, el.name].join(' '))))) { setVal(el, b.v0); e.preventDefault(); e.stopImmediatePropagation(); el.blur(); deliver(code, el, false); return; }   /* مسح والمؤشّر بخانة العدد ⇒ كان الباركود يصير هو العدد */
       if (field && end === 'Tab' && /\d/.test(code)) {   /* الخانة ناطرة Enter — القارئ بعت Tab */
@@ -169,6 +184,6 @@
   function known(d) { var L = []; try { L = JSON.parse(g.localStorage.getItem(HK) || '[]'); } catch (_) {} return !!d && L.some(function (x) { return x.v === d.vendorId && x.p === d.productId; }); }
   function remember(d) { if (!d || known(d)) return; try { var L = JSON.parse(g.localStorage.getItem(HK) || '[]'); L.push({ v: d.vendorId, p: d.productId, n: d.productName || '' }); g.localStorage.setItem(HK, JSON.stringify(L.slice(-10))); } catch (_) {} }
   try { var nh = g.navigator && g.navigator.hid; if (nh && nh.addEventListener) nh.addEventListener('connect', function (e) { if (!known(e.device)) return; var t = 'انوصل قارئ الباركود — جاهز، امسح على طول'; if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); }); } catch (_) { /* متصفّح بلا WebHID */ }
-  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, topBox: topBox, card: card, alts: alts, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
+  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
   g.GMTWedgeQ = { push: function (c) { cbs.push(c); } };
 })(typeof window !== 'undefined' ? window : globalThis);

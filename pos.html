@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ شاشة الأسعار الخفيفة. force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}if(!k0)location.replace('price.html?old=1')}</script>
 <script>/* 🔒 صفحة داخلية — تسمح بالواجهات الداخلية (تلميحات · مفتّش · فحص ذاتي).
    الغياب = صفحة عامّة: المنع افتراضياً كي لا يكون النسيان تسريباً. */
 window.GMT_INTERNAL = 1;</script>
@@ -1470,7 +1471,7 @@ window.GMT_FEATURES = [
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261215b785" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="gmt-invoice-tpl.js?v=20261215b785"></script>
+  <script src="gmt-code128.js?v=20261215b1242"></script><script src="gmt-invoice-tpl.js?v=20261215b785"></script><script src="gmt-poscmd.js?v=20261215b1242"></script>
 <script src="gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -1723,6 +1724,7 @@ window.GMT_FEATURES = [
             تقرير المنتجات (مبيعاً/راكد)
           </button>
           <button class="hdr-more-item" id="gmt-scantransfer-menu" style="display:none" data-hint="انقل منتجات بين فرعين بقراءة الباركود ثم أنشئ فاتورة النقل عبر المسار المعتمد." onclick="closeHdrMoreMenu();openScanTransfer()">🔁 نقل بالمسح</button>
+          <button class="hdr-more-item" id="gmt-poscmd-menu" data-hint="ورقة فيها باركودات: سلّة جديدة، ادفع، العدد، الوارد… بتطبعها وبتمسح منها." onclick="closeHdrMoreMenu();GMTPosCmd.open(_posPrintHtml)"><i data-icon="print" data-icon-size="16"></i> ورقة أوامر الكاشير</button>
           <button class="hdr-more-item" id="gmt-scanner-menu" data-hint="الصوت والبلوتوث واللاسلكي وكلّ إعدادات القارئ بالعربي: امسح باركودها من الشاشة." onclick="closeHdrMoreMenu();posDevices('scan')"><i data-icon="barcode" data-icon-size="16"></i> إعدادات قارئ الباركود</button>
           <button class="hdr-more-item" id="gmt-adminscan-menu" style="display:none" data-hint="امسح منتجات وأجهزة متعددة ثم اختر إجراءً؛ لا يغيّر المخزون مباشرة." onclick="closeHdrMoreMenu();openAdminScanner()">📡 ماسح الأدمن</button>
           <div class="hdr-more-sec">المصاري</div>
@@ -4844,6 +4846,7 @@ function fillTpl(tpl, data) {
     var _lg = (window.GMT_BRAND && GMT_BRAND.logo) || 'logo.jpg';
     if (!data.brand_logo) data.brand_logo = _lg;
     if (!data.logo)       data.logo       = _lg;
+    if (!data.invoice_barcode && window.GMTInvoiceTpl && GMTInvoiceTpl.barcode) data.invoice_barcode = GMTInvoiceTpl.barcode(data.invoice_number);   /* (LNS-F49) */
   } catch (_) {}
   var result = '';
   var parts  = tpl.split('{{');
@@ -6962,8 +6965,7 @@ var _gmtM_SH_D04v_4 = GMTModal.open({ bare: true, id: 'sc-where' });
 function scAskBrain(q) {
   q = q || ('وين ' + (document.getElementById('sc-search')?.value || '').trim() + '؟ شو اسمه بالجرد؟');
   if (!window.GMTBrain || !GMTBrain.open) { showToast('عقل النظام غير محمّل', 'err'); return; }
-  GMTBrain.open();
-  setTimeout(() => { const i = document.getElementById('gb-in'); if (i) { i.value = q; try { i.focus(); } catch (_) {} } }, 60);
+  Promise.resolve(GMTBrain.open()).then(() => setTimeout(() => { const i = document.getElementById('gb-in'); if (i) { i.value = q; try { i.focus(); } catch (_) {} } }, 60));
 }
 window.scWhere = scWhere; window.scAskBrain = scAskBrain;
 function scUnkDel(c) { if (_scUnk && _scUnk[c] !== undefined) { delete _scUnk[c]; _scPersist(); scRenderList(); } }
@@ -11709,8 +11711,21 @@ window.posWedge = function posWedge(raw, fromCard) {
   const again = () => { const a = (document.querySelector('.view.active') || {}).id; if (a === 'v-cart') renderCart(); else if (a === 'v-checkout') renderCheckout(); };
   const snd = k => { try { GMTSound.play(k); } catch (_) {} };
   if (!p || w.serial) { posSerialScan(w.serial || raw).then(hit => { if (hit) { snd('scan'); again(); } else if (p) { addToCartFromDetail(p.id); snd('scan'); again(); } else if (fromCard) showToast('مو ظاهر بنقطة البيع', 'err'); else GMTWedge.card(raw); }); return true; }
-  const had = (cart[p.id] || {}).qty || 0; addToCartFromDetail(p.id); snd(((cart[p.id] || {}).qty || 0) > had ? 'scan' : 'warn'); again(); return true;
+  const had = (cart[p.id] || {}).qty || 0; addToCartFromDetail(p.id); window.__posLastScan = String(p.id); snd(((cart[p.id] || {}).qty || 0) > had ? 'scan' : 'warn'); again(); return true;
 };
+/* (LNS-F49) أوامر الكاشير: تنقّل وعدد بس */
+function posCmd(c) {
+  if (typeof currentUser === 'undefined' || !currentUser || !branch || !branch.key) return;
+  const on = v => document.getElementById(v).classList.contains('active');   /* بالشاشة العريضة المنتجات والسلّة جنب بعض: التنتين مفتوحين */
+  const draw = () => { if (on('v-products')) renderProds(); if (on('v-cart')) renderCart(); if (on('v-checkout')) renderCheckout(); updateFab(); };
+  return GMTPosCmd.run(c, {
+    busy: () => !!GMTWedge.topBox() || (document.querySelector('.view.active') || {}).id === 'v-print', count: () => isSaved ? 0 : Object.values(cart).reduce((n, i) => n + (Number(i.qty) || 0), 0),
+    last: () => { const k = window.__posLastScan, id = k && cart[k] ? k : Object.keys(cart).pop(); return id ? { id, name: cart[id].prod.name, qty: Number(cart[id].qty) || 0 } : null; },
+    setQty: (id, n) => { updQtyCart(id, n); draw(); return cart[id].qty; }, drop: id => { removeProd(id); draw(); return 0; }, clear: () => { window.__posLastScan = null; if (isSaved) newInvoice(); else clearCart(); },
+    go: v => { goTo(v); if (v === 'v-checkout') renderCheckout(); }, incoming: () => openIncomingTransfers()
+  });
+}
+(f => window.GMTWedge ? GMTWedge.onCmd(f) : (window.GMTWedgeCmdQ = window.GMTWedgeCmdQ || []).push(f))(posCmd);
 (window.GMTWedge ? f => GMTWedge.on(f) : f => (window.GMTWedgeQ = window.GMTWedgeQ || []).push({ fn: f, minLen: 4 }))(c => window.posWedge(c));
 (function () { let c = null; try { c = new URLSearchParams(location.search).get('scan'); } catch (_) {} if (!c) return; let n = 0;   /* من بطاقة المسحة: «بيعه» */
   const t = setInterval(() => { if (typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key && typeof allProducts !== 'undefined' && allProducts.length) { clearInterval(t); try { history.replaceState(null, '', location.pathname); } catch (_) {} posWedge(c, true); } else if (++n > 120) clearInterval(t); }, 500); })();
@@ -14006,7 +14021,7 @@ async function openWarrantyForInvoice(){
 <script src="gmt-pwa.js?v=20261215b1242"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1222"></script>
+<script src="gmt-brain-load.js?v=1"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->

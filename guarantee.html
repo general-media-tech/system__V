@@ -2469,7 +2469,7 @@ window.GMT_INTERNAL = 1;</script>
    العلبة تحمل باركود المنتج (EAN-13) بجانب باركود الرقم التسلسلي ⇒ إن قُرئ EAN يُسأل قبل اعتماده. */
 (function () {
   function eanOk(c) { if (!/^\d{13}$/.test(c)) return false; var s = 0; for (var i = 0; i < 12; i++) s += (+c[i]) * (i % 2 ? 3 : 1); return (10 - s % 10) % 10 === +c[12]; }
-  function cleanSerial(v) { return String(v || '').trim().replace(/^(s\s*\/?\s*n|serial(\s*no\.?)?|sn)\s*[:#\-]?\s*/i, '').trim(); }
+  function cleanSerial(v) { if (window.GMTWedge && GMTWedge.serial) return GMTWedge.serial(v); return String(v || '').trim().replace(/^(s\s*\/?\s*n|serial(\s*no\.?)?|sn)\s*[:#\-]?\s*/i, '').trim(); }
   function boot() {
     if (!window.GMTScan) return;
     var sn = document.getElementById('serialNo');

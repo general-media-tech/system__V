@@ -92,6 +92,7 @@
   async function feed(code) {
     code = String(code || '').trim(); if (!cur || !code) return; var me = cur, k = norm(code), a = norm(g.GMTOldCodes ? g.GMTOldCodes.to(code) : code);
     if (cur.orders) {   /* رقم الأوردر أو رقم تتبّعه ⇐ بيفتح لحاله */
+      var dc = g.GMTCode128 && g.GMTCode128.doc(code); if (dc && dc.kind === 'order') k = norm(dc.no);   /* (LNS-F49) باركود ورقة الأوردر OR-… */
       var hit = cur.orders.find(function (o) { return [o.serial_code, o.order_number, o.tracking_number, o.invoice_number, o.id].some(function (x) { return x && norm(x) === k; }); }); if (hit) return start(hit, cur.onDone);
     } else { var d = cur.L.find(function (l) { return eq(l.bc, a); }); if (d) return add(d); }
     var r = null, bad = false; try { r = await product(code); } catch (_) { bad = true; } if (cur !== me) return;
