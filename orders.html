@@ -160,13 +160,13 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
-  <script src="gmt-modal.js?v=20261222b351" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
+  <script src="gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261215b1032" defer></script>
+  <script src="gmt-notify.js?v=20261215b1078" defer></script>
   <script src="gmt-push.js?v=20261215b977" defer></script>
   <script src="gmt-inbox.js?v=20261215b977" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -181,7 +181,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
-<script src="gmt-labels.js?v=20261215b785" defer></script><script src="gmt-poreceive.js?v=20261215b1023" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
+<script src="gmt-labels.js?v=20261215b1078" defer></script><script src="gmt-poreceive.js?v=20261215b1078" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261215b1038" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
@@ -241,7 +241,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 🔎 التحقق من الشحنة <span class="text-[9px] font-black text-red">المفتي</span>
             </button>
             <!-- (ORD-D09d · المالك seq 2092 «قائمة وتقرير بس») ختم السنة: الأوردرات اللي لسّا مفتوحة قبل أوّل السنة — قراءة فقط -->
-            <button type="button" onclick="openYearEndOrders()" data-year-end data-hint="ختم السنة: كلّ الأوردرات اللي لسّا مفتوحة قبل ١/١ (ومعها المرتجعات القائمة) — كم للتحصيل، وشو لازم ينعمل بكلّ أوردر ليتسكّر، حسب الحالة والفرع والشركة + تنزيل Excel. قائمة وتقرير بس، ما بيقفل شي."
+            <button type="button" id="btn-year-end" onclick="openYearEndOrders()" data-year-end data-hint="ختم السنة: كلّ الأوردرات اللي لسّا مفتوحة قبل ١/١ (ومعها المرتجعات القائمة) — كم للتحصيل، وشو لازم ينعمل بكلّ أوردر ليتسكّر، حسب الحالة والفرع والشركة + تنزيل Excel. قائمة وتقرير بس، ما بيقفل شي."
                     class="ord-x text-center bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
                 📅 ختم السنة
             </button>
@@ -13104,7 +13104,7 @@ window.draftOrderFromForm = draftOrderFromForm;
 const slipLoad = async () => {
     const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js?v=20261215b295', () => !!window.JsBarcode).catch(() => {});
-    await ld('gmt-phomemo.js?v=20261215b785', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b785', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
+    await ld('gmt-phomemo.js?v=20261215b1078', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b785', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
 };
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
@@ -13327,14 +13327,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1058"></script>
+<script src="gmt-pwa.js?v=20261215b1078"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1008"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1058"></script>
+<script src="gmt-whatsnew.js?v=20261215b1078"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

@@ -98,7 +98,7 @@
   }
   function need() {
     if (g.GMTModal) return Promise.resolve();
-    return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = 'gmt-modal.js?v=20261222b351'; s.onload = res; s.onerror = function () { rej(new Error('ما تحمّلت النافذة')); }; doc.head.appendChild(s); });
+    return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = 'gmt-modal.js?v=20261215b1078'; s.onload = res; s.onerror = function () { rej(new Error('ما تحمّلت النافذة')); }; doc.head.appendChild(s); });
   }
   var _opening = false;
   function open(which) {

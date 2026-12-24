@@ -263,6 +263,9 @@ def main():
         if e: sys.exit('✘ تعارض بالدمج — حلّه ثمّ أعد التشغيل\n' + e[-400:])
         base = sh('git', 'rev-parse', 'HEAD').stdout.strip(); tip = sh('git', 'rev-parse', 'origin/' + a.live).stdout.strip()
         build = prepare(a, False)
+        # (٢٤ ك١) منتج جديد بالمتجر بلا صفحة مشاركة كان يوقف نشر أيّ جلسة (P32) ⇒ بتتولّد لحالها (فشلها ما بيوقف — البوّابة بتحكم)
+        try: subprocess.run(['node', 'tools/make_share_pages.js'], cwd=ROOT, capture_output=True, timeout=90)
+        except Exception as x: print('   ⚠ صفحات المشاركة ما تولّدت:', x)
         gates(GATES if turn == 1 else FAST)   # الشجرتين انفحصوا كلّ وحدة لحالها ⇒ بعد السبق بيكفّي السريع
         for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
         # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)

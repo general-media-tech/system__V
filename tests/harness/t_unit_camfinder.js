@@ -17,7 +17,7 @@ const GLOBAL = "GMTCamFinder";
       const resources = performance.getEntriesByType('resource').map(x => x.name);
       const api = globalName ? window[globalName] : null;
       const methods = api && (typeof api === 'object' || typeof api === 'function') ? Object.keys(api) : [];
-      return { ready: document.readyState, scriptTag: scripts.some(x => x.split('?')[0].endsWith(file)), resource: resources.some(x => x.split('?')[0].endsWith('/' + file)), apiType: globalName ? typeof api : 'not-exported', methods, bodyText: (document.body && document.body.innerText || '').length, modalCount: document.querySelectorAll('[data-gmt-modal]').length };
+      return { ready: document.readyState, scriptTag: scripts.some(x => x.split('?')[0].endsWith(file)), resource: resources.some(x => x.split('?')[0].endsWith('/' + file)), apiType: globalName ? typeof api : 'not-exported', methods, bodyText: (document.body && document.body.innerText || '').length, modalCount: [...document.querySelectorAll('[data-gmt-modal]')].filter(e => e.getClientRects().length).length };
     }, { file: FILE, globalName: GLOBAL });
     check('page DOM ready', result.ready === 'complete' || result.ready === 'interactive', result.ready);
     check('script tag is present', result.scriptTag, FILE);

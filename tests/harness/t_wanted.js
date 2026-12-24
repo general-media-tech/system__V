@@ -17,7 +17,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     let rows = await pg.$$eval('.it', l => l.map(e => ({ t: e.querySelector('.tm').innerText, n: e.querySelector('.cnt').innerText })));
     ok(rows.length === 2 && rows[0].n === '2' && /حامل ثلاثي كاربون/.test(rows[0].t), 'المسجَّل يظهر مدموجاً بعدده (الأكثر أوّلاً): ' + JSON.stringify(rows));
     // ٢) يدوي
-    await pg.fill('#add-t', 'عدسة 85 ملم'); await pg.click('#add-b');
+    await pg.fill('#add-t', 'عدسة 85 ملم'); await pg.click('#add-b'); await pg.waitForSelector('#gmt-unmet #um-t', { timeout: 8000 }); await pg.click('#gmt-unmet .gmt-modal-foot button');   /* (CRIT-F05) نافذة الكمّية والملاحظة */
     await pg.waitForFunction(() => [...document.querySelectorAll('.it .tm')].some(e => /عدسة 85/.test(e.innerText)), null, { timeout: 8000 }).catch(() => {});
     rows = await pg.$$eval('.it .tm', l => l.map(e => e.innerText));
     ok(rows.some(t => /عدسة 85/.test(t)), 'الإضافة اليدوية تظهر في القائمة');
