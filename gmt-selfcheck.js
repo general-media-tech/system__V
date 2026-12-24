@@ -165,6 +165,10 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
     var d = (global.GMT_DB && global.GMT_DB.MAIN) || (C.DATABASES && C.DATABASES.MAIN) || null;
     if (!d || !d.url) return warn('تعذّر فحص الدوال', 'إعداد القاعدة الرئيسية غير متاح');
     try {
+      /* (seq 2627 · سجلّ الأخطاء «خطأ حرج: add_branch_stock — Failed to fetch» من الرئيسية) هاد فحص بكمية صفر مو حركة مخزون، بس إذا النت واقع
+         بينسجّل «حفظ ضاع» وبيطلع إنذار حرج ⇒ قراءة خفيفة أوّل: ما ردّت ⇒ ما منبعت الفحص */
+      var up = false; try { up = (await fetch(d.url + '/rest/v1/inv_columns?select=key_name&limit=1', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })).ok; } catch (_) {}
+      if (!up) return info('فحص دوال المخزون تأجّل', 'القاعدة ما ردّت هلّق (النت) — بينعاد بالفحص الجاي');
       // استدعاء بمعرّف غير موجود: 404 ⇒ الدالة مفقودة · أي ردّ آخر ⇒ موجودة
       var r = await fetch(d.url + '/rest/v1/rpc/add_branch_stock', {
         method: 'POST',

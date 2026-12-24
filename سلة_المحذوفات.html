@@ -47,6 +47,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     <select id="f-tbl" class="in"><option value="">كل الأنواع</option></select>
     <input id="f-q" class="in" placeholder="بحث بالاسم أو الرقم" style="min-width:200px">
     <button class="btn" id="reload">تحديث</button></div>
+  <div id="q-st" role="status" style="font-size:12px;margin:0 4px 8px"></div>
   <div id="box" class="card"><div class="empty">جارٍ التحميل…</div></div>
 </div>
 <script>
@@ -56,7 +57,10 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     gmt_expenses: 'مصروف', branch_stock_transfers: 'فاتورة نقل', stock_transfer_items: 'بند نقل', gmt_users: 'مستخدم',
     warranties: 'كفالة', 'gmt_store.products': 'منتج بالمتجر', 'gmt_store.categories': 'قسم بالمتجر', 'gmt_store.banners': 'بانر بالمتجر', 'gmt_store.branches': 'فرع بالمتجر', coupons: 'كوبون', offers: 'عرض', branch_transfers: 'ترحيل صندوق', invoice_commissions: 'عمولة' };
   var $ = function (id) { return document.getElementById(id); };
-  var rows = [];
+  var rows = [], full = false, pulling = null;
+  /* (seq 2627 · «statement timeout» بسجلّ الأخطاء) السلّة كانت تنزّل كلّ النسخ كاملة (٦ ميغا لـ٣٣٤ سطر) لتعرض أسماء ⇒ القائمة خفيفة،
+     ونسخة السطر بتنجاب لمّا تنطلب (تفاصيل/استرجاع)، ونسخ الكلّ لمّا ينكتب بحث */
+  var LIGHT = 'id,tbl,db,row_id,label,deleted_by,page,deleted_at';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function main() { return (window.GMT_DB && GMT_DB.MAIN) || null; }
   function dbOf(name) { return (window.GMT_DB && GMT_DB[name]) || main(); }
@@ -65,25 +69,50 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     var d = main(); if (!d) { $('box').innerHTML = '<div class="warn">إعدادات القاعدة غير محمّلة.</div>'; return; }
     $('box').innerHTML = '<div class="empty">جارٍ التحميل…</div>';
     var r;
-    try { r = await fetch(d.url + '/rest/v1/gmt_trash?select=*&restored_at=is.null&order=deleted_at.desc&limit=500', { headers: H(d) }); }
+    try { r = await fetch(d.url + '/rest/v1/gmt_trash?select=' + LIGHT + '&restored_at=is.null&order=deleted_at.desc&limit=1000', { headers: H(d) }); }
     catch (e) { $('box').innerHTML = '<div class="warn">لا اتصال بالقاعدة الآن — أعد المحاولة بزرّ «تحديث».</div>'; return; }
     if (!r.ok) { $('box').innerHTML = '<div class="warn">السلّة غير مفعّلة بعد — شغّل ملف <b>SQL ٢٧</b> (سلة المحذوفات). حتى ذلك الحين ما في نسخة للمحذوف كما كان.</div>'; return; }
-    rows = await r.json();
+    rows = await r.json(); full = false; pulling = null;
     var tbls = {}; rows.forEach(function (x) { tbls[x.tbl] = 1; });
     $('f-tbl').innerHTML = '<option value="">كل الأنواع (' + rows.length + ')</option>' + Object.keys(tbls).map(function (t) { return '<option value="' + esc(t) + '">' + esc(NAMES[t] || t) + '</option>'; }).join('');
     /* (seq A1221) ?tbl=gmt_orders ⇐ الصفحة بتفتح على نوع واحد (رابط «الأوردرات المحذوفة») */
     try { var pre = new URLSearchParams(location.search).get('tbl'); if (pre && tbls[pre] && !$('f-tbl').dataset.pre) { $('f-tbl').value = pre; $('f-tbl').dataset.pre = '1'; } } catch (_) {}
     paint();
   }
+  async function dataOf(x) {
+    if (x.data !== undefined) return x.data;
+    var d = main(), r = await fetch(d.url + '/rest/v1/gmt_trash?id=eq.' + x.id + '&select=data', { headers: H(d) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    var j = (await r.json())[0]; if (!j) throw new Error('النسخة غير موجودة'); x.data = j.data; return x.data;
+  }
+  /* البحث جوّا محتوى المحذوف (رقم هاتف مثلاً) بدّه النسخ كلّها ⇒ دفعات ٥٠ مرّة وحدة */
+  function pullAll() {
+    if (full) return Promise.resolve(); if (pulling) return pulling;
+    var mine = rows; pulling = (async function () {
+      var d = main(), miss = mine.filter(function (x) { return x.data === undefined; });
+      for (var i = 0; i < miss.length; i += 50) {
+        var part = miss.slice(i, i + 50), r = await fetch(d.url + '/rest/v1/gmt_trash?id=in.(' + part.map(function (x) { return x.id; }).join(',') + ')&select=id,data', { headers: H(d) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var by = {}; (await r.json()).forEach(function (y) { by[y.id] = y.data; }); part.forEach(function (x) { if (x.id in by) x.data = by[x.id]; });
+      }
+      if (mine === rows) full = true;
+    })();
+    var p = pulling, end = function () { if (pulling === p) pulling = null; }; p.then(end, end);
+    return p;
+  }
+  function onSearch() {
+    paint(); if (!$('f-q').value.trim() || full) { $('q-st').textContent = ''; return; }
+    $('q-st').textContent = 'عم دوّر جوّا المحذوفات…';
+    pullAll().then(function () { $('q-st').textContent = ''; paint(); }, function () { $('q-st').textContent = 'البحث بالاسم والرقم بس — المحتوى ما وصل، جرّب مرّة تانية.'; });
+  }
   function paint() {
     var t = $('f-tbl').value, q = $('f-q').value.trim().toLowerCase();
-    var list = rows.filter(function (x) { return (!t || x.tbl === t) && (!q || (String(x.label) + ' ' + x.row_id + ' ' + JSON.stringify(x.data)).toLowerCase().indexOf(q) >= 0); });
+    var list = rows.filter(function (x) { return (!t || x.tbl === t) && (!q || (String(x.label) + ' ' + x.row_id + ' ' + (x.data === undefined ? '' : JSON.stringify(x.data))).toLowerCase().indexOf(q) >= 0); });
     if (!list.length) { $('box').innerHTML = '<div class="empty">السلّة فارغة' + (t || q ? ' لهذا البحث' : '') + '.</div>'; return; }
     $('box').innerHTML = list.map(function (x) {
       return '<div class="it" data-id="' + x.id + '"><div class="row"><span class="chip">' + esc(NAMES[x.tbl] || x.tbl) + '</span><b style="flex:1">' + esc(x.label || x.row_id) + '</b>' +
         '<button class="btn ok" data-a="restore">↺ استرجاع</button><button class="btn" data-a="show">التفاصيل</button></div>' +   /* (seq A1221 «ما بيصير ينقص») السلّة سجلّ دائم — زرّ الاسترجاع بس */
         '<div class="mu">حذفه: ' + esc(x.deleted_by || '—') + ' · من ' + esc(x.page || '—') + ' · ' + new Date(x.deleted_at).toLocaleString('ar-SY') + (x.db && x.db !== 'MAIN' ? ' · قاعدة ' + esc(x.db) : '') + '</div>' +
-        '<pre hidden>' + esc(JSON.stringify(x.data, null, 2)) + '</pre></div>';
+        '<pre hidden></pre></div>';
     }).join('');
   }
   /* (STO-F62) عناصر المتجر مصفوفات JSON (gmt_store صفّ واحد · الفروع بـgmt_settings) ⇒ الاسترجاع = إدراج بالمصفوفة بمكانها، والكتابة مشروطة بأنّ الصفّ ما تغيّر */
@@ -109,9 +138,13 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
     var b = e.target.closest('[data-a]'); if (!b) return;
     var it = b.closest('[data-id]'), id = +it.getAttribute('data-id'), x = rows.find(function (r) { return r.id === id; }); if (!x) return;
     var a = b.getAttribute('data-a'), d = main();
-    if (a === 'show') { var pr = it.querySelector('pre'); pr.hidden = !pr.hidden; return; }
+    if (a === 'show') { var pr = it.querySelector('pre'); if (!pr.hidden) { pr.hidden = true; return; }
+      pr.hidden = false; pr.textContent = 'جارٍ التحميل…';
+      try { pr.textContent = JSON.stringify(await dataOf(x), null, 2); } catch (_) { pr.textContent = 'ما وصلت التفاصيل — اكبس مرّة تانية.'; }
+      return; }
     if (a === 'restore') {
       if (!(await GMTAsk.confirm('استرجاع «' + (x.label || x.row_id) + '» كما كان قبل الحذف؟', { title: 'استرجاع', okText: 'استرجاع' }))) return;
+      try { await dataOf(x); } catch (_) { GMTAsk.alert('ما وصلت نسخة المحذوف من القاعدة — ما استرجعنا شي. جرّب مرّة تانية.'); return; }
       if (x.data && x.data.store_item) {
         try { var done = await restoreStoreItem(x); if (done === 'exists') { GMTAsk.alert('موجودٌ أصلاً بالمتجر — لم يُسترجَع شيء.'); return; } }
         catch (er) { GMTAsk.alert('تعذّر الاسترجاع: ' + (er && er.message || er)); return; }
@@ -126,7 +159,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:#f8fafc;border-radius:1
       rows = rows.filter(function (r2) { return r2.id !== id; }); paint(); return;
     }
   });
-  $('f-tbl').onchange = paint; $('f-q').oninput = paint; $('reload').onclick = load;
+  $('f-tbl').onchange = paint; var qt = null; $('f-q').oninput = function () { clearTimeout(qt); paint(); qt = setTimeout(onSearch, 350); }; $('reload').onclick = load;
   load().catch(function () { $('box').innerHTML = '<div class="warn">تعذّر التحميل — أعد المحاولة.</div>'; });
 })();
 </script>
