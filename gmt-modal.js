@@ -63,6 +63,13 @@
     } else put(host, f);
   }
   function top() { return stack[stack.length - 1] || null; }
+  /* (seq 2586) Esc والتركيز برّا النافذة (كبس على نصّ، أو إعادة رسم رجّعت التركيز للصفحة) ⇒ بتسكّر اللي فوق كمان.
+     ضغطة حقيقية بس (gmt-back بيبعت Escape مصطنع لنوافذ قديمة) · وإذا في شي تاني فوقها (سؤال · نافذة قديمة) ما منلمسها */
+  doc.addEventListener('keydown', function (e) {
+    var m = top(); if (e.key !== 'Escape' || !e.isTrusted || e.defaultPrevented || !m || !m._esc) return;
+    var at = doc.elementFromPoint(g.innerWidth / 2, g.innerHeight / 2);
+    if (at && m.el.contains(at)) m._esc();
+  });
   function sync() { try { doc.body.classList.toggle('gmt-modal-open', stack.length > 0); } catch (_) {} if (stack.length) watch(); else unwatch(); }
 
   /* (SH-D04 · 22 ك1) «آخر نافذة انفتحت = فوق»: نوافذ الصفحات القديمة طبقتها 130–9700 ⇒ لو انفتحت **من جوّا** GMTModal (99000) كانت تطلع وراها.
@@ -133,6 +140,7 @@
     x.addEventListener('click', function () { m.close('x'); });
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.__down = true; else ov.__down = false; });
     ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down) back('backdrop'); });
+    m._esc = function () { back('esc'); };
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) { e.stopPropagation(); back('esc'); } });
     putFooter(foot, o.footer, m);
     m._prev = keep ? keep.prev : doc.activeElement; beforeOpen(ov); stack.push(m); doc.body.appendChild(ov); sync();
