@@ -1510,7 +1510,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261215b1097" defer></script>
   <script src="gmt-labels.js?v=20261215b1078"></script>
-<script src="gmt-staff.js?v=20261215b1118"></script>
+<script src="gmt-staff.js?v=20261215b1142"></script>
 <script src="gmt-commbox.js?v=20261215b838"></script>
 <script src="gmt-lazylib.js?v=20261215b785" defer></script>
 <script src="gmt-scanbasket.js?v=20261215b1097" defer></script>
@@ -11769,7 +11769,7 @@ var _gmtM_SH_D04w_5 = GMTModal.open({ bare: true, dismissible: false, id: 'daily
   wrap.setAttribute('data-gmt-modal', ''); wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap._gmtClose = () => _gmtM_SH_D04w_5.close();   /* (POS-D05) رجوع الهاتف بيسكّر نافذة التقفيل */
   /* GMTModal supplies the overlay wrapper. */
   _gmtM_SH_D04w_5.body.innerHTML = `
-    <div style="background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;font-family:'Cairo',sans-serif;" onclick="event.stopPropagation()">
+    <div style="background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;font-family:'Cairo',sans-serif;">
       <div style="background:#0f766e;color:#fff;padding:16px 18px;border-radius:18px 18px 0 0;display:flex;justify-content:space-between;align-items:center;">
         <div><div style="font-size:16px;font-weight:900;">تقفيل اليوم</div>
              <div style="font-size:11px;opacity:.85;">${_dcData.branchName||_dcData.branchKey} · ${_dcDateLabel()}</div></div>
@@ -12042,7 +12042,7 @@ async function posYear() {
   paint('<div style="padding:26px;text-align:center;font-weight:800">عم نجيب الحركات…</div>');
   try {
     const { R } = await _stmtFetch({ noGoods: true });
-    const years = [...new Set((R.months || []).map(k => k.slice(0, 4)).concat(new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 4)))].sort().reverse(); let y = years[0];
+    const years = [...new Set((R.months || []).map(k => k.slice(0, 4)).concat(new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 4)))].sort().reverse(), nowM = new Date(Date.now() + 3 * 36e5).toISOString().slice(5, 7); let y = nowM === '01' && years[1] ? years[1] : years[0];   /* بكانون التاني السنة الجديدة فاضية ⇐ بتفتح على اللي خلصت */
     const parts = x => [['مبيعات', x.sale], ['مرتجعات', x.refund], ['تحصيل شحن وديون', x.col], ['عمولة من الصندوق', x.comm], ['مصاريف', x.exp], ['سلّم للإدارة', x.wd], ['حركات تانية', x.other]].filter(p => Math.abs(p[1]) > 0.004);
     const line = (l, v, c, st) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 2px;' + (st || '') + '"><span>' + l + '</span><b dir="auto" style="color:' + c + '">' + v + '</b></div>';
     const box = (x, t, open) => '<details data-yr="' + (x.k || 'all') + '"' + (open ? ' open' : '') + ' style="border:1.5px solid ' + (x.k ? '#e2e8f0' : '#0f172a') + ';border-radius:14px;margin-bottom:8px;background:#fff"><summary style="cursor:pointer;padding:11px 12px;min-height:44px;font-weight:900;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between"><span>' + t + '</span><span style="display:inline-flex;gap:12px;font-size:13px"><span style="color:#047857;display:inline-flex;align-items:center;gap:3px">' + _mvArw(true) + '<bdi dir="ltr" data-in>' + $m(x.inn) + '</bdi></span><span style="color:#b91c1c;display:inline-flex;align-items:center;gap:3px">' + _mvArw(false) + '<bdi dir="ltr" data-out>' + $m(x.out) + '</bdi></span></span></summary>' +
@@ -13938,14 +13938,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1138"></script>
+<script src="gmt-pwa.js?v=20261215b1147"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1108"></script>
+<script src="gmt-brain.js?v=20261215b1142"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1138"></script>
+<script src="gmt-whatsnew.js?v=20261215b1147"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

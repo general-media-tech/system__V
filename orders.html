@@ -197,7 +197,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-suggest.js?v=20261215b1032"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-staff.js?v=20261215b1118"></script>
+  <script src="gmt-staff.js?v=20261215b1142"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -6350,7 +6350,7 @@ window.openMonthlyReport = () => {
     w.className = 'fixed inset-0 z-[125] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
     w.onclick = e => { if (e.target === w) w.remove(); };
     w.innerHTML = `
-      <div class="bg-gray-50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-gray-50 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         <div class="bg-white px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
           <div>
             <h3 class="text-sm font-black text-gray-800">📅 الأرشيف الشهري</h3>
@@ -6554,7 +6554,7 @@ window.openCarrierRemits = async (company0) => {
         const exp = cand.filter(o => sel[o.id]).reduce((t, o) => t + orderDue(o), 0);
         const totAct = act.reduce((t, r) => t + Number(r.amount_usd || 0), 0), totDiff = act.reduce((t, r) => t + Number(r.diff_usd || 0), 0);
         w.innerHTML = `
-        <div class="bg-gray-50 rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+        <div class="bg-gray-50 rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
           <div class="bg-white px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
             <div><h3 class="text-sm font-black text-gray-800">💸 حوالات شركات الشحن</h3><p class="text-[10px] text-gray-400 font-bold mt-0.5">${loadErr ? '⚠️ ' + esc2(loadErr) : 'سجلّ بلا حذف · الإلغاء بسبب'}</p></div>
             <button type="button" data-rm-x aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button>
@@ -7903,7 +7903,7 @@ window.viewReceipt = async (id) => {
     w.className = 'fixed inset-0 z-[130] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-4';
     w.onclick = (e) => { if (e.target === w) w.remove(); };
     w.innerHTML = `
-      <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="bg-white rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
         <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
           <div><h3 class="text-sm font-black text-gray-800">إيصال الشحن</h3>
           <p class="text-[11px] text-gray-400 font-bold">${escH(o.serial_code || '#' + o.id)}${age !== null ? ' · منذ ' + age + ' يوم' : ''}</p></div>
@@ -12788,7 +12788,7 @@ window.openBulkPrint = () => {
     w.className = 'fixed inset-0 z-[128] bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-3';
     w.onclick = function (e) { if (e.target === w) w.remove(); };
     if (!list.length) {
-        w.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center max-w-xs" onclick="event.stopPropagation()">' +
+        w.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center max-w-xs">' +
             '<p class="font-black text-gray-700 text-sm">ما في أوردرات غير مشحونة</p>' +
             '<p class="text-[11px] text-gray-400 font-bold mt-1">كل الطلبات إمّا مشحونة أو مكتملة</p></div>';
         document.body.appendChild(w); return;
@@ -12804,7 +12804,7 @@ window.openBulkPrint = () => {
             '</span></label>';
     }).join('');
     w.innerHTML =
-      '<div class="bg-white rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">' +
+      '<div class="bg-white rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">' +
         '<div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">' +
           '<div><h3 class="text-sm font-black text-gray-800">🖨️ طباعة الأوردرات غير المشحونة</h3>' +
           '<p class="text-[10px] text-gray-400 font-bold mt-0.5">' + list.length + ' طلب</p></div>' +
@@ -13218,7 +13218,7 @@ const openSlips = async (sel, single) => {   /* single = من زرّ بطاقة 
         const w = document.createElement('div'); w.id = 'slipPrev'; w.setAttribute('data-gmt-modal', '');
         w.className = 'fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3'; w.style.zIndex = '9050';   /* فوق شريحة سعر الليرة العائمة (9000) كي لا تغطّي أزرار الطباعة */
         w.onclick = e => { if (e.target === w) w.remove(); };
-        w.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">' +
+        w.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">' +
             '<div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between"><div><h3 class="text-sm font-black text-gray-800">🏷️ ملصقات الأوردرات</h3><p id="sp-sub" class="text-[10px] text-gray-400 font-bold mt-0.5"></p></div>' +
             '<button onclick="document.getElementById(\'slipPrev\').remove()" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button></div>' +
             '<div class="px-4 py-2 border-b border-gray-100 flex flex-wrap gap-2 items-center text-[11px] font-black text-gray-600">' +
@@ -13329,14 +13329,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1138"></script>
+<script src="gmt-pwa.js?v=20261215b1147"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1108"></script>
+<script src="gmt-brain.js?v=20261215b1142"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1138"></script>
+<script src="gmt-whatsnew.js?v=20261215b1147"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>

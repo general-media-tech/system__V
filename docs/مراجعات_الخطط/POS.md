@@ -32,16 +32,16 @@
 | POS-D09v | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
 | POS-D09w | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
 | POS-D09x | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
-| ADMIN-D02 | ✅ | 3 commit (آخر 58c717206) | — | ☐ |
-| ADMIN-D02a | ✅ ✅ a111 جواب المالك ١: «خصّصه | — | — | ☐ |
-| ADMIN-D02b | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ☐ |
-| ADMIN-D02c | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ☐ |
-| ADMIN-D02d | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ☐ |
-| ADMIN-D02e | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ☐ |
-| ADMIN-D02f | ✅ ✅ a111 القرار: الخيار (١) عل | — | — | ☐ |
-| ADMIN-D02g | ✅ ✅ ملغاة — جواب ١ ما فيه «لمي | — | — | ☐ |
-| ADMIN-D02h | ✅ ✅ ملغاة — جواب ٢ «القنوات بي | — | — | ☐ |
-| ADMIN-D02i | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ☐ |
+| ADMIN-D02 | ✅ | 3 commit (آخر 58c717206) | — | ✅ منشور ومتحقّق |
+| ADMIN-D02a | ✅ ✅ a111 جواب المالك ١: «خصّصه | — | — | ✅ منشور ومتحقّق |
+| ADMIN-D02b | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور ومتحقّق |
+| ADMIN-D02c | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور ومتحقّق |
+| ADMIN-D02d | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور ومتحقّق |
+| ADMIN-D02e | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور ومتحقّق |
+| ADMIN-D02f | ✅ ✅ a111 القرار: الخيار (١) عل | — | — | ✅ منشور ومتحقّق |
+| ADMIN-D02g | ✅ ✅ ملغاة — جواب ١ ما فيه «لمي | — | — | ✅ ملغى بقرار المالك |
+| ADMIN-D02h | ✅ ✅ ملغاة — جواب ٢ «القنوات بي | — | — | ✅ ملغى بقرار المالك |
+| ADMIN-D02i | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور ومتحقّق |
 | POS-S01 | studied | 30 commit (آخر 87e84b24a) | — | ✅ الدراسة خلصت وتقسّمت لبنود |
 | POS-S01a | ✅ ✅ a114 (GMTCash v2 · t_cash_ | — | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
 | POS-S01b | ✅ ✅ 22 ك1 — `drawerDraws` (سحب | 2 commit (آخر ce8f15d85) | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
@@ -112,7 +112,7 @@
 | POS-F30e | ✅ t_pos_cart_exp | — | 2447 | ✅ `t_pos_cart_exp` |
 | POS-F30g | ✅ t_pos_speed | 1 commit (آخر df32ebff8) | 2447 · 2495 | ✅ `t_pos_speed` |
 | POS-F30h | ✅ t_pos_money_match | 1 commit (آخر e45413f90) | 2447 · 2514 | ✅ `t_pos_money_match` |
-| CRIT-F09 | ✅ t_autobackup_retry ٤ | 1 commit (آخر 9fff99470) | 2477 | ☐ |
+| CRIT-F09 | ✅ t_autobackup_retry ٤ | 1 commit (آخر 9fff99470) | 2477 | ✅ مطابق (`t_autobackup_retry`) |
 | POS-D06 | ✅ كلّ مراحله منجزة (POS-D06a/b | 4 commit (آخر 58c717206) | 1468 «انا طلبت ميزه النقل من مخاطب زياده انا بدخل كادمن جوات نقطه بيع بدقه ب…» م-B1460 | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
 | POS-D06a | ✅ ✅ 20261212a102 — `GMTStock.c | 1 commit (آخر 34f793d37) | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
 | POS-D06b | ✅ ✅ a114 (تسليم GMT-DLV-0042-r | — · Claude العادي GMT-PKG-0042-P-POS-d8351f72 (verified) | — | ✅ منشور — بلا فحص خاصّ فيه، وفحوص الشاشة كلّها ناجحة |
