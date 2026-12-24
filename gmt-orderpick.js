@@ -8,6 +8,9 @@
   var doc = g.document, KEY = 'gmt_orderpick_v1', cur = null, done = {}, Q = Promise.resolve();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(c) { return String(c == null ? '' : c).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/\s+/g, '').toUpperCase(); }
+  /* قارئ بيبعت UPC بصفر قدّامه (١٢ ⇄ ١٣ رقم) ⇐ نفس الباركود */
+  function codes(code) { var c = norm(code), s = /^\d{11,14}$/.test(c) ? c.replace(/^0+/, '') : ''; return s ? [c, '0' + c, c.replace(/^0/, ''), s].filter(function (x, i, a) { return a.indexOf(x) === i; }) : [String(code).trim()]; }
+  function eq(a, b) { a = norm(a); b = norm(b); return !!a && (a === b || (/^\d{11,14}$/.test(a) && /^\d{11,14}$/.test(b) && a.replace(/^0+/, '') === b.replace(/^0+/, ''))); }
   function nkey(s) { return g.GMTSuggest && g.GMTSuggest.key ? g.GMTSuggest.key(s) : String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   function store() { try { return JSON.parse(g.localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } }
   function save(id, v) { var s = store(); if (v) s[id] = v; else delete s[id]; var k = Object.keys(s); if (k.length > 60) k.sort(function (a, b) { return (s[a].at || 0) - (s[b].at || 0); }).slice(0, k.length - 60).forEach(function (x) { delete s[x]; }); try { g.localStorage.setItem(KEY, JSON.stringify(s)); } catch (_) { /* تخزين مقفول: بيكمّل بالذاكرة */ } }
@@ -27,12 +30,12 @@
     }); return out;
   }
   function sig(L) { return L.map(function (l) { return l.k + '×' + l.need; }).sort().join('|').slice(0, 700); }
-  function same(l, p) { return !!p && ((l.pid && l.pid === String(p.id)) || (l.bc && l.bc === norm(p.barcode)) || nkey(l.name) === nkey(p.name)); }
+  function same(l, p) { return !!p && ((l.pid && l.pid === String(p.id)) || eq(l.bc, p.barcode) || nkey(l.name) === nkey(p.name)); }
   function sum(L, f) { return L.reduce(function (t, l) { return t + l[f]; }, 0); }
   /* الرمز ⇐ المنتج: باركودنا · القديم · باركود الشركة · سيريال القطعة */
   async function product(code) {
     var a = g.GMTOldCodes ? g.GMTOldCodes.to(code) : code, c = 'id,name,barcode,maker_barcode,image_url';
-    var r = await get('products?select=' + c + '&or=(barcode.eq.' + q(a) + ',maker_barcode.eq.' + q(code) + ')&limit=2'); if (r[0]) return { p: r[0] };
+    var r = await get('products?select=' + c + '&or=(barcode.in.(' + [String(a)].concat(codes(code)).map(q).join(',') + '),maker_barcode.in.(' + codes(code).map(q).join(',') + '))&limit=2'); if (r[0]) return { p: r[0] };
     var s = await get('gmt_serials?select=product_id,product_name,status&code=eq.' + encodeURIComponent(code) + '&status=neq.void&limit=1').catch(function () { return []; });
     return s[0] ? { p: { id: s[0].product_id, name: s[0].product_name }, sold: s[0].status === 'sold' } : null;
   }
@@ -90,7 +93,7 @@
     code = String(code || '').trim(); if (!cur || !code) return; var me = cur, k = norm(code), a = norm(g.GMTOldCodes ? g.GMTOldCodes.to(code) : code);
     if (cur.orders) {   /* رقم الأوردر أو رقم تتبّعه ⇐ بيفتح لحاله */
       var hit = cur.orders.find(function (o) { return [o.serial_code, o.order_number, o.tracking_number, o.invoice_number, o.id].some(function (x) { return x && norm(x) === k; }); }); if (hit) return start(hit, cur.onDone);
-    } else { var d = cur.L.find(function (l) { return l.bc && l.bc === a; }); if (d) return add(d); }
+    } else { var d = cur.L.find(function (l) { return eq(l.bc, a); }); if (d) return add(d); }
     var r = null, bad = false; try { r = await product(code); } catch (_) { bad = true; } if (cur !== me) return;
     if (bad) { snd('error'); return say('ما قدرنا نتأكّد من القطعة', 'am', 'النت ضعيف. امسحها مرّة تانية.'); }
     if (cur.orders) {
