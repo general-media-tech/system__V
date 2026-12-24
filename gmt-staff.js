@@ -7463,7 +7463,7 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     /* GMTModal supplies the overlay wrapper. */
     var rows = L.test.map(function (t, i) { return '<label style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-bottom:1px solid #f1f5f9;font-size:13px;cursor:pointer;"><input type="checkbox" style="margin-top:3px;"><span>' + t + '</span></label>'; }).join('');
     var neu = (L.neu && L.neu.length) ? '<div style="margin-top:10px;padding:10px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;"><b>✨ ميزات جديدة تستحقّ الفحص:</b><br>' + L.neu.map(function (x) { return '• ' + x; }).join('<br>') + '</div>' : '';
-    _gmtM_SH_D04o_4.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:18px;" onclick="event.stopPropagation()">'
+    _gmtM_SH_D04o_4.body.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:18px;">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div style="font-weight:900;font-size:16px;">📋 قائمة فحص: ' + L.title + '</div>'
       + '<button onclick="document.getElementById(\'gmt-cl-ov\')._gmtClose()" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 12px;font-weight:800;cursor:pointer;">إغلاق</button></div>'
       + '<div style="font-size:11.5px;color:#526077;margin-bottom:8px;">جرّب كل بند وتأكّد أنه يعمل. (تعوّض عن التعليم التفاعلي.)</div>'

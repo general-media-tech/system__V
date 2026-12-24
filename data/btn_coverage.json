@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1433,
-  "covered": 576,
-  "uncovered": 857,
-  "pct": 40.2
+  "covered": 606,
+  "uncovered": 827,
+  "pct": 42.3
  },
  "pages": {
   "admin_pos.html": {
@@ -20,7 +20,7 @@
   },
   "admin_store.html": {
    "buttons": 51,
-   "covered": 21
+   "covered": 22
   },
   "backup.html": {
    "buttons": 6,
@@ -68,15 +68,15 @@
   },
   "home.html": {
    "buttons": 41,
-   "covered": 21
+   "covered": 22
   },
   "inventory.html": {
    "buttons": 260,
-   "covered": 109
+   "covered": 117
   },
   "labels.html": {
    "buttons": 7,
-   "covered": 2
+   "covered": 4
   },
   "morning.html": {
    "buttons": 7,
@@ -84,7 +84,7 @@
   },
   "orders.html": {
    "buttons": 188,
-   "covered": 66
+   "covered": 67
   },
   "passwords.html": {
    "buttons": 6,
@@ -96,7 +96,7 @@
   },
   "pos.html": {
    "buttons": 195,
-   "covered": 81
+   "covered": 92
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -104,7 +104,7 @@
   },
   "purchase.html": {
    "buttons": 100,
-   "covered": 35
+   "covered": 39
   },
   "quote.html": {
    "buttons": 23,
@@ -156,7 +156,7 @@
   },
   "العروض_والتسعير.html": {
    "buttons": 7,
-   "covered": 3
+   "covered": 4
   },
   "المنتجات.html": {
    "buttons": 4,
@@ -184,7 +184,7 @@
   },
   "سجل_الأجهزة.html": {
    "buttons": 6,
-   "covered": 4
+   "covered": 5
   },
   "سجل_العمليات.html": {
    "buttons": 1,

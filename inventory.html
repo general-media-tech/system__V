@@ -7917,7 +7917,7 @@ var _gmtM_SH_D04t_2 = GMTModal.open({ bare: true, id: 'pi-modal' });
   w.id = 'pi-modal';
   /* GMTModal supplies the overlay wrapper. */
   w.onclick = e => { if (e.target === w) _gmtM_SH_D04t_2.close(); };
-  const box = (inner) => '<div style="background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:86vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)" onclick="event.stopPropagation()">' +
+  const box = (inner) => '<div style="background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:86vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)">' +
     '<div style="padding:14px 18px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;">' +
     '<div><div style="font-weight:900;font-size:15px;color:#0f172a">🧾 فاتورة الشراء</div>' +
     '<div style="font-size:11px;color:#5b6472;font-weight:700;margin-top:2px">' + escHtml(p.name || '') + (p.barcode ? ' · ' + escHtml(p.barcode) : '') + '</div></div>' +
@@ -8117,7 +8117,7 @@ var _gmtM_SH_D04t_3 = GMTModal.open({ bare: true, id: 'unlinked-modal' });
   w.id = 'unlinked-modal';
   /* GMTModal supplies the overlay wrapper. */
   w.onclick = e => { if (e.target === w) _gmtM_SH_D04t_3.close(); };
-  _gmtM_SH_D04t_3.body.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:86vh;overflow:auto" onclick="event.stopPropagation()">' +
+  _gmtM_SH_D04t_3.body.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:480px;max-height:86vh;overflow:auto">' +
     '<div style="padding:14px 18px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center">' +
     '<b style="color:#0f172a">🔗 ربط القطع بفواتير الشراء</b>' +
     '<button onclick="document.getElementById(\'unlinked-modal\')._gmtClose()" style="border:0;background:#f3f4f6;width:30px;height:30px;border-radius:9px;cursor:pointer;font-weight:900">✕</button></div>' +
