@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>قارئ الباركود — GMT</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico">
+<script>window.GMT_INTERNAL = 1;</script>
+<script src="gmt-config.js?v=20261209b106"></script>
+<script src="gmt-core.js?v=20261215b828"></script>
+<script src="gmt-mic.js?v=20261215b1138" defer></script>
+<script src="gmt-apierr.js?v=20261214a122"></script>
+<script src="gmt-tools.js?v=20261215b1058"></script>
+<script src="gmt-account.js?v=20261215b938"></script>
+<script src="gmt-ask.js?v=20261215b342"></script>
+<script src="gmt-oplog.js?v=20261215b337"></script>
+<script src="gmt-icons.js?v=20261125b23" defer></script>
+<script src="gmt-sound.js?v=20261221a1" defer></script>
+<script src="gmt-wedge.js?v=20261215b1097"></script>
+<script src="gmt-scanbasket.js?v=20261215b1097"></script>
+<!-- ══ (LNS-F42 · المالك seq 2609 «نافذه للبحث عن الاسكانر وتعريفه وصله يعني من كل جهاز … اعطيه التعليمات كيف يشغله وكيف يوصله … ميزات موجوده ممكن نستفيد منها»)
+     القارئ (CN-2026-0007 · ٥ قطع · USB/بلوتوث/2.4G) بيشتغل كيبورد بالطرق التلاتة ⇒ المتصفّح ما بيقدر «يدوّر» عليه، بس أوّل مسحة بتكشفه: هالصفحة بتستناها وبتعرّف الجهاز فيها.
+     الفهم نفسه بـgmt-wedge.js. القارئات المسجّلة: gmt_settings · scanner_dev:<معرّف الجهاز>. ══ -->
+<style>
+:root{--red:#D5001C;--ln:rgba(15,18,25,.1);--tx:#0f1219;--mu:#5b6472;--ok:#047857}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f7f8fa;color:var(--tx);font:15px/1.75 Cairo,'Segoe UI',Tahoma,system-ui,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:14px 14px 48px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.top h1{font-size:20px;margin:0;flex:1}
+.bk{border:1px solid var(--ln);background:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-weight:800;color:var(--tx);text-decoration:none}
+.g{display:grid;gap:12px}@media(min-width:900px){.g{grid-template-columns:1fr 1fr;align-items:start}.wide{grid-column:1/-1}}
+.c{background:#fff;border:1px solid var(--ln);border-radius:18px;padding:16px}
+.c h2{font-size:16px;margin:0 0 6px}.c p{margin:0 0 8px;color:var(--mu);font-size:14px}
+.st{border-width:2px}.st.on{border-color:#6ee7b7;background:#ecfdf5}.st b.t{font-size:18px;display:block}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}@media(min-width:520px){.tabs{grid-template-columns:repeat(4,1fr)}}
+.tabs button{border:1.5px solid var(--ln);background:#fff;border-radius:12px;padding:10px 6px;min-height:46px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;color:var(--tx)}
+.tabs button[aria-pressed=true]{background:var(--tx);color:#fff;border-color:var(--tx)}
+ol{margin:0;padding-inline-start:22px}ol li{margin-bottom:7px}
+.test{text-align:center;background:#fff;border:2px dashed #cbd5e1;border-radius:16px;padding:14px;margin-top:8px}.test canvas{max-width:100%;height:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:0;background:var(--red);color:#fff;border-radius:12px;padding:11px 16px;min-height:44px;font:inherit;font-weight:900;cursor:pointer;text-decoration:none}
+.btn.s{background:#fff;color:var(--tx);border:1.5px solid var(--ln)}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:11px;font:inherit;background:#fff;color:var(--tx)}label{font-weight:800;font-size:13px}
+.li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #f1f5f9}.li>div{flex:1;min-width:0}.li small{display:block;color:var(--mu)}
+.big{font-size:26px;font-weight:900}.warn{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.use{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(min-width:900px){.use{grid-template-columns:repeat(4,1fr)}}.use a{border:1px solid var(--ln);border-radius:14px;padding:12px;text-decoration:none;color:var(--tx);font-weight:800}.use small{display:block;color:var(--mu);font-weight:600}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><a class="bk" href="home.html" id="back">رجوع</a><h1>قارئ الباركود</h1></div>
+  <div class="g">
+    <section class="c st wide" id="st" role="status"></section>
+
+    <section class="c">
+      <h2>١) شغّله ووصّله</h2>
+      <p>اضغط الزناد ثانية. إذا ضوّى أو زمّر فهو شغّال. إذا لأ، اشحنه بالسلك اللي معه وجرّب بعد شوي.</p>
+      <div class="tabs" id="tabs"></div>
+      <div id="how"></div>
+    </section>
+
+    <section class="c">
+      <h2>٢) امسح هالباركود من الشاشة</h2>
+      <p>أوّل ما تمسحه بيتعرّف عليه النظام لحاله. وبتقدر تمسح باركود أيّ منتج كمان.</p>
+      <div class="test"><canvas id="bc" aria-label="باركود تجربة"></canvas></div>
+      <div id="res"></div>
+    </section>
+
+    <section class="c" id="reg" hidden>
+      <h2>٣) سمّي القارئ</h2>
+      <p>ليعرف الأدمن كلّ قارئ وين ومع مين.</p>
+      <div class="g" style="gap:8px"><div><label for="r-no">رقم القارئ</label><select id="r-no"><option value="">اختار</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div><label for="r-who">وين أو مع مين؟</label><input id="r-who" maxlength="60" placeholder="مثال: صندوق حلب"></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="r-save" type="button">احفظ القارئ</button><button class="btn s" id="r-hid" type="button" hidden>شوف موديله</button></div>
+      <div id="r-msg" role="status" style="font-weight:800;margin-top:8px"></div>
+    </section>
+
+    <section class="c">
+      <h2>القارئات المسجّلة</h2><div id="list"><p>عم حمّل…</p></div>
+    </section>
+
+    <section class="c wide">
+      <h2>تفريغ ذاكرة القارئ</h2>
+      <p>هالنوع من القارئات فيه عادةً وضع تخزين: بتمشي بالمستودع بلا موبايل وبتمسح، وبعدين بتفرّغ الكلّ هون دفعة وحدة. باركود تشغيل الوضع بيكون بورقة القارئ (Inventory Mode).</p>
+      <div class="row"><button class="btn s" id="b-on" type="button" aria-pressed="false">ابدأ الاستقبال</button><span class="big" id="b-n" hidden>0</span></div>
+      <div id="b-list"></div>
+      <div class="row" id="b-act" hidden style="margin-top:10px"><button class="btn" id="b-basket" type="button">حطّهم بسلّة المسح</button><button class="btn s" id="b-copy" type="button">انسخ القائمة</button><button class="btn s" id="b-clr" type="button">فضّي</button></div>
+    </section>
+
+    <section class="c wide"><h2>وين بتستعمله؟</h2><div class="use">
+      <a href="pos.html">البيع<small>كلّ مسحة بتنضاف للسلّة</small></a><a href="inventory.html">الجرد والبحث<small>المسحة بتفتح المنتج</small></a>
+      <a href="purchase.html">استلام المشتريات<small>باركود العلبة والسيريال</small></a><a href="orders.html">الأوردرات<small>رقم التتبّع بخانة البحث</small></a></div></section>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var UA = navigator.userAgent, WIN = /Windows/.test(UA), MOB = /Android|iPhone|iPad|Mobile/.test(UA) || (matchMedia('(pointer:coarse)').matches && innerWidth < 1100), TEST = 'GMT-2026', now = 0, last = null, PROD = null, MODEL = '';
+  var DEV = ''; try { DEV = localStorage.getItem('gmt_scanner_dev') || ''; if (!DEV) { DEV = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); localStorage.setItem('gmt_scanner_dev', DEV); } } catch (_) { DEV = 'd' + Date.now().toString(36); }
+  function db() { return (window.GMT_DB && GMT_DB.MAIN) || {}; }
+  function hd(x) { var d = db(); return Object.assign({ apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, x || {}); }
+  function who() { try { return (window.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
+  function when(t) { var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ar-SY', { day: 'numeric', month: 'long' }) + ' ' + d.toLocaleTimeString('ar-SY', { hour: 'numeric', minute: '2-digit' }); }
+
+  /* ── الحالة ── */
+  function paintSt() {
+    var i = window.GMTWedge && GMTWedge.info(), s = $('st'); s.classList.toggle('on', !!(i || now));
+    s.innerHTML = i ? '<b class="t">القارئ موصول بهالجهاز</b>آخر مسحة: ' + esc(when(i.at)) + (i.arabic ? ' · الكيبورد عربي والنظام عم يصلّح الكود لحاله' : '')
+      : now ? '<b class="t">وصلت مسحة</b>امسح باركود أطول (متل اللي تحت) ليثبت التعريف.'
+      : '<b class="t">ناطر أوّل مسحة…</b>وصّل القارئ وامسح الباركود اللي تحت. الصفحة بتعرفه لحالها.';
+    $('reg').hidden = !(i || now);
+  }
+
+  /* ── طرق الوصل ── */
+  var WAYS = {
+    dongle: ['قطعة USB', 'أسرع طريقة للكمبيوتر: القطعة الصغيرة اللي بتجي مع القارئ (2.4G).', ['طلّع القطعة الصغيرة. غالباً بتكون بالعلبة أو تحت القارئ.', 'حطّها بمنفذ USB بالكمبيوتر واستنّى كم ثانية.', 'اضغط الزناد وامسح الباركود من الشاشة.']],
+    cable: ['سلك USB', 'بيشتغل فوراً وبيشحن بنفس الوقت.', ['وصّل السلك بالقارئ وبالكمبيوتر.', 'استنّى الزمّور، ما بدّه أيّ برنامج.', 'امسح الباركود من الشاشة.']],
+    phone: ['بلوتوث موبايل', 'للموبايل والتابلت.', ['شيل قطعة الـUSB من الكمبيوتر إذا كانت موصولة، لأنّ القارئ بيوصل على جهاز واحد بس.', 'افتح إعدادات البلوتوث بالموبايل.', 'اختار القارئ من القائمة. اسمه غالباً فيه Scanner أو Barcode أو HID.', 'ارجع لهون وامسح الباركود.']],
+    pc: ['بلوتوث كمبيوتر', 'إذا الكمبيوتر فيه بلوتوث وما بدّك تستعمل القطعة.', ['افتح إعدادات البلوتوث بالكمبيوتر واكبس «إضافة جهاز».', 'اختار القارئ من القائمة.', 'امسح الباركود من الشاشة.']]
+  };
+  var way = MOB ? 'phone' : 'dongle';
+  function paintWays() {
+    $('tabs').innerHTML = Object.keys(WAYS).map(function (k) { return '<button type="button" data-way="' + k + '" aria-pressed="' + (k === way) + '">' + WAYS[k][0] + '</button>'; }).join('');
+    var W = WAYS[way], bt = way === 'phone' || way === 'pc';
+    $('how').innerHTML = '<p>' + W[1] + '</p><ol>' + W[2].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+      (way === 'pc' && WIN ? '<a class="btn s" href="ms-settings:bluetooth" style="margin-top:6px">افتح بلوتوث ويندوز</a>' : '') +
+      (bt ? '<div class="warn">ما بيّن بالقائمة؟ القارئ لسّا على وضع القطعة أو السلك. بورقة التعليمات اللي معه في باركود اسمه Bluetooth أو HID: امسحه مرّة، وبعدها دوّر عليه.</div>' : '') +
+      (way === 'phone' ? '<div class="warn">اختفى الكيبورد من الموبايل؟ عادي، لأنّ القارئ بيتعرّف ككيبورد. بيرجع بس تطفي القارئ، أو من إعدادات الكيبورد: «أظهر لوحة المفاتيح».</div>' : '');
+  }
+  $('tabs').onclick = function (e) { var b = e.target.closest('[data-way]'); if (b) { way = b.getAttribute('data-way'); paintWays(); } };
+
+  /* ── الباركود التجريبي ── */
+  (function () { var s = document.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = function () { try { JsBarcode($('bc'), TEST, { format: 'CODE128', width: 3, height: 90, margin: 14, fontSize: 18 }); } catch (_) {} }; document.head.appendChild(s); })();
+
+  /* ── المسحات ── */
+  async function product(code) {
+    if (!PROD) { var r = await fetch(db().url + '/rest/v1/products?select=id,name,barcode,price&limit=20000', { headers: hd() }); if (!r.ok) throw new Error('HTTP ' + r.status); PROD = await r.json(); if (window.GMTBasket) GMTBasket.setProducts(PROD); }
+    var k = String(code).trim().toUpperCase(); return PROD.find(function (p) { return String(p.barcode || '').trim().toUpperCase() === k; }) || null;
+  }
+  async function hit(code) {
+    now++; last = code; try { if (window.GMTSound && GMTSound.play) GMTSound.play('ok'); } catch (_) {}
+    if (BATCH.on) { BATCH.add(code); return; }
+    var i = GMTWedge.info(), box = $('res'); paintSt();
+    box.innerHTML = '<div class="c" style="margin-top:10px;background:#ecfdf5;border-color:#6ee7b7"><b class="big">تمام، القارئ شغّال</b><div>انقرأ: <b dir="ltr">' + esc(code) + '</b></div>' + (i && i.end === 'Tab' ? '<div>القارئ بينهي بـTab، والنظام بيحوّلها Enter لحاله.</div>' : '') + '<div id="pr"></div></div>';
+    if (code === TEST) return;
+    try { var p = await product(code); if (last === code && $('pr')) $('pr').innerHTML = p ? 'المنتج: <b>' + esc(p.name) + '</b> · <b dir="ltr">$' + (Number(p.price) || 0) + '</b>' : 'هالباركود مو مربوط بمنتج عنّا.'; } catch (_) { if ($('pr')) $('pr').textContent = 'ما قدرت جيب اسم المنتج. تأكّد من النت.'; }
+  }
+  GMTWedge.on(hit, { minLen: 4 });
+
+  /* ── التسجيل ── */
+  function val(v) { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (_) { return null; } }
+  async function load() {
+    try {
+      var r = await fetch(db().url + '/rest/v1/gmt_settings?key=like.scanner_dev:*&select=key,value', { headers: hd() }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      var L = (await r.json()).map(function (x) { return Object.assign({ key: x.key }, val(x.value)); }).filter(function (x) { return x.who; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+      $('list').innerHTML = L.length ? L.map(function (x) { return '<div class="li"><div><b>' + (x.no ? 'قارئ ' + esc(x.no) + ' — ' : '') + esc(x.who) + '</b><small>' + esc(x.device) + (x.model ? ' · ' + esc(x.model) : '') + ' · ' + esc(when(x.at)) + (x.by ? ' · ' + esc(x.by) : '') + '</small></div>' + (x.key === 'scanner_dev:' + DEV ? '<b style="color:var(--ok)">هالجهاز</b>' : '') + '</div>'; }).join('') : '<p>لسّا ما في ولا قارئ مسجّل. جرّب واحد وسمّيه.</p>';
+      var me = L.find(function (x) { return x.key === 'scanner_dev:' + DEV; }); if (me) { $('r-no').value = me.no || ''; $('r-who').value = me.who || ''; MODEL = me.model || ''; }
+    } catch (e) { $('list').innerHTML = '<p>ما قدرت جيب القائمة. تأكّد من النت وافتح الصفحة من جديد.</p>'; }
+  }
+  $('r-save').onclick = async function () {
+    var w = $('r-who').value.trim(), m = $('r-msg'); if (!w) { m.style.color = '#b91c1c'; m.textContent = 'اكتب وين القارئ أو مع مين.'; $('r-who').focus(); return; }
+    var i = GMTWedge.info() || {}, row = { no: $('r-no').value, who: w, device: (MOB ? (/iPhone|iPad/.test(UA) ? 'آيفون' : 'موبايل أندرويد') : WIN ? 'كمبيوتر ويندوز' : 'كمبيوتر'), conn: way, model: MODEL, end: i.end || '', arabic: !!i.arabic, at: new Date().toISOString(), by: who() };
+    this.disabled = true;
+    try {
+      var r = await fetch(db().url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: hd({ Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify({ key: 'scanner_dev:' + DEV, value: JSON.stringify(row) }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status); m.style.color = 'var(--ok)'; m.textContent = 'انحفظ.';
+      try { window.GMTAudit && GMTAudit.log({ action: 'scanner_register', entity: 'gmt_settings', entityId: 'scanner_dev:' + DEV, entityName: w, newValue: 'قارئ ' + (row.no || '') + ' · ' + row.device, sovereign: false }); } catch (_) {}
+      load();
+    } catch (e) { m.style.color = '#b91c1c'; m.textContent = 'ما انحفظ. تأكّد من النت وجرّب مرّة تانية.'; }
+    this.disabled = false;
+  };
+  /* كروم الكمبيوتر بس: القارئ الموصول بسلك أو قطعة أحياناً بيعطي اسم الشركة والموديل */
+  if (navigator.hid && !MOB) { $('r-hid').hidden = false; $('r-hid').onclick = async function () {
+    var m = $('r-msg'); try { var d = await navigator.hid.requestDevice({ filters: [] }); if (!d.length) { m.style.color = 'var(--mu)'; m.textContent = 'إذا القارئ ما طلع بالقائمة عادي، بيضلّ شغّال.'; return; }
+      MODEL = (d[0].productName || 'بلا اسم') + ' (' + d[0].vendorId.toString(16).padStart(4, '0') + ':' + d[0].productId.toString(16).padStart(4, '0') + ')'; m.style.color = 'var(--ok)'; m.textContent = 'الموديل: ' + MODEL + ' — اكبس «احفظ القارئ».'; } catch (_) { m.style.color = 'var(--mu)'; m.textContent = 'المتصفّح ما قدر يعرف الموديل، والقارئ بيضلّ شغّال.'; } }; }
+
+  /* ── تفريغ الذاكرة ── */
+  var BATCH = { on: false, m: {}, n: 0,
+    add: function (c) { this.m[c] = (this.m[c] || 0) + 1; this.n++; this.paint(); },
+    paint: function () {
+      var S = this, ks = Object.keys(S.m); $('b-on').textContent = S.on ? 'وقّف الاستقبال' : 'ابدأ الاستقبال'; $('b-on').setAttribute('aria-pressed', S.on); $('b-n').hidden = !S.on && !S.n; $('b-n').textContent = S.n + ' مسحة · ' + ks.length + ' كود'; $('b-act').hidden = !S.n;
+      $('b-list').innerHTML = ks.reverse().slice(0, 60).map(function (c) { var p = (PROD || []).find(function (x) { return String(x.barcode || '').toUpperCase() === c.toUpperCase(); }); return '<div class="li"><div><b>' + (p ? esc(p.name) : '<span style="color:#b45309">مو مربوط بمنتج</span>') + '</b><small dir="ltr">' + esc(c) + '</small></div><b>× ' + S.m[c] + '</b></div>'; }).join('') + (S.on && !S.n ? '<p style="margin-top:8px">ناطر… فرّغ القارئ هلّق.</p>' : '');
+    } };
+  $('b-on').onclick = function () { BATCH.on = !BATCH.on; this.blur(); BATCH.paint(); if (BATCH.on && !PROD) product('-').then(function () { BATCH.paint(); }).catch(function () {}); };
+  $('b-clr').onclick = async function () { if (await GMTAsk.confirm('تفضّي ' + BATCH.n + ' مسحة من هالقائمة؟')) { BATCH.m = {}; BATCH.n = 0; BATCH.paint(); } };
+  $('b-copy').onclick = function () { navigator.clipboard.writeText(Object.keys(BATCH.m).map(function (c) { return c + '\t' + BATCH.m[c]; }).join('\n')).then(function () { $('b-copy').textContent = 'انتسخت'; setTimeout(function () { $('b-copy').textContent = 'انسخ القائمة'; }, 1500); }); };
+  $('b-basket').onclick = async function () {
+    try { await product('-'); } catch (_) { GMTAsk.alert('ما قدرت حمّل المنتجات. تأكّد من النت وجرّب مرّة تانية.'); return; }
+    var bad = [], n = 0; Object.keys(BATCH.m).forEach(function (c) { var r = GMTBasket.add(c, BATCH.m[c], 'scanner'); if (r && r.ok) { n += BATCH.m[c]; delete BATCH.m[c]; } else bad.push(c); });
+    BATCH.n = Object.keys(BATCH.m).reduce(function (t, c) { return t + BATCH.m[c]; }, 0); BATCH.on = false; BATCH.paint();
+    if (n && await GMTAsk.confirm('انضافت ' + n + ' قطعة لسلّة المسح.' + (bad.length ? '\n' + bad.length + ' كود مو مربوط بمنتج، وضلّوا هون بالقائمة.' : ''), { title: 'سلّة المسح', okText: 'افتح السلّة', cancelText: 'خلّيني هون' })) location.href = (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? 'inventory.html?basket=1' : 'home.html';
+    else if (!n) GMTAsk.alert('ولا كود منهم مربوط بمنتج عنّا.');
+  };
+  paintWays(); paintSt(); load();
+  window.__sc = { BATCH: BATCH };
+})();
+</script>
+<script src="gmt-pwa.js?v=20261215b1147"></script>
+<script src="gmt-whatsnew.js?v=20261215b1147"></script>
+</body>
+</html>
