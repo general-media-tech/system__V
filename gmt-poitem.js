@@ -116,10 +116,16 @@
   function db() { var M = g.GMT_DB && g.GMT_DB.MAIN; if (M && M.url) return M; throw new Error('إعدادات القاعدة غير محمّلة'); }
   async function get(path) { var M = db(), r = await fetch(M.url + '/rest/v1/' + path, { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key }, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   var SPEC_SKIP = /^__/;
+  /* (PUR-F87 · seq 2675) تفاصيل المنتج متل الجرد فوق الفاتورة، بلا ما تطلع منها */
+  function full(pid) {
+    if (g.GMTProdCard) return g.GMTProdCard.open(pid);
+    var s = document.createElement('script'); s.src = 'gmt-prodcard.js?v=20261224a1'; s.onload = function () { g.GMTProdCard.open(pid); }; s.onerror = function () { if (g.GMTAsk) g.GMTAsk.alert('ما انحمّلت التفاصيل. تأكّد من النت وجرّب من جديد.'); }; document.head.appendChild(s);
+  }
   async function open(pid, o) {
     o = o || {};
     var old = document.getElementById('gmt-poitem'); if (old) old.remove();
     var MOD = GMTModal.open({ bare: true, id: 'gmt-poitem' }); var w = MOD.el; w.setAttribute('data-keep-fab', '1');
+    MOD.body.addEventListener('click', function (e) { if (e.target.closest('[data-pi-full]')) full(pid); });
     MOD.body.innerHTML = '<div style="background:#fff;border-radius:18px;width:100%;max-width:720px;padding:16px;text-align:center;color:#64748b">جارٍ التحميل…</div>'; /* (SH-D04g) */
     w.addEventListener('click', function (e) {
       var docBtn = e.target.closest('[data-pi-doc]');
@@ -163,6 +169,7 @@
         '<div style="font-size:12px;color:#64748b">' + [p && p.brand, p && (p.group_name || p.cat_main), p && p.barcode ? '<span dir="ltr">' + esc(p.barcode) + '</span>' : ''].filter(Boolean).map(function (x) { return String(x).indexOf('<span') === 0 ? x : esc(x); }).join(' · ') + '</div>' +
         (p ? '<div style="margin-top:4px;font-size:12px;font-weight:900;color:' + col + '">📋 اكتمال الملفّ ' + A.completeness + '%' + (A.missing.length ? ' <span style="font-weight:700;color:#64748b">— ناقص: ' + esc(A.missing.join(' · ')) + '</span>' : '') + '</div>' : '') + '</div>' +
         '<button type="button" data-pi-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
+        (p ? '<button type="button" data-pi-full style="width:100%;min-height:44px;margin-top:10px;border:0;border-radius:12px;background:#0f1219;color:#fff;font:inherit;font-weight:900;font-size:14px;cursor:pointer">كلّ تفاصيل المنتج وصوره (متل الجرد)</button>' : '') +   /* (PUR-F87) */
         (function () {   /* (seq B1096 «خلّي الموضوع أسهل») بالمختصر — جمل بسيطة قبل التفاصيل */
           var L = [], H = A.history, prev = H.filter(function (h) { return String(h.invId) !== String(o.invId) && h.unit > 0; })[0], best = A.suppliers && A.suppliers[0];
           if (line && lu) L.push('🧾 هالمرّة: <b>' + esc(line.qty) + '</b> قطعة بـ<b>' + lu.toFixed(2) + '$</b> للقطعة');
