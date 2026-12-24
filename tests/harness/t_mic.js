@@ -5,7 +5,7 @@ const SR = `window.__sr=null;window.__n=0;window.webkitSpeechRecognition=window.
 window.__say=(t,end)=>{__sr.onresult({results:[[{transcript:t}]]});if(end!==false)__sr.stop()};window.__err=x=>{__sr.onerror({error:x});__sr.stop()};`;
 const SHOT = process.env.SHOT;
 (async () => {
-  const R = path.join(__dirname, '../..'), miss = fs.readdirSync(R).filter(f => /\.html$/.test(f)).filter(f => { const t = fs.readFileSync(R + '/' + f, 'utf8'); return /src="gmt-core\.js/.test(t) && !/src="gmt-mic\.js/.test(t); });
+  const R = path.join(__dirname, '../..'), miss = fs.readdirSync(R).filter(f => /\.html$/.test(f)).filter(f => { const t = fs.readFileSync(R + '/' + f, 'utf8'); return /src="gmt-core\.js/.test(t) && !/src="gmt-mic\.js/.test(t) && f !== 'فحص_السعر.html' /* شاشة الزبون: قارئ وأرقام بس (data-no-mic قصداً) */; });
   ok(!miss.length, 'كلّ صفحة بالنظام فيها الميكروفون ' + miss.join(' '));
   await H.seed(); await H.call('/rest/v1/products', [{ name: 'كاميرا كانون R50', barcode: 'M1', price: 700, haleb: 3 }, { name: 'حقيبة ظهر', barcode: 'M2', price: 30, haleb: 3 }]);
   for (const [w, mob] of [[390, true], [1366, false]]) {
