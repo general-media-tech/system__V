@@ -61,6 +61,9 @@ footer input{flex:1;max-width:360px;min-width:0;border:1.5px solid var(--ln);bor
   var $ = function (id) { return document.getElementById(id); }, LS = 'gmt_pricecheck_v1', COLS = 'id,name,barcode,maker_barcode,price,image_url', SHOW = 25000, REFRESH = 300000;
   var list = [], at = 0, timer = 0, seq = 0, cur = null;
   function norm(c) { return String(c == null ? '' : c).replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/\s+/g, '').toUpperCase(); }
+  /* قارئ بيبعت UPC بصفر قدّامه (١٢ ⇄ ١٣ رقم) ⇐ نفس الباركود */
+  function codes(code) { var c = norm(code), s = /^\d{11,14}$/.test(c) ? c.replace(/^0+/, '') : ''; return s ? [c, '0' + c, c.replace(/^0/, ''), s].filter(function (x, i, a) { return a.indexOf(x) === i; }) : [String(code).trim()]; }
+  function eq(a, b) { a = norm(a); b = norm(b); return !!a && (a === b || (/^\d{11,14}$/.test(a) && /^\d{11,14}$/.test(b) && a.replace(/^0+/, '') === b.replace(/^0+/, ''))); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   async function get(q) {
     var D = window.GMT_DB && GMT_DB.MAIN, ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 9000);
@@ -76,7 +79,7 @@ footer input{flex:1;max-width:360px;min-width:0;border:1.5px solid var(--ln);bor
   try { var c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c && Array.isArray(c.list)) { list = c.list; at = c.at || 0; } } catch (_) {}
   function find(code) {
     var k = norm(code), a = norm(window.GMTOldCodes ? GMTOldCodes.to(code) : code);
-    return list.find(function (p) { return norm(p.barcode) === a; }) || list.find(function (p) { return p.maker_barcode && norm(p.maker_barcode) === k; }) || null;
+    return list.find(function (p) { return eq(p.barcode, a); }) || list.find(function (p) { return eq(p.maker_barcode, k); }) || null;
   }
   function view(id) { ['idle', 'item', 'none'].forEach(function (x) { $(x).hidden = x !== id; }); clearTimeout(timer); if (id !== 'idle') timer = setTimeout(function () { view('idle'); }, SHOW); }
   function snd(k) { try { if (window.GMTSound) GMTSound.play(k); } catch (_) {} }
@@ -95,7 +98,7 @@ footer input{flex:1;max-width:360px;min-width:0;border:1.5px solid var(--ln);bor
     if (p) { snd('scan.success'); paint(p); }
     try {   /* السعر الأخير من السيرفر: تغيّر من لمّا نزلت القائمة ⇐ بيتصلّح قدّام الزبون فوراً */
       var a = window.GMTOldCodes ? GMTOldCodes.to(code) : code, q = function (x) { return encodeURIComponent('"' + String(x).replace(/["\\]/g, '') + '"'); };
-      var r = await get(p ? '&id=eq.' + encodeURIComponent(p.id) : '&or=(barcode.eq.' + q(a) + ',maker_barcode.eq.' + q(code) + ')&limit=2');
+      var r = await get(p ? '&id=eq.' + encodeURIComponent(p.id) : '&or=(barcode.in.(' + [String(a)].concat(codes(code)).map(q).join(',') + '),maker_barcode.in.(' + codes(code).map(q).join(',') + '))&limit=2');
       if (my !== seq) return;
       if (r[0]) { if (!p) snd('scan.success'); if (!p || ['price', 'name', 'image_url'].some(function (k) { return String(p[k]) !== String(r[0][k]); })) paint(r[0]); if (p) Object.assign(p, r[0]); else list.push(r[0]); return; }
       snd('error'); none('لم نتعرّف على هذا الباركود', 'جرّب مسح الملصق الآخر على العلبة، أو تفضّل بسؤال أحد موظّفينا.');

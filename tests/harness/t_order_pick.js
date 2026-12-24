@@ -5,7 +5,7 @@ const src = fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'), SCAN = eval('`' 
 (async () => {
   await H.seed(); const P = await H.call('/rest/v1/products?select=id,name,barcode,price&order=id.asc&limit=6', undefined, 'GET'), now = new Date().toISOString();
   const it = (p, q) => ({ product_id: p.id, barcode: p.barcode, name: p.name, qty: q, price: p.price });
-  await H.call('/rest/v1/products?id=eq.' + P[4].id, { maker_barcode: '4549292037692' }, 'PATCH');
+  await H.call('/rest/v1/products?id=eq.' + P[4].id, { maker_barcode: '0012345678905' }, 'PATCH');
   await H.call('/rest/v1/gmt_orders', [
     { name: 'زبون أوّل', phone: '0900000001', status: 'pending', price: 300, qty: 1, product: 'x', serial_code: 'GMT-T-0001', items_json: JSON.stringify([it(P[0], 2), it(P[1], 1), it(P[4], 1)]), created_at: now, is_deleted: false },
     { name: 'زبون تاني', phone: '0900000002', status: 'pending', price: 100, qty: 1, product: 'y', serial_code: 'GMT-T-0002', items_json: JSON.stringify([{ name: P[2].name, qty: 1 }, { name: P[0].name, qty: 1 }]), created_at: now, is_deleted: false },
@@ -26,7 +26,7 @@ const src = fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'), SCAN = eval('`' 
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/op' + w + '.png' });
     await scan(P[3].barcode); r = await st(); ok(/no/.test(r.k) && /مو من هالأوردر/.test(r.msg) && r.msg.includes(P[3].name) && r.c === '1/2 0/1 0/1', W + ': قطعة غلط ⇐ تنبيه وما انحسبت');
     await pg.evaluate(c => { __scan(c, {}); }, P[0].barcode); await pg.waitForTimeout(120); await scan(P[0].barcode); r = await st(); ok(/زيادة/.test(r.msg) && r.c === '2/2 0/1 0/1', W + ': قطعة زيادة ⇐ تنبيه وما انحسبت ' + r.c);
-    await scan('4549292037692'); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': باركود الشركة انعرف');
+    await scan('012345678905'); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': باركود الشركة انعرف ولو ناقصه صفر');
     await scan('SNSOLD00099'); r = await st(); ok(/مو من هالأوردر/.test(r.msg), W + ': سيريال لمنتج تاني ⇐ مو من الأوردر');
     /* سكّر ورجاع ⇐ بيكمّل من محلّه */
     await pg.click('#gmt-orderpick [data-gmt-modal-x]'); await pg.evaluate(() => openCardMore(orders.find(x => x.serial_code === 'GMT-T-0001').id)); await pg.click('#card-more-ov button:has-text("تجهيز بالمسح")'); await pg.waitForTimeout(300); r = await st(); ok(r.c === '2/2 0/1 1/1', W + ': من ⋮ ⇐ كمّل من محلّه: ' + r.c);
