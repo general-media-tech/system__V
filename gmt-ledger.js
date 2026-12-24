@@ -181,10 +181,9 @@
   function localYMD(v) {
     var s = String(v == null ? '' : v);
     if (s.length <= 10) return s;
-    var d = new Date(s);
-    if (isNaN(d.getTime())) return s.slice(0, 10);
-    var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    /* (seq 2590 · ACC-F24) يوم **دمشق** (+٣ ثابت) مو يوم الجهاز: نفس الفاتورة كانت تنحسب بـ٢٠٢٦ على جهاز بألمانيا و٢٠٢٧ بسوريا ⇒ إقفال السنة يختلف حسب الجهاز */
+    var t = v instanceof Date ? v.getTime() : Date.parse(s);
+    return isNaN(t) ? s.slice(0, 10) : new Date(t + 3 * 36e5).toISOString().slice(0, 10);
   }
   function inRange(dateStr, range) {
     if (!range || (!range.ym && !range.from && !range.to)) return true;

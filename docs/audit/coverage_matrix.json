@@ -15,6 +15,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-tgroute.js",
 "gmt-fx.js",
 "gmt-apierr.js",
@@ -43,6 +44,7 @@
 "gmt-ledger.js",
 "gmt-boxcount.js",
 "gmt-debts.js",
+"gmt-wedge.js",
 "gmt-modal.js",
 "gmt-commbox.js",
 "gmt-deposits.js",
@@ -103,6 +105,7 @@
 "t_adv_pos_session.js",
 "t_adv_transfer_cancel.js",
 "t_books.js",
+"t_books_close.js",
 "t_branch_registry.js",
 "t_btn_admin_pos_k.js",
 "t_btn_admin_pos_l.js",
@@ -120,6 +123,7 @@
 "t_customers_vcf.js",
 "t_custpick.js",
 "t_day_damascus.js",
+"t_day_one_books.js",
 "t_debts_custody.js",
 "t_debts_v2.js",
 "t_deposits_ui.js",
@@ -141,6 +145,7 @@
 "t_modal_layers.js",
 "t_modal_replace.js",
 "t_modal_small_screen.js",
+"t_new_year.js",
 "t_no_sql_archive_refs.js",
 "t_notify_center_view.js",
 "t_notify_channels.js",
@@ -151,6 +156,7 @@
 "t_p0_comm_dedup.js",
 "t_packages.js",
 "t_pkg_images_admin.js",
+"t_pos_admin_writers.js",
 "t_pos_b1880.js",
 "t_pos_count_review.js",
 "t_pos_feedback_wa.js",
@@ -167,6 +173,7 @@
 "t_save_truth.js",
 "t_select_fill_order.js",
 "t_settle_cancel_purchase.js",
+"t_settle_range.js",
 "t_stmt_clear.js",
 "t_store_account.js",
 "t_store_campaign.js",
@@ -181,7 +188,8 @@
 "t_tour.js",
 "t_unit_guide-admin.js",
 "t_unit_order-to-invoice.js",
-"t_unit_reconcile.js"
+"t_unit_reconcile.js",
+"t_wedge_pages.js"
 ],
 "elements": [
 {
@@ -318,8 +326,10 @@
 "t_f1c_orders_receivable.js",
 "t_fin_moves.js",
 "t_grants_tabs.js",
+"t_new_year.js",
 "t_pos_b1880.js",
-"t_print_d01_acc.js"
+"t_print_d01_acc.js",
+"t_wedge_pages.js"
 ],
 "status": "covered"
 },
@@ -2975,6 +2985,7 @@
 "t_expense_box_truth.js",
 "t_modal_layers.js",
 "t_no_sql_archive_refs.js",
+"t_pos_admin_writers.js",
 "t_pos_b1880.js",
 "t_print_d01_acc.js",
 "t_save_truth.js"
@@ -3558,7 +3569,8 @@
 "money": false,
 "stock": true,
 "tests_fn": [
-"t_acc_d07_order_from_doc.js"
+"t_acc_d07_order_from_doc.js",
+"t_pos_admin_writers.js"
 ],
 "status": "covered"
 },
@@ -3626,6 +3638,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-apierr.js",
 "gmt-bidi.js",
 "gmt-sound.js",
@@ -3939,6 +3952,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -4151,6 +4165,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-apierr.js",
 "gmt-bidi.js",
 "gmt-sound.js",
@@ -4183,6 +4198,7 @@
 "t_emoji.js",
 "t_logout_exit.js",
 "t_modal_layers.js",
+"t_new_buttons.js",
 "t_owner_patterns.js",
 "t_specs_place.js",
 "t_store_admin_delete.js",
@@ -5577,6 +5593,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -5665,6 +5682,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-apierr.js",
 "gmt-bidi.js",
 "gmt-sound.js",
@@ -6411,6 +6429,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -6453,6 +6472,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -6475,7 +6495,8 @@
 "t_btn_admin_sovereign_t.js",
 "t_checks.js",
 "t_inspect_hub.js",
-"t_link_registry.js"
+"t_link_registry.js",
+"t_new_buttons.js"
 ],
 "elements": []
 },
@@ -6520,6 +6541,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -6567,6 +6589,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -6669,6 +6692,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-tgroute.js",
 "gmt-bidi.js",
 "gmt-sound.js",
@@ -7092,6 +7116,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -7118,6 +7143,7 @@
 ],
 "tests_page": [
 "t_btn_admin_sovereign_t.js",
+"t_new_year.js",
 "t_warranty_claims.js",
 "t_warranty_oplog.js"
 ],
@@ -7355,6 +7381,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -7389,6 +7416,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -7430,7 +7458,8 @@
 "gmt-nofab.js",
 "gmt-fitrow.js",
 "gmt-endpoint.js",
-"gmt-bidi.js"
+"gmt-bidi.js",
+"gmt-mic.js"
 ],
 "tests_page": [
 "t_customer_portal.js",
@@ -7446,6 +7475,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-fx.js",
 "gmt-eurusd.js",
 "gmt-bidi.js",
@@ -7536,6 +7566,8 @@
 "t_logout_people.js",
 "t_merge_review.js",
 "t_modal_layers.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_no_bulk_images.js",
 "t_noop.js",
 "t_notify_all_kinds.js",
@@ -7544,6 +7576,7 @@
 "t_notify_waiting_modal.js",
 "t_ocr_speed.js",
 "t_oplog_admin.js",
+"t_panel_not_button.js",
 "t_perf_f06.js",
 "t_pos_back.js",
 "t_pos_order_sounds.js",
@@ -7567,6 +7600,7 @@
 "t_store_onboard.js",
 "t_store_staff_home_pkgorder.js",
 "t_subs.js",
+"t_sw_bg_update.js",
 "t_tool_charter.js",
 "t_tools.js",
 "t_track_road.js",
@@ -7613,6 +7647,7 @@
 "gmt-updater.js",
 "gmt-sync.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-fx.js",
 "gmt-apierr.js",
 "gmt-packages.js",
@@ -7774,12 +7809,15 @@
 "t_lens_mic.js",
 "t_lens_review.js",
 "t_maker_barcode_search.js",
+"t_mic.js",
 "t_modal_close.js",
 "t_modal_layers.js",
 "t_modal_small_screen.js",
 "t_modal_stack.js",
 "t_move_log_links.js",
 "t_multi_labels.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_no_approx.js",
 "t_no_friction_admin.js",
 "t_noelectric.js",
@@ -7868,6 +7906,7 @@
 "t_unit_product-edit.js",
 "t_unlink.js",
 "t_variants_tool.js",
+"t_wedge.js",
 "t_wn_dots.js",
 "t_wn_find.js",
 "t_wn_overflow.js"
@@ -9654,7 +9693,8 @@
 "money": false,
 "stock": false,
 "tests_fn": [
-"t_gallery.js"
+"t_gallery.js",
+"t_new_year.js"
 ],
 "status": "covered"
 },
@@ -12289,7 +12329,8 @@
 "t_inv_groups_import.js",
 "t_modal_layers.js",
 "t_product_ar_cond.js",
-"t_st_branch_fill.js"
+"t_st_branch_fill.js",
+"t_wedge.js"
 ],
 "status": "covered"
 },
@@ -12793,6 +12834,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -12821,6 +12863,7 @@
 "t_labels_qr.js",
 "t_labels_select.js",
 "t_labels_thermal.js",
+"t_new_buttons.js",
 "t_old_codes.js",
 "t_print_cfg_sync.js",
 "t_print_every_site.js",
@@ -13080,6 +13123,7 @@
 "gmt-account.js",
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-ask.js",
 "gmt-brand.js",
 "gmt-refresh.js",
@@ -13092,7 +13136,8 @@
 "t_crit_alert.js",
 "t_freeze_once.js",
 "t_morning.js",
-"t_net_readrpc.js"
+"t_net_readrpc.js",
+"t_new_year.js"
 ],
 "elements": []
 },
@@ -13109,6 +13154,7 @@
 "gmt-updater.js",
 "gmt-sync.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-tgroute.js",
 "gmt-fx.js",
 "gmt-ordcur.js",
@@ -13120,6 +13166,7 @@
 "gmt-icons.js",
 "gmt-longpress.js",
 "gmt-ask.js",
+"gmt-wedge.js",
 "gmt-modal.js",
 "gmt-undo.js",
 "gmt-stock.js",
@@ -13209,6 +13256,7 @@
 "t_customer_staff_split.js",
 "t_customers_vcf.js",
 "t_custsync.js",
+"t_day_one_books.js",
 "t_deploy_dryrun.js",
 "t_detect_worker.js",
 "t_docscan.js",
@@ -13259,6 +13307,8 @@
 "t_mufti_read.js",
 "t_mufti_review.js",
 "t_net_sleep.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_notify_center_view.js",
 "t_notify_channels.js",
 "t_number_first.js",
@@ -13389,6 +13439,7 @@
 "t_store_onboard.js",
 "t_store_stock.js",
 "t_story_staff_link.js",
+"t_sw_bg_update.js",
 "t_sw_offline_asset.js",
 "t_tg_fail_watch.js",
 "t_tg_replace.js",
@@ -13411,6 +13462,7 @@
 "t_unit_orders-lock.js",
 "t_unit_render.js",
 "t_wa.js",
+"t_wedge_pages.js",
 "t_wn_dots.js",
 "t_wn_try.js",
 "t_write_race.js"
@@ -13485,6 +13537,7 @@
 "money": true,
 "stock": false,
 "tests_fn": [
+"t_new_year.js",
 "t_ord_year_end.js"
 ],
 "status": "covered"
@@ -13864,6 +13917,7 @@
 "t_inbound_tab.js",
 "t_inbound_tabs.js",
 "t_inbound_trf.js",
+"t_new_year.js",
 "t_ord_f34_f35.js",
 "t_ord_f37.js",
 "t_ord_f40.js",
@@ -13880,7 +13934,8 @@
 "t_orders_timeline_money.js",
 "t_print_d01_acc.js",
 "t_returns_once.js",
-"t_trf_fee_notn.js"
+"t_trf_fee_notn.js",
+"t_wedge_pages.js"
 ],
 "status": "covered"
 },
@@ -15972,6 +16027,8 @@
 "t_mufti.js",
 "t_mufti_bank.js",
 "t_mufti_review.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_notify_center_view.js",
 "t_number_first.js",
 "t_oplog.js",
@@ -16798,6 +16855,7 @@
 "gmt-icons.js",
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-auth.js",
 "gmt-tools.js",
 "gmt-gridnav.js",
@@ -16984,6 +17042,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-fx.js",
 "gmt-apierr.js",
 "gmt-prodmoves.js",
@@ -17102,6 +17161,7 @@
 "t_basketbar.js",
 "t_basketrecv.js",
 "t_books.js",
+"t_books_close.js",
 "t_brain_log.js",
 "t_brain_staff.js",
 "t_brain_x.js",
@@ -17134,6 +17194,7 @@
 "t_customers_vcf.js",
 "t_custpick.js",
 "t_day_damascus.js",
+"t_day_one_books.js",
 "t_debts_custody.js",
 "t_debts_v2.js",
 "t_deposits_ui.js",
@@ -17184,6 +17245,8 @@
 "t_modal_layers.js",
 "t_modal_replace.js",
 "t_modal_small_screen.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_no_sql_archive_refs.js",
 "t_notify_center_view.js",
 "t_notify_channels.js",
@@ -17196,6 +17259,7 @@
 "t_pkg_images_admin.js",
 "t_pkg_share_link.js",
 "t_pos_a4_onepage_dim.js",
+"t_pos_admin_writers.js",
 "t_pos_audit_coverage.js",
 "t_pos_b1860.js",
 "t_pos_b1880.js",
@@ -17287,6 +17351,7 @@
 "t_scan_fast.js",
 "t_scan_live.js",
 "t_scan_photo_fallback.js",
+"t_scanner_setup.js",
 "t_select_fill_order.js",
 "t_serial_count_card.js",
 "t_serial_label.js",
@@ -17299,6 +17364,7 @@
 "t_session_note.js",
 "t_settle_cancel_purchase.js",
 "t_settle_incoming.js",
+"t_settle_range.js",
 "t_shot_sound_fix.js",
 "t_sound.js",
 "t_sound_revive.js",
@@ -17331,7 +17397,9 @@
 "t_unit_reconcile.js",
 "t_users_s_accounts.js",
 "t_warehouse.js",
-"t_warranty_auto.js"
+"t_warranty_auto.js",
+"t_wedge.js",
+"t_wedge_pages.js"
 ],
 "elements": [
 {
@@ -17558,7 +17626,7 @@
 "خروج للإدارة",
 "✕"
 ],
-"uses": 31,
+"uses": 32,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -17706,8 +17774,10 @@
 "edge": [],
 "money": false,
 "stock": false,
-"tests_fn": [],
-"status": "page-tested"
+"tests_fn": [
+"t_new_year.js"
+],
+"status": "covered"
 },
 {
 "id": "pos#016",
@@ -17826,6 +17896,7 @@
 "money": true,
 "stock": false,
 "tests_fn": [
+"t_pos_admin_writers.js",
 "t_pos_cart_exp.js"
 ],
 "status": "covered"
@@ -18006,6 +18077,7 @@
 "money": false,
 "stock": false,
 "tests_fn": [
+"t_new_buttons.js",
 "t_pos_face.js",
 "t_pos_owner_flow.js"
 ],
@@ -18717,8 +18789,10 @@
 "edge": [],
 "money": true,
 "stock": false,
-"tests_fn": [],
-"status": "page-tested"
+"tests_fn": [
+"t_pos_admin_writers.js"
+],
+"status": "covered"
 },
 {
 "id": "pos#058",
@@ -19741,8 +19815,10 @@
 "edge": [],
 "money": true,
 "stock": false,
-"tests_fn": [],
-"status": "page-tested"
+"tests_fn": [
+"t_pos_admin_writers.js"
+],
+"status": "covered"
 },
 {
 "id": "pos#099",
@@ -20816,6 +20892,7 @@
 "t_inv_adv_transfer.js",
 "t_modal_layers.js",
 "t_no_sql_archive_refs.js",
+"t_pos_admin_writers.js",
 "t_pos_b1880.js",
 "t_pos_clock_skew.js",
 "t_pos_coupon_offers.js",
@@ -20827,7 +20904,8 @@
 "t_print_d01_acc.js",
 "t_save_truth.js",
 "t_serial_pos.js",
-"t_sound.js"
+"t_sound.js",
+"t_wedge.js"
 ],
 "status": "covered"
 },
@@ -21061,6 +21139,7 @@
 "gmt-updater.js",
 "gmt-sync.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-apierr.js",
 "gmt-ledger.js",
 "gmt-modal.js",
@@ -21155,6 +21234,7 @@
 "t_eu_nocarrier.js",
 "t_eu_parcels.js",
 "t_eu_scan.js",
+"t_eu_search_ui.js",
 "t_eu_serial.js",
 "t_eu_serial_merged.js",
 "t_eurusd.js",
@@ -21185,6 +21265,8 @@
 "t_missing_struct.js",
 "t_modal_esc_outside.js",
 "t_modal_layers.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_notify_perm.js",
 "t_old_codes.js",
 "t_oplog_before.js",
@@ -21238,6 +21320,7 @@
 "t_pur_rules.js",
 "t_pur_stages.js",
 "t_pur_supplier_pi.js",
+"t_pur_today.js",
 "t_pur_xls_blips.js",
 "t_purchase_alloc.js",
 "t_purchase_del_sealed.js",
@@ -21486,6 +21569,7 @@
 "stock": false,
 "tests_fn": [
 "t_a1195_instant_receive.js",
+"t_new_year.js",
 "t_porecords.js",
 "t_pur_gaps.js",
 "t_purchase_instant_red.js"
@@ -21541,6 +21625,7 @@
 "t_eu_nocarrier.js",
 "t_eu_parcels.js",
 "t_eu_scan.js",
+"t_eu_search_ui.js",
 "t_eu_serial.js",
 "t_eu_serial_merged.js",
 "t_eurusd.js",
@@ -22554,6 +22639,7 @@
 "stock": false,
 "tests_fn": [
 "t_labels_ctn.js",
+"t_new_buttons.js",
 "t_purchase_alloc.js",
 "t_purchase_packing.js"
 ],
@@ -22625,6 +22711,7 @@
 "money": false,
 "stock": false,
 "tests_fn": [
+"t_new_buttons.js",
 "t_prep_report.js"
 ],
 "status": "covered"
@@ -22649,6 +22736,7 @@
 "money": true,
 "stock": false,
 "tests_fn": [
+"t_new_buttons.js",
 "t_seal_compile.js"
 ],
 "status": "covered"
@@ -23833,6 +23921,7 @@
 "t_alibaba_dialog.js",
 "t_arrive_link_gate.js",
 "t_eu_live.js",
+"t_eu_search_ui.js",
 "t_layers.js",
 "t_notify_perm.js",
 "t_pc_tabs.js",
@@ -23956,6 +24045,7 @@
 "gmt-account.js",
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-custcache.js",
 "gmt-custpick.js",
 "gmt-lens.js",
@@ -24002,6 +24092,7 @@
 "gmt-account.js",
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-ask.js",
 "gmt-share.js",
 "gmt-notify.js",
@@ -24019,6 +24110,7 @@
 "t_btn_admin_sovereign_t.js",
 "t_customer_staff_split.js",
 "t_emoji.js",
+"t_new_year.js",
 "t_sales_customers.js",
 "t_sales_finish.js",
 "t_sales_log.js",
@@ -24031,6 +24123,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-apierr.js",
 "gmt-bidi.js",
 "gmt-tools.js",
@@ -24062,6 +24155,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -24076,6 +24170,7 @@
 ],
 "tests_page": [
 "t_customer_portal.js",
+"t_mic.js",
 "t_shared_small.js",
 "t_site.js",
 "t_site_legacy_links.js",
@@ -24154,6 +24249,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-ask.js",
 "gmt-bidi.js",
 "gmt-sound.js",
@@ -24245,6 +24341,7 @@
 "gmt-icons.js",
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-auth.js",
 "gmt-tools.js",
 "gmt-gridnav.js",
@@ -24272,6 +24369,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-tgroute.js",
 "gmt-fx.js",
 "gmt-apierr.js",
@@ -24335,6 +24433,8 @@
 "t_logout_exit.js",
 "t_merge_review.js",
 "t_modal_layers.js",
+"t_new_buttons.js",
+"t_new_year.js",
 "t_notify_channels.js",
 "t_options_link.js",
 "t_order_fee.js",
@@ -24451,6 +24551,7 @@
 "t_store_video_inline.js",
 "t_store_voice_search.js",
 "t_story_staff_link.js",
+"t_sw_bg_update.js",
 "t_tgrelay.js",
 "t_unit_camfinder.js",
 "t_unit_shop-assistant.js",
@@ -25279,6 +25380,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -25370,6 +25472,7 @@
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -25391,6 +25494,7 @@
 "t_intro_gate.js",
 "t_intro_reduced.js",
 "t_launch_intro.js",
+"t_new_year.js",
 "t_openext.js",
 "t_owner_patterns.js",
 "t_public_no_update_bar.js",
@@ -25499,6 +25603,7 @@
 "gmt-gridnav.js",
 "gmt-account.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-pwa.js",
@@ -25532,6 +25637,7 @@
 "gmt-hints.js",
 "gmt-weeklyhealth.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -25554,6 +25660,7 @@
 "t_freeze.js",
 "t_freeze_once.js",
 "t_guard_hidden.js",
+"t_new_year.js",
 "t_offers_broadcast_relay.js",
 "t_shell_pilot.js",
 "t_unit_fixed-errors.js",
@@ -25664,9 +25771,11 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
+"gmt-wedge.js",
 "gmt-gridnav.js",
 "gmt-account.js",
 "gmt-suggest.js",
@@ -25686,10 +25795,12 @@
 ],
 "tests_page": [
 "t_btn_misc_v.js",
+"t_new_year.js",
 "t_search_rank.js",
 "t_settle.js",
 "t_settle_noprice.js",
-"t_sold_no_move.js"
+"t_sold_no_move.js",
+"t_wedge_pages.js"
 ],
 "elements": []
 },
@@ -25697,6 +25808,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -25730,6 +25842,7 @@
 "gmt-gridnav.js",
 "gmt-account.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-brand.js",
 "gmt-shipping-offices.js",
 "gmt-whatsnew.js",
@@ -25750,6 +25863,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -25778,7 +25892,8 @@
 },
 "ابق_على_اطلاع.html": {
 "scripts": [
-"gmt-config.js"
+"gmt-config.js",
+"gmt-mic.js"
 ],
 "tests_page": [
 "t_assets_versions.js",
@@ -25792,6 +25907,7 @@
 "gmt-gridnav.js",
 "gmt-account.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-sound.js",
 "gmt-icons.js",
@@ -26000,6 +26116,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-tools.js",
 "gmt-gridnav.js",
@@ -26024,6 +26141,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-tools.js",
 "gmt-gridnav.js",
@@ -26046,6 +26164,7 @@
 "t_btn_morning_u.js",
 "t_five.js",
 "t_gates.js",
+"t_new_buttons.js",
 "t_pkg_live.js"
 ],
 "elements": []
@@ -26061,6 +26180,7 @@
 "gmt-gridnav.js",
 "gmt-account.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-whatsnew.js",
 "gmt-refresh.js",
 "gmt-intro.js",
@@ -26076,12 +26196,16 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-print-open.js",
 "gmt-suggest.js",
 "gmt-scan.js",
 "gmt-oldcodes.js",
 "gmt-lens.js",
 "gmt-compat-kb.js",
+"gmt-kit.js",
+"gmt-modal.js",
+"gmt-relnet.js",
 "gmt-bidi.js",
 "gmt-tools.js",
 "gmt-fields.js",
@@ -26113,6 +26237,7 @@
 "t_owner_patterns.js",
 "t_plan_badge.js",
 "t_print_d01.js",
+"t_relnet.js",
 "t_scan_fast.js",
 "t_scan_photo_fallback.js",
 "t_search_rank.js"
@@ -26142,6 +26267,7 @@
 "gmt-gridnav.js",
 "gmt-account.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-endpoint.js",
 "gmt-whatsnew.js",
 "gmt-refresh.js",
@@ -26236,6 +26362,7 @@
 "gmt-account.js",
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-compat-kb.js",
 "gmt-whatsnew.js",
 "gmt-refresh.js",
@@ -26254,6 +26381,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-tools.js",
 "gmt-shipping-offices.js",
@@ -26282,6 +26410,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-tools.js",
 "gmt-account.js",
@@ -26307,6 +26436,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -26333,6 +26463,7 @@
 "t_brain_x.js",
 "t_device_label.js",
 "t_device_lookup.js",
+"t_new_buttons.js",
 "t_serial_cost.js",
 "t_serial_purchase.js",
 "t_serial_recv_flow.js",
@@ -26345,6 +26476,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -26363,6 +26495,7 @@
 ],
 "tests_page": [
 "t_a4_oplog_labels.js",
+"t_new_year.js",
 "t_oplog.js",
 "t_oplog_ar_labels.js",
 "t_print_log.js",
@@ -26374,6 +26507,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -26427,6 +26561,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -26454,10 +26589,33 @@
 ],
 "elements": []
 },
+"قارئ_الباركود.html": {
+"scripts": [
+"gmt-config.js",
+"gmt-core.js",
+"gmt-mic.js",
+"gmt-apierr.js",
+"gmt-tools.js",
+"gmt-account.js",
+"gmt-ask.js",
+"gmt-oplog.js",
+"gmt-icons.js",
+"gmt-sound.js",
+"gmt-wedge.js",
+"gmt-scanbasket.js",
+"gmt-pwa.js",
+"gmt-whatsnew.js"
+],
+"tests_page": [
+"t_scanner_setup.js"
+],
+"elements": []
+},
 "ما_يجب_شراؤه.html": {
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -26484,10 +26642,12 @@
 "t_buy.js",
 "t_buy_plans.js",
 "t_buy_plans_autolink.js",
+"t_buy_plans_sections.js",
 "t_buy_seen_product.js",
 "t_owner_patterns.js",
 "t_print_d01.js",
 "t_print_every_site.js",
+"t_pur_today.js",
 "t_search_rank.js"
 ],
 "elements": []
@@ -26496,6 +26656,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",
@@ -26527,6 +26688,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-tgroute.js",
 "gmt-bidi.js",
 "gmt-auth.js",
@@ -26557,6 +26719,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-ask.js",
 "gmt-modal.js",
 "gmt-bidi.js",
@@ -26592,6 +26755,7 @@
 "scripts": [
 "gmt-config.js",
 "gmt-core.js",
+"gmt-mic.js",
 "gmt-bidi.js",
 "gmt-auth.js",
 "gmt-tools.js",

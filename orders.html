@@ -105,7 +105,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="stylesheet" href="gmt-layout.css?v=20261215b159"><!-- (SH-D09 · ORD-D08b) مكوّن تخطيط اللابتوب -->
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b1058"></script>
+<script src="gmt-tools.js?v=20261215b1158"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b938"></script>
 <style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
@@ -170,7 +170,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
   <script src="gmt-notify.js?v=20261215b1078" defer></script>
   <script src="gmt-push.js?v=20261215b977" defer></script>
-  <script src="gmt-inbox.js?v=20261215b1157" defer></script>
+  <script src="gmt-inbox.js?v=20261215b1158" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261215b938"></script>
 <script src="gmt-shipping-offices.js?v=20261215b353"></script>
@@ -6175,10 +6175,11 @@ window.executeExport = async (delCompleted) => {
 
 /* (2026-08-26 · طلب المالك) دُمج التصدير مع الأرشيف الشهري: يمكن تصدير **كل الطلبات**
    أو **شهراً بعينه**. monthKey بصيغة YYYY-MM؛ بلا وسيط ⇒ الكل. */
+/* شهر الأوردر بتوقيت دمشق مو الجهاز */
+function monthOf(v) { const t = new Date(v || 0).getTime(); return isNaN(t) ? '' : new Date(t + 3 * 36e5).toISOString().slice(0, 7); }
 function exportCSV(monthKey) {
     const rows = monthKey
-        ? orders.filter(o => { const d = new Date(o.created_at || 0);
-              return !isNaN(d) && (d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')) === monthKey; })
+        ? orders.filter(o => { return monthOf(o.created_at) === monthKey; })
         : orders;
     if (!rows.length) { showToast('لا توجد طلبات في هذه الفترة', 'err'); return; }
     let csv = '\uFEFFالمعرف,اسم الزبون,الهاتف,العنوان,المنتج,الكمية,المبلغ,الفرع,شركة الشحن,الحالة,رقم التتبع,وقت الشحن,ملاحظات,رقم الأوردر,المدفوع مسبقاً,المطلوب تحصيله\n';
@@ -6254,9 +6255,9 @@ function buildMonthlyReport() {
     orders.forEach(o => {
         const d = new Date(o.created_at || Date.now());
         if (isNaN(d)) return;
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const key = monthOf(d);
         if (!map.has(key)) map.set(key, {
-            key, label: AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(),
+            key, label: AR_MONTHS[+key.slice(5) - 1] + ' ' + key.slice(0, 4),
             count: 0, total: 0,
             pending: 0, pendingAmt: 0, prepared: 0, preparedAmt: 0,
             shipped: 0, shippedAmt: 0, delivered: 0, deliveredAmt: 0,
@@ -6336,7 +6337,7 @@ window.openMonthlyReport = () => {
     const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const old = document.getElementById('monthlyReport'); if (old) old.remove();
     const now = new Date();
-    const curKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const curKey = monthOf(now);
     const cur  = rows.find(x => x.key === curKey);
     const past = rows.filter(x => x.key !== curKey);
     const g = rows.reduce((a, m) => ({
@@ -13329,14 +13330,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1157"></script>
+<script src="gmt-pwa.js?v=20261215b1158"></script>
 <script src="gmt-selfcheck.js?v=20261205a47"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1142"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1157"></script>
+<script src="gmt-whatsnew.js?v=20261215b1158"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
