@@ -13,7 +13,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     const host = document.getElementById('tab-btn-log').parentNode;
     const f = document.createElement('input'); f.type = 'file'; f.hidden = true; f.id = 'fp'; document.body.appendChild(f);
     const b = document.createElement('button'); b.id = 'shotbtn'; b.textContent = '📸 صوّر المنتج / العلبة'; b.onclick = () => f.click(); host.appendChild(b);
-    const c = document.createElement('button'); c.id = 'cambtn'; c.textContent = 'كاميرا تجريبية'; c.onclick = () => { navigator.mediaDevices && navigator.mediaDevices.getUserMedia({ video: true }).catch(() => {}); }; host.appendChild(c);
+    const c = document.createElement('button'); c.id = 'cambtn'; c.textContent = 'كاميرا تجريبية'; c.onclick = () => { (window.GMTCamera ? GMTCamera.open({ owner: 'test' }) : Promise.reject()).catch(() => {}); };   /* (LNS-D02) الكاميرا من GMTCamera بس — getUserMedia مباشر ممنوع (t_camera_unified) */ host.appendChild(c);
     const d = document.createElement('button'); d.id = 'deadbtn'; d.textContent = 'زر تجريبي ميّت'; d.setAttribute('onclick', 'void 0'); host.appendChild(d);
   });
   pg.on('filechooser', fc => {});

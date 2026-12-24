@@ -3766,7 +3766,12 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
   const money = (n) => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const today = () => (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10));   /* (POS-F46) يوم دمشق مو يوم الجهاز */
-  const monthStart = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };   /* (مراجعة ACCT-11) مكوّنات محلّية — toISOString كانت تُرجع آخر يومٍ من الشهر السابق عند UTC+3 */
+  const monthStart = () => today().slice(0, 8) + '01';   /* أوّل الشهر بيوم دمشق */
+
+  const dayOf = (d) => { const s = String(d || ''); if (s.length <= 10) return s; const t = Date.parse(s); return isNaN(t) ? s.slice(0, 10) : new Date(t + 3 * 36e5).toISOString().slice(0, 10); };   /* يوم دمشق */
+  /* (بروفة ١/١) الفترة بتبلّش من أقدم عمولة ما اندفعت إذا كانت قبل هالشهر — كان أوّل كلّ شهر يقول «لا عمولات» والباقي من الشهر الماضي ما بيبيّن */
+  const firstDue = (branchKey) => (window.allComm || []).filter((c) => c.branch_key === branchKey && c.approved && !c.paid && !c.zeroed && !c.awaiting_collection).map((c) => dayOf(c.approved_at || c.created_at)).filter(Boolean).sort()[0] || '';
+  const autoRange = () => { if (S.manual) return; const m = monthStart(), f = firstDue(S.branchKey); S.from = f && f < m ? f : m; S.to = today(); };
 
   const S = { branchKey: null, cashier: '', from: monthStart(), to: today(), data: null, busy: false };
 
@@ -3776,7 +3781,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
     const comms = (window.allComm || []).filter((c) => c.branch_key === branchKey && !c.zeroed);   /* (POS-F30) المصفّرة ما بتنعدّ عليك ولا بتنصرف — متل الكشف */
     const trans = (window.allTransfers || []).filter((t) => t.branch_key === branchKey);
 
-    const inRange = (d) => { const x = String(d || '').slice(0, 10); return x >= from && x <= to; };
+    const inRange = (d) => { const x = dayOf(d); return x >= from && x <= to; };
     const byCashier = (c) => !cashier || (c.cashier_name || '') === cashier;
 
     // الصندوق = المبيعات النقدية المحصّلة − ما رُحّل/سُحب (نفس منطق النظام الحالي)
@@ -3886,6 +3891,7 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
   function open(branchKey) {
     S.branchKey = branchKey || (window.branches || [])[0]?.key_name;
     if (!S.branchKey) return alert('لا توجد فروع');
+    S.manual = false; autoRange();
     render();
   }
 
@@ -4011,10 +4017,10 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
     if (_oldTop) { const bx = ov.querySelector('.gmt-modal-box'); if (bx) bx.scrollTop = _oldTop; }
     try { ov.querySelectorAll('[data-rev]').forEach((b) => { b.onclick = () => reverseMove(b.dataset.rev); }); } catch (_) {}
 
-    document.getElementById('st-branch').onchange = (e) => { S.branchKey = e.target.value; S.cashier = ''; render(); };
+    document.getElementById('st-branch').onchange = (e) => { S.branchKey = e.target.value; S.cashier = ''; autoRange(); render(); };
     document.getElementById('st-cashier').onchange = (e) => { S.cashier = e.target.value; render(); };
-    document.getElementById('st-from').onchange = (e) => { S.from = e.target.value; render(); };
-    document.getElementById('st-to').onchange = (e) => { S.to = e.target.value; render(); };
+    document.getElementById('st-from').onchange = (e) => { S.from = e.target.value; S.manual = true; render(); };
+    document.getElementById('st-to').onchange = (e) => { S.to = e.target.value; S.manual = true; render(); };
     loadHistory();
   }
 

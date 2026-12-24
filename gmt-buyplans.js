@@ -79,6 +79,32 @@
   function catOf(s) { s = N(s); var c = null; CATS.some(function (k) { if (k.some(function (w) { return s.indexOf(w) >= 0; })) { c = k; return true; } }); return c; }
   /* (PUR-D21b) كوبي ≠ أصلي: «بطارية كوبي ون E6» ما بتنربط لحالها بـ«LP-E6 بطارية أصلية» (أنماط تصحيحات المالك: الكوبي والأصلي منتجين) */
   var COPY = /كوبي|copy|تقليد|غير [اأ]صلي|non[- ]?original/i, ORIG = /[اأ]صلي|original|genuine/i;
+  /* (PUR-D21c · المالك seq 1765 «خطه لشراء كثير تافهه» + C2598 «اي» = الأداة) البنود بتتجمّع حسب القسم متل إكسل المالك، وكلّ قسم إلو TOTAL.
+     القسم بينحسب من الكلمات (اسم البند + المواصفة + اسم المنتج المربوط) — بلا عمود جديد بالقاعدة. الترتيب مهمّ: «شاحن E6» قبل «بطارية»، و«Light stands» ستاند مو إضاءة. */
+  var SECS = [
+    ['هودات', /\bhood|هود/],
+    ['شواحن', /charger|شاحن/],
+    ['بطاريات', /batter(y|ies)(?! compartment)|بطاري|\blp-?e\d|\bnp-?[a-z]?\d|\ben-?el/],
+    ['فلاشات وتريغر', /flash|speedlite|فلاش|\btt\d{3}|\bit32|\bv1\b|\bv8\d0|\bms ?300|\bsk\d{3}|\bx[12]t|trigger|تريغر/],
+    ['ستاندات وترايبودات', /light stands?\b|ستاندات|tripod|ترايبود|monopod|yunteng|\bvct-/],
+    ['خلفيات', /backdrop|background|خلفي/],
+    ['إضاءة', /\bled|light|lamp|\brgb|rgb\b|إضاء|ضوء|رينغ|ring|\brl-|\bym-|\bay-|هيد/],
+    ['سوفت بوكس وعاكسات وصناديق تصوير', /softbox|soft box|سوفت|reflector|عاكس|umbrella|شمسي|studio box|photo box/],
+    ['ستاندات وترايبودات', /stand|ستاند|حامل/],
+    ['قشاطات وسترات', /strap|قشاط|dual shoulder|\bvest|سترة/],
+    ['شنط', /bags?\b|backpack|شنط|حقيب/],
+    ['كفرات وحماية', /\bcase|silicon|سيليكون|كفر|feathery|protector/],
+    ['أغطية', /\bcaps?\b|غطاء|أغطي|cover/]
+  ];
+  var SEC_OTHER = 'متفرّقات';
+  function secOf(x) {
+    var pr = x.product_id && prodIndex().byId[x.product_id];
+    var t = String([x.spec, x.name, pr && pr.name].join(' ')).toLowerCase();
+    for (var i = 0; i < SECS.length; i++) if (SECS[i][1].test(t)) return SECS[i][0];
+    return SEC_OTHER;
+  }
+  function secRank(n) { for (var i = 0; i < SECS.length; i++) if (SECS[i][0] === n) return i; return 99; }
+  function bySecOn() { try { return localStorage.getItem('gmt_bp_bysec') !== '0'; } catch (_) { return true; } }
   function gradeOk(item, name) { var a = String((item.spec || '') + ' ' + (item.name || '')), b = String(name || ''); return !((COPY.test(a) && ORIG.test(b) && !COPY.test(b)) || (COPY.test(b) && ORIG.test(a) && !COPY.test(a))); }
   function catOk(item, name) { var c = catOf((item.spec || '') + ' ' + (item.name || '')); if (!c) return true; var n = N(name); return c.some(function (w) { return n.indexOf(w) >= 0; }); }
   function tokSet(s) { var o = {}; codes(s).forEach(function (t) { o[t] = 1; }); return o; }
@@ -191,6 +217,7 @@
     '.bp-hdr,.bp-r{display:grid;grid-template-columns:26px 56px minmax(0,1fr) 72px 86px 84px 86px 118px minmax(110px,180px) 34px;gap:7px;align-items:center}' +
     /* (PUR-F22 · A1400 «فورا يظهر عندي توتال الفاتوره … نفس ملف الاكسل») توتال السطر + TOTAL كلّ دفعة + شريط الأحجام فوق */
     '.bp-r .tt{font-weight:900;font-size:13.5px;color:#0f1219;text-align:center;font-variant-numeric:tabular-nums}.bp-r .tt.no{color:#b45309;font-size:11.5px}' +
+    '.bp-sh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;padding:5px 10px;border-inline-start:5px solid #D5001C;background:#fff1f2;border-radius:8px;font-size:13px}.bp-sh b{font-size:14px;font-weight:900}.bp-sh span{color:#5b6472;font-weight:800;margin-inline-start:auto}' +
     '.bp-tot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin:4px 0 2px;padding:8px 12px;border:2px solid #0f1219;border-radius:12px;background:#fffbea;font-weight:900;font-size:13.5px}.bp-tot b{font-size:17px}.bp-tot .no{color:#b45309;font-size:12px}' +
     '.bp-sum{position:sticky;top:0;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:6px 0 8px;background:#f5f6f8;margin:0 0 6px}.bp-sum button{flex-shrink:0;border:1.5px solid rgba(15,18,25,.15);background:#fff;border-radius:12px;padding:6px 10px;font:inherit;font-size:11.5px;font-weight:800;color:#5b6472;cursor:pointer;text-align:right}.bp-sum button b{display:block;font-size:16px;color:#0f1219}.bp-sum button.all{background:#0f1219;color:#cbd5e1}.bp-sum button.all b{color:#fff}' +
     '.bp-hdr{font-size:11.5px;font-weight:900;color:#5b6472;padding:0 10px 3px}' +
@@ -316,9 +343,12 @@
     var R = { b: {}, all: { n: 0, pcs: 0, val: 0, nop: 0 } };
     all.forEach(function (x) { if (x.status === 'dropped') return; var o = ov && ov.id === x.id ? ov : null, bn = x.batch || 1, B = R.b[bn] || (R.b[bn] = { n: 0, pcs: 0, val: 0, nop: 0 });
       var q = o && o.f === 'qty' ? num(o.v) : num(x.qty), t = rowTot(x, o);
-      [B, R.all].forEach(function (k) { k.n++; k.pcs += q; if (t == null) k.nop++; else k.val += t; }); });
+      var sk = bn + '|' + secOf(x), SB = (R.s || (R.s = {}))[sk] || (R.s[sk] = { n: 0, pcs: 0, val: 0, nop: 0 });
+      [B, R.all, SB].forEach(function (k) { k.n++; k.pcs += q; if (t == null) k.nop++; else k.val += t; }); });
+    R.s = R.s || {};
     return R;
   }
+  function secTxt(T) { return T.n + ' بند · ' + fq(T.pcs) + ' قطعة · TOTAL ' + money(T.val) + (T.nop ? ' · ⚠️ ' + T.nop + ' بلا سعر' : ''); }
   function totTxt(T) { return T.n + ' بند · ' + fq(T.pcs) + ' قطعة · ' + money(T.val) + (T.nop ? ' · ⚠️ ' + T.nop + ' بلا سعر' : ''); }
   function totRow(T, nm) { return '<span>TOTAL ' + esc(nm) + '</span><span>' + fq(T.pcs) + ' قطعة</span><b data-tt-val>' + money(T.val) + '</b>' + (T.nop ? '<span class="no">+ ' + T.nop + ' بند بلا سعر (مو محسوب)</span>' : ''); }
   function sumBar(TT, pl, bnums) {
@@ -331,6 +361,7 @@
     var all = itemsOf(S.cur), TT = totals(all, ov), x = ov && itemById(ov.id);
     if (x) { var c = m.querySelector('[data-tt-row="' + x.id + '"]'), t = rowTot(x, ov); if (c) { c.textContent = t == null ? 'بلا سعر' : money(t); c.classList.toggle('no', t == null); } }
     Object.keys(TT.b).forEach(function (bn) { var T = TT.b[bn], h = m.querySelector('[data-tt-bh="' + bn + '"]'), r = m.querySelector('[data-tt-bt="' + bn + '"]'); if (h) h.textContent = totTxt(T); if (r) r.innerHTML = totRow(T, batchName(pl, +bn)); });
+    Object.keys(TT.s).forEach(function (sk) { var e2 = m.querySelector('[data-tt-sh="' + sk.replace(/"/g, '') + '"]'); if (e2) e2.textContent = secTxt(TT.s[sk]); });
     var sb = m.querySelector('[data-tt-sum]'); if (sb) { var bn2 = Object.keys(batchSet(S.cur)).map(Number).sort(function (a, b) { return a - b; }); sb.innerHTML = sumBar(TT, pl, bn2.length ? bn2 : [1]); }
   }
   function paintPlan() {
@@ -354,6 +385,7 @@
       '<div class="bp-tools"><input class="in" id="bp-iq" type="search" style="flex:1;min-width:170px" placeholder="🔎 دوّر بالبنود" value="' + esc(S.iq) + '">' +
       '<button class="chip' + (!S.st ? ' on' : '') + '" type="button" data-st="">الكلّ ' + all.length + '</button>' +
       Object.keys(STS).filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip' + (S.st === k ? ' on' : '') + '" type="button" data-st="' + k + '">' + STS[k].t + ' ' + cnt[k] + '</button>'; }).join('') +
+      '<button class="chip' + (bySecOn() ? ' on' : '') + '" type="button" data-a="bysec" title="تجميع البنود حسب القسم (هودات · بطاريات · إضاءة…) وكلّ قسم مع مجموعه">🗂️ حسب القسم</button>' +
       '<button class="chip" type="button" data-a="selall">☑ تحديد الظاهر</button>' + (nsel ? '<button class="chip on" type="button" data-a="selnone">✕ ' + nsel + ' محدّد</button><button class="chip" type="button" data-a="bulk">⚙️ للمحدّد…</button>' : '') + '</div>' +
       '<div class="bp-hdr"><span></span><span></span><span>البند · الدراسة (عنّا · على الطريق · مبيع · اشترينا)</span><span>الكمّية</span><span>سعر المورّد $</span><span>التوتال $</span><span>سعرنا $</span><span>الحالة</span><span>ملاحظة</span><span></span></div><div data-grid>';
     bnums.forEach(function (bn) {
@@ -362,7 +394,17 @@
       var fk = S.cur + ':' + bn;
       h += '<div class="bp-bh" data-batch="' + bn + '" id="bp-b' + bn + '"><span>' + esc(batchName(pl, bn)) + '</span><span style="opacity:.85;font-weight:700" data-tt-bh="' + bn + '">' + totTxt(T) + '</span><span class="sp"></span>' +
         '<button type="button" data-a="bxl">⬇️ Excel الدفعة</button><button type="button" data-a="bname">✎ الاسم</button><button type="button" data-a="bfold">' + (S.fold[fk] ? '▸ فتح' : '▾ طيّ') + '</button></div>';
-      if (!S.fold[fk]) h += bi.length ? bi.map(rowHtml).join('') : '<div class="em" style="padding:10px">' + (ball.length ? 'ما في بنود بهالفلتر' : 'فاضية') + '</div>';
+      if (!S.fold[fk]) {
+        if (!bi.length) h += '<div class="em" style="padding:10px">' + (ball.length ? 'ما في بنود بهالفلتر' : 'فاضية') + '</div>';
+        else if (!bySecOn()) h += bi.map(rowHtml).join('');
+        else {
+          var G = {}; bi.forEach(function (x) { var k = secOf(x); (G[k] = G[k] || []).push(x); });
+          Object.keys(G).sort(function (a, b) { return secRank(a) - secRank(b); }).forEach(function (k) {
+            var sk = bn + '|' + k, ST = TT.s[sk] || { n: 0, pcs: 0, val: 0, nop: 0 };
+            h += '<div class="bp-sh" data-sec="' + esc(k) + '"><b>' + esc(k) + '</b><span data-tt-sh="' + esc(sk) + '">' + secTxt(ST) + '</span></div>' + G[k].map(rowHtml).join('');
+          });
+        }
+      }
       if (ball.length) h += '<div class="bp-tot" data-tt-bt="' + bn + '">' + totRow(T, batchName(pl, bn)) + '</div>';
     });
     h += '</div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="newbatch">➕ دفعة جديدة</button></div></div>';
@@ -454,6 +496,7 @@
       if (a === 'pdf') return printPlan(exportSet());
       if (a === 'send') return sendSupplier(exportSet());
       if (a === 'copy') return copyText(exportSet());
+      if (a === 'bysec') { try { localStorage.setItem('gmt_bp_bysec', bySecOn() ? '0' : '1'); } catch (_) {} return paintPlan(); }
       if (a === 'selall') { visItems().forEach(function (y) { S.sel[y.id] = true; }); return paintPlan(); }
       if (a === 'selnone') { S.sel = {}; return paintPlan(); }
       if (a === 'bulk') return bulkMenu();
