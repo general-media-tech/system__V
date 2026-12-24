@@ -21,7 +21,9 @@
     var key = JSON.stringify(body || {});
     if (inflight[key]) return inflight[key];
     var p = call0(body); inflight[key] = p;
-    var done = function () { delete inflight[key]; };
+    /* (seq 2602 · سجلّ الأخطاء ×11) «تمّ» أو توثيق الجهاز كان ينبعت مرّتين ورا بعض (الأوّل خلص والتاني لحقه) ⇒ نفس الردّ بيتشاركوه ٣ ثواني */
+    var keep = body && (body.action === 'act' || body.via === 'push') ? 3000 : 0;
+    var done = function (r) { if (keep && r && !r.offline) setTimeout(function () { delete inflight[key]; }, keep); else delete inflight[key]; };
     p.then(done, done);
     return p;
   }
