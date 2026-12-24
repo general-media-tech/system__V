@@ -728,7 +728,7 @@ async function _sbAll(path) {
 async function loadClosedYear() {
   try { const r = await sb('GET', '/rest/v1/gmt_fiscal_years?select=year&order=year.desc&limit=1'), a = Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); window.GMT_CLOSED_THROUGH = Math.max(Number(window.GMT_CLOSED_THROUGH) || 0, Number(a[0] && a[0].year) || 0); } catch (_) {}
 }
-function _inClosedYear(inv) { const y = new Date(inv && inv.created_at || 0).getFullYear(); return !!window.GMT_CLOSED_THROUGH && y > 2000 && y <= window.GMT_CLOSED_THROUGH; }
+function _inClosedYear(inv) { const y = new Date(Date.parse(inv && inv.created_at || 0) + 3 * 36e5).getUTCFullYear(); return !!window.GMT_CLOSED_THROUGH && y > 2000 && y <= window.GMT_CLOSED_THROUGH; }
 async function loadCostData() {
   await loadClosedYear();
   try {
@@ -6676,7 +6676,7 @@ async function saveStoreStory() {
    · بعدها رسالة واتساب جاهزة بالفصحى: الكود + طريقة الحصول على كوبون كلّ مرّة + الرابط · أو «الرابط بس» قبل ما ينشر ══ */
 let _sg = null;
 function _sgMoney(t, v) { return t === 'percent' ? Math.round(v) + '%' : (Math.round(v * 100) / 100) + '$'; }
-function _sgDay(d) { try { return new Date(d).toISOString().slice(0, 10); } catch (_) { return ''; } }
+function _sgDay(d) { try { return new Date(new Date(d).getTime() + 3 * 36e5).toISOString().slice(0, 10); } catch (_) { return ''; } }
 function _sgTeach(name, cfg) {
   return 'مرحباً ' + (name || '') + '،\n' +
     'شاركنا تجربتك واحصل على كوبون خصم بقيمة ' + _sgMoney(cfg.discount_type, Number(cfg.discount_value)) + ' في متجر GMT:\n' +
@@ -7177,7 +7177,7 @@ function isHalebBranch(key) {
 
 // ── فلترة بحسب الشهر المُختار (افتراضياً الشهر الحالي) ──
 /* (مراجعة ACCT-11) الأشهر بالتوقيت المحلّي لا UTC — فاتورة بعد منتصف الليل بتوقيت دمشق كانت تُحسب في الشهر السابق */
-const __ymLocal = (v) => { const s = String(v == null ? '' : v); if (s.length <= 10) return s.slice(0, 7); const d = new Date(s); if (isNaN(d.getTime())) return s.slice(0, 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const __ymLocal = (v) => { const s = String(v == null ? '' : v); if (s.length <= 10) return s.slice(0, 7); const n = Date.parse(s); return isNaN(n) ? s.slice(0, 7) : new Date(n + 3 * 36e5).toISOString().slice(0, 7); };   /* شهر دمشق مو شهر الجهاز (ACC-F24) */
 let accSelectedMonth = __ymLocal(new Date().toISOString()); // 'YYYY-MM' | 'all'
 let __accUserPicked = false;   /* لم يختر المستخدم شهراً بعد ⇒ إن خلا الشهر الحاليّ من الفواتير نفتح «كل الفترة» بدل صفرٍ صامت */
 
@@ -7913,7 +7913,7 @@ function renderAccounting() {
 
       ${(() => { /* (ACC-D13 · seq A1224) «الزيادة» = احتياط مرتجعات: المحصَّل − خسائر المرتجعات */
         if (!window.GMTCarrierStmt || !GMTCarrierStmt.reserve) return '';
-        const _d = new Date(), _m0 = new Date(_d.getFullYear(), _d.getMonth(), 1).toISOString();
+        const _m0 = new Date(__ymLocal(new Date().toISOString()) + '-01T00:00:00+03:00').toISOString();
         const M = GMTCarrierStmt.reserve(allOrdersAcc, allExpenses, { from: _m0 }), A = GMTCarrierStmt.reserve(allOrdersAcc, allExpenses, {});
         return `<div class="acc-card" data-acc-reserve style="border-right:4px solid #0d9488;" title="الزيادة اللي منضيفها أحياناً عالتحصيل (ما منعدفع أجار شحن) = احتياط بيغطّي خسائر المرتجعات">
         <div class="acc-card-lbl">🛡️ احتياط المرتجعات (هالشهر)</div>

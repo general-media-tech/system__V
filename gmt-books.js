@@ -214,7 +214,7 @@
     var box = document.createElement('div'); box.dir = 'rtl';
     box.style.cssText = 'background:#f8fafc;border-radius:16px;padding:14px;width:100%;max-width:920px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:inherit';
     var MOD = GMTModal.open({ bare: true, id: 'gmt-books', body: box }); var w = MOD.el; w.setAttribute('data-books', ''); /* (SH-D04f) */
-    var X = null, loadError = '', loading = true, st = { year: o.year || new Date().getFullYear(), tab: 'sum', kind: '', q: '' };
+    var X = null, loadError = '', loading = true, st = { year: o.year || +today().slice(0, 4), tab: 'sum', kind: '', q: '' };
     function ctx() { return Object.assign({}, typeof getCtx === 'function' ? getCtx() : getCtx, X || {}); }
     function closedRow(y) { return ((X && X.closed) || []).find(function (r) { return Number(r.year) === Number(y); }); }
     function paint() {
@@ -222,7 +222,7 @@
         box.innerHTML = '<div style="padding:30px;text-align:center;font-weight:800;color:#64748b">' + (loading ? '⏳ عم يجمع السجلّ المالي…' : '<div style="color:#b91c1c;margin-bottom:10px">تعذّر تحميل بعض مصادر المحاسبة؛ ما رح نعرضها كأرصدة صفرية.</div><div style="font-size:12px;font-weight:600;margin-bottom:12px">' + esc(loadError) + '</div><button data-bk-retry style="' + BTN + '">إعادة المحاولة</button>') + '</div>'; return;
       }
       var C = ctx(), R = yearRange(st.year), S = summary(C, R), P = position(C), J = journal(C, R), cr = closedRow(st.year), prev = closedRow(st.year - 1);
-      var years = {}; years[new Date().getFullYear()] = 1; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000) years[y] = 1; });
+      var years = {}; years[+today().slice(0, 4)] = 1; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000) years[y] = 1; });
       var tabs = [['sum', '📊 السنة'], ['pos', '⚖️ ما لنا وما علينا'], ['jr', '📒 كلّ الحركات (' + J.length + ')'], ['close', cr ? '🔒 مقفولة' : '🔒 إقفال السنة']];
       var body = '';
       if (st.tab === 'sum') {

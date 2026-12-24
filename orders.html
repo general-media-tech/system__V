@@ -6175,10 +6175,11 @@ window.executeExport = async (delCompleted) => {
 
 /* (2026-08-26 · طلب المالك) دُمج التصدير مع الأرشيف الشهري: يمكن تصدير **كل الطلبات**
    أو **شهراً بعينه**. monthKey بصيغة YYYY-MM؛ بلا وسيط ⇒ الكل. */
+/* شهر الأوردر بتوقيت دمشق مو الجهاز */
+function monthOf(v) { const t = new Date(v || 0).getTime(); return isNaN(t) ? '' : new Date(t + 3 * 36e5).toISOString().slice(0, 7); }
 function exportCSV(monthKey) {
     const rows = monthKey
-        ? orders.filter(o => { const d = new Date(o.created_at || 0);
-              return !isNaN(d) && (d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0')) === monthKey; })
+        ? orders.filter(o => { return monthOf(o.created_at) === monthKey; })
         : orders;
     if (!rows.length) { showToast('لا توجد طلبات في هذه الفترة', 'err'); return; }
     let csv = '\uFEFFالمعرف,اسم الزبون,الهاتف,العنوان,المنتج,الكمية,المبلغ,الفرع,شركة الشحن,الحالة,رقم التتبع,وقت الشحن,ملاحظات,رقم الأوردر,المدفوع مسبقاً,المطلوب تحصيله\n';
@@ -6254,9 +6255,9 @@ function buildMonthlyReport() {
     orders.forEach(o => {
         const d = new Date(o.created_at || Date.now());
         if (isNaN(d)) return;
-        const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const key = monthOf(d);
         if (!map.has(key)) map.set(key, {
-            key, label: AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(),
+            key, label: AR_MONTHS[+key.slice(5) - 1] + ' ' + key.slice(0, 4),
             count: 0, total: 0,
             pending: 0, pendingAmt: 0, prepared: 0, preparedAmt: 0,
             shipped: 0, shippedAmt: 0, delivered: 0, deliveredAmt: 0,
@@ -6336,7 +6337,7 @@ window.openMonthlyReport = () => {
     const f = n => fxM(n);   /* (seq 2097) عرض بعملة الزرّ */
     const old = document.getElementById('monthlyReport'); if (old) old.remove();
     const now = new Date();
-    const curKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const curKey = monthOf(now);
     const cur  = rows.find(x => x.key === curKey);
     const past = rows.filter(x => x.key !== curKey);
     const g = rows.reduce((a, m) => ({
