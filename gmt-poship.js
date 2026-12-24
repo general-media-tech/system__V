@@ -33,7 +33,7 @@
     var ok = !!(o.tracking || o.cbm || o.warehouse || o.loaded);
     o.ok = ok; return o;
   }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { try { if (g.GMTClock && GMTClock.today) return GMTClock.today(); } catch (_) {} var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function ids(s) { return (s && s.invoice_ids || []).map(String); }
 
   function nextRef(list, year) {
@@ -144,7 +144,7 @@
     if (h.ready_loaded === true) return true;
     if (!ps.length || !ps.every(function (p) { return p && p.delivered_at; })) return false;
     var last = ps.map(function (p) { return String(p.delivered_at).slice(0, 10); }).sort().pop();
-    return String(today || new Date().toISOString().slice(0, 10)) > last;
+    return String(today || (window.GMTClock && GMTClock.today ? GMTClock.today() : new Date().toISOString().slice(0, 10))) > last;
   }
   function lbl(k, rt, ship) { var h = ship && handoverOf(ship); if (rt === 'eu_consol' && k === 'warehouse' && h.carrier) return 'سلّمناها لـ' + carrierName(h.carrier); var P = g.GMTPCenter, L = P && P.SHIP_LBL && P.SHIP_LBL[rt]; return L && L[k] ? L[k] : (STATUS[k] ? STATUS[k][0].replace(/^\S+\s/, '') : k); }
   var ICON = { booked: '📝', warehouse: '🏬', loaded: '📦', transit: '🚢', syria: '🇸🇾', customs: '🛃', arrived: '✅' };
@@ -355,7 +355,7 @@ var _gmtM_SH_D04i_3 = GMTModal.open({ bare: true, dismissible: false });
       var nums = cleanParcels(st.parcels);
       if (!nums.length) { toast('حطّ رقم الطرد', 'err'); return; }
       st.busy = true; paint(st.file ? '' : '');
-      var today = new Date().toISOString().slice(0, 10), saved = null, shipId = ship && ship.id;
+      var today = window.GMTClock && GMTClock.today ? GMTClock.today() : new Date().toISOString().slice(0, 10), saved = null, shipId = ship && ship.id;
       try {
         await loadAll();
         var cur = shipId ? LIST.find(function (x) { return String(x.id) === String(shipId); }) : null;
@@ -452,7 +452,7 @@ var _gmtM_SH_D04i_4 = GMTModal.open({ bare: true, dismissible: false });
         var set = function (k, val) { var el = F.querySelector('[data-sf="' + k + '"],[data-sd="' + k + '"]'); if (el && val != null && val !== '') { el.value = val; el.removeAttribute('data-auto'); } };
         set('tracking', N.tracking); set('cartons', N.cartons); set('cbm', N.cbm); set('kg', N.kg); set('rate_cbm', N.rate_cbm); set('express_no', N.express_no); set('warehouse', N.warehouse);
         if (N.mode) set('mode', N.mode);
-        var ld = N.loaded || (N.isLoad ? new Date().toISOString().slice(0, 10) : ''); set('loaded', ld);
+        var ld = N.loaded || (N.isLoad ? today() : ''); set('loaded', ld);
         if (N.days && (ld || N.warehouse)) set('eta', addDays(addDays(ld || N.warehouse, LEAD.depart), N.days));   /* (B1523) مدّة الإشعار «من المغادرة» ⇐ التحميل + ١٤ يوم للانطلاق (من الرحلات السابقة) */
         var cr = F.querySelector('[data-sf="carrier"]'); if (cr && !cr.value) cr.value = (g.GMTPoPay && GMTPoPay.DEFAULT_CN_PAYEE) || 'كيو كارجو';
         var hs = F.querySelector('[data-sf-status]'); if (hs) hs.value = ld ? 'loaded' : N.warehouse ? 'warehouse' : '';
@@ -480,7 +480,7 @@ var _gmtM_SH_D04i_4 = GMTModal.open({ bare: true, dismissible: false });
         if (k === 'arrived') patch.arrived_at = new Date().toISOString();
         /* (PUR-D12) كلّ مرحلة بتاريخها (اليوم) — وبتنعدّل من ✏️ */
         var cur0 = LIST.find(function (x) { return String(x.id) === String(id); }) || {};
-        if (k !== 'cancelled') { var D0 = Object.assign({}, dates(cur0)); D0[k] = new Date().toISOString().slice(0, 10); patch.stage_dates = D0; if (k === 'transit' && !cur0.etd) patch.etd = D0[k]; }
+        if (k !== 'cancelled') { var D0 = Object.assign({}, dates(cur0)); D0[k] = today(); patch.stage_dates = D0; if (k === 'transit' && !cur0.etd) patch.etd = D0[k]; }
         try { var saved = await save(patch, id); paint(); if (k === 'arrived') toast('✅ دخلت مستودعنا — استلم كلّ فاتورة من زرّ «📦 استلم» (بالمسح)', 'ok'); if (o.onChange) o.onChange();
           if (o.onStage && k !== 'cancelled') { try { await o.onStage(k, saved || Object.assign({}, cur0, patch)); } catch (_) {} } }
         catch (err) { toast('تعذّر التحديث: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }

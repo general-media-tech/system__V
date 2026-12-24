@@ -22,7 +22,7 @@
 <script src="gmt-undo.js?v=20261220a2"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
 <script src="gmt-buytrend.js?v=20261215b785"></script>
-<script src="gmt-buyplans.js?v=20261215b1123"></script>
+<script src="gmt-buyplans.js?v=20261215b1133"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (١١ ت١ — Notes ٨ ت١ ٨:١٢م) «أداة إنشاء المشتريات اللي لازم نشتريها… بدها تطوير: تعرض لي كل المنتجات مخزونها أقل من ١٠ قطع
@@ -395,7 +395,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   }
   function status(t) { $('b-st').textContent = t || ''; }
   function prog(p) { var el = $('prog'); el.style.display = p == null ? 'none' : ''; if (p != null) el.firstElementChild.style.width = Math.round(p * 100) + '%'; }
-  function today() { return new Date().toISOString().slice(0, 10); }
+  function today() { try { if (window.GMTClock && GMTClock.today) return GMTClock.today(); } catch (_) {} var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
   function dl(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 
   /* صورةٌ مصغّرة JPEG لتضمينها في Excel (لا تُوقف الملف إن تعذّرت) */
@@ -537,8 +537,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1078" defer></script>
-<script src="gmt-pwa.js?v=20261215b1128"></script>
-<script src="gmt-whatsnew.js?v=20261215b1128"></script>
+<script src="gmt-pwa.js?v=20261215b1133"></script>
+<script src="gmt-whatsnew.js?v=20261215b1133"></script>
 <script src="gmt-refresh.js?v=20261124b2"></script>
 </body>
 </html>

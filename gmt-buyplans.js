@@ -743,7 +743,7 @@
     await (async function () { var i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async function () { while (i < items.length) { var k = i++; var t = await thumb(ord[k].image_url); if (t) { var id = wb.addImage({ base64: t.data, extension: 'jpeg' }); ws.addImage(id, { tl: { col: 1.06, row: rowOf[k] - 1 + 0.06 }, ext: { width: t.w * 0.75, height: t.h * 0.75 } }); } done++; } })); })();
     g.__lastBuyPlanBook = wb;
     var buf = await wb.xlsx.writeBuffer();
-    var slug = String((pl && pl.origin) || 'plan') + '_' + new Date().toISOString().slice(0, 10);
+    var slug = String((pl && pl.origin) || 'plan') + '_' + (g.GMTClock && GMTClock.today ? GMTClock.today() : new Date().toISOString().slice(0, 10));
     return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: 'GMT_' + (mode === 'quote' ? 'RFQ' : mode === 'ours' ? 'TARGET' : 'PO') + '_' + slug + '.xlsx' };
   }
   function dl(f) { var a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
@@ -817,7 +817,7 @@
     g.GMTPrintOpen(html, { frame: true });   /* (PRT-D01d) */
   }
   function copyText(items) {
-    var pl = planOf(S.cur), t = pl.name + ' — ' + new Date().toISOString().slice(0, 10) + '\n';
+    var pl = planOf(S.cur), t = pl.name + ' — ' + (g.GMTClock && GMTClock.today ? GMTClock.today() : new Date().toISOString().slice(0, 10)) + '\n';
     var byB = {}; items.forEach(function (x) { (byB[x.batch || 1] = byB[x.batch || 1] || []).push(x); });
     Object.keys(byB).sort(function (a, b) { return a - b; }).forEach(function (bn) { t += '\n' + batchName(pl, +bn) + '\n' + byB[bn].map(function (x) { return '• ' + x.name + (x.spec && N(x.spec) !== N(x.name) ? ' (' + x.spec + ')' : '') + ' × ' + fq(x.qty); }).join('\n') + '\n'; });
     try { navigator.clipboard.writeText(t); toast('انْنسخ النصّ'); } catch (_) { GMTAsk.alert(t, { title: 'انسخ' }); }
