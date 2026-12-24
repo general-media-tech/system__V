@@ -21,6 +21,8 @@ const H = require('./h.js'); let f = 0, n = 0; const ok = (c, m) => { console.lo
     for (let i = 0; i < 130; i++) touch(i + 20, { haleb: 1 }); o.many = await sync(); for (let i = 0; i < 300; i++) touch(i, { haleb: 2 }); o.bulk = await sync(); o.after = await sync();
     DB = DB.map(x => Object.assign({}, x, { new_col: null })); o.col = await sync(); o.colAfter = await sync();
     await GMTCache.bulkPut('dtest', [{ id: DB[5].id, haleb: 777 }]); o.local = await sync();
+    await GMTCache.bulkPut('dtest', [Object.assign({}, DB[5], { id: 'zzz' })]); o.ladd = await sync(); await GMTCache.bulkPut('dtest', [{ id: DB[5].id, extra: 1 }]); o.part = await sync();
+    await GMTCache.replaceCollection('dtest', JSON.parse(JSON.stringify(DB))); o.repl = await sync(); await GMTCache.replaceCollection('dtest', DB.map(x => ({ id: x.id, updated_at: x.updated_at }))); o.replBad = await sync();
     const N = Date.now; Date.now = () => N() + 25 * 3600e3; o.day = await sync(); Date.now = N; o.clock = await sync();
     cut = 100; o.cut = await sync(); cut = 0;
     const keep = JSON.stringify(DB); touch(7, { haleb: 55 }); die = true; { const x = await GMTCache.syncCollection({ name: 'dtest', table: 'products', sbConfig: { url: 'https://dtest.local', key: 'k' } }); o.die = { off: x.offline, old: x.rows.length === DB.length && x.rows.find(r => r.id === DB[7].id).haleb !== 55 }; } die = false; o.back = await sync(); void keep;
@@ -28,7 +30,7 @@ const H = require('./h.js'); let f = 0, n = 0; const ok = (c, m) => { console.lo
   const is = (k, kinds, m, some) => ok(R[k].same && !R[k].off && R[k].kinds === kinds && (some == null || R[k].some === some), m + ' ' + JSON.stringify(R[k]));
   is('first', 'full', 'أوّل مرّة ⇒ كامل'); is('again', 'index+some', 'ما تغيّر شي ⇒ فهرس وصفّ واحد بس', 1); is('edit', 'index+some', 'كمّية وسعر تغيّروا ⇒ بس الصفّين', 2);
   is('del', 'index+some', 'منتج انحذف ⇒ بيختفي'); is('add', 'index+some', 'منتج جديد ⇒ بيظهر', 1); is('many', 'index+some', '١٣٠ تغيّروا ⇒ على دفعات', 130); is('bulk', 'index+full', '٣٠٠ تغيّروا ⇒ كامل'); is('after', 'index+some', 'وبعده بيرجع خفيف');
-  is('col', 'index+some+full', 'عمود جديد بالجدول ⇒ كامل'); is('colAfter', 'index+some', 'وبعده خفيف'); is('local', 'full', 'تعديل محلّي ما انتأكّد ⇒ كامل، والقاعدة بتغلب'); is('day', 'full', 'مرّ يوم ⇒ كامل'); is('clock', 'full', 'ساعة الجهاز رجعت ⇒ كامل');
+  is('col', 'index+some+full', 'عمود جديد بالجدول ⇒ كامل'); is('colAfter', 'index+some', 'وبعده خفيف'); is('local', 'index+some', 'تعديل محلّي ما انتأكّد ⇒ هالصفّ بس بينقرا، والقاعدة بتغلب', 1); is('ladd', 'index+some', 'صفّ محلّي مو بالقاعدة ⇒ بيختفي'); is('part', 'index+some+full', 'صفّ محلّي ناقص أعمدة ⇒ كامل'); is('repl', 'index+some', 'التجهيز نزّل الكلّ ⇒ الفتحة بعده خفيفة', 1); is('replBad', 'index+some+full', 'التجهيز نزّل أعمدة ناقصة ⇒ كامل'); is('day', 'full', 'مرّ يوم ⇒ كامل'); is('clock', 'full', 'ساعة الجهاز رجعت ⇒ كامل');
   is('cut', 'index+full', 'فهرس وصل ناقص ⇒ ولا منتج بينشال، تنزيل كامل'); ok(R.die.off === true && R.die.old, 'النت انقطع بين الفهرس والتغييرات ⇒ «بلا اتصال» والنسخة القديمة كاملة ' + JSON.stringify(R.die)); is('back', 'index+some', 'رجع النت ⇒ التعديل بيوصل', 1);
   ok(R.off.off === true && R.off.same, 'بلا نت ⇒ المحفوظ متل قبل ' + JSON.stringify(R.off));
   const own = errs.filter(e => !/status of 40[04]/.test(e)); ok(!own.length, 'بلا أخطاء JS ' + own.join(' | ')); await browser.close();
