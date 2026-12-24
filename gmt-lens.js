@@ -14,7 +14,7 @@
   'use strict';
   if (global.GMTLens) return;
   /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1097'; document.head.appendChild(_w); }
+  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1202'; document.head.appendChild(_w); }
   var doc = global.document;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function visionURL() {
@@ -26,7 +26,7 @@
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
   function curCode(c) { return global.GMTOldCodes ? String(global.GMTOldCodes.to(c)) : String(c); }   /* (A1948) ملصق قديم ⇒ الباركود الحاليّ */
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b1097').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b1202').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b391'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261215b1032'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261215b1038'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
