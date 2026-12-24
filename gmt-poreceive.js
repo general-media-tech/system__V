@@ -68,7 +68,7 @@
     var row = Object.assign({}, cur, upd);
     if (!conflict && state === 'paid' && !direct && newCL > 0.005) {
       if (g.GMTPoPay && GMTPoPay.setCostState) { try { var rs = await GMTPoPay.setCostState(row, ['cost_local'], 'paid'); if (rs && rs.p) row = rs.p; } catch (_) {} }
-      else { cs.cost_local = { state: 'paid', paid_at: new Date().toISOString().slice(0, 10), paid_by: (g.GMTRole && GMTRole.name && GMTRole.name()) || null, src: 'box' }; await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id), { cost_status: cs, costs_paid: true }, 'return=minimal'); }
+      else { cs.cost_local = { state: 'paid', paid_at: (g.GMTClock && GMTClock.today ? GMTClock.today() : new Date().toISOString().slice(0, 10)), paid_by: (g.GMTRole && GMTRole.name && GMTRole.name()) || null, src: 'box' }; await req('PATCH', 'import_log?id=eq.' + encodeURIComponent(s.id), { cost_status: cs, costs_paid: true }, 'return=minimal'); }
     }
     /* كلفة المنتج: متوسّط موزون لسطوره بهالفاتورة · بس بسعر شراء > 0 · وبس إذا ما في فاتورة أحدث فيها نفس المنتج (B1238) */
     var by = {}; items1.forEach(function (i) { if (!i.id || !(origOf(i) > 0) || !(Number(i.qty) > 0)) return; var k = String(i.id), b = by[k] || (by[k] = { q: 0, w: 0 }); b.q += Number(i.qty); b.w += Number(i.qty) * i.unit_price; });
