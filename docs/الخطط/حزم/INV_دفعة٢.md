@@ -63,6 +63,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 | INV-X14 | الجرد | كاشف «select.value بلا خيارات» + async بلا await (تقرير) | `tests/harness/t_select_fill_order.js` · `docs/تقرير_ترتيب_ملء_القوائم.md` | و |
 
 ### INV-X14
+- منجز: ✅ ٢٤ ك١ · الكاشف شغّال `t_select_fill_order`
 - العنوان: (كان INV-F35d) صيد نمط «select.value بلا خيارات» + async بلا await
 - الملفّات: `tests/harness/t_select_fill_order.js` (جديد) · `docs/تقرير_ترتيب_ملء_القوائم.md` (جديد)
 - للقراءة: `inventory.html` · `pos.html` · `purchase.html` · `orders.html` · `admin_pos.html` · `docs/studies/INV-F35.md`

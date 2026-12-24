@@ -2002,7 +2002,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
     /* GMTModal supplies the overlay wrapper. */
     p.onclick = function (e) { if (e.target === p) _gmtM_SH_D04m_4.close(); };
     _gmtM_SH_D04m_4.body.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:560px;height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 40px rgba(0,0,0,.3)" onclick="event.stopPropagation()">' +
+      '<div style="background:#fff;width:100%;max-width:560px;height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -8px 40px rgba(0,0,0,.3)">' +
         '<div style="background:#0f172a;color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between">' +
           '<div><div style="font-size:14px;font-weight:900">🧠 عقل النظام</div>' +
           '<div style="font-size:10px;opacity:.65;font-weight:700">مساعد داخلي — يفسّر الأخطاء ويشرح الاستخدام</div></div>' +

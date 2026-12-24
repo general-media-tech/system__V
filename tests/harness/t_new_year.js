@@ -26,6 +26,8 @@ const at = (d, h) => d + 'T' + (h || '10:00:00') + '+00:00';
   await run('pos.html', { init: H.STAFF_INIT, w: 390, h: 844, mobile: true, wait: 6000 }, async pg => {
     const r = await pg.evaluate(async () => { const { R } = await _stmtFetch({ noGoods: true }); return { a: posYearRows(R, '2026').T, b: posYearRows(R, '2027'), box: R.box }; });
     ok(r.b.rows.length === 1 && r.b.rows[0].k === '2027-01' && r.b.rows[0].open === r.a.close && r.b.rows[0].sale === 40 && r.b.T.close === r.box, 'نقطة البيع: كانون التاني بيبلّش بآخر ٢٠٢٦ (' + r.a.close + ')، وبيعة ١:٣٠ بالليل من السنة الجديدة، والصندوق ' + r.box);
+    const y = await pg.evaluate(async () => { await posYear(); const q = s => { const e = document.querySelector('#pos-year ' + s); return e && e.dataset.yy; }, a = q('[data-yy][aria-pressed="true"]'); document.querySelector('#pos-year [data-yy="2027"]').click(); return [a, q('[data-yy][aria-pressed="true"]')]; });
+    ok(y.join() === '2026,2027', '«موازنة السنة» بكانون التاني بتفتح على السنة اللي خلصت، و٢٠٢٧ بكبسة: ' + y);
   });
   await run('purchase.html', {}, async pg => ok(await pg.evaluate(() => nextInvNum('IMP')) === 'IMP-2027-0001', 'أوّل فاتورة شراء بالسنة الجديدة رقمها IMP-2027-0001'));
   await run('orders.html', {}, async pg => {
