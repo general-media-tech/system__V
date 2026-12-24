@@ -399,7 +399,7 @@
           • الصفحة صارت مخفيّة ≥٢٠ث (أو رجعت لها بعد غياب ≥٦٠ث = «فتحت التطبيق») ⇒ إعادة تحميل صامتة وحدة.
           • «لحظة آمنة» = لا نافذة/طبقة مفتوحة · لا حقل نصّ عليه كتابة · لا حارس «شغل غير محفوظ» (beforeunload.preventDefault بصفحة الكاشير/الماسح/المصمّم) · لا إعادة تحميل تلقائية قبلها بأقلّ من ٣ دقايق.
        ٣) صفحات الزبون (PUBLIC) والإطارات الداخلية (iframe) بلا تغيير. ما انلمس sw.js. */
-  var UT = function () { var t = window.GMT_UPD_TIMING || {}; return { hidden: t.hidden != null ? t.hidden : 20000, away: t.away != null ? t.away : 60000, bg: t.bg != null ? t.bg : 90000, cycle: t.cycle != null ? t.cycle : 180000 }; };
+  var UT = function () { var t = window.GMT_UPD_TIMING || {}; return { hidden: t.hidden != null ? t.hidden : 20000, away: t.away != null ? t.away : 60000, bg: t.bg != null ? t.bg : 90000, idle: t.idle != null ? t.idle : 300000, bgMax: t.bgMax != null ? t.bgMax : 600000, cycle: t.cycle != null ? t.cycle : 180000 }; };
   var AUTO = { ready: false, worker: null, bg: false, applied: false, hiddenAt: 0, ctl: false, hTimer: null };
   function topFrame() { try { return window.top === window.self; } catch (_) { return false; } }
   function autoOn() { return !PUBLIC && topFrame(); }
@@ -466,9 +466,14 @@
     onVisible();
   });
   window.__gmtAuto = { apply: applySilently, state: AUTO, safe: safeNow, repair: function () { hardRepair(); }, visible: function (awayMs) { AUTO.hiddenAt = Date.now() - awayMs; onVisible(); } };   /* خطّاف للاختبار فقط (مثل __gmtCheckVer) */
+  /* (seq 2601) شاشة ضلّت مفتوحة وما حدا لمسها ٥ دقايق ⇒ بتتحدّث لحالها (بنفس شروط اللحظة الآمنة) — اللابتوب ما بيتخبّى فكان ينطر ضغطة */
+  var lastTouch = Date.now();
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { lastTouch = Date.now(); }, { capture: true, passive: true }); });
+  function idleLoop() { if (AUTO.applied) return; setTimeout(function () { if (!document.hidden && Date.now() - lastTouch >= UT().idle) applySilently('idle'); idleLoop(); }, Math.max(1000, UT().idle / 5)); }
   /* نسخة جاهزة (منزَّلة): شريط خفيف + تطبيق تلقائي بلحظة آمنة. الاحتياط: الشريط القديم كما هو */
   function readyOrBanner(worker) {
     if (!autoOn()) { banner(function () { applyNow(worker); }); return; }
+    if (!AUTO.ready) idleLoop();
     AUTO.ready = true; if (worker) AUTO.worker = worker;
     banner(function () { applyNow(AUTO.worker || worker); });
     if (document.hidden) { AUTO.hiddenAt = AUTO.hiddenAt || Date.now(); schedHidden(); }
@@ -480,7 +485,10 @@
     navigator.serviceWorker.getRegistration().then(function (reg) {
       if (!reg) { banner(hardUpdate); return; }
       reg.update().catch(function () {});
-      setTimeout(function () { if (!AUTO.ready) { AUTO.bg = false; banner(hardUpdate); } }, UT().bg);
+      /* (seq 2601) النت بطيء ولسّا عم تنزل ⇒ منخلّيها تكمّل بالخلفية بصمت (لحدّ ١٠ دقايق) بدل شريط وشاشة انتظار */
+      var t0 = Date.now(); (function wait() { setTimeout(function () { if (AUTO.ready) return;
+        if (reg.installing && Date.now() - t0 < UT().bgMax) { wait(); return; }
+        AUTO.bg = false; banner(hardUpdate); }, UT().bg); })();
     }).catch(function () { banner(hardUpdate); });
   }
   try {
@@ -557,7 +565,7 @@
     if (userAsked) { reloadNow('controllerchange'); return; }
     if (!hadCtl) { hadCtl = true; return; }                       // أوّل تثبيت: الصفحة نفسها، لا جديد فيها
     if (PUBLIC) return;                                            // صفحة زبون: النسخة الجديدة للفتحة التالية — بلا شريط ولا إعادة تحميل
-    AUTO.ctl = true; if (autoOn()) { AUTO.ready = true; banner(function () { installing(); reloadNow('active'); }); if (document.hidden) { AUTO.hiddenAt = AUTO.hiddenAt || Date.now(); schedHidden(); } return; }
+    AUTO.ctl = true; if (autoOn()) { if (!AUTO.ready) idleLoop(); AUTO.ready = true; banner(function () { installing(); reloadNow('active'); }); if (document.hidden) { AUTO.hiddenAt = AUTO.hiddenAt || Date.now(); schedHidden(); } return; }
     banner(function () { installing(); reloadNow('active'); });   // نسخةٌ جديدة صارت نشطة — أنت تقرّر متى
   });
 })();
