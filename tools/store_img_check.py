@@ -14,7 +14,7 @@ for p in P:
             if not os.path.exists(os.path.join(R, x.split('system__V/')[1].split('?')[0])): bad.append(('ملفّها مو موجود', p.get('name'), x))
         elif x.startswith('http'): remote.append((p.get('name'), x))
 # (seq 2613) كلام داخلي أو أحرف لغة تانية بنصّ بيشوفه الزبون: اسم المورّد · رقم فاتورة · «يحتاج مراجعة» …
-LEAK = re.compile(r'مراجعة بشرية|يحتاج (?:مراجعة|تحديد)|متعارض|تعارض بين|defecto|[\u0590-\u05ff]|[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]|[\u0400-\u04ff]|المالك|\bClaude\b|TASK-|ai-memory|shixin|المورّد|(?:من|في|حسب) (?:صورة |نصّ )?(?:ال)?فاتورة|\b(?:IMP|PO|CN)-20\d\d|undefined|\[object', re.I)
+LEAK = re.compile(r'مراجعة بشرية|يحتاج (?:مراجعة|تحديد)|متعارض|تعارض بين|defect|من الصورة\)|من صورة العلبة|[\u0590-\u05ff]|[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]|[\u0400-\u04ff]|المالك|\bClaude\b|TASK-|ai-memory|shixin|المورّد|(?:من|في|حسب) (?:صورة |نصّ )?(?:ال)?فاتورة|\b(?:IMP|PO|CN)-20\d\d|undefined|\[object', re.I)
 for p in P:
     tx = [('الاسم', p.get('name')), ('الوصف', p.get('description')), ('التوافق', p.get('compat'))] + [(str(e.get('label')), str(e.get('label')) + ' ' + str(e.get('value'))) for e in (p.get('specs') or []) if isinstance(e, dict)]
     for w, v in tx:
