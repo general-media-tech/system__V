@@ -47,7 +47,7 @@ NAMES = {'session_01VfvQpuPZfT3rRP1BF1wKFd': 'فرز الخطط حسب الفئ�
 # جلسة جديدة: ضيفي سطر هون بحرف ورقم فاضي (٩)؛ غير المسجَّلة بتاخد ٠.
 LANES = {'session_01VfvQpuPZfT3rRP1BF1wKFd': ('A', 1), 'session_01XEjHNW9dqo1zWS8cEcUN7i': ('B', 2), 'session_012mdFKkM4fy6ac1SEVVfNqp': ('C', 3),
          'session_01MWfC494J8Ayokvio9Ve6C9': ('D', 4), 'session_01VfvQprENS7i34kXnHnpyrQ': ('E', 5), 'session_01VfvQpsrHCqrmf41YKF6gBH': ('F', 6),
-         'session_012mdFKn7NURZY9BHk6naZi3': ('G', 7), 'session_012mdFKnq9gfSyCSqidCKEzV': ('H', 8)}
+         'session_012mdFKn7NURZY9BHk6naZi3': ('G', 7), 'session_012mdFKnq9gfSyCSqidCKEzV': ('H', 8), 'session_012mdFKm6uAbLeCwnd41ULpf': ('I', 9)}
 
 
 def lane(s=None):

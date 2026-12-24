@@ -40,6 +40,7 @@
       .toLowerCase().replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ڤ]/g, 'ف').replace(/گ/g, 'ك')
       .replace(/(\d)\.(?=\d)/g, '$1\u0001').replace(/[^a-z0-9\u0600-\u06FF\u0001]+/g, ' ').replace(/[؟،؛٪]/g, ' ').replace(/\u0001/g, '.')
       .replace(/(^|\s)(?:دي جي اي|دي جاي اي|ديجي اي|دي جي|دي جاي)(?=\s|$)/g, '$1dji')
+      .replace(/(\d{1,4})\s*(?:اي اكس|اى اكس)(?=\s|$)/g, '$1ex').replace(/(\d{1,4})\s*(?:دي)(?=\s|$)/g, '$1d')   /* (C2585) «700 دي» = 700D */
       .replace(/\s+/g, ' ').trim();
   }
   /* مقاطع النصّ: حروف لاتينية · أرقام · حروف عربية («250d» ⇒ 250 + d · «2250» مقطع واحد فما بيطابق «250») */
@@ -237,7 +238,7 @@
   /* ── الطرود الأوروبية (تفصيل) ── */
   var PST = { bought: 'اشتريت', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: 'مشكلة' };
   async function parcels(c, slots) {
-    var a = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at&status=neq.cancelled&order=bought_at.desc&limit=400');
+    var a = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id&status=neq.cancelled&order=bought_at.desc&limit=400');
     if (!Array.isArray(a)) return null;
     return pickProducts(a.map(function (r) { return { name: r.title, _r: r }; }), slots).filter(function (x) { return x.k !== 'box' || slots.kind === 'box'; }).map(function (x) { return x.p._r; });
   }
@@ -287,7 +288,7 @@
       return o;
     }).join('<br><br>') + (more ? '<br><br>… و' + more + ' منتج كمان بنفس الاسم — اكتب الاسم أدقّ' : '');
     if (acc.length) html += '<br><br>🧩 ملحقات لنفس الموديل: ' + acc.slice(0, 5).map(function (r) { return h(r.name) + ' (' + r.total + (r.onWay ? ' · عالطريق ' + r.onWay : '') + ')'; }).join(' · ') + (acc.length > 5 ? ' … و' + (acc.length - 5) + ' كمان' : '');
-    if (ps && ps.length && (both || !way)) html += '<br>📦 طرود أوروبا: <b>' + open + '</b> لسا ما وصلت' + (arr ? ' · ' + arr + ' وصلت (مو محسوبة عالطريق)' : '');
+    if (ps && ps.length && (both || !way) && open) html += '<br>📦 طرود أوروبا: <b>' + open + '</b> لسّا بالبريد';
     return { html: html + foot('جواب فوريّ من بيانات النظام'), rows: R.concat(acc), empty: false,
       facts: { product: label(slots, String), found: R.length, stock_total: tot, on_way: way, branch: bw ? bw.display_name : null, branch_qty: inB, near: near, parcels_open: ps ? open : null, parcels_arrived: ps ? arr : null, items: R.slice(0, max).map(function (r) { return { name: r.name, stock: r.total, on_way: r.onWay, price: r.price }; }) } };
   }
@@ -306,7 +307,7 @@
     var R = rowsOf(has ? pickProducts(all, slots) : all.map(function (p) { return { p: p, k: null }; }), cols).filter(function (r) { return r.onWay > 0; });
     if (has && !slots.kind && R.some(function (r) { return MAIN[r.kind] || r.kind == null; })) R = R.filter(function (r) { return MAIN[r.kind] || r.kind == null; });
     R.sort(function (a, b) { return b.onWay - a.onWay; });
-    var P = has ? await parcels(c, slots) : ((await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at&status=neq.cancelled&order=bought_at.desc&limit=400')) || []);
+    var P = has ? await parcels(c, slots) : ((await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id&status=neq.cancelled&order=bought_at.desc&limit=400')) || []);
     P = Array.isArray(P) ? P : [];
     var trB = slots.branch ? findBranch(cols, slots.branch) : null, only = trB && /^(germany|china)$/.test(trB.key_name) ? trB.key_name : null;
     if (only) R = R.filter(function (r) { return r[only] > 0; });
@@ -330,11 +331,30 @@
     if (way) {
       html = '🚚 <b>' + way + ' قطعة</b> ' + (has ? 'من ' + label(slots, h) + ' ' : '') + '<b>على الطريق</b> (' + wayTxt({ china: facts.china, germany: facts.germany }) + ')' + (has ? '' : ' من ' + R.length + ' منتج') + '<br>' +
         R.slice(0, 8).map(function (r) { return '• <b>' + h(r.name) + '</b> — ' + wayTxt(r) + (r.total ? ' · بالمخزون ' + r.total : ''); }).join('<br>') + (R.length > 8 ? '<br>… و' + (R.length - 8) + ' منتج كمان' : '');
-      if (P.length) html += '<br>📦 تفصيل طرود أوروبا (من ضمن رقم ألمانيا، ما بينجمع معو): <b>' + open.length + '</b> لسا بالبريد' + (arr ? ' · <b>' + arr + '</b> انسلّمت بأوروبا' : '');
+      var inv = await openInvoices(c);
+      if (inv && c.admin) html += invLines(inv, R, h);
+      /* (C2585) الطرد الواصل لمستودع التجميع بأوروبا لسّا عالطريق لسوريا — منعدّ بس طرود الفواتير اللي ما انستلمت */
+      var openIds = {}; (inv || []).forEach(function (i) { openIds[i.id] = 1; });
+      var mine = P.filter(function (r) { return openP(r) || !r.invoice_id || !!openIds[r.invoice_id]; }), atHub = mine.filter(function (r) { return !openP(r); }).length;
+      if (mine.length) html += '<br>📦 طرود أوروبا (من ضمن العدد، ما بتنجمع معو): <b>' + (mine.length - atHub) + '</b> لسّا بالبريد · <b>' + atHub + '</b> بمستودع التجميع بأوروبا';
     } else if (open.length) {
       html = '🛒 <b>' + open.length + ' قطعة</b> <b>على الطريق</b> (لسا ما وصلت) بالشحنات الأوروبية' + (has ? ' من ' + label(slots, h) : '') + (arr ? ' — ومجموع ما اشتريناه منه ' + P.length + ' (منها ' + arr + ' وصلت)' : '') + '<br>' + plist(open, h, c);
     } else html = '🚚 ما في شي من ' + label(slots, h) + ' عالطريق هلّق — ' + arr + ' اشتريناها من أوروبا ووصلت.';
     return { html: html + src, rows: way ? R : open, facts: facts, empty: false };
+  }
+  /* (C2585) فواتير الاستيراد اللي لسّا ما انستلمت بسوريا (مختومة أو عم تتجمّع) */
+  async function openInvoices(c) {
+    var a = await c.q('MAIN', 'import_log?select=id,inv_number,inv_type,sealed_at,items_snapshot&status=eq.transit&inv_type=in.(germany,china)&order=id.asc&limit=100');
+    return Array.isArray(a) ? a : null;
+  }
+  function invQty(i, ids) {
+    var L = i.items_snapshot; if (typeof L === 'string') { try { L = JSON.parse(L); } catch (_) { L = []; } }
+    return (Array.isArray(L) ? L : []).reduce(function (s, l) { return s + (l && ids[String(l.id)] ? num(l.qty) : 0); }, 0);
+  }
+  function invLines(inv, R, h) {
+    var ids = {}; R.forEach(function (r) { ids[String(r.id)] = 1; });
+    var L = inv.map(function (i) { var q = invQty(i, ids); return q ? '• فاتورة <b dir="ltr">' + h(i.inv_number || '#' + i.id) + '</b> (' + (i.inv_type === 'china' ? 'الصين' : 'أوروبا') + (i.sealed_at ? ' · مختومة' : ' · لسّا مفتوحة') + '): <b>' + q + '</b>' : ''; }).filter(Boolean);
+    return L.length ? '<br>🧾 حسب الفاتورة:<br>' + L.join('<br>') : '';
   }
   function plist(a, h, c) { return a.slice(0, 6).map(function (r) { return '• ' + h(cleanName(r.title)) + ' — ' + (PST[r.status] || h(r.status)) + (c.admin ? ' · ' + h(String(r.bought_at || '').slice(0, 10)) + (r.tracking ? '' : ' · <i>بلا رقم تتبّع</i>') : ''); }).join('<br>') + (a.length > 6 ? '<br>… و' + (a.length - 6) + ' كمان' : ''); }
 
@@ -482,6 +502,9 @@
     }
     if (HOW.test(n)) return null;
     if (FIT.test(n) && !COUNT.test(n)) return null;
+    /* (C2585) «بكلّ فواتير أوروبا القادمة كم 700D» = كلّ شي لسّا ما وصل سوريا — مو سؤال عن فاتورة */
+    if (model && /اوروبا|المانيا|الصين/.test(n) && /فواتير|فاتوره|قادم|جاي/.test(n) && COUNT.test(n) && !PRICE.test(n) && !/زبون|زباين|اوردر|دفع|اشتر|كلف/.test(n))
+      return S('inbound', { status: 'on_way', terms: terms.filter(function (t) { return !/^(?:[وبل]*)(?:ال)?(?:فواتير|فاتوره|اوروبا|المانيا|الصين|قادم\S*|كل)$/.test(t); }) });
     var road = ROAD.test(n), store = STORE.test(n);
     if (road && (store || /سواء|(?:^|\s)(?:او|ولا)(?:\s|$)/.test(n)) && !OTHER.test(n)) return S('stock', { status: 'any' });
     if (OTHER.test(n)) return null;
