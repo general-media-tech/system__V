@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1447,
-  "covered": 610,
-  "uncovered": 837,
-  "pct": 42.2
+  "covered": 621,
+  "uncovered": 826,
+  "pct": 42.9
  },
  "pages": {
   "admin_pos.html": {
@@ -204,7 +204,7 @@
   },
   "قارئ_الباركود.html": {
    "buttons": 12,
-   "covered": 1
+   "covered": 12
   },
   "ما_يجب_شراؤه.html": {
    "buttons": 16,
