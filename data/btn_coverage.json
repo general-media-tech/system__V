@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1433,
-  "covered": 609,
-  "uncovered": 824,
-  "pct": 42.5
+  "buttons": 1447,
+  "covered": 610,
+  "uncovered": 837,
+  "pct": 42.2
  },
  "pages": {
   "admin_pos.html": {
@@ -95,7 +95,7 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 195,
+   "buttons": 196,
    "covered": 93
   },
   "preview_ui2.html": {
@@ -159,7 +159,7 @@
    "covered": 4
   },
   "المنتجات.html": {
-   "buttons": 4,
+   "buttons": 5,
    "covered": 1
   },
   "تفعيل_عقل_النظام.html": {
@@ -201,6 +201,10 @@
   "طلبات_غير_متوفرة.html": {
    "buttons": 5,
    "covered": 3
+  },
+  "قارئ_الباركود.html": {
+   "buttons": 12,
+   "covered": 1
   },
   "ما_يجب_شراؤه.html": {
    "buttons": 16,
