@@ -194,7 +194,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
-<script src="gmt-invoice-tpl.js?v=20261215b785" defer></script>
+<script src="gmt-code128.js?v=20261215b1242"></script><script src="gmt-invoice-tpl.js?v=20261215b785" defer></script>
 <script src="gmt-suggest.js?v=20261215b1032"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -12664,7 +12664,7 @@ function buildOrderSheetHTML(o, withPrint, cur) {
             '<span class="hd-logo">' + brandLogoTag('height:86px;max-width:86px;object-fit:contain;display:block') + '</span>' +
             '<div class="hd-n"><h1>General Media Tech</h1><p>نظام إدارة أوردرات الشحن</p></div>' +
           '</div>' +
-          '<div class="serial">' + escH(o.serial_code || ('#' + o.id)) + '</div>' +
+          '<div><div class="serial">' + escH(o.serial_code || ('#' + o.id)) + '</div>' + (function (C) { const c = C && C.order(o.serial_code || o.order_number); return c ? C.svg(c, { style: 'width:44mm;height:7mm;margin:7px auto 0' }) : ''; })(window.GMTCode128) + '</div>' +   /* (LNS-F49) مسحة ⇒ بيفتح الأوردر */
         '</div>' +
 
         '<div class="sec">معلومات الزبون والطلب</div>' +
