@@ -882,13 +882,15 @@ a.unshift(e);
 acctsWrite(a);
 return cur;
 }
+function remDef(v) { if (v === undefined)
+return lsGet('gmt_rem_off', '') !== '1'; lsSet('gmt_rem_off', v ? '' : '1'); return !!v; }
 function noteStaff(sess, remember) {
 if (!sess || sess.id == null)
 return;
 var old = null;
 acctsRead().forEach(function (x) { if (acctKey(x) === 'staff:' + sess.id)
 old = x; });
-var rem = remember == null ? !!(old && old.rem) : !!remember;
+var rem = remember == null ? remDef() : !!remember;
 var e = { t: 'staff', id: sess.id, username: sess.username || '', name: sess.display_name || sess.username || '',
 branch_key: sess.branch_key || '', branch_name: sess.branch_name || (old && old.branch_name) || '', at: Date.now() };
 if (rem) {
@@ -1083,6 +1085,7 @@ if (!s || String(s.id) !== String(x.id))
 return [2, { error: 'ادخل بهذا الحساب أوّلاً ثم فعّل «تذكّر هذا الجهاز»' }];
 refreshCurrent();
 noteStaff(s, !!on);
+remDef(!!on);
 return [2, { ok: true, on: !!on }];
 }
 _a.label = 1;
@@ -1103,7 +1106,9 @@ case 5: return [3, 7];
 case 6:
 e_5 = _a.sent();
 return [2, { error: (e_5 && e_5.message) || 'تعذّر الحفظ' }];
-case 7: return [2, { ok: true, on: !!on }];
+case 7:
+remDef(!!on);
+return [2, { ok: true, on: !!on }];
 }
 });
 });
@@ -1237,7 +1242,7 @@ setActive('');
 return !!(s || adm);
 }
 global.GMTAccount = {
-saved: { list: savedList, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
+saved: { list: savedList, remDef: remDef, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
 switchTo: switchTo, active: activeKey, setActive: setActive, activeAdmin: activeAdmin, refresh: refreshCurrent,
 setRemember: setRemember, leave: leaveCurrent },
 OPEN_DEVICE: OPEN_DEVICE, branches: branches, signup: signup, login: login, inboxReg: inboxReg,
