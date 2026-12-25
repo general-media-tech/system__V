@@ -4584,17 +4584,15 @@ function buildRowsB(items, cur) {
 }
 
 function buildRowsCanon(items, cur) {
-  var _c = _posRowCur(cur);
-  /* (PRT-F54) الاسم على عرض الورقة وتحته «الكمّية × السعر» والمجموع بسطر ما بينقسم — كان الرقم الطويل ينكسر على سطرين */
+  /* ⛔ (PRT-F57) نفس صفّ المالك المعتمد: # · الوصف · الكمّية · السعر · المجموع — ما بيتغيّر. الرقم الطويل (٩ خانات) بس بيصغر خطّه ليضلّ بسطره */
+  var _c = _posRowCur(cur), td = function (k, v) { return '<td class="' + k + (v.length > 9 ? ' long-n' : '') + '">' + v + '</td>'; };
   return items.map(function(item, i) {
-    var _comps = (typeof offerComponents === 'function') ? offerComponents(item) : null;
-    return '<tr class="it-name">'
+    return '<tr>'
       + '<td class="col-no">' + (i+1) + '</td>'
-      + '<td class="col-desc" colspan="2"><bdi>' + escH(item.prod.name) + '</bdi>' + posSerialLine(item) /* (WAR-D01a) */
-      + (_comps || []).map(function (c) { return '<div class="it-sub" dir="rtl">↳ ' + escH(c.prod.name) + ' × ' + c.qty + '</div>'; }).join('') + '</td></tr>'
-      + '<tr class="it-nums"><td></td>'
-      + '<td class="col-price">' + item.qty + ' × ' + _c.price(item) + '</td>'
-      + '<td class="col-total">' + _c.line(item) + '</td>'
+      + '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>' /* (WAR-D01a) */
+      + '<td class="col-qty">' + item.qty + '</td>'
+      + td('col-price', _c.price(item))
+      + td('col-total', _c.line(item))
       + '</tr>';
   }).join('');
 }
@@ -4667,10 +4665,8 @@ async function refreshCustCoupons(phone) {
 }
 window.refreshCustCoupons = refreshCustCoupons;
 
-/* (PRT-F54) الورقة الحرارية: فاتورة عليها باقي ⇐ المدفوع والمتبقّي مكتوبين (كانت بتطبع المجموع بس) */
-function _thermalPay(has, paid, rem) {
-  return has ? '<div class="totals-row"><span class="t-label">PAID — المدفوع</span><span class="t-value">' + paid + '</span></div><div class="totals-row pay-rem"><span class="t-label">REMAINING — المتبقي</span><span class="t-value">' + rem + '</span></div>' : '';
-}
+/* (PRT-F57) الباقي عالزبون بينكتب بخانة الملاحظات الموجودة — بلا سطر جديد بالتصميم */
+function _thermalPay(has, paid, rem) { return has ? 'المدفوع ' + paid + ' · المتبقي ' + rem : ''; }
 /* مقاس رول هالجهاز: ٥٨ أو ٨٠ مم */
 function posThermalPaper() { return getPrinterProfile() === 'th58' ? 58 : 80; }
 function getInvoiceData() {
@@ -4752,8 +4748,7 @@ function getInvoiceData() {
     tax_rate        : '0',
     tax             : _isSyp ? '0 S.P' : '0.00 $',
     grand_total     : _fmtNet(total),
-    pay_html        : _thermalPay(remaining > 0, _fmtAmt(partialPaid), _isSyp ? Math.max(0, _sypNet - Math.round(partialPaid * _rate)).toLocaleString('en-US') + _sym : _fmtAmt(remaining)),
-    total_label     : 'TOTAL',
+    pay_note        : _thermalPay(remaining > 0, _fmtAmt(partialPaid), _isSyp ? Math.max(0, _sypNet - Math.round(partialPaid * _rate)).toLocaleString('en-US') + _sym : _fmtAmt(remaining)),
     salesman_name   : branch ? branch.name : '—',
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
@@ -4905,8 +4900,9 @@ function openPrintA4() {
 function _thermalHtml(data, itemsHtml, paper) {
   if (!TEMPLATE_CANON) throw new Error('قالب الفاتورة لم يُحمَّل (gmt-invoice-tpl.js) — حدّث الصفحة');
   data.ITEMS_ROWS = itemsHtml;
-  data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');   /* أسود: الملوّن بيطلع منقّط عالحراري */
-  data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
+  data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '1f348f');
+  data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, 'b91c1c');
+  if (data.pay_note) data.notes = data.pay_note + (data.notes ? ' — ' + data.notes : '');
   return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), paper || posThermalPaper());
 }
 /* (PRT-F56 · seq 2772) الحراري بيفتح شاشة معاينتنا وبيروح دغري عالطابعة بالبلوتوث — مو شاشة «حفظ PDF». طباعة النظام ضلّت زرّ جوّاها للطابعة الموصولة بكبل/واي فاي */
@@ -4995,8 +4991,7 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     tax_rate        : '0',
     tax             : isSyp ? '0 S.P' : '0.00 $',
     grand_total     : fmtT(total),
-    pay_html        : _thermalPay(!isRefund && remaining > 0, _sypT ? Math.max(0, _sypT - Math.round(remaining * rate)).toLocaleString('en-US') + ' S.P' : fmt(paid), fmt(remaining)),
-    total_label     : isRefund ? 'REFUND — المُعاد للزبون' : 'TOTAL',
+    pay_note        : _thermalPay(!isRefund && remaining > 0, _sypT ? Math.max(0, _sypT - Math.round(remaining * rate)).toLocaleString('en-US') + ' S.P' : fmt(paid), fmt(remaining)),
     salesman_name   : invoiceRow.branch_name || branch?.name || '—',
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
@@ -5092,22 +5087,23 @@ function exportPNG(mode, sendToTelegram=false) {
   var itemsHtml = mode === 'thermal' ? buildRowsCanon(Object.values(cart)) : buildRowsB(Object.values(cart));
   data.ITEMS_ROWS = itemsHtml;
   if (mode === 'thermal') {
-    data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');
-    data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
+    data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '1f348f');
+    data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, 'b91c1c');
+    if (data.pay_note) data.notes = data.pay_note + (data.notes ? ' — ' + data.notes : '');
   }
   var tpl       = mode === 'thermal' ? TEMPLATE_CANON : _tplB();
   tpl = tpl.replace('{{ITEMS_ROWS}}', itemsHtml);
   var finalHtml = fillTpl(tpl, data);
-  if (mode === 'thermal') finalHtml = GMTInvoiceTpl.thermal(finalHtml, 80);
+  if (mode === 'thermal') finalHtml = GMTInvoiceTpl.thermal(finalHtml, 70);
 
-  var captureWidth = mode === 'thermal' ? 273 : 794;   /* ٧٢ مم */
+  var captureWidth = mode === 'thermal' ? 265 : 794;   /* ٧٠ مم */
 
   var capture_html = '<!DOCTYPE html><html><head>'
     + '<meta charset="UTF-8">'
     + '<script src="lib/html2canvas.min.js?v=20261003"><\/script>'
     + '<style>'
     + (mode === 'thermal'
-        ? 'html,body{margin:0;padding:0;width:273px;background:#fff;}body{width:273px;}'
+        ? 'html,body{margin:0;padding:0;width:265px;background:#fff;}body{width:265px;}'
         : 'html,body{margin:0;padding:0;width:794px;background:#fff;}')
     + '<\/style>'
     + '<\/head><body>'
@@ -5116,7 +5112,7 @@ function exportPNG(mode, sendToTelegram=false) {
     + 'window.onload=function(){'
     + '  if(typeof html2canvas!=="function")return;'   /* بلا نت والمكتبة مو بالذاكرة ⇐ بلا خطأ (المهلة بتنظّف الإطار) */
     + '  var el=document.querySelector("' + (mode==='thermal'?'body':'.page') + '")||document.body;'
-    + '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode==='thermal'?',windowWidth:273':',windowWidth:794') + '}).then(function(canvas){'
+    + '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode==='thermal'?',windowWidth:265':',windowWidth:794') + '}).then(function(canvas){'
     + '    var msg={type:"png_ready",dataUrl:canvas.toDataURL("image/png"),filename:"invoice_' + String(invNum) + '_' + mode + '.png",sendToTelegram:' + sendToTelegram + '};'
     + '    (window.opener||window.parent).postMessage(msg,"*");'
     + '    setTimeout(function(){try{if(window.opener)window.close();}catch(e){}},300);'
@@ -12012,7 +12008,7 @@ function printDailyClose(p) {
   const vTxt = Math.abs(p.variance) < 0.01 ? 'مطابق ✓' : (p.variance > 0 ? 'زيادة ' + f(p.variance) : 'عجز ' + f(Math.abs(p.variance)));
   const row = (a,b,bold) => `<tr><td style="padding:3px 0;${bold?'font-weight:900;':''}">${a}</td><td style="padding:3px 0;text-align:left;${bold?'font-weight:900;':''}">${b}</td></tr>`;
   const make = (paper) => `<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقفيل اليوم</title>
-    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${paper === 58 ? 48 : 72}mm;margin:0 auto;padding:8px ${paper === 58 ? 2 : 10}px;color:#000}
+    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${paper === 58 ? 48 : paper === 70 ? 70 : 72}mm;margin:0 auto;padding:8px ${paper === 58 ? 2 : 10}px;color:#000}
     h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}
     table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}
     .big{font-size:13px}</style></head><body data-paper="${paper}">
