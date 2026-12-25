@@ -15,12 +15,12 @@
 <script src="gmt-auth.js?v=20261215b1428"></script>
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1428"></script>
-<script src="gmt-suggest.js?v=20261215b1032"></script><!-- (CAT-F02) البحث المشترك -->
-<script src="gmt-ask.js?v=20261215b342"></script>
+<script src="gmt-account.js?v=20261215b1472"></script>
+<script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
+<script src="gmt-ask.js?v=20261215b1472"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-store-sync.js?v=20261215b1348"></script>
-<script src="gmt-pricereview.js?v=20261215b1303"></script>
+<script src="gmt-pricereview.js?v=20261215b1472"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ TASK-B0536 · المالك seq B1040: «راجع كل شيء مسعر · في اشياء سعرها في المتجر غير الجرد وما هي موجوده في الفواتير الشراء
@@ -137,7 +137,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   async function renderMs() {
     var h = $('pane-ms'); if (!D) { h.innerHTML = '<div class="em">جارٍ الحساب…</div>'; return; }
-    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261215b1337'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
+    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261215b1472'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
     var G = window.GMTSuggest;
     GMTMissing.mount(h, { products: D.products, avg: D.avg, purchases: D.purchases, store: D.store, cols: D.local, transit: D.transit, search: G && G.filter ? function (q, L) { return G.filter(q, L); } : null,
       savePrice: async function (id, v) { var ok = await setPrice(id, v, null); if (ok) D.products.forEach(function (p) { if (String(p.id) === id) p.price = v; }); return ok; }, saveCost: saveCost });
@@ -272,7 +272,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
 
   async function intel() {
-    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1317'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1472'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
     GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات'); return d;
   }
   /* ── (CAT-F17 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
@@ -350,9 +350,9 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b1457" defer></script>
-<script src="gmt-pwa.js?v=20261215b1467"></script>
-<script src="gmt-whatsnew.js?v=20261215b1467"></script>
+<script src="gmt-notify.js?v=20261215b1472" defer></script>
+<script src="gmt-pwa.js?v=20261215b1472"></script>
+<script src="gmt-whatsnew.js?v=20261215b1472"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 </body>
 </html>

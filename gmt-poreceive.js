@@ -151,7 +151,7 @@
     var n = it.reduce(function (a, x) { return a + x.qty; }, 0);
     var k = await GMTAsk.choose('✅ ' + (s.inv_number || '') + ' نزلت عالمخزون — ' + it.length + ' صنف · ' + n + ' قطعة.\nبدّك تطبع باركوداتها هلّق؟', { title: '🏷️ باركودات', choices: [{ k: 'print', t: '🏷️ اطبع ' + n + ' باركود', pri: 1 }, { k: 'later', t: 'بعدين' }] });
     if (k !== 'print') return;
-    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b1457'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b1472'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
     var ok = g.GMTLabels && GMTLabels.openSheet(it, { title: 'باركودات ' + (s.inv_number || '') + ' — GMT' });
     if (ok === null) { try { g.showToast ? showToast('افتح السماح بالنوافذ المنبثقة لتنطبع الباركودات', 'err') : alert('افتح السماح بالنوافذ المنبثقة'); } catch (_) {} }
   }

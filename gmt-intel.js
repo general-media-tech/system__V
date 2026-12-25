@@ -180,7 +180,7 @@
   var CACHE = null;
   async function load(get) {
     if (CACHE && Date.now() - CACHE.at < 60000) return CACHE.D;
-    if (G.document) for (var F = [['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1342']], i = 0; i < F.length; i++) if (!G[F[i][0]]) await new Promise(function (ok) { var x = document.createElement('script'); x.src = F[i][1]; x.onload = x.onerror = ok; document.head.appendChild(x); });   /* لمعرفة شو بيركب على شو */
+    if (G.document) for (var F = [['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1472']], i = 0; i < F.length; i++) if (!G[F[i][0]]) await new Promise(function (ok) { var x = document.createElement('script'); x.src = F[i][1]; x.onload = x.onerror = ok; document.head.appendChild(x); });   /* لمعرفة شو بيركب على شو */
     var cols = await get('inv_columns?select=key_name,display_name,is_branch&order=sort_order.asc'); if (!Array.isArray(cols)) return null;
     var old = cols.filter(function (c) { return !c.is_branch; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; }), B = cols.filter(function (c) { return c.is_branch; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; });
     var AL = await get('gmt_settings?key=eq.order_alias&select=value&order=key.asc').catch(function () { return []; }), al = {}; try { al = JSON.parse((AL && AL[0] && AL[0].value) || '{}') || {}; } catch (_) {}

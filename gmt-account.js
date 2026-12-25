@@ -1013,7 +1013,7 @@
       if (!r.set && !admName() && sid() !== '') { var m = await rest('GET', '/rest/v1/gmt_settings?key=eq.pin_must_branches&select=value'), L = []; try { L = JSON.parse((m[0] || {}).value || '[]'); } catch (_) {} if (L.indexOf((session() || {}).branch_key) >= 0) ask(0); }
     }
     function ask(n) { if (get() || !who()) return; if (busy()) { if (n < 60) setTimeout(function () { ask(n + 1); }, 10000); return; } load().then(function (P) { P.settings({ must: true }); }).catch(function () {}); }
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1402'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1472'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
