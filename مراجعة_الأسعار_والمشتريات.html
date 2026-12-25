@@ -225,7 +225,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   async function renderAd() {
     var L = $('ad-list'); L.innerHTML = '<div class="em">جارٍ الحساب…</div>';
     try {
-      if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1079'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+      if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1298'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
       GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات');
       var A = GMTIntel.core.advise(d), usd = function (v) { return '<b dir="ltr">$' + f2(v) + '</b>'; };
       var row = function (note, chips) { return function (x) { return '<tr><td><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div style="color:#5b6472;font-size:12px;line-height:1.8;margin-top:2px">' + note(x) + '<br>الكلفة ' + usd(x.cost) + ' · الهامش ' + x.margin + '% (الوسطي ' + x.base + '%) · انباع ' + x.sold90 + ' بـ٩٠ يوم · موجود ' + x.qty + '</div></td>' + priceCell(x.id, x.price, chips(x)) + '</tr>'; }; };
@@ -263,8 +263,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1292" defer></script>
-<script src="gmt-pwa.js?v=20261215b1292"></script>
-<script src="gmt-whatsnew.js?v=20261215b1292"></script>
+<script src="gmt-pwa.js?v=20261215b1298"></script>
+<script src="gmt-whatsnew.js?v=20261215b1298"></script>
 <script src="gmt-refresh.js?v=20261215b1292"></script>
 </body>
 </html>
