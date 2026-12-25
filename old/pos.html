@@ -6305,7 +6305,7 @@ return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), paper || posThermalP
 }
 function _thermalShow(make, title, ref) {
 var sys = function () { var h = make(posThermalPaper()); _posPrintHtml(h.replace(/<body[^>]*>/, function (b) { return b + _thermalSysNote(); }), 'width=380,height=700,toolbar=no,menubar=no,location=no'); };
-var go = function () { return GMTReceiptPrint.open({ make: make, title: title, ref: ref, system: sys }); };
+var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ make: make, title: title, ref: ref, system: sys }) : sys(); };
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
