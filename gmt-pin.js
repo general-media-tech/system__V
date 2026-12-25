@@ -4,7 +4,7 @@
 (function (g) {
   'use strict';
   if (g.GMTPin) return;
-  var doc = g.document, C = g.GMTPinCore, ov = null, onKey = null;
+  var doc = g.document, C = g.GMTPinCore, ov = null, onKey = null, onVis = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function say(t, k) { try { g.GMTUI.toast(t, k || 'ok'); } catch (_) {} }
   /* SHA-256 صغيرة: الآيباد القديم ما عنده crypto.subtle */
@@ -37,7 +37,7 @@
     try { await bioAdd(C.get()); say('صارت شغّالة على هالجهاز'); return true; } catch (_) { say('ما تفعّلت. فيك تجرّب من «رمز فتح التطبيق»', 'warn'); return false; }
   }
   async function bioAdd(e) {
-    var c = await g.navigator.credentials.create({ publicKey: { challenge: rnd(), rp: { name: 'General Media Tech' }, user: { id: new TextEncoder().encode(C.who()).slice(0, 64), name: C.name() || 'GMT', displayName: C.name() || 'GMT' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 60000, attestation: 'none' } });
+    var c = await g.navigator.credentials.create({ publicKey: { challenge: rnd(), rp: { name: 'General Media Tech' }, user: { id: new TextEncoder().encode(C.who()).slice(0, 64), name: C.name() || 'GMT', displayName: C.name() || 'GMT' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', requireResidentKey: false, userVerification: 'required' }, timeout: 60000, attestation: 'none' } });
     e.bio = b64(c.rawId); C.put(e);
   }
   async function bioAsk(e) {
@@ -47,11 +47,11 @@
   /* ── شاشة القفل ── */
   function tries() { try { return JSON.parse(g.localStorage.getItem('gmt_pin_try') || '{}') || {}; } catch (_) { return {}; } }
   function setTries(o) { try { g.localStorage.setItem('gmt_pin_try', JSON.stringify(o)); } catch (_) {} }
-  function opened() { setTries({}); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) { ov.remove(); ov = null; } C.opened(); }
+  function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) { ov.remove(); ov = null; } C.opened(); }
   function eat(e) { if (ov && !ov.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }
   function lock() {
     if (ov) return; var e = C.get(); if (!e) { opened(); return; }
-    var pin = '', last = 0, fast = 0, busy = false, tick = 0;
+    var can = false, pin = '', last = 0, fast = 0, busy = false, tick = 0;
     ov = doc.createElement('div'); ov.id = 'gmt-pin-lock'; ov.dir = 'rtl';
     g.GMTUI.cover(ov, 'z-index:2147483600;visibility:visible;background:#0f1219;color:#fff;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box');
     ov._gmtBack = function () { return true; }; ov._gmtClose = function () {};
@@ -68,6 +68,10 @@
     function add(n) { if (busy || wait() || pin.length >= 6) return; pin += n; err(''); dots(); if (sha(e.salt + pin) === e.hash) byPin(); else if (pin.length === 6) go(); }
     function byPin() { opened(); setTimeout(function () { if (!C.busy()) bioOffer().catch(function () {}); }, 700); }
     function go() { if (wait() || pin.length < 4) return; if (sha(e.salt + pin) === e.hash) return byPin(); pin = ''; dots(); var t = tries(), n = (t.n || 0) + 1; if (n >= 5) { setTries({ n: 0, until: Date.now() + 60000 }); wait(); } else { setTries({ n: n }); err('الرمز غلط'); } }
+    /* (المالك 25 ك1 «البصمة والوجه تلقائيين … اذا شافته لحالها بتفتح») بينطلب لحاله: أوّل ما يطلع القفل، وكلّ ما ترجع للتطبيق.
+       إذا المتصفّح بدّه لمسة أوّل (آيفون أحياناً) ⇐ أيّ لمسة على الشاشة برّا الأرقام بتكفي */
+    function auto() { if (ov && can && !pin && doc.visibilityState === 'visible') bio(); }
+    onVis = function () { setTimeout(auto, 250); };
     async function bio() { if (busy) return; busy = true; try { if (await bioAsk(e)) { opened(); return; } } catch (_) { /* لغى أو ما زبطت ⇐ الرمز موجود */ } busy = false; }
     onKey = function (ev) {
       if (!ov) return; if (ov.contains(ev.target) && ev.target.tagName === 'INPUT') { ev.stopImmediatePropagation(); if (ev.key === 'Enter') { ev.preventDefault(); pw(); } return; }
@@ -83,7 +87,7 @@
       try { if (await g.GMTPw.check({ id: C.id() }, i.value)) { busy = false; opened(); say('انفتح. فيك تغيّر رمزك من «رمز فتح التطبيق»'); return; } err('كلمة السرّ غلط'); } catch (_) { err('النت مقطوع. اكتب الرمز، أو اطلبه من الإدارة'); } busy = false;
     }
     ov.onclick = function (ev) {
-      var t = ev.target.closest('button'); if (!t) return; var A = function (k) { return t.hasAttribute(k); };
+      var t = ev.target.closest('button'); if (!t) { if (can && ev.target.tagName !== 'INPUT') bio(); return; } var A = function (k) { return t.hasAttribute(k); };
       if (A('data-p-n')) add(t.getAttribute('data-p-n')); else if (A('data-p-del')) { pin = pin.slice(0, -1); dots(); } else if (A('data-p-go')) { if (pin.length < 4) err('الرمز ٤ أرقام أو أكتر'); else go(); }
       else if (A('data-p-bio-go')) bio(); else if (A('data-p-pwgo')) pw();
       else if (A('data-p-other')) { C.stop(); try { g.GMTAccount.saved.leave(); } catch (_) {} g.location.href = 'home.html'; }
@@ -92,9 +96,9 @@
         q('[data-p-pw]').innerHTML = '<div style="font-size:14px;line-height:1.8;color:#cbd5e1">اطلب رمزك من الإدارة، أو افتح بكلمة سرّ حسابك:</div><input data-p-in type="password" autocomplete="current-password" aria-label="كلمة سرّ الحساب" style="width:100%;box-sizing:border-box;min-height:46px;font-size:16px;border-radius:10px;border:1px solid #475569;padding:0 12px;margin:6px 0;color:#0f172a;background:#fff"><button type="button" data-p-pwgo style="' + K + ';width:100%;min-height:46px;font-size:15px">افتح بكلمة السرّ</button>'; q('[data-p-in]').focus();
       }
     };
-    g.addEventListener('keydown', onKey, true); g.addEventListener('keypress', eat, true); g.addEventListener('keyup', eat, true);
+    g.addEventListener('keydown', onKey, true); g.addEventListener('keypress', eat, true); g.addEventListener('keyup', eat, true); doc.addEventListener('visibilitychange', onVis);
     doc.body.appendChild(ov); try { doc.activeElement && doc.activeElement.blur(); } catch (_) {} dots(); wait();
-    if (e.bio) bioCan().then(function (y) { if (!y || !ov) return; q('[data-p-bio]').innerHTML = '<button type="button" data-p-bio-go style="' + K + ';width:100%;min-height:50px;font-size:16px;margin-top:10px">افتح ب' + bioName() + '</button>'; if (doc.hasFocus()) bio(); });
+    if (e.bio) bioCan().then(function (y) { if (!y || !ov) return; q('[data-p-bio]').innerHTML = '<button type="button" data-p-bio-go style="' + K + ';width:100%;min-height:50px;font-size:16px;margin-top:10px">افتح ب' + bioName() + '</button>'; can = true; auto(); });
     /* الأدمن شال الرمز أو تغيّر من جهاز تاني ⇐ بناخد الجديد */
     C.sync(true).then(function () { if (!ov) return; var n = C.get(); if (!n) opened(); else e = n; }).catch(function () {});
   }

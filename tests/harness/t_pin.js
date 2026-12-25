@@ -9,7 +9,9 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   const locked = () => pg.evaluate(() => !!document.getElementById('gmt-pin-lock')), tap = async (p, s) => { for (const d of s) await p.click('[data-p-n="' + d + '"]'); };
   const err = () => pg.evaluate(() => (document.querySelector('[data-p-err]') || {}).textContent || '');
   ok(!await locked(), 'بلا رمز ⇒ ولا شي بيتغيّر');
-  await pg.evaluate(() => GMTPinGo()); await pg.waitForSelector('[data-s-a]', { timeout: 9000 });
+  const drw = async () => { await pg.click('[data-act="drawer"]'); await pg.waitForSelector('.drw [data-act="pin"]', { timeout: 6000 }); };
+  await drw(); await pg.locator('.drw').getByText('رسائل الإدارة', { exact: true }).click(); ok(!!await pg.waitForSelector('#gmt-talk', { timeout: 9000 }).catch(() => 0) && !await pg.$('.drw'), 'القائمة ⇐ «رسائل الإدارة» بتفتح والقائمة بتسكّر'); await pg.evaluate(() => GMTTalk.close()); await pg.waitForTimeout(300);
+  await drw(); await pg.locator('.drw').getByText('رمز الفتح', { exact: true }).click(); await pg.waitForSelector('[data-s-a]', { timeout: 9000 });
   const set = async (a, b) => { await pg.fill('[data-s-a]', a); await pg.fill('[data-s-b]', b); await pg.click('[data-s-save]'); }, serr = () => pg.evaluate(() => (document.querySelector('[data-s-err]') || {}).textContent);
   await set('12', '12'); ok(/٤ لـ٦/.test(await serr()), 'قصير ⇒ ممنوع'); await set('1111', '1111'); ok(/سهل/.test(await serr()), 'سهل ⇒ ممنوع'); await set('4821', '4822'); ok(/مو متل بعض/.test(await serr()), 'مو متل بعض ⇒ ممنوع');
   await set('4821', '4821'); await pg.waitForSelector('[data-s-lock]', { timeout: 9000 }); ok((await pinRow()).length === 1, 'انحفظ');

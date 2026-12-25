@@ -23,7 +23,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   await pg.evaluate(() => GMTTalk.open({ talk: 77 })); ok(await has(pg, 'مو موجودة'), 'محادثة مو إلك ⇒ ما بتفتح');
   // الإدارة
   const a = await H.open('admin_pos.html', { init: AD, w: 1366, h: 850, mobile: false, wait: 5000 }), ap = a.pg;
-  await ap.click('#admin-talk-tab'); await ap.waitForSelector('[data-t-open]', { timeout: 9000 }); ok(await has(ap, 'ناطرة جوابك (1)'), 'عند الإدارة: ناطرة جوابك'); ok(await has(ap, 'درعا'), 'واسم النقطة ظاهر');
+  await ap.getByText('رسائل النقاط', { exact: true }).first().click(); await ap.waitForSelector('[data-t-open]', { timeout: 9000 }); ok(await has(ap, 'ناطرة جوابك (1)'), 'عند الإدارة: ناطرة جوابك'); ok(await has(ap, 'درعا'), 'واسم النقطة ظاهر');
   await ap.click('[data-t-open]'); await ap.waitForSelector('#gmt-talk textarea', { timeout: 9000 }); ok(await has(ap, 'بلا نت'), 'الإدارة بتشوف الرسالتين'); await say(ap, 'اعطيه خمسة'); await has(ap, 'اعطيه خمسة');
   ok(await ap.evaluate(() => /invoice=/.test((document.querySelector('#gmt-talk a.u-btn') || {}).href || '')), 'رابط الفاتورة موجود');
   await ap.goBack().catch(() => {}); await ap.waitForTimeout(500);
@@ -31,7 +31,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   await ap.fill('#gmt-talk textarea', 'بكرا جرد'); await ap.click('[data-t-send]'); await ap.waitForTimeout(400); ok((await msgs()).length === 3, 'بلا نقطة ⇒ ما بتنبعت');
   await ap.selectOption('[data-t-br]', 'daraa'); await ap.click('[data-t-send]'); await has(ap, 'بكرا جرد'); ok((await msgs()).length === 4, 'رسالة جديدة من الإدارة لنقطة');
   ok(!clean(a.errs).length, 'الإدارة بلا أخطاء ' + clean(a.errs).slice(0, 1)); await a.browser.close();
-  await pg.evaluate(() => GMTTalk.list()); ok(await has(pg, 'ناطرة جوابك (2)'), 'النقطة: التنتين ناطرين جوابها');
+  await pg.evaluate(() => { GMTTalk.close(); try { closeInvDetail && closeInvDetail(); } catch (_) {} toggleHdrMoreMenu(); }); await pg.waitForTimeout(400); await pg.evaluate(() => [...document.querySelectorAll('.hdr-more-item')].find(b => /رسائل الإدارة/.test(b.textContent)).click()); ok(await has(pg, 'ناطرة جوابك (2)'), 'النقطة: التنتين ناطرين جوابها');
   await pg.click('[data-t-open="1"]'); ok(await has(pg, 'اعطيه خمسة'), 'جواب الإدارة وصل'); await pg.waitForSelector('[data-t-done]'); await pg.click('[data-t-done]'); ok(await has(pg, 'خلصت (1)'), '«خلصت» بتنقلها');
   ok(!clean(o.errs).length, 'النقطة بلا أخطاء ' + clean(o.errs).slice(0, 1)); await o.browser.close();
   // نقطة تانية + بلا جلسة سيرفر

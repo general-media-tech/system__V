@@ -15,7 +15,11 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   await pg.getByText('فعّلها', { exact: true }).click(); ok(await pg.waitForSelector('[data-s-bio-off]', { timeout: 9000 }).then(() => true, () => false), 'تفعّلت');
   await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: false }); await pg.click('[data-s-lock]'); await pg.waitForSelector('[data-p-bio-go]', { timeout: 9000 }); await pg.waitForTimeout(700); ok(await locked(), 'بصمة حدا تاني ⇒ ما بيفتح');
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio2.png' });
-  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.reload(); await pg.waitForFunction(() => window.GMTPinCore && !document.documentElement.classList.contains('gmt-pin-on') && sessionStorage.getItem('gmt_pin_ok'), null, { timeout: 9000 }).catch(() => {}); if (await locked()) await pg.click('[data-p-bio-go]'); await pg.waitForTimeout(900);
-  ok(!await locked(), 'بصمة صاحبه ⇒ بيفتح بلا رمز'); ok(!clean(o.errs).length, 'بلا أخطاء ' + clean(o.errs).slice(0, 1));
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.reload(); await pg.waitForFunction(() => window.GMTPinCore && !document.documentElement.classList.contains('gmt-pin-on') && sessionStorage.getItem('gmt_pin_ok'), null, { timeout: 9000 }).catch(() => {}); await pg.waitForTimeout(900);
+  ok(!await locked(), 'بصمة صاحبه ⇒ بيفتح لحاله بلا رمز وبلا أيّ كبسة');
+  // رجع للتطبيق وهو مقفول ⇒ بيطلبها من جديد لحالها
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: false }); await pg.evaluate(() => GMTPinCore.lockNow()); await pg.waitForSelector('[data-p-bio-go]', { timeout: 9000 }); await pg.waitForTimeout(700); const w = await locked();
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.waitForTimeout(1200); ok(w && !await locked(), 'رجع للتطبيق ⇒ بينطلب الوش/البصمة لحاله وبيفتح');
+  ok(!clean(o.errs).length, 'بلا أخطاء ' + clean(o.errs).slice(0, 1));
   await o.browser.close(); console.log(bad ? 'FAIL ' + bad + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(bad ? 1 : 0);
 })();
