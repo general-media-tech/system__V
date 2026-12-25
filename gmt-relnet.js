@@ -5,6 +5,7 @@
      نفس     = نفس الموديل بحالة أو نسخة تانية     بدائل  = نفس النوع والاستعمال، موديل تاني
    ما بنعرف علاقة أكيدة ⇒ ما بنعرض شي. ما بيقرا ولا بيعرض كلفة شراء.
    صافٍ (بيشتغل بـNode كمان): GMTRelNet.relate(prod, all) ⇒ { acc:[{p,why,k}], host:[…], same:[…], alt:[…] }
+   متجر: GMTRelNet.fromStore · relateStore · openStore (نصوص فصحى · بلا كمّيات)
    واجهة: GMTRelNet.open(prod, all, { stock(p) }) — كبسة على أيّ قطعة بتصير هي النصّ، ورجوع خطوة خطوة.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (g) {
@@ -38,7 +39,7 @@
   var MEMO = null;
   function ent(p) {
     if (MEMO) { var c = MEMO.get(p); if (c) return c; }
-    var n = T(p.name), main = T(p.cat_main), sub = T(p.cat_sub), cp = T(typeof p.compat === 'string' ? p.compat : ''), sp = p.specs && typeof p.specs === 'object' && !Array.isArray(p.specs) ? p.specs : {};
+    var n = T(p.rel_name || p.name), main = T(p.cat_main), sub = T(p.cat_sub), cp = T(typeof p.compat === 'string' ? p.compat : ''), sp = p.specs && typeof p.specs === 'object' && !Array.isArray(p.specs) ? p.specs : {};
     if (!main && p.category) { var pt = T(p.category).split('›'); main = (pt[0] || '').trim(); sub = (pt[1] || '').trim(); }
     var md = T(sp.__model || sp['الموديل'] || ''), all = n + ' ' + md, desc = T(sp.__desc), e = { p: p, main: main, sub: sub, n: n, cp: cp, md: md, t: 'other' };
     var spt = Object.keys(sp).filter(function (k) { return k.indexOf('__') !== 0; }).map(function (k) { return k + ' ' + (typeof sp[k] === 'object' ? '' : sp[k]); }).join(' · '); e.spt = T(spt);
@@ -73,7 +74,8 @@
   /* ── a ملحق لـ b؟ ⇒ نصّ السبب أو '' ── */
   function fits(a, b) {
     if (b.t === 'cam' && b.key) {
-      if (a.t === 'lens') return a.on.indexOf(b.key) >= 0 ? 'عدسة بتركب عليها' : '';
+      if (a.t === 'lens') { if (a.on.indexOf(b.key) < 0) return '';   /* عدسة EF (مذكور معها كاميرا D) على جسم R أو M ⇒ بدّها محوّل */
+        var ef = a.L ? /^EF(-S)?$/.test(a.L.mt) : a.on.some(function (k) { return /^\d+D/.test(k); }); return ef && /^R/.test(b.key) ? 'بتركب بمحوّل EF-RF' : ef && /^M/.test(b.key) ? 'بتركب بمحوّل EF-M' : 'عدسة بتركب عليها'; }
       if (/^(bat|charger|dummy)$/.test(a.t)) { if (a.on.indexOf(b.key) >= 0) return a.bat[0] ? a.bat[0].replace('LPE', 'LP-E') : 'مذكورة بالتوافق'; return a.bat.length && b.bat.length === 1 && a.bat[0] === b.bat[0] ? b.bat[0].replace('LPE', 'LP-E') : ''; }
       if (/^(grip|skin|cacc|strap|adapter)$/.test(a.t)) return a.on.indexOf(b.key) >= 0 ? 'لنفس الموديل بالاسم' : '';
       if (a.t === 'flash') { if (SKIP_SHOE.test(b.key)) return ''; if (a.brand === 'canon') return 'فلاش كانون'; return NO_PIN.test(b.key) || !/hot ?shoe|كانون|canon/i.test(a.cp) ? '' : 'على قاعدة الفلاش'; }
@@ -153,37 +155,80 @@
       '.rn-n b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:10.5px;line-height:1.3;font-weight:700;margin-top:3px;background:rgba(255,255,255,.88);border-radius:6px;overflow-wrap:anywhere}.few .rn-n{width:25%}.few .rn-c,.rn-c{width:29%;cursor:default}.rn-c .rn-i{width:88%;border-width:4px}.rn-c b{font-size:12px;font-weight:900}' +
       '.rn-s{margin-top:14px}.rn-s h4{margin:0 0 4px;font-size:14px;font-weight:900;border-inline-start:4px solid var(--c);padding-inline-start:8px}.rn-k{font-size:12px;color:#64748b;font-weight:800;margin:8px 0 2px}' +
       '.rn-r{display:flex;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid #f1f5f9;background:none;padding:7px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;min-height:44px}.rn-t{width:38px;height:38px;flex:none;border-radius:9px;object-fit:contain;background:#f8fafc}.rn-r span.x{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:700;line-height:1.4}.rn-r small{display:block;color:#64748b;font-weight:500;font-size:11.5px}.rn-r em{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap;text-align:end}' +
-      '.rn-m{border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;margin-top:6px;min-height:40px}.rn-n:focus-visible,.rn-r:focus-visible,.rn-m:focus-visible{outline:3px solid #D5001C;outline-offset:2px}';
+      '.rn-m{border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;margin-top:6px;min-height:44px}.rn-go{background:#D5001C;border-color:#D5001C;color:#fff}.rn-n:focus-visible,.rn-r:focus-visible,.rn-m:focus-visible{outline:3px solid #D5001C;outline-offset:2px}';
     document.head.appendChild(s);
   }
   function view(p, all, o) {
-    var R = relate(p, all), N = pick(R, (g.innerWidth || 999) < 600 ? 8 : 12), n = N.length, stock = o.stock || function () { return null; };
+    var R = o.store ? relateStore(p, all) : relate(p, all), F = function (t) { return o.store ? FS[t] || t : t; }, N = pick(R, (g.innerWidth || 999) < 600 ? 8 : 12), n = N.length, stock = o.stock || function () { return null; };
     var pos = N.map(function (x, i) { var a = -Math.PI / 2 + 2 * Math.PI * i / n; return [50 + 39 * Math.cos(a), 48 + 38 * Math.sin(a)]; });
     var map = n ? '<div class="rn-map' + (n <= 8 ? ' few' : '') + '" data-rn-map><svg viewBox="0 0 100 100" aria-hidden="true">' + N.map(function (x, i) { return '<line x1="50" y1="48" x2="' + pos[i][0].toFixed(1) + '" y2="' + pos[i][1].toFixed(1) + '" stroke="' + x.c + '" stroke-width=".55"' + (x.g === 'alt' ? ' stroke-dasharray="1.5 1.5"' : '') + '/>'; }).join('') + '</svg>' +
       '<div class="rn-n rn-c" style="left:50%;top:48%;--c:#D5001C">' + pic(p, 'rn-i') + '<b>' + esc(p.name) + '</b></div>' +
       N.map(function (x, i) { return '<button type="button" class="rn-n" data-rn="' + esc(x.r.p.id) + '" title="' + esc(x.r.p.name + ' — ' + x.r.why) + '" style="left:' + pos[i][0].toFixed(1) + '%;top:' + pos[i][1].toFixed(1) + '%;--c:' + x.c + '">' + pic(x.r.p, 'rn-i') + '<b>' + esc(x.r.p.name) + '</b></button>'; }).join('') + '</div>' : '';
-    var row = function (r) { var s = stock(r.p), v = Number(r.p.price) || 0; return '<button type="button" class="rn-r" data-rn="' + esc(r.p.id) + '">' + pic(r.p, 'rn-t') + '<span class="x">' + esc(r.p.name) + '<small>' + esc(r.why) + '</small></span><em>' + (v ? '<span dir="ltr">$' + v + '</span>' : '<span style="color:#64748b">بلا سعر</span>') + (s == null ? '' : '<small style="color:' + (s > 0 ? '#047857' : '#b91c1c') + '">' + (s > 0 ? 'متوفّر ' + s : 'مو متوفّر') + '</small>') + '</em></button>'; };
+    var row = function (r) { var s = stock(r.p), v = Number(r.p.price) || 0; return '<button type="button" class="rn-r" data-rn="' + esc(r.p.id) + '">' + pic(r.p, 'rn-t') + '<span class="x">' + esc(r.p.name) + '<small>' + esc(r.why) + '</small></span><em>' + (o.price ? '<span dir="ltr">' + esc(o.price(r.p)) + '</span>' : v ? '<span dir="ltr">$' + v + '</span>' : '<span style="color:#64748b">بلا سعر</span>') + (s == null ? '' : '<small style="color:' + (s > 0 ? '#047857' : '#b91c1c') + '">' + (s > 0 ? 'متوفّر ' + s : 'مو متوفّر') + '</small>') + '</em></button>'; };
     var lists = G.map(function (x) {
       var L = R[x[0]]; if (!L.length) return ''; var ks = uniq(L.map(function (r) { return r.k; }));
-      return '<section class="rn-s" data-rn-g="' + x[0] + '" style="--c:' + x[2] + '"><h4>' + x[1] + ' (' + L.length + ')</h4>' + ks.map(function (k) {
-        var l = L.filter(function (r) { return r.k === k; }); return (ks.length > 1 ? '<div class="rn-k">' + esc(k) + ' (' + l.length + ')</div>' : '') + l.slice(0, 4).map(row).join('') + (l.length > 4 ? '<div hidden>' + l.slice(4).map(row).join('') + '</div><button type="button" class="rn-m" data-rn-more>باقي ' + (l.length - 4) + '</button>' : '');
+      return '<section class="rn-s" data-rn-g="' + x[0] + '" style="--c:' + x[2] + '"><h4>' + F(x[1]) + ' (' + L.length + ')</h4>' + ks.map(function (k) {
+        var l = L.filter(function (r) { return r.k === k; }); return (ks.length > 1 ? '<div class="rn-k">' + esc(k) + ' (' + l.length + ')</div>' : '') + l.slice(0, 4).map(row).join('') + (l.length > 4 ? '<div hidden>' + l.slice(4).map(row).join('') + '</div><button type="button" class="rn-m" data-rn-more>' + (o.store ? 'عرض البقية (' + (l.length - 4) + ')' : 'باقي ' + (l.length - 4)) + '</button>' : '');
       }).join('') + '</section>';
     }).join('');
-    return '<div class="rn" data-relnet="' + esc(p.id) + '">' + (map || '<div style="text-align:center;color:#64748b;padding:28px 10px">ما في علاقات مؤكّدة لهالقطعة. إذا بتكتب توافقاتها بمواصفاتها بتطلع هون لحالها.</div>') + lists + '</div>';
+    return '<div class="rn" data-relnet="' + esc(p.id) + '">' + (map || '<div style="text-align:center;color:#64748b;padding:28px 10px">' + (o.store ? 'لا توجد منتجات مرتبطة بهذا المنتج حالياً.' : 'ما في علاقات مؤكّدة لهالقطعة. إذا بتكتب توافقاتها بمواصفاتها بتطلع هون لحالها.') + '</div>') + lists + '</div>';
   }
+  /* ── (المالك seq 2721 «شبكة العلاقات للمتجر») منتج المتجر ⇐ نفس شكل منتج الجرد: أقسام المتجر أسماؤها غير، والمواصفات قائمة سطور ──
+     fromStore(p, path) · path(category_id) ⇒ [الرئيسي، الفرعي]. ما بينقل غير اللي الزبون شايفه أصلاً: بلا كمّيات ولا أرقام داخلية. */
+  function fromStore(p, path) {
+    var ids = (p.category_ids && p.category_ids.length ? [p.category_id].concat(p.category_ids) : [p.category_id]), P = ids.map(path).filter(function (x) { return x && x[0]; });
+    var c = P.filter(function (x) { return !/حسب الاستخدام|كلّ الحقائب|مخفية/.test(x[0]); })[0] || P[0] || ['', ''], top = c[0], sub = c[1] || c[0], n = T(p.name), main = top, sp = {};
+    (Array.isArray(p.specs) ? p.specs : []).forEach(function (x) { if (x && x.label) sp[x.label] = x.value; });
+    if (/^كاميرات$/.test(sub) && /كانون|أوبن بوكس/.test(top)) { main = 'الكاميرات'; sub = 'كاميرات كانون'; }
+    else if (/^عدسات|سيغما/.test(sub) || top === 'العدسات') { main = 'العدسات'; }
+    else if (/^الدرونات/.test(top)) main = 'الدرونات';
+    else if (/^إكسسوارات الكاميرا/.test(top)) {
+      main = 'إكسسوارات الكاميرا';
+      if (/^هودات/.test(sub)) sub = /فلتر|فلاتر|filter/i.test(n) ? 'فلاتر' : /كفر/.test(n) ? 'كفرات' : /غطا|اغطي|أغطي/.test(n) ? 'أغطية' : 'هودات';
+      else if (/^ذواكر/.test(sub)) sub = /علبة/.test(n) ? 'حفظ الذواكر' : 'كروت';
+      else if (sub === 'حقائب') sub = 'حقائب الكاميرا';
+      else if (/قبض|battery grip|BG-?E|بطارية وهمية/i.test(n)) sub = 'بطاريات وشواحن';
+      else if (/^\s*(?:ادابتر|أدابتر|adapter)/i.test(n)) sub = 'ادابتر';
+    }
+    else if (/^رؤوس الإضاءة/.test(sub)) sub = 'هيد لايت';
+    else if (/^ألواح LED/.test(sub)) sub = 'بانيل ليد';
+    else if (/^تيوب/.test(sub)) sub = 'تيوب لايت';
+    else if (sub === 'سوفت بوكس ومعدّلات') sub = 'سوفت بوكس';
+    else if (sub === 'ستاندات' && /إضاءة/.test(top)) sub = /حقيبة/.test(n) ? 'حقائب الستاندات' : 'ستاندات الإضاءة';
+    else if (/^كروت/.test(sub)) sub = 'لوازم الصوت';
+    var cp = [p.compat || ''], O = []; (p.options || []).forEach(function (t) { (t && t.values || []).forEach(function (v) { if (v && typeof v === 'object') { if (v.compat) cp.push(v.compat); O.push(v.name || ''); } }); });
+    var q = { id: p.id, name: p.name, price: Number(p.price) || 0, cat_main: main, cat_sub: sub, compat: uniq(cp).join(' · '), alt_names: p.alt_names || '', brand: p.brand || '', specs: sp, image_url: (p.images || [])[0] || '' };
+    if (main === 'إكسسوارات الكاميرا' && /هودات|فلاتر|أغطية/.test(sub) && O.length) q.rel_name = q.name + ' ' + O.join(' ');   /* «فلتر UV» بخيارات القطر */
+    return q;
+  }
+  /* نصوص الزبون بالفصحى (6ع⁵) — نفس العلاقات بالضبط */
+  var FS = { 'بيركب عليها وبيمشي معها': 'ملحقات متوافقة معه', 'هي بتركب على': 'يُستخدم مع', 'نفس الموديل': 'الموديل نفسه', 'بدائلها': 'بدائل مشابهة', 'عدسة بتركب عليها': 'عدسة متوافقة', 'بتركب بمحوّل EF-RF': 'متوافقة عبر محوّل EF-RF', 'بتركب بمحوّل EF-M': 'متوافقة عبر محوّل EF-M', 'مذكورة بالتوافق': 'مذكور في قائمة التوافق', 'لنفس الموديل بالاسم': 'مخصّص لهذا الموديل', 'لنفس الموديل بالضبط': 'مخصّص لهذا الموديل', 'هود لهالعدسة': 'هود لهذه العدسة', 'بيركب عراس الفلاش': 'يُركَّب على رأس الفلاش', 'تريغر نفس الماركة': 'مشغّل لاسلكي من العلامة نفسها', 'بيشحنها': 'شاحن لهذه البطارية', 'نفس النوع': 'من النوع نفسه', 'من نفس القسم': 'من القسم نفسه', 'حربة Bowens': 'تركيب Bowens', 'على قاعدة الفلاش': 'يُركَّب على قاعدة الفلاش', 'ملحقات تانية': 'ملحقات أخرى', 'تريغر': 'مشغّلات لاسلكية' };
+  var GENERIC = /متفرقات|لوازم أخرى|ملحقات أخرى|مخفية|^$/;
+  function relateStore(p, all) {
+    var R = relate(p, all), f = function (r) { return { p: r.p, t: r.t, why: FS[r.why] || r.why, k: FS[r.k] || r.k }; }, e = ent(p);
+    if (e.t === 'other' && GENERIC.test(e.sub)) R.alt = [];
+    return { acc: R.acc.map(f), host: R.host.map(f), same: R.same.map(f), alt: R.alt.map(f) };
+  }
+  /* واجهة المتجر: كبسة على قطعة ⇒ بتصير بالنصّ · «عرض المنتج» ⇒ o.show(id) · السعر من o.price(p) تبع المتجر (بعملة الزبون) */
+  function openStore(p, all, o) {
+    return open(p, all, { store: true, price: o.price, show: o.show, onClose: o.onClose });
+  }
+  function count(p, all) { MEMO = MEMO || new WeakMap(); var R = relateStore(p, all); return R.acc.length + R.host.length + R.same.length + R.alt.length; }
+
   function open(p, all, o) {
-    o = o || {}; css(); MEMO = new WeakMap(); var path = [p], m;
+    o = o || {}; css(); MEMO = new WeakMap(); var path = [p], m, TT = o.store ? 'المنتجات المرتبطة' : 'شبكة العلاقات';
     function back() { if (path.length < 2) return false; path.pop(); draw(); return true; }
-    function draw() { var c = path[path.length - 1]; m.setTitle('شبكة العلاقات' + (path.length > 1 ? ' · ' + (path.length - 1) + ' خطوة' : '')); m.setBody(view(c, all, o)); m.body.scrollTop = 0; b.hidden = path.length < 2; if (m.footer) m.footer.style.display = b.hidden ? 'none' : ''; }
-    m = g.GMTModal.open({ title: 'شبكة العلاقات', body: '', size: 'lg', id: 'gmt-relnet', onBack: back, footer: '<button type="button" class="rn-m" data-rn-back hidden style="margin:0">رجوع للقطعة اللي قبل</button>' });
+    function draw() { var c = path[path.length - 1]; m.setTitle(TT + (!o.store && path.length > 1 ? ' · ' + (path.length - 1) + ' خطوة' : '')); m.setBody(view(c, all, o)); m.body.scrollTop = 0; b.hidden = path.length < 2; if (m.footer) m.footer.style.display = b.hidden ? 'none' : ''; }
+    m = g.GMTModal.open({ title: TT, body: '', size: 'lg', id: 'gmt-relnet', onBack: back, onClose: o.onClose, footer: (o.store ? '<button type="button" class="rn-m rn-go" data-rn-show style="margin:0">عرض هذا المنتج</button>' : '') + '<button type="button" class="rn-m" data-rn-back hidden style="margin:0">' + (o.store ? 'العودة إلى المنتج السابق' : 'رجوع للقطعة اللي قبل') + '</button>' });
     var b = m.el.querySelector('[data-rn-back]');
     m.el.addEventListener('click', function (e) {
       if (e.target.closest('[data-rn-back]')) { back(); return; }
+      if (o.show && e.target.closest('[data-rn-show]')) { var id = path[path.length - 1].id; m.close(); o.show(id); return; }
       var mo = e.target.closest('[data-rn-more]'); if (mo) { mo.previousElementSibling.hidden = false; mo.remove(); return; }
       var x = e.target.closest('[data-rn]'); if (!x) return; var q = all.find(function (z) { return String(z.id) === x.getAttribute('data-rn'); }); if (q) { path.push(q); draw(); }
     });
     draw(); return m;
   }
-  g.GMTRelNet = { relate: relate, open: open, _ent: ent, _cams: cams, _lenses: lenses };
+  g.GMTRelNet = { relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);
