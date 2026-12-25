@@ -7567,6 +7567,7 @@
 "t_inbox_center.js",
 "t_inbox_popup_a11y.js",
 "t_inbox_sound.js",
+"t_intel.js",
 "t_intro_app_open.js",
 "t_intro_first.js",
 "t_inv8_invoices.js",
@@ -7588,6 +7589,7 @@
 "t_notify_perm.js",
 "t_notify_waiting_modal.js",
 "t_ocr_speed.js",
+"t_old_pos.js",
 "t_oplog_admin.js",
 "t_panel_not_button.js",
 "t_perf_f06.js",
@@ -7858,6 +7860,7 @@
 "t_print_every_site.js",
 "t_print_no_external_fonts.js",
 "t_prod_price_typo.js",
+"t_prodmoves_find.js",
 "t_prodmoves_img.js",
 "t_product_ar_cond.js",
 "t_product_arabic_name.js",
@@ -11608,7 +11611,8 @@
 "tests_fn": [
 "t_a1164_movement_modal.js",
 "t_inv_f01_source.js",
-"t_move_log_links.js"
+"t_move_log_links.js",
+"t_prodmoves_find.js"
 ],
 "status": "covered"
 },
@@ -17268,6 +17272,7 @@
 "t_btn_pos_h.js",
 "t_btn_pos_i.js",
 "t_btn_pos_j.js",
+"t_btnguide.js",
 "t_btnindex_diff.js",
 "t_camera_unified.js",
 "t_check_tool.js",
@@ -17352,6 +17357,7 @@
 "t_offer_single.js",
 "t_offers_broadcast_relay.js",
 "t_old_codes.js",
+"t_old_pos.js",
 "t_owner_patterns.js",
 "t_p0_comm_dedup.js",
 "t_packages.js",
@@ -17374,6 +17380,7 @@
 "t_pos_cats.js",
 "t_pos_clock_skew.js",
 "t_pos_cmd.js",
+"t_pos_cmd_more.js",
 "t_pos_collected.js",
 "t_pos_comm65.js",
 "t_pos_comm_box.js",
@@ -17696,6 +17703,7 @@
 "t_adv_pos_refund.js",
 "t_fx_pos.js",
 "t_pos_back.js",
+"t_pos_cmd_more.js",
 "t_pos_collected.js",
 "t_pos_e2e.js",
 "t_pos_exchange.js",
@@ -17731,7 +17739,7 @@
 "خروج للإدارة",
 "✕"
 ],
-"uses": 37,
+"uses": 38,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -18026,6 +18034,7 @@
 "t_fx_close.js",
 "t_modal_close.js",
 "t_pos_branch_page.js",
+"t_pos_cmd_more.js",
 "t_pos_daily_close.js",
 "t_pos_e2e.js"
 ],
@@ -26924,6 +26933,7 @@
 ],
 "tests_page": [
 "t_btn_morning_u.js",
+"t_intel.js",
 "t_pricereview_ui.js",
 "t_search_rank.js",
 "t_store_one_price.js"
