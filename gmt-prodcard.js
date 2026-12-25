@@ -5,7 +5,7 @@
   'use strict';
   if (g.GMTProdCard) return;
   var doc = g.document, seq = 0;
-  var LIBS = { GMTGallery: 'gmt-gallery.js?v=20261127b45', GMTGuidePhoto: 'gmt-guidephoto.js?v=20261215b1232', GMTProdMoves: 'gmt-prodmoves.js?v=20261215b785', GMTSpecs: 'gmt-specs.js?v=20261215b785', GMTCustody: 'gmt-custody.js?v=20261215b1202' };
+  var LIBS = { GMTGallery: 'gmt-gallery.js?v=20261127b45', GMTGuidePhoto: 'gmt-guidephoto.js?v=20261215b1232', GMTProdMoves: 'gmt-prodmoves.js?v=20261215b785', GMTSpecs: 'gmt-specs.js?v=20261215b785', GMTCustody: 'gmt-custody.js?v=20261215b1202', GMTChain: 'gmt-chain.js?v=20261215b1278' };
   function need(n) { return g[n] ? Promise.resolve(g[n]) : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = LIBS[n]; s.onload = function () { g[n] ? ok(g[n]) : bad(new Error(n)); }; s.onerror = function () { bad(new Error('ما انحمّل الملفّ. تأكّد من النت')); }; doc.head.appendChild(s); }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function adm() { try { return !!(g.GMTRole && g.GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -41,13 +41,14 @@
         '<div class="sub" style="margin-top:8px">باركود <span dir="ltr">' + esc(p.barcode || '—') + '</span>' + (p.maker_barcode ? ' · باركود الشركة <span dir="ltr">' + esc(p.maker_barcode) + '</span>' : '') + (p.brand ? ' · ' + esc(p.brand) : '') + (p.category ? ' · ' + esc(p.category) : '') + '</div>' + (p.alt_names ? '<div class="sub">أسماء تانية: ' + esc(p.alt_names) + '</div>' : '') +
         '<h3>الأسعار</h3>' + price(p) + stock(p, C) + '<div data-pcd-cust></div>' +
         '<h3>الوصف والمواصفات</h3>' + (meta.desc ? '<p>' + esc(meta.desc) + '</p>' : '') + (tbl || '<div class="sub">ما في مواصفات محفوظة لهالمنتج.</div>') + '<div data-pcd-guide></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="pcd-b k" data-pcd-mov>الحركة والفواتير</button><a class="pcd-b" data-gwn-off target="_blank" rel="noopener" href="inventory.html?pid=' + pidE + '&view=det">افتحه بالجرد</a><a class="pcd-b" data-gwn-off target="_blank" rel="noopener" href="inventory.html?pid=' + pidE + '&view=edit">عدّل المنتج</a>' + (/^https:/.test(p.store_url || '') ? '<a class="pcd-b" data-gwn-off target="_blank" rel="noopener" href="' + esc(p.store_url) + '">شوفه بالمتجر</a>' : '') + '</div>';
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="pcd-b k" data-pcd-mov>الحركة والفواتير</button>' + (adm() ? '<button type="button" class="pcd-b" data-pcd-chain>من وين إجا ولوين راح</button>' : '') + '<a class="pcd-b" data-gwn-off target="_blank" rel="noopener" href="inventory.html?pid=' + pidE + '&view=det">افتحه بالجرد</a><a class="pcd-b" data-gwn-off target="_blank" rel="noopener" href="inventory.html?pid=' + pidE + '&view=edit">عدّل المنتج</a>' + (/^https:/.test(p.store_url || '') ? '<a class="pcd-b" data-gwn-off target="_blank" rel="noopener" href="' + esc(p.store_url) + '">شوفه بالمتجر</a>' : '') + '</div><div data-pcd-chainbox></div>';
       var U = [];
       box.onclick = function (e) {
-        var b = e.target.closest('[data-pcd-i],[data-pcd-show],[data-pcd-mov]'); if (!b) return;
+        var b = e.target.closest('[data-pcd-i],[data-pcd-show],[data-pcd-mov],[data-pcd-chain]'); if (!b) return;
         if (!b.hasAttribute('data-pcd-show')) b.blur();   /* Esc بيسكّر اللي انفتح فوقنا مو النافذة هي */
         if (b.hasAttribute('data-pcd-i')) g.GMTGallery.open(U, +b.getAttribute('data-pcd-i'), p.name);
         else if (b.hasAttribute('data-pcd-show')) { var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'خبّي الجملة والكلفة' : 'أظهر الجملة والكلفة'; box.querySelectorAll('[data-pcd-priv]').forEach(function (x) { x.innerHTML = on ? usd(x.getAttribute('data-v')) : '•••'; }); }
+        else if (b.hasAttribute('data-pcd-chain')) need('GMTChain').then(function (C2) { if (live()) return C2.render(box.querySelector('[data-pcd-chainbox]'), String(p.id), p); }).catch(function (er) { box.querySelector('[data-pcd-chainbox]').textContent = 'ما انحمّل هالقسم. تأكّد من النت وجرّب من جديد.'; console.warn('[prodcard]', er && er.message); });
         else need('GMTProdMoves').then(function (M) { if (!doc.getElementById('gmt-mm-z')) { var st = doc.createElement('style'); st.id = 'gmt-mm-z'; st.textContent = '#movement-modal{z-index:100000 !important}'; doc.head.appendChild(st); } M.open(String(p.id), { barcode: p.barcode || '', name: p.name || '' }); }).catch(function (x) { if (g.GMTAsk) g.GMTAsk.alert('ما فتحت الحركة: ' + x.message); });
       };
       need('GMTGallery').then(function (G) { return G.imagesFor(p); }).catch(function () { return [].concat(p.images || [], p.image_url || []).filter(Boolean); }).then(function (L) {

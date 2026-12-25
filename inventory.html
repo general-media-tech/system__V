@@ -7803,6 +7803,7 @@ function openDetailModal(id) {
     ${_isAdm
         ? (_landed > 0 && p.price > 0 ? `<div class="gmt-priv" style="margin-top:8px;text-align:center;font-size:11px;color:var(--text3);">هامش الربح (على الكلفة الواصلة): <strong style="color:var(--success);">$ ${formatNum(p.price - _landed)} (${Math.round(((p.price - _landed) / p.price) * 100)}%)</strong></div>` : '')
         : `<div style="margin-top:8px;text-align:center;font-size:11px;color:var(--text3);">🔒 الكلفة الواصلة وهامشُ الربح يظهران لحساب الإدارة فقط.</div>`}
+    ${_isAdm ? `<button type="button" data-inv-chain-btn onclick="invChain('${p.id}',this)" style="margin-top:10px;width:100%;min-height:40px;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-weight:800;font-size:13px;color:var(--text);cursor:pointer;font-family:'Cairo',sans-serif;">من وين إجا ولوين راح</button><div data-inv-chain></div>` : ''}
   </div>`;
 
   // Store link button
@@ -7882,6 +7883,13 @@ function openDetailModal(id) {
 // كشف حركة المنتج — تجميع من invoice_items + stock_transfer_items + import_log
 // ══════════════════════════════════════════════
 /* (INV-B4 · INV-D01/D03 · seq A1350) حركة المنتج صارت مكوّن مشترك `gmt-prodmoves.js` (كلّ حركة بمستندها · الكمّية بكلّ فرع · من وين أجا · تنبيه التغيير بلا سجلّ) */
+/* (SH-F68 · seq 2697) سلسلة المنتج: مورّد · شحنة · بيع — gmt-chain.js بينحمّل عند الطلب */
+function invChain(id, btn) {
+  const box = btn.nextElementSibling, p = (allProducts || []).find(x => String(x.id) === String(id)) || {};
+  const go = () => GMTChain.render(box, String(id), p).catch(e => { box.textContent = 'ما قدرنا نجيب السلسلة. تأكّد من النت وجرّب من جديد.'; console.warn('[chain]', e && e.message); });
+  if (window.GMTChain) return go();
+  const s = document.createElement('script'); s.src = 'gmt-chain.js?v=20261215b1278'; s.onload = go; s.onerror = () => { box.textContent = 'ما انحمّل هالقسم. تأكّد من النت وجرّب من جديد.'; s.remove(); }; document.head.appendChild(s);
+}
 async function openProductMovement(productId, barcode, name) {
   const p = (allProducts || []).find(x => String(x.id) === String(productId)) || {};
   if (window.GMTProdMoves) return GMTProdMoves.open(String(productId), { barcode: barcode || p.barcode || '', name: name || p.name || '' });
