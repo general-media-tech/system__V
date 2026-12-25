@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1505,
-  "covered": 676,
-  "uncovered": 829,
-  "pct": 44.9
+  "covered": 677,
+  "uncovered": 828,
+  "pct": 45.0
  },
  "pages": {
   "admin_pos.html": {
@@ -28,7 +28,7 @@
   },
   "bridge.html": {
    "buttons": 22,
-   "covered": 9
+   "covered": 10
   },
   "center.html": {
    "buttons": 38,

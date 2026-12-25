@@ -2314,7 +2314,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261215b391" defer></script>
   <script src="gmt-browser.js?v=20261215b391" defer></script>
   <script src="gmt-reconcile.js?v=20261215b1292" defer></script>
-  <script src="gmt-balance.js?v=20261215b1387" defer></script>
+  <script src="gmt-balance.js?v=20261215b1447" defer></script>
   <script src="gmt-lens.js?v=20261215b1402" defer></script>
   <script src="gmt-suggest.js?v=20261215b1032"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2331,12 +2331,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-oplog.js?v=20261215b337" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b1387" defer></script>
+  <script src="gmt-notify.js?v=20261215b1447" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1428"></script>
   <script src="gmt-auth.js?v=20261215b1428"></script>
   <script src="gmt-scan.js?v=20261215b1402"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-custody.js?v=20261215b1387" defer></script><!-- (ACC-D06) «عند ناس» -->
+  <script src="gmt-custody.js?v=20261215b1447" defer></script><!-- (ACC-D06) «عند ناس» -->
   <script src="gmt-dist.js?v=20261215b391"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
   <script src="gmt-longpress.js?v=20261004" defer></script>
 <script src="gmt-enrich.js?v=20261127b45"></script>
@@ -2345,9 +2345,9 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-product-edit.js?v=20261215b785" defer></script>
 <script src="gmt-enrich-queue.js?v=20261215b391"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-labels.js?v=20261215b1387"></script>
+  <script src="gmt-labels.js?v=20261215b1447"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b1142"></script>
+<script src="gmt-staff.js?v=20261215b1447"></script>
 <script src="gmt-prodmoves.js?v=20261215b1373"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
@@ -7646,7 +7646,7 @@ function invPhomemo(id) {
   var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); if (!p || !p.barcode) return;
   var go = function () { var o = document.getElementById('bc-overlay'); if (o) { if (o._gmtClose) o._gmtClose(); else o.remove(); } GMTPhomemo.open([{ name: p.name || '', barcode: p.barcode, qty: 1, data: { price: p.price ? '$' + Number(p.price).toFixed(2) : '', model: p.short || '' } }]); };
   if (window.GMTPhomemo) return go();
-  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b1387'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b1447'; s.onload = go; s.onerror = function () { showToast('تعذّر تحميل الطابعة', 'error'); }; document.head.appendChild(s);
 }
 window.invPhomemo = invPhomemo;
 async function openBarcodeFor(id) {
@@ -15389,7 +15389,7 @@ async function _saveStockTransferInner() {
 async function stScanCheck(id) {
   const t = allStockTransfers.find(x => String(x.id) === String(id)); if (!t) return;
   try {
-    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1402', () => !!(window.GMTScanRecv && GMTScanRecv.check));
+    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1447', () => !!(window.GMTScanRecv && GMTScanRecv.check));
     const { data } = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
     const items = (Array.isArray(data) ? data : []).map(i => { const v = stView(i, t), p = allProducts.find(x => String(x.id) === String(i.product_id)) || {}; return { id: i.product_id, name: v.name, barcode: i.barcode || p.barcode || '', qty: v.moved, image_url: v.image_url || p.image_url || '' }; }).filter(i => i.qty > 0);
     if (!items.length) { showToast('ما في قطع بهالفاتورة لتنمسح', 'warning'); return; }
@@ -15520,7 +15520,7 @@ async function openStockTransferDetail(id) {
   document.getElementById('st-detail-modal').style.display = 'flex';
   /* (SH-F52 · المالك seq 2671 «خانة البحث بفاتورة الشراء … حطها بالفواتير وكلشي») بحث جوّا فاتورة النقل + «شو ناقصها» — عرض بس */
   try {
-    await loadLibAsync('GMTInvSearch', 'gmt-invsearch.js?v=20261215b1387', () => !!window.GMTInvSearch);
+    await loadLibAsync('GMTInvSearch', 'gmt-invsearch.js?v=20261215b1447', () => !!window.GMTInvSearch);
     const _box = document.querySelector('#st-detail-body [data-st-items]');
     if (_box && stCurrentDetail === t && window.GMTInvSearch) GMTInvSearch.bar({ key: 'st-detail', host: _box.parentNode, before: _box, tbody: () => _box, data: k => list[k], money: false, chips: ['bc', 'link', 'img', 'dup'] });
   } catch (_) {}
@@ -16825,13 +16825,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1438"></script>
+<script src="gmt-pwa.js?v=20261215b1447"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1418"></script>
+<script src="gmt-brain.js?v=20261215b1447"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1438"></script>
+<script src="gmt-whatsnew.js?v=20261215b1447"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>

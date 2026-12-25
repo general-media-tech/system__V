@@ -794,7 +794,7 @@ _a.trys.push([0, 3, , 4]);
 return [4, lib('lib/JsBarcode.all.min.js?v=20261003', function () { return !!g.JsBarcode; })];
 case 1:
 _a.sent();
-return [4, lib("old/gmt-labels.js?v=20261215b1387", function () { return !!g.GMTBarcodeSvg; })];
+return [4, lib("old/gmt-labels.js?v=20261215b1447", function () { return !!g.GMTBarcodeSvg; })];
 case 2:
 _a.sent();
 c = doc.createElement('canvas');
