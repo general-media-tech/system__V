@@ -67,6 +67,13 @@ def fetch(u):
             if tot + len(z[1]) > LIMIT: print('⚠️ الموقع قرّب من حدّ GitHub (١GB) — وقفت النقل'); break
             f = f'{ROOT}/img/p/{z[0]}'; os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(z[1]); tot += len(z[1]); got += 1
     print(f'🖼️ صور انسحبت للموقع: {got} من {len(need)} · حجم الموقع {tot/1048576:.0f}MB'); return got
+def home():
+    """نسخة المتجر الخفيفة مع الموقع ⇒ المتجر بيفتح حتى لو القاعدتين واقفين (seq 2784)"""
+    try:
+        with urllib.request.urlopen(MAIN[0] + '/storage/v1/object/public/products-images/store/home.json?t=' + str(int(__import__('time').time())), timeout=40) as r: b = r.read()
+        d = json.loads(b)
+        if len(d.get('products') or []) > 100 and d.get('__light'): open(ROOT + '/data/store_home.json', 'wb').write(b)
+    except Exception as e: print('⚠ نسخة المتجر ما تجدّدت:', str(e)[:80])
 def relink(u):
     def live(it):
         x, p = it; f = f'{ROOT}/img/p/{p}'
@@ -92,10 +99,11 @@ def relink(u):
             import datetime
             d['updated_at'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
             sn = len(rq(STORE, 'PATCH', 'gmt_store?id=eq.1&updated_at=eq.' + urllib.parse.quote(s['updated_at']), d, 'return=representation') or [])
+    if sn: subprocess.run(['node', 'tools/store_home_publish.js'], cwd=ROOT, capture_output=True, timeout=60)   # النسخة الخفيفة كمان بالروابط الجديدة
     if n: rq(MAIN, 'POST', 'gmt_audit', {'actor': 'النظام', 'page': 'tools', 'action': 'img_to_site', 'entity': 'products', 'field': 'image_url', 'new_value': f'{n} سطر · {len(mp)} صورة صارت من الموقع', 'reason': 'المالك seq 2777: الصور كلّها على GitHub'})
     print(f'🔗 روابط تحوّلت للموقع: {n} سطر · المتجر {sn} · مشاكل {bad} · صور جاهزة {len(mp)}/{len(u)}'); return bad
 if __name__ == '__main__':
     m = sys.argv[1] if len(sys.argv) > 1 else ''; U = wanted()
-    if m == 'fetch': fetch(U)
+    if m == 'fetch': home(); fetch(U)
     elif m == 'relink': sys.exit(1 if relink(U) else 0)
     else: print(f'روابط تخزين بالأسطر الحيّة: {len(U)} · موجودة بالموقع: {sum(os.path.exists(f"{ROOT}/img/p/{p}") for p in U.values())}')
