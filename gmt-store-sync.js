@@ -209,6 +209,12 @@
      (اعتراض fetch هنا + نداءٌ صريح من أدمن المتجر) ومن المتجر نفسه لموظّفٍ يفتحه والنسخة قديمة. لا تغيير على أيّ قاعدة. ══ */
   const HOME_PATH = 'store/home.json';
   function homeUrl() { const d = M(); return d ? d.url + '/storage/v1/object/public/products-images/' + HOME_PATH : ''; }
+  /* نفس شرط الإخفاء بـstore.html (GMT_GATE_HIDE: صور · مواصفات) — t_store_light بيقارنهم */
+  function homeOk(p) {
+    if (!p || p.is_package || p.package_items) return true;
+    const im = (Array.isArray(p.images) ? p.images : []).some(u => typeof u === 'string' && u) || !!p.image_url;
+    return im && ((Array.isArray(p.specs) ? p.specs : []).some(x => x && String(x.value || '').trim()) || String(p.description || '').trim().length >= 20);
+  }
   function homeBuild(rec) {
     const strip = (o, keys) => { const x = Object.assign({}, o); keys.forEach(k => delete x[k]); return x; };
     const products = (Array.isArray(rec && rec.products) ? rec.products : []).map(p => {
@@ -217,6 +223,8 @@
       /* (TASK-A0557 · سجلّ الأخطاء: «الطلب استغرق … ثانية: GET store/home.json» عند زبائن المتجر) البطاقة تعرض الصورة الأولى فقط
          (_buildProductCard: images[0]) — الصور كانت ٤٢٪ من الملفّ ⇒ صورةٌ واحدة (٧٨ ⇐ ٦٤ ك.ب مضغوطاً) · البقيّة مع الكتالوج الكامل */
       if (Array.isArray(p.images)) x.images = p.images.filter(u => !/^data:/i.test(String(u || ''))).slice(0, 1);   // صورةٌ مضمّنة (base64) لا تُضغط ⇒ تنتظر الكتالوج الكامل
+      /* (STO-F96) الخفيفة بلا مواصفات ⇒ بوّابة الاكتمال بالمتجر (gmtIncomplete) كانت تخفي كلّ منتجاتها ⇒ متجر فاضي لحدّ ما ينزل الكامل ورسم مرّتين. النتيجة بتنحسب هون: 1 = بينعرض */
+      x._ok = homeOk(p) ? 1 : 0;
       if (Array.isArray(p.options)) x.options = p.options.map(o => Array.isArray(o && o.values) ? Object.assign({}, o, { values: o.values.map(v => v && typeof v === 'object' ? strip(v, ['specs', 'compat']) : v) }) : o);
       return x;
     });
