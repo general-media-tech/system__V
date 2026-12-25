@@ -36,7 +36,7 @@ const get = q => H.call('/rest/v1/' + q, undefined, 'GET');
   await pg.evaluate(([p, q]) => { cart = {}; cart[p.id] = { prod: p, qty: 2, price: 25, _seq: 1 }; cart[q.id] = { prod: q, qty: 1, price: 7, _seq: 2 }; openPrintThermal(); }, [P, Q]);
   const pr = await pg.evaluate(() => __p.splice(0)), txt = (pr[0] || '').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
   ok(pr.length === 1 && /صنف حراري/.test(txt) && /صنف ثاني/.test(txt) && /(?<![\d.])57(\.0+)?(?![\d.])/.test(txt), 'openPrintThermal: ورقة وحدة بالصنفين والمجموع 57');
-  ok(/@page\s*\{\s*size:\s*70mm auto/.test(pr[0] || '') && !/\{\{\w+\}\}/.test(pr[0] || ''), 'openPrintThermal: مقاس 70mm ولا خانة ناقصة'); await pg.evaluate(() => { cart = {}; }); await msgs();
+  ok(/data-paper="(80|58)"/.test(pr[0] || '') && !/\{\{\w+\}\}/.test(pr[0] || ''), 'openPrintThermal: مقاس الرول ولا خانة ناقصة'); await pg.evaluate(() => { cart = {}; }); await msgs();
 
   /* executeAdminInvoice */
   const inv = async i => (await get('invoices?id=eq.' + i.id + '&select=*'))[0];
