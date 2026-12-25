@@ -160,5 +160,24 @@
     act: function (action, ids, extra) { return withToken(Object.assign({ action: action }, ids === 'all' ? { all: true } : { ids: [].concat(ids) }, extra || {})).then(function (r) { paint(); return r; }); },
     logout: function () { return withToken({ action: 'logout' }).then(function () { ls('gmt_inbox_token', null); badge(0); }); }
   };
+  /* ── (LNS-F57 · المالك seq 2682/2727) رسائل النقطة والإدارة: gmt-talk.js بينزل أوّل ما ينطلب بس ──
+     GMTTalkGo({ref|talk}) أو GMTTalkGo('list') · ?talk=<رقم> من الإشعار · رسالة ضلّت بلا نت ⇐ بتنبعت أوّل ما تفتح أيّ صفحة */
+  var talkP = null;
+  function talkLib() {
+    return talkP || (talkP = new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-talk.js?v=20261215b1348'; s.onload = function () { ok(global.GMTTalk); }; s.onerror = function () { talkP = null; s.remove(); no(new Error('النت مقطوع')); }; doc.head.appendChild(s); }));
+  }
+  global.GMTTalkGo = function (o) { return talkLib().then(function (T) { return o === 'list' ? T.list() : T.open(o || {}); }).catch(function (e) { try { GMTUI.toast('ما فتحت الرسائل: ' + e.message, 'err'); } catch (_) {} }); };
+  global.GMTTalkBtn = function (box, ref) {
+    if (!box || PUBLIC) return; var adm = false; try { adm = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
+    var b = doc.createElement('button'); b.type = 'button'; b.className = 'u-btn'; b.setAttribute('data-talk-btn', ''); b.style.cssText = 'width:100%;min-height:44px;margin-bottom:12px'; b.textContent = adm ? 'احكي مع النقطة عنها' : 'احكي مع الإدارة عنها';
+    b.onclick = function () { global.GMTTalkGo({ ref: ref }); }; box.innerHTML = ''; box.appendChild(b);
+  };
+  function talkBoot() {
+    if (PUBLIC || global.top !== global.self && !/[?&]talk=/.test(location.search)) return;
+    var m = /[?&]talk=(\d{1,12})(?:&|$)/.exec(location.search), w = false; try { w = !!localStorage.getItem('gmt_talk_out_v1'); } catch (_) {}
+    if (m) setTimeout(function () { global.GMTTalkGo({ talk: +m[1], fromList: true }); }, 1200);
+    else if (w) setTimeout(function () { talkLib().then(function (T) { return T.flush(); }).catch(function () {}); }, 6000);
+  }
+  if (doc.readyState === 'complete') talkBoot(); else global.addEventListener('load', talkBoot);
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
 })(window);

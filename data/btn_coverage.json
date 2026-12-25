@@ -1,13 +1,13 @@
 {
  "summary": {
-  "buttons": 1493,
-  "covered": 666,
-  "uncovered": 827,
+  "buttons": 1499,
+  "covered": 668,
+  "uncovered": 831,
   "pct": 44.6
  },
  "pages": {
   "admin_pos.html": {
-   "buttons": 150,
+   "buttons": 151,
    "covered": 58
   },
   "admin_site.html": {
@@ -67,8 +67,8 @@
    "covered": 1
   },
   "home.html": {
-   "buttons": 42,
-   "covered": 23
+   "buttons": 44,
+   "covered": 24
   },
   "inventory.html": {
    "buttons": 263,
@@ -95,7 +95,7 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 205,
+   "buttons": 207,
    "covered": 104
   },
   "preview_ui2.html": {
@@ -155,8 +155,8 @@
    "covered": 20
   },
   "الأمان_والمستخدمون.html": {
-   "buttons": 17,
-   "covered": 11
+   "buttons": 18,
+   "covered": 12
   },
   "العروض_والتسعير.html": {
    "buttons": 7,

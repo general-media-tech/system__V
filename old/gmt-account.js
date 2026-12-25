@@ -2005,4 +2005,205 @@ catch (_) { }
 global.GMTPerm = { needsLogin: needsLogin, returnTo: returnTo, can: can, adminOnly: adminOnly, guard: guard, unlock: unlock, file: currentFile, tabGrants: tabGrants };
 if (!global.GMT_NO_GUARD)
 guard();
+(function () {
+var LS = 'gmt_pin_v1', AT = 'gmt_pin_at', OK = 'gmt_pin_ok', GRACE = 30000, de = document.documentElement, off = false, lib = null, sat = 0, lastTouch = 0;
+function pub() { return publicPage() || !!global.GMT_PUBLIC || /(^|\/)(store|site|search|track_order|guarantee|hiring)\.html$/i.test(location.pathname) || /[?&]training=1/.test(location.search); }
+function all() { try {
+return JSON.parse(localStorage.getItem(LS) || '{}') || {};
+}
+catch (_) {
+return {};
+} }
+function sid() { var s = session(); return s && s.id != null ? s.id : ''; }
+function admName() { try {
+return sessionStorage.getItem('gmt_admin_mode') === '1' ? (sessionStorage.getItem('gmt_admin_name') || 'الإدارة') : '';
+}
+catch (_) {
+return '';
+} }
+function who() { var a = admName(); return a ? 'a:' + a : sid() !== '' ? 'u:' + sid() : ''; }
+function get() { var e = all()[who()]; return e && e.hash ? e : null; }
+function put(e) { var A = all(); if (e)
+A[who()] = e;
+else
+delete A[who()]; lsSet(LS, JSON.stringify(A)); }
+function take(r) { var e = get(); if (!r || !r.set) {
+if (e)
+put(null);
+return;
+} if (!e || e.hash !== r.hash)
+put({ salt: r.salt, hash: r.hash, bio: e && e.bio }); }
+function idle(v) { if (v)
+lsSet('gmt_pin_idle', String(v)); return +lsGet('gmt_pin_idle', '15') || 15; }
+function touch(force) { var n = Date.now(); if (!force && n - lastTouch < 4000)
+return; if (global.top === global.self && de.classList.contains('gmt-pin-on'))
+return; lastTouch = n; lsSet(AT, String(n)); }
+function ok() { try {
+return sessionStorage.getItem(OK) === who();
+}
+catch (_) {
+return true;
+} }
+function opened() { try {
+sessionStorage.setItem(OK, who());
+}
+catch (_) { } touch(true); }
+function need() { return !off && !pub() && !!get(); }
+function rpc(fn, b) {
+return __awaiter(this, void 0, void 0, function () { var e_8; return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+_a.trys.push([0, 2, , 3]);
+return [4, rest('POST', '/rest/v1/rpc/' + fn, b || {})];
+case 1: return [2, _a.sent()];
+case 2:
+e_8 = _a.sent();
+if (/لا اتصال/.test(e_8.message))
+e_8.net = 1;
+throw e_8;
+case 3: return [2];
+}
+}); });
+}
+function login(then) { if (admName() || !global.GMTAccount.askSession())
+return false; var n = 0, t = setInterval(function () { if (document.getElementById('gmt-sess-ask') && n++ < 600)
+return; clearInterval(t); if (!global.GMTAccount.needsServerSession())
+then(); }, 500); return true; }
+function hasTok() { try {
+return admName() ? !!sessionStorage.getItem('gmt_adm_sess') : !!(JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()];
+}
+catch (_) {
+return false;
+} }
+function sync(force) {
+return __awaiter(this, void 0, void 0, function () {
+var w, r, had, m, L;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5))
+return [2];
+sat = Date.now();
+w = who();
+return [4, rpc('gmt_pin_mine')];
+case 1:
+r = _a.sent();
+if (who() !== w)
+return [2];
+had = !!get();
+take(r);
+if (r.set && !had)
+opened();
+if (!r.set && global.GMTPin)
+global.GMTPin.cleared();
+if (!(!r.set && !admName() && sid() !== '')) return [3, 3];
+return [4, rest('GET', '/rest/v1/gmt_settings?key=eq.pin_must_branches&select=value')];
+case 2:
+m = _a.sent(), L = [];
+try {
+L = JSON.parse((m[0] || {}).value || '[]');
+}
+catch (_) { }
+if (L.indexOf((session() || {}).branch_key) >= 0)
+ask(0);
+_a.label = 3;
+case 3: return [2];
+}
+});
+});
+}
+function ask(n) { if (get() || !who())
+return; if (busy()) {
+if (n < 60)
+setTimeout(function () { ask(n + 1); }, 10000);
+return;
+} load().then(function (P) { P.settings({ must: true }); }).catch(function () { }); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1348"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function busy() {
+try {
+if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
+return true;
+var a = document.activeElement;
+if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value && !/^(checkbox|radio|button)$/.test(a.type))
+return true;
+if ([].some.call(document.querySelectorAll('[data-gmt-modal]'), function (x) { return x.id !== 'gmt-lb' && x.id !== 'gmt-pin-lock' && x.getClientRects().length > 0 && getComputedStyle(x).visibility !== 'hidden'; }))
+return true;
+return [].some.call(document.querySelectorAll('iframe'), function (f) { try {
+return !!(f.contentWindow.GMTPinCore && f.contentWindow.GMTPinCore.busy());
+}
+catch (_) {
+return false;
+} });
+}
+catch (_) {
+return false;
+}
+}
+function cover() {
+if (!document.getElementById('gmt-pin-css')) {
+var st = document.createElement('style');
+st.id = 'gmt-pin-css';
+st.textContent = 'html.gmt-pin-on{background:#0f1219}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}';
+(document.head || de).appendChild(st);
+}
+de.classList.add('gmt-pin-on');
+}
+function lockNow() {
+if (!need())
+return;
+try {
+sessionStorage.removeItem(OK);
+}
+catch (_) { }
+lsSet(AT, '0');
+cover();
+var go = function () { load().then(function (P) { P.lock(); }).catch(function () { de.classList.remove('gmt-pin-on'); }); };
+if (document.body && global.GMTUI && global.GMTUI.cover)
+go();
+else
+document.addEventListener('DOMContentLoaded', go);
+}
+function tick() {
+if (de.classList.contains('gmt-pin-on')) {
+if (Date.now() - sat > 60000)
+sync(true).catch(function () { });
+return;
+}
+if (need()) {
+var q = Date.now() - (+lsGet(AT, '0') || 0), lim = idle() * 60000;
+if (!ok()) {
+if (q > GRACE)
+lockNow();
+else
+opened();
+}
+else if (q > lim && (!busy() || q > lim * 4))
+lockNow();
+}
+}
+global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, stop: function () { off = true; } };
+['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (n) { global.addEventListener(n, function () { touch(); }, { passive: true, capture: true }); });
+global.GMTPinGo = function () {
+try {
+if (global.top !== global.self && global.top.GMTPinGo)
+return global.top.GMTPinGo();
+}
+catch (_) { }
+if (!who())
+return;
+return load().then(function (P) { P.settings(); }).catch(function (e) { try {
+GMTUI.toast('ما فتح: ' + e.message, 'err');
+}
+catch (_) { } });
+};
+if (global.top !== global.self)
+return;
+tick();
+setInterval(tick, 20000);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible')
+tick(); });
+global.addEventListener('pageshow', function (e) { if (e.persisted)
+tick(); });
+global.addEventListener('load', function () { tick(); setTimeout(function () { sync().catch(function () { }); }, 5000); setInterval(function () { sync().catch(function () { }); }, 6e5); });
+})();
 })(window);

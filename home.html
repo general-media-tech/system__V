@@ -451,6 +451,8 @@ a.btn{text-decoration:none}
       '<h6>الزبون</h6>' + ['store.html', 'track_order.html'].map(function (f) { return navB(f); }).join('') +
       '<div class="me"><div class="row">' + av + '<div style="min-width:0"><b>' + esc(nm || 'موظّف') + '</b><small>' + (A() ? 'الإدارة' : esc(brName() ? 'فرع ' + brName() : '')) + '</small></div></div>' +
       '<div class="row wr" style="margin-top:9px">' + (A() ? '' : '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'حسابي</button><button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
+      '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + (A() ? 'رسائل النقاط' : 'رسائل الإدارة') + '</button>' +
+      '<button class="btn sm" type="button" data-act="pin">' + ic('lock', 15) + 'رمز الفتح</button>' +
       '<button class="btn sm" type="button" data-act="accts">' + ic('swap', 15) + 'حساب آخر</button>' +
       '<button class="btn sm" type="button" data-act="logout">' + ic('logout', 15) + 'خروج</button></div></div></aside>';
   }
@@ -1421,6 +1423,8 @@ a.btn{text-decoration:none}
     else if (k === 'img-ok') { imgOk = true; fillDevice(); }
     else if (k === 'admin') adminLogin();
     else if (k === 'accts') acctsDialog();
+    else if (k === 'talk') { if (window.GMTTalkGo) GMTTalkGo('list'); }   /* (LNS-F57) */
+    else if (k === 'pin') { if (window.GMTPinGo) GMTPinGo(); }   /* (HOME-F06) */
     else if (k === 'acct-add') { closeAll(); try { GMTAccount.saved.leave(); } catch (_) {} st.data = null; st.mode = 'login'; st.pick = null; st.ferr = ''; st.scr = 'home'; load(); }
     else if (k === 'me') meDialog();
     else if (k === 'drawer') drawer();
