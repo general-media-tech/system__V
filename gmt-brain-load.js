@@ -4,7 +4,7 @@
 (function (g) {
   'use strict';
   if (g.GMTBrain) return;
-  var doc = g.document, SRC = 'gmt-brain.js?v=20261215b1308', P = null, errs = [];
+  var doc = g.document, SRC = 'gmt-brain.js?v=20261215b1317', P = null, errs = [];
   function load() {
     return P || (P = new Promise(function (ok, no) {
       var s = doc.createElement('script'); s.src = SRC;
