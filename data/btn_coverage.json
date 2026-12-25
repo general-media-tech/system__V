@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1501,
-  "covered": 674,
-  "uncovered": 827,
+  "buttons": 1505,
+  "covered": 676,
+  "uncovered": 829,
   "pct": 44.9
  },
  "pages": {
@@ -135,8 +135,8 @@
    "covered": 2
   },
   "أداة_التسويات.html": {
-   "buttons": 9,
-   "covered": 6
+   "buttons": 13,
+   "covered": 8
   },
   "أدمن_التوظيف.html": {
    "buttons": 6,

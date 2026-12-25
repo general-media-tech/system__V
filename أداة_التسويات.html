@@ -18,11 +18,12 @@
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b1342"></script>
 <script src="gmt-suggest.js?v=20261215b1032"></script><!-- (CAT-F02) البحث المشترك -->
+<script src="gmt-stock.js?v=20261215b785" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
-<script src="gmt-balance.js?v=20261215b1202"></script>
+<script src="gmt-balance.js?v=20261215b1387"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ (١١ ت١ — Notes ٩ ت١ ٦:٣٦ ص) «اجمع كل شيء يحتاج إلى تسوية: فواتير النقل · البيع · الشراء · أيّ فاتورة · حتى هذه الأغلاط (لوحة التدقيق) — في أداة واحدة
@@ -53,6 +54,14 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 /* (TASK-0143) النظام فاتحٌ دائماً بهويّته — أُزيلت قاعدة الوضع الداكن للهاتف (طلب المالك 9 ت1 · seq 43) */ :root{color-scheme:light}
 /* (seq B1041/B1043 — صيد نمط «عرض الهاتف على اللابتوب») على الكمبيوتر: الحالات بطاقاتٌ بعمودين بعرض الشاشة */
 @media(min-width:1100px){.wrap{max-width:1400px;padding:20px 24px}#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}#list>.card{margin:0}#list>.em,#list>.warn{grid-column:1/-1}}
+  .ls img.th,.ls span.th{width:52px;height:52px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;object-fit:contain;vertical-align:middle;margin-inline-end:8px;display:inline-block}
+  .ls span.th{font-size:10px;color:#94a3b8;text-align:center;line-height:52px}
+  .ls .ms input{width:120px}
+  .ls .msr{display:flex;gap:8px;align-items:flex-start;line-height:1.7}
+  .ls .msr>.th{flex:none;margin:0}
+  .ls .ms select,.ls select.mstop{min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:4px 8px;font:inherit;background:#fff;max-width:100%}
+  .ls .ms{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+  .ls .ms input{min-height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:4px 8px;font:inherit}
 </style>
 </head>
 <body>
@@ -81,6 +90,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   }
   function jparse(v, dflt) { if (typeof v === 'string') { try { return JSON.parse(v); } catch (_) { return dflt; } } return v == null ? dflt : v; }
   function nz(s) { return String(s == null ? '' : s).trim().toLowerCase(); }
+  /* (seq 2739 «بكل مكان فيه منتج يكون فيه له صوره») — <!--e--> بتشيلها من «نسخ التقرير» */
+  function thumb(p) { var u = p && p.image_url; return '<!--e-->' + (u ? '<img class="th" src="' + esc(u) + '" alt="" loading="lazy">' : '<span class="th">بلا صورة</span>') + '<!--/e-->'; }
 
   /* ── الحالات: كل واحدة {id, title, sev, count, lines[], what, impact, fix, actions[], err} ── */
   async function transfers() {
@@ -266,7 +277,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     var pcs = o.reduce(function (s, x) { return s + x.q; }, 0);
     r.lines = (o.length ? ['<b>' + o.length + ' منتجاً · ' + pcs + ' قطعة</b>'] : []).concat(o.map(function (x) {
       var where = tot.filter(function (k) { return Number(x.p[k]) > 0; }).map(function (k) { var c = cols.find(function (c) { return c.key_name === k; }); return ((c && c.display_name) || k) + ' ' + x.p[k]; }).join(' · ');
-      return esc(x.p.name) + ' — <b>' + x.q + '</b>' + (where ? ' (' + esc(where) + ')' : '') + (x.p.barcode ? '' : ' — بلا باركود') + (costOf(x.p) > 0 ? '' : ' — <b style="color:#b91c1c">بلا كلفة</b>') +
+      return thumb(x.p) + esc(x.p.name) + ' — <b>' + x.q + '</b>' + (where ? ' (' + esc(where) + ')' : '') + (x.p.barcode ? '' : ' — بلا باركود') + (costOf(x.p) > 0 ? '' : ' — <b style="color:#b91c1c">بلا كلفة</b>') +
         ' <a href="inventory.html?pid=' + encodeURIComponent(x.p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>';
     }));
     return r;
@@ -316,6 +327,26 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     for (var i = 0; i < rep.length; i++) if (rep[i].id === 'np' || rep[i].id === 'mp') { var sev = rep[i].sev; rep[i] = await (rep[i].id === 'np' ? noPrice : minOdd)(); rep[i].sev = sev; repaint(i); }
     head();
   }
+  /* (seq 2739 «في شغلات موجوده بالفواتير مدى ليش عم تسالني عن سعر تكلفتها») كلفة فاضية وإلها فاتورة واصلة بلا مصاريف
+     ⇐ بتنكتب لحالها (للأدمن · بشرط إنّها لسّا فاضية · مع سطر بالسجلّ). فاتورة إلها مصاريف أو عهدة CN ⇐ بتضلّ اقتراح بزرّ. */
+  async function fillCosts(buy) {
+    var done = [];
+    if (!isAdm()) return done;
+    for (var i = 0; i < prods.length; i++) {
+      var p = prods[i], b = buy[String(p.id)];
+      if (!b || b.extra || /^CN-/.test(b.inv) || num(p.cost_price) > 0 || costOf(p) > 0) continue;
+      var back; try { back = await wr('PATCH', 'products?id=eq.' + encodeURIComponent(p.id) + '&or=(cost_price.is.null,cost_price.eq.0)', { cost_price: b.u }, 'return=representation'); } catch (_) { continue; }
+      if (!Array.isArray(back) || !back.length) continue;
+      var old = p.cost_price; p.cost_price = b.u; done.push(p.name + ' ' + b.u + '$ (' + b.inv + ')');
+      audit('cost_from_invoice', p, 'cost_price', old == null ? null : String(old), String(b.u), b.inv);
+    }
+    return done;
+  }
+  function who() { try { return (GMTRole.name && GMTRole.name()) || 'admin'; } catch (_) { return 'admin'; } }
+  function audit(action, p, field, old, val, why) {
+    return wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who(), page: 'أداة_التسويات.html', action: action, entity: 'products', entity_id: String(p.id), entity_name: p.name, field: field, old_value: old, new_value: val, reason: why || null }, 'return=minimal')
+      .catch(function (e) { console.warn('gmt_audit', e); });
+  }
   async function noPrice() {
     var r = { id: 'np', title: 'منتجات أسعارها ناقصة (مبيع · كلفة) — مع وبلا فاتورة',
       what: 'منتجٌ إله كمّية بالجرد أو مذكور بفاتورة شراء، وسعر مبيعه أو كلفته فاضي (0). يلي «بلا فاتورة» ما إلها ولا فاتورة شراء تعطي كلفتها.',
@@ -323,7 +354,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       fix: 'اكتب الرقم الناقص بسطر المنتج واضغط «حفظ». الزرّ الأخضر بيحطّ كلفته من آخر فاتورة شراء واصلة. إذا إله فاتورة شراء سعرها فاضي صلّحها من بطاقة «فواتير شراء فيها نقص» فوق — كلفته بتتعبّى منها.',
       actions: [['مراجعة الأسعار والمشتريات', 'مراجعة_الأسعار_والمشتريات.html', 0]], lines: [], count: 0 };
     var rows; try { rows = await invoices(); await stockData(); } catch (e) { r.err = e; return r; }
-    var hasId = {}, hasBc = {}, buy = buyMap(rows);
+    var hasId = {}, hasBc = {}, buy = buyMap(rows), filled = await fillCosts(buy);
     rows.forEach(function (v) { if (/cancel/i.test(v.status || '')) return; jparse(v.items_snapshot, []).forEach(function (x) { if (!x) return; if (x.id) hasId[String(x.id)] = 1; else if (x.barcode) hasBc[nz(x.barcode)] = 1; /* (seq A1164) البند المربوط بمعرّف لا يُنسب لمنتجٍ آخر بباركوده */ }); });
     var tot = cols.filter(function (c) { return c.include_in_total; }).map(function (c) { return c.key_name; });
     var o = prods.map(function (p) {
@@ -334,9 +365,11 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       .sort(function (a, b) { return ((b.q > 0) - (a.q > 0)) || (a.inv - b.inv) || (b.q - a.q) || String(a.p.name).localeCompare(String(b.p.name), 'ar'); });
     r.count = o.length; r.shown = o.length;
     var noInv = o.filter(function (x) { return !x.inv; }).length;
+    if (filled.length) r.lines.push('<span style="color:#166534;font-weight:800">✅ انعبّت كلفة ' + filled.length + ' منتج من فواتير الشراء: ' + filled.map(esc).join(' · ') + '</span>');
+    r.shown = o.length;
     if (o.length) r.lines.push('<b>' + o.length + ' منتجاً</b> · منها <b style="color:#b91c1c">' + noInv + ' بلا فاتورة شراء</b>');
     o.forEach(function (x) {
-      r.lines.push('<span data-np="' + esc(x.p.id) + '">' + esc(x.p.name) + ' — ناقص: <b style="color:#b91c1c">' + x.miss.join(' و') + '</b> · كمّية ' + x.q +
+      r.lines.push('<span data-np="' + esc(x.p.id) + '">' + thumb(x.p) + esc(x.p.name) + ' — ناقص: <b style="color:#b91c1c">' + x.miss.join(' و') + '</b> · كمّية ' + x.q +
         (x.inv ? '' : ' · <b style="color:#b91c1c">بلا فاتورة</b>') + (num(x.p.price) > 0 ? ' · مبيع ' + num(x.p.price) + '$' : '') + (costOf(x.p) > 0 ? ' · كلفة ' + costOf(x.p) + '$' : '') +
         ' <a href="inventory.html?pid=' + encodeURIComponent(x.p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>' + (num(x.p.price) > 0 ? '' : edBox(x.p.id, 'price')) + (costOf(x.p) > 0 ? '' : edBox(x.p.id, 'cost_price', buy[String(x.p.id)])) + '</span>');
     });
@@ -359,7 +392,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       return why ? { p: p, m: m, why: why } : null;
     }).filter(Boolean).sort(function (a, b) { return b.m - a.m; });
     r.count = o.length; r.shown = o.length;
-    r.lines = o.map(function (x) { return esc(x.p.name) + ' — الحدّ الأدنى <b style="color:#b91c1c">' + x.m + '$</b> ' + esc(x.why) +
+    r.lines = o.map(function (x) { return thumb(x.p) + esc(x.p.name) + ' — الحدّ الأدنى <b style="color:#b91c1c">' + x.m + '$</b> ' + esc(x.why) +
       ' <a href="inventory.html?pid=' + encodeURIComponent(x.p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>' + edBox(x.p.id, 'net_cost'); });
     return r;
   }
@@ -416,6 +449,97 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     return r;
   }
 
+  /* (seq 2739 «في اشياء موجوده بالفواتير مدى ولكن غير معرفه على نظام … اسالني في منها او لا واذا في منها كميتها
+     ونولد لها باركود وانحط وين موجوده اذا ما في منها … بدون شيء») بنود الفواتير كلّها مربوطة، بس يلي كمّيتها صفر ما بتبيّن بالجرد.
+     «موجود» ⇐ نفس مسار «تعديل الكميات» بالجرد (فاتورة تسوية لكلّ مكان) · «ما في» ⇐ سطر بالسجلّ وبيطلع من القائمة، بلا أيّ تغيير. */
+  var msSup = null, msDraft = {}, msNote = '', msList = [];
+  function places() { return cols.filter(function (c) { return !/^(germany|china)$/.test(c.key_name) && !/الطريق/.test(c.display_name || ''); }); }
+  async function notCounted() {
+    var r = { id: 'ms', title: 'بضاعة من فواتير الشراء ما إلها كمّية بالجرد — موجودة عندك؟',
+      what: 'أصناف مذكورة بفاتورة شراء واصلة، كمّيتها صفر بكلّ الأماكن وما انباع منها شي — فما بتبيّن بالجرد.',
+      impact: 'إذا الصنف موجود عندك فعلاً فهو ما بينباع ولا بينعدّ.',
+      fix: 'للموجود: اكتب العدد واختر وين، وبعدها «سجّل الموجود» (فاتورة تسوية ومعها ملصقات الباركود). يلي ما في منه: «ما في منها» وبيطلع من القائمة.',
+      actions: [], lines: [], count: 0 };
+    var rows, buy = {}, sold = {}, said = {};
+    try {
+      rows = await invoices(); await stockData();
+      rows.slice().sort(function (a, b) { return String(a.inv_date || a.created_at || '').localeCompare(String(b.inv_date || b.created_at || '')); }).forEach(function (v) {
+        if (v.status !== 'arrived' || /تسوية/.test((v.supplier || '') + ' ' + (v.inv_number || ''))) return;
+        (jparse(v.items_snapshot, []) || []).forEach(function (x) {
+          if (!x || !x.id || !(num(x.qty) > 0)) return;
+          var b = buy[String(x.id)] || (buy[String(x.id)] = { q: 0, u: 0 }); b.q += num(x.qty); if (num(x.unit_price) > 0 && (!v.currency || v.currency === 'USD')) b.u = +num(x.unit_price).toFixed(4);
+          b.inv = v.inv_number || '#' + v.id; b.date = v.inv_date || ''; b.sup = String(v.supplier || '').trim() || 'بلا مورّد';
+        });
+      });
+      var cand = prods.filter(function (p) { return buy[String(p.id)] && !cols.some(function (c) { return num(p[c.key_name]) !== 0; }); });
+      for (var i = 0; i < cand.length; i += 60)
+        (await get('invoice_items?product_id=in.(' + cand.slice(i, i + 60).map(function (p) { return encodeURIComponent(p.id); }).join(',') + ')&select=product_id', 1000)).forEach(function (x) { sold[String(x.product_id)] = 1; });
+      (await get('gmt_audit?entity=eq.products&action=in.(stock_absent,stock_absent_undo)&select=entity_id,action&order=id.asc', 1000)).forEach(function (a) { said[String(a.entity_id)] = a.action === 'stock_absent'; });
+    } catch (e) { r.err = e; return r; }
+    cand = cand.filter(function (p) { return !sold[String(p.id)]; });
+    var open = cand.filter(function (p) { return !said[String(p.id)]; }), gone = cand.filter(function (p) { return said[String(p.id)]; });
+    var sups = {}; open.forEach(function (p) { var k = buy[String(p.id)].sup; sups[k] = (sups[k] || 0) + 1; });
+    if (msSup === null) msSup = Object.keys(sups).filter(function (k) { return /مدى/.test(k); })[0] || '';
+    if (msSup && !sups[msSup]) msSup = '';
+    var list = msList = open.filter(function (p) { return !msSup || buy[String(p.id)].sup === msSup; })
+      .sort(function (a, b) { return String(buy[String(b.id)].date).localeCompare(String(buy[String(a.id)].date)) || String(a.name).localeCompare(String(b.name), 'ar'); });
+    var adm = isAdm(), pl = places();
+    function opts(sel, first) { return '<option value="">' + first + '</option>' + pl.map(function (c) { return '<option value="' + esc(c.key_name) + '"' + (sel === c.key_name ? ' selected' : '') + '>' + esc(c.display_name || c.key_name) + '</option>'; }).join(''); }
+    r.count = list.length;
+    if (msNote) r.lines.push(msNote);
+    if (Object.keys(sups).length) r.lines.push('<!--e--><select class="mstop" data-mssup aria-label="المورّد"><option value="">كلّ المورّدين (' + open.length + ')</option>' +
+      Object.keys(sups).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (k === msSup ? ' selected' : '') + '>' + esc(k) + ' (' + sups[k] + ')</option>'; }).join('') + '</select>' +
+      (adm ? ' <select class="mstop" data-msall aria-label="مكان الكلّ">' + opts('', 'وين موجودين؟ (للكلّ)') + '</select> <button type="button" class="btn p" data-mssave>سجّل الموجود</button>' : '') + '<!--/e-->');
+    list.forEach(function (p) {
+      var b = buy[String(p.id)], d = msDraft[String(p.id)] || {};
+      r.lines.push('<span data-ms="' + esc(p.id) + '"><span class="msr">' + thumb(p) + '<span><b>' + esc(p.name) + '</b><br>انشرى <b>' + b.q + '</b>' + (adm && b.u ? ' · <bdi>' + b.u + '$</bdi>' : '') + ' · <bdi>' + esc(b.inv) + '</bdi>' + (b.date ? ' · <bdi>' + esc(b.date) + '</bdi>' : '') + (p.barcode ? '' : ' · بلا باركود') + '</span></span>' +
+        (adm ? '<!--e--><span class="ms"><input type="number" min="1" step="1" inputmode="numeric" placeholder="كم موجود؟" aria-label="كم موجود" value="' + esc(d.q || '') + '"><select aria-label="وين">' + opts(d.loc, 'وين؟') + '</select><button type="button" class="btn" data-msno>ما في منها</button></span><!--/e-->' : '') + '</span>');
+    });
+    if (adm && list.length > 3) r.lines.push('<!--e--><button type="button" class="btn p" data-mssave>سجّل الموجود</button><!--/e-->');
+    if (adm && gone.length) r.lines.push('<!--e--><details><summary>قلت «ما في» عن ' + gone.length + '</summary>' + gone.map(function (p) { return '<div>' + thumb(p) + esc(p.name) + ' <button type="button" class="btn" data-msback="' + esc(p.id) + '">رجّعه للقائمة</button></div>'; }).join('') + '</details><!--/e-->');
+    if (!r.count && (gone.length || msNote)) r.count = 0;
+    r.shown = list.length;
+    return r;
+  }
+  async function msPaint() {
+    for (var i = 0; i < rep.length; i++) if (rep[i].id === 'ms') { var sev = rep[i].sev; rep[i] = await notCounted(); rep[i].sev = sev; repaint(i); }
+    head();
+  }
+  async function msAnswer(id, absent) {
+    var p = (prods || []).find(function (q) { return String(q.id) === id; }); if (!p || !isAdm()) return;
+    await audit(absent ? 'stock_absent' : 'stock_absent_undo', p, 'quantity', null, absent ? '0' : null, absent ? 'المالك: ما في منها' : null);
+    delete msDraft[id]; await msPaint();
+  }
+  var msBusy = false;
+  async function msSave() {
+    if (msBusy || !isAdm()) return;
+    var todo = msList.map(function (p) { var d = msDraft[String(p.id)] || {}; return { p: p, q: Number(String(d.q || '').trim()), raw: String(d.q || '').trim(), loc: d.loc || '' }; }).filter(function (x) { return x.raw !== ''; });
+    var bad = todo.filter(function (x) { return !/^\d{1,5}$/.test(x.raw) || !(x.q > 0) || !x.loc; });
+    if (!todo.length) { await GMTAsk.alert('اكتب العدد جنب الأصناف الموجودة عندك.', { title: 'ما في شي ينسجّل' }); return; }
+    if (bad.length) { await GMTAsk.alert(bad.slice(0, 10).map(function (x) { return '• ' + x.p.name + ': ' + (x.loc ? 'العدد لازم يكون رقم صحيح أكبر من صفر' : 'اختر وين موجود'); }).join('\n'), { title: 'ناقص' }); return; }
+    if (!window.GMTStock || !GMTStock.rebuild) { await GMTAsk.alert('وحدة المخزون لسّا ما تحمّلت — جرّب بعد ثانية.', { title: 'ما انحفظ' }); return; }
+    var name = function (k) { var c = cols.find(function (c) { return c.key_name === k; }); return (c && c.display_name) || k; };
+    msBusy = true;
+    try {
+      if (!(await GMTAsk.confirm(todo.map(function (x) { return '• ' + x.p.name + ': ' + x.q + ' ⇐ ' + name(x.loc); }).join('\n') + '\n\nبتطلع فاتورة تسوية لكلّ مكان.', { title: 'تسجيل ' + todo.length + ' صنف موجود', okText: 'اعتماد' }))) return;
+      if (window.GMTAuth && GMTAuth.ask && !(await GMTAuth.ask('sovereign', '🔒 تسجيل كمّيات ' + todo.length + ' صنف'))) return;
+      var locs = {}; todo.forEach(function (x) { (locs[x.loc] = locs[x.loc] || []).push(x); });
+      var nums = [], fails = [], okN = 0, keys = Object.keys(locs);
+      for (var i = 0; i < keys.length; i++) {
+        var R; try {
+          R = await GMTStock.rebuild({ branch: { key: keys[i], name: name(keys[i]) }, mode: 'local', by: who(), receivedBy: who(), titleTag: 'أصناف بلا كمّية', kind: 'فاتورة تسوية — أصناف من فواتير الشراء ما كانت مسجّلة بالجرد',
+            lines: locs[keys[i]].map(function (x) { return { product_id: x.p.id, name: x.p.name || '', barcode: x.p.barcode || '', image_url: (x.p.image_url && !/^data:/.test(x.p.image_url)) ? x.p.image_url : '', before: 0, after: x.q, unit_cost: num(x.p.cost_price), sale_price: num(x.p.price) }; }) });
+        } catch (e) { R = { error: (e && e.message) || 'تعذّر', applied: 0, failed: [], numbers: [] }; }
+        okN += R.applied || 0; nums = nums.concat(R.numbers || []);
+        if (R.error) fails.push(name(keys[i]) + ': ' + R.error);
+        (R.failed || []).forEach(function (f) { fails.push(f.name + ': ' + f.why); });
+      }
+      if (okN) msNote = '<!--e--><span style="color:#166534;font-weight:800">✅ انسجّل ' + okN + ' صنف — ' + nums.map(function (n) { return '<a href="inventory.html?trf=' + encodeURIComponent(n) + '&labels=1" target="_blank" rel="noopener">' + esc(n) + ' (اطبع الباركود)</a>'; }).join(' · ') + '</span><!--/e-->';
+      if (fails.length) await GMTAsk.alert(fails.slice(0, 10).map(function (f) { return '• ' + f; }).join('\n'), { title: 'ما انسجّل كلّه' });
+      todo.forEach(function (x) { delete msDraft[String(x.p.id)]; });
+      prods = null; await stockData(); await msPaint();
+    } finally { msBusy = false; }
+  }
   function head() {
     var red = rep.filter(function (r) { return !r.err && r.count > 0 && r.sev === 'r'; }).length, org = rep.filter(function (r) { return !r.err && r.count > 0 && r.sev === 'o'; }).length;
     var tot = rep.reduce(function (s, r) { return s + (r.err ? 0 : r.count); }, 0);
@@ -437,8 +561,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   async function run() {
     if (!db()) { $('list').innerHTML = '<div class="warn">إعدادات القاعدة غير محمّلة.</div>'; return; }
     inv = null; prods = null; $('list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('sum').innerHTML = '';
-    var SEV = { tr: 'r', sh: 'o', se: 'r', pg: 'o', np: 'o', du: 'o', su: 'o', or: 'o', ub: 'o', nm: 'o', ex: 'o' };
-    var jobs = [transfers, shortages, sealed, purGaps, noPrice, minOdd, dups, surplus, orphans, unbilled, soldNoMove, expenses];
+    var SEV = { ms: 'o', tr: 'r', sh: 'o', se: 'r', pg: 'o', np: 'o', du: 'o', su: 'o', or: 'o', ub: 'o', nm: 'o', ex: 'o' };
+    var jobs = [transfers, shortages, sealed, purGaps, noPrice, minOdd, notCounted, dups, surplus, orphans, unbilled, soldNoMove, expenses];
     rep = []; var my = ++runNo;
     for (var i = 0; i < jobs.length; i++) {            // بالتتابع: الفواتير والمنتجات تُجلب مرّةً وتُشارَك
       var r; try { r = await jobs[i](); } catch (e) { r = { id: 'x' + i, title: 'حالة', err: e, count: 0, lines: [], actions: [] }; }
@@ -446,7 +570,20 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     }
   }
   $('rl').addEventListener('click', run);
+  function msKeep(e) {
+    var t = e.target, row = t.closest && t.closest('[data-ms]');
+    if (t.matches('[data-mssup]')) { msSup = t.value; msPaint(); return; }
+    if (t.matches('[data-msall]')) { if (t.value) $('list').querySelectorAll('[data-ms] select').forEach(function (s) { if (!s.value) { s.value = t.value; var id = s.closest('[data-ms]').dataset.ms; (msDraft[id] = msDraft[id] || {}).loc = t.value; } }); return; }
+    if (!row) return; var d = msDraft[row.dataset.ms] = msDraft[row.dataset.ms] || {};
+    if (t.matches('select')) d.loc = t.value; else if (t.matches('input')) d.q = t.value;
+  }
+  $('list').addEventListener('input', msKeep);
+  $('list').addEventListener('change', msKeep);
   $('list').addEventListener('click', function (e) {
+    var no = e.target.closest('[data-msno]'), back = e.target.closest('[data-msback]');
+    if (e.target.closest('[data-mssave]')) { msSave(); return; }
+    if (no) { no.disabled = true; msAnswer(no.closest('[data-ms]').dataset.ms, true); return; }
+    if (back) { back.disabled = true; msAnswer(back.dataset.msback, false); return; }
     var g = e.target.closest('[data-sg]'), b = g || e.target.closest('[data-sv]'); if (!b) return; var ed = b.closest('[data-ed]');
     if (g) ed.querySelector('input').value = g.dataset.sg; saveEd(ed);
   });
@@ -460,9 +597,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b1292" defer></script>
-<script src="gmt-pwa.js?v=20261215b1377"></script>
-<script src="gmt-whatsnew.js?v=20261215b1377"></script>
+<script src="gmt-notify.js?v=20261215b1387" defer></script>
+<script src="gmt-pwa.js?v=20261215b1387"></script>
+<script src="gmt-whatsnew.js?v=20261215b1387"></script>
 <script src="gmt-refresh.js?v=20261215b1357"></script>
 </body>
 </html>
