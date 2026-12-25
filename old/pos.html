@@ -3913,8 +3913,15 @@ return [2];
 }
 o = {
 products: allProducts || [],
-fetchItems: function (tid) { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_b) {
-return [2, _mvGet('stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*')];
+fetchItems: function (tid) { return __awaiter(_this, void 0, void 0, function () { var r; return __generator(this, function (_b) {
+switch (_b.label) {
+case 0: return [4, sbFetch(CONFIG.SUPABASE_URL + '/rest/v1/stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*', { headers: sbHeaders() })];
+case 1:
+r = _b.sent();
+if (!r.ok)
+throw new Error('HTTP ' + r.status);
+return [2, r.json()];
+}
 }); }); },
 fetchPrices: function (ids) { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_b) {
 return [2, ids.length ? _mvIn('products', 'id', ids, 'id,price,wholesale_price,net_cost') : []];
