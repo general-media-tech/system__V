@@ -772,7 +772,7 @@ window.GMT_INTERNAL = 1;</script>
       } else if (t.hasAttribute('data-u-pin')) {   /* (HOME-F06 · seq 2683 «بيتخزن عند الادمن لحتى اذا نسي نعطيه اياه») كلّ مشاهدة بتنكتب بالسجلّ */
         var _nm = u.display_name || u.username, _w = 'u:' + id, _c = window.GMTPinCore, _pin;
         try { _pin = await _c.rpc('gmt_pin_show', { p_who: _w }); } catch (e) { throw new Error(/GMT_LOGIN/.test(e.message) ? 'ادخل الإدارة من جديد بكلمة سرّك لتشوف الرموز' : e.message); }
-        if (!_pin) { await GMTAsk.alert('«' + _nm + '» ما حطّ رمز فتح. بيحطّه من زرّ «رمز الفتح» بالرئيسية عنده.', { title: 'رمز الفتح' }); return; }
+        if (!_pin) { await GMTAsk.alert('«' + _nm + '» ما حطّ رمز فتح. بيحطّه من «إعدادات الحساب» بالرئيسية عنده.', { title: 'رمز الفتح' }); return; }
         if ((await GMTAsk.choose('رمز «' + _nm + '»: ' + _pin, { title: 'رمز الفتح', choices: [{ k: 'ok', t: 'تمام', pri: 1 }, { k: 'off', t: 'شيل الرمز' }] })) !== 'off') return;
         await _c.rpc('gmt_pin_clear', { p_who: _w }); say('ok', 'انشال رمز «' + _nm + '». بيقدر يحطّ غيره.');
       } else if (t.hasAttribute('data-u-dev')) {

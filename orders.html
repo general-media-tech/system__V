@@ -4095,6 +4095,11 @@ async function fillProductsFromText(raw) {
             addItemRow('add', text, qty); return;
         }
         /* (ق) ما اخترتَه سابقاً لهذا النصّ نفسه ⇒ يُعرف فوراً */
+        if (isExtraName(text)) {   /* (seq 2755) بينختار حسب منتجات الأوردر — resolveExtras تحت */
+            needPick++; const c0 = catalog.length && window.GMTSuggest ? GMTSuggest.suggest(text, catalog, 3, 0.35) : [];
+            try { addItemRow('add', text, qty, { state: 'choose', raw: part, cands: c0.map(c => ({ n: c.name, s: c.score, img: (c.product && c.product.image_url) || '', q: c.product && c.product.qty, p: c.product && c.product.price })) }); } catch (_) {}
+            lines.push(`<div class="text-amber-700">🟡 ${escH(text)}: منختار اللي بتركب على منتج الأوردر</div>`); return;
+        }
         const _mem = gmtRecogMemGet()[gmtRecogKey(text)] || gmtRecogMemGet()[gmtRecogKey(part)];
         if (_mem && catalog.some(c => String(c.name).trim() === _mem.n)) {
             const _p = catalog.find(c => String(c.name).trim() === _mem.n);
@@ -4154,6 +4159,7 @@ async function fillProductsFromText(raw) {
        تظهر في «ما تعرّفنا عليهم» وهي معروفة ومكتوبة في حقل العنوان — إرباكٌ
        يجعل المالك يشكّ في حسم العنوان نفسه. */
     if (!cont || !cont.children.length) { try { addItemRow('add'); } catch (_) {} }
+    resolveExtras(cont);
     if (!catalog.length) lines.push('<div class="text-gray-400">ℹ️ كتالوج الجرد غير متاح الآن — كُتبت الأسماء كما هي</div>');
     else lines.push(`<div class="text-gray-400">📦 ${matched} مؤكَّد · ${needPick} بدّه تحديد · ${notUnderstood} ما فُهم</div>`);
 
@@ -9077,6 +9083,37 @@ function raiseRowFor(box, on) {
     row.classList.toggle('gmt-row-raised', !!on);
     _prodSugRow = on ? row : null;
 }
+/* (LNS-F61 · المالك seq 2755 «لما نكتب أوردر بطارية إضافية قصدنا البطارية اللي بتتوافق مع المنتج، سواء كاميرا أو إضاءة») — المحرّك واحد: GMTRelNet.extra */
+let _exLib = null, _exAll = null;
+function _exLoad() {
+    return _exLib || (_exLib = (async () => {
+        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261208a79'], ['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1342']])
+            if (!window[g]) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
+        _exAll = await ordersFetchAll('/rest/v1/products?select=id,name,barcode,price,image_url,cat_main,cat_sub,compat,specs,alt_names,haleb', 5000);
+    })().catch(e => { _exLib = null; throw e; }));
+}
+/* نصّ عامّ بلا موديل (بطارية إضافية · شاحن دبل) — فحص سريع بلا تحميل شي، والحكم للمحرّك */
+function isExtraName(t) { return /^[\s📦×x*\d]*(ال)?(بطاري|شاحن|dual|extra|backup|spare|batt)/i.test(String(t || '')) && !/[a-z]{1,3}-?\d/i.test(String(t || '')); }
+async function extraFor(text, row) {
+    if (!isExtraName(text)) return [];
+    await _exLoad(); if (!GMTRelNet.generic(text)) return [];
+    const cat = await loadProductCatalog(), names = [...((row && row.parentElement) || document).querySelectorAll('.item-row')].filter(r => r !== row).map(r => (r.querySelector('[data-field="name"]') || {}).value || '').filter(n => n && !isExtraName(n));
+    const hosts = names.map(n => { const m = matchProduct(n, cat); return m && m.score >= 0.6 && m.product ? _exAll.find(p => String(p.id) === String(m.product.id)) : null; }).filter(Boolean);
+    return hosts.length ? GMTRelNet.extra(text, hosts, _exAll).slice(0, 8).map(x => ({ name: x.p.name, product: { id: x.p.id, image_url: x.p.image_url, price: x.p.price, qty: x.p.haleb }, on: x.on.name })) : [];
+}
+window.extraFor = extraFor;
+/* لصق أوردر فيه «بطارية إضافية»: بعد ما تنضاف كلّ السطور، وحدة بس بتركب ⇐ بتنختار لحالها · أكتر ⇐ بتطلع بخيارات السطر */
+async function resolveExtras(cont) {
+    for (const row of [...(cont ? cont.querySelectorAll('.item-row') : [])]) {
+        const inp = row.querySelector('[data-field="name"]'); if (!inp || !isExtraName(inp.value)) continue;
+        try {
+            const v = inp.value, L = await extraFor(v, row); if (!L.length || inp.value !== v) continue;
+            if (L.length === 1) { inp.value = L[0].name; const cf = row.querySelector('[data-field="confirm"]'); if (cf) cf.remove(); confirmRowProduct(row, L[0].name, 'extra'); }
+            else { row.dataset.state = 'choose'; paintItemState(row, { state: 'choose', raw: row.dataset.raw || v, cands: L.slice(0, 5).map(c => ({ n: c.name, s: 0.96, img: c.product.image_url || '', q: c.product.qty, p: c.product.price })) }); }
+        } catch (_) {}
+    }
+}
+window.resolveExtras = resolveExtras;
 async function prodSuggest(input) {
     if (typeof gmtRecogOn === 'function' && !gmtRecogOn()) { try { hideProdSug(); } catch (_) {} return; }   /* (ق) التعرّف مطفأ */
     const box = input.parentElement && input.parentElement.querySelector('[data-field="sug"]');
@@ -9088,7 +9125,8 @@ async function prodSuggest(input) {
     let catalog = [];
     try { catalog = await loadProductCatalog(); } catch (_) {}
     if (!catalog.length) { box.classList.add('hidden'); raiseRowFor(box, false); return; }
-    const res = GMTSuggest.suggest(q, catalog, 8, 0.28);
+    let res = GMTSuggest.suggest(q, catalog, 8, 0.28);
+    if (isExtraName(q)) { try { const ex = await extraFor(q, input.closest('.item-row')); if (String(input.value || '').trim() !== q) return; if (ex.length) res = ex; } catch (_) {} }
     if (!res.length) {
         /* لا نُخفيها بصمت: الموظّف يحتاج أن يعرف أنّ الاسم ليس في الجرد،
            لا أن يظنّ أنّ القائمة لم تُحمّل. ويُكتب الاسم كما هو — مسموح. */
@@ -9121,7 +9159,7 @@ async function prodSuggest(input) {
            ${img}
            <span class="min-w-0 flex-1">
              <span dir="auto" class="block text-[13px] font-black text-gray-800 leading-tight" style="overflow-wrap:anywhere">${escH(r.name)}</span>
-             <span class="block mt-0.5 text-[10.5px] font-bold text-gray-500">${stock}${price} · تشابه ${Math.round(r.score*100)}%</span>
+             <span class="block mt-0.5 text-[10.5px] font-bold text-gray-500">${stock}${price} · ${r.on ? 'بتركب على ' + escH(r.on) : 'تشابه ' + Math.round(r.score*100) + '%'}</span>
            </span>
          </button>`;
     }).join('');
@@ -10709,7 +10747,7 @@ function addItemRow(mode, name='', qty=1, opts=null) {
 function gmtRecogMemGet() { try { return JSON.parse(localStorage.getItem('gmt_recog_memory') || '{}'); } catch (_) { return {}; } }
 function gmtRecogKey(t) { return String(t || '').trim().toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\s\-_.،,]+/g, ' '); }
 function gmtRecogRemember(raw, name) {
-    const k = gmtRecogKey(raw); if (!k || !name) return;
+    const k = gmtRecogKey(raw); if (!k || !name || isExtraName(raw)) return;   /* «بطارية إضافية» بتختلف من أوردر لأوردر ⇐ ما بتنحفظ */
     const m = gmtRecogMemGet(); m[k] = { n: name, at: Date.now() };
     const keys = Object.keys(m); if (keys.length > 400) keys.sort((a, b) => m[a].at - m[b].at).slice(0, keys.length - 400).forEach(x => delete m[x]);
     try { localStorage.setItem('gmt_recog_memory', JSON.stringify(m)); } catch (_) {}

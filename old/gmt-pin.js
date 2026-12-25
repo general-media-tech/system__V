@@ -102,7 +102,7 @@ say('صارت شغّالة على هالجهاز');
 return [2, true];
 case 6:
 _2 = _b.sent();
-say('ما تفعّلت. فيك تجرّب من «رمز فتح التطبيق»', 'warn');
+say('ما تفعّلت. فيك تجرّب من «إعدادات الحساب»', 'warn');
 return [2, false];
 case 7: return [2];
 }
@@ -305,7 +305,7 @@ case 2:
 if (_a.sent()) {
 busy = false;
 opened();
-say('انفتح. فيك تغيّر رمزك من «رمز فتح التطبيق»');
+say('انفتح. فيك تغيّر رمزك من «إعدادات الحساب»');
 return [2];
 }
 err('كلمة السرّ غلط');
@@ -397,8 +397,8 @@ w._gmtClose = function () { };
 var F = 'width:100%;box-sizing:border-box;font-size:20px;min-height:48px;letter-spacing:6px;text-align:center', B = 'width:100%;min-height:46px;margin-top:8px', busy = false;
 function paint(edit) {
 var e = C.get(), ed = edit || !e;
-w.innerHTML = '<div role="dialog" aria-label="رمز فتح التطبيق" style="background:#fff;color:#0f172a;border-radius:16px;padding:16px;max-width:400px;width:100%;box-sizing:border-box;font-family:inherit;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">رمز فتح التطبيق</b>' + (o.must ? '' : '<button type="button" class="u-btn" data-gmt-close aria-label="إغلاق" style="min-width:44px;min-height:44px">✕</button>') + '</div>' +
-'<div style="font-size:14px;line-height:1.8;color:#475569;margin:6px 0 10px">' + (o.must ? 'الإدارة طلبت رمز فتح لهالنقطة. ' : '') + 'بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div>' +
+w.innerHTML = '<div role="dialog" aria-label="رمز فتح التطبيق" style="background:#fff;color:#0f172a;border-radius:16px;padding:16px;max-width:400px;width:100%;box-sizing:border-box;font-family:inherit;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">البصمة · الوجه · رمز الفتح</b>' + (o.must ? '' : '<button type="button" class="u-btn" data-gmt-close aria-label="إغلاق" style="min-width:44px;min-height:44px">✕</button>') + '</div>' +
+'<div style="font-size:14px;line-height:1.8;color:#475569;margin:6px 0 10px">' + (o.must ? 'الإدارة طلبت رمز فتح لهالنقطة. ' : '') + (ed && !e ? 'أوّل شي حطّ رمز، وبعده بيطلع لك زرّ البصمة أو الوجه إذا جهازك بيدعمهم. ' : '') + 'بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div>' +
 (ed ? '<label style="font-size:14px;font-weight:800">الرمز (٤ لـ٦ أرقام)<input data-s-a type="password" inputmode="numeric" maxlength="6" autocomplete="off" class="u-field" style="' + F + '"></label><label style="font-size:14px;font-weight:800;display:block;margin-top:10px">أعده<input data-s-b type="password" inputmode="numeric" maxlength="6" autocomplete="off" class="u-field" style="' + F + '"></label><div data-s-err role="alert" style="color:#b91c1c;font-size:13px;font-weight:700;min-height:24px;padding-top:6px"></div><button type="button" class="u-btn u-btn--primary" data-s-save style="' + B + '">احفظ الرمز</button>'
 : '<div style="background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px">الرمز شغّال على هالجهاز</div><div data-s-bio></div><label style="display:block;font-size:14px;font-weight:800;margin-top:12px">بيقفل لحاله بعد<select data-s-idle class="u-field" style="width:100%;font-size:16px;min-height:44px">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>' + x[1] + ' بلا لمس</option>'; }).join('') + '</select></label><div style="font-size:12px;color:#526077;margin-top:4px">ما بيقفل بنصّ بيعة أو جرد.</div>' +
 '<button type="button" class="u-btn u-btn--primary" data-s-lock style="' + B + '">اقفل هلّق</button><button type="button" class="u-btn" data-s-edit style="' + B + '">غيّر الرمز</button><button type="button" class="u-btn" data-s-off style="' + B + '">شيل الرمز</button><div data-s-err role="alert" style="color:#b91c1c;font-size:13px;font-weight:700;min-height:22px;padding-top:6px"></div>') + '</div>';

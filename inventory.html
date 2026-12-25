@@ -4871,7 +4871,7 @@ async function invMissCostMap() {
   if (!r || r.error || !Array.isArray(r.data)) return {};
   const m = {};
   r.data.forEach(v => {
-    if (/تسوية/.test([v.supplier, v.inv_number, v.shipping_notes].join(' ')) || (v.currency && v.currency !== 'USD')) return;
+    if (/تسوية/.test([v.supplier, v.inv_number].join(' ')) || (v.currency && v.currency !== 'USD')) return;
     let its = v.items_snapshot; if (typeof its === 'string') { try { its = JSON.parse(its); } catch (_) { its = []; } }
     const extra = ['cost_transport', 'cost_shipping', 'cost_customs', 'cost_local'].some(k => Number(v[k]) > 0);
     (Array.isArray(its) ? its : []).forEach(it => {

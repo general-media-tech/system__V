@@ -69,6 +69,8 @@ function js(name, code) {
   (function w(n) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(w); if (n.type === 'Literal' && typeof n.value === 'string') { let v = n.value, o = v; v = v.replace(/(^|["'^=(])((?:gmt-|pos-|inv-)[a-z0-9-]+\.js)(?=$|[?"'])/g, (m, a, f) => LAZYSET.has(f) ? a + SRC(f) : m); if (/[;{"'\s](inset|gap|grid|m\w+-inline|p\w+-inline|width|height|padding)/.test(' ' + v)) v = /\{[^{}]*:[^{}]*\}/.test(v) && !/<[a-z]/i.test(v) ? css(v) : decls(v); if (v !== o) E.push([n.start, n.end, JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/<\/script/g, '<\\/script')]); }
     for (const k in n) if (k !== 'type' && k !== 'start' && k !== 'end') w(n[k]); })(tree.body);
   E.sort((a, b) => b[0] - a[0]).forEach(e => { r = r.slice(0, e[0]) + e[2] + r.slice(e[1]); });
+  /* (seq 2755 · بلاغ 404 old/p/index.json) الصفحة بـold/ وعليها <base href="../"> ⇒ الروابط النسبية تنحسب من القاعدة مو من عنوان الصفحة */
+  r = r.replace(/new URL\(([^,()]+), (?:[A-Za-z]+\.)?location\.href\)/g, 'new URL($1, document.baseURI)');
   r = r.replace(/^[ \t]+/gm, ''); acornES5(name, r); return r;   /* ES5 ما فيها نصّ متعدّد الأسطر ⇒ المسافات بأوّل السطر زيادة بس */
 }
 function acornES5(name, r) { try { acorn.parse(r, { ecmaVersion: 5, allowHashBang: true }); } catch (e) { if (!/Redefinition/.test(e.message)) throw new Error('✘ ' + name + ' ما صار ES5: ' + e.message + ' | ' + r.slice(Math.max(0, e.pos - 60), e.pos + 60)); } }

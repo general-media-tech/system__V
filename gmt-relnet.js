@@ -230,6 +230,24 @@
     });
     draw(); return m;
   }
-  g.GMTRelNet = { relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
+  /* (LNS-F61 · seq 2755 «لما نكتب أوردر بطارية إضافية قصدنا اللي بتتوافق مع المنتج، كاميرا أو إضاءة») «بطارية إضافية» · «شاحن دبل» بلا موديل ⇐ اللي بتركب على منتجات نفس الأوردر.
+     generic(نصّ) ⇒ 'bat' | 'chg' | '' · extra(نصّ, منتجات الأوردر, الكلّ) ⇒ [{ p, on, sure }] — sure = مذكورة بالتوافق */
+  function generic(t) {
+    var s = String(t == null ? '' : t).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/[ةه]/g, 'ه').replace(/[×x*]\s*\d+|\d+\s*[×x*]/g, ' ').replace(/[^a-z\u0600-\u06ff ]+/g, ' ').trim();
+    if (/\d/.test(String(t).replace(/[×x*]\s*\d+|\d+\s*[×x*]/g, ' '))) return '';   /* فيه رقم موديل ⇐ مو عامّ */
+    var W = s.split(/\s+/).filter(function (w) { return !/^(ال)?(اضافيه?|احتياطيه?|احتياط|تانيه?|ثانيه?|زياده|زايده|مع|و|عدد|واحده?|اصليه?|دبل|مزدوج|ثنائي|extra|spare|backup|dual|double|original|orgenal|second|usb|for|the|with)$/.test(w); });
+    if (W.length !== 1) return ''; return /^(ال)?(بطاريه?|بطاريات|battery|batteries|battary|batary)$/.test(W[0]) ? 'bat' : /^(ال)?(شاحن|شواحن|charger)$/.test(W[0]) ? 'chg' : '';
+  }
+  function extra(t, hosts, all) {
+    var k = generic(t), out = [], seen = {}; if (!k) return out;
+    (hosts || []).forEach(function (h) {
+      if (!h) return; var b = ent(h), add = function (p, sure) { if (seen[p.id]) { seen[p.id].sure = seen[p.id].sure || sure; return; } out.push(seen[p.id] = { p: p, on: h, sure: sure }); };
+      relate(h, all).acc.forEach(function (r) { var e = ent(r.p); if (e.t === (k === 'bat' ? 'bat' : 'charger') || e.t === 'dacc' && kindD(e.n) === (k === 'bat' ? 'bat' : 'chg')) add(r.p, true); });
+      if (/^(panel|head|tube|studio)$/.test(b.t) || h.cat_main === 'الإضاءة') { var np = /np-?f|f-?(550|570|750|770|960|970)/i, says = np.test([h.name, h.compat, h.description, b.spt].join(' ')); (all || []).forEach(function (p) { if ((k === 'bat' ? /بطاري|battery/i : /شاحن|charger/i).test(p.name || '') && /بطاريات/.test(p.cat_sub || '') && np.test((p.name || '') + ' ' + (p.compat || ''))) add(p, says); }); }
+    });
+    return out.sort(function (x, y) { return (y.sure - x.sure) || (/اصلي|أصلي|original|orgenal/i.test(y.p.name) - /اصلي|أصلي|original|orgenal/i.test(x.p.name)); });
+  }
+
+  g.GMTRelNet = { generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);

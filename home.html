@@ -451,9 +451,8 @@ a.btn{text-decoration:none}
       '<h6>الإدارة</h6>' + ['inventory.html', 'sales_log.html', 'admin_pos.html', 'الإدارة.html', 'أدمن_التوظيف.html'].map(function (f) { return navB(f); }).join('') +
       '<h6>الزبون</h6>' + ['store.html', 'track_order.html'].map(function (f) { return navB(f); }).join('') +
       '<div class="me"><div class="row">' + av + '<div style="min-width:0"><b>' + esc(nm || 'موظّف') + '</b><small>' + (A() ? 'الإدارة' : esc(brName() ? 'فرع ' + brName() : '')) + '</small></div></div>' +
-      '<div class="row wr" style="margin-top:9px">' + (A() ? '' : '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'حسابي</button><button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
+      '<div class="row wr" style="margin-top:9px">' + '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'إعدادات الحساب</button>' + (A() ? '' : '<button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
       (A() ? '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل النقاط</button>' : '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل الإدارة</button>') +
-      '<button class="btn sm" type="button" data-act="pin">' + ic('lock', 15) + 'رمز الفتح</button>' +
       '<button class="btn sm" type="button" data-act="accts">' + ic('swap', 15) + 'حساب آخر</button>' +
       '<button class="btn sm" type="button" data-act="logout">' + ic('logout', 15) + 'خروج</button></div></div></aside>';
   }
@@ -1326,10 +1325,24 @@ a.btn{text-decoration:none}
   }
 
   /* (2026-10-05 س) «حسابي»: الاسم · اسم المركز · الصورة · كلمة السرّ — بلا إذن الإدارة (البند ١٣٤) */
+  /* (HOME-F09 · المالك seq 2755 «البصمة والوجه حطها بإعدادات الحساب، سواء للأدمن أو المستخدم العادي») */
+  function pinRow() {
+    var on = false, bio = false; try { var e = GMTPinCore.get(); on = !!e; bio = !!(e && e.bio); } catch (_) {}
+    return '<button type="button" class="btn" data-act="pin" data-me-pin style="width:100%;display:flex;align-items:center;gap:10px;text-align:start;padding:12px;min-height:58px;margin:10px 0 4px">' + ic('lock', 20) +
+      '<span class="sp" style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">البصمة · الوجه · رمز الفتح</b><small style="color:#64748b;font-weight:600">' +
+      (bio ? 'شغّالين على هالجهاز' : on ? 'الرمز شغّال. اكبس لتفعيل البصمة أو الوجه' : 'مو مفعّلين. اكبس، حطّ رمز، وبعدها البصمة أو الوجه') + '</small></span></button>';
+  }
+  function meAdmin() {
+    modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">إعدادات الحساب</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
+      '<div class="mu">' + esc(NAME() || '') + ' · الإدارة</div>' + pinRow() +
+      '<a class="btn" href="' + encodeURI('الأمان_والمستخدمون.html') + '" style="width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px;min-height:58px;margin-top:8px;text-decoration:none;color:inherit">' + ic('user', 20) +
+      '<span style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">حسابات الموظّفين ورموزهم</b><small style="color:#64748b;font-weight:600">كلمات السرّ والصلاحيات ورمز كلّ نقطة</small></span></a>');
+  }
   function meDialog() {
+    if (A()) return meAdmin();
     var s = session() || {}, pr = profile();
-    var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">حسابي</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
-      '<div class="mu">فرع ' + esc(brName()) + ' · ' + esc(s.username || '') + '</div><div class="fc" style="text-align:start">' +
+    var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">إعدادات الحساب</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
+      '<div class="mu">فرع ' + esc(brName()) + ' · ' + esc(s.username || '') + '</div>' + pinRow() + '<div class="fc" style="text-align:start">' +
       '<label for="m-name">الاسم (يظهر على الفاتورة)</label><input class="in" id="m-name" value="' + esc(s.display_name || '') + '" maxlength="40">' +
       '<label for="m-user">اسم الدخول <small style="font-weight:600;color:#64748b">— تغييره يحتاج كلمة السرّ الحالية</small></label><input class="in" id="m-user" dir="ltr" autocapitalize="none" autocomplete="username" value="' + esc(s.username || '') + '" maxlength="30">' +
       '<label for="m-center">اسم المركز / المحل</label><input class="in" id="m-center" value="' + esc(pr.center || s.center_name || '') + '" maxlength="50">' +
@@ -1425,7 +1438,7 @@ a.btn{text-decoration:none}
     else if (k === 'admin') adminLogin();
     else if (k === 'accts') acctsDialog();
     else if (k === 'talk') { if (window.GMTTalkGo) GMTTalkGo('list'); }   /* (LNS-F57) */
-    else if (k === 'pin') { if (window.GMTPinGo) GMTPinGo(); }   /* (HOME-F06) */
+    else if (k === 'pin') { closeAll(); if (window.GMTPinGo) GMTPinGo(); }   /* (HOME-F06) */
     else if (k === 'acct-add') { closeAll(); try { GMTAccount.saved.leave(); } catch (_) {} st.data = null; st.mode = 'login'; st.pick = null; st.ferr = ''; st.scr = 'home'; load(); }
     else if (k === 'me') meDialog();
     else if (k === 'drawer') drawer();

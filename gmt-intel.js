@@ -39,14 +39,31 @@
     (D.orders || []).forEach(function (o) {
       if (o.is_deleted || o.invoice_id || o.linked_invoice_id || !/^(shipped|delivered|completed)$/.test(o.status) || !inR(o.shipped_at || o.created_at)) return;
       var L = arr(o.items_json); if (!L.length) L = [{ name: o.product, qty: o.qty }];
-      var R = L.map(function (x) { var p = ix.find(x.id || x.product_id, x.name), q = Math.abs(num(x.qty)) || 1; return { p: p, name: (p && p.name) || x.name || '—', qty: q, w: (num(x.price) || num(p && p.price)) * q }; });
+      var R = L.map(function (x) { var p = ix.find(x.id || x.product_id, x.name), q = Math.abs(num(x.qty)) || 1; return { p: p, raw: x, name: (p && p.name) || x.name || '—', qty: q, w: (num(x.price) || num(p && p.price)) * q }; });
+      extras(D, ix, R).forEach(function (x) { x.w = (num(x.raw.price) || num(x.p && x.p.price)) * x.qty; });
       var W = R.reduce(function (s, x) { return s + x.w; }, 0), miss = R.some(function (x) { return !x.w; }), price = num(o.price);
       R.forEach(function (x) {
-        var rev = !miss && W ? price * x.w / W : (R.length === 1 ? price : null), c = num(x.p && x.p.cost_price);
-        out.push({ p: x.p, name: x.name, qty: x.qty, rev: rev == null ? price / R.length : rev, cost: c > 0 && rev != null ? c * x.qty : null, at: o.shipped_at || o.created_at, br: ix.br[norm(o.prepared_branch || o.branch)] || o.prepared_branch || o.branch || '', order: true });
+        var rev = !miss && W ? price * x.w / W : (R.length === 1 ? price : null), pk = x.p ? null : pack(D, ix, x.name), c = num(x.p ? x.p.cost_price : pk && pk.cost); if (pk) x.name = pk.name;
+        out.push({ p: x.p, name: x.name, qty: x.qty, rev: rev == null ? price / R.length : rev, cost: c > 0 && rev != null ? c * x.qty : null, at: o.shipped_at || o.created_at, br: ix.br[norm(o.prepared_branch || o.branch)] || o.prepared_branch || o.branch || '', order: true, cand: x.cand });
       });
     });
     return out;
+  }
+  /* (LNS-F61 · seq 2755) «بطارية إضافية» بأوردر = بطارية المنتج يلي معها. وحدة بس بتركب ⇐ هي هي · أكتر من وحدة (أصلي وكوبي) ⇐ بتطلع بـ«أسماء بلا منتج» باسم المنتج يلي معها لتختار */
+  function extras(D, ix, R) {
+    var N = G.GMTRelNet; if (!N || !N.extra) return []; var H = null, C = D._ex || (D._ex = {}), out = [];
+    R.forEach(function (x) {
+      if (x.p || !N.generic(x.name)) return; if (!H) { H = R.filter(function (y) { return y.p && !N.generic(y.name); }).map(function (y) { return y.p; }); if (!H.length) { R.forEach(function (y) { var g = y.p || N.generic(y.name) ? null : suggest(D, y.name, 1)[0]; if (g && ix.byId[g.id]) H.push(ix.byId[g.id]); }); H.guess = true; } } if (!H.length) return;   /* المنتج نفسه مكتوب باليد ⇐ خيارات بس، بلا ربط لحاله */
+      var k = N.generic(x.name) + '|' + H.map(function (h) { return h.id; }).join(), E = C[k] || (C[k] = N.extra(x.name, H, D.products || [])), S = E.filter(function (e) { return e.sure; }), on = (E[0] || { on: H[0] }).on;
+      x.name = x.name + ' (مع ' + on.name + ')'; var f = ix.find(null, x.name); if (f || S.length === 1 && !H.guess) { x.p = f || S[0].p; x.name = x.p.name; } else x.cand = E.map(function (e) { return e.p; }); out.push(x);
+    }); return out;
+  }
+  /* (seq 2755 «صناعة المحتوى المتكاملة سعرها ٣٠٠») بكج مكتوب باليد ⇐ عرضه من جدول العروض، وكلفته = كلفة قطعه. اسم بيبدأ ببكج أو عرض مو منتج واحد ⇐ ما بينطلب ربطه */
+  function isPack(name) { return /^(ال)?(بكج|باكج|بكيج|عرض)( |$)/.test(norm(name)); }
+  function pack(D, ix, name) {
+    if (!isPack(name)) return null; var k = norm(name), O = (D.offers || []).filter(function (o) { return arr(o.products).length > 1; });
+    var hit = O.filter(function (o) { return /صناع/.test(norm(o.name)) && /صناع|محتو/.test(k); }), byP = O.filter(function (o) { var v = Math.round(num(o.offer_price)); return v >= 100 && new RegExp('(^|\\D)' + v + '(\\D|$)').test(k); }), o = hit[0] || (byP.length === 1 && !/عرض/.test(k) ? byP[0] : null); if (!o) return null;
+    var c = 0, all = arr(o.products).every(function (i) { var p = ix.byId[i.id], u = num(p && p.cost_price); c += u * (num(i.qty) || 1); return u > 0; }); return { name: o.name, cost: all ? c : null };
   }
   function sums(L) {
     var s = { rev: 0, known: 0, cost: 0, unknown: 0, n: L.length };
@@ -99,8 +116,8 @@
       .filter(function (x) { return x.left != null && x.left <= days; }).sort(function (a, b) { return a.left - b.left || b.sold90 - a.sold90; });
   }
   /* (CAT-F17 · seq 2705) أسماء مكتوبة باليد بلا منتج ⇐ اقتراح منتجها. رقم الموديل لازم يطابق حرفياً، وما في ربط لحاله: القرار بكبسة */
-  var TR = { 'كانون': 'canon', 'نيو': 'neo', 'ميني': 'mini', 'سيغما': 'sigma', 'كومبو': 'combo', 'compo': 'combo', 'orgenal': 'original', 'اصلي': 'original', 'اصليه': 'original', 'battary': 'بطاريه', 'battery': 'بطاريه', 'bag': 'حقيبه', 'شنته': 'حقيبه', 'شنتايه': 'حقيبه', 'cover': 'كفر', 'coveer': 'كفر', 'tripoud': 'ترايبود', 'tripod': 'ترايبود', 'stand': 'ستاند', 'اضايه': 'اضاءه', 'اضاءه': 'اضاءه', 'fji': 'dji', 'sigle': 'single', 'budy': 'body', 'charger': 'شاحن', 'hood': 'هود', 'houd': 'هود' };
-  function toks(s) { return norm(s).replace(/([a-z]{2,})(\d)/g, '$1 $2').replace(/(^| )([a-z]{1,2}) (\d+)(?= |$)/g, '$1$2$3').replace(/(^| )(\d{2,4}) (d|k|m|w|g|mm|mah)(?= |$)/g, '$1$2$3').split(' ').filter(function (w) { return w && !/^(مع|من|في|و|او|عدد|full|the|with|for|only|اضافي|اضافيه)$/.test(w); }).map(function (w) { return TR[w] || w; }); }
+  var TR = { 'كانون': 'canon', 'نيو': 'neo', 'ميني': 'mini', 'سيغما': 'sigma', 'كومبو': 'combo', 'compo': 'combo', 'orgenal': 'original', 'اصلي': 'original', 'اصليه': 'original', 'battary': 'بطاريه', 'battery': 'بطاريه', 'bag': 'حقيبه', 'شنته': 'حقيبه', 'شنتايه': 'حقيبه', 'شنطه': 'حقيبه', 'جنطه': 'حقيبه', 'شنطايه': 'حقيبه', 'جنتايه': 'حقيبه', 'شنتا': 'حقيبه', 'backpack': 'حقيبه', 'cover': 'كفر', 'coveer': 'كفر', 'tripoud': 'ترايبود', 'tripod': 'ترايبود', 'stand': 'ستاند', 'اضايه': 'اضاءه', 'اضاءه': 'اضاءه', 'fji': 'dji', 'sigle': 'single', 'budy': 'body', 'charger': 'شاحن', 'hood': 'هود', 'houd': 'هود' };
+  function toks(s) { return norm(s).replace(/\.(?=\s|$)/g, '').replace(/([a-z]{2,})(\d)/g, '$1 $2').replace(/(^| )([a-z]{1,2}) (\d+)(?= |$)/g, '$1$2$3').replace(/(^| )(\d{2,4}) (d|k|m|w|g|mm|mah)(?= |$)/g, '$1$2$3').split(' ').filter(function (w) { return w && !/^(مع|من|في|و|او|عدد|full|the|with|for|only|اضافي|اضافيه|backup|extra|spare)$/.test(w); }).map(function (w) { return TR[w] || w; }); }
   function suggest(D, name, n) {
     var T = toks(name); if (!T.length || T.length > 12) return []; var must = T.filter(function (w) { return /\d/.test(w); });
     if (!D._tk) D._tk = (D.products || []).map(function (p) { return { p: p, a: toks(p.name), b: toks([p.alt_names, arr(p.invoice_names).join(' ')].join(' ')) }; });
@@ -108,7 +125,7 @@
       .filter(Boolean).sort(function (a, b) { return b.score - a.score; }).slice(0, n || 3);
   }
   function unknown(D) {
-    var m = {}; lines(D).forEach(function (x) { if (x.p || !x.name || x.name === '—' || x.name === 'فاتورة بلا بنود') return; var k = norm(x.name); if (!k || (D.alias || {})[k]) return; (m[k] = m[k] || { key: k, name: x.name, n: 0, rev: 0 }).n++; m[k].rev += x.rev; });
+    var m = {}; lines(D).forEach(function (x) { if (x.p || !x.name || x.name === '—' || x.name === 'فاتورة بلا بنود' || isPack(x.name)) return; var k = norm(x.name); if (!k || (D.alias || {})[k]) return; (m[k] = m[k] || { key: k, name: x.name, n: 0, rev: 0, cand: x.cand }).n++; m[k].rev += x.rev; });
     return Object.keys(m).map(function (k) { m[k].rev = r2(m[k].rev); return m[k]; }).sort(function (a, b) { return b.rev - a.rev; });
   }
   /* ══ مستشار الأسعار — اقتراح بس ══ المقارنة بوسطي هامش قسم المنتج عنّا (٥ منتجات وأكتر، وإلّا وسطي الكلّ): ما في رقم مخترع. ما بينقترح سعر تحت الحدّ الأدنى ولا تحت الكلفة. */
@@ -163,14 +180,15 @@
   var CACHE = null;
   async function load(get) {
     if (CACHE && Date.now() - CACHE.at < 60000) return CACHE.D;
+    if (G.document) for (var F = [['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1342']], i = 0; i < F.length; i++) if (!G[F[i][0]]) await new Promise(function (ok) { var x = document.createElement('script'); x.src = F[i][1]; x.onload = x.onerror = ok; document.head.appendChild(x); });   /* لمعرفة شو بيركب على شو */
     var cols = await get('inv_columns?select=key_name,display_name,is_branch&order=sort_order.asc'); if (!Array.isArray(cols)) return null;
     var old = cols.filter(function (c) { return !c.is_branch; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; }), B = cols.filter(function (c) { return c.is_branch; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; });
     var AL = await get('gmt_settings?key=eq.order_alias&select=value&order=key.asc').catch(function () { return []; }), al = {}; try { al = JSON.parse((AL && AL[0] && AL[0].value) || '{}') || {}; } catch (_) {}
     var R = await Promise.all([get('products?select=*&order=id.asc'), get('invoices?select=id,branch_key,total,created_at,customer_name,paid_amount,remaining_amount,is_refund&order=id.asc'),
       get('invoice_items?select=invoice_id,product_id,product_name,branch_key,qty,total,cost_price&order=id.asc'), get('gmt_orders?select=id,price,status,branch,prepared_branch,created_at,shipped_at,invoice_id,linked_invoice_id,is_deleted,items_json,product,qty,collect_amount,transfer_state&status=in.(shipped,delivered,completed)&order=id.asc'),
-      get('import_log?select=inv_type,status,arrived_at,created_at,items_snapshot&order=id.asc')]);
+      get('import_log?select=inv_type,status,arrived_at,created_at,items_snapshot&order=id.asc'), get('gmt_offers?select=id,name,offer_price,products&order=id.asc').catch(function () { return []; })]);
     if (!R.every(Array.isArray)) return null;
-    var D = { branches: B, oldBranches: old, alias: al, products: R[0], invoices: R[1], items: R[2], orders: R[3], imports: R[4] }; CACHE = { at: Date.now(), D: D }; return D;
+    var D = { branches: B, oldBranches: old, alias: al, products: R[0], invoices: R[1], items: R[2], orders: R[3], imports: R[4], offers: R[5] }; CACHE = { at: Date.now(), D: D }; return D;
   }
 
   /* ══ ④ الجواب ══ o = { get, h, period(n) ⇒ {t,a,b}|null } — للأدمن بس (فيه كلفة): اللي بينادي بيفحص الصلاحية */

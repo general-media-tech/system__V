@@ -3845,7 +3845,7 @@ function debtInvoiceRows() {
   if (window.GMTPoPay && GMTPoPay.summary) (allPurchases || []).forEach(p => {
     if (!p || /cancel/i.test(String(p.status || ''))) return;
     if (window.GMTLedger && GMTLedger.isArchival && GMTLedger.isArchival(p)) return;
-    if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.shipping_notes || ''))) return;
+    if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.inv_number || ''))) return;   /* (seq 2755) المورّد أو الرقم بس — كلمة «تسوية» بالملاحظات كانت تخفي دين مورّد حقيقي */
     const S = GMTPoPay.summary(p, GMTPoPay.of(p.id)), r = GMTDebts.fromPurchase(p, S);
     if (r.remaining > 0.005) out.push(r);   /* (seq A1236) بالطريق ⇐ باقي البضاعة بس (التكاليف عند الوصول مو دين هلّق) */
     const fw = GMTDebts.forwarderRow ? GMTDebts.forwarderRow(p, S) : null; if (fw) out.push(fw);   /* (seq A1237) تكاليف الصين ⇐ سوريا لكيو كارجو */

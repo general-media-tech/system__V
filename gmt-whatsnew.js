@@ -41,7 +41,11 @@
     /* دفعة gmt-v20261215b1402 (الجلسة B) */
     { v: 1297, tag: 'جديد', at: '2026-12-25T10:05:37Z', t: 'رسائل مع الإدارة، ورفع سعر قطعة، ورمز وبصمة لفتح التطبيق', pages: ['pos.html', 'admin_pos.html', 'home.html', 'الأمان_والمستخدمون.html'],
       d: '• رسائل بين النقطة والإدارة: من تفاصيل أيّ فاتورة أو من قائمة ☰. نصّ وصورة وصوت، وإذا انقطع النت بتنبعت لحالها لمّا يرجع\n• رفع سعر قطعة بفاتورة محفوظة، للأعلى بس. الفرق إذا كاش بيبيّن بالصندوق فوراً، وإذا دين بيبيّن بالديون\n• رمز لفتح التطبيق، وبيفتح لحاله بالبصمة أو الوجه إذا الجهاز بيدعم. الإدارة بتشوف الرمز إذا نسيه الموظّف\n• فاتورة الأوردر صارت تقول «بلا عمولة» بدل «قيد المراجعة»',
-      w: 'المالك س2727 · س2728 · س2733 · س2734' },
+      w: 'المالك س2727 · س2728 · س2733 · س2734',
+      go: [{ p: 'home.html', sel: '[data-me-pin]', l: 'فعّل البصمة أو الوجه أو رمز الفتح', o: '[data-act="drawer"] >> [data-act="me"]', h: 'حطّ رمز، وبعده كبسة وحدة لتفعيل البصمة أو الوجه.' },
+        { p: 'pos.html', sel: '#gmt-talk-menu', l: 'اكتب للإدارة من نقطة البيع', o: '#hdr-more-btn', h: 'اكتب سؤالك هون، وجواب الإدارة بيوصلك بنفس المحلّ.' },
+        { p: 'admin_pos.html', sel: '#admin-talk-tab', l: 'اقرا رسائل النقاط وجاوبها', o: '', a: 1, h: 'كلّ نقطة محادثة لحالها.' },
+        { p: 'pos.html', sel: '[onclick="openInvoiceHistory()"]', l: 'ارفع سعر قطعة بفاتورة محفوظة', o: '', h: 'افتح الفاتورة من السجلّ، وتحتها زرّ «ارفع سعر قطعة».' }] },
     /* دفعة gmt-v20261215b1393 (C) */
     { v: 1296, tag: 'أداة_التسويات', at: '2026-12-25T10:03:32Z', t: 'صورة ستاند 205 بالمشاركة، وسطر التاريخ بأداة التسويات', pages: ['أداة_التسويات.html'],
       d: 'رابط مشاركة ستاند 205 cm صار بصورة الستاند. وبأداة التسويات التاريخ ورقم الفاتورة ما عادوا ينكسروا بالسطر.',
@@ -2245,16 +2249,26 @@
     return String(f || '').replace(/\.html$/i, '').replace(/_/g, ' ');
   }
   function goOf(n) { return goList(n)[0] || null; }
-  function tryHref(n) {
-    var g = goOf(n); if (!g) return '';
-    return g.p + (g.p.indexOf('?') >= 0 ? '&' : '?') + 'wn=' + n.v;
+  function tryHref(n, i) {
+    var g = i ? goList(n)[i] : goOf(n); if (!g) return '';
+    return g.p + (g.p.indexOf('?') >= 0 ? '&' : '?') + 'wn=' + n.v + (i ? '&wg=' + i : '');
   }
+  /* (seq 2755 «ليش ما بتأشّر لي على الجديد وبتاخدني كيف بفتحه») بطاقة فيها كم ميزة ⇐ زرّ لكلّ وحدة (g.l) بيوصل لمكانها، وبيفتح القائمة اللي هي جوّاها (g.o)،
+     وg.a = للإدارة بس */
+  function isAdm() { try { return !!global.GMTRole.isAdmin(); } catch (e) { return false; } }
   function tryRow(n, ut) {
-    var g = goOf(n); if (!g) return '';
+    var L = goList(n), named = []; if (!L.length) return '';
+    L.forEach(function (g, i) { if (g.l && g.o !== undefined && !(g.a && !isAdm())) named.push(i); });
+    var g = L[0], done = ut ? '<button type="button" class="gwn-btn gwn-ok" data-wn-done="' + n.v + '">✓ جرّبتها</button>' : '<span style="font-size:11px;font-weight:800;color:#047857">✓ جرّبتها</span>';
+    if (named.length) return '<div style="display:grid;gap:7px;margin-top:10px">' + named.map(function (i) {
+      return '<button type="button" class="gwn-btn gwn-go" style="min-height:46px;font-size:14px;text-align:start;display:flex;align-items:center;gap:8px" data-wn-try="' + n.v + '" data-wn-g="' + i + '"><span style="flex:1;min-width:0">' + esc(L[i].l) + '</span><span>خدني ←</span></button>'; }).join('') + '<div>' + done + '</div></div>';
     return '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px">' +
-      '<button type="button" class="gwn-btn gwn-go" data-wn-try="' + n.v + '">جرّبها ←</button>' +
-      (ut ? '<button type="button" class="gwn-btn gwn-ok" data-wn-done="' + n.v + '">✓ جرّبتها</button>' : '<span style="font-size:11px;font-weight:800;color:#047857">✓ جرّبتها</span>') +
+      '<button type="button" class="gwn-btn gwn-go" data-wn-try="' + n.v + '">جرّبها ←</button>' + done +
       '<span style="font-size:11px;font-weight:700;color:#5b6472">في: ' + esc(pageName(String(g.p || '').split('?')[0])) + (g.l ? ' · ' + esc(g.l) : '') + '</span></div>';
+  }
+  /* الميزة جوّا قائمة مسكّرة (☰) ⇐ منفتح القائمة أوّل، وبعدها منأشّر عليها */
+  function openFor(g) {
+    if (!g.o || (g.sel && findTarget(g.sel))) return; String(g.o).split('>>').forEach(function (s, k) { setTimeout(function () { if (g.sel && findTarget(g.sel)) return; var b = findTarget(s.trim()); if (b) b.click(); }, k * 700); });
   }
 
   /* بطاقة «شو الجديد» في الرئيسية — لكل مستخدم (طلبك: «شاشة ما الجديد يجب أن تُعرض في الشاشة الرئيسية للنظام لكل مستخدم») */
@@ -2353,9 +2367,9 @@
     var tm = triedMap(), me = page(), pages = {}, here = [];
     NEWS.forEach(function (n) {
       if (!untried(n, tm)) return;
-      goList(n).forEach(function (g) {
-        var p = gPage(g);
-        if (p === me || (isHome(me) && isHome(p))) here.push({ n: n, g: g }); else pages[p] = 1;
+      goList(n).forEach(function (g, i) {
+        if (g.a && !isAdm()) return; var p = gPage(g);
+        if (p === me || (isHome(me) && isHome(p))) here.push({ n: n, g: g, k: n.v + '_' + i }); else pages[p] = 1;
       });
     });
     /* ① نقطة على كل رابط/بطاقة تفتح صفحةً فيها ميزةٌ لم تجرّبها (لا على الرابط المقفل) */
@@ -2372,14 +2386,14 @@
     var keep = {}, keepEl = [];
     here.forEach(function (x) {
       var auto = !x.g.sel, el = auto ? document.getElementById('gmt-wn-fab') : findTarget(x.g.sel); if (!el) return;
-      keep[x.n.v] = 1; keepEl.push(el);
-      if (armed[x.n.v] === el) return;
-      if (armed[x.n.v] && keepEl.indexOf(armed[x.n.v]) === -1) dropDot(armed[x.n.v]);
-      armed[x.n.v] = el;
+      keep[x.k] = 1; keepEl.push(el);
+      if (armed[x.k] === el) return;
+      if (armed[x.k] && keepEl.indexOf(armed[x.k]) === -1) dropDot(armed[x.k]);
+      armed[x.k] = el;
       addDot(el, true);
       if (auto) return;
       if (!el.title) el.title = '🆕 جديد: ' + (x.g.l || x.n.t);
-      el.addEventListener('click', function () { if (armed[x.n.v] === el) markTried(x.n.v); }, { capture: true, once: true });
+      el.addEventListener('click', function () { if (armed[x.k] === el) markTried(x.n.v); }, { capture: true, once: true });
     });
     Object.keys(armed).forEach(function (v) { if (!keep[v]) { if (keepEl.indexOf(armed[v]) === -1) dropDot(armed[v]); delete armed[v]; } });
   }
@@ -2392,7 +2406,7 @@
     c.id = 'gwn-coach';
     c.setAttribute('data-keep-fab', '1');
     c.innerHTML = '<span class="gwn-dot gwn-inl gwn-pulse" aria-hidden="true"></span><span style="flex:1;min-width:0">' +
-      (el ? 'هنا: <b>' + esc(g.l || n.t) + '</b> — عليها نقطةٌ حمراء. جرّبها.' : 'الميزة: <b>' + esc(g.l || n.t) + '</b>' + (g.h ? ' — ' + esc(g.h) : '')) + '</span>' +
+      (el ? 'هون: <b>' + esc(g.l || n.t) + '</b>. ' + (g.h ? esc(g.h) : 'اكبس عالنقطة الحمرا.') : 'الميزة: <b>' + esc(g.l || n.t) + '</b>' + (g.h ? ' — ' + esc(g.h) : '')) + '</span>' +
       '<button type="button" class="gwn-btn gwn-ok" data-wn-done="' + n.v + '">✓ جرّبتها</button>' +
       '<button type="button" class="gwn-btn" style="background:transparent;color:#cbd5e1" data-wn-x="1" aria-label="إغلاق">✕</button>';
     document.body.appendChild(c);
@@ -2401,11 +2415,16 @@
     var v; try { v = new URLSearchParams(location.search).get('wn'); } catch (e) { return; }
     if (v && !byV(v) && !oldIn) { loadOld().then(function (ok) { if (ok) arrive(); }); return; }
     var n = byV(v); if (!n || !goList(n).length) return;
-    var me = page(), g = null;
+    var me = page(), g = null, wi = 0; try { wi = +new URLSearchParams(location.search).get('wg') || 0; } catch (e) {}
+    if (wi && goList(n)[wi] && gPage(goList(n)[wi]) === me) g = goList(n)[wi];
     goList(n).forEach(function (x) { if (!g && gPage(x) === me) g = x; });
     if (!g) return;
+    point(n, g);
+  }
+  function point(n, g) {
     var tries = 0;
     var t = setInterval(function () {
+      if (tries === 1 || tries === 6) openFor(g);
       var el = g.sel ? findTarget(g.sel, tries >= 2) : null;   /* بعد محاولتين: افتح المخبّى */
       if (el || !g.sel || ++tries > 25) {
         clearInterval(t);
@@ -2420,12 +2439,13 @@
     }, 600);
   }
 
-  function goTry(v) {
-    var n = byV(v), g = goOf(n); if (!g) return;
+  function goTry(v, i) {
+    var n = byV(v), g = i ? goList(n)[i] : goOf(n); if (!g) return;
     var ov = document.getElementById('gmt-wn-ov'); if (ov) { markSeen(); ov.remove(); }
     var me = page();
     var mine = null;
-    goList(n).forEach(function (x) { if (!mine && gPage(x) === me) mine = x; });
+    if (i !== undefined) { if (gPage(g) === me || (isHome(me) && isHome(gPage(g)))) { point(n, g); return; } }
+    else goList(n).forEach(function (x) { if (!mine && gPage(x) === me) mine = x; });
     if (mine) {
       var el = mine.sel ? findTarget(mine.sel) : null;
       if (el) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} el.classList.add('gwn-target', 'gwn-flash'); setTimeout(function () { el.classList.remove('gwn-flash'); }, 3200); }
@@ -2433,7 +2453,7 @@
       return;
     }
     if (g.once) markTried(n.v);   // صفحةٌ للزبون لا تحمل «شو الجديد» ⇒ فتحُها بـ«جرّبها» هو التجربة
-    location.href = tryHref(n);
+    location.href = tryHref(n, i);
   }
 
   document.addEventListener('click', function (e) {
@@ -2445,7 +2465,7 @@
       try { localStorage.setItem(LS_TRY, JSON.stringify(o)); } catch (e2) {}
       markSeen(); changed(); toast('تمام — صفّرنا المتراكم، والنقاط تبقى للتحديثات القادمة');
     }
-    else if (t.hasAttribute('data-wn-try')) goTry(t.getAttribute('data-wn-try'));
+    else if (t.hasAttribute('data-wn-try')) goTry(t.getAttribute('data-wn-try'), t.hasAttribute('data-wn-g') ? +t.getAttribute('data-wn-g') : undefined);
     else if (t.hasAttribute('data-wn-done')) {
       markTried(+t.getAttribute('data-wn-done'));
       var c = document.getElementById('gwn-coach'); if (c && c.contains(t)) c.remove();

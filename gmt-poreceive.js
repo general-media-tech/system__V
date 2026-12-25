@@ -36,7 +36,7 @@
       return Object.assign({}, i, { orig_unit_price: o, unit_price: u, total: +(q * u).toFixed(4) });
     });
   }
-  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '') + ' ' + String((x && (x.shipping_notes || x.notes)) || '')); }
+  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '')); }   /* (seq 2755) بلا الملاحظات: فاتورة شراء حقيقية مكتوب بملاحظتها «تسوية» بتضلّ فاتورة */
   async function askFee(s, opt0) {
     if (!g.GMTAsk || !GMTAsk.form) return { fee: 0 };
     var cur0 = r2(s.ship_fee_usd), edit = opt0 && opt0.edit;
