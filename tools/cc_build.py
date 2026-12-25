@@ -458,6 +458,10 @@ def delegable_old(it):
 
 def status_of(cell):
     c = cell.strip()
+    # (seq 2555) «ختم»: الجلسة تحقّقت وختمت البند بآخر الخانة — الختم هو الحكم الأخير، مو أوّل رمز انكتب قبل شهر
+    m = re.search(r'\*\*ختم [A-Z]\w*(?: \(seq \d+\))?:\*\*\s*(✅|🔒) مختوم(?![^|]*\*\*ختم )', c)
+    if m:
+        return 'done' if m.group(1) == '✅' else 'cancelled'   # 🔒 = مسكّر بقرار المالك ⇒ ما بينعدّ لا إلنا ولا علينا
     head = c[:3]
     if '✅' in head:
         return 'done'

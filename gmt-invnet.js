@@ -43,32 +43,37 @@
   /* ── واجهة ── */
   function css() {
     if (doc.getElementById('gin-css')) return; var s = doc.createElement('style'); s.id = 'gin-css';
-    s.textContent = '.gin-ov{position:fixed;inset:0;background:rgba(15,18,25,.55);z-index:10050;display:flex;align-items:flex-end;justify-content:center}' +
-      '.gin{direction:rtl;background:#fff;width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;padding:14px 14px 10px;box-sizing:border-box;font-family:inherit;color:#0f1219}' +
-      '@media(min-width:760px){.gin-ov{align-items:center}.gin{border-radius:18px}}' +
-      '.gin h3{margin:0 0 2px;font-size:17px}.gin .gin-sub{font-size:12.5px;color:#475569;margin-bottom:8px}' +
+    s.textContent = '.gin{direction:rtl;display:flex;flex-direction:column;font-family:inherit;color:#0f1219}' +
+      '.gin .gin-sub{outline:0;font-size:12.5px;color:#475569;margin-bottom:8px}' +
       '.gin input{width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700}' +
       '.gin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.gin-tabs button{border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 11px;min-height:38px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}.gin-tabs button[aria-pressed=true]{background:#0f1219;color:#fff;border-color:#0f1219}' +
-      '.gin-l{overflow:auto;flex:1;min-height:120px}.gin-r{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eef2f7;padding:9px 2px}.gin-r .gin-k{font-size:20px}.gin-r .gin-m{flex:1;min-width:0}' +
+      '.gin-l{overflow:auto;max-height:54vh;min-height:120px}.gin-r{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eef2f7;padding:9px 2px}.gin-r .gin-k{font-size:20px}.gin-r .gin-m{flex:1;min-width:0}' +
       '.gin-r b{font-size:14px}.gin-r .gin-d{font-size:12px;color:#475569}.gin-r a,.gin-r .gin-who{white-space:nowrap}.gin-v{border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:800;text-decoration:none;min-height:38px;display:inline-flex;align-items:center}' +
       '.gin-who{border:0;background:none;color:#1d4ed8;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:0;text-decoration:underline}' +
       '.gin-foot{display:flex;gap:8px;margin-top:8px}.gin-foot button{flex:1;min-height:44px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:1.5px solid #0f1219;background:#fff}.gin-foot [data-gin-x]{background:#0f1219;color:#fff}' +
       '.gin-sum{font-size:12.5px;color:#334155;margin:2px 0 4px}.gin-e{padding:24px 6px;text-align:center;color:#64748b}';
     doc.head.appendChild(s);
   }
-  var STACK = [], OV = null;
-  function close() { if (OV) OV.remove(); OV = null; STACK = []; }
+  /* النافذة = المكوّن المشترك GMTModal (SH-D04) · OV = جسمها · .gin-ov على الغلاف حتى «حركة المنتج» تعرف إنّو في نافذة فوقها */
+  var STACK = [], OV = null, M = null;
+  function close() { if (M) M.close(); }
+  function needModal() {
+    if (g.GMTModal) return Promise.resolve();
+    return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-modal.js?v=20261215b1318'; sc.onload = res; sc.onerror = function () { rej(new Error('gmt-modal.js')); }; doc.head.appendChild(sc); });
+  }
   function frame() {
-    if (OV) return OV; css();
-    OV = doc.createElement('div'); OV.className = 'gin-ov'; OV.setAttribute('data-gmt-modal', 'invnet'); OV.setAttribute('role', 'dialog'); OV.setAttribute('aria-modal', 'true');
+    if (M) return OV; css();
+    M = g.GMTModal.open({ id: 'gmt-invnet', size: 'lg', body: '',
+      onBack: function () { if (STACK.length < 2) return false; STACK.pop(); draw(STACK[STACK.length - 1]); return true; },
+      onClose: function () { M = OV = null; STACK = []; } });
+    M.el.classList.add('gin-ov'); M.el.setAttribute('data-gmt-modal', 'invnet'); OV = M.body;
     OV.addEventListener('click', function (e) {
-      if (e.target === OV || e.target.closest('[data-gin-x]')) return close();
+      if (e.target.closest('[data-gin-x]')) return close();
       if (e.target.closest('[data-gin-back]')) { STACK.pop(); var top = STACK[STACK.length - 1]; if (top) draw(top); else close(); return; }
       var w = e.target.closest('[data-gin-who]'); if (w) { openCustomer(w.getAttribute('data-gin-who'), STACK[STACK.length - 1].opt); return; }
       var t = e.target.closest('[data-gin-t]'); if (t) { var S = STACK[STACK.length - 1]; S.tab = S.tab === t.getAttribute('data-gin-t') ? '' : t.getAttribute('data-gin-t'); list(S); }
     });
-    doc.addEventListener('keydown', function esc_(e) { if (!OV) return doc.removeEventListener('keydown', esc_); if (e.key === 'Escape') close(); });
-    doc.body.appendChild(OV); return OV;
+    return OV;
   }
   function list(S) {
     var box = OV.querySelector('.gin-l'), q = OV.querySelector('input').value;
@@ -88,7 +93,8 @@
   }
   function draw(S) {
     var o = frame();
-    o.innerHTML = '<div class="gin"><h3>' + esc(S.title) + '</h3><div class="gin-sub">' + esc(S.sub) + '</div>' +
+    M.setTitle(S.title);
+    o.innerHTML = '<div class="gin"><div class="gin-sub" tabindex="-1" autofocus>' + esc(S.sub) + '</div>' +
       '<input type="search" data-gin-q autocomplete="off" placeholder="ابحث: رقم الفاتورة · الزبون · الفرع · التاريخ" aria-label="ابحث بالفواتير"><div class="gin-tabs"></div><div class="gin-sum" role="status"></div><div class="gin-l"></div>' +
       '<div class="gin-foot">' + (STACK.length > 1 ? '<button type="button" data-gin-back>→ رجوع</button>' : '') + '<button type="button" data-gin-x>إغلاق</button></div></div>';
     var T = 0; o.querySelector('input').addEventListener('input', function () { clearTimeout(T); T = setTimeout(function () { list(S); }, 90); });
@@ -97,7 +103,7 @@
   function enc(s) { return encodeURIComponent(s); }
   async function open(prod, opt) {
     var S = { title: '📜 فواتير ' + (prod.name || ''), sub: 'كلّ فاتورة فيها هالمنتج: مبيع' + (opt.admin ? ' · شراء' : '') + ' · نقل', rows: null, opt: opt };
-    STACK.push(S); draw(S);
+    await needModal(); STACK.push(S); draw(S);
     try {
       var id = enc(prod.id), get = opt.get, A = await Promise.all([
         get('invoice_items?select=invoice_id,qty,actual_price,unit_price,branch_key,created_at,invoices(id,inv_number,created_at,customer_name,branch_name,is_refund)&product_id=eq.' + id + '&order=created_at.desc&limit=300'),
@@ -110,8 +116,8 @@
   }
   async function openCustomer(name, opt) {
     var S = { title: '👤 فواتير ' + name, sub: 'كلّ فواتير الزبون بكلّ الفروع', rows: null, opt: opt, customer: name };
-    STACK.push(S); draw(S);
-    if (opt.z) OV.style.zIndex = opt.z;
+    await needModal(); STACK.push(S); draw(S);
+    if (opt.z) M.el.style.zIndex = opt.z;
     try {
       var inv = await opt.get('invoices?select=id,inv_number,created_at,customer_name,branch_name,is_refund,total,items_count&customer_name=eq.' + enc(name) + '&order=created_at.desc&limit=300');
       S.rows = (inv || []).map(function (v) { return { kind: v.is_refund ? 'refund' : 'sale', id: v.id, no: v.inv_number || '', at: v.created_at, who: v.customer_name, where: v.branch_name || '', qty: 0, price: n(v.total), href: 'pos.html?view=' + enc(v.id) + (v.inv_number ? '&inv=' + enc(v.inv_number) : '') }; });

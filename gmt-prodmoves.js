@@ -183,7 +183,7 @@
   function custInvoices(name) {
     var go = function () { if (global.GMTInvNet) global.GMTInvNet.openCustomer(name, { get: rest, z: 100050 }); };
     if (global.GMTInvNet) return go();
-    var sc = doc.createElement('script'); sc.src = 'gmt-invnet.js?v=20261215b1283'; sc.onload = go; doc.head.appendChild(sc);
+    var sc = doc.createElement('script'); sc.src = 'gmt-invnet.js?v=20261215b1373'; sc.onload = go; doc.head.appendChild(sc);
   }
 
   /* 📄 المستند جوّا النافذة */
