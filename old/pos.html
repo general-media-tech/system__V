@@ -1487,7 +1487,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1373" defer></script>
 <script src="old/gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1497"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1507"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
 <script src="old/gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="old/gmt-bidi.js?v=20261007z"></script>
   <script src="old/gmt-sound.js?v=20261221a1" defer></script>
@@ -6306,7 +6306,7 @@ var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ ma
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-receipt-print.js?v=20261215b1487';
+sc.src = 'gmt-receipt-print.js?v=20261215b1507';
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
