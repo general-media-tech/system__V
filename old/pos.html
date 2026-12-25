@@ -1510,7 +1510,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-scan.js?v=20261215b1402" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b1387" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b1457" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b1402" defer></script>
   <script src="old/gmt-auth.js?v=20261215b1428"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1523,8 +1523,8 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-cat.js?v=20261019a"></script>
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
-      <script src="old/gmt-labels.js?v=20261215b1387"></script>
-<script src="old/gmt-staff.js?v=20261215b1142"></script>
+      <script src="old/gmt-labels.js?v=20261215b1457"></script>
+<script src="old/gmt-staff.js?v=20261215b1457"></script>
 <script src="old/gmt-commbox.js?v=20261215b838"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="old/gmt-scanbasket.js?v=20261215b1402" defer></script>
@@ -2369,7 +2369,7 @@ catch (e) { }
             <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
             <span style="font-size:11px;font-weight:800;">صورة — A4</span>
           </button>
-          <button class="u-btn u-btn--second" data-hint="إيصالٌ حراريّ ٧٠ مم — في حوار الطباعة اختر الطابعة الحراريّة لا «حفظ PDF»." onclick="openPrintThermal()" style="flex-direction:column;min-height:62px;gap:5px;padding:10px 6px;">
+          <button class="u-btn u-btn--second" data-hint="بتفتح معاينة الفاتورة، وبكبسة بتروح دغري عالطابعة الحرارية بالبلوتوث." onclick="openPrintThermal()" style="flex-direction:column;min-height:62px;gap:5px;padding:10px 6px;">
             <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             <span style="font-size:11px;font-weight:800;">طباعة حرارية</span>
           </button>
@@ -4263,7 +4263,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1402"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1457"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6295,13 +6295,31 @@ showToast('خطأ في الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) 
 console.error('openPrintA4:', e);
 }
 }
-function _thermalHtml(data, itemsHtml) {
+function _thermalHtml(data, itemsHtml, paper) {
 if (!TEMPLATE_CANON)
 throw new Error('قالب الفاتورة لم يُحمَّل (gmt-invoice-tpl.js) — حدّث الصفحة');
 data.ITEMS_ROWS = itemsHtml;
 data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');
 data.coupon_qr = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
-return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), posThermalPaper());
+return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), paper || posThermalPaper());
+}
+function _thermalShow(make, title, ref) {
+var sys = function () { var h = make(posThermalPaper()); _posPrintHtml(h.replace(/<body[^>]*>/, function (b) { return b + _thermalSysNote(); }), 'width=380,height=700,toolbar=no,menubar=no,location=no'); };
+var go = function () { return GMTReceiptPrint.open({ make: make, title: title, ref: ref, system: sys }); };
+if (window.GMTReceiptPrint)
+return go();
+var sc = document.createElement('script');
+sc.src = 'gmt-receipt-print.js?v=20261215b1457';
+sc.onload = go;
+sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
+document.head.appendChild(sc);
+}
+function _thermalSysNote() {
+return '<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;background:#fffbeb;'
++ 'border:2px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:0 0 6px;'
++ 'font-size:11px;font-weight:bold;line-height:1.7;color:#92400e" class="no-print">'
++ '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، ورول عرضه <b>' + posThermalPaper() + ' مم</b>.<br>'
++ '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>';
 }
 function openPrintThermal() {
 if (!Object.keys(cart).length) {
@@ -6309,16 +6327,8 @@ showToast('السلة فارغة', 'err');
 return;
 }
 try {
-var finalHtml = _thermalHtml(getInvoiceData(), buildRowsCanon(Object.values(cart)));
-finalHtml = finalHtml.replace(/<body[^>]*>/, function (b) {
-return b
-+ '<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;background:#fffbeb;'
-+ 'border:2px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:0 0 6px;'
-+ 'font-size:11px;font-weight:bold;line-height:1.7;color:#92400e" class="no-print">'
-+ '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، ورول عرضه <b>' + posThermalPaper() + ' مم</b>.<br>'
-+ '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>';
-});
-_posPrintHtml(finalHtml, 'width=380,height=700,toolbar=no,menubar=no,location=no');
+var data_1 = getInvoiceData(), rows_1 = buildRowsCanon(Object.values(cart));
+_thermalShow(function (paper) { return _thermalHtml(Object.assign({}, data_1), rows_1, paper); }, 'فاتورة ' + invNum, String(invNum));
 }
 catch (e) {
 showToast('خطأ في الطباعة الحرارية: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
@@ -6418,15 +6428,15 @@ return data;
 }
 function printHistoricalInvoice(invoiceRow, format) {
 return __awaiter(this, void 0, void 0, function () {
-var _w, itemsRows, r, e_28, pseudoItems, data, _cur, _now, _18, finalHtml, win_1, itemsHtml, tpl, finalHtml, win_2, e_29;
+var _w, itemsRows, r, e_28, pseudoItems, data_2, _cur, _now, _18, rows_2, itemsHtml, tpl, finalHtml, win_1, e_29;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 _w = null;
-if (!_posPrintInFrame()) {
+if (format !== 'thermal' && !_posPrintInFrame()) {
 window.__gmtExtOpen = 1;
 try {
-_w = window.open('', '_blank', format === 'thermal' ? 'width=380,height=700,toolbar=no,menubar=no,location=no' : '');
+_w = window.open('', '_blank', '');
 }
 catch (_) { }
 finally {
@@ -6469,7 +6479,7 @@ qty: Number(it.qty) || 0,
 price: Number(it.unit_price) || 0,
 serials: (window.GMTSerial ? GMTSerial.codesOf(it) : []).map(function (c) { return { code: c }; }),
 }); });
-data = buildHistoricalInvoiceData(invoiceRow, itemsRows);
+data_2 = buildHistoricalInvoiceData(invoiceRow, itemsRows);
 _cur = { syp: String(invoiceRow.currency || '').toUpperCase() === 'SYP' && Number(invoiceRow.exchange_rate) > 0, rate: Number(invoiceRow.exchange_rate) || 1 };
 _b.label = 7;
 case 7:
@@ -6478,14 +6488,21 @@ return [4, fetchCustOwed(invoiceRow.customer_phone)];
 case 8:
 _now = _b.sent();
 if (_now != null)
-data.current_balance = _cur.syp ? Math.round(_now * _cur.rate).toLocaleString('en-US') + ' S.P' : _now.toFixed(2) + ' $';
+data_2.current_balance = _cur.syp ? Math.round(_now * _cur.rate).toLocaleString('en-US') + ' S.P' : _now.toFixed(2) + ' $';
 return [3, 10];
 case 9:
 _18 = _b.sent();
 return [3, 10];
 case 10:
 if (format === 'thermal') {
-finalHtml = _thermalHtml(data, buildRowsCanon(pseudoItems, _cur));
+rows_2 = buildRowsCanon(pseudoItems, _cur);
+_thermalShow(function (paper) { return _thermalHtml(Object.assign({}, data_2), rows_2, paper); }, 'فاتورة ' + (invoiceRow.inv_number || invoiceRow.id), String(invoiceRow.inv_number || invoiceRow.id));
+}
+else {
+itemsHtml = buildRowsB(pseudoItems, _cur);
+data_2.ITEMS_ROWS = itemsHtml;
+tpl = _tplB().replace('{{ITEMS_ROWS}}', itemsHtml);
+finalHtml = _a4Finish(fillTpl(tpl, data_2));
 win_1 = _w;
 if (!win_1) {
 _posPrintHtml(finalHtml);
@@ -6497,30 +6514,8 @@ win_1.document.open();
 win_1.document.write(finalHtml);
 win_1.document.close();
 GMTPrintWhenReady(win_1, function () { try {
-GMTInvoiceTpl.fitPaper(win_1);
 win_1.focus();
 win_1.print();
-}
-catch (e) { } });
-}
-else {
-itemsHtml = buildRowsB(pseudoItems, _cur);
-data.ITEMS_ROWS = itemsHtml;
-tpl = _tplB().replace('{{ITEMS_ROWS}}', itemsHtml);
-finalHtml = _a4Finish(fillTpl(tpl, data));
-win_2 = _w;
-if (!win_2) {
-_posPrintHtml(finalHtml);
-return [2];
-}
-if (win_2.closed)
-return [2];
-win_2.document.open();
-win_2.document.write(finalHtml);
-win_2.document.close();
-GMTPrintWhenReady(win_2, function () { try {
-win_2.focus();
-win_2.print();
 }
 catch (e) { } });
 }
@@ -6689,7 +6684,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b1387";
+s.src = "old/gmt-invsearch.js?v=20261215b1457";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8447,7 +8442,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b1387";
+sc.src = "old/gmt-custody.js?v=20261215b1457";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -8935,7 +8930,7 @@ var go = function () { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
 if (window.GMTPhomemo)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-phomemo.js?v=20261215b1387';
+s.src = 'gmt-phomemo.js?v=20261215b1457';
 s.onload = go;
 s.onerror = function () { return showToast('تعذّر تحميل الطابعة', 'err'); };
 document.head.appendChild(s);
@@ -16912,8 +16907,8 @@ function printDailyClose(p) {
 var f = function (n) { return (Number(n) || 0).toFixed(2) + ' $'; };
 var vTxt = Math.abs(p.variance) < 0.01 ? 'مطابق ✓' : (p.variance > 0 ? 'زيادة ' + f(p.variance) : 'عجز ' + f(Math.abs(p.variance)));
 var row = function (a, b, bold) { return "<tr><td style=\"padding:3px 0;".concat(bold ? 'font-weight:900;' : '', "\">").concat(a, "</td><td style=\"padding:3px 0;text-align:left;").concat(bold ? 'font-weight:900;' : '', "\">").concat(b, "</td></tr>"); };
-var html = "<!DOCTYPE html><html dir=\"rtl\"><head><meta charset=\"UTF-8\"><title>\u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</title>\n    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:".concat(posThermalPaper() === 58 ? 48 : 72, "mm;margin:0 auto;padding:8px ").concat(posThermalPaper() === 58 ? 2 : 10, "px;color:#000}\n    h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}\n    table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}\n    .big{font-size:13px}</style></head><body data-paper=\"").concat(posThermalPaper(), "\">\n    <h2>GMT \u2014 \u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</h2>\n    <div class=\"sub\">").concat(p.branch_name || p.branch_key, " \u00B7 ").concat(p.close_date, "</div><hr>\n    <table>\n      ").concat(row('المبيعات', f(p.sales_total))).concat(row('عدد الفواتير', p.invoices_count), "\n      ").concat(row('نقدي', f(p.cash_sales))).concat(row('آجل', f(p.credit_sales)), "\n      ").concat(row('مرتجعات', f(p.refunds_total))).concat(row('خصومات', f(p.discounts_total)), "\n      ").concat(row('عمولات', f(p.commissions_total))).concat(row('مصاريف', f(p.expenses_total)), "\n    </table><hr>\n    <table>\n      ").concat(row('المقبوض فعلياً', f(p.cash_received))).concat((p.collected || 0) > 0.004 ? row('+ تحصيلات (سندات قبض)', f(p.collected)) : '').concat(row('− المُرحّل', f(p.transferred))).concat(row('− مصاريف الصندوق', f(p.cash_expenses)), "\n      ").concat(row('المتوقّع بالدرج', f(p.expected_cash), true)).concat(row('الكاش المعدود', f(p.counted_cash), true)).concat(Number(p.counted_syp) > 0 ? row('منها ليرة معدودة', Number(p.counted_syp).toLocaleString('en-US') + ' S.P') : '', "\n      ").concat(row('الفرق', vTxt, true), "\n    </table><hr>\n    <div class=\"sub\">").concat(p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : '').concat(new Date().toLocaleString('ar-EG'), "</div>\n    </body></html>");
-_posPrintHtml(html, 'width=300,height=600');
+var make = function (paper) { return "<!DOCTYPE html><html dir=\"rtl\"><head><meta charset=\"UTF-8\"><title>\u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</title>\n    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:".concat(paper === 58 ? 48 : 72, "mm;margin:0 auto;padding:8px ").concat(paper === 58 ? 2 : 10, "px;color:#000}\n    h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}\n    table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}\n    .big{font-size:13px}</style></head><body data-paper=\"").concat(paper, "\">\n    <h2>GMT \u2014 \u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</h2>\n    <div class=\"sub\">").concat(p.branch_name || p.branch_key, " \u00B7 ").concat(p.close_date, "</div><hr>\n    <table>\n      ").concat(row('المبيعات', f(p.sales_total))).concat(row('عدد الفواتير', p.invoices_count), "\n      ").concat(row('نقدي', f(p.cash_sales))).concat(row('آجل', f(p.credit_sales)), "\n      ").concat(row('مرتجعات', f(p.refunds_total))).concat(row('خصومات', f(p.discounts_total)), "\n      ").concat(row('عمولات', f(p.commissions_total))).concat(row('مصاريف', f(p.expenses_total)), "\n    </table><hr>\n    <table>\n      ").concat(row('المقبوض فعلياً', f(p.cash_received))).concat((p.collected || 0) > 0.004 ? row('+ تحصيلات (سندات قبض)', f(p.collected)) : '').concat(row('− المُرحّل', f(p.transferred))).concat(row('− مصاريف الصندوق', f(p.cash_expenses)), "\n      ").concat(row('المتوقّع بالدرج', f(p.expected_cash), true)).concat(row('الكاش المعدود', f(p.counted_cash), true)).concat(Number(p.counted_syp) > 0 ? row('منها ليرة معدودة', Number(p.counted_syp).toLocaleString('en-US') + ' S.P') : '', "\n      ").concat(row('الفرق', vTxt, true), "\n    </table><hr>\n    <div class=\"sub\">").concat(p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : '').concat(new Date().toLocaleString('ar-EG'), "</div>\n    </body></html>"); };
+_thermalShow(make, 'تقفيل اليوم', 'close:' + p.close_date);
 }
 var _bpOpen = function () { return getComputedStyle(document.getElementById('branch-stats-bar')).display !== 'none'; };
 var _bpTab = '';
