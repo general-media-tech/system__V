@@ -207,7 +207,8 @@
   function relateStore(p, all) {
     var R = relate(p, all), f = function (r) { return { p: r.p, t: r.t, why: FS[r.why] || r.why, k: FS[r.k] || r.k }; }, e = ent(p);
     if (e.t === 'other' && GENERIC.test(e.sub)) R.alt = [];
-    return { acc: R.acc.map(f), host: R.host.map(f), same: R.same.map(f), alt: R.alt.map(f) };
+    var pr = function (L) { var seen = {}, i = 0; L.forEach(function (r) { if (!(r.k in seen)) seen[r.k] = i++; }); return L.map(function (r, j) { return [seen[r.k], r.p.price > 0 ? 0 : 1, j, r]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }).map(function (x) { return x[3]; }); };   /* المسعّر أوّلاً ضمن كلّ نوع */
+    return { acc: pr(R.acc.map(f)), host: pr(R.host.map(f)), same: pr(R.same.map(f)), alt: pr(R.alt.map(f)) };
   }
   /* واجهة المتجر: كبسة على قطعة ⇒ بتصير بالنصّ · «عرض المنتج» ⇒ o.show(id) · السعر من o.price(p) تبع المتجر (بعملة الزبون) */
   function openStore(p, all, o) {
