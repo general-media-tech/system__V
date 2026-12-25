@@ -330,7 +330,7 @@
     function openMoves(pid, bc, nm) {
       var go = function () { g.GMTProdMoves.open(pid, { barcode: bc || '', name: nm || '' }); if (!doc.getElementById('gmt-mm-z')) { var st = doc.createElement('style'); st.id = 'gmt-mm-z'; st.textContent = '#movement-modal{z-index:100000 !important}'; doc.head.appendChild(st); } };
       if (g.GMTProdMoves) return go();
-      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261215b1283'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
+      var sc = doc.createElement('script'); sc.src = 'gmt-prodmoves.js?v=20261215b1363'; sc.onload = go; sc.onerror = function () { toast('تعذّر تحميل «حركة المنتج»', 'error'); }; doc.head.appendChild(sc);
     }
     function openCard(it) {
       if (!isAdm()) return;

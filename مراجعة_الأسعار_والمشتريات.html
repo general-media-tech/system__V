@@ -231,7 +231,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     var M = GMT_DB.MAIN, p = D.products.filter(function (x) { return String(x.id) === id; })[0]; if (!p) return;
     var go = function () { window.GMTInvNet.open(p, { admin: true, get: function (path) { return fetch(M.url + '/rest/v1/' + path, { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key }, cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); } }); };
     if (window.GMTInvNet) return go();
-    var sc = document.createElement('script'); sc.src = 'gmt-invnet.js?v=20261215b1283'; sc.onload = go; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'gmt-invnet.js?v=20261215b1363'; sc.onload = go; document.head.appendChild(sc);
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cg-inv]'); if (b) costInvoices(b.getAttribute('data-cg-inv')); });
 
@@ -330,8 +330,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1292" defer></script>
-<script src="gmt-pwa.js?v=20261215b1358"></script>
-<script src="gmt-whatsnew.js?v=20261215b1358"></script>
+<script src="gmt-pwa.js?v=20261215b1363"></script>
+<script src="gmt-whatsnew.js?v=20261215b1363"></script>
 <script src="gmt-refresh.js?v=20261215b1357"></script>
 </body>
 </html>
