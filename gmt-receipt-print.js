@@ -18,8 +18,8 @@
   /* رول متّصل بعرض الطابعة — بينضاف لحاله وما بيغيّر رول الباركودات المركّب */
   function roll(w) { var P = g.GMTPrint, W = w === 72 ? 80 : 50; return P.media().filter(function (m) { return (P.MEDIA_TYPES[m.type] || {}).continuous && Math.abs(m.w - W) < .01; })[0] || P.addMedia({ name: 'رول فواتير متّصل ' + W + ' مم', type: 'continuous', w: W, h: 100 }); }
   /* الباركود والمربّعات لمّا الورقة بتنصغر بتصير خطوطها أنصاف نقاط وما بتنقرا ⇒ منعيد رسمهم بنفس محلّهم بنقاط كاملة. ما بينلمس شي تاني من التصميم */
-  async function codesOf(html) {
-    var f = doc.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-9999px;top:0;width:265px;height:900px;border:0;visibility:hidden';
+  async function codesOf(html, W) {
+    var f = doc.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-9999px;top:0;height:900px;border:0;visibility:hidden;width:' + W + 'px';
     var L = []; doc.body.appendChild(f);
     try {
       await new Promise(function (ok) { f.onload = ok; f.srcdoc = html.replace(/<script[\s\S]*?<\/script>/gi, ''); setTimeout(ok, 4000); });
@@ -33,14 +33,14 @@
       var v = o.svg.replace(/<svg([^>]*)>/, function (_, a) { return '<svg' + a.replace(/\s(width|height|style|class|preserveAspectRatio|shape-rendering)=("[^"]*"|'[^']*')/g, '') + ' preserveAspectRatio="none" shape-rendering="crispEdges" width="' + w + '" height="' + h + '">'; });
       try { await new Promise(function (ok, bad) { im.onload = ok; im.onerror = bad; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v); }); } catch (_) { continue; }
       var X = Math.round(ox + (o.x + o.w / 2) * k - w / 2), Y = Math.round((o.y + o.h / 2) * k - h / 2); X = Math.max(4, Math.min(dots - 4 - w, X));
-      c.fillStyle = '#fff'; c.fillRect(Math.min(X, Math.floor(ox + o.x * k)) - 1, Math.min(Y, Math.floor(o.y * k)), Math.max(w, Math.ceil(o.w * k)) + 2, Math.max(h, Math.ceil(o.h * k))); c.imageSmoothingEnabled = false; c.drawImage(im, X, Y, w, h);
+      c.fillStyle = '#fff'; c.fillRect(Math.min(X, Math.floor(ox + o.x * k)) - 1, Math.min(Y, Math.floor(o.y * k)), Math.max(w, Math.ceil(o.w * k)) + 2, Math.max(h, Math.ceil(o.h * k)) + 2); c.imageSmoothingEnabled = false; c.drawImage(im, X, Y, w, h);
     }
   }
   /* الورقة ⇒ صورة أبيض/أسود بعرض رأس الطابعة تماماً */
   async function draw(make, w) {
-    /* ⛔ (PRT-F57) التصميم المعتمد ٧٠ مم بينرسم متل ما هو وبينصغر كلّه لعرض الطابعة ⇒ نفس الأسطر تماماً، ولا كلمة بتنزل لسطر تاني */
-    var css = 265, dots = w * DPM, inW = w === 72 ? 70 * DPM : dots - 8, flat = '<style>html{padding:0!important;margin:0!important;background:#fff!important}body{margin:0!important;box-shadow:none!important}.no-print{display:none!important}</style></head>',
-      html = String(make(70)).replace('</head>', function () { return flat; }), R = await Promise.all([g.GMTRender.toCanvas(html, { width: css, scale: inW * 2 / css }), codesOf(html)]), src = R[0];
+    /* ⛔ (PRT-F57) التصميم المعتمد ٧٠ مم · ٤٨ مم ⇒ نسخة الفراغات الضيّقة ٦٠ مم (PRT-F60) ⇒ نفس الأسطر تماماً، ولا كلمة بتنزل لسطر تاني */
+    var css = w === 72 ? 265 : 227, dots = w * DPM, inW = w === 72 ? 70 * DPM : dots - 8, flat = '<style>html{padding:0!important;margin:0!important;background:#fff!important}body{margin:0!important;box-shadow:none!important}.no-print{display:none!important}</style></head>',
+      html = String(make(w === 72 ? 70 : 60)).replace('</head>', function () { return flat; }), R = await Promise.all([g.GMTRender.toCanvas(html, { width: css, scale: inW * 2 / css }), codesOf(html, css)]), src = R[0];
     var cv = doc.createElement('canvas'); cv.width = dots; cv.height = Math.round(src.height * inW / src.width); var c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, cv.height); c.imageSmoothingQuality = 'high'; c.drawImage(src, Math.round((dots - inW) / 2), 0, inW, cv.height);
     await crisp(c, R[1], inW / css, Math.round((dots - inW) / 2), dots);
     var im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, last = 0;
