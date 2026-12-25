@@ -36,6 +36,10 @@
     if (!await g.GMTAsk.confirm('بدّك تفتح التطبيق ب' + bioName() + ' بدل ما تكتب الرمز؟ الرمز بيضلّ شغّال كمان.', { title: 'أسرع من الرمز', okText: 'فعّلها', cancelText: 'لا، بالرمز' })) { try { g.localStorage.setItem(k, C.who()); } catch (_) {} return false; }
     try { await bioAdd(C.get()); say('صارت شغّالة على هالجهاز'); return true; } catch (_) { say('ما تفعّلت. فيك تجرّب من «إعدادات الحساب»', 'warn'); return false; }
   }
+  async function offer() {
+    if (C.get()) return bioOffer(); if (doc.getElementById('gmt-pin-set')) return;
+    if (await g.GMTAsk.confirm((await bioCan() ? 'حطّ رمز قصير، وبعده بيفتح التطبيق لحاله ب' + bioName() + '.' : 'حطّ رمز قصير، وبتكتبه لمّا تفتح التطبيق.') + ' ما إله علاقة بكلمة سرّ حسابك.', { title: 'قفل التطبيق على هالجهاز', okText: 'حطّ رمز', cancelText: 'مو هلّق' })) settings(); else say('بتلاقيه وقت ما بدّك بـ«إعدادات الحساب»');
+  }
   async function bioAdd(e) {
     var c = await g.navigator.credentials.create({ publicKey: { challenge: rnd(), rp: { name: 'General Media Tech' }, user: { id: new TextEncoder().encode(C.who()).slice(0, 64), name: C.name() || 'GMT', displayName: C.name() || 'GMT' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', requireResidentKey: false, userVerification: 'required' }, timeout: 60000, attestation: 'none' } });
     e.bio = b64(c.rawId); C.put(e);
@@ -133,5 +137,5 @@
     };
     paint(); doc.body.appendChild(w);
   }
-  g.GMTPin = { cleared: function () { if (ov) opened(); }, lock: lock, settings: settings, _sha: sha };
+  g.GMTPin = { cleared: function () { if (ov) opened(); }, lock: lock, settings: settings, offer: offer, _sha: sha };
 })(window);

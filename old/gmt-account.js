@@ -17,6 +17,10 @@ localStorage.setItem(k, v);
 catch (_) { } }
 function inboxReg(body) {
 try {
+sessionStorage.setItem('gmt_pin_fresh', '1');
+}
+catch (_) { }
+try {
 var d = global.GMT_DB && global.GMT_DB.MAIN;
 if (!d || !d.url)
 return Promise.resolve(null);
@@ -2198,6 +2202,26 @@ catch (_) { } });
 };
 if (global.top !== global.self)
 return;
+var ft = setInterval(function () {
+var f = '';
+try {
+f = sessionStorage.getItem('gmt_pin_fresh');
+}
+catch (_) { }
+if (!f) {
+if (performance.now() > 6e5)
+clearInterval(ft);
+return;
+}
+if (!who() || !hasTok() || pub() || document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy())
+return;
+try {
+sessionStorage.removeItem('gmt_pin_fresh');
+}
+catch (_) { }
+sync(true).then(load).then(function (P) { if (!busy())
+P.offer(); }).catch(function () { });
+}, 3000);
 tick();
 setInterval(tick, 20000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible')

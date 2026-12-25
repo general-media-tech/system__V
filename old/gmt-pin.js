@@ -109,6 +109,30 @@ case 7: return [2];
 });
 });
 }
+function offer() {
+return __awaiter(this, void 0, void 0, function () {
+var _a, _b, _c;
+return __generator(this, function (_d) {
+switch (_d.label) {
+case 0:
+if (C.get())
+return [2, bioOffer()];
+if (doc.getElementById('gmt-pin-set'))
+return [2];
+_b = (_a = g.GMTAsk).confirm;
+_c = 'حطّ رمز قصير لهالتطبيق، وبعده بيفتح لحاله ';
+return [4, bioCan()];
+case 1: return [4, _b.apply(_a, [_c + ((_d.sent()) ? 'ب' + bioName() : 'بس تكتبه') + '. ما إله علاقة بكلمة سرّ حسابك.', { title: 'قفل التطبيق على هالجهاز', okText: 'حطّ رمز', cancelText: 'مو هلّق' }])];
+case 2:
+if (_d.sent())
+settings();
+else
+say('بتلاقيه وقت ما بدّك بـ«إعدادات الحساب»');
+return [2];
+}
+});
+});
+}
 function bioAdd(e) {
 return __awaiter(this, void 0, void 0, function () {
 var c;
@@ -541,5 +565,5 @@ paint();
 doc.body.appendChild(w);
 }
 g.GMTPin = { cleared: function () { if (ov)
-opened(); }, lock: lock, settings: settings, _sha: sha };
+opened(); }, lock: lock, settings: settings, offer: offer, _sha: sha };
 })(window);

@@ -10,7 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مجموعة ميديا تيك التجارية"><!-- (٨ ث) اسم التطبيق كما طلبت — كان «ميديا تيك» -->
-<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ شاشة الأسعار الخفيفة. force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}var ps='';try{ps=localStorage.getItem('gmt_old_pos')}catch(x){}if(!k0)location.replace(ps?'old/pos.html':'price.html?old=1')}</script>
+<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ نقطة البيع الخفيفة نفسها (كانت شاشة الأسعار بس). force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}if(!k0)location.replace('old/pos.html')}
+/* (HOME-F10 · seq 2753 «حط له خيار لحتى يفرق بين العادي والثاني») اختار النسخة الخفيفة على هالجهاز ⇐ فتح التطبيق بياخده إلها. full=1 بيرجّع الكاملة */
+try{if(/[?&]full=1/.test(location.search))localStorage.removeItem('gmt_lite');else if(localStorage.getItem('gmt_lite')==='1'&&!sessionStorage.getItem('gmt_tab_seen')&&!/[?&]wn=/.test(location.search))location.replace('old/pos.html')}catch(e){}</script>
 <script>window.GMT_INTERNAL = 1; window.GMT_HOME_SHELL = 1; window.GMT_INTRO_MANUAL = 1;</script>
 <!-- ═══════════════════════════════════════════════════════════════════════════
      home.html — الواجهة الرئيسية · (2026-10-04 م)
@@ -774,12 +776,13 @@ a.btn{text-decoration:none}
         '<button class="btn p" id="nx" type="submit" style="width:100%;justify-content:center;padding:12px;margin-top:8px">إنشاء الحساب</button></form>';
     }
     var adm = '<button class="adm" type="button" data-act="admin">' + ic('lock', 16) + 'دخول الإدارة</button>';
+    var lite = '<a class="adm" data-lite href="old/pos.html" style="text-decoration:none;box-sizing:border-box">' + ic('phone', 16) + 'جهاز قديم أو بطيء؟ افتح النسخة الخفيفة</a>';
     var side = '<aside class="auth-b"><div><div class="lg"><img src="' + LOGO + '" alt=""></div>' +
       '<h2>مجموعة ميديا تيك التجارية</h2><p>نظامٌ واحد لكل شيء — تابعٌ للمجموعة وتمّ تطويره من قبلها، ويجري كلُّ شيءٍ فيه تحت إشراف المدير م. محمد خير زيتوني.</p></div>' +
       '<ul><li><i>' + ic('cart', 16) + '</i>نقطة البيع والفواتير</li><li><i>' + ic('box', 16) + '</i>الجرد والمخزون والنقل بين الفروع</li>' +
       '<li><i>' + ic('truck', 16) + '</i>الأوردرات والشحن</li><li><i>' + ic('shield', 16) + '</i>الكفالات والعقود</li></ul>' +
       '<small>بعد الدخول لأوّل مرّة على هذا الجهاز: تعريفٌ قصير بالنظام، وخلفه تُحمَّل المنتجات — ثمّ تُفتح أدواتك حسب صلاحيّتك.</small></aside>';
-    return '<div class="auth-w"><div class="fc auth">' + hd + seg + svBlock + form + adm + cust + '</div>' + side + '</div>';
+    return '<div class="auth-w"><div class="fc auth">' + hd + seg + svBlock + form + adm + lite + cust + '</div>' + side + '</div>';
   }
 
   function render() {
@@ -1332,17 +1335,22 @@ a.btn{text-decoration:none}
       '<span class="sp" style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">البصمة · الوجه · رمز الفتح</b><small style="color:#64748b;font-weight:600">' +
       (bio ? 'شغّالين على هالجهاز' : on ? 'الرمز شغّال. اكبس لتفعيل البصمة أو الوجه' : 'مو مفعّلين. اكبس، حطّ رمز، وبعدها البصمة أو الوجه') + '</small></span></button>';
   }
+  /* (HOME-F10 · seq 2753) النسخة الخفيفة: نفس نقطة البيع للأجهزة القديمة أو البطيئة. الاختيار بينحفظ على هالجهاز، والرجوع من ☰ «النسخة الكاملة» */
+  function liteRow() {
+    return '<a class="btn" data-lite href="old/pos.html" style="width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px;min-height:58px;margin-top:8px;text-decoration:none;color:inherit">' + ic('phone', 20) +
+      '<span style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">النسخة الخفيفة</b><small style="color:#64748b;font-weight:600">لجهاز قديم أو بطيء: نقطة البيع بس، بلا كاميرا وعقل</small></span></a>';
+  }
   function meAdmin() {
     modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">إعدادات الحساب</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
       '<div class="mu">' + esc(NAME() || '') + ' · الإدارة</div>' + pinRow() +
       '<a class="btn" href="' + encodeURI('الأمان_والمستخدمون.html') + '" style="width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px;min-height:58px;margin-top:8px;text-decoration:none;color:inherit">' + ic('user', 20) +
-      '<span style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">حسابات الموظّفين ورموزهم</b><small style="color:#64748b;font-weight:600">كلمات السرّ والصلاحيات ورمز كلّ نقطة</small></span></a>');
+      '<span style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">حسابات الموظّفين ورموزهم</b><small style="color:#64748b;font-weight:600">كلمات السرّ والصلاحيات ورمز كلّ نقطة</small></span></a>' + liteRow());
   }
   function meDialog() {
     if (A()) return meAdmin();
     var s = session() || {}, pr = profile();
     var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">إعدادات الحساب</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
-      '<div class="mu">فرع ' + esc(brName()) + ' · ' + esc(s.username || '') + '</div>' + pinRow() + '<div class="fc" style="text-align:start">' +
+      '<div class="mu">فرع ' + esc(brName()) + ' · ' + esc(s.username || '') + '</div>' + pinRow() + liteRow() + '<div class="fc" style="text-align:start">' +
       '<label for="m-name">الاسم (يظهر على الفاتورة)</label><input class="in" id="m-name" value="' + esc(s.display_name || '') + '" maxlength="40">' +
       '<label for="m-user">اسم الدخول <small style="font-weight:600;color:#64748b">— تغييره يحتاج كلمة السرّ الحالية</small></label><input class="in" id="m-user" dir="ltr" autocapitalize="none" autocomplete="username" value="' + esc(s.username || '') + '" maxlength="30">' +
       '<label for="m-center">اسم المركز / المحل</label><input class="in" id="m-center" value="' + esc(pr.center || s.center_name || '') + '" maxlength="50">' +
@@ -1413,6 +1421,7 @@ a.btn{text-decoration:none}
     var pk = e.target.closest('[data-pk]'); if (pk && st.pick) { var chosen = st.pick[+pk.getAttribute('data-pk')]; doLogin($('nx'), chosen); return; }
     var ag = e.target.closest('[data-acct]'); if (ag) { switchAcct(ag.getAttribute('data-acct')); return; }
     var ax = e.target.closest('[data-acct-x]'); if (ax) { forgetAcctUI(ax.getAttribute('data-acct-x')); return; }
+    if (e.target.closest('[data-lite]')) { lsSet('gmt_lite', '1'); return; }
     var a = e.target.closest('[data-act]'); if (!a) return;
     var k = a.getAttribute('data-act');
     if (k === 'retry') { st.branches = null; st.ferr = ''; render(); }

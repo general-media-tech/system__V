@@ -38,6 +38,7 @@
   /* (TASK-B0424 · seq 803/808) صندوق الإشعارات: عند الدخول الناجح يُوثَّق الجهاز مرّةً بكلمة السرّ لدى الخادم (notify-inbox)
      فيأخذ رمزاً عشوائياً يقرأ به صندوق صاحبه وحده. كلمة السرّ لا تُحفظ — تُرسل مرّةً للتحقّق فقط. فشلُه لا يمسّ الدخول. */
   function inboxReg(body) {
+    try { sessionStorage.setItem('gmt_pin_fresh', '1'); } catch (_) {}   /* (HOME-F10) دخول جديد على هالجهاز ⇐ منعرض الرمز والبصمة */
     try {
       var d = global.GMT_DB && global.GMT_DB.MAIN; if (!d || !d.url) return Promise.resolve(null);
       return fetch(d.url + '/functions/v1/notify-inbox', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: d.key, Authorization: 'Bearer ' + d.key },
@@ -1041,6 +1042,14 @@
       if (!who()) return; return load().then(function (P) { P.settings(); }).catch(function (e) { try { GMTUI.toast('ما فتح: ' + e.message, 'err'); } catch (_) {} });
     };
     if (global.top !== global.self) return;
+    /* (HOME-F10 · المالك seq 2753 «شخص لما بيسجل دخول او بينشأ حساب في اي جهاز … رمز … هو فقط يفتح التطبيق حتى للأدمن») بعد كلّ دخول جديد: مرّة وحدة،
+       أوّل ما تفضى الشاشة. الحساب إله رمز من جهاز تاني ⇐ منعرض بصمة/وجه هالجهاز بس. */
+    var ft = setInterval(function () {
+      var f = ''; try { f = sessionStorage.getItem('gmt_pin_fresh'); } catch (_) {} if (!f) { if (performance.now() > 6e5) clearInterval(ft); return; }
+      if (!who() || !hasTok() || pub() || document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) return;
+      try { sessionStorage.removeItem('gmt_pin_fresh'); } catch (_) {}
+      sync(true).then(load).then(function (P) { if (!busy()) P.offer(); }).catch(function () {});
+    }, 3000);
     tick(); setInterval(tick, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); });
     global.addEventListener('pageshow', function (e) { if (e.persisted) tick(); });
