@@ -5167,10 +5167,23 @@ return b ? ' · السبب: ' + b.w : '';
 }
 function freezeOwn(from, to) { return _lt.some(function (x) { return x.o && x.d > 500 && x.s < to && x.s + x.d > from; }); }
 window.__gmtFreezeWho = freezeWho;
+var _hb = [];
+if (!_ltOn)
+setInterval(function () { _hb.push(performance.now()); if (_hb.length > 160)
+_hb.shift(); }, 500);
 function freezeBusy(from, to) {
 var e_16, _b;
-if (!_ltOn)
+if (!_ltOn) {
+if (_hb.length < 2 || _hb[0] > from)
 return null;
+var w = 0;
+for (var i = 1; i <= _hb.length; i++) {
+var e = i < _hb.length ? _hb[i] : performance.now(), g = Math.min(to, e) - Math.max(from, _hb[i - 1]);
+if (g > 1500)
+w += g;
+}
+return w;
+}
 var busy = 0;
 try {
 for (var _lt_1 = __values(_lt), _lt_1_1 = _lt_1.next(); !_lt_1_1.done; _lt_1_1 = _lt_1.next()) {
