@@ -1592,7 +1592,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
     if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
       return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وعمولتك.';
-    if (adm) try { var IN = await loadIntel(); if (IN && IN.intent(qn)) { var iA = await IN.answer(qn, { get: qAll, h: h, period: periodOf }); if (iA) return iA; } } catch (e1) { try { console.warn('[GMTBrain] intel', e1); } catch (_) {} }
+    if (adm) try { var IN = await loadIntel(); if (IN && IN.intent(qn)) { var iA = await IN.answer(qn, { get: qAll, h: h, period: periodOf, products: async function (nm) { var SS = await loadSources(); var sl = SS && SS.fromQuestion && SS.fromQuestion('كم عنا ' + nm); return sl && SS.searchProducts ? SS.searchProducts(sl, srcCtx()) : null; } }); if (iA) return iA; } } catch (e1) { try { console.warn('[GMTBrain] intel', e1); } catch (_) {} }
     if (/اوردر|طلبي/.test(n)) return ordersList(n);
     var LOG = '<a href="sales_log.html" style="font-weight:900">سجل المبيعات</a>';
     if (/(^| )(مين|اكتر زبون|اكثر زبون|احسن زبون)( |$)/.test(n) && /(اشتري|زبون|زباين)/.test(n) && !/مورد|موظف|دفع|عليه|دين/.test(n)) return adm ? '👤 افتح ' + LOG + ' ⇐ تبويب «الزبائن»: مرتّبين مين اشترى أكتر وقدّيش ربحنا منه، واكبس على أيّ منتج بتشوف مين اشتراه.' : '🔒 قائمة الزبائن للإدارة. زبائن فرعك من ☰ بنقطة البيع.';

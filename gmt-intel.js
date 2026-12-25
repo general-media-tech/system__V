@@ -134,6 +134,7 @@
   function nOf(n, d) { var m = /(\d{1,3})/.exec(n); return m ? Math.max(1, Math.min(50, +m[1])) : d; }
   function intent(q) {
     var n = norm(q); if (!n || n.length > 200) return null;
+    if (/(^| )(قصه|قصت|رحله|سيره|احكيلي|خبرني)( |$)|(^| )تاريخ (ال)?(قطعه|منتج|فاتوره|اوردر|كانون|درون|dji|canon|[a-z]+)|شو صار (ب|مع )/.test(n) && !/^(كيف|شلون|ليش)/.test(n)) return { t: 'story' };
     var prof = /(^| )(ال|ب|و)?(ربح|ربحا|ربحنا|ربحت|ارباح|ارباحنا|مربح|حققت ربحا|كسبنا)( |$)/.test(n), most = /(^| )(ال)?(اكثر|اكتر|اعلي|افضل|احسن|اقوي)( |$)/.test(n);
     var src = /(^| )(ال|من ال|ب|بال)?(صين|صيني|صينيه)( |$)/.test(n) ? 'china' : /(^| )(ال|ب|بال)?(المانيا|اوروبا|الماني|المانيه|اوروبيه)( |$)/.test(n) ? 'germany' : null;
     if (prof && src) return { t: 'source', src: src };
@@ -176,8 +177,10 @@
   function money(v) { return '<b dir="ltr">' + (v < 0 ? '-' : '') + '$' + Math.abs(num(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>'; }
   function foot(t) { return '<br><span style="font-size:11px;color:#526077">⚡ ' + t + ' — بلا استهلاك رصيد</span>'; }
   function gap(s) { return s.unknown > 0.5 ? '<br>⚠️ ' + money(s.unknown) + ' من المبيعات قطعها مكتوبة باليد أو بلا كلفة ⇐ ما انحسب ربحها. <a href="مراجعة_الأسعار_والمشتريات.html?tab=nm" style="font-weight:900">اربطها بمنتجاتها</a>' : ''; }
+  /* (SH-F69) «قصّة …» بملفّها gmt-story.js — بينحمّل بس لمّا ينسأل عنها */
+  function story() { return G.GMTStory ? Promise.resolve(G.GMTStory) : new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-story.js?v=20261215b1303'; s.onload = function () { res(G.GMTStory || null); }; s.onerror = function () { res(null); }; document.head.appendChild(s); }); }
   async function answer(q, o) {
-    var I = intent(q); if (!I) return null; var D = await load(o.get); if (!D) return null;
+    var I = intent(q); if (!I) return null; if (I.t === 'story') { var ST = await story(); return ST ? ST.tell(q, o) : null; } var D = await load(o.get); if (!D) return null;
     var h = o.h || function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, n = norm(q), P = o.period ? o.period(n) : null, d = new Date(), M = P || { t: 'هالشهر', a: new Date(d.getFullYear(), d.getMonth(), 1), b: null };
     if (I.t === 'top') { var T = topProfit(D, M, I.n); return '📈 أكتر المنتجات ربحاً ' + h(M.t) + ':' + (T.rows.length ? T.rows.map(function (x, i) { return '<br>' + (i + 1) + '. <b>' + h(x.name) + '</b> — ربح ' + money(x.profit) + ' · ' + r2(x.qty) + ' قطعة'; }).join('') : ' ما في مبيعات معروفة الكلفة.') + (T.all.rev ? '<br><br>الربح المعروف كلّه: ' + money(T.all.profit) + ' من مبيعات ' + money(T.all.rev) : '') + gap(T.all) + foot('قبل العمولات والمصاريف · من الفواتير والأوردرات'); }
     if (I.t === 'branches') { var L = branches(D, M); return '🏪 أداء الفروع ' + h(M.t) + ':' + (L.length ? L.map(function (x, i) { return '<br>' + (i + 1) + '. <b>' + h(x.name) + '</b> — مبيعات ' + money(x.rev) + ' · ربح معروف ' + money(x.profit) + (x.unknown > 0.5 ? ' (منها ' + money(x.unknown) + ' بلا كلفة معروفة)' : ''); }).join('') : ' ما في مبيعات.') + (L.bySales ? '<br>⚠️ كتير مبيعات بلا كلفة معروفة ⇐ الترتيب حسب المبيعات مو الربح.' : '') + foot('قبل العمولات والمصاريف'); }
