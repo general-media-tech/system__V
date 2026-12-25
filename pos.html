@@ -5214,6 +5214,12 @@ function clearCustomerInvoiceFilter() {
   renderInvoiceHistory();
 }
 window.openMyCustInvoices = openMyCustInvoices;
+/* (LNS-F55 م١ · seq 2682) ملاحظات داخليّة على الفاتورة المحفوظة (gmt-invnote.js) — بلا أيّ تغيير مالي */
+function _posInvNote(box, inv) {
+  const go = () => { if (box && box.isConnected && window.GMTInvNote) GMTInvNote.mount(box, inv, { url: CONFIG.SUPABASE_URL, headers: sbHeaders, who: currentUser?.display_name || (branch ? branch.name : ''), say: showToast }); };
+  if (window.GMTInvNote) return go();
+  const s = document.createElement('script'); s.src = 'gmt-invnote.js?v=20261215b1332'; s.onload = go; document.head.appendChild(s);
+}
 /* (SH-F52) شريط «ابحث جوّا الفاتورة» (gmt-invsearch.js) بينحمّل وقت أوّل فاتورة بس */
 function _posInvSearch(el, items) {
   const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
@@ -6280,6 +6286,7 @@ async function openInvDetailModal(invId) {
     <div id="idm-items-list" style="background:#f8f9ff;border-radius:8px;border:1px solid #e5e7eb;overflow:hidden;margin-bottom:12px;">
       <div style="text-align:center;padding:16px;color:var(--text3);font-size:12px;">⏳ جارٍ التحميل...</div>
     </div>
+    <div id="idm-note"></div>
     <!-- (WAR-D02a) كفالات الفاتورة المرتبطة؛ تُملأ قراءةً فقط بعد فتح التفاصيل. -->
     <div id="idm-warr"></div>
 
@@ -6357,6 +6364,7 @@ async function openInvDetailModal(invId) {
     if(el) el.innerHTML=`<div style="text-align:center;padding:12px;color:#dc2626;font-size:11px;">خطأ: ${e.message}</div>`;
   }
 
+  _posInvNote(document.getElementById('idm-note'), inv);
   if (!isRefund) idmFillWarranties(inv); /* (WAR-D02a) لا نعرض كفالات على فاتورة مرتجع. */
   const actEl = document.getElementById('idm-actions');
   if (actEl) {
