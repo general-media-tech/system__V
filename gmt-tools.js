@@ -76,9 +76,14 @@
     /* (LNS-F44 · seq 2624) */
     { f: 'فحص_السعر.html', t: 'شاشة فحص السعر', d: 'للزبون بالصالة: بيمسح القطعة وبيشوف سعرها', ic: 'tag', g: 'sell', a: 'public',
       k: 'فحص سعر معرفة السعر زبون تابلت شاشة قارئ باركود كشك price checker' },
+    /* (LNS-F59 · seq 2712) */
+    { f: 'خدمة_ذاتية.html', t: 'شاشة خدمة ذاتية', d: 'للزبون بالمعرض: بيبحث وبيشوف السعر والتوفّر والخيارات لحاله وبتفتحله المتجر', ic: 'tag', g: 'sell', a: 'public',
+      k: 'خدمة ذاتية زبون شاشة كشك تابلت بحث توفر اسعار متجر معرض kiosk self service' },
     /* (LNS-F51 · seq 2660) للأجهزة القديمة اللي ما بيقوم عليها النظام (آيباد 2 و3) */
     { f: 'price.html', t: 'أسعار للأجهزة القديمة', d: 'بحث بالاسم أو مسح باركود ⇐ السعر والصورة · بتشتغل على آيباد 2 و3', ic: 'tag', g: 'sell', a: 'public',
       k: 'ايباد قديم خفيف لايت سعر اسعار بحث تابلت ipad lite old price' },
+    { f: 'old/pos.html', t: 'نقطة البيع للآيباد القديم', d: 'نفس نقطة البيع على آيباد 2 و3 و4 · الجهاز القديم بيفتحها لحاله', ic: 'store', g: 'sell', a: 'staff',
+      k: 'ايباد قديم خفيف لايت نقطة بيع كاشير ipad lite old pos' },
     { f: 'labels.html', t: 'طابعة الملصقات', d: 'باركود · أسعار · ملصق الكفالة', ic: 'barcode', g: 'sell', a: 'staff',
       k: 'ملصق ملصقات باركود طباعة سعر label' },
     { f: 'أماكن_الوصول.html', t: 'أماكن الوصول', d: 'مكاتب شركات الشحن وأرقامها', ic: 'pin', g: 'sell', a: 'staff',
@@ -584,4 +589,13 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
     if (!m || SKIP[m[1]] || defined(m[1])) return;
     e.preventDefault(); e.stopPropagation(); note();
   }, true);
+})();
+/* (CRIT-D10) صفحات بلا gmt-core.js (شو الجديد · خريطة الطريق …) ما كان عندها GMTModal ⇒ زرّ البحث 🔎 يطلّع خطأ وما يفتح. نفس تحميل gmt-core (وصفحة فيها gmt-core بتتخطّى) */
+(function () {
+  if (typeof document === 'undefined') return;
+  var load = function () {
+    if (window.GMTModal || document.querySelector('script[src*="gmt-modal.js"],script[src*="gmt-core.js"]')) return;
+    var m = document.createElement('script'); m.src = 'gmt-modal.js?v=20261217b212'; (document.head || document.documentElement).appendChild(m);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
 })();

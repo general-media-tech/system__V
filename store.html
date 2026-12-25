@@ -101,6 +101,9 @@ window.GMT_PUBLIC = 1;</script>
         #pm-buyrow #product-modal-price { font-size: 26px; line-height: 1.1; }
         #product-modal-description.clamp { max-height: 7.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); margin-bottom: 4px; }
         #pm-desc-more { background: none; border: 0; color: #D5001C; font: 700 13px Cairo, sans-serif; padding: 2px 0 12px; cursor: pointer; }
+        #pm-watch { width: 100%; display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; padding: 10px 14px; min-height: 56px; border: 1.5px solid #111; border-radius: 14px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; } #pm-watch[hidden] { display: none; } #pm-watch[aria-pressed=true] { background: #f0fdf4; border-color: #15803d; } #pm-watch i { font-size: 22px; } #pm-watch b { display: block; font-size: 14px; font-weight: 800; } #pm-watch small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-watch:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
+        #pm-relnet { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px; min-height: 56px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; }
+        #pm-relnet.hidden { display: none; } #pm-relnet i { font-size: 24px; color: var(--primary, #D5001C); } #pm-relnet b { display: block; font-size: 14px; font-weight: 800; } #pm-relnet small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-relnet:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
         #pm-complete { margin: 6px 0 16px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 16px; padding: 12px; }
         #pm-complete h4 { font-size: 14px; font-weight: 800; margin: 0 0 10px; color: #111; } #pm-complete h4 small { font-weight: 600; color: #6b7280; font-size: 11.5px; }
         .pmc-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
@@ -436,15 +439,15 @@ window.GMT_PUBLIC = 1;</script>
     </style>
 </head>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
-  <script src="gmt-image-guard.js?v=20261029z4"></script>
+  <script src="gmt-image-guard.js?v=20261215b1358"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
-  <script src="gmt-mic.js?v=20261215b1292" defer></script>
+  <script src="gmt-mic.js?v=20261215b1332" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
-  <script src="gmt-store-sync.js?v=20261215b785" defer></script>
+  <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261215b1248"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -629,7 +632,7 @@ window.GMT_PUBLIC = 1;</script>
     <section class="px-4 mt-6" id="scene-slot" hidden></section>
     <section class="px-4 mt-6" id="work-slot" hidden></section>
 
-    <section class="px-4 mt-6" id="why-slot" hidden></section>   <!-- (STO-F82) «لماذا تشتري منّا» — gmt-store-info.js -->
+    <section class="px-4 mt-6" id="why-slot" hidden></section>   <!-- (STO-F96) «لماذا تشتري منّا» — gmt-store-info.js -->
     <!-- (TASK-0321) الباقات — تُملأ من جدول العروض (منتجات بسعرٍ خاص) -->
     <div data-container="packages-area"></div>
     <!-- [3] Products Area (by category — each with optional section banner) -->
@@ -1396,7 +1399,7 @@ function _cur(p) { if (_curL !== store.products) { _curL = store.products; _curM
 /* تحديث الجرد غيّر سعر/كمّية بس ⇐ بتتبدّل بطاقات هالمنتجات لحالها بدل إعادة رسم الرئيسية كلّها · غير هيك (منتج انضاف/اختفى) ⇐ false */
 function _patchCards(before) {
     if (!document.querySelector('[data-category-section] .pc .quick-cart-btn')) return false;   /* (seq 2520) ما في ولا بطاقة مرسومة ⇐ لازم رسم كامل (كانت الواجهة تضلّ بلا منتجات) */
-    const now = store.products, sg = p => JSON.stringify([+p.price || 0, +p.stock || 0, p.options || 0]);
+    const now = store.products, sg = p => JSON.stringify([+p.price || 0, +p.stock || 0, p.options || 0, p.name, p.short_name, (p.images || [])[0], p.incoming, p.status, p.video_url]);
     if (before.length !== now.length || before.some((p, i) => p.id !== now[i].id)) return false;
     const ch = new Set(); now.forEach((p, i) => { if (sg(p) !== sg(before[i])) ch.add(String(p.id)); });
     if (!ch.size) return true;
@@ -1608,7 +1611,7 @@ function _endlessMore(depth){
     }
     /* المراقب لا يُنبَّه ثانيةً إن بقي المؤشّر ظاهراً بعد الإضافة (شاشة طويلة) ⇒ نكمل حتى يبتعد */
     if ((depth || 0) < 6) requestAnimationFrame(() => { const r = E.sen && E.sen.getBoundingClientRect(); if (r && r.top < innerHeight + 1200) _endlessMore((depth || 0) + 1); });
-    /* (STO-F84) المؤشّر ممكن يضلّ جوّا الهامش بعد الإضافة ⇒ المراقب ما بينبّه مرّة تانية والتكرار كان يوقف بعد ٤ أقسام. إعادة المراقبة بتعطي نتيجة جديدة دايماً */
+    /* (STO-F97) المؤشّر ممكن يضلّ جوّا الهامش بعد الإضافة ⇒ المراقب ما بينبّه مرّة تانية والتكرار كان يوقف بعد ٤ أقسام. إعادة المراقبة بتعطي نتيجة جديدة دايماً */
     if (!E.done && E.obs && E.sen) setTimeout(() => { if (!E.done && E.obs && E.sen.isConnected) { E.obs.unobserve(E.sen); E.obs.observe(E.sen); } }, 120);
 }
 
@@ -1698,7 +1701,14 @@ function pmPaintStock(){
     const s = gmtStockState(p, _collectVariants()); el.dataset.s = s;
     el.textContent = s === 'in' ? 'متوفّر' : s === 'order' ? 'متوفّر بالطلب — نؤمّنه لك ونشحنه إليك' : '';
     const t = document.querySelector('#product-modal-add-btn span'); if (t && !_isInCart(_pmId)) t.textContent = s === 'order' ? 'اطلبه' : 'إضافة للسلة';
+    _pmWatchPaint(p, s);
 }
+/* (STO-D01e · seq 685) «أعلمني عند التوفّر» — ⛔ مطفي لحدّ ما يوافق المالك على الجدول (tools/sql/sto_d01_watch.sql) */
+window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON || false;
+function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; if (!window.GMT_STORE_WATCH_ON || s !== 'order') return; b.dataset.pid = p.id;
+    _lazyJs('gmt-store-watch.js?v=20261215b1358', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) GMTStoreWatch.paint(b, p, s); }).catch(() => {}); }
+function pmWatch(){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
+    const v = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean); GMTStoreWatch.toggle(document.getElementById('pm-watch'), p, v, 'order'); }
 function _buildProductCard(prod) {
     const imgUrl = prod.images?.[0] || '';
     const displayName = prod.short_name || prod.name;
@@ -2776,6 +2786,7 @@ function createModals(){
                     <span id="product-modal-price" class="text-primary font-bold" dir="ltr"></span>
                 </div>
                 <div id="pm-stock" aria-live="polite"></div>
+                <button type="button" id="pm-watch" hidden aria-pressed="false" onclick="pmWatch()"><i class="ph ph-bell" aria-hidden="true"></i><span><b></b><small></small></span></button>   <!-- (STO-D01e) -->
                 <div id="product-modal-variants" onclick="setTimeout(pmPaintStock,0)"></div>
                 <!-- (STO-F71) نصوص كلّ سطر من صفحة «التوصيل والكفالة» نفسها — الضغطة بتفتح التفاصيل -->
                 <div id="pm-serve">
@@ -2807,6 +2818,8 @@ function createModals(){
                     <button type="button" id="pmc-add" onclick="pmCompleteAdd()"></button>
                 </div>
                 <div id="pm-kit" class="hidden"></div>
+                <!-- (STO-F97 · المالك seq 2721 «شبكة العلاقات للمتجر») -->
+                <button type="button" id="pm-relnet" class="hidden" onclick="openRelNet()"><i class="ph ph-graph" aria-hidden="true"></i><span><b>المنتجات المرتبطة</b><small></small></span></button>
                 <!-- Similar products -->
                 <div id="similar-products-wrap" class="similar-section" style="display:none;margin-top:4px;">
                     <h4 style="font-size:13px;font-weight:700;color:#333;margin:0 0 10px;">منتجات من نفس القسم</h4>
@@ -2905,6 +2918,7 @@ window.openModal=openModal; window.closeModal=closeModal;
 // PRODUCT DEEP LINK (URL Hash)
 // ══════════════════════════════════════════════
 function _applyDeepLink() {
+    try { const pq = new URLSearchParams(location.search).get('product'); if (pq && !location.hash) history.replaceState(null, '', location.pathname + '#product=' + encodeURIComponent(pq)); } catch (_) {}   /* (STO-D01e) رابط الإشعار */
     const hash = window.location.hash; // e.g. #product=p123
     /* (seq B1327) إشعار «سلّتك بانتظارك» ⇐ store.html?open=cart بيفتح السلّة (مو # — المرسل بيضيف ?gmt_c= للرابط) */
     try { if (new URLSearchParams(location.search).get('open') === 'cart' && !window._cartLinkDone) { window._cartLinkDone = 1; setTimeout(() => { try { renderCartItems(); openModal('cart-modal'); } catch (_) {} }, 400); return; } } catch (_) {}
@@ -3270,7 +3284,7 @@ function openProductModal(productId, opt){
     document.getElementById('product-modal-ig-wrap').classList.add('hidden');
     
     // Render similar products
-    _renderSimilarProducts(prod); _renderComplements(prod); _renderKitOffer(prod);
+    _renderSimilarProducts(prod); _renderComplements(prod); _renderKitOffer(prod); _renderRelNet(prod);
     
     openModal('product-modal');
     setTimeout(pmDescFit, 80);   // (TASK-0363) يطوي الشرح الطويل بعد ظهور النافذة
@@ -3288,6 +3302,22 @@ function _catPath(id){ const c=(store.categories||[]).find(x=>String(x.id)===Str
 function gmtComplements(prod){
     if(!window.GMTKit||!prod) return [];
     try{ return GMTKit.complements(prod,{ products:store.products||[], catPath:_catPath, KB:window.GMTCompatKB }); }catch(e){ console.warn('[كمّل طقمك]',e&&e.message); return []; }
+}
+/* ══ (STO-F97 · المالك seq 2721) «شبكة العلاقات» للزبون: نفس محرّك الجرد (gmt-relnet.js) على منتجات المتجر الظاهرة بس — بلا كمّيات، وبأسعار المتجر وعملة الزبون.
+   بينزل الملفّ بعد ما تفتح صفحة المنتج (ما بيأخّر المتجر)، والزرّ ما بيظهر إلا إذا في علاقة. */
+let _rnRows=null,_rnOf=null;
+function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
+function _renderRelNet(prod){
+    const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); if(!window.GMTKit||!prod) return; const id=String(prod.id);
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1342',()=>!!window.GMTRelNet).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+        const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); }).catch(()=>{});
+    window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
+}
+function openRelNet(){
+    const id=String(_pmId); if(!window.GMTRelNet) return;
+    _lazyJs('gmt-modal.js?v=20261215b1078',()=>!!window.GMTModal).then(()=>{ const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+        GMTRelNet.openStore(me,L,{ price:p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.id)===String(p.id))||{}).inv_id||p.id):'السعر عند الطلب', show:x=>openProductModal(x) }); })
+      .catch(()=>{ if(window.showToast) showToast('تعذّر فتح المنتجات المرتبطة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 let _pmcSel=new Set();
 function _renderComplements(prod){
@@ -4202,7 +4232,7 @@ async function initStore(){
         try { const r = await _sb.from(CONFIG.TABLE_STORE).select('updated_at').eq('id', 1).single(); ua = r && r.data && r.data.updated_at; } catch (_) {}
         if (ua && ua === _last.rec.updated_at) { _cache.set('store', _last.rec); setTimeout(_applyDeepLink, 500); return; }
         const fresh = await fetchStoreRecord().catch(() => null);
-        if (fresh) { const y0 = window.scrollY; _applyRecord(fresh); renderAll(); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
+        if (fresh) { const y0 = window.scrollY; _applyFresh(fresh, _last.rec); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
         setTimeout(_applyDeepLink, 500);
         return;
     }
@@ -4228,7 +4258,7 @@ async function initStore(){
     /* (TASK-A0558 · سجلّ الأخطاء: «تجمّدت الواجهة 3.7ث — مهامّ طويلة» في المتجر) الرسم الكامل الثاني (~1.3ث على هاتفٍ متوسّط) كان يتكرّر
        ولو بُنيت الخفيفة من **النسخة نفسها** — والبطاقات منها متطابقة (homeBuild يحذف ما لا تعرضه البطاقة فقط). ⇒ يُتخطّى إلّا إن
        اختلفت النسخة أو اختار الزبون كاميرته (شارة «✓ يناسب كاميرتك» تحتاج التوافقات الكاملة). النافذة المفتوحة تُحدَّث كما كانت. */
-    const _sameCards = !!(rec && lightShown && lightSrc && lightSrc === rec.updated_at && _lightIds && _lightIds === _ids()   /* (seq 2520) الخفيفة بلا مواصفات ⇐ البوّابة بتخفي منتجاتها: القائمة اختلفت ⇒ رسم */ && !(window.GMTCamFinder && GMTCamFinder.mine && GMTCamFinder.mine()));
+    const _sameCards = !!(rec && lightShown && lightSrc && lightSrc === rec.updated_at && _lightIds && _lightIds === _ids()   /* (seq 2520) الخفيفة بلا مواصفات ⇐ البوّابة بتخفي منتجاتها: القائمة اختلفت ⇒ رسم */ && !(_gmtStaffView() && store.products.some(p => p._incomplete)) && !(window.GMTCamFinder && GMTCamFinder.mine && GMTCamFinder.mine()));
     window.__gmtFullRerender = !_sameCards && !!(rec || !lightShown);
     if (_sameCards) _refreshOpenModal();
     else if (rec || !lightShown) { renderAll(); if (lightShown) { window.scrollTo(0, y); _refreshOpenModal(); } }
@@ -4351,6 +4381,7 @@ async function _invRefresh(){
    الموظّف بيشوف الكلّ مع شارة «⚠️ ناقص: …» وعدّاد فوق لحتى يكمّلهم من القلم. */
 function gmtIncomplete(p){
     if(!p || p.is_package || p.package_items) return [];
+    if(p._ok != null) return p._ok ? [] : ['مواصفات'];   /* (STO-F96) النسخة الخفيفة: محسوبة من الكتالوج الكامل وقت بنائها */
     const miss = [];
     const imgs = (Array.isArray(p.images) ? p.images : []).filter(u => typeof u === 'string' && u);
     if(!imgs.length && !p.image_url) miss.push('صور');
@@ -4370,7 +4401,12 @@ function _gmtGate(prods){
     if(_gmtStaffView()) return prods.map(p => { const m = gmtIncomplete(p); return m.length ? Object.assign({}, p, { _incomplete: m, _hidden: m.filter(x => GMT_GATE_HIDE.includes(x)) }) : p; });
     return prods.filter(p => !gmtGateHidden(p).length);
 }
-let _lastRec = null;
+let _lastRec = null, _lgT = 0;
+/* (STO-F96) كتابة ١٫٦ م.ب عالجهاز كانت بنفس لحظة الرسم ⇒ لمّا يفضى المتصفّح */
+function _saveLastGood(rec) {
+    clearTimeout(_lgT);
+    _lgT = setTimeout(() => { const run = () => { try { localStorage.setItem(STORE_LAST_GOOD, JSON.stringify({ at: Date.now(), rec: rec })); } catch (_) {} }; window.requestIdleCallback ? requestIdleCallback(run, { timeout: 8000 }) : run(); }, 2500);
+}
 function _applyRecord(rec, fromInv){
     _lastRec = rec;
     const _v = _gmtVisible(rec);
@@ -4378,7 +4414,7 @@ function _applyRecord(rec, fromInv){
     store.products     = _gmtGate(_invOverlay(_v.prods));   /* (seq B1321) بوّابة الاكتمال */
     if (!fromInv) setTimeout(_invRefresh, 0);
     store.banners      = Array.isArray(rec.banners)       ? rec.banners      : [];
-    try { if (!rec.__fromCache && store.products.length) localStorage.setItem(STORE_LAST_GOOD, JSON.stringify({ at: Date.now(), rec: rec })); } catch (_) {}
+    if (!rec.__fromCache && !fromInv && store.products.length) _saveLastGood(rec);
     store.offers       = Array.isArray(rec.offers)        ? rec.offers       : [];
     store.branches     = Array.isArray(rec.branches)      ? rec.branches     : [];
     // Check for new offer notification
@@ -4811,6 +4847,13 @@ function renderAll(){
 // رابط منتج يُفتح والصفحة مفتوحة أصلاً (تغيير الـ#)
 window.addEventListener('hashchange', function () { try { _applyDeepLink(); } catch (_) {} });
 
+/* (STO-F96) نسخة أجدد والواجهة مرسومة: نفس المنتجات والأقسام ⇒ بطاقات اللي تغيّر بس، وإلا رسم كامل */
+function _applyFresh(fresh, old) {
+    const b4 = store.products || [], shell = r => JSON.stringify(r ? [r.categories || 0, r.banners || 0, r.promo_banners || 0, r.offers || 0] : Math.random());
+    const same = shell(fresh) === shell(old); _applyRecord(fresh);
+    if (!(same && b4.length && !_gmtStaffView() && _patchCards(b4))) { renderAll(); return; }
+    loadPackages(); renderScene();
+}
 async function _refreshBackground(){
     try {
         _cache.del('store');
@@ -4819,7 +4862,7 @@ async function _refreshBackground(){
         const newCats=Array.isArray(rec.categories)?_v.cats:store.categories;
         const newProds=Array.isArray(rec.products)?_v.prods:store.products;
         if(JSON.stringify(newProds)!==JSON.stringify(store.products)||JSON.stringify(newCats)!==JSON.stringify(store.categories)){
-            _applyRecord(rec); renderAll();
+            _applyFresh(rec, _lastRec);
         }
     } catch {}
 }
@@ -4858,7 +4901,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1318"></script>
+<script src="gmt-pwa.js?v=20261215b1358"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4910,7 +4953,7 @@ window.gmtNoResultHelp=function(box,q){
 <script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
-<script src="gmt-fitrow.js?v=20261215b785"></script>
+<script src="gmt-fitrow.js?v=20261215b1348"></script>
 
 <script>/* GMT_SOUND_ENTRY — صوتُ الدخول لهذه الصفحة (طلبك 2026-10-04).
    يُشغَّل مرّةً عند أوّل تفاعلٍ من الزائر، لأنّ المتصفّحات تمنع الصوتَ قبله. */

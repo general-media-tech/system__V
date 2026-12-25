@@ -131,7 +131,7 @@
   }
   function camera() {
     var run = function () { g.GMTScan.camera(function (c) { once(String(c)); }); }; if (g.GMTScan) return run();
-    var s = doc.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1292'; s.onload = run; s.onerror = function () { if (cur) say('الكاميرا ما فتحت', 'am', 'جرّب مرّة تانية أو اكتب الباركود.'); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-scan.js?v=20261215b1357'; s.onload = run; s.onerror = function () { if (cur) say('الكاميرا ما فتحت', 'am', 'جرّب مرّة تانية أو اكتب الباركود.'); }; doc.head.appendChild(s);
   }
   function start(o, onDone, first) {
     var L = linesOf(o), s = store()[o.id], S = sig(L), m = win('تجهيز: ' + (o.name || 'أوردر'));

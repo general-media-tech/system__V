@@ -6,7 +6,7 @@
    - `node tools/copy_caps.js --json` ⇒ الأعداد الحاليّة */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
-const SKIP = /^(lib|tests|tools|docs|handoffs|\.claude|node_modules|supabase)\//;
+const SKIP = /^(lib|tests|tools|docs|old|handoffs|\.claude|node_modules|supabase)\//;
 const METRICS = [
   { key: 'getUserMedia', label: '📷 فتح الكاميرا `getUserMedia(`', re: /getUserMedia\s*\(/g, home: ['gmt-core.js'], plan: 'LNS-D02 ✅ (GMTCamera)' },
   { key: 'jsbarcode', label: '▮▮ رسم باركود `JsBarcode(`', re: /\bJsBarcode\s*\(/g, home: ['gmt-labels.js', 'gmt-print-tpl.js'], plan: 'PRT-D01 (GMTBarcodeSvg.draw)' },

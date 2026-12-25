@@ -673,9 +673,10 @@
   function ensureAuth() {
     return new Promise(function (res) {
       if (global.GMTAuth) return res(true);
-      var s = document.createElement('script'); s.src = 'gmt-auth.js?v=20261215b938';
-      s.onload = function () { res(!!global.GMTAuth); }; s.onerror = function () { res(false); };
-      document.head.appendChild(s);
+      var add = function (src, done) { var s = document.createElement('script'); s.src = src; s.onload = function () { done(true); }; s.onerror = function () { done(false); }; document.head.appendChild(s); };
+      var auth = function () { add('gmt-auth.js?v=20261215b938', function () { res(!!global.GMTAuth); }); };
+      /* (HOME-F08 · seq 2723) صفحات بلا gmt-core/gmt-config («شو الجديد» من إشعار) ⇐ كان الدخول منها مستحيل: «إعدادات القاعدة غير متاحة» */
+      if (global.GMT_DB && global.GMT_DB.MAIN) auth(); else add('gmt-config.js?v=20261209b106', auth);
     });
   }
   async function adminUnlock(msg) {

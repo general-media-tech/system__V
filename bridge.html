@@ -148,9 +148,9 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261215b1248"></script>
+<script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b938"></script>
+<script src="gmt-account.js?v=20261215b1342"></script>
 </head>
 <body>
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -171,10 +171,10 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 })();
 </script>
 
-  <script src="gmt-image-guard.js?v=20261029z4"></script>
+  <script src="gmt-image-guard.js?v=20261215b1358"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
-  <script src="gmt-mic.js?v=20261215b1292" defer></script>
+  <script src="gmt-mic.js?v=20261215b1332" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -1766,7 +1766,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
   <script src="gmt-guide-bridge.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b1318"></script>
+<script src="gmt-pwa.js?v=20261215b1358"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
@@ -1774,14 +1774,14 @@ window.addEventListener('DOMContentLoaded', async () => {
 <script src="gmt-brain.js?v=20261215b1318"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1318"></script>
-<script src="gmt-refresh.js?v=20261215b1292"></script>
+<script src="gmt-whatsnew.js?v=20261215b1358"></script>
+<script src="gmt-refresh.js?v=20261215b1357"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
-<script src="gmt-fitrow.js?v=20261215b785"></script>
+<script src="gmt-fitrow.js?v=20261215b1348"></script>
 <script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */
 (function(){var RX=/[\u{1F300}-\u{1FAFF}\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B50\u2B55\u2B06\u2B07\u23F0\u23F3\u231A\u231B\u2139][\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*/gu, A=['title','placeholder','aria-label','alt'];function clean(e){if(!e||e.nodeType!==1||e.closest&&e.closest('[data-keep-emoji]'))return;A.forEach(function(k){if(e.hasAttribute(k)){var v=e.getAttribute(k),n=v.replace(RX,'').replace(/\s{2,}/g,' ').trim();if(n!==v)e.setAttribute(k,n);}});}function boot(){clean(document.body);document.querySelectorAll('*').forEach(clean);try{new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='attributes')clean(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===1){clean(n);n.querySelectorAll&&n.querySelectorAll('*').forEach(clean);}});});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:A});}catch(_){}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
 </script>

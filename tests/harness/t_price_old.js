@@ -31,7 +31,7 @@ const ANC = `window.fetch = undefined; window.URL = undefined; window.CustomEven
   /* الجهاز القديم بيتحوّل · والحديث ما بيتأثّر · و«على أيّ حال» بتمشي */
   const T = async (page, init) => { const o = await H.open(page, { init, w: 768, h: 1024, wait: 1500 }), u = decodeURIComponent(o.pg.url()), v = await o.pg.evaluate(() => { const d = document.getElementById('old'); return !!d && d.offsetHeight > 0; }); await o.browser.close(); return [u, v]; };
   const [x1, x2, x3, x4, x5] = await Promise.all([T('home.html', H.STAFF_INIT + OLD), T('pos.html', H.STAFF_INIT + OLD), T('فحص_السعر.html', OLD), T('home.html', H.STAFF_INIT), T('home.html?force=1', H.STAFF_INIT + OLD)]);
-  ok(/price\.html\?old=1/.test(x1[0]) && x1[1], 'الرئيسية بجهاز قديم ⇐ شاشة الأسعار مع توضيح'); ok(/price\.html/.test(x2[0]), 'نقطة البيع ⇐ نفس الشي'); ok(/price\.html$/.test(x3[0]) && !x3[1], 'شاشة الزبون ⇐ الخفيفة بلا توضيح داخلي');
+  ok(/price\.html\?old=1/.test(x1[0]) && x1[1], 'الرئيسية بجهاز قديم ⇐ شاشة الأسعار مع توضيح'); ok(/\/old\/pos\.html/.test(x2[0]), 'نقطة البيع ⇐ نسختها المحوّلة (SH-F67)'); ok(/price\.html$/.test(x3[0]) && !x3[1], 'شاشة الزبون ⇐ الخفيفة بلا توضيح داخلي');
   ok(/home\.html$/.test(x4[0]), 'الجهاز الحديث ما بيتأثّر'); ok(/home\.html\?force=1/.test(x5[0]), '«متابعة على أيّ حال» بتمشي');
   console.log(bad ? `FAIL ${bad} / ${n}` : `ALL PASS (${n})`); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('CRASH', e); process.exit(2); });

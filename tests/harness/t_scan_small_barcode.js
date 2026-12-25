@@ -64,7 +64,7 @@ const CODE = ean13('629104150021'), CODE2 = ean13('629104150038'), OTHER = ean13
 
   // ⑤ التخطيط عند 360px
   await start();
-  const lay = await pg.evaluate(() => { const u = document.getElementById('gmt-scan-ui'), r = u.getBoundingClientRect(); const bs = [...u.querySelectorAll('button')].map(b => b.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, usw: u.scrollWidth, w: innerWidth, out: bs.filter(b => b.left < -0.5 || b.right > innerWidth + 0.5).length, n: bs.length }; });
+  const lay = await pg.evaluate(() => { const u = document.getElementById('gmt-scan-ui'), r = u.getBoundingClientRect(); const bs = [...u.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()); return { sw: document.documentElement.scrollWidth, usw: u.scrollWidth, w: innerWidth, out: bs.filter(b => b.left < -0.5 || b.right > innerWidth + 0.5).length, n: bs.length }; });
   ok(lay.sw <= lay.w && lay.usw <= lay.w && lay.out === 0 && lay.n === 4, 'لا طفح أفقي عند 360px والأزرار الأربعة داخل الشاشة: ' + JSON.stringify(lay));
   await pg.evaluate(() => window.__close());
 

@@ -167,7 +167,7 @@
   }, true);
 
   function init() {
-    apply();
+    setTimeout(apply, 80);   /* (STO-F96) القياس جوّا DOMContentLoaded كان يطوّل أوّل تعليقة بنصف ثانية عالموبايل الضعيف */
     [500, 1400, 3000, 5000].forEach(function (ms) { setTimeout(apply, ms); });
     try {
       global.addEventListener('resize', function () { setTimeout(apply, 120); });

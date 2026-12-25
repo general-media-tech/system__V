@@ -15,6 +15,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-invnote.js",
 "gmt-invsearch.js",
 "gmt-mic.js",
 "gmt-tgroute.js",
@@ -142,6 +143,7 @@
 "t_inbox_center.js",
 "t_inbox_popup_a11y.js",
 "t_inv_deficit_reason.js",
+"t_inv_note.js",
 "t_invsearch_places.js",
 "t_logout_exit.js",
 "t_modal_close.js",
@@ -689,6 +691,7 @@
 "tests_fn": [
 "t_acc_d07_order_from_doc.js",
 "t_admin_item_imgs.js",
+"t_inv_note.js",
 "t_invsearch_places.js",
 "t_modal_small_screen.js"
 ],
@@ -7545,6 +7548,7 @@
 "t_devices.js",
 "t_dup_status_rpc.js",
 "t_emoji.js",
+"t_eu_wedge.js",
 "t_eurusd.js",
 "t_expense_accounts.js",
 "t_first_splash.js",
@@ -7567,6 +7571,7 @@
 "t_inbox_center.js",
 "t_inbox_popup_a11y.js",
 "t_inbox_sound.js",
+"t_intel.js",
 "t_intro_app_open.js",
 "t_intro_first.js",
 "t_inv8_invoices.js",
@@ -7588,6 +7593,7 @@
 "t_notify_perm.js",
 "t_notify_waiting_modal.js",
 "t_ocr_speed.js",
+"t_old_pos.js",
 "t_oplog_admin.js",
 "t_panel_not_button.js",
 "t_perf_f06.js",
@@ -7616,6 +7622,7 @@
 "t_store_no_device_cache.js",
 "t_store_onboard.js",
 "t_store_staff_home_pkgorder.js",
+"t_story.js",
 "t_subs.js",
 "t_sw_bg_update.js",
 "t_tool_charter.js",
@@ -7759,6 +7766,7 @@
 "t_buyfrom.js",
 "t_cat.js",
 "t_cat_tree.js",
+"t_chain.js",
 "t_check_tool.js",
 "t_compat_intent.js",
 "t_compat_search.js",
@@ -7858,6 +7866,7 @@
 "t_print_every_site.js",
 "t_print_no_external_fonts.js",
 "t_prod_price_typo.js",
+"t_prodmoves_find.js",
 "t_prodmoves_img.js",
 "t_product_ar_cond.js",
 "t_product_arabic_name.js",
@@ -11116,6 +11125,7 @@
 "stock": true,
 "tests_fn": [
 "t_a1204_price_privacy.js",
+"t_chain.js",
 "t_custody_out.js",
 "t_dist_panel.js",
 "t_gallery.js",
@@ -11521,6 +11531,26 @@
 },
 {
 "id": "inventory#156",
+"fn": "invChain",
+"event": "click",
+"tag": "button",
+"ids": [],
+"labels": [
+"من وين إجا ولوين راح"
+],
+"uses": 1,
+"defined": true,
+"reads": [],
+"writes": [],
+"rpc": [],
+"edge": [],
+"money": false,
+"stock": false,
+"tests_fn": [],
+"status": "page-tested"
+},
+{
+"id": "inventory#157",
 "fn": "invShareStore",
 "event": "click",
 "tag": "button",
@@ -11538,7 +11568,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#157",
+"id": "inventory#158",
 "fn": "gmtManageProduct",
 "event": "click",
 "tag": "button",
@@ -11564,7 +11594,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#158",
+"id": "inventory#159",
 "fn": "gmtSpecsFromAlibaba",
 "event": "click",
 "tag": "button",
@@ -11591,7 +11621,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#159",
+"id": "inventory#160",
 "fn": "openProductMovement",
 "event": "click",
 "tag": "button",
@@ -11608,12 +11638,13 @@
 "tests_fn": [
 "t_a1164_movement_modal.js",
 "t_inv_f01_source.js",
-"t_move_log_links.js"
+"t_move_log_links.js",
+"t_prodmoves_find.js"
 ],
 "status": "covered"
 },
 {
-"id": "inventory#160",
+"id": "inventory#161",
 "fn": "openEditColumnModal",
 "event": "click",
 "tag": "button",
@@ -11633,7 +11664,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#161",
+"id": "inventory#162",
 "fn": "deleteColumn",
 "event": "click",
 "tag": "button",
@@ -11655,7 +11686,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#162",
+"id": "inventory#163",
 "fn": "buildPdfCatalog",
 "event": "click",
 "tag": "button",
@@ -11675,7 +11706,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#163",
+"id": "inventory#164",
 "fn": "bulkSelectGroup",
 "event": "click",
 "tag": "button",
@@ -11695,7 +11726,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#164",
+"id": "inventory#165",
 "fn": "invPriceSave",
 "event": "keydown",
 "tag": "input",
@@ -11720,7 +11751,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#165",
+"id": "inventory#166",
 "fn": "invPriceSave",
 "event": "click",
 "tag": "button",
@@ -11744,7 +11775,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#166",
+"id": "inventory#167",
 "fn": "bulkToggleRow",
 "event": "click",
 "tag": "div",
@@ -11762,7 +11793,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#167",
+"id": "inventory#168",
 "fn": "bulkDoExcel",
 "event": "click",
 "tag": "button",
@@ -11782,7 +11813,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#168",
+"id": "inventory#169",
 "fn": "bulkSwitchPriceTab",
 "event": "click",
 "tag": "button",
@@ -11806,7 +11837,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#169",
+"id": "inventory#170",
 "fn": "bulkDoPrice",
 "event": "click",
 "tag": "button",
@@ -11831,7 +11862,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#170",
+"id": "inventory#171",
 "fn": "bulkSetInvMode",
 "event": "click",
 "tag": "button",
@@ -11857,7 +11888,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#171",
+"id": "inventory#172",
 "fn": "bulkDoInventory",
 "event": "click",
 "tag": "button",
@@ -11881,7 +11912,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#172",
+"id": "inventory#173",
 "fn": "bulkDoMeta",
 "event": "click",
 "tag": "button",
@@ -11905,7 +11936,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#173",
+"id": "inventory#174",
 "fn": "bulkPrintLabels",
 "event": "click",
 "tag": "button",
@@ -11925,7 +11956,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#174",
+"id": "inventory#175",
 "fn": "bulkDoGenBarcodes",
 "event": "click",
 "tag": "button",
@@ -11949,7 +11980,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#175",
+"id": "inventory#176",
 "fn": "bulkDoDelete",
 "event": "click",
 "tag": "button",
@@ -11978,7 +12009,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#176",
+"id": "inventory#177",
 "fn": "gmOpenAssignModal",
 "event": "click",
 "tag": "button",
@@ -12000,7 +12031,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#177",
+"id": "inventory#178",
 "fn": "gmConfirmDeleteGroup",
 "event": "click",
 "tag": "button",
@@ -12022,7 +12053,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#178",
+"id": "inventory#179",
 "fn": "gmOpenProdGroupModal",
 "event": "click",
 "tag": "div",
@@ -12042,7 +12073,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#179",
+"id": "inventory#180",
 "fn": "gmToggleAssign",
 "event": "click",
 "tag": "div",
@@ -12060,7 +12091,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#180",
+"id": "inventory#181",
 "fn": "gmSetProdGroup",
 "event": "click",
 "tag": "div",
@@ -12080,7 +12111,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#181",
+"id": "inventory#182",
 "fn": "gmCatDelete",
 "event": "click",
 "tag": "button",
@@ -12104,7 +12135,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#182",
+"id": "inventory#183",
 "fn": "gmCatToggle",
 "event": "change",
 "tag": "input",
@@ -12122,7 +12153,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#183",
+"id": "inventory#184",
 "fn": "posRetire",
 "event": "click",
 "tag": "button",
@@ -12142,7 +12173,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#184",
+"id": "inventory#185",
 "fn": "posChangeSecret",
 "event": "click",
 "tag": "button",
@@ -12164,7 +12195,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#185",
+"id": "inventory#186",
 "fn": "stAddAllSuggested",
 "event": "click",
 "tag": "button",
@@ -12184,7 +12215,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#186",
+"id": "inventory#187",
 "fn": "stAddProduct",
 "event": "click",
 "tag": "button",
@@ -12210,7 +12241,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#187",
+"id": "inventory#188",
 "fn": "stPickAll",
 "event": "click",
 "tag": "button",
@@ -12231,7 +12262,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#188",
+"id": "inventory#189",
 "fn": "stPickToggle",
 "event": "change",
 "tag": "input",
@@ -12249,7 +12280,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#189",
+"id": "inventory#190",
 "fn": "stPickQty",
 "event": "change",
 "tag": "input",
@@ -12267,7 +12298,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#190",
+"id": "inventory#191",
 "fn": "stRecountApply",
 "event": "click",
 "tag": "button",
@@ -12301,7 +12332,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#191",
+"id": "inventory#192",
 "fn": "stUnstick",
 "event": "click",
 "tag": "button",
@@ -12330,7 +12361,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#192",
+"id": "inventory#193",
 "fn": "showToast",
 "event": "click",
 "tag": "button",
@@ -12361,7 +12392,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#193",
+"id": "inventory#194",
 "fn": "stFillAll",
 "event": "click",
 "tag": "button",
@@ -12387,7 +12418,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#194",
+"id": "inventory#195",
 "fn": "stFill",
 "event": "click",
 "tag": "button",
@@ -12417,7 +12448,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#195",
+"id": "inventory#196",
 "fn": "stEditSource",
 "event": "click",
 "tag": "button",
@@ -12441,7 +12472,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#196",
+"id": "inventory#197",
 "fn": "stWaive",
 "event": "click",
 "tag": "button",
@@ -12466,7 +12497,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#197",
+"id": "inventory#198",
 "fn": "loadStockTransfers",
 "event": "click",
 "tag": "button",
@@ -12498,7 +12529,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#198",
+"id": "inventory#199",
 "fn": "openStockTransferDetail",
 "event": "click",
 "tag": "div",
@@ -12528,7 +12559,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#199",
+"id": "inventory#200",
 "fn": "drainPreview",
 "event": "change",
 "tag": "select",
@@ -12548,7 +12579,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#200",
+"id": "inventory#201",
 "fn": "drainPosStart",
 "event": "click",
 "tag": "button",
@@ -12568,7 +12599,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#201",
+"id": "inventory#202",
 "fn": "drainBcAll",
 "event": "click",
 "tag": "button",
@@ -12589,7 +12620,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#202",
+"id": "inventory#203",
 "fn": "drainPrintBarcodes",
 "event": "click",
 "tag": "button",
@@ -12609,7 +12640,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#203",
+"id": "inventory#204",
 "fn": "stUpdateField",
 "event": "input",
 "tag": "input",
@@ -12629,7 +12660,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#204",
+"id": "inventory#205",
 "fn": "stRemoveProduct",
 "event": "click",
 "tag": "button",
@@ -12649,7 +12680,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#205",
+"id": "inventory#206",
 "fn": "stScanCheck",
 "event": "click",
 "tag": "button",
@@ -12672,7 +12703,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#206",
+"id": "inventory#207",
 "fn": "stOpenCamera",
 "event": "click",
 "tag": "button",
@@ -12692,7 +12723,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#207",
+"id": "inventory#208",
 "fn": "stHandleSignatureFile",
 "event": "change",
 "tag": "input",
@@ -12716,7 +12747,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#208",
+"id": "inventory#209",
 "fn": "stSendToBranch",
 "event": "click",
 "tag": "button",
@@ -12738,7 +12769,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#209",
+"id": "inventory#210",
 "fn": "stAdminConfirm",
 "event": "click",
 "tag": "button",
@@ -12762,7 +12793,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#210",
+"id": "inventory#211",
 "fn": "stCloseMultiLabels",
 "event": "click",
 "tag": "button",
@@ -12782,7 +12813,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#211",
+"id": "inventory#212",
 "fn": "athToggleAll",
 "event": "click",
 "tag": "button",
@@ -12803,7 +12834,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#212",
+"id": "inventory#213",
 "fn": "athBack",
 "event": "click",
 "tag": "button",
@@ -12825,7 +12856,7 @@
 "status": "page-tested"
 },
 {
-"id": "inventory#213",
+"id": "inventory#214",
 "fn": "athNext",
 "event": "click",
 "tag": "button",
@@ -12851,7 +12882,7 @@
 "status": "covered"
 },
 {
-"id": "inventory#214",
+"id": "inventory#215",
 "fn": "stCloseSettlements",
 "event": "click",
 "tag": "button",
@@ -17257,6 +17288,7 @@
 "t_blind.js",
 "t_books.js",
 "t_books_close.js",
+"t_brain_flash.js",
 "t_brain_lazy.js",
 "t_brain_log.js",
 "t_brain_staff.js",
@@ -17268,6 +17300,7 @@
 "t_btn_pos_h.js",
 "t_btn_pos_i.js",
 "t_btn_pos_j.js",
+"t_btnguide.js",
 "t_btnindex_diff.js",
 "t_camera_unified.js",
 "t_check_tool.js",
@@ -17320,6 +17353,7 @@
 "t_inv_d02.js",
 "t_inv_deficit_reason.js",
 "t_inv_f01_source.js",
+"t_inv_note.js",
 "t_inv_qty_adjust.js",
 "t_invnet.js",
 "t_invoice_profile_branch.js",
@@ -17352,6 +17386,7 @@
 "t_offer_single.js",
 "t_offers_broadcast_relay.js",
 "t_old_codes.js",
+"t_old_pos.js",
 "t_owner_patterns.js",
 "t_p0_comm_dedup.js",
 "t_packages.js",
@@ -17374,6 +17409,7 @@
 "t_pos_cats.js",
 "t_pos_clock_skew.js",
 "t_pos_cmd.js",
+"t_pos_cmd_more.js",
 "t_pos_collected.js",
 "t_pos_comm65.js",
 "t_pos_comm_box.js",
@@ -17695,7 +17731,9 @@
 "t_adv_commission_matrix.js",
 "t_adv_pos_refund.js",
 "t_fx_pos.js",
+"t_inv_note.js",
 "t_pos_back.js",
+"t_pos_cmd_more.js",
 "t_pos_collected.js",
 "t_pos_e2e.js",
 "t_pos_exchange.js",
@@ -17731,7 +17769,7 @@
 "خروج للإدارة",
 "✕"
 ],
-"uses": 37,
+"uses": 38,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -18026,6 +18064,7 @@
 "t_fx_close.js",
 "t_modal_close.js",
 "t_pos_branch_page.js",
+"t_pos_cmd_more.js",
 "t_pos_daily_close.js",
 "t_pos_e2e.js"
 ],
@@ -19928,6 +19967,7 @@
 "stock": false,
 "tests_fn": [
 "t_acting_admin.js",
+"t_inv_note.js",
 "t_pos_order_from_inv.js",
 "t_pos_owner_flow.js",
 "t_serial_pos_admin.js"
@@ -21390,6 +21430,7 @@
 "t_buy.js",
 "t_buy2.js",
 "t_buy_trend.js",
+"t_chain.js",
 "t_cost_payees.js",
 "t_customs.js",
 "t_dead_active_tab.js",
@@ -21408,6 +21449,7 @@
 "t_eu_search_ui.js",
 "t_eu_serial.js",
 "t_eu_serial_merged.js",
+"t_eu_wedge.js",
 "t_eurusd.js",
 "t_excel_incell.js",
 "t_eximg.js",
@@ -24616,6 +24658,7 @@
 "t_inv_share_imgs.js",
 "t_invoice_onepage.js",
 "t_invoice_tpl.js",
+"t_kiosk.js",
 "t_labels_qr.js",
 "t_logout_exit.js",
 "t_merge_review.js",
@@ -24713,6 +24756,7 @@
 "t_store_pkg_view.js",
 "t_store_product_images.js",
 "t_store_referral.js",
+"t_store_relnet.js",
 "t_store_sanitize.js",
 "t_store_scene.js",
 "t_store_search_filters.js",
@@ -25293,6 +25337,26 @@
 },
 {
 "id": "store#025",
+"fn": "openRelNet",
+"event": "click",
+"tag": "button",
+"ids": [
+"pm-relnet"
+],
+"labels": [],
+"uses": 1,
+"defined": true,
+"reads": [],
+"writes": [],
+"rpc": [],
+"edge": [],
+"money": false,
+"stock": false,
+"tests_fn": [],
+"status": "page-tested"
+},
+{
+"id": "store#026",
 "fn": "pmAskAI",
 "event": "click",
 "tag": "button",
@@ -25314,7 +25378,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#026",
+"id": "store#027",
 "fn": "productModalAddToCart",
 "event": "click",
 "tag": "button",
@@ -25340,7 +25404,7 @@
 "status": "covered"
 },
 {
-"id": "store#027",
+"id": "store#028",
 "fn": "closeSidebar",
 "event": "click",
 "tag": "div",
@@ -25366,7 +25430,7 @@
 "status": "covered"
 },
 {
-"id": "store#028",
+"id": "store#029",
 "fn": "closeBranchesModal",
 "event": "click",
 "tag": "button",
@@ -25386,7 +25450,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#029",
+"id": "store#030",
 "fn": "pmKitQuote",
 "event": "click",
 "tag": "button",
@@ -25406,7 +25470,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#030",
+"id": "store#031",
 "fn": "closeStoreMedia",
 "event": "click",
 "tag": "button",
@@ -25428,7 +25492,7 @@
 "status": "covered"
 },
 {
-"id": "store#031",
+"id": "store#032",
 "fn": "pmZoomClose",
 "event": "click",
 "tag": "button",
@@ -25450,7 +25514,7 @@
 "status": "covered"
 },
 {
-"id": "store#032",
+"id": "store#033",
 "fn": "pmZoomStep",
 "event": "click",
 "tag": "button",
@@ -25474,7 +25538,7 @@
 "status": "covered"
 },
 {
-"id": "store#033",
+"id": "store#034",
 "fn": "sharePackage",
 "event": "click",
 "tag": "button",
@@ -25498,7 +25562,7 @@
 "status": "covered"
 },
 {
-"id": "store#034",
+"id": "store#035",
 "fn": "_pkgZoom",
 "event": "click",
 "tag": "img",
@@ -25518,7 +25582,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#035",
+"id": "store#036",
 "fn": "_pkgSlide",
 "event": "click",
 "tag": "button",
@@ -25536,7 +25600,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#036",
+"id": "store#037",
 "fn": "addPackageToCart",
 "event": "click",
 "tag": "button",
@@ -26503,6 +26567,21 @@
 ],
 "elements": []
 },
+"خدمة_ذاتية.html": {
+"scripts": [
+"gmt-config.js",
+"gmt-core.js",
+"gmt-mic.js",
+"gmt-fx.js",
+"gmt-oldcodes.js",
+"gmt-suggest.js",
+"gmt-wedge.js"
+],
+"tests_page": [
+"t_kiosk.js"
+],
+"elements": []
+},
 "خريطة_الطريق.html": {
 "scripts": [
 "gmt-ask.js",
@@ -26924,6 +27003,9 @@
 ],
 "tests_page": [
 "t_btn_morning_u.js",
+"t_costgap.js",
+"t_intel.js",
+"t_missing.js",
 "t_pricereview_ui.js",
 "t_search_rank.js",
 "t_store_one_price.js"

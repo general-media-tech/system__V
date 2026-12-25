@@ -30,7 +30,7 @@
 
     var ZX_SRC = 'lib/zxing.min.js';
     /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-    if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1292'; document.head.appendChild(_w); }
+    if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1357'; document.head.appendChild(_w); }
     var _listening = false;
 
     function toast(msg, kind) {
@@ -367,7 +367,7 @@
         (list || []).forEach(function (r) {
             var t = String(r && r.rawValue || '').trim(); if (t.length < 3 || junk(t) || (track && !trackLike(t))) return;
             var b = r.boundingBox || { x: w / 2, y: h / 2, width: 0, height: 0 }, dx = b.x + b.width / 2 - w / 2, dy = b.y + b.height / 2 - h / 2, d = dx * dx + dy * dy;
-            if (d < bd) { bd = d; best = { code: t, weak: WEAK.test(String(r.format || '')) && !(track && hermesOk(t)) }; }
+            if (d < bd) { bd = d; best = { code: t, type: String(r.format || ''), weak: WEAK.test(String(r.format || '')) && !(track && hermesOk(t)) }; }
         });
         return best;
     }
@@ -626,6 +626,10 @@
     /* ── ① الكاميرا ───────────────────────────────────────────────────────── */
     /* (seq B1036) opts.continuous: لا تُغلق بعد القراءة (عدّ قطعةً قطعة) — نفس الرمز لا يُعاد قبل ٢.٥ث · آخر قراءة ظاهرة · يعيد close()
        opts.title: عنوان الشريط.
+       (LNS-F60 · المالك seq 2720) opts.target(code)⇒true: «دوّر على قطعة» — الباقي بيمرّ بلا صوت، والمطلوبة بإطار أخضر ·
+       opts.multi: زرّ «كذا باركود سوا» (بالمسح المستمرّ، وبس عالأجهزة اللي قارئها بيعرف يقرا أكتر من واحد) ⇐ onCode لكلّ قطعة بالصورة ·
+       ثالث وسيط بـonCode: { type } نوع الرمز إذا القارئ عرفه. */
+    /* تفاصيل:
        (TASK-A0589) opts.known: مصفوفة/دالّة باركودات المنتجات (أو منتجات {barcode}) لمطابقة أرقام الباركود المطبوعة — الافتراضي allProducts إن وُجدت. */
     function camera(onCode, opts) {
         opts = opts || {};
@@ -648,16 +652,20 @@
         /* (TASK-A0589 · المالك seq A1140) شريط الأدوات: تبديل العدسة · تصوير بدقّة كاملة · من المعرض · زووم */
         var bstyle = 'flex:1 1 0;min-width:0;min-height:42px;border:0;border-radius:10px;background:#374151;color:#fff;' +
             'font:800 12px/1.25 Cairo,system-ui,sans-serif;padding:4px 6px;cursor:pointer;box-sizing:border-box';
+        var hstyle = 'flex:none;min-width:56px;height:44px;border:0;border-radius:10px;background:#374151;color:#fff;font:800 13px/1 Cairo,system-ui,sans-serif;padding:0 10px;cursor:pointer';
         ui.innerHTML =
             '<div style="padding:12px 14px;background:#111;color:#fff;display:flex;align-items:center;gap:10px">' +
               '<div style="flex:1;min-width:0;font-size:13.5px;font-weight:900">' + (opts.title || '📷 وجّه الكاميرا إلى الباركود') + '</div>' +
-              '<button type="button" data-x style="border:0;background:#374151;color:#fff;border-radius:10px;' +
-                      'width:34px;height:34px;font-size:16px;cursor:pointer">✕</button>' +
+              '<button type="button" data-torch aria-pressed="false" hidden style="' + hstyle + '">فلاش</button>' +
+              (opts.continuous || opts.target ? '<button type="button" data-pause aria-pressed="false" style="' + hstyle + '">وقّف</button>' : '') +
+              '<button type="button" data-x aria-label="إغلاق" style="border:0;background:#374151;color:#fff;border-radius:10px;' +
+                      'width:44px;height:44px;flex:none;font-size:16px;cursor:pointer">✕</button>' +
             '</div>' +
             '<div style="position:relative;flex:1;min-height:0;overflow:hidden;background:#000">' +
               '<video id="gmt-scan-video" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>' +
               '<div style="position:absolute;inset:14% 8%;border:3px solid rgba(255,255,255,.85);border-radius:14px;' +
                           'box-shadow:0 0 0 9999px rgba(0,0,0,.35)"></div>' +
+              '<div data-boxes aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></div>' +
               '<img data-still alt="" style="display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:.92">' +
             '</div>' +
             '<div data-zrow style="display:none;align-items:center;gap:8px;padding:6px 14px;background:#111;color:#e5e7eb;font-size:12px;font-weight:800">' +
@@ -667,6 +675,7 @@
               '<button type="button" data-shot style="' + bstyle + ';background:#1d4ed8" title="تصوير بدقّة كاملة ثمّ تحليل عميق">📸 صوّر الباركود</button>' +
               '<button type="button" data-pick style="' + bstyle + '" title="قراءة الباركود من صورة محفوظة">🖼️ من الصور</button>' +
             '</div>' +
+            (opts.multi && opts.continuous ? '<div data-mrow hidden style="gap:8px;padding:0 10px 8px;background:#111"><button type="button" data-many aria-pressed="false" style="' + bstyle + ';min-height:44px">كذا باركود سوا</button><button type="button" data-take hidden style="' + bstyle + ';min-height:44px;background:#15803d"></button></div>' : '') +
             '<input data-file type="file" accept="image/*" style="display:none">' +
             '<div data-msg style="padding:9px 14px 12px;background:#111;color:#9ca3af;font-size:11.5px;font-weight:800;text-align:center">' +
               'جارٍ تشغيل الكاميرا…</div>';
@@ -676,6 +685,7 @@
         var stream = null, track = null, devices = [], devIdx = -1, gen = 0, busy = false;
         var liveLabelBusy = false, liveLast = { code: '', at: 0 }; // OCR واحد لكلّ قراءة حيّة؛ يمنع تكرار نفس الملصق أثناء المعالجة.
         var msg = ui.querySelector('[data-msg]'), vid = ui.querySelector('video');
+        var paused = false, torch = false, many = false, shown = [];
         function say(t, color) { msg.style.color = color || '#9ca3af'; msg.textContent = t; }
         function stopStream() {
             try { if (stream) GMTCamera.stop(stream); } catch (e) {}
@@ -698,6 +708,14 @@
         /* نجاح القراءة (حيّة أو من صورة) — المسار الواحد القديم نفسه */
         function deliver(code, how, meta) {
             code = curCode(code);
+            if (opts.target) {
+                if (!opts.target(code)) { if (how === 'camera') say('هاد ' + code + '، مو المطلوبة. كمّل.'); else say('الصورة فيها ' + code + '، مو المطلوبة.', '#fca5a5'); return; }
+                try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
+                try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
+                setPause(true, 'دوّر على كمان وحدة'); say('لقيتها، هي هي.', '#86efac');
+                if (onCode) onCode(code, how, meta || null);
+                return;
+            }
             try { if (global.GMTCamera) GMTCamera.set('found', how); } catch (e) {}
             if (opts.continuous) {
                 var t = Date.now(); if (how === 'camera' && code === last.code && t - last.at < (opts.track ? 20000 : 2500)) return;
@@ -721,14 +739,14 @@
 
         /* قراءة الملصق مع الباركود الحيّ: نلتقط إطاراً واحداً بعد التعرّف، وننتظر OCR بمهلة قصيرة.
            إذا تعذّر OCR نسلّم الباركود فوراً؛ لا تتعطّل وظيفة المسح الأساسية. */
-        function deliverLive(code) {
+        function deliverLive(code, type) {
             code = String(code || '').trim();
-            if (!code || done || liveLabelBusy || busy) return;
+            if (!code || done || liveLabelBusy || busy || paused || many) return;
             var now = Date.now();
             if (code === liveLast.code && now - liveLast.at < 2500) return;
             liveLast = { code: code, at: now };
             /* (seq A1746 · مراجعة DLV-0033) قراءة الملصق اختيارية فقط لما الصفحة تطلبها بـonLabel — الباركود ما بيستنّى OCR أبداً */
-            if (typeof opts.onLabel !== 'function' || opts.readLabelOnLive === false || !vid.videoWidth || vid.readyState < 2) { deliver(code, 'camera'); return; }
+            if (typeof opts.onLabel !== 'function' || opts.readLabelOnLive === false || !vid.videoWidth || vid.readyState < 2) { deliver(code, 'camera', type ? { type: type } : null); return; }
             liveLabelBusy = true;
             var frame = null;
             try { frame = mkCanvas(vid.videoWidth, vid.videoHeight); frame.getContext('2d').drawImage(vid, 0, 0); } catch (_) {}
@@ -738,12 +756,49 @@
             }).finally(function () { liveLabelBusy = false; });
         }
 
+        /* (LNS-F60) إطارات فوق الصورة: الفيديو object-fit:cover ⇒ نفس المقياس والقصّ */
+        function fitOf() { var B = ui.querySelector('[data-boxes]'), W = B.clientWidth, H = B.clientHeight, k = Math.max(W / (vid.videoWidth || 1), H / (vid.videoHeight || 1)); return { B: B, W: W, H: H, k: k, dx: (W - vid.videoWidth * k) / 2, dy: (H - vid.videoHeight * k) / 2 }; }
+        /* الشاشة بتقصّ أطراف الصورة ⇒ اللي ما بيشوفه الموظّف ما بينعدّ */
+        function onScreen(r) { var b = r && r.boundingBox, F = fitOf(); if (!b) return false; var x = (b.x + b.width / 2) * F.k + F.dx, y = (b.y + b.height / 2) * F.k + F.dy; return x > 0 && y > 0 && x < F.W && y < F.H; }
+        function boxes(L, color) {
+            var F = fitOf(), B = F.B, k = F.k, dx = F.dx, dy = F.dy;
+            B.innerHTML = L.map(function (r) { var b = r.boundingBox; return b && b.width ? '<i style="position:absolute;box-sizing:border-box;border:4px solid ' + color + ';border-radius:8px;left:' + Math.round(b.x * k + dx - 4) + 'px;top:' + Math.round(b.y * k + dy - 4) + 'px;width:' + Math.round(b.width * k + 8) + 'px;height:' + Math.round(b.height * k + 8) + 'px"></i>' : ''; }).join('');
+        }
+        function setPause(on, resume) {
+            paused = !!on; var b = ui.querySelector('[data-pause]');
+            if (b) { b.textContent = paused ? (resume || 'كمّل') : 'وقّف'; b.setAttribute('aria-pressed', paused); b.style.background = paused ? '#15803d' : '#374151'; }
+            if (paused) { setTorch(false); try { vid.pause(); } catch (e) {} say('المسح واقف.'); }
+            else { boxes([], ''); last = { code: '', at: 0 }; liveLast = { code: '', at: 0 }; try { var p = vid.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} say(opts.target ? 'مرّر الكاميرا على القطع، وبس تبيّن بقلّك.' : 'كمّل المسح.'); }
+        }
+        function setTorch(on) {
+            var b = ui.querySelector('[data-torch]'); if (!track || !b || b.hidden || on === torch) return;
+            Promise.resolve().then(function () { return track.applyConstraints({ advanced: [{ torch: on }] }); }).then(function () { torch = on; b.setAttribute('aria-pressed', on); b.style.background = on ? '#b45309' : '#374151'; })
+                .catch(function () { if (on) say('الفلاش ما اشتغل بهالعدسة.', '#fca5a5'); });
+        }
+        function setMany(on) {
+            many = !!on; shown = []; boxes([], ''); var b = ui.querySelector('[data-many]'), t = ui.querySelector('[data-take]');
+            b.setAttribute('aria-pressed', many); b.textContent = many ? 'ارجع قطعة قطعة' : 'كذا باركود سوا'; t.hidden = true; say(many ? 'خلّي كلّ الباركودات بالصورة سوا.' : 'امسح قطعة قطعة.');
+        }
+        /* كلّ الرموز بالصورة: نفس الباركود مرّتين = قطعتين. النوع الضعيف (ITF…) ما بينحسب هون: ما في مسحة تانية تأكّده */
+        function onMany(L) {
+            shown = L.filter(function (r) { var t = String(r && r.rawValue || '').trim(); return onScreen(r) && t.length >= 3 && !junk(t) && !WEAK.test(String(r.format || '')); });
+            boxes(shown, '#22c55e'); var t = ui.querySelector('[data-take]'); t.hidden = !shown.length; if (shown.length) t.textContent = 'ضيف ' + (shown.length === 1 ? 'قطعة' : shown.length === 2 ? 'القطعتين' : 'الـ' + shown.length + ' قطع');
+        }
+        function takeMany() {
+            var L = shown.slice(); if (!L.length) return; shown = [];
+            L.forEach(function (r) { nRead++; if (onCode) onCode(curCode(String(r.rawValue).trim()), 'camera', { type: r.format || '', many: L.length }); });
+            try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) {} try { if (global.GMTSound) GMTSound.play('scan'); } catch (e) {}
+/* بيوقف: الكاميرا لسّا عليهم، ولو كمّل لحاله بيعدّ وحدة منهم مرّتين */
+            setMany(false); setPause(true, 'اللي بعدهم'); say('انضاف ' + L.length + '. حرّك الكاميرا واكبس «اللي بعدهم».', '#86efac');
+        }
+
         /* ميزات العدسة: تركيز مستمرّ + زووم (قرّب بالزووم بدل أن تقرّب الهاتف فيغبش) */
         function applyFeatures() {
             var zr = ui.querySelector('[data-zrow]'), zs = ui.querySelector('[data-zoom]'), zv = ui.querySelector('[data-zv]');
-            zr.style.display = 'none';
+            zr.style.display = 'none'; torch = false; var tb = ui.querySelector('[data-torch]'); tb.hidden = true; tb.style.background = '#374151'; tb.setAttribute('aria-pressed', 'false');
             if (!track || !track.getCapabilities) return;
             var caps = {}; try { caps = track.getCapabilities() || {}; } catch (e) {}
+            if (caps.torch) tb.hidden = false;
             var fm = ''; try { fm = (track.getSettings() || {}).focusMode || ''; } catch (e) {}
             try { if (fm !== 'continuous' && caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {}); } catch (e) {}
             if (caps.zoom && caps.zoom.max > caps.zoom.min) {
@@ -760,17 +815,23 @@
         function liveNative(my) {
             var st = { ok: false }, bd = getBD(), fails = 0, prev = '';
             if (!bd) return st;
-            st.ok = true;
-            try { if (global.BarcodeDetector.getSupportedFormats) global.BarcodeDetector.getSupportedFormats().then(function (f) { if (!f || !f.length) st.ok = false; }).catch(function () {}); } catch (e) {}
+            st.ok = true; var mr = ui.querySelector('[data-mrow]'), row = function (on) { if (mr) { mr.hidden = !on; mr.style.display = on ? 'flex' : ''; if (!on && many) setMany(false); } }; row(true);
+            try { if (global.BarcodeDetector.getSupportedFormats) global.BarcodeDetector.getSupportedFormats().then(function (f) { if (!f || !f.length) { st.ok = false; row(false); } }).catch(function () {}); } catch (e) {}
             (async function loop() {
                 while (!done && my === gen) {
-                    if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
+                    if (!busy && !paused && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
                         try {
-                            var hit = pickCenter(await bd.detect(vid), vid.videoWidth, vid.videoHeight, opts.track); fails = 0;
+                            var all = await bd.detect(vid); fails = 0;
                             if (done || my !== gen) return;
-                            if (hit && (!hit.weak || hit.code === prev)) deliverLive(hit.code);
+                            if (many) { onMany(all); throw 0; }
+                            if (opts.target && !paused) {   /* المطلوبة ولو كانت عالطرف */
+                                var me = all.filter(function (r) { return opts.target(curCode(String(r.rawValue || '').trim())); });
+                                if (me.length) { deliverLive(me[0].rawValue, me[0].format); if (paused) boxes(me, '#22c55e'); throw 0; }
+                            }
+                            var hit = pickCenter(all, vid.videoWidth, vid.videoHeight, opts.track);
+                            if (hit && (!hit.weak || hit.code === prev)) deliverLive(hit.code, hit.type);
                             prev = hit ? hit.code : '';
-                        } catch (e) { if (++fails >= 6) { st.ok = false; return; } }   /* الخدمة غير متوفّرة عالجهاز ⇒ الطريق التاني يسرّع لحاله */
+                        } catch (e) { if (e !== 0 && ++fails >= 6) { st.ok = false; row(false); return; } }   /* الخدمة غير متوفّرة عالجهاز ⇒ الطريق التاني يسرّع لحاله */
                     }
                     await new Promise(function (r) { setTimeout(r, 90); });
                 }
@@ -783,6 +844,7 @@
         function listCams() { return navigator.mediaDevices.enumerateDevices().then(function (a) { return a.filter(function (d) { return d.kind === 'videoinput'; }); }).catch(function () { return []; }); }
         function idOf(s) { try { return (s.getVideoTracks()[0].getSettings() || {}).deviceId || ''; } catch (e) { return ''; } }
         async function show(s) { stream = s; track = s.getVideoTracks()[0] || null; vid.srcObject = s; try { await vid.play(); } catch (e) {} }
+        var START = opts.target ? 'مرّر الكاميرا على القطع، وبس تبيّن بقلّك.' : 'ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»';
         async function startCam(deviceId) {
             var my = ++gen, direct = deviceId || null;
             stopStream();
@@ -797,7 +859,7 @@
             if (done || my !== gen) { try { GMTCamera.stop(s); } catch (e) {} return; }
             await show(s);
             if (done || my !== gen) return;   /* (LNS-D02) انسكّر/انطفى وهو عم يشغّل الفيديو */
-            say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+            say(START);
             /* بعد منح الإذن تظهر أسماء العدسات ⇒ الرئيسيّة الخلفيّة (أو المحفوظة) — إلّا إذا فتحناها مباشرة */
             if (!devices.length) {
                 devices = rankCams(await listCams());
@@ -814,7 +876,7 @@
                     var s2 = null; try { s2 = await getStream(want.deviceId, lost); } catch (e) { s2 = await getStream(null, lost); }
                     if (done || my !== gen) { try { GMTCamera.stop(s2); } catch (e) {} return; }
                     await show(s2); if (done || my !== gen) return;
-                    say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+                    say(START);
                     cur = idOf(s2);
                 }
                 devIdx = Math.max(0, devices.map(function (d) { return d.deviceId; }).indexOf(cur));
@@ -830,7 +892,7 @@
                 setTimeout(async function () {
                     if (done || my !== gen) return;
                     try {
-                        if (!busy && vid.readyState >= 2 && vid.videoWidth && Date.now() - last.at > 1500) {
+                        if (!busy && !paused && vid.readyState >= 2 && vid.videoWidth && Date.now() - last.at > 1500) {
                             var fc = mkCanvas(vid.videoWidth, vid.videoHeight); fc.getContext('2d').drawImage(vid, 0, 0, fc.width, fc.height);
                             var tr = await readTrack(fc, { known: opts.known, live: true, n: k });
                             if (tr && !done && my === gen && !busy) deliver(tr.code, 'camera');
@@ -844,7 +906,7 @@
                 setTimeout(async function () {
                     if (done || my !== gen) return;
                     try {
-                        if (!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
+                        if (!busy && !paused && !many && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth) {
                             var zx = !nat.ok || !!opts.track, c2 = await liveStepAsync(vid, n, zx, opts.track);
                             if (c2 === null && !done && my === gen && !busy) { var Z = zx ? await loadZXing().catch(function () { return null; }) : null; if (!done && my === gen) c2 = liveStep(vid, vid.videoWidth, vid.videoHeight, n, Z, opts.track); }
                             n++;
@@ -895,9 +957,13 @@
             if (r && r.code) { deliver(r.code, label === 'من الصور' ? 'photo' : 'camera-photo', { labelText: labelText }); return; }
             say(opts.track ? 'ما قريت رقم الشحنة — قرّب على الباركود أو على سطر «Sendungs-ID» وصوّر مرّة تانية' : 'لم أجد باركوداً ولا رقماً يطابق منتجاً — قرّب أو صوّر أوضح وبإضاءة جيّدة ثمّ أعد المحاولة', '#fca5a5');
         }
-        ui.querySelector('[data-cyc]').addEventListener('click', cycle);
+        ui.querySelector('[data-cyc]').addEventListener('click', function () { if (paused) setPause(false); cycle(); });
+        ui.querySelector('[data-torch]').addEventListener('click', function () { if (!paused) setTorch(!torch); });
+        if (ui.querySelector('[data-pause]')) ui.querySelector('[data-pause]').addEventListener('click', function () { setPause(!paused); });
+        if (ui.querySelector('[data-mrow]')) { ui.querySelector('[data-many]').addEventListener('click', function () { if (paused) setPause(false); setMany(!many); }); ui.querySelector('[data-take]').addEventListener('click', takeMany); }
         var shooting = false, shotBtn = ui.querySelector('[data-shot]');   /* (بلاغ «زرّ بلا أثر: صوّر الباركود») الردّ فوري قبل ما تخلص الكاميرا */
         shotBtn.addEventListener('click', function () {
+            if (paused) setPause(false);
             if (busy || shooting) { say('⏳ لحظة — عم اقرأ الصورة…', '#fde68a'); return; }
             shooting = true; shotBtn.disabled = true; shotBtn.style.opacity = '.6'; shotBtn.textContent = '⏳ عم صوّر…'; say('⏳ عم صوّر — ثبّت الموبايل…', '#fde68a');
             var back = function () { shooting = false; shotBtn.disabled = false; shotBtn.style.opacity = ''; shotBtn.textContent = '📸 صوّر الباركود'; };
@@ -916,6 +982,15 @@
             say(((e && e.message) || 'تعذّر تشغيل الكاميرا') + ' — يمكنك استعمال «🖼️ من الصور»', '#fca5a5');
         });
         return close;
+    }
+
+    /* (LNS-F60) «دوّر عليها بالكاميرا»: p = { name, barcode, maker_barcode } ⇐ بيزمّر بس لمّا يبيّن باركودها */
+    function find(p) {
+        var W = global.GMTWedge, all = function (c) { c = String(c || '').trim(); return !c ? [] : [c, curCode(c)].concat(W && W.alts ? (W.alts(c).codes || []) : []).map(String); };
+        var want = {}; all(p && p.barcode).concat(all(p && p.maker_barcode)).forEach(function (c) { want[c] = 1; });
+        if (!Object.keys(want).length) { toast('هالمنتج ما إله باركود لندوّر عليه', 'err'); return null; }
+        var t = document.createElement('i'); t.textContent = p.name || '';
+        return camera(function () {}, { title: 'عم دوّر على: ' + t.innerHTML, target: function (c) { return all(c).some(function (x) { return want[x]; }); } });
     }
 
     /* ── ①ب الصورة (TASK-A0538 · المالك seq 873) «يقرأ رقم الكاميرا عبر صورة أو عبر سكانر مباشر» ──
@@ -1180,5 +1255,5 @@
         inp.click();
     }
 
-    global.GMTScan = { trackLike: trackLike, trackFromText: trackFromText, hermesOk: hermesOk, junk: junk, still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
+    global.GMTScan = { find: find, trackLike: trackLike, trackFromText: trackFromText, hermesOk: hermesOk, junk: junk, still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
 }(typeof window !== 'undefined' ? window : this));

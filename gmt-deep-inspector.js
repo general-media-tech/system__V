@@ -917,7 +917,7 @@
 
     async leftovers(write) {
       const area = 'التنظيف';
-      let n = 0;
+      let n = 0, bad = 0;
       for (const [t, f] of [['products', 'barcode=like.' + BARPFX + '*'],
                             ['import_log', 'inv_number=like.*' + TAG + '*'],
                             ['invoices', 'inv_number=like.*' + TAG + '*'],
@@ -934,12 +934,12 @@
             n += rows.length;
             if (write && t === 'branch_stock_transfers') { for (const r of rows) { try { await api('DELETE', `stock_transfer_items?transfer_id=eq.${r.id}`, null, { Prefer: 'return=minimal' }); } catch (_) {} } }
             if (write && t === 'invoices') { for (const r of rows) { for (const c of ['invoice_items', 'invoice_commissions']) { try { await api('DELETE', `${c}?invoice_id=eq.${r.id}`, null, { Prefer: 'return=minimal' }); } catch (_) {} } } }
-            if (write) { for (const r of rows) { try { await api('DELETE', `${t}?id=eq.${r.id}`, null, { Prefer: 'return=minimal' }); } catch (_) {} } }
+            if (write) { for (const r of rows) { try { await api('DELETE', `${t}?id=eq.${r.id}`, null, { Prefer: 'return=minimal' }); } catch (_) { bad++; } } }
           }
         } catch (_) {}
       }
       rec({ area, step: 'بقايا بيانات الفحص', ok: n === 0 ? true : 'warn',
-            detail: n === 0 ? 'نظيف' : (write ? 'حُذفت ' + n + ' سجلاً' : n + ' سجلاً — شغّل بوضع الكتابة للتنظيف') });
+            detail: n === 0 ? 'نظيف' : (write ? 'حُذفت ' + (n - bad) + ' سجلاً' + (bad ? ' · ما انحذف ' + bad : '') : n + ' سجلاً — شغّل بوضع الكتابة للتنظيف') });
       return true;
     }
   };

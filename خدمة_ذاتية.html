@@ -9,11 +9,11 @@
 <script>window.GMT_PUBLIC = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261215b1273"></script>
-<script src="gmt-mic.js?v=20261215b1292" defer></script>
+<script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-fx.js?v=20261220b3"></script>
 <script src="gmt-oldcodes.js?v=20261215b386"></script>
-<script src="gmt-suggest.js?v=20261215b1292"></script>
-<script src="gmt-wedge.js?v=20261215b1292"></script>
+<script src="gmt-suggest.js?v=20261215b1032"></script>
+<script src="gmt-wedge.js?v=20261215b1357"></script>
 <!-- ══ (LNS-F59 · المالك seq 2712) شاشة خدمة ذاتية بالمعرض: الزبون بيبحث وبيشوف السعر والتوفّر والخيارات لحاله، وبتفتحله المتجر.
      للقراءة بس. ممنوع ينطلب منها كلفة أو جملة أو كمّيات: التوفّر «موجود بفرع كذا» بيجي من فلترة بالخادم (id بس).
      تركها الزبون ⇒ بترجع للبداية وبتنسى سلّته وبحثه. ══ -->
@@ -58,7 +58,7 @@ footer{border-top:1px solid var(--ln);padding:8px 20px calc(8px + env(safe-area-
 footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;padding:0 10px;background:#fff;font-size:16px}
 #shop{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;z-index:20}#shop div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:3px solid var(--red)}#shop iframe{flex:1;border:0;width:100%}
 #bye{position:fixed;inset:0;background:rgba(15,18,25,.72);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}#bye div{background:#fff;border-radius:24px;padding:28px;text-align:center;max-width:460px}#bye b{font-size:26px;display:block}#bye .ib{margin-top:16px;min-height:60px;font-size:19px;width:100%}
-@media(max-width:480px){header,#bar,main,footer{padding-inline:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}#bar .t{display:none}}
+@media(max-width:480px){header,#bar,main,footer{padding-inline:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}#item .im{aspect-ratio:auto;height:min(38dvh,300px)}}
 @media(prefers-reduced-motion:reduce){main{scroll-behavior:auto}}
 </style>
 </head>
@@ -70,7 +70,7 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
   <section id="list" hidden><h1 id="lt"></h1><p class="sub" id="ls"></p><div class="chips" id="chips"></div><div class="grid" id="grid"></div><p style="text-align:center"><button type="button" class="ib" id="more" hidden>عرض المزيد</button></p></section>
   <section id="item" hidden></section>
 </main>
-<footer><span id="fx">الأسعار شاملة ومحدّثة تلقائياً</span><label>الفرع <select id="br" aria-label="فرع الشاشة"></select></label></footer>
+<footer><span id="fx">الأسعار محدّثة تلقائياً</span><label>الفرع <select id="br" aria-label="فرع الشاشة"></select></label></footer>
 <div id="shop" hidden><div><b>المتجر الإلكتروني</b><button type="button" class="ib k" id="back">العودة إلى الشاشة</button></div><iframe id="fr" title="المتجر الإلكتروني"></iframe></div>
 <div id="bye" role="alertdialog" aria-labelledby="byet" hidden><div><b id="byet">هل ما زلت هنا؟</b><p>ستعود الشاشة إلى البداية خلال <span id="sec">15</span> ثانية.</p><button type="button" class="ib k" id="stay">نعم، أتابع التصفّح</button></div></div>
 <script>
@@ -87,12 +87,20 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
     try { var r = await fetch(D.url + '/rest/v1/' + p, { signal: ac.signal, headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); }
   }
   async function all(q) { var o = [], p; for (var i = 0; i < 20; i++) { p = await get('products?' + q + '&order=id.asc&limit=1000&offset=' + i * 1000); o = o.concat(p); if (p.length < 1000) break; } return o; }
+  /* صورة المتجر أنضف من صورة الجرد (ممكن تكون لقطة شاشة) ⇒ هي الأولى إذا المنتج بالمتجر */
+  function sid(p) { var m = /#product=([\w%.-]+)/.exec(p.store_url || ''); return m ? decodeURIComponent(m[1]) : ''; }
+  async function shopImg(L) {
+    try {
+      var r = await fetch(GMT_DB.MAIN.url + '/storage/v1/object/public/products-images/store/home.json'); if (!r.ok) return; var M = {}; ((await r.json()).products || []).forEach(function (x) { var u = (x.images || [])[0]; if (u && /^https:/.test(u)) M[x.id] = u; });
+      L.forEach(function (p) { var u = M[sid(p)]; if (u && u !== p.image_url) { p.inv_img = p.image_url; p.image_url = u; } });
+    } catch (e) { console.warn('[kiosk] صور المتجر', e && e.message); }
+  }
   function prep() { list.forEach(function (p) { p._h = norm([nm(p), p.alt_names, p.brand, p.category].join(' ')); }); }
   async function load() {
     try {
       var B = (await get('inv_columns?select=key_name,display_name,is_branch,sort_order')).filter(function (b) { return b.is_branch && /^[a-z_][a-z0-9_]*$/.test(b.key_name) && !/^(china|germany)$/.test(b.key_name); }).sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
       var R = await Promise.all([all('select=' + COLS + '&price=gt.0')].concat(B.map(function (b) { return all('select=id&price=gt.0&' + b.key_name + '=gt.0'); })));
-      if (!R[0].length) return; list = R[0]; at = Date.now(); av = {}; branches = B.map(function (b) { return { k: b.key_name, n: b.display_name }; });
+      if (!R[0].length) return; list = R[0]; await shopImg(list); at = Date.now(); av = {}; branches = B.map(function (b) { return { k: b.key_name, n: b.display_name }; });
       B.forEach(function (b, i) { R[i + 1].forEach(function (x) { (av[x.id] = av[x.id] || []).push(b.key_name); }); });
       try { localStorage.setItem(LS, JSON.stringify({ at: at, list: list, av: av, br: branches })); } catch (_) {}
       prep(); selBr(); if (!$('start').hidden) cats(); return true;
@@ -102,14 +110,14 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
   function mine() { var v = new URLSearchParams(location.search).get('branch') || ''; try { v = localStorage.getItem(BR) || v; } catch (_) {} return branches.some(function (b) { return b.k === v; }) ? v : ''; }
   function selBr() { var m = mine(); $('br').innerHTML = '<option value="">كلّ الفروع</option>' + branches.map(function (b) { return '<option value="' + esc(b.k) + '"' + (b.k === m ? ' selected' : '') + '>' + esc(b.n) + '</option>'; }).join(''); }
   function bn(k) { var b = branches.filter(function (x) { return x.k === k; })[0]; return b ? b.n : k; }
-  function avTxt(p) { var L = av[p.id] || [], m = mine(); return !L.length ? ['', 'متوفّر عند الطلب'] : m && L.indexOf(m) >= 0 ? ['y', 'متوفّر في هذا الفرع'] : ['y', 'متوفّر في فرع ' + bn(L[0])]; }
+  function avTxt(p) { var L = av[p.id] || [], m = mine(); return !L.length ? ['', 'غير متوفّر حالياً'] : m && L.indexOf(m) >= 0 ? ['y', 'متوفّر في هذا الفرع'] : ['y', 'متوفّر في فرع ' + bn(L[0])]; }
   function usd(v) { return '\u2066$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '\u2069'; }
   function img(u, a) { return '<img loading="lazy" alt="' + esc(a || '') + '" src="' + esc(/^https?:|^data:|^img\//.test(u || '') ? u : 'gmt-icon-192.png') + '" onerror="this.onerror=null;this.src=\'gmt-icon-192.png\';this.style.opacity=.25">'; }
   function show(id) { ['start', 'list', 'item'].forEach(function (x) { $(x).hidden = x !== id; }); $('home').hidden = id === 'start'; $('main').scrollTop = 0; }
   function part(p, i) { return String(p.category || '').split('›').map(function (x) { return x.trim(); })[i] || ''; }
   function cats() {
     var G = {}; list.forEach(function (p) { var k = part(p, 0) || 'منتجات أخرى'; (G[k] = G[k] || []).push(p); });
-    $('cats').innerHTML = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length; }).map(function (k) { var p = G[k].filter(function (x) { return x.image_url && av[x.id]; })[0] || G[k][0]; return '<button type="button" class="cat" data-c="' + esc(k) + '">' + img(p.image_url) + esc(k) + '<small>' + G[k].length + ' منتجاً</small></button>'; }).join('') || '<div class="empty"><b>جارٍ التحميل…</b></div>';
+    $('cats').innerHTML = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length; }).map(function (k) { var p = G[k].filter(function (x) { return x.image_url && av[x.id]; })[0] || G[k][0]; return '<button type="button" class="cat" data-c="' + esc(k) + '">' + img(p.image_url) + esc(k) + '<small>عدد المنتجات: ' + G[k].length + '</small></button>'; }).join('') || '<div class="empty"><b>جارٍ التحميل…</b></div>';
   }
   function sort(L) { var m = mine(); return L.slice().sort(function (a, b) { var s = function (p) { var x = av[p.id] || []; return m && x.indexOf(m) >= 0 ? 2 : x.length ? 1 : 0; }; return s(b) - s(a) || nm(a).localeCompare(nm(b), 'ar'); }); }
   function paint(L, t, s, subs, on) {
@@ -124,13 +132,13 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
   var cat = '';
   function openCat(k, sub) {
     cat = k; var L = list.filter(function (p) { return (part(p, 0) || 'منتجات أخرى') === k; }), S = []; L.forEach(function (p) { var s = part(p, 1); if (s && S.indexOf(s) < 0) S.push(s); }); if (sub) L = L.filter(function (p) { return part(p, 1) === sub; });
-    paint(sort(L), k, L.length + ' منتجاً', S, sub);
+    paint(sort(L), k, 'عدد المنتجات: ' + L.length, S, sub);
   }
   function search(q) {
     var n = norm(q); cat = ''; if (!n) { home(); return; }
     var w = n.split(' ').map(function (x) { return x.length > 4 ? x.replace(/^ال/, '') : x; }), L = list.filter(function (p) { return w.every(function (x) { return p._h.indexOf(x) >= 0; }); }), near = false;
     if (!L.length) try { L = (GMTSuggest.fuzzyProducts(list, q) || []).slice(0, 24); near = L.length > 0; } catch (_) {}
-    paint(near ? L : sort(L), 'نتائج البحث', near ? 'لم نجد «' + q + '» بالاسم نفسه، وهذه أقرب المنتجات:' : L.length + ' نتيجة لـ«' + q + '»');
+    paint(near ? L : sort(L), 'نتائج البحث', near ? 'لم نجد «' + q + '» بالاسم نفسه، وهذه أقرب المنتجات:' : 'عدد النتائج لـ«' + q + '»: ' + L.length);
   }
   function like(p) { var g = p.category; return sort(list.filter(function (x) { return x.id !== p.id && x.category === g; })).sort(function (a, b) { return (b.brand === p.brand) - (a.brand === p.brand); }).slice(0, 8); }
   function link(p) { var m = /#product=([\w%.-]+)/.exec(p.store_url || ''); return m ? 'store.html?direct=1#product=' + m[1] : ''; }
@@ -138,7 +146,7 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
     var my = ++seq, L = av[p.id] || [], v = Number(p.price) || 0, sy = 0; try { sy = window.GMTFx ? GMTFx.sypOf(v, p.id) : 0; } catch (_) {} cur = p;
     var m = mine(), B = L.slice().sort(function (a, b) { return (b === m) - (a === m); }), sim = like(p), lk = link(p);
     $('item').innerHTML = '<div class="top"><div><div class="im" id="big">' + img(p.image_url, nm(p)) + '</div><div class="th" id="th"></div></div><div><h1>' + esc(nm(p)) + '</h1><div class="pr" id="price">' + usd(v) + '</div>' + (sy ? '<div class="sy">\u2066' + sy.toLocaleString('en-US') + ' S.P\u2069</div>' : '') +
-      '<div class="br">' + (B.length ? B.map(function (k) { return '<span>' + (k === m ? 'متوفّر في هذا الفرع' : 'متوفّر في فرع ' + esc(bn(k))) + '</span>'; }).join('') : '<span class="no">متوفّر عند الطلب، اسأل أحد موظّفينا</span>') + '</div>' +
+      '<div class="br">' + (B.length ? B.map(function (k) { return '<span>' + (k === m ? 'متوفّر في هذا الفرع' : 'متوفّر في فرع ' + esc(bn(k))) + '</span>'; }).join('') : '<span class="no">غير متوفّر حالياً، ويسعد فريقنا بإخبارك عن موعد توفّره</span>') + '</div>' +
       '<div class="act">' + (lk ? '<button type="button" class="ib k" id="inshop">عرضه في المتجر</button>' : '') + '<button type="button" class="ib" id="bk">رجوع</button></div>' + (lk ? '<div class="qr" id="qr"></div>' : '') + '</div></div><div id="sp"></div>' +
       (sim.length ? '<h2>خيارات مشابهة</h2><div class="grid" id="sim">' + sim.map(function (x) { var a = avTxt(x); return '<button type="button" class="card" data-p="' + esc(x.id) + '">' + img(x.image_url) + '<b>' + esc(nm(x)) + '</b><span class="p">' + usd(x.price) + '</span><span class="av ' + a[0] + '">' + esc(a[1]) + '</span></button>'; }).join('') + '</div>' : '');
     show('item'); var bk = $('bk'); bk.onclick = function () { if (view.length) show('list'); else home(); };
@@ -146,7 +154,7 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
     try {
       var r = (await get('products?select=id,price,images,images_hidden,specs,compat&id=eq.' + encodeURIComponent(p.id)))[0]; if (my !== seq || !r) return;
       if (Number(r.price) > 0 && Number(r.price) !== v) { p.price = r.price; $('price').textContent = usd(r.price); var s2 = document.querySelector('#item .sy'); if (s2) s2.textContent = '\u2066' + GMTFx.sypOf(Number(r.price), p.id).toLocaleString('en-US') + ' S.P\u2069'; }
-      var hid = r.images_hidden || [], U = [p.image_url].concat(Array.isArray(r.images) ? r.images : []).map(function (x) { return typeof x === 'string' ? x : x && x.url; }).filter(function (x, i, a) { return x && a.indexOf(x) === i && hid.indexOf(x) < 0; }).slice(0, 10);
+      var hid = r.images_hidden || [], U = [p.image_url].concat(Array.isArray(r.images) ? r.images : [], p.inv_img || []).map(function (x) { return typeof x === 'string' ? x : x && x.url; }).filter(function (x, i, a) { return x && a.indexOf(x) === i && hid.indexOf(x) < 0; }).slice(0, 10);
       if (U.length > 1) { $('th').innerHTML = U.map(function (u, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + !i + '" aria-label="صورة ' + (i + 1) + '">' + img(u) + '</button>'; }).join(''); $('th').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; $('big').innerHTML = img(U[+b.getAttribute('data-i')], nm(p)); $('th').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }; }
       await need('GMTSpecs', 'gmt-specs.js?v=20261215b785'); if (my !== seq) return; var sp = GMTSpecs.forPublic ? GMTSpecs.forPublic(r.specs) : r.specs, d = GMTSpecs.meta(r.specs).desc, t = GMTSpecs.tableHTML(sp, { compat: r.compat }) || '';
       $('sp').innerHTML = (d || t ? '<h2>الوصف والمواصفات</h2>' : '') + (d ? '<p>' + esc(d) + '</p>' : '') + t;

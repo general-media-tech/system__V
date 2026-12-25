@@ -10,16 +10,16 @@
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261215b1273"></script>
-<script src="gmt-mic.js?v=20261215b1292" defer></script>
+<script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b938"></script>
-<script src="gmt-tools.js?v=20261215b1248"></script>
+<script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b938"></script>
+<script src="gmt-account.js?v=20261215b1342"></script>
 <script src="gmt-suggest.js?v=20261215b1032"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
-<script src="gmt-store-sync.js?v=20261215b785"></script>
+<script src="gmt-store-sync.js?v=20261215b1348"></script>
 <script src="gmt-pricereview.js?v=20261215b1303"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -63,8 +63,9 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>مراجعة الأسعار والمشتريات</h1><button class="btn" id="rl">فحصٌ جديد</button></div>
   <p class="sub">كلّ ما هو مسعَّر: أسعار ناطرة موافقتك · بلا مبيع · بلا كلفة · بخسارة — و«وين راح المشترى»: كلّ قطعة اشتريناها، كم بِيع منها، كم موجود بكلّ فرع، والفرق.</p>
-  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="nm">أسماء بلا منتج</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
+  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="ms">منتجات ناقصة</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="nm">أسماء بلا منتج</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
   <div id="pane-pr"><div class="sum" id="pr-sum"></div><div id="pr-list"><div class="em">جارٍ الفحص…</div></div></div>
+  <div id="pane-ms" style="display:none"><div class="em">جارٍ الحساب…</div></div>
   <div id="pane-ad" style="display:none"><div class="warn">اقتراح بس: ما في سعر بيتغيّر لحاله. المقارنة بوسطي هامش نفس القسم عنّا، وأسعار المنافسين مو داخلة لأنّ ما عنّا مصدر موثوق.</div><div id="ad-list"><div class="em">جارٍ الحساب…</div></div></div>
   <div id="pane-nm" style="display:none"><div class="warn">أسماء انكتبت باليد بالأوردرات والفواتير، فربحها ما بينعرف. اختار المنتج الصحّ ⇐ كلّ مبيع بهالاسم بينحسب إله بالتقارير. الأوردر والمخزون ما بيتغيّروا.</div><div id="nm-list"><div class="em">جارٍ الحساب…</div></div></div>
   <div id="pane-tr" style="display:none"><div class="warn" id="tr-note"></div><div class="sum" id="tr-sum"></div><input id="tr-q" class="btn" style="width:100%;font-weight:600;margin-bottom:8px" placeholder="ابحث باسم المنتج…"><div id="tr-list"></div></div>
@@ -92,12 +93,12 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     var cols = (await get(M, 'inv_columns?is_branch=eq.true&select=key_name').catch(function () { return []; })).map(function (c) { return c.key_name; });
     var transit = cols.filter(function (k) { return k === 'germany' || k === 'china'; }), local = cols.filter(function (k) { return transit.indexOf(k) < 0; });
     if (!local.length) { local = GMTPriceReview.LOCAL; transit = GMTPriceReview.TRANSIT; }
-    var pcols = ['id', 'name', 'barcode', 'price', 'wholesale_price', 'cost_price', 'net_cost'].concat(local, transit).join(',');
+    var pcols = ['id', 'name', 'barcode', 'price', 'wholesale_price', 'cost_price', 'net_cost', 'image_url', 'images', 'specs', 'compat', 'cat_main', 'cat_sub', 'alt_names'].concat(local, transit).join(',');
     var res = await Promise.all([
       get(M, 'products?select=' + pcols),
       S ? get(S, 'gmt_store?id=eq.1&select=products').then(function (r) { var p = r[0] && r[0].products; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_) { p = []; } } return Array.isArray(p) ? p : []; }).catch(function () { return []; }) : [],
       get(M, 'gmt_price_changes?select=*').catch(function () { return []; }),
-      get(M, 'import_log?status=eq.arrived&select=inv_number,status,arrived_at,created_at,items_snapshot'),
+      get(M, 'import_log?status=eq.arrived&select=inv_number,supplier,shipping_notes,status,arrived_at,created_at,items_snapshot'),
       get(M, 'branch_stock_transfers?from_branch=eq.rebuild&status=eq.received&select=id,transfer_number,received_at'),
       get(M, 'invoice_items?select=product_id,qty,invoice_id'),
       get(M, 'invoices?select=id,is_refund,created_at'),
@@ -109,7 +110,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     var invBy = {}, salesStart = null; res[6].forEach(function (i) { invBy[i.id] = i; if (!salesStart || i.created_at < salesStart) salesStart = i.created_at; });
     var orderTexts = res[7].map(function (o) { var t = String(o.product || ''); try { var it = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : o.items_json; if (Array.isArray(it)) t += ' ' + it.map(function (x) { return x && x.name; }).join(' '); } catch (_) {} return t; });
     var props = await readProps().catch(function () { return { items: [] }; });
-    D = { props: props, products: res[0], store: res[1], changes: res[2], local: local, transit: transit, salesStart: salesStart };
+    D = { avg: res[8], purchases: res[3], props: props, products: res[0], store: res[1], changes: res[2], local: local, transit: transit, salesStart: salesStart };
     PR = GMTPriceReview.pricing(res[0], res[1], res[2], { local: local });
     PR.costGaps = res[8] ? GMTPriceReview.costGaps(res[0], res[8]) : null;
     TR = GMTPriceReview.trace({ salesStart: salesStart, products: res[0], purchases: res[3],
@@ -118,6 +119,24 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
       orderTexts: orderTexts }, { local: local, transit: transit });
   }
 
+  /* ── (CAT-F18 · seq 2721) «منتجات ناقصة»: المراجعة الشخصية — gmt-missing.js ── */
+  async function saveCost(id, v) {
+    var M = GMT_DB.MAIN;
+    try {
+      var r = await fetch(M.url + '/rest/v1/products?id=eq.' + encodeURIComponent(id), { method: 'PATCH', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ cost_price: v }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status); if (!((await r.json()) || []).length) throw new Error('المنتج مو موجود');
+      D.products.forEach(function (p) { if (String(p.id) === id) p.cost_price = v; });
+      try { window.GMTAudit && GMTAudit.log({ action: 'cost_set_review', entity: 'products', entityId: String(id), newValue: String(v) }); } catch (_) {}
+      return true;
+    } catch (e) { GMTAsk.alert('ما انحفظ: ' + e.message); return false; }
+  }
+  async function renderMs() {
+    var h = $('pane-ms'); if (!D) { h.innerHTML = '<div class="em">جارٍ الحساب…</div>'; return; }
+    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261215b1337'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
+    var G = window.GMTSuggest;
+    GMTMissing.mount(h, { products: D.products, avg: D.avg, purchases: D.purchases, store: D.store, cols: D.local, transit: D.transit, search: G && G.filter ? function (q, L) { return G.filter(q, L); } : null,
+      savePrice: async function (id, v) { var ok = await setPrice(id, v, null); if (ok) D.products.forEach(function (p) { if (String(p.id) === id) p.price = v; }); return ok; }, saveCost: saveCost });
+  }
   /* ── ① الأسعار ── */
   function card(cls, title, n, ex, body) { return '<div class="card ' + cls + '"><div class="hd"><b>' + title + '</b><span class="cnt">' + n + '</span></div><div class="ex">' + ex + '</div>' + body + '</div>'; }
   function tbl(head, rows, max) {
@@ -284,12 +303,12 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   async function run() {
     $('pr-list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('tr-list').innerHTML = '';
-    try { await load(); renderPr(); renderTr(); }
+    try { await load(); renderPr(); renderTr(); if ($('pane-ms').style.display !== 'none') renderMs(); }
     catch (e) { $('pr-list').innerHTML = '<div class="warn">تعذّر الفحص: ' + esc(e.message) + '</div>'; }
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,[data-kind]'); if (!b) return;
-    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); $('pane-nm').style.display = b.dataset.tab === 'nm' ? '' : 'none'; if (b.dataset.tab === 'nm') renderNm(); }
+    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); $('pane-ms').style.display = b.dataset.tab === 'ms' ? '' : 'none'; if (b.dataset.tab === 'ms') renderMs(); $('pane-nm').style.display = b.dataset.tab === 'nm' ? '' : 'none'; if (b.dataset.tab === 'nm') renderNm(); }
     else if (b.hasAttribute('data-nm')) saveNm(b);
     else if (b.dataset.kind) { trKind = b.dataset.kind; renderTr(); }
     else if (b.hasAttribute('data-pfill')) { var inp = document.querySelector('[data-pin="' + b.getAttribute('data-pfill') + '"]'); if (inp) { inp.value = b.getAttribute('data-v'); inp.focus(); } }
@@ -300,6 +319,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   $('tr-q').addEventListener('input', paintTr);
   document.addEventListener('keydown', function (e) { var i = e.target.closest && e.target.closest('[data-pin]'); if (i && e.key === 'Enter') { e.preventDefault(); var b = i.closest('.pe').querySelector('[data-pset]'); setPrice(i.getAttribute('data-pin'), Number(i.value), b); } });   /* (B1114) Enter = اعتمد */
   document.addEventListener('input', function (e) { var i = e.target.closest && e.target.closest('[data-prop-in]'); if (!i) return; var bx = i.closest('[data-prop]'), x = openProps().filter(function (y) { return String(y.id) === bx.getAttribute('data-prop'); })[0]; if (x) bx.querySelector('[data-prop-bat]').innerHTML = withBat(x, Number(i.value)); });
+  if (/[?&]tab=ms/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="ms"]').click(); }, 0);
   if (/[?&]tab=nm/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="nm"]').click(); }, 0);
   if (/[?&]tab=ad/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="ad"]').click(); }, 0);
   if (/[?&]tab=tr/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="tr"]').click(); }, 0);
@@ -310,8 +330,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1292" defer></script>
-<script src="gmt-pwa.js?v=20261215b1318"></script>
-<script src="gmt-whatsnew.js?v=20261215b1318"></script>
-<script src="gmt-refresh.js?v=20261215b1292"></script>
+<script src="gmt-pwa.js?v=20261215b1358"></script>
+<script src="gmt-whatsnew.js?v=20261215b1358"></script>
+<script src="gmt-refresh.js?v=20261215b1357"></script>
 </body>
 </html>
