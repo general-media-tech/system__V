@@ -108,7 +108,7 @@
         var d = db();
         if (!d) { _mem = _mem || {}; return _mem; }
         try {
-            var r = await fetch(d.url + '/rest/v1/gmt_settings?select=key,value', {
+            var r = await fetch(d.url + '/rest/v1/gmt_settings?select=key,value&key=not.like.cc_claim*', {
                 headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }
             });
             if (!r.ok) throw new Error('HTTP ' + r.status);

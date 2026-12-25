@@ -8730,7 +8730,7 @@ return null;
 }
 function parseUrl(url) {
 try {
-var u = new URL(url, location.href);
+var u = new URL(url, document.baseURI);
 if (!u.hostname.includes('supabase.co'))
 return { kind: 'other', u: u };
 if (u.pathname.startsWith('/storage/'))
