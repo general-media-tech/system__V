@@ -198,6 +198,14 @@
     allow: (img) => { if (img) img.dataset.gimgAllow = '1'; }
   };
 
+  /* (seq 2777) الصور صارت على الموقع: رابط تخزين قديم (فاتورة أو جرد قديم) وصورته راحت من التخزين ⇒ نفس الصورة من img/p بدل مربّع فاضي */
+  global.addEventListener('error', function (e) {
+    const im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.gimgSite) return;
+    const m = /\/storage\/v1\/object\/public\/products-images\/([^?#]+)/.exec(im.currentSrc || nativeGet.call(im) || ''); if (!m) return;
+    im.dataset.gimgSite = '1'; e.stopImmediatePropagation();
+    try { nativeSet.call(im, new URL('img/p/' + m[1].split('/').map((x) => (/^[_.]/.test(x) ? 'x' + x : x)).join('/'), document.baseURI).href); } catch (_) {}
+  }, true);
+
   if (document.readyState !== 'loading') init();
   else document.addEventListener('DOMContentLoaded', init);
 })(window);
