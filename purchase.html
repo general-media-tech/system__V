@@ -216,7 +216,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b1248"></script>
+  <script src="gmt-core.js?v=20261215b1273"></script>
   <script src="gmt-mic.js?v=20261215b1138" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261215b1158"></script>
@@ -225,7 +225,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-poitem.js?v=20261215b1248"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
   <script src="gmt-scan.js?v=20261215b1253" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-scanrecv.js?v=20261215b1253"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
+  <script src="gmt-scanrecv.js?v=20261215b1263"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
@@ -6146,6 +6146,7 @@ function _bcItems(){
     if(bc&&prods.length&&!byBc[bc]){ if(p&&p.barcode){ o.old=bc; o.oldName=o.name; o.barcode=p.barcode; o.name=p.name||o.name; } else o.unknown=true; }
     /* (PRT-F48 · A/F) قالب الملصق بيقرا {price}/{model} ⇐ سعر **البيع** وموديل منتج النظام (مو سعر الشراء بالفاتورة) */
     { const sp=byBc[String(o.barcode).trim()]||p; if(sp) o.data={price:Number(sp.price)>0?'$'+Number(sp.price).toFixed(2):'',model:sp.short||''}; }
+    o.pid=p?p.id:(r.id||it.id||(it.product&&it.product.id)||''); o._it=it;   /* (PUR-F88) لتوليد باركود للبند اللي بلاه */
     if(r.ctn!=null) o.ctn=r.ctn;
     if(r.ctn!=null&&_iid) o.gl=new URL('purchase.html?open='+encodeURIComponent(_iid)+'&ctn='+encodeURIComponent(r.ctn),location.href).href;
     return o; });
@@ -6158,8 +6159,40 @@ async function _bcConfirm(B){
       {title:'باركودات تغيّرت',cancelText:'رجوع',choices:[{k:'cur',t:'اطبع الباركود الحاليّ',pri:1},{k:'skip',t:'اطبع الباقي بلاهم'}]});
     if(!k) return false; if(k==='skip') B.items=B.items.filter(x=>!x.old);
   }
+  /* (PUR-F88 · المالك seq 2682 «اذا منتج مو معرف اساوي له باركود») بنود بلا باركود ⇐ منولّد إلها باركود محلّ وبينحفظ بمنتجها، وبعدين بتنطبع */
+  if(B.noBc.length){
+    const can=B.noBc.filter(x=>x.pid&&(prods||[]).some(p=>String(p.id)===String(x.pid)));
+    if(can.length){
+      const k=await GMTAsk.choose(B.noBc.length+' بند بلا باركود:\n'+B.noBc.slice(0,8).map(x=>'• '+x.name).join('\n')+(B.noBc.length>8?'\n…':'')+'\n\n'+(can.length<B.noBc.length?(B.noBc.length-can.length)+' منهم مو مربوطين بمنتج بالنظام — اربطهم أوّل.\n':'')+'بولّد لـ'+can.length+' منهم باركود جديد (بيبلّش بـ2، يعني باركود محلّ ما بيتلخبط مع باركود شركة)، وبيتسجّل بالمنتج نفسه، وبيطلع بنقطة البيع.',
+        {title:'🏷️ بنود بلا باركود',cancelText:'رجوع',choices:[{k:'gen',t:'ولّد إلهم باركود واطبع',pri:1},{k:'skip',t:'اطبع الباقي بلاهم'}]});
+      if(!k) return false;
+      if(k==='gen'){ const n=await _bcGenerate(can); if(n) toast('✅ انعمل باركود لـ'+n+' بند وانحفظ بمنتجاتهم','ok'); }
+    }
+  }
+  B.noBc=B.noBc.filter(x=>!String(x.barcode).trim());
   if(B.unknown.length) toast('⚠️ '+B.unknown.length+' بند ما إلهم منتج بالنظام لسّا (باركودهم ما رح ينقرا قبل ما ينضافوا): '+B.unknown.slice(0,3).map(x=>x.name).join(' · '),'err');
   return true;
+}
+/* (PUR-F88) باركود محلّ EAN-13 بيبلّش بـ2 (نطاق الاستعمال الداخلي) · ما بيتكرّر مع أيّ باركود بالنظام · بينكتب بس إذا المنتج لسّا بلا باركود بالقاعدة */
+function _bcNew(taken){ for(let t=0;t<50;t++){ const d=[2]; for(let i=0;i<11;i++) d.push(Math.floor(Math.random()*10)); let sum=0; for(let i=0;i<12;i++) sum+=d[i]*(i%2?3:1); d.push((10-sum%10)%10); const c=d.join(''); if(!taken.has(c)){ taken.add(c); return c; } } return ''; }
+async function _bcGenerate(rows){
+  const taken=new Set(); (prods||[]).forEach(p=>{ if(p.barcode) taken.add(String(p.barcode).trim()); if(p.maker_barcode) taken.add(String(p.maker_barcode).trim()); });
+  let n=0; const seen={};
+  for(const x of rows){
+    const pid=String(x.pid); if(seen[pid]){ x.barcode=seen[pid]; n++; continue; }
+    const p=(prods||[]).find(q=>String(q.id)===pid); if(!p) continue;
+    if(String(p.barcode||'').trim()){ x.barcode=seen[pid]=String(p.barcode).trim(); n++; continue; }
+    const bc=_bcNew(taken); if(!bc) continue;
+    try{
+      const r=await sb('PATCH','/rest/v1/products?id=eq.'+encodeURIComponent(pid)+'&or=(barcode.is.null,barcode.eq.)',{barcode:bc});
+      const got=Array.isArray(r)&&r[0]; const fin=got?bc:'';
+      if(!got){ const cur=await sb('GET','/rest/v1/products?id=eq.'+encodeURIComponent(pid)+'&select=barcode'); const b2=(cur&&cur[0]&&cur[0].barcode)||''; if(!b2) continue; x.barcode=seen[pid]=b2; p.barcode=b2; n++; continue; }
+      p.barcode=fin; x.barcode=seen[pid]=fin; if(x._it){ if(x._it.product) x._it.product.barcode=fin; else x._it.barcode=fin; }
+      try{ GMTAudit.log({action:'product_barcode_generated',entity:'products',entityId:pid,entityName:p.name||'',field:'barcode',oldValue:'',newValue:fin,reason:'فاتورة شراء بلا باركود (PUR-F88)'}); }catch(_){}
+      n++;
+    }catch(e){ toast('تعذّر حفظ باركود '+(p.name||'')+': '+(e&&e.message||e),'err'); }
+  }
+  return n;
 }
 /* (PRT-F36) محتويات كرتونة: من مسح QR لصقة الكرتونة (?open=…&ctn=…) */
 function openCarton(n){
@@ -8197,13 +8230,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1262"></script>
+<script src="gmt-pwa.js?v=20261215b1273"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1248"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1262"></script>
+<script src="gmt-whatsnew.js?v=20261215b1273"></script>
 <script src="gmt-refresh.js?v=20261215b1253"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -8211,7 +8244,7 @@ try {
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
-<script src="gmt-invsearch.js?v=20261215b1253"></script>
+<script src="gmt-invsearch.js?v=20261215b1263"></script>
 <script>
 /* (TASK-0333 · المالك seq 563 «انظر إلى نشرة الأسعار أو القائمة المنسدلة بشكل عام») القوائم المنسدلة (فلترة الأعمدة · نشرة أسعار · …) كانت
    تُفتح من حافّة الزرّ فتخرج عن الشاشة على الهاتف ويُقصّ نصفها. الآن كلّ قائمةٍ تُفتح تُزاح لتبقى داخل الشاشة كاملةً، وإن كانت أطول من الشاشة تُمرَّر بداخلها. */
