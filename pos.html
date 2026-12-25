@@ -12010,7 +12010,7 @@ function printDailyClose(p) {
   const vTxt = Math.abs(p.variance) < 0.01 ? 'مطابق ✓' : (p.variance > 0 ? 'زيادة ' + f(p.variance) : 'عجز ' + f(Math.abs(p.variance)));
   const row = (a,b,bold) => `<tr><td style="padding:3px 0;${bold?'font-weight:900;':''}">${a}</td><td style="padding:3px 0;text-align:left;${bold?'font-weight:900;':''}">${b}</td></tr>`;
   const make = (paper) => `<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقفيل اليوم</title>
-    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${paper === 58 ? 48 : paper === 70 ? 70 : 72}mm;margin:0 auto;padding:8px ${paper === 58 ? 2 : 10}px;color:#000}
+    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${paper === 58 ? 48 : paper === 70 || paper === 60 ? paper : 72}mm;margin:0 auto;padding:8px ${paper === 58 ? 2 : 10}px;color:#000}
     h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}
     table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}
     .big{font-size:13px}</style></head><body data-paper="${paper}">
