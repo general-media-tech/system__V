@@ -43,6 +43,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), A = '6291041500213', B 
   await pg.evaluate(async a => { if (!window.GMTScanCard) await new Promise(r => { const e = document.createElement('script'); e.src = 'gmt-scancard.js'; e.onload = r; document.head.appendChild(e); }); await GMTScanCard.show(a); }, A);
   await pg.waitForFunction(() => /النوع/.test((document.querySelector('[data-sc-kind]') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   const t = await pg.evaluate(() => document.querySelector('[data-scan-card]').innerText); ok(/EAN-13/.test(t) && /مربوط بـ2 منتجات/.test(t) && /دوّر على متلها/.test(t), 'البطاقة: النوع · باركود لمنتجين · «دوّر على متلها»');
+  await pg.evaluate(([a, b]) => { window.__L = [window.__box(b, 280, 220)]; }, [A, B]); await pg.click('[data-sc-find]'); await sleep(2500); s = await st();
+  ok(s.open && /مو المطلوبة/.test(s.msg) && await pg.evaluate(() => !document.querySelector('[data-scan-card]')), 'من البطاقة ⇒ البطاقة بتسكّر والكاميرا بتضلّ فاتحة');
   const E = o.errs.filter(x => !/favicon|404|400|406|Failed to load/.test(x)); ok(!E.length, 'بلا أخطاء ' + E.join('|').slice(0, 200));
   await o.browser.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('CRASH', e.message); process.exit(1); });

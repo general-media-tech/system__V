@@ -185,19 +185,20 @@
   }
   /* نفس الصفحة ⇒ بيفتح مكانه بلا تحميل جديد */
   function act(e) {
-    var t = function (n) { return e.target.closest('[' + n + ']'); }, b, here = function (fn) { e.preventDefault(); var m = M; if (m) m.close(); fn(); };
+    var t = function (n) { return e.target.closest('[' + n + ']'); }, b, here = function (fn) { e.preventDefault(); var m = M; if (m) m.close(); fn(); },
+      later = function (fn) { var n = 0; here(function () { setTimeout(function go() { var st = g.GMTBack && g.GMTBack._state && g.GMTBack._state(); if (st && (st.owe || st.moving) && n++ < 30) { setTimeout(go, 50); return; } fn(); }, 80); }); };
     /* (LNS-F56) من الرئيسية الرابط بيفتح طبقة جوّا الصفحة (gmt-layers.js) ⇒ البطاقة كانت تضلّ فوقها، وتسكيرها بعد الفتح بيرجّع خطوة
        بالتاريخ فبتتسكّر الطبقة معها ⇒ منسكّر البطاقة، مننطر خطوتها تنشال، وبعدها منفتح */
     var ln = e.target.closest('a[href]'), L = g.GMTLayers;
     if (ln && L && L.open && ln.target !== '_blank' && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[^:#?]+\.html(\?|#|$)/.test(ln.getAttribute('href'))) {
-      var to = ln.getAttribute('href'), n = 0;
-      here(function () { setTimeout(function go() { var st = g.GMTBack && g.GMTBack._state && g.GMTBack._state(); if (st && (st.owe || st.moving) && n++ < 30) { setTimeout(go, 50); return; } L.open(to); }, 80); });   /* ٨٠: التسكير بينحسب بمراقب الصفحة مو فوراً */
+      var to = ln.getAttribute('href');
+      later(function () { L.open(to); });   /* ٨٠: التسكير بينحسب بمراقب الصفحة مو فوراً */
       return;
     }
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }
-    if ((b = t('data-sc-find'))) { var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') }; here(function () { lib('GMTScan', 'gmt-scan.js').then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); }); return; }
+    if ((b = t('data-sc-find'))) { var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') }; later(function () { lib('GMTScan', 'gmt-scan.js').then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); }); return; }
     if ((b = t('data-sc-print'))) { var bc = b.getAttribute('data-sc-print'), nm = b.getAttribute('data-nm'); lib('GMTAsk', 'gmt-ask.js').then(function (A) { return A.prompt('كم ملصق بدّك من «' + nm + '»؟', { title: 'اطبع باركوده', value: '1', okText: 'اطبع' }); }).then(function (v) { if (v == null) return; v = String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).trim(); if (!/^\d{1,3}$/.test(v) || !+v) { tell('اكتب عدد من ١ لـ٩٩٩'); return; } return print([{ name: nm, barcode: bc, qty: +v }]); }).catch(function (x) { tell(x.message); }); return; }
     if ((b = t('data-sc-sell')) && typeof g.posWedge === 'function') { var c = b.getAttribute('data-sc-sell'); here(function () { g.posWedge(c, true); }); return; }
     if ((b = t('data-sc-pid')) && typeof g.openDetailModal === 'function' && page() === 'inventory.html') { var p = b.getAttribute('data-sc-pid'); here(function () { g.openDetailModal(p); }); return; }
