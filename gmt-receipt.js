@@ -55,6 +55,12 @@
       footer: '<div style="display:flex;gap:8px;flex-wrap:wrap;width:100%"><button type="button" data-r-go class="u-btn u-btn--prim" style="flex:2 1 160px;min-height:46px;background:#d5001c;color:#fff;border-color:#d5001c" disabled>🖨️ اطبع</button><button type="button" data-r-find class="u-btn u-btn--second" style="flex:1 1 120px;min-height:46px">🔎 غيّر الطابعة</button>' + (o.system ? '<button type="button" data-r-sys class="u-btn u-btn--second" style="flex:1 1 100%;min-height:40px">طابعة موصولة بكبل أو واي فاي</button>' : '') + '</div>' });
     var q = function (s) { return m.el.querySelector(s); }, st = function (t, bad) { var e = q('[data-r-st]'); if (e) { e.textContent = t; e.style.color = bad ? '#b91c1c' : '#166534'; } };
     var alive = function () { return doc.contains(m.el); };
+    /* قائمة الطابعات بتتزامن من القاعدة بأيّ لحظة ⇒ الرقم اللي معنا ممكن يتبدّل ⇒ منرجع نلاقي نفسها قبل كلّ إرسال */
+    function resolve() {
+      var P = g.GMTPrint, was = printer; if (was && P.getPrinter(was.id)) return printer = P.getPrinter(was.id);
+      P.ensureDefaults(); var D = direct(), A = P.active().printer;
+      return printer = (was && D.filter(function (p) { return p.model === was.model; })[0]) || D.filter(function (p) { return A && p.id === A.id; })[0] || D[0] || P.addPrinter({ model: 'phomemo-m110', name: 'طابعة بلوتوث' });
+    }
     async function preview() {
       var my = ++seq, w = widthOf(printer); cur = null; q('[data-r-go]').disabled = true;
       try { var cv = await draw(o.make, w); if (my !== seq || !alive()) return; cur = cv; cv.style.cssText = 'width:' + (w === 72 ? 300 : 230) + 'px;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)'; var h = q('[data-r-prev]'); h.innerHTML = ''; h.appendChild(cv);
@@ -72,11 +78,11 @@
     async function go() {
       if (busy || !cur) return; busy = true; var b = q('[data-r-go]'), P = g.GMTPrint, n = Math.max(1, Math.min(5, q('[data-r-n]').value | 0 || 1)), dens = q('[data-r-d]').value | 0, w = widthOf(printer), cv = cur; b.disabled = true;
       try {
-        var phom = P.MODELS[printer.model].protocol === 'phomemo';
+        resolve(); var phom = P.MODELS[printer.model].protocol === 'phomemo';
         if (phom) { st('📶 عم أوصل للطابعة…'); await g.GMTPhomemo.connect(); if (foreign()) { g.GMTPhomemo.disconnect(); throw new Error('هالطابعة نوع تاني، ولسّا ما ضفنا أوامرها. ما انبعت إلها شي.'); } who(); }
-        var L = parts(cv), md = roll(w);
+        var L = parts(cv);
         for (var c = 0; c < n; c++) for (var i = 0; i < L.length; i++) {
-          var r = await P.printCanvas(L[i], { op: 'receipt', kind: 'receipt', labelW: w, labelH: Math.round(L[i].height / DPM), printerId: printer.id, mediaId: md.id, copies: 1, ref: o.ref, settings: { dens: dens, head: false } },
+          resolve(); var r = await P.printCanvas(L[i], { op: 'receipt', kind: 'receipt', labelW: w, labelH: Math.round(L[i].height / DPM), printerId: printer.id, mediaId: roll(w).id, copies: 1, ref: o.ref, settings: { dens: dens, head: false } },
             function (x) { st('🖨️ عم تنبعت… ' + Math.round((c * L.length + i + Math.min(1, x || 0)) / (n * L.length) * 100) + '٪'); });
           if (!r.ok) { var e1 = new Error(r.error || (r.errors || []).join(' · ') || 'ما انبعتت'); e1.some = c + i > 0; throw e1; }
         }
@@ -88,7 +94,7 @@
     if (q('[data-r-sys]')) q('[data-r-sys]').onclick = function () { if (!mobile()) set({ way: 'sys' }); m.close(); o.system(); };
     try { await libs(); } catch (e) { if (alive()) q('[data-r-prev]').textContent = '⚠️ ' + e.message; return m; }
     if (!alive()) return m;
-    g.GMTPrint.ensureDefaults(); var D = direct(), A = g.GMTPrint.active().printer; printer = D.filter(function (p) { return A && p.id === A.id; })[0] || D[0] || g.GMTPrint.addPrinter({ model: 'phomemo-m110', name: 'طابعة بلوتوث' });
+    resolve();
     who(); await preview(); return m;
   }
   g.GMTReceipt = { open: open, _draw: draw, _parts: parts, forgetWay: function () { set({ way: '' }); } };
