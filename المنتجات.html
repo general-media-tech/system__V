@@ -129,9 +129,10 @@ body{padding-bottom:64px}
       (specs ? '<b style="display:block;margin-top:10px">المواصفات</b><table>' + specs + '</table>' : '') +
       (p.compat ? '<div style="margin-top:8px"><b>متوافق مع:</b> ' + esc(p.compat) + '</div>' : '') +
       '<button type="button" data-relnet-open style="margin-top:12px;width:100%;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer">شبكة العلاقات — شو بيركب عليها وشو بدائلها</button>' +
+      (p.barcode ? '<button type="button" data-find-cam style="margin-top:8px;width:100%;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer">دوّر عليها بالكاميرا</button>' : '') +
       '<button type="button" data-invnet-open style="margin-top:8px;width:100%;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer">📜 فواتير هالمنتج — مبيع · شراء · نقل</button>' +
       '<button style="margin-top:8px;width:100%;border:0;background:#0f1219;color:#fff;border-radius:12px;padding:11px;font:inherit;font-weight:800;cursor:pointer" data-x>إغلاق</button></div>';
-    ov.addEventListener('click', function (e) { if (e.target.closest('[data-invnet-open]')) { if (window.GMTInvNet) GMTInvNet.open(p, { get: get, admin: !!(window.GMTRole && GMTRole.isAdmin()) }); return; } if (e.target.closest('[data-relnet-open]')) { if (window.GMTRelNet) GMTRelNet.open(p, all, { stock: total }); return; } if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
+    ov.addEventListener('click', function (e) { if (e.target.closest('[data-find-cam]')) { if (window.GMTScan && GMTScan.find) GMTScan.find(p); return; } if (e.target.closest('[data-invnet-open]')) { if (window.GMTInvNet) GMTInvNet.open(p, { get: get, admin: !!(window.GMTRole && GMTRole.isAdmin()) }); return; } if (e.target.closest('[data-relnet-open]')) { if (window.GMTRelNet) GMTRelNet.open(p, all, { stock: total }); return; } if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
     document.body.appendChild(ov);
     try { if (window.GMTPlanBadge) GMTPlanBadge.fill(ov); } catch (_) {}
   }
