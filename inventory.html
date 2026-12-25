@@ -16198,6 +16198,7 @@ async function printStockTransferInvoice(transferId) {
     fetchPrices: async (ids) => { if (!ids.length) return []; const r = await sbFetch('GET', `/rest/v1/products?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,price,wholesale_price,net_cost`); return Array.isArray(r?.data) ? r.data : (Array.isArray(r) ? r : []); },   /* (POS-D07) الأسعار حيّة وقت الطباعة */
     fetchItems: async (id) => {
       const res = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
+      if (!Array.isArray(res) && !Array.isArray(res?.data)) throw new Error((res && res.error) || 'ما وصل ردّ');   /* (PRT-F55) كانت تنطبع ورقة نقل فاضية */
       return Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []);
     }
   });

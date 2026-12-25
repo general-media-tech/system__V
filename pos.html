@@ -3520,7 +3520,8 @@ async function posPrintTransfer(id) {
   }
   const o = {
     products: allProducts || [],
-    fetchItems: async tid => _mvGet('stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*'),
+    /* (PRT-F55) النت مقطوع ⇐ خطأ واضح، مو ورقة نقل فاضية (_mvGet بيبلع الخطأ) */
+    fetchItems: async tid => { const r = await sbFetch(CONFIG.SUPABASE_URL + '/rest/v1/stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*', { headers: sbHeaders() }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
     fetchPrices: async ids => ids.length ? _mvIn('products', 'id', ids, 'id,price,wholesale_price,net_cost') : []
   };
   return GMTTransferPrint.print(d.tr, o);
