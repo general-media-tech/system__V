@@ -98,7 +98,12 @@
       if (hit) legacy.push({ at: lg.created_at, k: 'purchase', d: n(hit.qty), br: '', doc: { t: 'purchase', id: lg.id, num: lg.inv_number }, note: 'شراء ' + (lg.inv_number || '') + (lg.supplier ? ' · ' + lg.supplier : '') });
     });
     legacy.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
-    return { id: String(id), p: p, name: o.name || p.name || '', bc: bc, keys: keys, brLbl: brLbl, moves: moves, H: H, cutoff: cutoff, legacy: legacy, br: '', k: '' };
+    /* (SH-F52 · seq 2671 «كل فاتورة الها اسم المشتري ويمكن البحث والها رقم فريد») رقم الفاتورة واسم الزبون بسطر المبيع بدل المعرّف */
+    var sids = {}; legacy.forEach(function (e) { if (e.doc && e.doc.t === 'invoice' && e.doc.id) sids[e.doc.id] = 1; }); moves.forEach(function (m) { if (m._k === 'sales' && m.ref_id && /^\d+$/.test(String(m.ref_id))) sids[m.ref_id] = 1; });
+    var INV = {}, sl = Object.keys(sids);
+    for (var i = 0; i < sl.length; i += 100) (await soft('invoices?id=in.(' + sl.slice(i, i + 100).map(encodeURIComponent).join(',') + ')&select=id,inv_number,customer_name') || []).forEach(function (v) { INV[String(v.id)] = v; });
+    legacy.forEach(function (e) { var v = e.doc && e.doc.t === 'invoice' && INV[String(e.doc.id)]; if (v) e.note = e.note.replace('#' + e.doc.id, '#' + (v.inv_number || v.id) + (v.customer_name ? ' · ' + v.customer_name : '')); });
+    return { id: String(id), inv: INV, p: p, name: o.name || p.name || '', bc: bc, keys: keys, brLbl: brLbl, moves: moves, H: H, cutoff: cutoff, legacy: legacy, br: '', k: '' };
   }
 
   function stockChips() {
@@ -141,7 +146,8 @@
     var R = rows(); S._docs = [];
     var h = R.map(function (m) {
       var d = moveDoc(m), i = S._docs.push(d) - 1, dl = n(m.delta), who = m.user_name || m.actor || '';
-      var ref = m._h ? (m._h.transfer_number || '') + ' · ' + brName(m._h.from_branch) + ' ⇐ ' + brName(m._h.to_branch) : (m.ref_id && !UUID.test(m.ref_id) ? m.ref_id : '');
+      var sv = m._k === 'sales' && m.ref_id && S.inv && S.inv[String(m.ref_id)];
+      var ref = m._h ? (m._h.transfer_number || '') + ' · ' + brName(m._h.from_branch) + ' ⇐ ' + brName(m._h.to_branch) : sv ? 'فاتورة #' + (sv.inv_number || sv.id) + (sv.customer_name ? ' · ' + sv.customer_name : '') : (m.ref_id && !UUID.test(m.ref_id) ? m.ref_id : '');
       return '<div data-pm-row class="pm-row"><b class="pm-d" dir="ltr" style="color:' + (dl >= 0 ? '#15803d' : '#dc2626') + '">' + sg(dl) + '</b>' +
         '<div class="pm-m"><div><span style="color:' + kColor(m._k) + ';font-weight:900">' + esc(kName(m._k)) + '</span> · ' + esc(brName(m.branch_key)) + ' <span class="pm-s" dir="ltr">(' + fmt(m.qty_before) + ' ⇐ ' + fmt(m.qty_after) + ')</span></div>' +
         '<div class="pm-s">' + esc(dt(m.created_at)) + (who ? ' · ' + esc(who) : ' · <b style="color:#dc2626">مين؟ مو مسجّل</b>') + (ref ? ' · ' + esc(ref) : '') + (m.note ? ' · ' + esc(m.note) : '') + '</div></div>' + docBtn(i, d) + '</div>';
@@ -160,6 +166,24 @@
     var w = warnings(); var we = b.querySelector('[data-pm-warn]'); we.innerHTML = w; we.style.display = w ? 'block' : 'none';
     b.querySelector('[data-pm-sum]').innerHTML = summary();
     b.querySelector('[data-pm-list]').innerHTML = list();
+    find();
+  }
+  /* (SH-F52 · المالك seq 2671 «خانة البحث … الفواتير السجل وكلشي») بحث بسطور الحركة — عرض بس · بأرقام عربية أو إنكليزية */
+  function norm(v) { return String(v == null ? '' : v).toLowerCase().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/[\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
+  function find() {
+    var b = doc.getElementById('movement-modal'); if (!b) return;
+    var q = b.querySelector('[data-pm-q]'), R = [].slice.call(b.querySelectorAll('[data-pm-list] [data-pm-row], [data-pm-list] [data-pm-lrow]')), w = norm(q.value).split(' ').filter(Boolean), hits = 0;
+    q.style.display = R.length >= 5 ? '' : 'none';
+    R.forEach(function (r) { var t = norm(r.textContent), ok = w.every(function (x) { return t.indexOf(x) >= 0; }); r.style.display = ok ? '' : 'none'; if (ok) hits++; });
+    var leg = b.querySelector('[data-pm-legacy]'); if (leg && w.length && leg.querySelector('[data-pm-lrow]:not([style*="none"])')) leg.open = true;
+    var none = b.querySelector('[data-pm-none]'); if (none) none.remove();
+    if (w.length && !hits) b.querySelector('[data-pm-list]').insertAdjacentHTML('beforeend', '<div class="pm-empty" data-pm-none>ما في حركة بهالبحث</div>');
+  }
+  /* (SH-F52) من فاتورة المبيع: «عرض الفاتورة» بصفحتها · «كلّ فواتير الزبون» (gmt-invnet.js) */
+  function custInvoices(name) {
+    var go = function () { if (global.GMTInvNet) global.GMTInvNet.openCustomer(name, { get: rest, z: 100050 }); };
+    if (global.GMTInvNet) return go();
+    var sc = doc.createElement('script'); sc.src = 'gmt-invnet.js?v=20261215b1278'; sc.onload = go; doc.head.appendChild(sc);
   }
 
   /* 📄 المستند جوّا النافذة */
@@ -185,7 +209,9 @@
         catch (_) { ii = await rest('invoice_items?invoice_id=eq.' + encodeURIComponent(d.id) + '&select=product_id,product_name,qty,unit_price&limit=500') || []; } /* (WAR-D01c) fallback لقواعد قديمة بلا عمود serials. */
         function serialCodesOf(x) { var v = x && x.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(function (z) { return z && (z.code || z); }).filter(Boolean); }
         c.innerHTML = '<div class="pm-dh"><b>فاتورة بيع ' + esc(iv.inv_number || iv.id) + '</b><div class="pm-s">' + esc(iv.branch_name || '') + ' · ' + esc(iv.sale_type || '') + ' · ' + esc(dt(iv.created_at)) + (iv.cashier_name ? ' · ' + esc(iv.cashier_name) : '') + (iv.customer_name ? ' · الزبون ' + esc(iv.customer_name) : '') + '</div></div>' +
-          '<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th><th>السعر</th></tr>' + ii.map(function (x) { var sn = serialCodesOf(x); return '<tr' + (String(x.product_id) === S.id ? ' class="me"' : '') + '><td>' + esc(x.product_name || '') + (sn.length ? '<div dir="ltr" style="font-size:10.5px;color:#475569;word-break:break-all;text-align:right">SN: ' + sn.map(esc).join(' · ') + '</div>' : '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td><td dir="ltr">' + fmt(x.unit_price) + '$</td></tr>'; }).join('') + '</table><div class="pm-s" style="margin-top:6px">الإجمالي <b dir="ltr">' + fmt(iv.total) + '$</b></div>';
+          '<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th><th>السعر</th></tr>' + ii.map(function (x) { var sn = serialCodesOf(x); return '<tr' + (String(x.product_id) === S.id ? ' class="me"' : '') + '><td>' + esc(x.product_name || '') + (sn.length ? '<div dir="ltr" style="font-size:10.5px;color:#475569;word-break:break-all;text-align:right">SN: ' + sn.map(esc).join(' · ') + '</div>' : '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td><td dir="ltr">' + fmt(x.unit_price) + '$</td></tr>'; }).join('') + '</table><div class="pm-s" style="margin-top:6px">الإجمالي <b dir="ltr">' + fmt(iv.total) + '$</b></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="pm-doc" data-pm-view target="_blank" rel="noopener" style="text-decoration:none" href="pos.html?view=' + encodeURIComponent(iv.id) + (iv.inv_number ? '&inv=' + encodeURIComponent(iv.inv_number) : '') + '">عرض الفاتورة ←</a>' +
+          (iv.customer_name ? '<button type="button" class="pm-doc" data-pm-cust="' + esc(iv.customer_name) + '">👤 كلّ فواتير الزبون</button>' : '') + '</div>';
       } else if (d.t === 'purchase') {
         var lg = (await rest('import_log?id=eq.' + encodeURIComponent(d.id) + '&select=id,inv_number,supplier,status,created_at,items_snapshot&limit=1'))[0];
         if (!lg) throw new Error('الفاتورة مو موجودة');
@@ -207,7 +233,7 @@
 
   function close() { var b = doc.getElementById('movement-modal'); if (b) b.remove(); doc.removeEventListener('keydown', onKey, true); }
   function onKey(e) {
-    if (e.key !== 'Escape') return; var b = doc.getElementById('movement-modal'); if (!b) return;
+    if (e.key !== 'Escape' || doc.querySelector('.gin-ov')) return; var b = doc.getElementById('movement-modal'); if (!b) return;   /* نافذة فواتير الزبون فوقنا ⇒ Esc إلها */
     var v = b.querySelector('[data-pm-docv]'); e.stopPropagation();
     if (v && getComputedStyle(v).display !== 'none') v.style.display = 'none'; else close();   /* كانت أوّل Esc ما بتعمل شي (style.display فاضي قبل ما ينفتح مستند) */
   }
@@ -236,7 +262,7 @@
     var b = doc.createElement('div'); b.id = 'movement-modal'; b.setAttribute('data-gmt-modal', 'حركة المنتج');
     b.innerHTML = '<div class="pm-box"><div class="pm-hd"><button type="button" data-pm-x>→ رجوع</button><div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0"><img data-pm-img width="48" height="48" style="display:none;object-fit:cover;border-radius:8px;flex:none" alt=""><div style="flex:1;min-width:0"><div style="font-weight:900">📜 حركة المنتج</div><div class="pm-s" data-pm-name style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.name || '') + '</div></div></div><button type="button" data-pm-csv>⬇️ Excel</button></div>' +
       '<div class="pm-bd"><div class="pm-s" style="margin-bottom:4px">الكمّية الآن — كبسة على الفرع بتفلتر:</div><div class="pm-chips" data-pm-stock></div><div data-pm-warn style="display:none"></div>' +
-      '<div class="pm-s" style="margin-bottom:4px">من وين أجا ولوين راح — كبسة على النوع بتفلتر:</div><div class="pm-chips" data-pm-sum></div><div data-pm-list><div class="pm-empty">⏳ جارٍ تجميع حركة المنتج…</div></div></div>' +
+      '<div class="pm-s" style="margin-bottom:4px">من وين أجا ولوين راح — كبسة على النوع بتفلتر:</div><div class="pm-chips" data-pm-sum></div><input type="search" data-pm-q autocomplete="off" placeholder="ابحث بالحركة: رقم الفاتورة · الفرع · مين · التاريخ" aria-label="ابحث بحركة المنتج" style="display:none;width:100%;box-sizing:border-box;min-height:44px;margin:6px 0;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;font-weight:700"><div data-pm-list><div class="pm-empty">⏳ جارٍ تجميع حركة المنتج…</div></div></div>' +
       '<div data-pm-docv><div class="pm-hd"><button type="button" data-pm-docx>→ رجوع للحركة</button><b>📄 المستند</b></div><div class="pm-bd" data-pm-docc></div></div></div>';
     doc.body.appendChild(b);
     rest('products?id=eq.' + encodeURIComponent(id) + '&select=image_url&limit=1').then(function (rows) {
@@ -245,12 +271,14 @@
       if (image && img && doc.getElementById('movement-modal') === b) { img.src = image; img.style.display = 'block'; }
     }).catch(function () {});
     doc.addEventListener('keydown', onKey, true);
+    var qT = 0; b.addEventListener('input', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-pm-q')) { clearTimeout(qT); qT = setTimeout(find, 90); } });
     b.addEventListener('click', function (e) {
       if (e.target === b) return close();
       var t = e.target.closest('button,[data-pm-inv]'); if (!t) return;
       if (t.hasAttribute('data-pm-x')) return close();
       if (t.hasAttribute('data-pm-docx')) { b.querySelector('[data-pm-docv]').style.display = 'none'; return; }
       if (t.hasAttribute('data-pm-csv')) { if (S) csv(); return; }
+      if (t.hasAttribute('data-pm-cust')) { custInvoices(t.getAttribute('data-pm-cust')); return; }
       if (t.hasAttribute('data-pm-inv')) { var tid = t.getAttribute('data-pm-inv'); close(); openInInventory(tid); return; }
       if (!S) return;
       if (t.hasAttribute('data-pm-br')) { S.br = t.getAttribute('data-pm-br'); return paint(); }
