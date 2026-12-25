@@ -203,6 +203,13 @@
     if (global.GMT_BRAIN_BANK) return Promise.resolve(global.GMT_BRAIN_BANK);
     return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b992'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
   }
+  /* (BRAIN-F32 · seq 2693) محرّك الذكاء: أسئلة المدير (أربح منتجات · الفروع · رأس المال · الراكد · الصين · التحصيل · الأسعار) — تحميل كسول */
+  var INT_P = null;
+  function loadIntel() {
+    if (global.GMTIntel) return Promise.resolve(global.GMTIntel);
+    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b1079'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
+    return INT_P;
+  }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
   var SRC_P = null;
   function loadSources() {
@@ -1585,6 +1592,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
     if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
       return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وعمولتك.';
+    if (adm) try { var IN = await loadIntel(); if (IN && IN.intent(qn)) { var iA = await IN.answer(qn, { get: qAll, h: h, period: periodOf }); if (iA) return iA; } } catch (e1) { try { console.warn('[GMTBrain] intel', e1); } catch (_) {} }
     if (/اوردر|طلبي/.test(n)) return ordersList(n);
     var LOG = '<a href="sales_log.html" style="font-weight:900">سجل المبيعات</a>';
     if (/(^| )(مين|اكتر زبون|اكثر زبون|احسن زبون)( |$)/.test(n) && /(اشتري|زبون|زباين)/.test(n) && !/مورد|موظف|دفع|عليه|دين/.test(n)) return adm ? '👤 افتح ' + LOG + ' ⇐ تبويب «الزبائن»: مرتّبين مين اشترى أكتر وقدّيش ربحنا منه، واكبس على أيّ منتج بتشوف مين اشتراه.' : '🔒 قائمة الزبائن للإدارة. زبائن فرعك من ☰ بنقطة البيع.';

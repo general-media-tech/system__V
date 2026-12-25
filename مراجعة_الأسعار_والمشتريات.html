@@ -63,8 +63,9 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>مراجعة الأسعار والمشتريات</h1><button class="btn" id="rl">فحصٌ جديد</button></div>
   <p class="sub">كلّ ما هو مسعَّر: أسعار ناطرة موافقتك · بلا مبيع · بلا كلفة · بخسارة — و«وين راح المشترى»: كلّ قطعة اشتريناها، كم بِيع منها، كم موجود بكلّ فرع، والفرق.</p>
-  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
+  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
   <div id="pane-pr"><div class="sum" id="pr-sum"></div><div id="pr-list"><div class="em">جارٍ الفحص…</div></div></div>
+  <div id="pane-ad" style="display:none"><div class="warn">اقتراح بس: ما في سعر بيتغيّر لحاله. المقارنة بوسطي هامش نفس القسم عنّا، وأسعار المنافسين مو داخلة لأنّ ما عنّا مصدر موثوق.</div><div id="ad-list"><div class="em">جارٍ الحساب…</div></div></div>
   <div id="pane-tr" style="display:none"><div class="warn" id="tr-note"></div><div class="sum" id="tr-sum"></div><input id="tr-q" class="btn" style="width:100%;font-weight:600;margin-bottom:8px" placeholder="ابحث باسم المنتج…"><div id="tr-list"></div></div>
 </div>
 <script>
@@ -220,6 +221,22 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
       }).join('') + (rows.length > 200 ? '<div class="more">…و' + (rows.length - 200) + ' أخرى — ابحث بالاسم</div>' : '') : '<div class="ex">✅ لا شيء</div>') + '</div>';
   }
 
+  /* ── (CAT-F16 · seq 2694) مستشار الأسعار: ارفع · هامش قليل · فيك تنزّل · تمام — الحساب بـgmt-intel.js، والاعتماد بنفس زرّ السعر ── */
+  async function renderAd() {
+    var L = $('ad-list'); L.innerHTML = '<div class="em">جارٍ الحساب…</div>';
+    try {
+      if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1079'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+      GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات');
+      var A = GMTIntel.core.advise(d), usd = function (v) { return '<b dir="ltr">$' + f2(v) + '</b>'; };
+      var row = function (note, chips) { return function (x) { return '<tr><td><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div style="color:#5b6472;font-size:12px;line-height:1.8;margin-top:2px">' + note(x) + '<br>الكلفة ' + usd(x.cost) + ' · الهامش ' + x.margin + '% (الوسطي ' + x.base + '%) · انباع ' + x.sold90 + ' بـ٩٠ يوم · موجود ' + x.qty + '</div></td>' + priceCell(x.id, x.price, chips(x)) + '</tr>'; }; };
+      var H = ['المنتج', 'السعر'], T = function (x) { return x.target > x.price ? [['بهامش ' + (x.own ? 'قسمه' : 'باقي البضاعة'), x.target]] : []; };
+      L.innerHTML = card('bad', 'بتنباع بأقلّ من كلفتها', A.loss.length, 'كلّ قطعة بتنباع منها خسارة.', tbl(H, A.loss.map(row(function () { return 'السعر تحت الكلفة'; }, T)))) +
+        card('bad', 'ارفع سعرها', A.up.length, 'بتنباع منيح وهامشها قليل.', tbl(H, A.up.map(row(function (x) { return 'مطلوبة وربحها قليل'; }, T)))) +
+        card('', 'هامشها منخفض', A.low.length, 'ربحها أقلّ بكتير من بضاعة متلها.', tbl(H, A.low.map(row(function (x) { return 'أقلّ من وسطي ' + (x.own ? 'قسمها' : 'باقي البضاعة'); }, T)))) +
+        card('', 'فيك تنزّل سعرها لتمشي', A.down.length, 'واقفة ٦٠ يوم وأكتر وهامشها منيح. لا تنزل تحت الرقم المكتوب.', tbl(H, A.down.map(row(function (x) { return 'واقفة ' + x.idle + ' يوم · ' + x.floorIs + ' ' + usd(x.floor); }, function () { return []; })))) +
+        '<div class="ex">' + A.good + ' منتج سعره تمام.' + (A.skipped ? ' ' + A.skipped + ' منتج بلا سعر أو كلفة ما انفحص.' : '') + '</div>';
+    } catch (e) { L.innerHTML = '<div class="warn">ما قدرت أحسب: ' + esc(e.message) + '</div>'; }
+  }
   async function run() {
     $('pr-list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('tr-list').innerHTML = '';
     try { await load(); renderPr(); renderTr(); }
@@ -227,7 +244,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,[data-kind]'); if (!b) return;
-    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; }
+    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); }
     else if (b.dataset.kind) { trKind = b.dataset.kind; renderTr(); }
     else if (b.hasAttribute('data-pfill')) { var inp = document.querySelector('[data-pin="' + b.getAttribute('data-pfill') + '"]'); if (inp) { inp.value = b.getAttribute('data-v'); inp.focus(); } }
     else if (b.hasAttribute('data-pset')) { var inp2 = b.closest('.pe').querySelector('[data-pin]'); setPrice(b.getAttribute('data-pset'), Number(inp2 && inp2.value), b); }
@@ -237,6 +254,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   $('tr-q').addEventListener('input', paintTr);
   document.addEventListener('keydown', function (e) { var i = e.target.closest && e.target.closest('[data-pin]'); if (i && e.key === 'Enter') { e.preventDefault(); var b = i.closest('.pe').querySelector('[data-pset]'); setPrice(i.getAttribute('data-pin'), Number(i.value), b); } });   /* (B1114) Enter = اعتمد */
   document.addEventListener('input', function (e) { var i = e.target.closest && e.target.closest('[data-prop-in]'); if (!i) return; var bx = i.closest('[data-prop]'), x = openProps().filter(function (y) { return String(y.id) === bx.getAttribute('data-prop'); })[0]; if (x) bx.querySelector('[data-prop-bat]').innerHTML = withBat(x, Number(i.value)); });
+  if (/[?&]tab=ad/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="ad"]').click(); }, 0);
   if (/[?&]tab=tr/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="tr"]').click(); }, 0);
   window.GMTPriceReviewPage = { run: run, data: function () { return { D: D, PR: PR, TR: TR }; } };
   run();
