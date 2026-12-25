@@ -24,7 +24,7 @@ const SHOT = process.env.SHOT;
     ok(await pg.evaluate(() => ['z1', 'z5', 'z6'].every(i => GMTMic.can(document.getElementById(i))) && ['z2', 'z3', 'z4', 'z7', 'z8'].every(i => !GMTMic.can(document.getElementById(i)))), w + ': الملاحظات والاسم والهاتف فيها · السرّ والمبلغ والباركود لأ');
     await pg.focus('#z1'); await pg.evaluate(() => { const e = document.getElementById('z1'); e.setSelectionRange(6, 6); }); await pg.waitForTimeout(80); await pg.click('#gmt-mic'); await pg.evaluate(() => { __say('أحمد', false); __say('أحمد الخطيب'); });
     ok(await pg.evaluate(() => document.getElementById('z1').value) === 'الزبون أحمد الخطيب بدّه بكرا', w + ': بالملاحظات بيكتب مكان المؤشّر وما بيمحي المكتوب');
-    /* SH-F68: الأيقونة ظاهرة قبل أيّ كبسة بالاسم والملاحظة والهاتف — ومو ع السرّ والمبلغ والباركود · وبالملاحظة بتشتغل من مكانها بس */
+    /* SH-F70: الأيقونة ظاهرة قبل أيّ كبسة بالاسم والملاحظة والهاتف — ومو ع السرّ والمبلغ والباركود · وبالملاحظة بتشتغل من مكانها بس */
     await pg.evaluate(() => document.activeElement.blur()); await pg.waitForTimeout(300);
     ok(await pg.evaluate(() => ['z1', 'z5', 'z6'].every(i => document.getElementById(i).__micHint) && ['z2', 'z3', 'z4', 'z7', 'z8'].every(i => !document.getElementById(i).__micHint)), w + ': أيقونة الميكروفون ظاهرة لحالها بكلّ خانة كتابة');
     { const t = await box('#z1'), n0 = await pg.evaluate(() => { document.activeElement.blur(); return __n; }); await pg.waitForTimeout(200); await pg.mouse.click(t.x + 19, t.y + 12); await pg.waitForTimeout(500); const n1 = await pg.evaluate(() => __n); await pg.evaluate(() => document.activeElement.blur()); await pg.waitForTimeout(200); await pg.mouse.click(t.x + 19, t.y + t.height - 21); await pg.waitForTimeout(150);
