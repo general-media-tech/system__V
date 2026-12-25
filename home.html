@@ -1334,7 +1334,7 @@ a.btn{text-decoration:none}
     var on = false, bio = false; try { var e = GMTPinCore.get(); on = !!e; bio = !!(e && e.bio); } catch (_) {}
     return '<button type="button" class="btn" data-act="pin" data-me-pin style="width:100%;display:flex;align-items:center;gap:10px;text-align:start;padding:12px;min-height:58px;margin:10px 0 4px">' + ic('lock', 20) +
       '<span class="sp" style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">البصمة · الوجه · رمز الفتح</b><small style="color:#64748b;font-weight:600">' +
-      (bio ? 'شغّالين على هالجهاز' : on ? 'الرمز شغّال. اكبس لتفعيل البصمة أو الوجه' : 'مو مفعّلين. اكبس، حطّ رمز، وبعدها البصمة أو الوجه') + '</small></span></button>';
+      (bio ? 'شغّالين على هالجهاز' : on ? 'الرمز شغّال. اكبس للبصمة، وإيمت بيقفل' : 'مو مفعّلين. اكبس، حطّ رمز، وبعدها البصمة أو الوجه') + '</small></span></button>';
   }
   /* (HOME-F10 · seq 2753) النسخة الخفيفة: نفس نقطة البيع للأجهزة القديمة أو البطيئة. الاختيار بينحفظ على هالجهاز، والرجوع من ☰ «النسخة الكاملة» */
   function liteRow() {
@@ -1448,7 +1448,7 @@ a.btn{text-decoration:none}
     else if (k === 'admin') adminLogin();
     else if (k === 'accts') acctsDialog();
     else if (k === 'talk') { if (window.GMTTalkGo) GMTTalkGo('list'); }   /* (LNS-F57) */
-    else if (k === 'pin') { closeAll(); if (window.GMTPinGo) GMTPinGo(); }   /* (HOME-F06) */
+    else if (k === 'pin') { closeAllWait().then(function () { if (window.GMTPinGo) GMTPinGo(); }); }   /* (HOME-F06) */
     else if (k === 'acct-add') { closeAll(); try { GMTAccount.saved.leave(); } catch (_) {} st.data = null; st.mode = 'login'; st.pick = null; st.ferr = ''; st.scr = 'home'; load(); }
     else if (k === 'me') meDialog();
     else if (k === 'drawer') drawer();
