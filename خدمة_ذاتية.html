@@ -9,6 +9,7 @@
 <script>window.GMT_PUBLIC = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261215b1273"></script>
+<script src="gmt-ask.js?v=20261215b1348"></script>
 <script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-fx.js?v=20261220b3"></script>
 <script src="gmt-oldcodes.js?v=20261215b386"></script>
@@ -56,8 +57,9 @@ h2{font-size:22px;margin:26px 0 10px}
 .empty{text-align:center;padding:40px 10px;color:var(--mu)}.empty b{display:block;color:var(--ink);font-size:24px}
 footer{border-top:1px solid var(--ln);padding:8px 20px calc(8px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--mu);font-size:14px;flex:none}
 footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;padding:0 10px;background:#fff;font-size:16px}
-#shop{position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;z-index:20}#shop div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:3px solid var(--red)}#shop iframe{flex:1;border:0;width:100%}
-#bye{position:fixed;inset:0;background:rgba(15,18,25,.72);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}#bye div{background:#fff;border-radius:24px;padding:28px;text-align:center;max-width:460px}#bye b{font-size:26px;display:block}#bye .ib{margin-top:16px;min-height:60px;font-size:19px;width:100%}
+#shop,#bye{position:fixed;inset:0}
+#shop{background:#fff;display:flex;flex-direction:column;z-index:20}#shop div{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:3px solid var(--red)}#shop iframe{flex:1;border:0;width:100%}
+#bye{background:rgba(15,18,25,.72);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}#bye div{background:#fff;border-radius:24px;padding:28px;text-align:center;max-width:460px}#bye b{font-size:26px;display:block}#bye .ib{margin-top:16px;min-height:60px;font-size:19px;width:100%}
 @media(max-width:480px){header,#bar,main,footer{padding-inline:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}#item .im{aspect-ratio:auto;height:min(38dvh,300px)}}
 @media(prefers-reduced-motion:reduce){main{scroll-behavior:auto}}
 </style>

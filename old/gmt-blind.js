@@ -421,6 +421,11 @@ return lastCard() + '<div class="bl-f" style="margin-top:8px">' + btn('cam', 'ا
 (S.unk.length ? '<h3>مو معروفة: ' + S.unk.length + '</h3>' + S.unk.map(function (u) { return '<div class="bl-r"><div class="m"><b>' + esc(u.name || 'بدها اسم') + '</b><div class="bl-m" dir="ltr" style="text-align:start">' + esc(u.code || '—') + ' × ' + u.qty + '</div></div>' + btn('uopen', u.name ? 'عدّل' : 'اكتب اسمها', 's', u.k) + btn('udel', 'شيلها', 's', u.k) + '</div>'; }).join('') : '') +
 (S.order.length ? '<h3>انمسح لهلّق</h3>' + S.order.slice(0, 80).map(row).join('') + (S.order.length > 80 ? '<div class="bl-m" style="padding:8px 0">و' + (S.order.length - 80) + ' صنف غيرهم محفوظين</div>' : '') : '');
 }
+function wipErr(e) { try {
+console.warn('[جرد أعمى] المسودّة ما تسكّرت:', e && e.message);
+g.GMTUI.toast('الجرد تمام، بس مسودّته ممكن تضلّ تبيّن عند الإدارة لحتى يرجع النت', 'warn');
+}
+catch (_) { } }
 function sum() { return S.order.length + ' صنف · ' + pieces() + ' قطعة'; }
 function seal(scope) {
 return __awaiter(this, void 0, void 0, function () {
@@ -639,7 +644,7 @@ _b.label = 10;
 case 10:
 clearTimeout(wipT);
 if (S.wip)
-rest('PATCH', 'stock_counts?id=eq.' + S.wip + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'done', sent_as: S.sentId, by: by, updated_at: at } }, 'return=minimal').catch(function () { });
+rest('PATCH', 'stock_counts?id=eq.' + S.wip + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'done', sent_as: S.sentId, by: by, updated_at: at } }, 'return=minimal').catch(wipErr);
 R.id = S.sentId;
 R.bad = sn.bad;
 R.snap = { items: a, unk: S.unk };
@@ -903,7 +908,7 @@ if (!(_a.sent()))
 return [2];
 w = S.wip, b = S.branch, bn = S.bname;
 if (w)
-rest('PATCH', 'stock_counts?id=eq.' + w + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'dropped', state: S, by: who(), updated_at: now() } }, 'return=minimal').catch(function () { });
+rest('PATCH', 'stock_counts?id=eq.' + w + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'dropped', state: S, by: who(), updated_at: now() } }, 'return=minimal').catch(wipErr);
 S = fresh(b, bn);
 last = null;
 pend = '';

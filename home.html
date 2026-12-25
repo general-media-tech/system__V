@@ -105,7 +105,8 @@ a.ni{color:var(--mu)}
 .me{margin-top:auto;border:1px solid var(--ln);background:var(--sf);border-radius:var(--r2);padding:10px}
 .me .row b{display:block;font-size:13px;line-height:1.3}.me small{display:block;color:var(--mu);font-size:11px}
 /* الطبقات: بحث · قائمة · ورقة */
-.ov{position:fixed;inset:0;background:rgba(15,18,25,.45);backdrop-filter:blur(4px);z-index:9000;display:grid;place-items:center;padding:16px;animation:fd .2s}@keyframes fd{from{opacity:0}}
+.ov,.drw{position:fixed;inset:0;z-index:9000}
+.ov{background:rgba(15,18,25,.45);backdrop-filter:blur(4px);z-index:9000;display:grid;place-items:center;padding:16px;animation:fd .2s}@keyframes fd{from{opacity:0}}
 .md{background:var(--sf);border-radius:26px;padding:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.3);animation:pop .3s var(--ease)}
 .phone .ov{place-items:end stretch;padding:0}.phone .md{border-radius:26px 26px 0 0;max-width:none;max-height:86vh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .res .lr.on{background:var(--rs)}
@@ -190,7 +191,7 @@ a.btn{text-decoration:none}
 .qai.locked{opacity:.55}
 .qa-g{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}
 .pplus{width:50px;height:50px;border-radius:50%;border:0;background:#fff;color:var(--red);display:grid;place-items:center;margin-top:-24px;box-shadow:0 8px 20px rgba(213,0,28,.35);cursor:pointer;flex:0 0 auto}
-.drw{position:fixed;inset:0;z-index:9000}.drw .bk{position:absolute;inset:0;background:rgba(15,18,25,.45)}
+.drw .bk{position:absolute;inset:0;background:rgba(15,18,25,.45)}
 .drw .pn{position:absolute;top:0;bottom:0;right:0;width:min(84%,330px);background:#fff;overflow:auto;box-shadow:-20px 0 40px rgba(15,18,25,.2);animation:drwin .25s ease;display:flex;flex-direction:column}
 .drw .side{display:flex!important;position:static!important;height:auto!important;width:auto!important;border:0!important;flex:1;flex-direction:column}
 .drw .dft{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line,rgba(15,18,25,.08));position:sticky;bottom:0;background:#fff}

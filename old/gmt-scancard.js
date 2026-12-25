@@ -543,6 +543,11 @@ var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-n
 later(function () { lib('GMTScan', "old/gmt-scan.js").then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); });
 return;
 }
+if (t('data-sc-talk')) {
+var h0 = HITS[+t('data-sc-talk').getAttribute('data-sc-talk')], pr = h0.row && h0.row.pid;
+later(function () { g.GMTTalkGo({ ref: { type: pr ? 'product' : 'general', id: pr || HITS.code, label: (h0.t + ': ' + h0.title).slice(0, 150) } }); });
+return;
+}
 if ((b = t('data-sc-print'))) {
 var bc = b.getAttribute('data-sc-print'), nm = b.getAttribute('data-nm');
 lib('GMTAsk', "old/gmt-ask.js").then(function (A) { return A.prompt('كم ملصق بدّك من «' + nm + '»؟', { title: 'اطبع باركوده', value: '1', okText: 'اطبع' }); }).then(function (v) { if (v == null)
@@ -581,6 +586,7 @@ function draw(i) {
 var h = HITS[i], code = HITS.code;
 paint('<div style="font-size:12.5px;font-weight:800;color:#5b6472">' + esc(h.t) + '</div><div style="font-weight:900;font-size:17px;overflow-wrap:anywhere">' + esc(h.title) + '</div>' + (h.sub ? '<div style="color:#5b6472;overflow-wrap:anywhere">' + esc(h.sub) + '</div>' : '') + (h.tag || '') + (HITS.added && h.row && h.row.pid === HITS.added ? '<div data-sc-ok style="margin-top:6px;color:#166534;font-weight:900">✓ انسجّلت · العدد ' + HITS.count + '</div>' : '') + '<div style="margin-top:10px">' + (h.body || '') + '</div>' +
 (h.acts.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + h.acts.join('') + '</div>' : '') +
+(g.GMTTalkGo ? '<button type="button" data-sc-talk="' + i + '" style="' + WH + ';width:100%;margin-top:8px">' + (adm() ? 'احكي مع النقطة عنه' : 'احكي مع الإدارة عنه') + '</button>' : '') +
 (HITS.length > 1 ? '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b>كمان طلع بنفس الباركود</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' + HITS.map(function (o, j) { return j === i ? '' : '<button type="button" data-sc-alt="' + j + '" style="' + WH + ';justify-content:flex-start;text-align:start">' + esc(o.t + ': ' + o.title) + '</button>'; }).join('') + '</div></div>' : ''), code);
 guide(h);
 kind(code, h.t === 'منتج');

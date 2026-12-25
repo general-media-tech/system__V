@@ -33,6 +33,11 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   ok(!clean(a.errs).length, 'الإدارة بلا أخطاء ' + clean(a.errs).slice(0, 1)); await a.browser.close();
   await pg.evaluate(() => { GMTTalk.close(); try { closeInvDetail && closeInvDetail(); } catch (_) {} toggleHdrMoreMenu(); }); await pg.waitForTimeout(400); await pg.evaluate(() => [...document.querySelectorAll('.hdr-more-item')].find(b => /رسائل الإدارة/.test(b.textContent)).click()); ok(await has(pg, 'ناطرة جوابك (2)'), 'النقطة: التنتين ناطرين جوابها');
   await pg.click('[data-t-open="1"]'); ok(await has(pg, 'اعطيه خمسة'), 'جواب الإدارة وصل'); await pg.waitForSelector('[data-t-done]'); await pg.click('[data-t-done]'); ok(await has(pg, 'خلصت (1)'), '«خلصت» بتنقلها');
+  // من شاشة المسح: منتج ممسوح ⇒ «احكي مع الإدارة عنه»
+  await H.call('/rest/v1/products', [{ id: 'tk1', name: 'عدسة للسؤال', barcode: '6291041500213', price: 10, is_active: true }]);
+  await pg.evaluate(async () => { GMTTalk.close(); await new Promise(r => { const e = document.createElement('script'); e.src = 'gmt-scancard.js'; e.onload = r; document.head.appendChild(e); }); GMTScanCard.show('6291041500213'); });
+  await pg.waitForSelector('[data-sc-talk]', { timeout: 9000 }); await pg.getByText('احكي مع الإدارة عنه', { exact: true }).click(); await pg.waitForSelector('#gmt-talk textarea', { timeout: 9000 }); await say(pg, 'مكسور من الطرف'); await has(pg, 'مكسور من الطرف');
+  ok((await H.call('/rest/v1/gmt_talks?ref_type=eq.product&select=*', undefined, 'GET')).some(t => t.ref_id === 'tk1' && /عدسة للسؤال/.test(t.ref_label)), 'رسالة من شاشة المسح مربوطة بالمنتج');
   ok(!clean(o.errs).length, 'النقطة بلا أخطاء ' + clean(o.errs).slice(0, 1)); await o.browser.close();
   // نقطة تانية + بلا جلسة سيرفر
   const x = await H.open('pos.html', { init: ST.replace('tok-2-daraa', 'tok-9-homs'), w: 390, h: 844, mobile: true, wait: 4000 }); await x.pg.evaluate(() => GMTTalkGo('list')); ok(await has(x.pg, 'ما في رسائل'), 'نقطة تانية ما بتشوف رسائل درعا'); await x.browser.close();
