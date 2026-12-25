@@ -63,9 +63,10 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>مراجعة الأسعار والمشتريات</h1><button class="btn" id="rl">فحصٌ جديد</button></div>
   <p class="sub">كلّ ما هو مسعَّر: أسعار ناطرة موافقتك · بلا مبيع · بلا كلفة · بخسارة — و«وين راح المشترى»: كلّ قطعة اشتريناها، كم بِيع منها، كم موجود بكلّ فرع، والفرق.</p>
-  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
+  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="nm">أسماء بلا منتج</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
   <div id="pane-pr"><div class="sum" id="pr-sum"></div><div id="pr-list"><div class="em">جارٍ الفحص…</div></div></div>
   <div id="pane-ad" style="display:none"><div class="warn">اقتراح بس: ما في سعر بيتغيّر لحاله. المقارنة بوسطي هامش نفس القسم عنّا، وأسعار المنافسين مو داخلة لأنّ ما عنّا مصدر موثوق.</div><div id="ad-list"><div class="em">جارٍ الحساب…</div></div></div>
+  <div id="pane-nm" style="display:none"><div class="warn">أسماء انكتبت باليد بالأوردرات والفواتير، فربحها ما بينعرف. اختار المنتج الصحّ ⇐ كلّ مبيع بهالاسم بينحسب إله بالتقارير. الأوردر والمخزون ما بيتغيّروا.</div><div id="nm-list"><div class="em">جارٍ الحساب…</div></div></div>
   <div id="pane-tr" style="display:none"><div class="warn" id="tr-note"></div><div class="sum" id="tr-sum"></div><input id="tr-q" class="btn" style="width:100%;font-weight:600;margin-bottom:8px" placeholder="ابحث باسم المنتج…"><div id="tr-list"></div></div>
 </div>
 <script>
@@ -239,13 +240,39 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
       }).join('') + (rows.length > 200 ? '<div class="more">…و' + (rows.length - 200) + ' أخرى — ابحث بالاسم</div>' : '') : '<div class="ex">✅ لا شيء</div>') + '</div>';
   }
 
+  async function intel() {
+    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1079'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+    GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات'); return d;
+  }
+  /* ── (CAT-F17 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
+  var ND = null, NMAX = 25;
+  function nmRow(u) {
+    var S = GMTIntel.core.suggest(ND, u.name, 3);
+    return '<div class="nmr" data-nk="' + esc(u.key) + '" style="border-top:1px solid #e5e7eb;padding:12px 0"><div><b>' + esc(u.name) + '</b> <small style="color:#5b6472">' + u.n + ' مرّة · مبيعات <span dir="ltr">$' + f2(u.rev) + '</span></small></div>' +
+      '<div class="chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + S.map(function (x) { return '<button class="chip" style="min-height:44px;white-space:normal;text-align:start" data-nm="' + esc(x.id) + '">' + esc(x.name) + '</button>'; }).join('') + '<button class="chip" style="min-height:44px" data-nm="-">بكج أو عرض، مو منتج واحد</button></div>' +
+      '<div style="display:flex;gap:8px;margin-top:8px"><input list="nm-dl" aria-label="ابحث عن المنتج" placeholder="منتج تاني؟ اكتب اسمه" style="flex:1;min-width:0;min-height:44px;border:1px solid #d1d5db;border-radius:10px;padding:8px 10px;font:inherit"><button class="btn" data-nm="">اربط</button></div></div>';
+  }
+  function paintNm() {
+    var U = GMTIntel.core.unknown(ND);
+    $('nm-list').innerHTML = '<datalist id="nm-dl">' + ND.products.map(function (p) { return '<option value="' + esc(p.name) + '">'; }).join('') + '</datalist>' + card('', 'أسماء بلا منتج', U.length, 'مرتّبة حسب قيمة المبيعات: أوّل كم اسم بيفرقوا أكتر شي.', U.length ? U.slice(0, NMAX).map(nmRow).join('') + (U.length > NMAX ? '<div class="more">…و' + (U.length - NMAX) + ' بيطلعوا لمّا تخلّص هدول</div>' : '') : '<div class="ex">كلّ الأسماء معروفة.</div>');
+  }
+  async function renderNm() { $('nm-list').innerHTML = '<div class="em">جارٍ الحساب…</div>'; try { ND = await intel(); paintNm(); } catch (e) { $('nm-list').innerHTML = '<div class="warn">ما قدرت أحسب: ' + esc(e.message) + '</div>'; } }
+  async function saveNm(b) {
+    var row = b.closest('[data-nk]'), k = row.getAttribute('data-nk'), id = b.getAttribute('data-nm'), M = GMT_DB.MAIN, H = { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
+    if (!id) { var v = row.querySelector('input').value.trim(), F = ND.products.filter(function (p) { return p.name === v; }); if (F.length !== 1) { GMTAsk.alert(v ? 'اختار الاسم من القائمة اللي بتطلع وإنت عم تكتب' : 'اكتب اسم المنتج أوّل'); return; } id = String(F[0].id); }
+    var all = row.querySelectorAll('button'); all.forEach(function (x) { x.disabled = true; });
+    try {
+      var a = await get(M, 'gmt_settings?key=eq.order_alias&select=value'), m = {}; try { m = JSON.parse((a[0] && a[0].value) || '{}') || {}; } catch (_) {} m[k] = id;   /* بتنقرا قبل كلّ حفظ ⇒ جهازين سوا ما بيمحوا شغل بعض */
+      var r = await fetch(M.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: H, body: JSON.stringify({ key: 'order_alias', value: JSON.stringify(m) }) }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      try { window.GMTAudit && GMTAudit.log({ action: 'order_alias', entity: 'gmt_settings', entityId: 'order_alias', entityName: k, newValue: id }); } catch (_) {}
+      ND.alias = m; paintNm();
+    } catch (e) { all.forEach(function (x) { x.disabled = false; }); GMTAsk.alert('ما انحفظ: ' + e.message); }
+  }
   /* ── (CAT-F16 · seq 2694) مستشار الأسعار: ارفع · هامش قليل · فيك تنزّل · تمام — الحساب بـgmt-intel.js، والاعتماد بنفس زرّ السعر ── */
   async function renderAd() {
     var L = $('ad-list'); L.innerHTML = '<div class="em">جارٍ الحساب…</div>';
     try {
-      if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1298'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
-      GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات');
-      var A = GMTIntel.core.advise(d), usd = function (v) { return '<b dir="ltr">$' + f2(v) + '</b>'; };
+      var d = await intel(); var A = GMTIntel.core.advise(d), usd = function (v) { return '<b dir="ltr">$' + f2(v) + '</b>'; };
       var row = function (note, chips) { return function (x) { return '<tr><td><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div style="color:#5b6472;font-size:12px;line-height:1.8;margin-top:2px">' + note(x) + '<br>الكلفة ' + usd(x.cost) + ' · الهامش ' + x.margin + '% (الوسطي ' + x.base + '%) · انباع ' + x.sold90 + ' بـ٩٠ يوم · موجود ' + x.qty + '</div></td>' + priceCell(x.id, x.price, chips(x)) + '</tr>'; }; };
       var H = ['المنتج', 'السعر'], T = function (x) { return x.target > x.price ? [['بهامش ' + (x.own ? 'قسمه' : 'باقي البضاعة'), x.target]] : []; };
       L.innerHTML = card('bad', 'بتنباع بأقلّ من كلفتها', A.loss.length, 'كلّ قطعة بتنباع منها خسارة.', tbl(H, A.loss.map(row(function () { return 'السعر تحت الكلفة'; }, T)))) +
@@ -262,7 +289,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,[data-kind]'); if (!b) return;
-    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); }
+    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); $('pane-nm').style.display = b.dataset.tab === 'nm' ? '' : 'none'; if (b.dataset.tab === 'nm') renderNm(); }
+    else if (b.hasAttribute('data-nm')) saveNm(b);
     else if (b.dataset.kind) { trKind = b.dataset.kind; renderTr(); }
     else if (b.hasAttribute('data-pfill')) { var inp = document.querySelector('[data-pin="' + b.getAttribute('data-pfill') + '"]'); if (inp) { inp.value = b.getAttribute('data-v'); inp.focus(); } }
     else if (b.hasAttribute('data-pset')) { var inp2 = b.closest('.pe').querySelector('[data-pin]'); setPrice(b.getAttribute('data-pset'), Number(inp2 && inp2.value), b); }
@@ -272,6 +300,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   $('tr-q').addEventListener('input', paintTr);
   document.addEventListener('keydown', function (e) { var i = e.target.closest && e.target.closest('[data-pin]'); if (i && e.key === 'Enter') { e.preventDefault(); var b = i.closest('.pe').querySelector('[data-pset]'); setPrice(i.getAttribute('data-pin'), Number(i.value), b); } });   /* (B1114) Enter = اعتمد */
   document.addEventListener('input', function (e) { var i = e.target.closest && e.target.closest('[data-prop-in]'); if (!i) return; var bx = i.closest('[data-prop]'), x = openProps().filter(function (y) { return String(y.id) === bx.getAttribute('data-prop'); })[0]; if (x) bx.querySelector('[data-prop-bat]').innerHTML = withBat(x, Number(i.value)); });
+  if (/[?&]tab=nm/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="nm"]').click(); }, 0);
   if (/[?&]tab=ad/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="ad"]').click(); }, 0);
   if (/[?&]tab=tr/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="tr"]').click(); }, 0);
   window.GMTPriceReviewPage = { run: run, data: function () { return { D: D, PR: PR, TR: TR }; } };
