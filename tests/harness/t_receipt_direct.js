@@ -1,6 +1,7 @@
 // (PRT-F56 · seq 2772 «لازم تروح فورا على الطباعة … ليش عم تصير pdf») الفاتورة الحرارية: معاينة ⇐ الطابعة بالبلوتوث، بلا شاشة النظام
 const H = require('./h.js'); let bad = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; }, SHOT = process.env.SHOT;
-const BT = `window.__tx=[];window.__pr=0;window.print=()=>{__pr++};window.open=()=>{__pr++;return null};
+/* مهل الطابعة الحقيقية (٢٠ م.ث لكلّ دفعة · ١٣ث للورقة) مختصرة بالتجربة */
+const BT = `const _st=window.setTimeout;window.setTimeout=function(f,t){return _st.call(window,f,/gmt-phomemo/.test(new Error().stack)?Math.min(t||0,t>3000?60:1):t)};window.__tx=[];window.__pr=0;window.print=()=>{__pr++};window.open=()=>{__pr++;return null};
  const mk=(nm,uuid)=>{const ch={service:{uuid:uuid},properties:{writeWithoutResponse:true},writeValueWithoutResponse:async u=>{if(window.__cut&&__tx.length>window.__cut){dev.gatt.connected=false;throw new Error('GATT disconnected')}__tx.push(Array.from(u))}};
   const svc={getCharacteristic:async u=>{if(u===0xff02&&/ff00/.test(uuid))return ch;throw new Error('x')},getCharacteristics:async()=>[ch]};
   const dev={name:nm,id:nm,addEventListener(){},gatt:{connected:false,connect:async function(){dev.gatt.connected=true;return {getPrimaryService:async u=>{if((u===0xff00)===/ff00/.test(uuid)&&(u===0xff00||u===0xae30))return svc;throw new Error('no')}}},disconnect(){dev.gatt.connected=false}}};return dev};
