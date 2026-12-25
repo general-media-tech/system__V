@@ -2349,7 +2349,7 @@ window.GMT_FEATURES = [
             <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
             <span style="font-size:11px;font-weight:800;">صورة — A4</span>
           </button>
-          <button class="u-btn u-btn--second" data-hint="إيصالٌ حراريّ ٧٠ مم — في حوار الطباعة اختر الطابعة الحراريّة لا «حفظ PDF»." onclick="openPrintThermal()" style="flex-direction:column;min-height:62px;gap:5px;padding:10px 6px;">
+          <button class="u-btn u-btn--second" data-hint="بتفتح معاينة الفاتورة، وبكبسة بتروح دغري عالطابعة الحرارية بالبلوتوث." onclick="openPrintThermal()" style="flex-direction:column;min-height:62px;gap:5px;padding:10px 6px;">
             <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             <span style="font-size:11px;font-weight:800;">طباعة حرارية</span>
           </button>
@@ -4902,26 +4902,33 @@ function openPrintA4() {
 }
 
 // ── Thermal طباعة ──
-function _thermalHtml(data, itemsHtml) {
+function _thermalHtml(data, itemsHtml, paper) {
   if (!TEMPLATE_CANON) throw new Error('قالب الفاتورة لم يُحمَّل (gmt-invoice-tpl.js) — حدّث الصفحة');
   data.ITEMS_ROWS = itemsHtml;
   data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');   /* أسود: الملوّن بيطلع منقّط عالحراري */
   data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
-  return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), posThermalPaper());
+  return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), paper || posThermalPaper());
+}
+/* (PRT-F56 · seq 2772) الحراري بيفتح شاشة معاينتنا وبيروح دغري عالطابعة بالبلوتوث — مو شاشة «حفظ PDF». طباعة النظام ضلّت زرّ جوّاها للطابعة الموصولة بكبل/واي فاي */
+function _thermalShow(make, title, ref) {
+  const sys = () => { const h = make(posThermalPaper()); _posPrintHtml(h.replace(/<body[^>]*>/, b => b + _thermalSysNote()), 'width=380,height=700,toolbar=no,menubar=no,location=no'); };
+  const go = () => GMTReceipt.open({ make, title, ref, system: sys });
+  if (window.GMTReceipt) return go();
+  const sc = document.createElement('script'); sc.src = 'gmt-receipt.js?v=20261215b1387'; sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); document.head.appendChild(sc);
+}
+/* (PRT-F54) ‎@page{size:70mm auto}‎ مو قيمة صالحة ⇐ كان المتصفّح يرجع لـA4؛ GMTInvoiceTpl.fitPaper بيكتب المقاس بالمليمتر. واختيار الطابعة بطباعة النظام بإيد الجهاز ⇐ تنبيه ما بينطبع */
+function _thermalSysNote() {
+  return '<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;background:#fffbeb;'
+      + 'border:2px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:0 0 6px;'
+      + 'font-size:11px;font-weight:bold;line-height:1.7;color:#92400e" class="no-print">'
+      + '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، ورول عرضه <b>' + posThermalPaper() + ' مم</b>.<br>'
+      + '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>';
 }
 function openPrintThermal() {
   if (!Object.keys(cart).length) { showToast('السلة فارغة', 'err'); return; }
   try {
-    var finalHtml = _thermalHtml(getInvoiceData(), buildRowsCanon(Object.values(cart)));
-    /* (2026-10-03 · بلاغ المالك «الطباعة الحرارية تذهب لـPDF بمقاس A4») (PRT-F54) الجذر: ‎@page{size:70mm auto}‎ مو قيمة صالحة ⇐ المتصفّح بيهملها
-       وبيرجع لورق A4. هلّق GMTInvoiceTpl.fitPaper بيقيس طول الإيصال وبيكتب المقاس بالمليمتر قبل الطباعة. واختيار الطابعة بيضلّ بحوار النظام ⇐ تنبيه عالشاشة ما بينطبع. */
-    finalHtml = finalHtml.replace(/<body[^>]*>/, function (b) { return b
-      + '<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;background:#fffbeb;'
-      + 'border:2px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:0 0 6px;'
-      + 'font-size:11px;font-weight:bold;line-height:1.7;color:#92400e" class="no-print">'
-      + '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، ورول عرضه <b>' + posThermalPaper() + ' مم</b>.<br>'
-      + '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>'; });
-    _posPrintHtml(finalHtml, 'width=380,height=700,toolbar=no,menubar=no,location=no');   /* (B1860) */
+    const data = getInvoiceData(), rows = buildRowsCanon(Object.values(cart));   /* لقطة: السلّة ممكن تتغيّر والمعاينة مفتوحة */
+    _thermalShow(paper => _thermalHtml(Object.assign({}, data), rows, paper), 'فاتورة ' + invNum, String(invNum));
   } catch(e) {
     showToast('خطأ في الطباعة الحرارية: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     console.error('openPrintThermal:', e);
@@ -5024,7 +5031,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
   /* (B1860 «زر الطباعة مو شغال») b127 صلّح طباعة الفاتورة المفتوحة بس؛ السجلّ ضلّ بنافذة منبثقة ⇐ بالموبايل/التطبيق المثبَّت بتنمنع وما بيصير شي.
      هلّق نفس طريق _posPrintHtml: كمبيوتر ⇐ نافذة · موبايل أو ممنوعة ⇐ إطار مخفي */
   let _w = null;
-  if (!_posPrintInFrame()) { window.__gmtExtOpen = 1; try { _w = window.open('', '_blank', format === 'thermal' ? 'width=380,height=700,toolbar=no,menubar=no,location=no' : ''); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
+  if (format !== 'thermal' && !_posPrintInFrame()) { window.__gmtExtOpen = 1; try { _w = window.open('', '_blank', ''); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
   if (_w) try { _w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جارٍ التجهيز…</title></head><body style="font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;height:90vh;color:#526077">جارٍ تجهيز الفاتورة…</body></html>'); } catch (_) {}
   try {
     showToast('⏳ جارٍ تجهيز الطباعة...', 'inf');
@@ -5057,13 +5064,8 @@ async function printHistoricalInvoice(invoiceRow, format) {
     } catch (_) {}
 
     if (format === 'thermal') {
-      const finalHtml = _thermalHtml(data, buildRowsCanon(pseudoItems, _cur));
-      const win = _w;
-      if (!win) { _posPrintHtml(finalHtml); return; }
-      if (win.closed) return;
-      win.document.open(); win.document.write(finalHtml);
-      win.document.close();
-      GMTPrintWhenReady /* (PRT-F01) */(win, () => { try { GMTInvoiceTpl.fitPaper(win); win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
+      const rows = buildRowsCanon(pseudoItems, _cur);
+      _thermalShow(paper => _thermalHtml(Object.assign({}, data), rows, paper), 'فاتورة ' + (invoiceRow.inv_number || invoiceRow.id), String(invoiceRow.inv_number || invoiceRow.id));
     } else {
       const itemsHtml = buildRowsB(pseudoItems, _cur);
       data.ITEMS_ROWS = itemsHtml;
@@ -12009,11 +12011,11 @@ function printDailyClose(p) {
   const f = (n) => (Number(n)||0).toFixed(2) + ' $';
   const vTxt = Math.abs(p.variance) < 0.01 ? 'مطابق ✓' : (p.variance > 0 ? 'زيادة ' + f(p.variance) : 'عجز ' + f(Math.abs(p.variance)));
   const row = (a,b,bold) => `<tr><td style="padding:3px 0;${bold?'font-weight:900;':''}">${a}</td><td style="padding:3px 0;text-align:left;${bold?'font-weight:900;':''}">${b}</td></tr>`;
-  const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقفيل اليوم</title>
-    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${posThermalPaper() === 58 ? 48 : 72}mm;margin:0 auto;padding:8px ${posThermalPaper() === 58 ? 2 : 10}px;color:#000}
+  const make = (paper) => `<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقفيل اليوم</title>
+    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${paper === 58 ? 48 : 72}mm;margin:0 auto;padding:8px ${paper === 58 ? 2 : 10}px;color:#000}
     h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}
     table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}
-    .big{font-size:13px}</style></head><body data-paper="${posThermalPaper()}">
+    .big{font-size:13px}</style></head><body data-paper="${paper}">
     <h2>GMT — تقفيل اليوم</h2>
     <div class="sub">${p.branch_name||p.branch_key} · ${p.close_date}</div><hr>
     <table>
@@ -12029,7 +12031,7 @@ function printDailyClose(p) {
     </table><hr>
     <div class="sub">${p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : ''}${new Date().toLocaleString('ar-EG')}</div>
     </body></html>`;
-  _posPrintHtml(html, 'width=300,height=600');   /* نافذة، وإذا ممنوعة/موبايل ⇐ إطار مخفي */
+  _thermalShow(make, 'تقفيل اليوم', 'close:' + p.close_date);   /* (PRT-F56) معاينة ⇐ الطابعة دغري */
 }
 
 /* ══ (POS-S01n) «📊 فرعي» — صفحة وحدة بـ٣ تبويبات. القاعدة: ولا رقم بينحسب هون — كلّه من statementCore/GMTCash (نفس «كشفي») ══ */

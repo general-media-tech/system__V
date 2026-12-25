@@ -14,7 +14,7 @@ const get = q => H.call('/rest/v1/' + q, undefined, 'GET');
   let down = '';
   await pg.route(/\/rest\/v1\/(gmt_expenses|invoices)(\?|$)/, r => down && r.request().url().includes(down) && r.request().method() !== 'GET' ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"down"}' }) : r.fallback());
   await pg.evaluate(() => { window.__m = []; window.__p = []; const t0 = showToast; showToast = window.showToast = function (m) { __m.push(String(m)); return t0.apply(this, arguments); };
-    GMTUI.confirm = async () => window.__yes !== false; _posPrintHtml = window._posPrintHtml = h => { __p.push(h); }; });
+    GMTUI.confirm = async () => window.__yes !== false; _posPrintHtml = window._posPrintHtml = h => { __p.push(h); }; _thermalShow = window._thermalShow = mk => { __p.push(mk(80)); }; });
   const msgs = () => pg.evaluate(() => __m.splice(0).join(' | '));
 
   /* openExpenseRequest */

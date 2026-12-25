@@ -1,0 +1,15 @@
+// (POS-F51 · seq 2773) ألوان حركات الصندوق: المبيع أزرق · الموظّف عمولته خضرا واللي راح للإدارة بنفسجي · الأدمن بالعكس (عمولة الموظّف حمرا، واللي وصله أخضر)
+const H = require('./h.js'); let bad = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; }, SHOT = process.env.SHOT;
+const BK = 'daraa', ago = m => new Date(Date.now() - m * 6000).toISOString();
+(async () => {
+  await H.seed();
+  await H.call('/rest/v1/invoices', [{ inv_number: '82 1#000001', branch_key: BK, total: 300, paid_amount: 300, payment_status: 'paid', customer_name: 'زبون', cashier_name: 'سامر', sale_type: 'نقدي', created_at: ago(90) }, { inv_number: '82 1#000002', branch_key: BK, total: -20, paid_amount: -20, payment_status: 'paid', customer_name: 'زبون', cashier_name: 'سامر', sale_type: 'مرتجع', created_at: ago(80) }]);
+  await H.call('/rest/v1/branch_transfers', [{ branch_key: BK, type: 'expense', kind: 'commission', status: 'received', amount: -22, created_at: ago(70) }, { branch_key: BK, type: 'remit', kind: 'withdraw', status: 'received', amount: 200, created_at: ago(60) }]);
+  const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, h: 1100, mobile: true, wait: 6000 });
+  await pg.evaluate(() => openBranchPage('cash')); await pg.waitForSelector('[data-cash-row]', { timeout: 20000 });
+  const T = sel => pg.evaluate(s => { const o = {}; document.querySelectorAll(s + ' [data-cash-row]').forEach(r => { const t = r.innerText, k = /عمول/.test(t) ? 'comm' : /سحبت/.test(t) ? 'wd' : /رجّع/.test(t) ? 'refund' : /باع|بعت/.test(t) ? 'sale' : '?'; o[k] = r.dataset.tone + (r.dataset.dir === 'in' ? '↓' : '↑') + getComputedStyle(r.querySelector('b[dir]')).color; }); o.leg = (document.querySelector(s + ' [data-cash-legend]') || {}).innerText; return o; }, sel);
+  const a = await T('#bp-cash'); ok(/^blue↓/.test(a.sale) && /^green↑/.test(a.comm) && /^violet↑/.test(a.wd) && /^amber↑/.test(a.refund) && /عمولتك/.test(a.leg) && /راحت للإدارة/.test(a.leg), 'الموظّف: ' + JSON.stringify(a).slice(0, 300)); if (SHOT) await pg.screenshot({ path: SHOT + '/col_staff.png', fullPage: true });
+  await pg.evaluate(() => { const o = GMTSettlements.cashMount; GMTSettlements.cashMount = (h, R, x) => o(h, R, Object.assign({}, x, { self: false })); return _bpCash(); }); await pg.waitForFunction(() => /أخد عمولته/.test(document.getElementById('bp-cash').innerText), null, { timeout: 20000 });
+  const b = await T('#bp-cash'); ok(/^blue↓/.test(b.sale) && /^red↑/.test(b.comm) && /^green↑/.test(b.wd) && /^amber↑/.test(b.refund) && /وصل لإلك/.test(b.leg), 'الأدمن بالعكس: ' + JSON.stringify(b).slice(0, 300)); if (SHOT) await pg.screenshot({ path: SHOT + '/col_admin.png', fullPage: true });
+  const real = errs.filter(e => !/404|400|Failed|favicon|ERR_|vibrate/.test(e)); ok(!real.length, 'بلا أخطاء JS ' + real.slice(0, 2)); await browser.close(); console.log(bad ? '❌ ' + bad : '✅ الكل'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('✘', e); process.exit(1); });

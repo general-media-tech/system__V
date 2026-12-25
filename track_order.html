@@ -265,7 +265,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <div class="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 border border-white relative">
         <label for="searchInput" class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">أدخل رقم الشحنة أو الجوال</label>
         <div class="flex gap-2">
-            <input type="text" id="searchInput" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
+            <input type="text" id="searchInput" enterkeyhint="search" style="min-width:0" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur();searchOrder()}" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
             <button onclick="searchOrder()" id="searchBtn" type="button" aria-label="بحث عن الشحنة" class="bg-gmt-gradient text-white w-16 rounded-2xl flex items-center justify-center hover:shadow-lg hover:shadow-red-500/30 active:scale-95 transition-all shrink-0">
                 <i data-lucide="search" class="w-6 h-6"></i>
             </button>
