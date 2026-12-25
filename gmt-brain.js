@@ -201,7 +201,7 @@
   }
   function loadBank() {
     if (global.GMT_BRAIN_BANK) return Promise.resolve(global.GMT_BRAIN_BANK);
-    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b1472'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
+    return new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brainbank.js?v=20261215b1502'; sc.onload = function () { res(global.GMT_BRAIN_BANK || []); }; sc.onerror = function () { res([]); }; document.head.appendChild(sc); });
   }
   /* (BRAIN-F32 · seq 2693) محرّك الذكاء: أسئلة المدير (أربح منتجات · الفروع · رأس المال · الراكد · الصين · التحصيل · الأسعار) — تحميل كسول */
   var INT_P = null;

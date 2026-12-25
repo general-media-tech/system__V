@@ -2146,7 +2146,7 @@ return;
 P.settings({ must: true }); }).catch(function () { }); }
 document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending)
 setTimeout(function () { sync(true).catch(function () { }); }, 1500); });
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1472"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1502"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
