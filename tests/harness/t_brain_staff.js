@@ -19,7 +19,7 @@ const SECRET = /7711|7712|7713|7714|7715|7716|7717|سرّ الإدارة/;
   const run = async (init, qs) => {
     const o = await H.open('pos.html', { init, w: 390, h: 844, wait: 5000 }), sent = [];
     await o.pg.evaluate(() => GMTBrain.load && GMTBrain.load());   /* (LNS-F51) العقل بنقطة البيع بينزل وقت الحاجة */
-    await o.ctx.route('**/functions/v1/gmt-brain', async r => { sent.push(r.request().postData() || ''); await r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ answer: 'جواب الذكاء' }) }); });
+    await o.ctx.route('**/functions/v1/gmt-brain*', async r => { sent.push(r.request().postData() || ''); await r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ answer: 'جواب الذكاء' }) }); });
     const A = {}; for (const q of qs) A[q] = txt(await o.pg.evaluate(async q => { try { return String(await GMTBrain.ask(q) || ''); } catch (e) { return 'ERR ' + e.message; } }, q));
     return { o, sent, A };
   };

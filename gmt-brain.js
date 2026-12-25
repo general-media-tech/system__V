@@ -1846,6 +1846,24 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     });
     return Object.keys(G).map(function (k) { var g = G[k]; g.pages = Object.keys(g._p).length; delete g._p; g.type = blType(g.q); return g; }).sort(function (a, b) { return b.n - a.n || (a.last < b.last ? 1 : -1); });
   }
+  /* (BRAIN-F34) 📈 استهلاك الذكاء: آخر ٧ أيّام من gmt_ai_usage (سطر لكلّ نداء، بلا نصّ السؤال) */
+  function usageSum(rows) {
+    var T = { n: 0, bad: 0, i: 0, o: 0, ms: 0 }, M = {}, D = {};
+    (rows || []).forEach(function (r) {
+      var k = r.model || 'ما ردّ', m = M[k] || (M[k] = { n: 0, i: 0, o: 0, ms: 0 }), d = String(r.created_at || '').slice(0, 10), i = Number(r.tok_in) || 0, o = Number(r.tok_out) || 0;
+      T.n++; if (!r.ok) T.bad++; T.i += i; T.o += o; T.ms += Number(r.ms) || 0; m.n++; m.i += i; m.o += o; m.ms += Number(r.ms) || 0; D[d] = (D[d] || 0) + i + o;
+    });
+    return { all: T, models: M, days: D };
+  }
+  async function usageReport() {
+    var d = db('MAIN'); if (!d) return '<i>ما في اتصال بالقاعدة هلّق.</i>';
+    var r = await fetch(d.url + '/rest/v1/gmt_ai_usage?select=created_at,mode,model,tok_in,tok_out,ms,ok,err&created_at=gte.' + encodeURIComponent(new Date(Date.now() - 7 * 864e5).toISOString()) + '&order=id.desc&limit=1000', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+    if (!r.ok) throw new Error('جدول القياس ما انقرأ'); var rows = await r.json(); if (!rows.length) return 'ما في ولا نداء للذكاء بآخر ٧ أيّام.';
+    var U = usageSum(rows), A = U.all, f = function (x) { return '<bdi>' + Math.round(x).toLocaleString('en-US') + '</bdi>'; };
+    return '<div data-gb-usage><b>آخر ٧ أيّام' + (rows.length >= 1000 ? ' (آخر 1000 نداء)' : '') + '</b><br>• نداءات للذكاء: <b>' + f(A.n) + '</b>' + (A.bad ? ' · ما ردّ: <b>' + f(A.bad) + '</b>' : '') + '<br>• التوكنز: دخل <b>' + f(A.i) + '</b> + طلع <b>' + f(A.o) + '</b> = <b>' + f(A.i + A.o) + '</b><br>• وسطي النداء: ' + f((A.i + A.o) / A.n) + ' توكن · ' + (A.ms / A.n / 1000).toFixed(1) + ' ثانية<br><br><b>حسب النموذج</b><br>' +
+      Object.keys(U.models).sort(function (a, b) { return U.models[b].n - U.models[a].n; }).map(function (k) { var m = U.models[k]; return '• <bdi>' + h(k) + '</bdi>: ' + f(m.n) + ' نداء · ' + f(m.i + m.o) + ' توكن · ' + (m.ms / m.n / 1000).toFixed(1) + ' ثانية'; }).join('<br>') + '<br><br><b>حسب اليوم</b><br>' +
+      Object.keys(U.days).sort().reverse().map(function (k) { return '• <bdi>' + h(k) + '</bdi>: ' + f(U.days[k]) + ' توكن'; }).join('<br>') + '<br><span style="font-size:11px;color:#526077">محادثة العقل بس. استيراد المنتجات وتحليل الشاشة ما بينقاسوا لسّا. أسئلة الأرقام اللي بيجاوبها النظام ما بتستهلك.</span></div>';
+  }
   async function blReport() {
     var d = db('MAIN'); if (!d) return '<i>ما في اتصال بالقاعدة هلّق.</i>';
     var r = await fetch(d.url + '/rest/v1/gmt_brain_log?select=id,q,src,page,created_at&src=in.(nf,err,llm)&reviewed=is.null&order=id.desc&limit=500', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
@@ -1859,7 +1877,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   async function askJSON(question, system, o) {   /* o: { mode, onFail } — mode بتتجاهله نسخة الدالّة القديمة */
     var url = endpoint(); if (!url) throw new Error('رابط عقل النظام غير مضبوط');
     var body = { question: String(question || '').slice(0, 6000), system: String(system || '').slice(0, 4000), context: {} }; if (o && o.mode) body.mode = o.mode; body = withBranch(body);
-    var j; try { j = await postJSON(url, body); } catch (e) { if (o && o.onFail) o.onFail(); throw e; }
+    var j; try { var c1 = await chatPost(url, body.mode === 'understand' ? body : Object.assign({}, body, { mode: 'json' })); if (c1) { j = c1.ok ? await c1.json().catch(function () { return null; }) : null; } else j = await postJSON(url, body); } catch (e) { if (o && o.onFail) o.onFail(); throw e; }
     if (!j && o && o.onFail) o.onFail();
     return j ? looseJSON(j.answer || j.reply || j.text || '') : null;
   }
@@ -2005,8 +2023,20 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   }
   /* (BRAIN-F24 · seq 2546) مفتاح ذكاء لكلّ نقطة: كلّ طلب معه فرع الحساب ⇒ الوسيط بيختار مفتاحها (النسخة القديمة من الوسيط بتتجاهله) */
   function withBranch(body) { try { var bk = srcCtx().branchKey; if (bk && !body.branch) return Object.assign({ branch: bk }, body); } catch (_) {} return body; }
+  /* (BRAIN-F34 · seq 2707) محادثة العقل ⇐ دالّة gmt-brain-chat (بتقيس الاستهلاك). مو موجودة أو تعطّلت ⇒ null والدالّة القديمة بتكمّل.
+     429 بيرجع متل ما هو: ما منلفّ على الدالّة القديمة لنتجاوز الحصّة */
+  async function chatPost(url, body) {
+    var d = db('MAIN'), u = String(url || ''); if (!d || !/\/gmt-brain\/?$/.test(u)) return null;
+    try {
+      var r = await fetch(u.replace(/\/?$/, '').replace(/gmt-brain$/, 'gmt-brain-chat'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.key }, body: JSON.stringify(body) });
+      return r.ok || r.status === 429 || r.status === 502 ? r : null;   /* 502 = الذكاء ما ردّ (مو الدالّة) */
+    } catch (_) { return null; }
+  }
   async function postBrain(url, body) {
     body = withBranch(body);
+    var c1 = body.web ? null : await chatPost(url, body); 
+    if (c1 && c1.status === 502) { await new Promise(function (ok) { setTimeout(ok, 1500); }); c1 = await chatPost(url, body) || c1; }
+    if (c1) { if (!c1.ok) throw busyErr(c1.status); return c1; }
     var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, r = null;
     for (var i = 0; i < 2; i++) {
       if (i) await new Promise(function (ok) { setTimeout(ok, 1500); });
@@ -2230,12 +2260,13 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       ['📚 ما تعلّمه العقل', '__KB__'],
       ['📜 أسئلة ما عرف يجاوبها', '__BRAINLOG__'],
       ['📊 تقرير الأسئلة الفاشلة', '__BRAINREP__'],
+      ['📈 استهلاك الذكاء', '__USAGE__'],
       /* (ش) البند ٢١٣: كليشة البوست الدائمة — بصياغة العقل */
       ['📣 بوست عرض', 'اكتب بوست عرض لإنستغرام وفيسبوك لمنتج (اكتب اسمه وسعره بدل هالجملة). ابدأ دائماً بـ«احصل من مجموعة ميديا تيك التجارية على العرض…» واختم بـ«الحساب الرسمي بوكالة كانون — ميديا تيك». قصير، ٤–٦ أسطر، بلا مبالغة ولا وعود غير صحيحة، مع ٣ هاشتاغات.'],
     ];
     var chipBox = p.querySelector('#gb-chips');
     var _admChip = false; try { _admChip = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
-    chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip) && (c[1] !== '__BRAINREP__' || _admChip); });
+    chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip) && (c[1] !== '__USAGE__' || _admChip) && (c[1] !== '__BRAINREP__' || _admChip); });
     /* (BRAIN-F23) الموظّف: أزرار شغله بس */
     if (!isAdm()) chips = [['📦 كم باقي من منتج؟'], ['🚚 وين وصل أوردر؟'], ['🛍️ رشّحلي لزبون'], ['🧾 صندوقي وعمولتي', 'كم معي بالصندوق وكم عمولتي'], ['📈 مبيعات فرعي', 'مبيعات الشهر'], ['🖼️ تحليل الشاشة'], ['📘 كيف أستعمل هالصفحة؟'], ['📣 بوست عرض'], ['📚 ما تعلّمه العقل']]
       .map(function (w) { return w[1] ? w : chips.filter(function (c) { return c[0] === w[0]; })[0]; }).filter(Boolean);
@@ -2260,6 +2291,7 @@ b.type = 'button';
       if (q === '__ALIBABA__') { productImportDialog(null); return; }
       if (q === '__KB__') { kbPanel(); return; }
       if (q === '__BRAINLOG__') { brainLogPanel(); return; }
+      if (q === '__USAGE__') { if (!isAdm()) return; add('me', '📈 استهلاك الذكاء'); var us = add('bot', '<span style="opacity:.5">عم أجمّع…</span>'), ud = us.querySelector('div'); try { ud.innerHTML = await usageReport(); } catch (e) { ud.textContent = 'ما قدرت اقرا القياس. ' + (e && e.message || ''); } log.scrollTop = log.scrollHeight; return; }
       if (q === '__BRAINREP__') { add('me', '📊 تقرير الأسئلة الفاشلة'); var rp = add('bot', '<span style="opacity:.5">عم أجمّع السجلّ…</span>'); try { rp.querySelector('div').innerHTML = await blReport(); } catch (e) { rp.querySelector('div').innerHTML = 'تعذّر: ' + h(e.message); } log.scrollTop = log.scrollHeight; return; }
       if (q === '__SELFTEST__') {
         add('me', '🎯 علامة العقل');

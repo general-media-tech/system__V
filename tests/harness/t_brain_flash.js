@@ -9,10 +9,11 @@ const F = { category: 'الإضاءة › فلاشات', cat_main: 'الإضاء
   await H.call('/rest/v1/import_log', [{ id: 914, inv_number: 'EU-T-1', inv_type: 'germany', status: 'transit', supplier: 'أوروبا', items_snapshot: P.slice(0, 5).map(p => ({ id: p.id, name: p.name, qty: p.germany })) }]);
   const par = (title, status, q, k) => Array.from({ length: k || 1 }, (_, i) => ({ title: title + (i ? ' (' + i + ')' : ''), status, bought_at: '2026-12-2' + i, invoice_id: 914, items: q ? [{ qty: q, name: title }] : [] }));
   await H.call('/rest/v1/gmt_eu_parcels', [].concat(par('Canon Speedlite 430EX II', 'arrived', 1, 5), par('Canon Speedlite 430EX II جديد', 'arrived', 0), par('Canon Speedlite 430EX II بريد', 'transit', 1, 3), par('Yongnuo Speedlite YN560 II', 'transit', 1, 3), par('Yongnuo Speedlite YN560 III × 2', 'bought', 2)));
+  await H.call('/rest/v1/gmt_ai_usage', [{ mode: 'question', model: 'm-a', tok_in: 1000, tok_out: 300, ms: 2000, ok: true }, { mode: 'understand', model: 'm-lite', tok_in: 300, tok_out: 50, ms: 700, ok: true }, { mode: 'question', ms: 300, ok: false, err: 'HTTP 429' }].map(x => ({ ...x, created_at: new Date().toISOString() })));
   for (const [w, h, mobile] of [[390, 844, true], [1366, 850, false]]) {
-    let calls = [], say = 'المجموع 14 فلاش.';
+    let hitUrl = [], calls = [], say = 'المجموع 14 فلاش.';
     const o = await H.open('pos.html', { init: H.ADMIN_INIT, w, h, mobile, wait: 6000 }), pg = o.pg;
-    await o.ctx.route('**/functions/v1/gmt-brain', r => { const b = JSON.parse(r.request().postData() || '{}'); calls.push(b); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: b.mode === 'understand' ? '{"intent":"unknown","confidence":0.1}' : say }) }); });
+    await o.ctx.route('**/functions/v1/gmt-brain*', r => { hitUrl.push(r.request().url().split('/').pop()); const b = JSON.parse(r.request().postData() || '{}'); calls.push(b); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: b.mode === 'understand' ? '{"intent":"unknown","confidence":0.1}' : say }) }); });
     await pg.evaluate(() => GMTBrain.open()); await pg.waitForSelector('#gb-in', { timeout: 9000 }); await pg.waitForTimeout(500);
     const box = () => pg.evaluate(() => { const c = document.querySelector('.gb-card').getBoundingClientRect(), g = document.querySelector('#gb-log').getBoundingClientRect(), k = document.querySelector('#gb-chips'); return { w: c.width, h: c.height, x: c.left, b: c.bottom, log: g.height / c.height, chips: k.getClientRects().length > 0, over: document.querySelector('.gb-card').scrollWidth - c.width, vw: innerWidth, vh: innerHeight }; });
     let b = await box(); if (SHOT) await pg.screenshot({ path: SHOT + '/br' + w + 'a.png' });
@@ -28,6 +29,8 @@ const F = { category: 'الإضاءة › فلاشات', cat_main: 'الإضاء
     t = await ask('طيب مجموع اللي وصل مستودع تجميع واللي ما وصل', true); ok(/أوروبا: 14 /.test(t), w + ': المجموع = ١٤');
     if (SHOT) await pg.screenshot({ path: SHOT + '/br' + w + 'b.png' });
     ok(!/99/.test(t), w + ': النموذج قال رقم غلط ⇒ ما بينعرض');
+    ok(hitUrl.length && hitUrl.every(u => u === 'gmt-brain-chat'), w + ': المحادثة عالدالّة اللي بتقيس ' + [...new Set(hitUrl)]);
+    await pg.click('#gb-more'); await pg.click('#gb-chips button:has-text("استهلاك الذكاء")'); await pg.waitForSelector('[data-gb-usage]', { timeout: 9000 }); const us = await pg.innerText('[data-gb-usage]'); ok(/نداءات للذكاء: 3/.test(us) && /ما ردّ: 1/.test(us) && /1,650/.test(us), w + ': الاستهلاك ' + us.replace(/\s+/g, ' ').slice(0, 160)); if (SHOT) await pg.screenshot({ path: SHOT + '/br' + w + 'u.png' });
     await pg.click('#gb-more'); ok((await box()).chips, w + ': الأسئلة بترجع من زرّها'); await pg.click('#gb-x'); await pg.waitForTimeout(300); ok(!(await pg.$('#gmt-brain-panel')), w + ': بتتسكّر');
     const js = o.errs.filter(e => !/Failed to|favicon|status of|ERR_/.test(e)); ok(!js.length, w + ': بلا أخطاء ' + js.slice(0, 1)); await o.browser.close();
   }
