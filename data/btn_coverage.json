@@ -1,7 +1,7 @@
 {
  "summary": {
-  "buttons": 1492,
-  "covered": 665,
+  "buttons": 1493,
+  "covered": 666,
   "uncovered": 827,
   "pct": 44.6
  },
@@ -215,8 +215,8 @@
    "covered": 11
   },
   "مراجعة_الأسعار_والمشتريات.html": {
-   "buttons": 12,
-   "covered": 6
+   "buttons": 13,
+   "covered": 7
   },
   "مركز_الإشعارات.html": {
    "buttons": 21,

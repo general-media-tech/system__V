@@ -1359,11 +1359,12 @@ function ensureAuth() {
 return new Promise(function (res) {
 if (global.GMTAuth)
 return res(true);
-var s = document.createElement('script');
-s.src = "old/gmt-auth.js?v=20261215b938";
-s.onload = function () { res(!!global.GMTAuth); };
-s.onerror = function () { res(false); };
-document.head.appendChild(s);
+var add = function (src, done) { var s = document.createElement('script'); s.src = src; s.onload = function () { done(true); }; s.onerror = function () { done(false); }; document.head.appendChild(s); };
+var auth = function () { add("old/gmt-auth.js?v=20261215b938", function () { res(!!global.GMTAuth); }); };
+if (global.GMT_DB && global.GMT_DB.MAIN)
+auth();
+else
+add('gmt-config.js?v=20261209b106', auth);
 });
 }
 function adminUnlock(msg) {
