@@ -23,7 +23,7 @@ window.GMT_OPLOG_SKIP = ['products'];</script>
      صارت تُحمَّل عند أوّل استعمالٍ فعلي عبر `GMTLazyLib.need(...)`.
      ══════════════════════════════════════════════════════════════════════ -->
 <script src="gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="gmt-scanbasket.js?v=20261215b1292" defer></script>
+<script src="gmt-scanbasket.js?v=20261215b1332" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="lib/supabase.min.js?v=20261003"></script>
@@ -2242,7 +2242,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b1328"></script>
+<script src="gmt-tools.js?v=20261215b1332"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b938"></script>
@@ -2308,14 +2308,14 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
-  <script src="gmt-mic.js?v=20261215b1292" defer></script>
+  <script src="gmt-mic.js?v=20261215b1332" defer></script>
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391" defer></script>
   <script src="gmt-browser.js?v=20261215b391" defer></script>
   <script src="gmt-reconcile.js?v=20261215b1292" defer></script>
   <script src="gmt-balance.js?v=20261215b1202" defer></script>
-  <script src="gmt-lens.js?v=20261215b1292" defer></script>
+  <script src="gmt-lens.js?v=20261215b1332" defer></script>
   <script src="gmt-suggest.js?v=20261215b1032"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
   <script src="gmt-match.js?v=20261215b391"></script>
@@ -2334,7 +2334,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-notify.js?v=20261215b1292" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261215b938"></script>
-  <script src="gmt-scan.js?v=20261215b1292"></script>
+  <script src="gmt-scan.js?v=20261215b1332"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-custody.js?v=20261215b1202" defer></script><!-- (ACC-D06) «عند ناس» -->
   <script src="gmt-dist.js?v=20261215b391"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
@@ -15389,7 +15389,7 @@ async function _saveStockTransferInner() {
 async function stScanCheck(id) {
   const t = allStockTransfers.find(x => String(x.id) === String(id)); if (!t) return;
   try {
-    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1298', () => !!(window.GMTScanRecv && GMTScanRecv.check));
+    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1332', () => !!(window.GMTScanRecv && GMTScanRecv.check));
     const { data } = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
     const items = (Array.isArray(data) ? data : []).map(i => { const v = stView(i, t), p = allProducts.find(x => String(x.id) === String(i.product_id)) || {}; return { id: i.product_id, name: v.name, barcode: i.barcode || p.barcode || '', qty: v.moved, image_url: v.image_url || p.image_url || '' }; }).filter(i => i.qty > 0);
     if (!items.length) { showToast('ما في قطع بهالفاتورة لتنمسح', 'warning'); return; }
@@ -16824,18 +16824,18 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1328"></script>
+<script src="gmt-pwa.js?v=20261215b1332"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1318"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1328"></script>
+<script src="gmt-whatsnew.js?v=20261215b1332"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>
-<script src="gmt-refresh.js?v=20261215b1292"></script>
+<script src="gmt-refresh.js?v=20261215b1332"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.

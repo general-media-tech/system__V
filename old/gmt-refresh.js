@@ -311,7 +311,7 @@ el.style.top = 'calc(var(--gmt-topbars, 0px) + ' + base + 'px)';
 }
 if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = doc.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b1292';
+_w.src = 'gmt-wedge.js?v=20261215b1332';
 doc.head.appendChild(_w);
 }
 function init() {
