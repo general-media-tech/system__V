@@ -262,7 +262,7 @@
   /* ── الطرود الأوروبية (تفصيل) ── */
   var PST = { bought: 'اشتريت', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: 'مشكلة' };
   async function parcels(c, slots) {
-    var a = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id,items&status=neq.cancelled&order=bought_at.desc&limit=400');
+    var a = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id,items,source,seller&status=neq.cancelled&order=bought_at.desc&limit=400');
     if (!Array.isArray(a)) return null;
     return pickProducts(a.map(function (r) { return { name: r.title, _r: r }; }), slots).filter(function (x) { return x.k !== 'box' || slots.kind === 'box'; }).map(function (x) { return x.p._r; });
   }
@@ -503,6 +503,37 @@
         (W.length && N ? '<br><span style="font-size:12px;color:#475569">' + N + ' منتج بنفس الاسم بلا أفريج (ما إلو فاتورة شراء)</span>' : '') + foot('نفس رقم الموازنة (متوسّط الكلفة الواصلة)') };
   }
 
+  /* ══ (seq 2741) من وين اشتريناه: المورّد من فواتير الشراء + البائع من شحنات أوروبا — للإدارة بس ══ */
+  function dayOf(x) { return String(x || '').slice(0, 10).split('-').reverse().join('/').replace(/\b0(\d)/g, '$1'); }
+  async function source(slots, c) {
+    var h = c.h;
+    if (!c.admin) return { html: '🔒 مصدر الشراء والمورّد للإدارة بس.' + foot('صلاحيات'), rows: [], facts: { denied: true }, empty: false };
+    var cols = await getCols(c), all = await getProducts(c, cols); if (!all) return null;
+    var K = pickProducts(all, slots), bad = false;
+    if (!K.length && slots.kind && normTerms(slots).length) K = pickProducts(all, { terms: slots.terms });   /* «STAND FOR Ring Light»: النوع ملتبس ⇐ الاسم لحاله */
+    var R = rowsOf(K, cols), T = R.slice(0, 5);
+    var P = await parcels(c, slots) || [];
+    if (!R.length && !P.length) return { html: '❌ ما في منتج بهالاسم ' + label(slots, h) + ' بقائمتنا ولا بشحنات أوروبا.' + foot('من الجرد مباشرةً'), rows: [], facts: { found: 0 }, empty: true };
+    var out = await Promise.all(T.map(async function (r) {
+      var L = await c.q('MAIN', 'import_log?select=inv_number,supplier,inv_date,created_at,status,items_snapshot&items_snapshot=cs.' + encodeURIComponent(JSON.stringify([{ id: r.id }])) + '&order=created_at.desc&limit=100');
+      if (!Array.isArray(L)) { bad = true; return ''; }
+      var by = {}, ord = [];
+      L.forEach(function (v) {
+        var its = (v.items_snapshot || []).filter(function (x) { return x && String(x.id) === String(r.id); }), q = its.reduce(function (s, x) { return s + num(x.qty); }, 0), k = String(v.supplier || '').trim() || 'بلا اسم مورّد';
+        if (!by[k]) { by[k] = { q: 0, inv: [] }; ord.push(k); }
+        by[k].q += q; by[k].inv.push({ n: v.inv_number, d: dayOf(v.inv_date || v.created_at), q: q, p: its.length ? num(its[0].unit_price) : 0, way: v.status === 'transit' });
+      });
+      return '<b>' + h(r.name) + '</b><br>' + (ord.length ? ord.map(function (k) {
+        var b = by[k]; return '🏪 من <b>' + h(k) + '</b> — ' + b.q + ' قطعة بـ' + b.inv.length + (b.inv.length === 1 ? ' فاتورة' : ' فواتير') + b.inv.slice(0, 5).map(function (i) {
+          return '<br>&nbsp;&nbsp;🧾 <bdi>' + h(i.n || 'بلا رقم') + '</bdi> · ' + h(i.d) + ' · ' + i.q + ' قطعة' + (i.p ? ' × <bdi>$' + (Math.round(i.p * 100) / 100) + '</bdi>' : '') + (i.way ? ' · لسّا عالطريق' : ''); }).join('') + (b.inv.length > 5 ? '<br>&nbsp;&nbsp;… و' + (b.inv.length - 5) + ' كمان' : '');
+      }).join('<br>') : 'ما إلو ولا فاتورة شراء مسجّلة — ممكن انضاف بالجرد باليد.'); }));
+    if (bad) return null;
+    var S = {}, so = []; P.forEach(function (r) { var k = [r.source, r.seller].filter(Boolean).join(' · ') || 'بلا اسم بائع'; if (!S[k]) { S[k] = 0; so.push(k); } S[k] += unitsOf(r); });
+    var eu = so.length ? '📦 من أوروبا: ' + so.slice(0, 6).map(function (k) { return h(k) + ' (' + S[k] + ')'; }).join(' · ') + (so.length > 6 ? ' … و' + (so.length - 6) + ' بائع كمان' : '') : '';
+    return { rows: T, empty: false, facts: { found: R.length }, html: out.join('<br><br>') + (R.length > T.length ? '<br><br>… و' + (R.length - T.length) + ' منتج كمان بنفس الاسم — اكتب الاسم أدقّ' : '') + (eu ? (out.length ? '<br><br>' : '') + eu : '') +
+      '<div style="margin-top:6px"><a href="purchase.html" style="font-weight:800;color:#1d4ed8">افتح المشتريات</a></div>' + foot('من فواتير الشراء مباشرةً') };
+  }
+
   /* ══ التوافق — نفس compatAnswer بالعقل (ما في نسخة تانية) ══ */
   async function compat(slots) {
     var t = normTerms(slots); if (!t.length || !global.GMTBrain || !GMTBrain._localAnswer) return null;
@@ -510,7 +541,7 @@
     return a && /دليل التوافقيات/.test(a) ? { html: a, rows: [], facts: { product: t.join(' ') }, empty: false } : null;
   }
 
-  var MAP = { stock: stock, price: stock, inbound: inbound, order: order, sales: sales, shortage: shortage, average: average, compat: compat };
+  var MAP = { stock: stock, price: stock, inbound: inbound, order: order, sales: sales, shortage: shortage, average: average, source: source, compat: compat };
   function can(slots) { return !!(slots && Object.prototype.hasOwnProperty.call(MAP, slots.intent)); }
   async function answer(slots, ctx) {
     if (!can(slots)) return null;
