@@ -17,7 +17,7 @@
   function index(D) {
     var ix = { byId: {}, byName: {}, br: {}, brName: {} };
     (D.products || []).forEach(function (p) { ix.byId[p.id] = p; var k = norm(p.name); if (k) ix.byName[k] = ix.byName[k] === undefined ? p : null; });   /* اسم مكرّر ⇒ null: ما منخمّن أيّ واحد */
-    /* (ORD-F52) اسم مكتوب باليد انربط بمنتجه من «أسماء بلا منتج» · '-' = مو منتج واحد (بكج/عرض) */
+    /* (CAT-F17) اسم مكتوب باليد انربط بمنتجه من «أسماء بلا منتج» · '-' = مو منتج واحد (بكج/عرض) */
     ix.find = function (id, name) { var k = norm(name), a = (D.alias || {})[k]; return ix.byId[id] || ix.byName[k] || (a && a !== '-' && ix.byId[a]) || null; };
     (D.branches || []).forEach(function (b) { ix.br[norm(b.key)] = ix.br[norm(b.name)] = b.key; ix.brName[b.key] = b.name; });
     (D.oldBranches || []).forEach(function (b) { if (!ix.brName[b.key]) { ix.br[norm(b.key)] = ix.br[norm(b.name)] = b.key; ix.brName[b.key] = b.name; } });
@@ -98,7 +98,7 @@
     return (D.products || []).map(function (p) { var q = stockOf(D, p), s = S[p.id] || 0, k = s / 90, w = way[p.id] || 0; return { name: p.name, qty: q, sold90: s, way: w, left: s >= 2 ? Math.floor(q / k) : null, need: Math.max(0, Math.ceil(k * 60 - q - w)) }; })
       .filter(function (x) { return x.left != null && x.left <= days; }).sort(function (a, b) { return a.left - b.left || b.sold90 - a.sold90; });
   }
-  /* (ORD-F52 · seq 2705) أسماء مكتوبة باليد بلا منتج ⇐ اقتراح منتجها. رقم الموديل لازم يطابق حرفياً، وما في ربط لحاله: القرار بكبسة */
+  /* (CAT-F17 · seq 2705) أسماء مكتوبة باليد بلا منتج ⇐ اقتراح منتجها. رقم الموديل لازم يطابق حرفياً، وما في ربط لحاله: القرار بكبسة */
   var TR = { 'كانون': 'canon', 'نيو': 'neo', 'ميني': 'mini', 'سيغما': 'sigma', 'كومبو': 'combo', 'compo': 'combo', 'orgenal': 'original', 'اصلي': 'original', 'اصليه': 'original', 'battary': 'بطاريه', 'battery': 'بطاريه', 'bag': 'حقيبه', 'شنته': 'حقيبه', 'شنتايه': 'حقيبه', 'cover': 'كفر', 'coveer': 'كفر', 'tripoud': 'ترايبود', 'tripod': 'ترايبود', 'stand': 'ستاند', 'اضايه': 'اضاءه', 'اضاءه': 'اضاءه', 'fji': 'dji', 'sigle': 'single', 'budy': 'body', 'charger': 'شاحن', 'hood': 'هود', 'houd': 'هود' };
   function toks(s) { return norm(s).replace(/([a-z]{2,})(\d)/g, '$1 $2').replace(/(^| )([a-z]{1,2}) (\d+)(?= |$)/g, '$1$2$3').replace(/(^| )(\d{2,4}) (d|k|m|w|g|mm|mah)(?= |$)/g, '$1$2$3').split(' ').filter(function (w) { return w && !/^(مع|من|في|و|او|عدد|full|the|with|for|only|اضافي|اضافيه)$/.test(w); }).map(function (w) { return TR[w] || w; }); }
   function suggest(D, name, n) {

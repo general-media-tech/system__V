@@ -226,7 +226,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1079'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
     GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات'); return d;
   }
-  /* ── (ORD-F52 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
+  /* ── (CAT-F17 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
   var ND = null, NMAX = 25;
   function nmRow(u) {
     var S = GMTIntel.core.suggest(ND, u.name, 3);
