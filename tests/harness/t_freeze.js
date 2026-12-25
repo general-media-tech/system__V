@@ -22,6 +22,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const busy = await pg.evaluate(() => { const L = window.__gmtLongTasks; const x = L[L.length - 1]; return x ? window.__gmtFreezeCheck(x.s, x.s + x.d) : null; });
   ok(busy === true, '① الفجوة التي غطّتها مهمّةٌ طويلة = تجميد');
   await browser.close();
+  /* ③ سفاري/فايرفوكس (بلا longtask): المؤقّت ضلّ ماشي ⇐ مو تجميد · كودنا وقّف الاتنين ⇐ تجميد */
+  const S = await H.open('weekly_report.html', { init: "Object.defineProperty(PerformanceObserver,'supportedEntryTypes',{get:()=>['resource','navigation']});", w: 1280, h: 900, mobile: false, wait: 8500 });
+  ok(await S.pg.evaluate(() => { const t = performance.now(); return window.__gmtFreezeCheck(t - 5000, t - 500); }) === false, '③ بلا longtask: الرسم وقف والمؤقّت ماشي ⇒ ما بينكتب');
+  const m0 = await S.pg.evaluate(() => GMTBug.list().filter(e => e.type === 'تجميد').length);
+  await S.pg.evaluate(() => { setTimeout(() => { const end = Date.now() + 3800; while (Date.now() < end) {} }, 0); }); await sleep(6000);
+  ok(await S.pg.evaluate(() => GMTBug.list().filter(e => e.type === 'تجميد').length) === m0 + 1, '③ بلا longtask: التجميد الحقيقي بيضلّ ينكتب');
+  await S.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
