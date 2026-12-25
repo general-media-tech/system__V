@@ -178,7 +178,7 @@
   function foot(t) { return '<br><span style="font-size:11px;color:#526077">⚡ ' + t + ' — بلا استهلاك رصيد</span>'; }
   function gap(s) { return s.unknown > 0.5 ? '<br>⚠️ ' + money(s.unknown) + ' من المبيعات قطعها مكتوبة باليد أو بلا كلفة ⇐ ما انحسب ربحها. <a href="مراجعة_الأسعار_والمشتريات.html?tab=nm" style="font-weight:900">اربطها بمنتجاتها</a>' : ''; }
   /* (SH-F69) «قصّة …» بملفّها gmt-story.js — بينحمّل بس لمّا ينسأل عنها */
-  function story() { return G.GMTStory ? Promise.resolve(G.GMTStory) : new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-story.js?v=20261215b1303'; s.onload = function () { res(G.GMTStory || null); }; s.onerror = function () { res(null); }; document.head.appendChild(s); }); }
+  function story() { return G.GMTStory ? Promise.resolve(G.GMTStory) : new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-story.js?v=20261215b1317'; s.onload = function () { res(G.GMTStory || null); }; s.onerror = function () { res(null); }; document.head.appendChild(s); }); }
   async function answer(q, o) {
     var I = intent(q); if (!I) return null; if (I.t === 'story') { var ST = await story(); return ST ? ST.tell(q, o) : null; } var D = await load(o.get); if (!D) return null;
     var h = o.h || function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, n = norm(q), P = o.period ? o.period(n) : null, d = new Date(), M = P || { t: 'هالشهر', a: new Date(d.getFullYear(), d.getMonth(), 1), b: null };

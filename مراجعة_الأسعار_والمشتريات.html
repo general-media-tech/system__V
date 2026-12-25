@@ -241,7 +241,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
 
   async function intel() {
-    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1303'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1317'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
     GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات'); return d;
   }
   /* ── (CAT-F17 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
@@ -310,8 +310,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1292" defer></script>
-<script src="gmt-pwa.js?v=20261215b1308"></script>
-<script src="gmt-whatsnew.js?v=20261215b1308"></script>
+<script src="gmt-pwa.js?v=20261215b1317"></script>
+<script src="gmt-whatsnew.js?v=20261215b1317"></script>
 <script src="gmt-refresh.js?v=20261215b1292"></script>
 </body>
 </html>
