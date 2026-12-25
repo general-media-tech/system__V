@@ -11,18 +11,38 @@
   var get = function () { try { return JSON.parse(g.localStorage.getItem(LS) || '{}') || {}; } catch (_) { return {}; } }, set = function (o) { try { g.localStorage.setItem(LS, JSON.stringify(Object.assign(get(), o))); } catch (_) {} };
   var mobile = function () { return /Android|iPhone|iPad/i.test(navigator.userAgent || ''); };
   function ld(src, has) { if (has()) return Promise.resolve(); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = BASE + src; s.onload = function () { ok(); }; s.onerror = function () { bad(new Error('ما تحمّلت أدوات الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); }); }
-  var libs = function () { return ld('gmt-print.js?v=20261215b1457', function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld('gmt-phomemo.js?v=20261215b1472', function () { return !!g.GMTPhomemo; }), ld('gmt-render.js?v=20261215b1387', function () { return !!g.GMTRender; })]); }); };
+  var libs = function () { return ld('gmt-print.js?v=20261215b1457', function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld('gmt-phomemo.js?v=20261215b1457', function () { return !!g.GMTPhomemo; }), ld('gmt-render.js?v=20261215b1457', function () { return !!g.GMTRender; })]); }); };
   /* الطابعات اللي النظام بيقدر يبعتلها دغري */
   var direct = function () { return g.GMTPrint.printers().filter(function (p) { var m = g.GMTPrint.MODELS[p.model]; return p.enabled !== false && m && (m.protocol === 'phomemo' || m.protocol === 'transport'); }); };
   var widthOf = function (p) { var m = p && g.GMTPrint.MODELS[p.model]; return m && !m.printW && (p.maxW || m.maxW) >= 72 ? 72 : 48; };
   /* رول متّصل بعرض الطابعة — بينضاف لحاله وما بيغيّر رول الباركودات المركّب */
   function roll(w) { var P = g.GMTPrint, W = w === 72 ? 80 : 50; return P.media().filter(function (m) { return (P.MEDIA_TYPES[m.type] || {}).continuous && Math.abs(m.w - W) < .01; })[0] || P.addMedia({ name: 'رول فواتير متّصل ' + W + ' مم', type: 'continuous', w: W, h: 100 }); }
+  /* الباركود والمربّعات لمّا الورقة بتنصغر بتصير خطوطها أنصاف نقاط وما بتنقرا ⇒ منعيد رسمهم بنفس محلّهم بنقاط كاملة. ما بينلمس شي تاني من التصميم */
+  async function codesOf(html) {
+    var f = doc.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-9999px;top:0;width:265px;height:900px;border:0;visibility:hidden';
+    var L = []; doc.body.appendChild(f);
+    try {
+      await new Promise(function (ok) { f.onload = ok; f.srcdoc = html.replace(/<script[\s\S]*?<\/script>/gi, ''); setTimeout(ok, 4000); });
+      var d = f.contentDocument, E = d.querySelectorAll('svg.gmt-c128,.qr-img-box img');
+      for (var i = 0; i < E.length; i++) { var e = E[i], b = e.getBoundingClientRect(), src = e.tagName === 'IMG' ? e.getAttribute('src') : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(e)), x = src.indexOf('data:image/svg') === 0 ? decodeURIComponent(src.slice(src.indexOf(',') + 1)) : '', vb = /viewBox=["']\s*[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)/.exec(x); if (vb && b.width) L.push({ x: b.left, y: b.top, w: b.width, h: b.height, m: +vb[1], qr: e.tagName === 'IMG', svg: x }); }
+    } catch (_) {} f.remove(); return L;
+  }
+  async function crisp(c, L, k, ox, dots) {
+    for (var i = 0; i < L.length; i++) {
+      var o = L[i], im = new Image(), u = Math.max(o.qr ? 2 : 1, Math.round(o.w * k / o.m)), w = o.m * u, h = o.qr ? w : Math.round(o.h * k); if (w > dots - 8) continue;
+      var v = o.svg.replace(/<svg([^>]*)>/, function (_, a) { return '<svg' + a.replace(/\s(width|height|style|class|preserveAspectRatio|shape-rendering)=("[^"]*"|'[^']*')/g, '') + ' preserveAspectRatio="none" shape-rendering="crispEdges" width="' + w + '" height="' + h + '">'; });
+      try { await new Promise(function (ok, bad) { im.onload = ok; im.onerror = bad; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v); }); } catch (_) { continue; }
+      var X = Math.round(ox + (o.x + o.w / 2) * k - w / 2), Y = Math.round((o.y + o.h / 2) * k - h / 2); X = Math.max(4, Math.min(dots - 4 - w, X));
+      c.fillStyle = '#fff'; c.fillRect(Math.min(X, Math.floor(ox + o.x * k)) - 1, Math.min(Y, Math.floor(o.y * k)), Math.max(w, Math.ceil(o.w * k)) + 2, Math.max(h, Math.ceil(o.h * k))); c.imageSmoothingEnabled = false; c.drawImage(im, X, Y, w, h);
+    }
+  }
   /* الورقة ⇒ صورة أبيض/أسود بعرض رأس الطابعة تماماً */
   async function draw(make, w) {
     /* ⛔ (PRT-F57) التصميم المعتمد ٧٠ مم بينرسم متل ما هو وبينصغر كلّه لعرض الطابعة ⇒ نفس الأسطر تماماً، ولا كلمة بتنزل لسطر تاني */
     var css = 265, dots = w * DPM, inW = w === 72 ? 70 * DPM : dots - 8, flat = '<style>html{padding:0!important;margin:0!important;background:#fff!important}body{margin:0!important;box-shadow:none!important}.no-print{display:none!important}</style></head>',
-      src = await g.GMTRender.toCanvas(String(make(70)).replace('</head>', function () { return flat; }), { width: css, scale: inW * 2 / css });
+      html = String(make(70)).replace('</head>', function () { return flat; }), R = await Promise.all([g.GMTRender.toCanvas(html, { width: css, scale: inW * 2 / css }), codesOf(html)]), src = R[0];
     var cv = doc.createElement('canvas'); cv.width = dots; cv.height = Math.round(src.height * inW / src.width); var c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, cv.height); c.imageSmoothingQuality = 'high'; c.drawImage(src, Math.round((dots - inW) / 2), 0, inW, cv.height);
+    await crisp(c, R[1], inW / css, Math.round((dots - inW) / 2), dots);
     var im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, last = 0;
     for (var i = 0; i < d.length; i += 4) { var v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 175 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; if (!v) last = (i / 4 / dots) | 0; }
     if (!last) throw new Error('الورقة طلعت فاضية — سكّر النافذة وجرّب مرّة تانية');
