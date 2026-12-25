@@ -127,7 +127,7 @@ return '<div style="display:flex;gap:12px;align-items:center">' + (p.image_url ?
 '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:10px">' + R.map(function (r) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 10px;' + (r.n ? '' : 'color:#64748b') + '"><div style="font-size:12.5px;font-weight:800">' + esc(r.t) + '</div><b style="font-size:18px">' + r.n + '</b></div>'; }).join('') + '</div>';
 }
 function pActs(p, code) {
-return [a('بيعه', 'pos.html?scan=' + E(code), 1, 'data-sc-sell="' + esc(code) + '"')].concat(can('inventory.html') ? [a('افتحه بالجرد', 'inventory.html?pid=' + E(p.id), 0, 'data-sc-pid="' + esc(p.id) + '"'), a('حركته', 'inventory.html?view=mov&pid=' + E(p.id))] : [], p.barcode ? ['<button type="button" style="' + WH + '" data-sc-print="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">اطبع باركوده</button>'] : []);
+return [a('بيعه', 'pos.html?scan=' + E(code), 1, 'data-sc-sell="' + esc(code) + '"')].concat(can('inventory.html') ? [a('افتحه بالجرد', 'inventory.html?pid=' + E(p.id), 0, 'data-sc-pid="' + esc(p.id) + '"'), a('حركته', 'inventory.html?view=mov&pid=' + E(p.id))] : [], p.barcode ? ['<button type="button" style="' + WH + '" data-sc-find="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">دوّر على متلها بالكاميرا</button>', '<button type="button" style="' + WH + '" data-sc-print="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">اطبع باركوده</button>'] : []);
 }
 function rowOf(p) { return { pid: String(p.id), barcode: p.barcode || '', name: p.name || '', img: p.image_url || '' }; }
 var QK = 'gmt_quickscan_v1';
@@ -498,7 +498,7 @@ x.alts.push(o);
 }
 return x;
 }
-function wrap(h, code) { return '<div data-scan-card>' + h + '<div style="margin-top:12px;color:#5b6472;font-size:13px">انقرأ: <b dir="ltr" style="overflow-wrap:anywhere">' + esc(code) + '</b> · امسح التاني على طول</div>' + qHtml() + '</div>'; }
+function wrap(h, code) { return '<div data-scan-card>' + h + '<div style="margin-top:12px;color:#5b6472;font-size:13px">انقرأ: <b dir="ltr" style="overflow-wrap:anywhere">' + esc(code) + '</b> · امسح التاني على طول<div data-sc-kind></div></div>' + qHtml() + '</div>'; }
 function paint(h, code) {
 if (M && M.el && M.el.isConnected) {
 M.setBody(wrap(h, code));
@@ -510,14 +510,14 @@ M.el.addEventListener('click', act);
 }
 function act(e) {
 var t = function (n) { return e.target.closest('[' + n + ']'); }, b, here = function (fn) { e.preventDefault(); var m = M; if (m)
-m.close(); fn(); };
-var ln = e.target.closest('a[href]'), L = g.GMTLayers;
-if (ln && L && L.open && ln.target !== '_blank' && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[^:#?]+\.html(\?|#|$)/.test(ln.getAttribute('href'))) {
-var to = ln.getAttribute('href'), n = 0;
-here(function () { setTimeout(function go() { var st = g.GMTBack && g.GMTBack._state && g.GMTBack._state(); if (st && (st.owe || st.moving) && n++ < 30) {
+m.close(); fn(); }, later = function (fn) { var n = 0; here(function () { setTimeout(function go() { var st = g.GMTBack && g.GMTBack._state && g.GMTBack._state(); if (st && (st.owe || st.moving) && n++ < 30) {
 setTimeout(go, 50);
 return;
-} L.open(to); }, 80); });
+} fn(); }, 80); }); };
+var ln = e.target.closest('a[href]'), L = g.GMTLayers;
+if (ln && L && L.open && ln.target !== '_blank' && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[^:#?]+\.html(\?|#|$)/.test(ln.getAttribute('href'))) {
+var to = ln.getAttribute('href');
+later(function () { L.open(to); });
 return;
 }
 if ((b = t('data-sc-alt'))) {
@@ -536,6 +536,11 @@ var box = doc.querySelector('[data-sc-list]');
 if (box)
 box.outerHTML = qHtml() || '<div data-sc-list></div>';
 }
+return;
+}
+if ((b = t('data-sc-find'))) {
+var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') };
+later(function () { lib('GMTScan', "old/gmt-scan.js").then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); });
 return;
 }
 if ((b = t('data-sc-print'))) {
@@ -578,6 +583,25 @@ paint('<div style="font-size:12.5px;font-weight:800;color:#5b6472">' + esc(h.t) 
 (h.acts.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + h.acts.join('') + '</div>' : '') +
 (HITS.length > 1 ? '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b>كمان طلع بنفس الباركود</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' + HITS.map(function (o, j) { return j === i ? '' : '<button type="button" data-sc-alt="' + j + '" style="' + WH + ';justify-content:flex-start;text-align:start">' + esc(o.t + ': ' + o.title) + '</button>'; }).join('') + '</div></div>' : ''), code);
 guide(h);
+kind(code, h.t === 'منتج');
+}
+function kind(code, known) {
+lib('GMTCodeInfo', 'gmt-codeinfo.js').then(function (I) {
+var b = doc.querySelector('[data-scan-card] [data-sc-kind]');
+if (!b || HITS.code !== code)
+return;
+var r = I.read(code, '', known), P = HITS.filter(function (h) { return h.t === 'منتج'; });
+b.textContent = 'النوع: ' + r.kind + (r.note ? ' · ' + r.note : '');
+if (r.ok === false)
+b.style.color = '#b91c1c';
+if (P.length > 1) {
+var w = doc.createElement('div');
+w.setAttribute('data-sc-dup', '');
+w.style.cssText = 'color:#b91c1c;font-weight:800;margin-top:4px';
+w.textContent = 'هالباركود مربوط بـ' + P.length + ' منتجات. لازم كلّ منتج إله باركوده.';
+b.appendChild(w);
+}
+}).catch(function () { });
 }
 function guide(h) {
 if (!h.pid)
@@ -641,7 +665,7 @@ snd('warn');
 if (bad.length)
 paint('<div style="font-weight:900;font-size:17px">ما قدرت كمّل البحث</div><p style="margin:6px 0 0">ما وصلت لـ' + esc(bad.join(' و')) + '. تأكّد من النت وامسحه من جديد.</p>', code);
 else
-paint('<div style="font-weight:900;font-size:17px">هالباركود مو معروف عنّا</div><p style="margin:6px 0 0">دوّرت عليه بالمنتجات وأرقام القطع والأوردرات والشحنات والكفالات. وانحفظ بالقائمة. إذا منتج جديد، اربط باركوده من صفحته بالجرد.</p>', code);
+paint('<div style="font-weight:900;font-size:17px">هالباركود مو معروف عنّا</div><p style="margin:6px 0 0">دوّرت عليه بالمنتجات وأرقام القطع والأوردرات والشحنات والكفالات. وانحفظ بالقائمة. إذا منتج جديد، اربط باركوده من صفحته بالجرد.</p>', code), kind(code, false);
 return [2];
 }
 });

@@ -145,7 +145,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 })();
 </script>
 
-  <script src="gmt-image-guard.js?v=20261029z4"></script>
+  <script src="gmt-image-guard.js?v=20261215b1358"></script>
   <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
@@ -161,8 +161,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
-  <script src="gmt-wedge.js?v=20261215b1332" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
-  <script src="gmt-orderpick.js?v=20261215b1332" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
+  <script src="gmt-wedge.js?v=20261215b1357" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
+  <script src="gmt-orderpick.js?v=20261215b1357" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
   <script src="gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
@@ -9149,7 +9149,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1332'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1357'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -13338,15 +13338,15 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1348"></script>
+<script src="gmt-pwa.js?v=20261215b1358"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1318"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1348"></script>
-<script src="gmt-refresh.js?v=20261215b1332"></script>
+<script src="gmt-whatsnew.js?v=20261215b1358"></script>
+<script src="gmt-refresh.js?v=20261215b1357"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
 <script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */

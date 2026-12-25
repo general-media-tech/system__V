@@ -3,7 +3,7 @@
 var ZX_SRC = 'lib/zxing.min.js';
 if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b1332';
+_w.src = 'gmt-wedge.js?v=20261215b1357';
 document.head.appendChild(_w);
 }
 var _listening = false;
@@ -588,7 +588,7 @@ return;
 var b = r.boundingBox || { x: w / 2, y: h / 2, width: 0, height: 0 }, dx = b.x + b.width / 2 - w / 2, dy = b.y + b.height / 2 - h / 2, d = dx * dx + dy * dy;
 if (d < bd) {
 bd = d;
-best = { code: t, weak: WEAK.test(String(r.format || '')) && !(track && hermesOk(t)) };
+best = { code: t, type: String(r.format || ''), weak: WEAK.test(String(r.format || '')) && !(track && hermesOk(t)) };
 }
 });
 return best;
@@ -1244,16 +1244,20 @@ ui.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:100001;
 'flex-direction:column;font-family:Cairo,system-ui,sans-serif;max-width:100vw;overflow:hidden;box-sizing:border-box';
 var bstyle = 'flex:1 1 0;min-width:0;min-height:42px;border:0;border-radius:10px;background:#374151;color:#fff;' +
 'font:800 12px/1.25 Cairo,system-ui,sans-serif;padding:4px 6px;cursor:pointer;box-sizing:border-box';
+var hstyle = 'flex:none;min-width:56px;height:44px;border:0;border-radius:10px;background:#374151;color:#fff;font:800 13px/1 Cairo,system-ui,sans-serif;padding:0 10px;cursor:pointer';
 ui.innerHTML =
 '<div style="padding:12px 14px;background:#111;color:#fff;display:flex;align-items:center;gap:10px">' +
 '<div style="flex:1;min-width:0;font-size:13.5px;font-weight:900">' + (opts.title || '📷 وجّه الكاميرا إلى الباركود') + '</div>' +
-'<button type="button" data-x style="border:0;background:#374151;color:#fff;border-radius:10px;' +
-'width:34px;height:34px;font-size:16px;cursor:pointer">✕</button>' +
+'<button type="button" data-torch aria-pressed="false" hidden style="' + hstyle + '">فلاش</button>' +
+(opts.continuous || opts.target ? '<button type="button" data-pause aria-pressed="false" style="' + hstyle + '">وقّف</button>' : '') +
+'<button type="button" data-x aria-label="إغلاق" style="border:0;background:#374151;color:#fff;border-radius:10px;' +
+'width:44px;height:44px;flex:none;font-size:16px;cursor:pointer">✕</button>' +
 '</div>' +
 '<div style="position:relative;flex:1;min-height:0;overflow:hidden;background:#000">' +
 '<video id="gmt-scan-video" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>' +
 "<div style=\"position:absolute;top:14%;right:8%;bottom:14%;left:8%;border:3px solid rgba(255,255,255,.85);border-radius:14px;" +
 'box-shadow:0 0 0 9999px rgba(0,0,0,.35)"></div>' +
+"<div data-boxes aria-hidden=\"true\" style=\"position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none\"></div>" +
 "<img data-still alt=\"\" style=\"display:none;position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;opacity:.92\">" +
 '</div>' +
 '<div data-zrow style="display:none;align-items:center;gap:8px;padding:6px 14px;background:#111;color:#e5e7eb;font-size:12px;font-weight:800">' +
@@ -1263,6 +1267,7 @@ ui.innerHTML =
 '<button type="button" data-shot style="' + bstyle + ';background:#1d4ed8" title="تصوير بدقّة كاملة ثمّ تحليل عميق">📸 صوّر الباركود</button>' +
 '<button type="button" data-pick style="' + bstyle + '" title="قراءة الباركود من صورة محفوظة">🖼️ من الصور</button>' +
 '</div>' +
+(opts.multi && opts.continuous ? '<div data-mrow hidden style="gap:8px;padding:0 10px 8px;background:#111"><button type="button" data-many aria-pressed="false" style="' + bstyle + ';min-height:44px">كذا باركود سوا</button><button type="button" data-take hidden style="' + bstyle + ';min-height:44px;background:#15803d"></button></div>' : '') +
 '<input data-file type="file" accept="image/*" style="display:none">' +
 '<div data-msg style="padding:9px 14px 12px;background:#111;color:#9ca3af;font-size:11.5px;font-weight:800;text-align:center">' +
 'جارٍ تشغيل الكاميرا…</div>';
@@ -1271,6 +1276,7 @@ var done = false, last = { code: '', at: 0 }, nRead = 0;
 var stream = null, track = null, devices = [], devIdx = -1, gen = 0, busy = false;
 var liveLabelBusy = false, liveLast = { code: '', at: 0 };
 var msg = ui.querySelector('[data-msg]'), vid = ui.querySelector('video');
+var paused = false, torch = false, many = false, shown = [];
 function say(t, color) { msg.style.color = color || '#9ca3af'; msg.textContent = t; }
 function stopStream() {
 try {
@@ -1308,6 +1314,30 @@ toast('📷 انطفت الكاميرا لأنّ الصفحة اختفت — ا�
 catch (e) { } }
 function deliver(code, how, meta) {
 code = curCode(code);
+if (opts.target) {
+if (!opts.target(code)) {
+if (how === 'camera')
+say('هاد ' + code + '، مو المطلوبة. كمّل.');
+else
+say('الصورة فيها ' + code + '، مو المطلوبة.', '#fca5a5');
+return;
+}
+try {
+if (navigator.vibrate)
+navigator.vibrate([80, 60, 80]);
+}
+catch (e) { }
+try {
+if (global.GMTSound)
+GMTSound.play('scan');
+}
+catch (e) { }
+setPause(true, 'دوّر على كمان وحدة');
+say('لقيتها، هي هي.', '#86efac');
+if (onCode)
+onCode(code, how, meta || null);
+return;
+}
 try {
 if (global.GMTCamera)
 GMTCamera.set('found', how);
@@ -1366,16 +1396,16 @@ catch (e) { }
 if (onCode)
 onCode(code, how, meta || null);
 }
-function deliverLive(code) {
+function deliverLive(code, type) {
 code = String(code || '').trim();
-if (!code || done || liveLabelBusy || busy)
+if (!code || done || liveLabelBusy || busy || paused || many)
 return;
 var now = Date.now();
 if (code === liveLast.code && now - liveLast.at < 2500)
 return;
 liveLast = { code: code, at: now };
 if (typeof opts.onLabel !== 'function' || opts.readLabelOnLive === false || !vid.videoWidth || vid.readyState < 2) {
-deliver(code, 'camera');
+deliver(code, 'camera', type ? { type: type } : null);
 return;
 }
 liveLabelBusy = true;
@@ -1395,9 +1425,97 @@ if (!done)
 deliver(code, 'camera', { labelText: labelText });
 }).finally(function () { liveLabelBusy = false; });
 }
+function fitOf() { var B = ui.querySelector('[data-boxes]'), W = B.clientWidth, H = B.clientHeight, k = Math.max(W / (vid.videoWidth || 1), H / (vid.videoHeight || 1)); return { B: B, W: W, H: H, k: k, dx: (W - vid.videoWidth * k) / 2, dy: (H - vid.videoHeight * k) / 2 }; }
+function onScreen(r) { var b = r && r.boundingBox, F = fitOf(); if (!b)
+return false; var x = (b.x + b.width / 2) * F.k + F.dx, y = (b.y + b.height / 2) * F.k + F.dy; return x > 0 && y > 0 && x < F.W && y < F.H; }
+function boxes(L, color) {
+var F = fitOf(), B = F.B, k = F.k, dx = F.dx, dy = F.dy;
+B.innerHTML = L.map(function (r) { var b = r.boundingBox; return b && b.width ? '<i style="position:absolute;box-sizing:border-box;border:4px solid ' + color + ';border-radius:8px;left:' + Math.round(b.x * k + dx - 4) + 'px;top:' + Math.round(b.y * k + dy - 4) + 'px;width:' + Math.round(b.width * k + 8) + 'px;height:' + Math.round(b.height * k + 8) + 'px"></i>' : ''; }).join('');
+}
+function setPause(on, resume) {
+paused = !!on;
+var b = ui.querySelector('[data-pause]');
+if (b) {
+b.textContent = paused ? (resume || 'كمّل') : 'وقّف';
+b.setAttribute('aria-pressed', paused);
+b.style.background = paused ? '#15803d' : '#374151';
+}
+if (paused) {
+setTorch(false);
+try {
+vid.pause();
+}
+catch (e) { }
+say('المسح واقف.');
+}
+else {
+boxes([], '');
+last = { code: '', at: 0 };
+liveLast = { code: '', at: 0 };
+try {
+var p = vid.play();
+if (p && p.catch)
+p.catch(function () { });
+}
+catch (e) { }
+say(opts.target ? 'مرّر الكاميرا على القطع، وبس تبيّن بقلّك.' : 'كمّل المسح.');
+}
+}
+function setTorch(on) {
+var b = ui.querySelector('[data-torch]');
+if (!track || !b || b.hidden || on === torch)
+return;
+Promise.resolve().then(function () { return track.applyConstraints({ advanced: [{ torch: on }] }); }).then(function () { torch = on; b.setAttribute('aria-pressed', on); b.style.background = on ? '#b45309' : '#374151'; })
+.catch(function () { if (on)
+say('الفلاش ما اشتغل بهالعدسة.', '#fca5a5'); });
+}
+function setMany(on) {
+many = !!on;
+shown = [];
+boxes([], '');
+var b = ui.querySelector('[data-many]'), t = ui.querySelector('[data-take]');
+b.setAttribute('aria-pressed', many);
+b.textContent = many ? 'ارجع قطعة قطعة' : 'كذا باركود سوا';
+t.hidden = true;
+say(many ? 'خلّي كلّ الباركودات بالصورة سوا.' : 'امسح قطعة قطعة.');
+}
+function onMany(L) {
+shown = L.filter(function (r) { var t = String(r && r.rawValue || '').trim(); return onScreen(r) && t.length >= 3 && !junk(t) && !WEAK.test(String(r.format || '')); });
+boxes(shown, '#22c55e');
+var t = ui.querySelector('[data-take]');
+t.hidden = !shown.length;
+if (shown.length)
+t.textContent = 'ضيف ' + (shown.length === 1 ? 'قطعة' : shown.length === 2 ? 'القطعتين' : 'الـ' + shown.length + ' قطع');
+}
+function takeMany() {
+var L = shown.slice();
+if (!L.length)
+return;
+shown = [];
+L.forEach(function (r) { nRead++; if (onCode)
+onCode(curCode(String(r.rawValue).trim()), 'camera', { type: r.format || '', many: L.length }); });
+try {
+if (navigator.vibrate)
+navigator.vibrate(60);
+}
+catch (e) { }
+try {
+if (global.GMTSound)
+GMTSound.play('scan');
+}
+catch (e) { }
+setMany(false);
+setPause(true, 'اللي بعدهم');
+say('انضاف ' + L.length + '. حرّك الكاميرا واكبس «اللي بعدهم».', '#86efac');
+}
 function applyFeatures() {
 var zr = ui.querySelector('[data-zrow]'), zs = ui.querySelector('[data-zoom]'), zv = ui.querySelector('[data-zv]');
 zr.style.display = 'none';
+torch = false;
+var tb = ui.querySelector('[data-torch]');
+tb.hidden = true;
+tb.style.background = '#374151';
+tb.setAttribute('aria-pressed', 'false');
 if (!track || !track.getCapabilities)
 return;
 var caps = {};
@@ -1405,6 +1523,8 @@ try {
 caps = track.getCapabilities() || {};
 }
 catch (e) { }
+if (caps.torch)
+tb.hidden = false;
 var fm = '';
 try {
 fm = (track.getSettings() || {}).focusMode || '';
@@ -1441,44 +1561,67 @@ var st = { ok: false }, bd = getBD(), fails = 0, prev = '';
 if (!bd)
 return st;
 st.ok = true;
+var mr = ui.querySelector('[data-mrow]'), row = function (on) { if (mr) {
+mr.hidden = !on;
+mr.style.display = on ? 'flex' : '';
+if (!on && many)
+setMany(false);
+} };
+row(true);
 try {
 if (global.BarcodeDetector.getSupportedFormats)
-global.BarcodeDetector.getSupportedFormats().then(function (f) { if (!f || !f.length)
-st.ok = false; }).catch(function () { });
+global.BarcodeDetector.getSupportedFormats().then(function (f) { if (!f || !f.length) {
+st.ok = false;
+row(false);
+} }).catch(function () { });
 }
 catch (e) { }
 (function loop() {
 return __awaiter(this, void 0, void 0, function () {
-var hit, _a, e_8;
-return __generator(this, function (_b) {
-switch (_b.label) {
+var all, me, hit, e_8;
+return __generator(this, function (_a) {
+switch (_a.label) {
 case 0:
 if (!(!done && my === gen)) return [3, 6];
-if (!(!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth)) return [3, 4];
-_b.label = 1;
+if (!(!busy && !paused && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth)) return [3, 4];
+_a.label = 1;
 case 1:
-_b.trys.push([1, 3, , 4]);
-_a = pickCenter;
+_a.trys.push([1, 3, , 4]);
 return [4, bd.detect(vid)];
 case 2:
-hit = _a.apply(void 0, [_b.sent(), vid.videoWidth, vid.videoHeight, opts.track]);
+all = _a.sent();
 fails = 0;
 if (done || my !== gen)
 return [2];
+if (many) {
+onMany(all);
+throw 0;
+}
+if (opts.target && !paused) {
+me = all.filter(function (r) { return opts.target(curCode(String(r.rawValue || '').trim())); });
+if (me.length) {
+deliverLive(me[0].rawValue, me[0].format);
+if (paused)
+boxes(me, '#22c55e');
+throw 0;
+}
+}
+hit = pickCenter(all, vid.videoWidth, vid.videoHeight, opts.track);
 if (hit && (!hit.weak || hit.code === prev))
-deliverLive(hit.code);
+deliverLive(hit.code, hit.type);
 prev = hit ? hit.code : '';
 return [3, 4];
 case 3:
-e_8 = _b.sent();
-if (++fails >= 6) {
+e_8 = _a.sent();
+if (e_8 !== 0 && ++fails >= 6) {
 st.ok = false;
+row(false);
 return [2];
 }
 return [3, 4];
 case 4: return [4, new Promise(function (r) { setTimeout(r, 90); })];
 case 5:
-_b.sent();
+_a.sent();
 return [3, 0];
 case 6: return [2];
 }
@@ -1515,6 +1658,7 @@ case 4: return [2];
 }
 }); });
 }
+var START = opts.target ? 'مرّر الكاميرا على القطع، وبس تبيّن بقلّك.' : 'ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»';
 function startCam(deviceId) {
 return __awaiter(this, void 0, void 0, function () {
 var my, direct, saved, known, _a, s, _b, cur, curD, want, s2, e_10, nat, n;
@@ -1555,7 +1699,7 @@ case 5:
 _c.sent();
 if (done || my !== gen)
 return [2];
-say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+say(START);
 if (!!devices.length) return [3, 14];
 _b = rankCams;
 return [4, listCams()];
@@ -1602,7 +1746,7 @@ case 12:
 _c.sent();
 if (done || my !== gen)
 return [2];
-say('ابحث عن الخطوط… باركود صغير؟ اضغط «📸 صوّر الباركود»');
+say(START);
 cur = idOf(s2);
 _c.label = 13;
 case 13:
@@ -1630,7 +1774,7 @@ return [2];
 _a.label = 1;
 case 1:
 _a.trys.push([1, 4, , 5]);
-if (!(!busy && vid.readyState >= 2 && vid.videoWidth && Date.now() - last.at > 1500)) return [3, 3];
+if (!(!busy && !paused && vid.readyState >= 2 && vid.videoWidth && Date.now() - last.at > 1500)) return [3, 3];
 fc = mkCanvas(vid.videoWidth, vid.videoHeight);
 fc.getContext('2d').drawImage(vid, 0, 0, fc.width, fc.height);
 return [4, readTrack(fc, { known: opts.known, live: true, n: k })];
@@ -1665,7 +1809,7 @@ return [2];
 _b.label = 1;
 case 1:
 _b.trys.push([1, 8, , 9]);
-if (!(!busy && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth)) return [3, 7];
+if (!(!busy && !paused && !many && !liveLabelBusy && vid.readyState >= 2 && vid.videoWidth)) return [3, 7];
 zx = !nat.ok || !!opts.track;
 return [4, liveStepAsync(vid, n, zx, opts.track)];
 case 2:
@@ -1801,9 +1945,21 @@ return [2];
 });
 });
 }
-ui.querySelector('[data-cyc]').addEventListener('click', cycle);
+ui.querySelector('[data-cyc]').addEventListener('click', function () { if (paused)
+setPause(false); cycle(); });
+ui.querySelector('[data-torch]').addEventListener('click', function () { if (!paused)
+setTorch(!torch); });
+if (ui.querySelector('[data-pause]'))
+ui.querySelector('[data-pause]').addEventListener('click', function () { setPause(!paused); });
+if (ui.querySelector('[data-mrow]')) {
+ui.querySelector('[data-many]').addEventListener('click', function () { if (paused)
+setPause(false); setMany(!many); });
+ui.querySelector('[data-take]').addEventListener('click', takeMany);
+}
 var shooting = false, shotBtn = ui.querySelector('[data-shot]');
 shotBtn.addEventListener('click', function () {
+if (paused)
+setPause(false);
 if (busy || shooting) {
 say('⏳ لحظة — عم اقرأ الصورة…', '#fde68a');
 return;
@@ -1836,6 +1992,18 @@ return;
 say(((e && e.message) || 'تعذّر تشغيل الكاميرا') + ' — يمكنك استعمال «🖼️ من الصور»', '#fca5a5');
 });
 return close;
+}
+function find(p) {
+var W = global.GMTWedge, all = function (c) { c = String(c || '').trim(); return !c ? [] : [c, curCode(c)].concat(W && W.alts ? (W.alts(c).codes || []) : []).map(String); };
+var want = {};
+all(p && p.barcode).concat(all(p && p.maker_barcode)).forEach(function (c) { want[c] = 1; });
+if (!Object.keys(want).length) {
+toast('هالمنتج ما إله باركود لندوّر عليه', 'err');
+return null;
+}
+var t = document.createElement('i');
+t.textContent = p.name || '';
+return camera(function () { }, { title: 'عم دوّر على: ' + t.innerHTML, target: function (c) { return all(c).some(function (x) { return want[x]; }); } });
 }
 function photo(onCode) {
 var inp = document.createElement('input');
@@ -2356,5 +2524,5 @@ serialChoose(r.cands, onPick, Object.assign({}, opts, { src: f, orig: f }));
 });
 inp.click();
 }
-global.GMTScan = { trackLike: trackLike, trackFromText: trackFromText, hermesOk: hermesOk, junk: junk, still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
+global.GMTScan = { find: find, trackLike: trackLike, trackFromText: trackFromText, hermesOk: hermesOk, junk: junk, still: still, decodeDeep: decodeDeep, scanLines: scanLines, liveStep: liveStep, pickCenter: pickCenter, readDigits: readDigits, readLabelText: readLabelText, matchDigits: matchDigits, camera: camera, listen: listen, attach: attach, photo: photo, decodeFile: decodeFile, serialPhoto: serialPhoto, serialFromSource: serialFromSource, serialChoose: serialChoose, serialCandidates: serialCandidates };
 }(typeof window !== 'undefined' ? window : this));
