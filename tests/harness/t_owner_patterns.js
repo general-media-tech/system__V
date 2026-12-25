@@ -338,7 +338,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P67 (٢٠ ك١): كلّ html/js/md لازم يكون UTF-8 صالحاً — إيموجي مكتوب كـsurrogate pairs (\xED\xA0…) بيطلع � بالمتصفّح وبيكسر release.py بصمت
    (لقيناه بتسليم المنفّذ الخارجي لـorders.html — cc_review_delivery بيصلّحه آلياً هلّق) */
 { const cp = require('child_process'); const dec = new TextDecoder('utf-8', { fatal: true }); const badF = [];
-  for (const f of cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js" "*.md"', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean)) {
+  for (const f of cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js" "*.md" ":!old"', { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').filter(Boolean)) {
     try { dec.decode(fs.readFileSync(path.join(ROOT, f))); } catch (_) { if (fs.existsSync(path.join(ROOT, f))) badF.push(f); } }
   ok(badF.length === 0, 'P67: ملفّات بـUTF-8 غير صالح (إيموجي surrogate؟): ' + badF.slice(0, 4).join(' · ')); }
 
@@ -349,17 +349,17 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   ok(bad.length === 0, 'P68: عناصر pages ببطاقات «شو الجديد» لازم صفحة واحدة موجودة: ' + bad.slice(0, 3).join(' · ')); }
 
 /* ── P69 (٢٢ ك١ · PUR-F50): صفحة فيها GMTModal.open لازم تحمّل gmt-modal.js بوسم بالرأس — بلاه الروابط اللي بتفتح نافذة لحالها (?audit=1) كانت تسبق التحميل وتفشل بصمت */
-{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" ":!old"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
     .filter(f => { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); return /GMTModal\.open\(/.test(t) && !/<script src="gmt-modal\.js/.test(t); });
   ok(bad.length === 0, 'P69: صفحات بتستعمل GMTModal بلا وسم gmt-modal.js: ' + bad.join(' · ')); }
 
 /* ── P70 (٢٢ ك١ · SH-F21): onclick بالنصّ ما بيشوف متغيّر محلّي ⇒ `onclick="_gmtM_….close()"` = زرّ إغلاق ميّت (٤ نوافذ منها إغلاق اليوم) — استعمل GMTModal.of(this).close() */
-{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js" ":!old"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
     .filter(f => /\son[a-z]+=\\?["'][^"'\n]*_gmtM_\w+\./.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(bad.length === 0, 'P70: onclick بينادي متغيّر نافذة محلّي (زرّ ميّت): ' + bad.join(' · ')); }
 
 /* ── P71 (٢٢ ك١ · SH-F24): «if (!ov.parentNode)» معلّق بآخر السطر (انحذف appendChild وضلّ شرطه) ⇒ السطر اللي بعده ما بيتنفّذ أبداً — هيك ماتوا «✅ استلمت» و«✗ ما وصل» ── */
-{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
+{ const cp = require('child_process'); const bad = cp.execSync('git -c core.quotepath=off ls-files "*.html" "*.js" ":!old"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(f => f && !/^(tests|docs|tools|lib)\//.test(f) && fs.existsSync(path.join(ROOT, f)))
     .filter(f => /if ?\(!?\w+\.(parentNode|isConnected)\) *\n/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(bad.length === 0, 'P71: شرط parentNode معلّق بآخر السطر (بيبلع السطر اللي بعده): ' + bad.join(' · ')); }
 

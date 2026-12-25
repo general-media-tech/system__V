@@ -101,6 +101,8 @@ window.GMT_PUBLIC = 1;</script>
         #pm-buyrow #product-modal-price { font-size: 26px; line-height: 1.1; }
         #product-modal-description.clamp { max-height: 7.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); margin-bottom: 4px; }
         #pm-desc-more { background: none; border: 0; color: #D5001C; font: 700 13px Cairo, sans-serif; padding: 2px 0 12px; cursor: pointer; }
+        #pm-relnet { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px; min-height: 56px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; }
+        #pm-relnet.hidden { display: none; } #pm-relnet i { font-size: 24px; color: var(--primary, #D5001C); } #pm-relnet b { display: block; font-size: 14px; font-weight: 800; } #pm-relnet small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-relnet:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
         #pm-complete { margin: 6px 0 16px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 16px; padding: 12px; }
         #pm-complete h4 { font-size: 14px; font-weight: 800; margin: 0 0 10px; color: #111; } #pm-complete h4 small { font-weight: 600; color: #6b7280; font-size: 11.5px; }
         .pmc-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
@@ -439,7 +441,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-image-guard.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
-  <script src="gmt-mic.js?v=20261215b1292" defer></script>
+  <script src="gmt-mic.js?v=20261215b1332" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -1608,7 +1610,7 @@ function _endlessMore(depth){
     }
     /* المراقب لا يُنبَّه ثانيةً إن بقي المؤشّر ظاهراً بعد الإضافة (شاشة طويلة) ⇒ نكمل حتى يبتعد */
     if ((depth || 0) < 6) requestAnimationFrame(() => { const r = E.sen && E.sen.getBoundingClientRect(); if (r && r.top < innerHeight + 1200) _endlessMore((depth || 0) + 1); });
-    /* (STO-F84) المؤشّر ممكن يضلّ جوّا الهامش بعد الإضافة ⇒ المراقب ما بينبّه مرّة تانية والتكرار كان يوقف بعد ٤ أقسام. إعادة المراقبة بتعطي نتيجة جديدة دايماً */
+    /* (STO-F97) المؤشّر ممكن يضلّ جوّا الهامش بعد الإضافة ⇒ المراقب ما بينبّه مرّة تانية والتكرار كان يوقف بعد ٤ أقسام. إعادة المراقبة بتعطي نتيجة جديدة دايماً */
     if (!E.done && E.obs && E.sen) setTimeout(() => { if (!E.done && E.obs && E.sen.isConnected) { E.obs.unobserve(E.sen); E.obs.observe(E.sen); } }, 120);
 }
 
@@ -2807,6 +2809,8 @@ function createModals(){
                     <button type="button" id="pmc-add" onclick="pmCompleteAdd()"></button>
                 </div>
                 <div id="pm-kit" class="hidden"></div>
+                <!-- (STO-F97 · المالك seq 2721 «شبكة العلاقات للمتجر») -->
+                <button type="button" id="pm-relnet" class="hidden" onclick="openRelNet()"><i class="ph ph-graph" aria-hidden="true"></i><span><b>المنتجات المرتبطة</b><small></small></span></button>
                 <!-- Similar products -->
                 <div id="similar-products-wrap" class="similar-section" style="display:none;margin-top:4px;">
                     <h4 style="font-size:13px;font-weight:700;color:#333;margin:0 0 10px;">منتجات من نفس القسم</h4>
@@ -3270,7 +3274,7 @@ function openProductModal(productId, opt){
     document.getElementById('product-modal-ig-wrap').classList.add('hidden');
     
     // Render similar products
-    _renderSimilarProducts(prod); _renderComplements(prod); _renderKitOffer(prod);
+    _renderSimilarProducts(prod); _renderComplements(prod); _renderKitOffer(prod); _renderRelNet(prod);
     
     openModal('product-modal');
     setTimeout(pmDescFit, 80);   // (TASK-0363) يطوي الشرح الطويل بعد ظهور النافذة
@@ -3288,6 +3292,22 @@ function _catPath(id){ const c=(store.categories||[]).find(x=>String(x.id)===Str
 function gmtComplements(prod){
     if(!window.GMTKit||!prod) return [];
     try{ return GMTKit.complements(prod,{ products:store.products||[], catPath:_catPath, KB:window.GMTCompatKB }); }catch(e){ console.warn('[كمّل طقمك]',e&&e.message); return []; }
+}
+/* ══ (STO-F97 · المالك seq 2721) «شبكة العلاقات» للزبون: نفس محرّك الجرد (gmt-relnet.js) على منتجات المتجر الظاهرة بس — بلا كمّيات، وبأسعار المتجر وعملة الزبون.
+   بينزل الملفّ بعد ما تفتح صفحة المنتج (ما بيأخّر المتجر)، والزرّ ما بيظهر إلا إذا في علاقة. */
+let _rnRows=null,_rnOf=null;
+function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
+function _renderRelNet(prod){
+    const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); if(!window.GMTKit||!prod) return; const id=String(prod.id);
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1342',()=>!!window.GMTRelNet).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+        const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); }).catch(()=>{});
+    window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
+}
+function openRelNet(){
+    const id=String(_pmId); if(!window.GMTRelNet) return;
+    _lazyJs('gmt-modal.js?v=20261215b1078',()=>!!window.GMTModal).then(()=>{ const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+        GMTRelNet.openStore(me,L,{ price:p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.id)===String(p.id))||{}).inv_id||p.id):'السعر عند الطلب', show:x=>openProductModal(x) }); })
+      .catch(()=>{ if(window.showToast) showToast('تعذّر فتح المنتجات المرتبطة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 let _pmcSel=new Set();
 function _renderComplements(prod){
@@ -4871,7 +4891,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1328"></script>
+<script src="gmt-pwa.js?v=20261215b1342"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

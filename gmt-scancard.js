@@ -186,6 +186,14 @@
   /* نفس الصفحة ⇒ بيفتح مكانه بلا تحميل جديد */
   function act(e) {
     var t = function (n) { return e.target.closest('[' + n + ']'); }, b, here = function (fn) { e.preventDefault(); var m = M; if (m) m.close(); fn(); };
+    /* (LNS-F56) من الرئيسية الرابط بيفتح طبقة جوّا الصفحة (gmt-layers.js) ⇒ البطاقة كانت تضلّ فوقها، وتسكيرها بعد الفتح بيرجّع خطوة
+       بالتاريخ فبتتسكّر الطبقة معها ⇒ منسكّر البطاقة، مننطر خطوتها تنشال، وبعدها منفتح */
+    var ln = e.target.closest('a[href]'), L = g.GMTLayers;
+    if (ln && L && L.open && ln.target !== '_blank' && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[^:#?]+\.html(\?|#|$)/.test(ln.getAttribute('href'))) {
+      var to = ln.getAttribute('href'), n = 0;
+      here(function () { setTimeout(function go() { var st = g.GMTBack && g.GMTBack._state && g.GMTBack._state(); if (st && (st.owe || st.moving) && n++ < 30) { setTimeout(go, 50); return; } L.open(to); }, 80); });   /* ٨٠: التسكير بينحسب بمراقب الصفحة مو فوراً */
+      return;
+    }
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }

@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مجموعة ميديا تيك التجارية"><!-- (٨ ث) اسم التطبيق كما طلبت — كان «ميديا تيك» -->
-<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ شاشة الأسعار الخفيفة. force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}if(!k0)location.replace('price.html?old=1')}</script>
+<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ شاشة الأسعار الخفيفة. force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}var ps='';try{ps=localStorage.getItem('gmt_old_pos')}catch(x){}if(!k0)location.replace(ps?'old/pos.html':'price.html?old=1')}</script>
 <script>window.GMT_INTERNAL = 1; window.GMT_HOME_SHELL = 1; window.GMT_INTRO_MANUAL = 1;</script>
 <!-- ═══════════════════════════════════════════════════════════════════════════
      home.html — الواجهة الرئيسية · (2026-10-04 م)
@@ -297,14 +297,14 @@ a.btn{text-decoration:none}
 <script src="gmt-brand.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-core.js?v=20261215b1273"></script>
-<script src="gmt-mic.js?v=20261215b1292" defer></script>
+<script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
 <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b938"></script>
-<script src="gmt-tools.js?v=20261215b1328"></script>
+<script src="gmt-tools.js?v=20261215b1332"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b938"></script>
+<script src="gmt-account.js?v=20261215b1342"></script>
 <script src="gmt-icons.js?v=20261125b23"></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -349,7 +349,7 @@ a.btn{text-decoration:none}
   })(), $ = function (i) { return document.getElementById(i); };
   if (T._stub) {
     (function retry(n) {
-      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=20261215b1328' + Date.now();
+      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=20261215b1332' + Date.now();
       sc.onload = function () { if (window.GMTTools) { T = window.GMTTools; try { render(); } catch (_) {} } };
       sc.onerror = function () { if (n < 3) setTimeout(function () { retry(n + 1); }, 3000 * (n + 1)); };
       document.head.appendChild(sc);
@@ -1505,17 +1505,17 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b1328"></script>
+<script src="gmt-pwa.js?v=20261215b1342"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1318"></script>
-<script src="gmt-scanbasket.js?v=20261215b1292"></script>
+<script src="gmt-scanbasket.js?v=20261215b1332"></script>
 <script src="gmt-basketbar.js?v=20261215b1292"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b1328"></script>
+<script src="gmt-whatsnew.js?v=20261215b1342"></script>
 <script src="gmt-store-sync.js?v=20261215b785" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>
-<script src="gmt-refresh.js?v=20261215b1292"></script>
+<script src="gmt-refresh.js?v=20261215b1332"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- (١٨ ت1) روابط «تتبّع» من الرئيسيّة تنتقل بانطلاق الشاحنة (gmt-launch.js) كما في الموقع -->
 <script src="gmt-road.js?v=20261110c" defer></script><script src="gmt-launch.js?v=20261119f" defer></script>
