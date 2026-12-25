@@ -596,6 +596,19 @@ def parse_plans(text=None):
     return tools, src
 
 
+# (seq 2719) خطط 2027: قائمة لحالها — بتنعرض وما بتدخل بأيّ نسبة ولا بأيّ طابور تنفيذ
+def parse_2027(text=None):
+    f = P('docs/الخطط/خطط_2027.md')
+    s = text if text is not None else (read(f) if os.path.exists(f) else '')
+    out = []
+    for line in s.split('\n'):
+        if re.match(r'^\| *[A-Z]{2,6}-[A-Z]?\d+ *\|', line):
+            c = [x.strip() for x in line.strip().strip('|').split('|')]
+            if len(c) >= 6:
+                out.append({'id': c[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'status_txt': clean(c[-1], 60)})
+    return out
+
+
 # ─────────────────────────── ٢) المهام (TASK_REGISTRY)
 def parse_tasks():
     src = 'TASK_REGISTRY.md'
@@ -1554,7 +1567,7 @@ def main():
             'pkgs_verified': sum(1 for p in PKGS if p['state'] == 'verified'),
             'lessons': len(lessons), 'releases': len(rels), 'commits_total': tot,
         },
-        'tools': tools, 'tasks': tasks, 'releases': rels[:400],
+        'tools': tools, 'plans_2027': parse_2027(), 'tasks': tasks, 'releases': rels[:400],
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
         'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,

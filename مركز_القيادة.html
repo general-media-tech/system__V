@@ -15,7 +15,7 @@
 <script src="gmt-modal.js?v=20261215b1078" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b938"></script>
-<script src="gmt-tools.js?v=20261215b1248"></script>
+<script src="gmt-tools.js?v=20261215b1328"></script>
 <script src="gmt-account.js?v=20261215b938"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-fixed-errors.js?v=20261215b1212"></script>
@@ -441,12 +441,19 @@ textarea{width:100%;min-height:140px}
   }
 
   /* ═════════ ٢) الخطط */
+  // (seq 2719) خطط 2027 لحالها: بتنعرض بس، بلا ما تدخل بنسبة الإنجاز
+  function v2027() {
+    var L = D.plans_2027 || []; if (!L.length) return '';
+    return '<details class="card" id="p2027"><summary><b>🗓️ خطط 2027</b> <span class="note">' + L.length + ' خطط · ما بتنحسب بالنسبة</span></summary>' +
+      '<div class="note" style="margin:8px 0">بتبلّش بعد ما تخلص الخطط الحالية 100%، وما يبقى ولا خطأ، ونفحص كلّ أزرار النظام.</div>' +
+      L.map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span><span class="meta">' + esc(x.src) + '</span></div>'; }).join('') + '</details>';
+  }
   function vPlans(el, open) {
     var f = lsGet('cc_plan_f', { q: '', s: '', st: '' });
     el.innerHTML = '<div class="card"><div class="flt"><input id="pq" type="search" placeholder="ابحث ببند أو معرّف (PUR-F12) أو ملفّ…" value="' + esc(f.q) + '">' +
       '<select id="ps"><option value="">كلّ الجلسات</option><option value="A">الجلسة A</option><option value="B">الجلسة B</option></select>' +
       '<select id="pst"><option value="">كلّ الحالات</option>' + Object.keys(ST).map(function (k) { return '<option value="' + k + '">' + ST[k] + '</option>'; }).join('') + '<option value="deleg">🤖 ممكن لذراع خارجي (' + D.kpi.delegable + ')</option></select></div>' +
-      '<div class="note" style="margin-bottom:8px">النسبة = بنود منجزة موزونة بحجمها (ص ¼ · و ½ · ك ١ دفعة). «منجز» هو ما كتبته الجلسة بالخطّة — جنبه رقم الإصدار إذا موجود كدليل.</div><div id="pl"></div></div>';
+      '<div class="note" style="margin-bottom:8px">النسبة = بنود منجزة موزونة بحجمها (ص ¼ · و ½ · ك ١ دفعة). «منجز» هو ما كتبته الجلسة بالخطّة — جنبه رقم الإصدار إذا موجود كدليل.</div><div id="pl"></div></div>' + v2027();
     $('#ps').value = f.s; $('#pst').value = f.st;
     function draw() {
       f = { q: $('#pq').value.trim(), s: $('#ps').value, st: $('#pst').value }; lsSet('cc_plan_f', f);
@@ -904,7 +911,7 @@ textarea{width:100%;min-height:140px}
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1318"></script>
+<script src="gmt-pwa.js?v=20261215b1328"></script>
 <script src="gmt-refresh.js?v=20261215b1292"></script>
 </body>
 </html>
