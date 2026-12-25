@@ -12,9 +12,6 @@
   var val = function (el) { return el && String(el.value || '').trim().length >= 2; };
   var shown = function (sel) { return function () { var e = document.querySelector(sel); return !!(e && e.offsetParent !== null); }; };
 
-  /* قائمة «المزيد» بتسكّر مع كلّ كبسة برّاها ⇒ خطوات الجولة بترجّع تفتحها */
-  var menu = function () { var f = function () { var m = document.getElementById('hdr-more-menu'), b = document.getElementById('hdr-more-btn'); if (m && b && m.classList.contains('hidden')) b.click(); }; f(); setTimeout(f, 40); };
-
   /* ══════════════════════════ نقطة البيع ══════════════════════════ */
   var addProduct = [
     { sel: '#searchInput', do: 'type', title: 'ابحث عن القطعة', test: 'كاميرا',
@@ -30,22 +27,6 @@
   ];
 
   GMTLearn.define('pos', [
-    /* (HOME-F07 · المالك seq 2683 «الجولة التعليميّة خاصّة لموظّفين نقطة البيع بالذات … خاصّة للخيارات المخفيّة») قراءة بس، ما بتكتب شي */
-    { id: 'staff-tour', icon: '👋', title: 'جولة الموظّف الجديد', goal: 'دقيقتين: وين كلّ شي بنقطة البيع، وشو مخبّى بقائمة «المزيد».',
-      after: 'اطبع «ورقة أوامر الكاشير» من «المزيد» وعلّقها جنبك: كلّ خيار مخفيّ إله باركود، بتمسحه وبيفتح.',
-      steps: [
-        { sel: '#searchInput', do: 'read', title: 'البحث', text: 'اكتب اسم القطعة أو باركودها. ومع القارئ ما بتحتاج تكبس هون: امسح على طول.' },
-        { sel: '#prodsGrid', do: 'read', title: 'القطع', text: 'صورة وسعر والعدد عندك. كبسة عالقطعة بتحطّها بالسلّة.' },
-        { sel: 'button[onclick="openInvoiceHistory()"]', do: 'read', title: 'الفواتير', text: 'كلّ فواتيرك: دوّر باسم الزبون أو رقمه، واطبع من جديد.' },
-        { sel: '#pos-refund-entry', do: 'read', title: 'المرتجع', text: 'زبون رجّع قطعة؟ من هون، وبتختار الفاتورة.' },
-        { sel: '#hdr-more-btn', do: 'click', title: 'افتح «المزيد»', text: 'هون الخيارات المخبّاية.' },
-        { sel: '#orders-link', do: 'read', prep: menu, title: 'الأوردرات', miss: 'الأوردرات مو مفتوحة لحسابك', text: 'طلبات الشحن: الجديد والمرسل والتتبّع.' },
-        { sel: '#gmt-blind-menu', do: 'read', prep: menu, title: 'جرد أعمى', text: 'دقّ كلّ اللي عندك. بالآخر بيطلّعلك الناقص وبيبعته للإدارة.' },
-        { sel: '#gmt-noserial-menu', do: 'read', prep: menu, title: 'أجهزة ناقصها رقم', text: 'كاميرات ودرونات رقمها مو مسجّل: امسح رقم كلّ وحدة.' },
-        { sel: 'button[onclick*="openBranchStats"]', do: 'read', prep: menu, title: 'إحصائيات الفرع', text: 'مبيع اليوم، وتسجيل المصروف، وتقفيل اليوم.' },
-        { sel: '#gmt-poscmd-menu', do: 'read', prep: menu, title: 'ورقة أوامر الكاشير', text: 'اطبعها وعلّقها جنب الجهاز.' }
-      ] },
-
     { id: 'sale-cash', icon: '🧾', title: 'بيع نقدي — فاتورة كاملة', writes: true, creates: 'فاتورة بيع',
       goal: 'من البحث عن القطعة حتى الحفظ والطباعة — ١٧ خطوة.',
       after: 'هذه هي الفاتورة كاملة. جرّب بعدها «بيع آجل بشحن» و«مرتجع».',
