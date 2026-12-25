@@ -5567,7 +5567,7 @@ function renderInvoiceHistory() {
           <span style="background:#dcfce7;color:#15803d;font-size:10px;font-weight:800;padding:3px 8px;border-radius:5px;">✓ نُفّذت${inv.admin_exec_by ? ' · ' + escH(inv.admin_exec_by) : ''}</span>
         </div>` : '')}
       <div data-inv-acts style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><!-- (SH-F52 · المالك seq 2671 «في زر عرض الفاتورة … وابني شبكة») -->
-        <button type="button" data-inv-view onclick="event.stopPropagation();openInvDetailModal(this.dataset.invid)" data-invid="${inv.id}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">🧾 عرض الفاتورة</button>
+        <button type="button" data-inv-view onclick="event.stopPropagation();openInvDetailModal(this.dataset.vid)" data-vid="${inv.id}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #0f1219;background:#fff;color:#0f1219;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">🧾 عرض الفاتورة</button>
         ${inv.customer_phone && !historyCustomerPhone ? `<button type="button" data-inv-cust onclick="event.stopPropagation();openMyCustInvoices(this.dataset.ph, this.dataset.nm)" data-ph="${escH(inv.customer_phone)}" data-nm="${escH(inv.customer_name || '')}" style="flex:1 1 auto;min-height:40px;border:1.5px solid #cbd5e1;background:#fff;color:#1d4ed8;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12.5px;font-weight:800;cursor:pointer">👤 كلّ فواتير ${escH(inv.customer_name || 'الزبون')}</button>` : ''}
       </div>
     </div>`;
