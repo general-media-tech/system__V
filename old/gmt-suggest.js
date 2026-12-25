@@ -9,6 +9,7 @@ var AR2LAT = {
 'كاميرا': 'camera', 'عدسة': 'lens', 'عدسه': 'lens', 'فلاش': 'flash', 'بطارية': 'battery', 'بطاريه': 'battery',
 'شاحن': 'charger', 'حامل': 'holder', 'هولدر': 'holder', 'ترايبود': 'tripod', 'تريبود': 'tripod',
 'حقيبة': 'bag', 'حقيبه': 'bag',
+'شنطه': 'bag', 'شنطا': 'bag', 'شنط': 'bag', 'شنته': 'bag', 'شنتا': 'bag', 'شنت': 'bag', 'شنتايه': 'bag', 'شنتاي': 'bag', 'شنطايه': 'bag', 'شناتي': 'bag', 'شناطي': 'bag', 'شنتات': 'bag', 'شنطات': 'bag', 'جنطه': 'bag', 'جنط': 'bag', 'جنتايه': 'bag', 'جنته': 'bag', 'جناطي': 'bag', 'جزدان': 'bag', 'حقائب': 'bag', 'حقايب': 'bag', 'حقيبات': 'bag', 'bags': 'bag', 'backpack': 'bag',
 'ذاكرة': 'memory', 'ذاكره': 'memory', 'بطاقة': 'card', 'بطاقه': 'card', 'كرت': 'card',
 'ميكروفون': 'mic', 'مايك': 'mic', 'مايكروفون': 'mic', 'اضاءة': 'light', 'اضاءه': 'light', 'ضوء': 'light',
 'راس': 'head', 'ستاند': 'stand', 'مثبت': 'gimbal', 'جيمبل': 'gimbal', 'طابعة': 'printer', 'طابعه': 'printer',
@@ -636,7 +637,7 @@ return condOf(p) === 'open' ? ' <span data-cond="open" style="display:inline-blo
 }
 var _TW = {};
 [['tripod', 'ترايبود تريبود ترايبودات مونوبود tripod tripods monopod'], ['stand', 'ستاند ستاندات stand stands'], ['stick', 'عصا عصايه stick'],
-['holder', 'هولدر هولدرات حامل حوامل مسند قاعده holder holders mount bracket'], ['arm', 'ذراع اذرع arm'], ['bag', 'حقيبه حقائب حقايب شنته شنتا شنطه شنتايه جزدان حافظه جراب bag bags backpack case holster'],
+['holder', 'هولدر هولدرات حامل حوامل مسند قاعده holder holders mount bracket'], ['arm', 'ذراع اذرع arm'], ['bag', 'حقيبه حقائب حقايب شنته شنتا شنطه شنتايه شنطايه شنط جنطه جنتايه جنته جزدان حافظه جراب bag bags backpack case holster'],
 ['battery', 'بطاريه بطاريات battery batteries'], ['charger', 'شاحن شواحن charger'], ['lens', 'عدسه عدسات lens lenses'], ['camera', 'كاميرا كاميرات كمرا camera'],
 ['flash', 'فلاش فلاشات flash speedlite'], ['mic', 'مايك مايكات ميكروفون مايكروفون mic microphone'], ['head', 'راس هيد head'], ['light', 'اضاءه ضوء لايت بانل بانيل تيوب light panel tube'],
 ['filter', 'فلتر فلاتر filter'], ['hood', 'هود هودات hood'], ['cap', 'غطاء غطا اغطيه cap'], ['cover', 'كفر كفرات جلده cover'], ['strap', 'حزام قشاط strap'],

@@ -108,7 +108,32 @@
     return { rows: rows, lost: sum('lost'), orders: sum('orders'), before: sum('before'), surplus: sum('surplus') };
   }
 
-  var api = { pricing: pricing, costGaps: costGaps, trace: trace, LOCAL: LOCAL, TRANSIT: TRANSIT };
+  /* (CAT-F20 · seq 2755 «240 بفاتورة مامن … في خربطة كتير») المشترى من كلّ الفواتير غير الملغية (وصلت أو بالطريق). التسوية بتنعرف من المورّد أو رقم الفاتورة بس:
+     كلمة «تسوية» بملاحظات الشحن كانت تطيّر فاتورة شراء حقيقية كاملة. الكلفة = سعر القطعة + حصّتها من الشحن والجمارك (نفس v_product_avg_cost).
+     basis = «بضاعة قديمة قبل النظام» (gmt_product_basis): مشترى معروف بلا فاتورة بالنظام. */
+  function buys(imports, basis) {
+    var by = {}, R = function (id) { return by[id] = by[id] || { product_id: id, buys: 0, qty: 0, sum: 0, min_cost: null, max_cost: null, last_cost: 0, last_at: '', inv: [], cn: 0, cnAt: '', types: {}, transit: 0 }; };
+    (imports || []).forEach(function (v) {
+      if (!v || v.parent_po || /cancel|ملغ/i.test(v.status || '') || /تسوية/.test([v.supplier, v.inv_number].join(' '))) return;
+      var L = arr(v.items_snapshot).filter(function (i) { return i && i.id && n(i.qty) > 0; }), pr = function (i) { return /مؤقّت|مؤقت|placeholder/.test(i.notes || '') ? 0 : n(i.orig_unit_price) || n(i.unit_price); };
+      var g = L.reduce(function (t, i) { return t + n(i.qty) * pr(i); }, 0), c = n(v.cost_transport) + n(v.cost_shipping) + n(v.cost_customs) + n(v.cost_local) + n(v.cost_transfer), k = g > 0 ? 1 + c / g : 1, at = String(v.inv_date || v.arrived_at || v.created_at || '').slice(0, 10), seen = {};
+      L.forEach(function (i) {
+        var id = String(i.id), r = R(id), lu = Math.round(pr(i) * k * 1e4) / 1e4, q = n(i.qty);
+        if (!seen[id]) { seen[id] = 1; r.buys++; r.inv.push({ n: v.inv_number || '', s: v.supplier || '', at: at, way: v.status === 'transit' }); }
+        if (v.status === 'transit') r.transit += q; if (!lu) return;
+        r.qty += q; r.sum += q * lu; r.min_cost = r.min_cost == null ? lu : Math.min(r.min_cost, lu); r.max_cost = Math.max(r.max_cost || 0, lu); r.types[v.inv_type || ''] = 1;
+        if (at >= r.last_at) { r.last_at = at; r.last_cost = lu; } if (v.inv_type === 'china' && at >= r.cnAt) { r.cnAt = at; r.cn = lu; }
+      });
+    });
+    (basis || []).forEach(function (b) {
+      if (!b || b.voided || !b.product_id) return; var r = R(String(b.product_id)), c = n(b.unit_cost), q = n(b.qty);
+      r.buys++; r.inv.push({ n: '', s: b.supplier_name || '', at: '', old: 1 }); if (!c) return;
+      if (!r.last_cost) r.last_cost = c; if (q) { r.qty += q; r.sum += q * c; } r.min_cost = r.min_cost == null ? c : Math.min(r.min_cost, c); r.max_cost = Math.max(r.max_cost || 0, c);
+    });
+    return Object.keys(by).map(function (id) { var r = by[id]; r.avg_cost = r.cn && Object.keys(r.types).length > 1 ? r.cn : r.qty ? Math.round(r.sum / r.qty * 1e4) / 1e4 : r.last_cost; return r; });
+  }
+
+  var api = { buys: buys, pricing: pricing, costGaps: costGaps, trace: trace, LOCAL: LOCAL, TRANSIT: TRANSIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') global.GMTPriceReview = api;
 })(typeof window !== 'undefined' ? window : globalThis);

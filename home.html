@@ -10,7 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مجموعة ميديا تيك التجارية"><!-- (٨ ث) اسم التطبيق كما طلبت — كان «ميديا تيك» -->
-<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ شاشة الأسعار الخفيفة. force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}var ps='';try{ps=localStorage.getItem('gmt_old_pos')}catch(x){}if(!k0)location.replace(ps?'old/pos.html':'price.html?old=1')}</script>
+<script>/* (LNS-F51) جهاز قديم ما بيفهم لغة النظام (سفاري أقدم من 13.4) كان يفتح صفحة ميّتة ⇐ نقطة البيع الخفيفة نفسها (كانت شاشة الأسعار بس). force=1 بيتخطّى */try{new Function('return async function(a){return a?.b??1}')}catch(e){try{if(/[?&]force=1/.test(location.search))sessionStorage.setItem('gmt_old_ok','1')}catch(x){}var k0=/[?&]force=1/.test(location.search);try{k0=k0||sessionStorage.getItem('gmt_old_ok')}catch(x){}if(!k0)location.replace('old/pos.html')}
+/* (HOME-F10 · seq 2753 «حط له خيار لحتى يفرق بين العادي والثاني») اختار النسخة الخفيفة على هالجهاز ⇐ فتح التطبيق بياخده إلها. full=1 بيرجّع الكاملة */
+try{if(/[?&]full=1/.test(location.search))localStorage.removeItem('gmt_lite');else if(localStorage.getItem('gmt_lite')==='1'&&!sessionStorage.getItem('gmt_tab_seen')&&!/[?&]wn=/.test(location.search))location.replace('old/pos.html')}catch(e){}</script>
 <script>window.GMT_INTERNAL = 1; window.GMT_HOME_SHELL = 1; window.GMT_INTRO_MANUAL = 1;</script>
 <!-- ═══════════════════════════════════════════════════════════════════════════
      home.html — الواجهة الرئيسية · (2026-10-04 م)
@@ -305,12 +307,12 @@ a.btn{text-decoration:none}
 <script src="gmt-auth.js?v=20261215b1428"></script>
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1428"></script>
+<script src="gmt-account.js?v=20261215b1472"></script>
 <script src="gmt-icons.js?v=20261125b23"></script>
-<script src="gmt-ask.js?v=20261215b342"></script>
+<script src="gmt-ask.js?v=20261215b1472"></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <script src="gmt-share.js?v=20261206a49" defer></script>
-<script src="gmt-notify.js?v=20261215b1457" defer></script>
+<script src="gmt-notify.js?v=20261215b1472" defer></script>
 <script src="gmt-push.js?v=20261215b977" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
 <script src="gmt-inbox.js?v=20261215b1402" defer></script>
@@ -358,7 +360,7 @@ a.btn{text-decoration:none}
   }
   var LOGO = 'logo.jpg', LS_Q = 'gmt_quick_v2_', LS_FLOW = 'gmt_flow_done_v1';
   var st = { role: 'guest', data: null, err: null, loading: false, editing: false, counted: false,
-             scr: 'home', mode: 'login', branch: null, branches: null, ferr: '', photo: null, pick: null, rem: false, restoring: false };
+             scr: 'home', mode: 'login', branch: null, branches: null, ferr: '', photo: null, pick: null, rem: true, restoring: false };
   var lastPtr = { type: 'mouse', x: 0, y: 0 }, stack = [], bip = null;
 
   /* ── أدوات صغيرة ── */
@@ -451,9 +453,8 @@ a.btn{text-decoration:none}
       '<h6>الإدارة</h6>' + ['inventory.html', 'sales_log.html', 'admin_pos.html', 'الإدارة.html', 'أدمن_التوظيف.html'].map(function (f) { return navB(f); }).join('') +
       '<h6>الزبون</h6>' + ['store.html', 'track_order.html'].map(function (f) { return navB(f); }).join('') +
       '<div class="me"><div class="row">' + av + '<div style="min-width:0"><b>' + esc(nm || 'موظّف') + '</b><small>' + (A() ? 'الإدارة' : esc(brName() ? 'فرع ' + brName() : '')) + '</small></div></div>' +
-      '<div class="row wr" style="margin-top:9px">' + (A() ? '' : '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'حسابي</button><button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
+      '<div class="row wr" style="margin-top:9px">' + '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'إعدادات الحساب</button>' + (A() ? '' : '<button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
       (A() ? '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل النقاط</button>' : '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل الإدارة</button>') +
-      '<button class="btn sm" type="button" data-act="pin">' + ic('lock', 15) + 'رمز الفتح</button>' +
       '<button class="btn sm" type="button" data-act="accts">' + ic('swap', 15) + 'حساب آخر</button>' +
       '<button class="btn sm" type="button" data-act="logout">' + ic('logout', 15) + 'خروج</button></div></div></aside>';
   }
@@ -700,7 +701,7 @@ a.btn{text-decoration:none}
           fields: [{ k: 'pw', label: 'كلمة السرّ', type: 'password', placeholder: '••••', dir: 'ltr', autocomplete: 'current-password' }],
           submit: async function (v) {
             try {
-              var lr = await GMTAccount.login({ username: uname, password: v.pw, remember: false });
+              var lr = await GMTAccount.login({ username: uname, password: v.pw, remember: GMTAccount.saved.remDef() });
               if (lr.needPos) return { error: 'حسابٌ مقفولٌ على جهازٍ واحد — ادخل من نقطة البيع على جهازك' };
               return { result: lr };
             } catch (e) { return { error: (e && e.message) || 'تعذّر الدخول', field: 'pw', clear: true }; }
@@ -729,7 +730,7 @@ a.btn{text-decoration:none}
     var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">حسابات هذا الجهاز</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
       '<div class="fc" style="text-align:start;max-width:none"><div class="mu">اضغط حساباً للانتقال إليه — «ضغطة واحدة» لمن فعّل «تذكّر هذا الجهاز»، وغيرُه يطلب كلمة سرّه.</div>' +
       '<div style="margin-top:10px" id="a-list">' + (list.length ? acctRows(list) : '<div class="note">لا حسابات محفوظة بعد.</div>') + '</div>' +
-      (cur ? '<label class="remb" for="a-rem"><input type="checkbox" id="a-rem" data-rem-key="' + esc(cur.key) + '"' + (cur.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز لحسابي (' + esc(cur.name) + ')<small>يُفتح بضغطة واحدة بلا كلمة سرّ. لا تفعّله على جهازٍ يستعمله غيرك.</small></span></label>' : '') +
+      (cur ? '<label class="remb" for="a-rem"><input type="checkbox" id="a-rem" data-rem-key="' + esc(cur.key) + '"' + (cur.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز لحسابي (' + esc(cur.name) + ')<small>يُفتح بضغطة واحدة بلا كلمة سرّ. شيل الإشارة إذا غيرك بيستعمل هالجهاز.</small></span></label>' : '') +
       '<div class="err" id="a-err" aria-live="polite"></div>' +
       '<button class="btn" type="button" data-act="acct-add" style="width:100%;justify-content:center;padding:11px;margin-top:6px">' + ic('plus', 16) + 'دخول بحسابٍ آخر</button></div>');
     return ov;
@@ -742,6 +743,7 @@ a.btn{text-decoration:none}
   }
   function auth() {
     var L = st.mode !== 'signup';
+    try { st.rem = GMTAccount.saved.remDef(); } catch (_) {}
     var cust = '<div class="fbtm">زبون؟ <a href="store.html">المتجر</a>·<a href="track_order.html">تتبّع الشحنة</a>·<a href="search.html">الكفالة</a>·<a href="hiring.html">التوظيف</a></div>';
     var hd = '<div class="auth-hd"><div class="logo-b"><img src="' + LOGO + '" alt=""></div><div><h1>' + (L ? 'تسجيل الدخول' : 'حساب جديد') + '</h1>' +
       '<p class="mu">' + (L ? 'ادخل بحسابك لتبدأ العمل' : 'أنشئ حسابك على فرعك — تتصفّح فوراً، والتعديل بعد موافقة الإدارة') + '</p></div></div>';
@@ -753,7 +755,7 @@ a.btn{text-decoration:none}
       form = '<form id="af" class="card" novalidate data-kind="login">' +
         '<label for="f-user">اسم المستخدم</label><input class="in" id="f-user" name="username" dir="ltr" autocapitalize="off" autocomplete="username" spellcheck="false">' +
         '<label for="f-pw">كلمة السرّ</label><input class="in" id="f-pw" name="password" type="password" autocomplete="current-password">' +
-        '<label class="remb" for="f-rem"><input type="checkbox" id="f-rem"' + (st.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز<small>أدخل لاحقاً بضغطة واحدة من قائمة الحسابات بلا كلمة سرّ. لا تفعّله على جهازٍ يستعمله غيرك.</small></span></label>' +
+        '<label class="remb" for="f-rem"><input type="checkbox" id="f-rem"' + (st.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز<small>أدخل لاحقاً بضغطة واحدة من قائمة الحسابات بلا كلمة سرّ. شيل الإشارة إذا غيرك بيستعمل هالجهاز.</small></span></label>' +
         (st.pick && st.pick.length ? '<label>اختر فرعك</label>' + brChips(st.pick, 'data-pk', null) : '') +
         '<div class="err" aria-live="polite">' + esc(st.ferr) + '</div>' +
         '<button class="btn p" id="nx" type="submit" style="width:100%;justify-content:center;padding:12px;margin-top:8px">دخول</button></form>';
@@ -775,12 +777,13 @@ a.btn{text-decoration:none}
         '<button class="btn p" id="nx" type="submit" style="width:100%;justify-content:center;padding:12px;margin-top:8px">إنشاء الحساب</button></form>';
     }
     var adm = '<button class="adm" type="button" data-act="admin">' + ic('lock', 16) + 'دخول الإدارة</button>';
+    var lite = '<a class="adm" data-lite href="old/pos.html" style="text-decoration:none;box-sizing:border-box">' + ic('phone', 16) + 'جهاز قديم أو بطيء؟ افتح النسخة الخفيفة</a>';
     var side = '<aside class="auth-b"><div><div class="lg"><img src="' + LOGO + '" alt=""></div>' +
       '<h2>مجموعة ميديا تيك التجارية</h2><p>نظامٌ واحد لكل شيء — تابعٌ للمجموعة وتمّ تطويره من قبلها، ويجري كلُّ شيءٍ فيه تحت إشراف المدير م. محمد خير زيتوني.</p></div>' +
       '<ul><li><i>' + ic('cart', 16) + '</i>نقطة البيع والفواتير</li><li><i>' + ic('box', 16) + '</i>الجرد والمخزون والنقل بين الفروع</li>' +
       '<li><i>' + ic('truck', 16) + '</i>الأوردرات والشحن</li><li><i>' + ic('shield', 16) + '</i>الكفالات والعقود</li></ul>' +
       '<small>بعد الدخول لأوّل مرّة على هذا الجهاز: تعريفٌ قصير بالنظام، وخلفه تُحمَّل المنتجات — ثمّ تُفتح أدواتك حسب صلاحيّتك.</small></aside>';
-    return '<div class="auth-w"><div class="fc auth">' + hd + seg + svBlock + form + adm + cust + '</div>' + side + '</div>';
+    return '<div class="auth-w"><div class="fc auth">' + hd + seg + svBlock + form + adm + lite + cust + '</div>' + side + '</div>';
   }
 
   function render() {
@@ -1000,7 +1003,7 @@ a.btn{text-decoration:none}
     try {
       var s = await GMTAccount.signup({ branch: st.branch, display_name: v('f-name'), username: v('f-user'), password: v('f-pw'), password2: v('f-pw2'), center: v('f-center') });
       if (st.photo) { try { await GMTAccount.saveProfile(s.id, { photo: st.photo, center: v('f-center').trim() }); } catch (_) { lsSet('gmt_profile_' + s.id, JSON.stringify({ photo: st.photo, center: v('f-center').trim() })); } }
-      try { GMTAccount.saved.noteStaff(s, false); } catch (_) {}
+      try { GMTAccount.saved.noteStaff(s, null); } catch (_) {}
       st.ferr = ''; toast('أهلاً بك — أُنشئ حسابك في فرع ' + st.branch.name);
       busy = false; afterLogin(true);
     } catch (e) { busy = false; failForm(e, 'تعذّر الإكمال'); }
@@ -1326,10 +1329,29 @@ a.btn{text-decoration:none}
   }
 
   /* (2026-10-05 س) «حسابي»: الاسم · اسم المركز · الصورة · كلمة السرّ — بلا إذن الإدارة (البند ١٣٤) */
+  /* (HOME-F09 · المالك seq 2755 «البصمة والوجه حطها بإعدادات الحساب، سواء للأدمن أو المستخدم العادي») */
+  function pinRow() {
+    var on = false, bio = false; try { var e = GMTPinCore.get(); on = !!e; bio = !!(e && e.bio); } catch (_) {}
+    return '<button type="button" class="btn" data-act="pin" data-me-pin style="width:100%;display:flex;align-items:center;gap:10px;text-align:start;padding:12px;min-height:58px;margin:10px 0 4px">' + ic('lock', 20) +
+      '<span class="sp" style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">البصمة · الوجه · رمز الفتح</b><small style="color:#64748b;font-weight:600">' +
+      (bio ? 'شغّالين على هالجهاز' : on ? 'الرمز شغّال. اكبس لتفعيل البصمة أو الوجه' : 'مو مفعّلين. اكبس، حطّ رمز، وبعدها البصمة أو الوجه') + '</small></span></button>';
+  }
+  /* (HOME-F10 · seq 2753) النسخة الخفيفة: نفس نقطة البيع للأجهزة القديمة أو البطيئة. الاختيار بينحفظ على هالجهاز، والرجوع من ☰ «النسخة الكاملة» */
+  function liteRow() {
+    return '<a class="btn" data-lite href="old/pos.html" style="width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px;min-height:58px;margin-top:8px;text-decoration:none;color:inherit">' + ic('phone', 20) +
+      '<span style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">النسخة الخفيفة</b><small style="color:#64748b;font-weight:600">لجهاز قديم أو بطيء: نقطة البيع بس، بلا كاميرا وعقل</small></span></a>';
+  }
+  function meAdmin() {
+    modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">إعدادات الحساب</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
+      '<div class="mu">' + esc(NAME() || '') + ' · الإدارة</div>' + pinRow() +
+      '<a class="btn" href="' + encodeURI('الأمان_والمستخدمون.html') + '" style="width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:12px;min-height:58px;margin-top:8px;text-decoration:none;color:inherit">' + ic('user', 20) +
+      '<span style="flex:1;line-height:1.5"><b style="display:block;font-size:15px">حسابات الموظّفين ورموزهم</b><small style="color:#64748b;font-weight:600">كلمات السرّ والصلاحيات ورمز كلّ نقطة</small></span></a>' + liteRow());
+  }
   function meDialog() {
+    if (A()) return meAdmin();
     var s = session() || {}, pr = profile();
-    var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">حسابي</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
-      '<div class="mu">فرع ' + esc(brName()) + ' · ' + esc(s.username || '') + '</div><div class="fc" style="text-align:start">' +
+    var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">إعدادات الحساب</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
+      '<div class="mu">فرع ' + esc(brName()) + ' · ' + esc(s.username || '') + '</div>' + pinRow() + liteRow() + '<div class="fc" style="text-align:start">' +
       '<label for="m-name">الاسم (يظهر على الفاتورة)</label><input class="in" id="m-name" value="' + esc(s.display_name || '') + '" maxlength="40">' +
       '<label for="m-user">اسم الدخول <small style="font-weight:600;color:#64748b">— تغييره يحتاج كلمة السرّ الحالية</small></label><input class="in" id="m-user" dir="ltr" autocapitalize="none" autocomplete="username" value="' + esc(s.username || '') + '" maxlength="30">' +
       '<label for="m-center">اسم المركز / المحل</label><input class="in" id="m-center" value="' + esc(pr.center || s.center_name || '') + '" maxlength="50">' +
@@ -1400,6 +1422,7 @@ a.btn{text-decoration:none}
     var pk = e.target.closest('[data-pk]'); if (pk && st.pick) { var chosen = st.pick[+pk.getAttribute('data-pk')]; doLogin($('nx'), chosen); return; }
     var ag = e.target.closest('[data-acct]'); if (ag) { switchAcct(ag.getAttribute('data-acct')); return; }
     var ax = e.target.closest('[data-acct-x]'); if (ax) { forgetAcctUI(ax.getAttribute('data-acct-x')); return; }
+    if (e.target.closest('[data-lite]')) { lsSet('gmt_lite', '1'); return; }
     var a = e.target.closest('[data-act]'); if (!a) return;
     var k = a.getAttribute('data-act');
     if (k === 'retry') { st.branches = null; st.ferr = ''; render(); }
@@ -1425,7 +1448,7 @@ a.btn{text-decoration:none}
     else if (k === 'admin') adminLogin();
     else if (k === 'accts') acctsDialog();
     else if (k === 'talk') { if (window.GMTTalkGo) GMTTalkGo('list'); }   /* (LNS-F57) */
-    else if (k === 'pin') { if (window.GMTPinGo) GMTPinGo(); }   /* (HOME-F06) */
+    else if (k === 'pin') { closeAll(); if (window.GMTPinGo) GMTPinGo(); }   /* (HOME-F06) */
     else if (k === 'acct-add') { closeAll(); try { GMTAccount.saved.leave(); } catch (_) {} st.data = null; st.mode = 'login'; st.pick = null; st.ferr = ''; st.scr = 'home'; load(); }
     else if (k === 'me') meDialog();
     else if (k === 'drawer') drawer();
@@ -1448,7 +1471,7 @@ a.btn{text-decoration:none}
   });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t) return;
-    if (t.id === 'f-rem') { st.rem = !!t.checked; return; }
+    if (t.id === 'f-rem') { st.rem = !!t.checked; try { GMTAccount.saved.remDef(st.rem); } catch (_) {} return; }
     if (t.id === 'a-rem') {                            /* تذكّر هذا الجهاز للحساب الحالي — لا نقول «تمّ» قبل أن يثبت */
       var want = !!t.checked, key = t.getAttribute('data-rem-key'), ae = $('a-err'); if (ae) ae.textContent = '';
       t.disabled = true;
@@ -1510,13 +1533,13 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b1467"></script>
+<script src="gmt-pwa.js?v=20261215b1477"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1457"></script>
+<script src="gmt-brain.js?v=20261215b1472"></script>
 <script src="gmt-scanbasket.js?v=20261215b1402"></script>
 <script src="gmt-basketbar.js?v=20261215b1357"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b1467"></script>
+<script src="gmt-whatsnew.js?v=20261215b1477"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>

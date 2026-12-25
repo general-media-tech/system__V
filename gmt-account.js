@@ -38,6 +38,7 @@
   /* (TASK-B0424 · seq 803/808) صندوق الإشعارات: عند الدخول الناجح يُوثَّق الجهاز مرّةً بكلمة السرّ لدى الخادم (notify-inbox)
      فيأخذ رمزاً عشوائياً يقرأ به صندوق صاحبه وحده. كلمة السرّ لا تُحفظ — تُرسل مرّةً للتحقّق فقط. فشلُه لا يمسّ الدخول. */
   function inboxReg(body) {
+    try { sessionStorage.setItem('gmt_pin_fresh', '1'); } catch (_) {}   /* (HOME-F10) دخول جديد على هالجهاز ⇐ منعرض الرمز والبصمة */
     try {
       var d = global.GMT_DB && global.GMT_DB.MAIN; if (!d || !d.url) return Promise.resolve(null);
       return fetch(d.url + '/functions/v1/notify-inbox', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: d.key, Authorization: 'Bearer ' + d.key },
@@ -417,11 +418,13 @@
     a.unshift(e); acctsWrite(a);
     return cur;
   }
+  /* (المالك seq 2775 «تذكّر هذا الجهاز خليه دوما تلقائي متذكر، لكن إذا أنا شلته معناته ما يتذكر») مفعّل لحاله، والشيل بينحفظ على الجهاز */
+  function remDef(v) { if (v === undefined) return lsGet('gmt_rem_off', '') !== '1'; lsSet('gmt_rem_off', v ? '' : '1'); return !!v; }
   /* دخل موظّف (من الرئيسيّة أو نقطة البيع). remember: true/false، أو null = أبقِ ما كان */
   function noteStaff(sess, remember) {
     if (!sess || sess.id == null) return;
     var old = null; acctsRead().forEach(function (x) { if (acctKey(x) === 'staff:' + sess.id) old = x; });
-    var rem = remember == null ? !!(old && old.rem) : !!remember;
+    var rem = remember == null ? remDef() : !!remember;
     var e = { t: 'staff', id: sess.id, username: sess.username || '', name: sess.display_name || sess.username || '',
               branch_key: sess.branch_key || '', branch_name: sess.branch_name || (old && old.branch_name) || '', at: Date.now() };
     if (rem) { e.rem = true; e.sess = sess; }
@@ -504,14 +507,14 @@
     if (x.t === 'staff') {
       var s = session();
       if (!s || String(s.id) !== String(x.id)) return { error: 'ادخل بهذا الحساب أوّلاً ثم فعّل «تذكّر هذا الجهاز»' };
-      refreshCurrent(); noteStaff(s, !!on);
+      refreshCurrent(); noteStaff(s, !!on); remDef(!!on);
       return { ok: true, on: !!on };
     }
     try {
       if (on) { if (!isAdmin() || admNorm(global.GMTRole && GMTRole.name ? GMTRole.name() : '') !== x.k) return { error: 'ادخل بهذا الحساب أوّلاً ثم فعّل «تذكّر هذا الجهاز»' }; await GMTAuth.admin.rememberDevice(x.name); }
       else await GMTAuth.admin.forgetDevice(x.k);
     } catch (e) { return { error: (e && e.message) || 'تعذّر الحفظ' }; }
-    return { ok: true, on: !!on };
+    remDef(!!on); return { ok: true, on: !!on };
   }
   /* هل الحساب ما زال قائماً وفعّالاً؟ — null إن تعذّر السؤال (لا اتصال: جلسات الموظّفين تعمل بلا شبكة كما كانت) */
   async function staffStatus(id) {
@@ -570,7 +573,7 @@
 
   global.GMTAccount = {
     /* (١٨ ت١) حسابات الجهاز والتبديل بضغطة */
-    saved: { list: savedList, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
+    saved: { list: savedList, remDef: remDef, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
              switchTo: switchTo, active: activeKey, setActive: setActive, activeAdmin: activeAdmin, refresh: refreshCurrent,
              setRemember: setRemember, leave: leaveCurrent },
     OPEN_DEVICE: OPEN_DEVICE, branches: branches, signup: signup, login: login, inboxReg: inboxReg,
@@ -1010,7 +1013,7 @@
       if (!r.set && !admName() && sid() !== '') { var m = await rest('GET', '/rest/v1/gmt_settings?key=eq.pin_must_branches&select=value'), L = []; try { L = JSON.parse((m[0] || {}).value || '[]'); } catch (_) {} if (L.indexOf((session() || {}).branch_key) >= 0) ask(0); }
     }
     function ask(n) { if (get() || !who()) return; if (busy()) { if (n < 60) setTimeout(function () { ask(n + 1); }, 10000); return; } load().then(function (P) { P.settings({ must: true }); }).catch(function () {}); }
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1402'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1472'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1041,6 +1044,14 @@
       if (!who()) return; return load().then(function (P) { P.settings(); }).catch(function (e) { try { GMTUI.toast('ما فتح: ' + e.message, 'err'); } catch (_) {} });
     };
     if (global.top !== global.self) return;
+    /* (HOME-F10 · المالك seq 2753 «شخص لما بيسجل دخول او بينشأ حساب في اي جهاز … رمز … هو فقط يفتح التطبيق حتى للأدمن») بعد كلّ دخول جديد: مرّة وحدة،
+       أوّل ما تفضى الشاشة. الحساب إله رمز من جهاز تاني ⇐ منعرض بصمة/وجه هالجهاز بس. */
+    var ft = setInterval(function () {
+      var f = ''; try { f = sessionStorage.getItem('gmt_pin_fresh'); } catch (_) {} if (!f) { if (performance.now() > 6e5) clearInterval(ft); return; }
+      if (!who() || !hasTok() || pub() || document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) return;
+      try { sessionStorage.removeItem('gmt_pin_fresh'); } catch (_) {}
+      sync(true).then(load).then(function (P) { if (!busy()) P.offer(); }).catch(function () {});
+    }, 3000);
     tick(); setInterval(tick, 20000);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); });
     global.addEventListener('pageshow', function (e) { if (e.persisted) tick(); });

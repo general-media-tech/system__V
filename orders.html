@@ -107,7 +107,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1428"></script>
+<script src="gmt-account.js?v=20261215b1472"></script>
 <style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
 @media (max-width:640px){
   .ord-top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -160,7 +160,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
-  <script src="gmt-ask.js?v=20261215b342" defer></script>
+  <script src="gmt-ask.js?v=20261215b1472" defer></script>
   <script src="gmt-wedge.js?v=20261215b1402" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
   <script src="gmt-orderpick.js?v=20261215b1402" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
   <script src="gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
@@ -169,7 +169,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261215b1457" defer></script>
+  <script src="gmt-notify.js?v=20261215b1472" defer></script>
   <script src="gmt-push.js?v=20261215b977" defer></script>
   <script src="gmt-inbox.js?v=20261215b1402" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1428"></script>
@@ -184,7 +184,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
-<script src="gmt-labels.js?v=20261215b1457" defer></script><script src="gmt-poreceive.js?v=20261215b1457" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
+<script src="gmt-labels.js?v=20261215b1472" defer></script><script src="gmt-poreceive.js?v=20261215b1472" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261215b1038" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
@@ -194,8 +194,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
-<script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1427" defer></script>
-<script src="gmt-suggest.js?v=20261215b1032"></script>
+<script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1477" defer></script>
+<script src="gmt-suggest.js?v=20261215b1472"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-staff.js?v=20261215b1457"></script>
@@ -4095,6 +4095,11 @@ async function fillProductsFromText(raw) {
             addItemRow('add', text, qty); return;
         }
         /* (ق) ما اخترتَه سابقاً لهذا النصّ نفسه ⇒ يُعرف فوراً */
+        if (isExtraName(text)) {   /* (seq 2755) بينختار حسب منتجات الأوردر — resolveExtras تحت */
+            needPick++; const c0 = catalog.length && window.GMTSuggest ? GMTSuggest.suggest(text, catalog, 3, 0.35) : [];
+            try { addItemRow('add', text, qty, { state: 'choose', raw: part, cands: c0.map(c => ({ n: c.name, s: c.score, img: (c.product && c.product.image_url) || '', q: c.product && c.product.qty, p: c.product && c.product.price })) }); } catch (_) {}
+            lines.push(`<div class="text-amber-700">🟡 ${escH(text)}: منختار اللي بتركب على منتج الأوردر</div>`); return;
+        }
         const _mem = gmtRecogMemGet()[gmtRecogKey(text)] || gmtRecogMemGet()[gmtRecogKey(part)];
         if (_mem && catalog.some(c => String(c.name).trim() === _mem.n)) {
             const _p = catalog.find(c => String(c.name).trim() === _mem.n);
@@ -4154,6 +4159,7 @@ async function fillProductsFromText(raw) {
        تظهر في «ما تعرّفنا عليهم» وهي معروفة ومكتوبة في حقل العنوان — إرباكٌ
        يجعل المالك يشكّ في حسم العنوان نفسه. */
     if (!cont || !cont.children.length) { try { addItemRow('add'); } catch (_) {} }
+    resolveExtras(cont);
     if (!catalog.length) lines.push('<div class="text-gray-400">ℹ️ كتالوج الجرد غير متاح الآن — كُتبت الأسماء كما هي</div>');
     else lines.push(`<div class="text-gray-400">📦 ${matched} مؤكَّد · ${needPick} بدّه تحديد · ${notUnderstood} ما فُهم</div>`);
 
@@ -9077,6 +9083,37 @@ function raiseRowFor(box, on) {
     row.classList.toggle('gmt-row-raised', !!on);
     _prodSugRow = on ? row : null;
 }
+/* (LNS-F61 · المالك seq 2755 «لما نكتب أوردر بطارية إضافية قصدنا البطارية اللي بتتوافق مع المنتج، سواء كاميرا أو إضاءة») — المحرّك واحد: GMTRelNet.extra */
+let _exLib = null, _exAll = null;
+function _exLoad() {
+    return _exLib || (_exLib = (async () => {
+        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261208a79'], ['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1472']])
+            if (!window[g]) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
+        _exAll = await ordersFetchAll('/rest/v1/products?select=id,name,barcode,price,image_url,cat_main,cat_sub,compat,specs,alt_names,haleb', 5000);
+    })().catch(e => { _exLib = null; throw e; }));
+}
+/* نصّ عامّ بلا موديل (بطارية إضافية · شاحن دبل) — فحص سريع بلا تحميل شي، والحكم للمحرّك */
+function isExtraName(t) { return /^[\s📦×x*\d]*(ال)?(بطاري|شاحن|dual|extra|backup|spare|batt)/i.test(String(t || '')) && !/[a-z]{1,3}-?\d/i.test(String(t || '')); }
+async function extraFor(text, row) {
+    if (!isExtraName(text)) return [];
+    await _exLoad(); if (!GMTRelNet.generic(text)) return [];
+    const cat = await loadProductCatalog(), names = [...((row && row.parentElement) || document).querySelectorAll('.item-row')].filter(r => r !== row).map(r => (r.querySelector('[data-field="name"]') || {}).value || '').filter(n => n && !isExtraName(n));
+    const hosts = names.map(n => { const m = matchProduct(n, cat); return m && m.score >= 0.6 && m.product ? _exAll.find(p => String(p.id) === String(m.product.id)) : null; }).filter(Boolean);
+    return hosts.length ? GMTRelNet.extra(text, hosts, _exAll).slice(0, 8).map(x => ({ name: x.p.name, product: { id: x.p.id, image_url: x.p.image_url, price: x.p.price, qty: x.p.haleb }, on: x.on.name })) : [];
+}
+window.extraFor = extraFor;
+/* لصق أوردر فيه «بطارية إضافية»: بعد ما تنضاف كلّ السطور، وحدة بس بتركب ⇐ بتنختار لحالها · أكتر ⇐ بتطلع بخيارات السطر */
+async function resolveExtras(cont) {
+    for (const row of [...(cont ? cont.querySelectorAll('.item-row') : [])]) {
+        const inp = row.querySelector('[data-field="name"]'); if (!inp || !isExtraName(inp.value)) continue;
+        try {
+            const v = inp.value, L = await extraFor(v, row); if (!L.length || inp.value !== v) continue;
+            if (L.length === 1) { inp.value = L[0].name; const cf = row.querySelector('[data-field="confirm"]'); if (cf) cf.remove(); confirmRowProduct(row, L[0].name, 'extra'); }
+            else { row.dataset.state = 'choose'; paintItemState(row, { state: 'choose', raw: row.dataset.raw || v, cands: L.slice(0, 5).map(c => ({ n: c.name, s: 0.96, img: c.product.image_url || '', q: c.product.qty, p: c.product.price })) }); }
+        } catch (_) {}
+    }
+}
+window.resolveExtras = resolveExtras;
 async function prodSuggest(input) {
     if (typeof gmtRecogOn === 'function' && !gmtRecogOn()) { try { hideProdSug(); } catch (_) {} return; }   /* (ق) التعرّف مطفأ */
     const box = input.parentElement && input.parentElement.querySelector('[data-field="sug"]');
@@ -9088,7 +9125,8 @@ async function prodSuggest(input) {
     let catalog = [];
     try { catalog = await loadProductCatalog(); } catch (_) {}
     if (!catalog.length) { box.classList.add('hidden'); raiseRowFor(box, false); return; }
-    const res = GMTSuggest.suggest(q, catalog, 8, 0.28);
+    let res = GMTSuggest.suggest(q, catalog, 8, 0.28);
+    if (isExtraName(q)) { try { const ex = await extraFor(q, input.closest('.item-row')); if (String(input.value || '').trim() !== q) return; if (ex.length) res = ex; } catch (_) {} }
     if (!res.length) {
         /* لا نُخفيها بصمت: الموظّف يحتاج أن يعرف أنّ الاسم ليس في الجرد،
            لا أن يظنّ أنّ القائمة لم تُحمّل. ويُكتب الاسم كما هو — مسموح. */
@@ -9121,7 +9159,7 @@ async function prodSuggest(input) {
            ${img}
            <span class="min-w-0 flex-1">
              <span dir="auto" class="block text-[13px] font-black text-gray-800 leading-tight" style="overflow-wrap:anywhere">${escH(r.name)}</span>
-             <span class="block mt-0.5 text-[10.5px] font-bold text-gray-500">${stock}${price} · تشابه ${Math.round(r.score*100)}%</span>
+             <span class="block mt-0.5 text-[10.5px] font-bold text-gray-500">${stock}${price} · ${r.on ? 'بتركب على ' + escH(r.on) : 'تشابه ' + Math.round(r.score*100) + '%'}</span>
            </span>
          </button>`;
     }).join('');
@@ -9149,7 +9187,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1402'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1472'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -10709,7 +10747,7 @@ function addItemRow(mode, name='', qty=1, opts=null) {
 function gmtRecogMemGet() { try { return JSON.parse(localStorage.getItem('gmt_recog_memory') || '{}'); } catch (_) { return {}; } }
 function gmtRecogKey(t) { return String(t || '').trim().toLowerCase().replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[\s\-_.،,]+/g, ' '); }
 function gmtRecogRemember(raw, name) {
-    const k = gmtRecogKey(raw); if (!k || !name) return;
+    const k = gmtRecogKey(raw); if (!k || !name || isExtraName(raw)) return;   /* «بطارية إضافية» بتختلف من أوردر لأوردر ⇐ ما بتنحفظ */
     const m = gmtRecogMemGet(); m[k] = { n: name, at: Date.now() };
     const keys = Object.keys(m); if (keys.length > 400) keys.sort((a, b) => m[a].at - m[b].at).slice(0, keys.length - 400).forEach(x => delete m[x]);
     try { localStorage.setItem('gmt_recog_memory', JSON.stringify(m)); } catch (_) {}
@@ -13115,7 +13153,7 @@ window.draftOrderFromForm = draftOrderFromForm;
 const slipLoad = async () => {
     const ld = (src, ok) => ok() ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('تعذّر تحميل ' + src)); document.head.appendChild(sc); });
     await ld('lib/JsBarcode.all.min.js?v=20261215b295', () => !!window.JsBarcode).catch(() => {});
-    await ld('gmt-phomemo.js?v=20261215b1457', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b1457', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
+    await ld('gmt-phomemo.js?v=20261215b1472', () => !!window.GMTPhomemo); await ld('gmt-print.js?v=20261215b1457', () => !!window.GMTPrint); await ld('gmt-print-tpl.js?v=20261215b399', () => !!window.GMTTpl);
     GMTPrint.ensureDefaults();
 };
 /* (seq 2285) الملصقات بالليرة دائماً مهما كانت عملة الشاشة — إلّا إذا اختار الموظّف $ من نافذة الطباعة لهالمرّة. (seq 2229) بالليرة ممكن ست خانات وأكثر فيُصغَّر الخطّ تلقائياً ليتّسع */
@@ -13338,14 +13376,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1467"></script>
+<script src="gmt-pwa.js?v=20261215b1477"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1457"></script>
+<script src="gmt-brain.js?v=20261215b1472"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1467"></script>
+<script src="gmt-whatsnew.js?v=20261215b1477"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

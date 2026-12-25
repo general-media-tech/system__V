@@ -103,13 +103,24 @@ def token_hunks(text):
     return HUNK.sub(one, text), left[0]
 
 
-def make_card(build, ver, vnum, title, body, pages, tag, who, why, at):
+def parse_go(L):
+    """(seq 2755 «ليش ما بتأشّر لي على الجديد») --go 'صفحة.html|العنصر|شو بيعمل الزرّ|زرّ القائمة اللي جوّاها (فاضي إذا ظاهر)|شرح بجملة' — لكلّ ميزة وحدة. صفحة إدارة: زيد |admin"""
+    out = []
+    for x in L or []:
+        if x.strip() == 'none': continue
+        c = [y.strip() for y in x.split('|')] + [''] * 6
+        if not (c[0].split('?')[0].endswith('.html') and c[1] and c[2]): raise ValueError(x)
+        out.append(dict(p=c[0], sel=c[1], l=c[2], o=c[3], h=c[4], a=c[5] == 'admin'))
+    return out
+
+
+def make_card(build, ver, vnum, title, body, pages, tag, who, why, at, go=()):
     esc = lambda x: str(x).replace('\\', '\\\\').replace("'", "\\'")
     pages = [x.strip() for p in pages for x in str(p).replace(',', ' ').split() if x.strip()]   # (t_all_buttons) --pages a.html,b.html كانت تنكتب عنصراً واحداً ⇒ رابط مكسور بـ«شو الجديد»
     pg = ', '.join("'" + esc(p) + "'" for p in pages)
     b = '\\n'.join(esc(line) for line in str(body).replace('\\n', '\n').split('\n'))
     return ("    /* دفعة gmt-v%sb%d (%s) */\n" % (ver, build, esc(who)) +
-            "    { v: %d, tag: '%s', at: '%s', t: '%s', pages: [%s],\n      d: '%s',\n      w: '%s' },\n" % (vnum, esc(tag), at, esc(title), pg, b, esc(why)))
+            "    { v: %d, tag: '%s', at: '%s', t: '%s', pages: [%s],\n      d: '%s',\n      w: '%s'%s },\n" % (vnum, esc(tag), at, esc(title), pg, b, esc(why), (",\n      go: [" + ', '.join("{ p: '%s', sel: '%s', l: '%s', o: '%s'%s%s }" % (esc(g['p']), esc(g['sel']), esc(g['l']), esc(g['o']), (", h: '%s'" % esc(g['h'])) if g['h'] else '', ', a: 1' if g['a'] else '') for g in go) + ']') if go else ''))
 
 
 def self_test():
@@ -121,6 +132,8 @@ def self_test():
     ok &= next_build(sw, '') == 163
     c = make_card(163, '20261215', 861, "عنوان 'اختبار'", 'سطر ١\nسطر ٢', ['orders.html'], 'جديد', 'الجلسة A', 'طلب', '2026-12-16T00:00:00Z')
     ok &= "\\'اختبار\\'" in c and 'سطر ١\\nسطر ٢' in c and 'gmt-v20261215b163' in c
+    c = make_card(163, '20261215', 861, 'ع', 'س', ['pos.html'], 'جديد', 'A', 'ط', '', parse_go(["pos.html|#x[a='b']|افتح|#m|شرح|admin", 'none']))
+    ok &= "go: [{ p: 'pos.html', sel: '#x[a=\\'b\\']', l: 'افتح', o: '#m', h: 'شرح', a: 1 }] }," in c
     ok &= next_build(sw, wn, 1) == 171 and next_build(sw, wn, 6) == 166 and next_build(sw, wn, 0) == 170
     ok &= retoken('gmt-a.js?v=1b2 x-gmt-a.js?v=1 gmt-ab.js?v=1', ['gmt-a.js'], '9b9') == 'gmt-a.js?v=9b9 x-gmt-a.js?v=1 gmt-ab.js?v=1'
     hk = '<<<<<<< H\n%s\n=======\n%s\n>>>>>>> x\n'
@@ -246,10 +259,14 @@ def main():
     ap.add_argument('--tag', default='تحسين'); ap.add_argument('--who', default='الجلسة A'); ap.add_argument('--why', default='طلب المالك')
     ap.add_argument('--live', default=LIVE); ap.add_argument('--dry-run', action='store_true'); ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--no-push', action='store_true')
+    ap.add_argument('--go', action='append', default=[], help=parse_go.__doc__)
     ap.add_argument('--no-smoke', action='store_true', help='بلا فتح الموقع الحيّ كزبون بعد النشر')
     a = ap.parse_args()
     if a.self_test: sys.exit(self_test())
     if not a.title: sys.exit('✘ --title مطلوب (بطاقة «شو الجديد»)')
+    try: a.go_list = parse_go(a.go)
+    except ValueError as e: sys.exit("✘ --go مو مكتوبة صحّ: %s\n   الشكل: 'pos.html|#id|شو بيعمل الزرّ|#القائمة|شرح بجملة'" % e)
+    if 'جديد' in a.tag and not a.go: sys.exit("✘ (seq 2755) بطاقة «جديد» لازم تاخد الموظّف للميزة وتأشّر عليها:\n   --go 'pos.html|#id|شو بيعمل الزرّ|#القائمة اللي جوّاها|شرح بجملة'  (كرّرها لكلّ ميزة) · أو --go none إذا ما في شي ينفتح")
 
     lock = one_at_a_time()   # بيضلّ ممسوك لآخر التشغيل
     st = sh('git', 'status', '--porcelain').stdout
@@ -358,7 +375,7 @@ def prepare(a, dry):
     for f, t in new_t.items(): open(os.path.join(ROOT, f), 'w', encoding='utf-8', newline='').write(t)
     n = len(new_t)
     print('٣) رفع الإصدار بـ%d ملفّ' % n)
-    card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'))
+    card = make_card(build, ver, vnum, a.title, a.body, a.pages, a.tag, a.who, a.why, datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), a.go_list)
     m = re.search(r'    /\* دفعة gmt-v\d{8}b\d+', wn)
     if not m: sys.exit('✘ ما لقيت موقع إدراج البطاقة بـgmt-whatsnew.js')
     open(wn_p, 'w', encoding='utf-8').write(wn[:m.start()] + card + wn[m.start():])

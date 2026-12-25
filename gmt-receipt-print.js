@@ -11,7 +11,7 @@
   var get = function () { try { return JSON.parse(g.localStorage.getItem(LS) || '{}') || {}; } catch (_) { return {}; } }, set = function (o) { try { g.localStorage.setItem(LS, JSON.stringify(Object.assign(get(), o))); } catch (_) {} };
   var mobile = function () { return /Android|iPhone|iPad/i.test(navigator.userAgent || ''); };
   function ld(src, has) { if (has()) return Promise.resolve(); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = BASE + src; s.onload = function () { ok(); }; s.onerror = function () { bad(new Error('ما تحمّلت أدوات الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); }); }
-  var libs = function () { return ld('gmt-print.js?v=20261215b1457', function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld('gmt-phomemo.js?v=20261215b1457', function () { return !!g.GMTPhomemo; }), ld('gmt-render.js?v=20261215b1387', function () { return !!g.GMTRender; })]); }); };
+  var libs = function () { return ld('gmt-print.js?v=20261215b1457', function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld('gmt-phomemo.js?v=20261215b1472', function () { return !!g.GMTPhomemo; }), ld('gmt-render.js?v=20261215b1387', function () { return !!g.GMTRender; })]); }); };
   /* الطابعات اللي النظام بيقدر يبعتلها دغري */
   var direct = function () { return g.GMTPrint.printers().filter(function (p) { var m = g.GMTPrint.MODELS[p.model]; return p.enabled !== false && m && (m.protocol === 'phomemo' || m.protocol === 'transport'); }); };
   var widthOf = function (p) { var m = p && g.GMTPrint.MODELS[p.model]; return m && !m.printW && (p.maxW || m.maxW) >= 72 ? 72 : 48; };
@@ -19,11 +19,12 @@
   function roll(w) { var P = g.GMTPrint, W = w === 72 ? 80 : 50; return P.media().filter(function (m) { return (P.MEDIA_TYPES[m.type] || {}).continuous && Math.abs(m.w - W) < .01; })[0] || P.addMedia({ name: 'رول فواتير متّصل ' + W + ' مم', type: 'continuous', w: W, h: 100 }); }
   /* الورقة ⇒ صورة أبيض/أسود بعرض رأس الطابعة تماماً */
   async function draw(make, w) {
-    var css = Math.ceil(w / 25.4 * 96), dots = w * DPM, flat = '<style>html{padding:0!important;margin:0!important;background:#fff!important}body{margin:0!important;box-shadow:none!important}.no-print{display:none!important}</style></head>',   /* هوامش الشاشة بالقالب كانت بتزيح الورقة وبتقصّها */
-      src = await g.GMTRender.toCanvas(String(make(w === 72 ? 80 : 58)).replace('</head>', function () { return flat; }), { width: css, scale: dots / css });
-    var cv = doc.createElement('canvas'); cv.width = dots; cv.height = src.height; var c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, cv.height); c.drawImage(src, 0, 0, dots, cv.height);
+    /* ⛔ (PRT-F57) التصميم المعتمد ٧٠ مم بينرسم متل ما هو وبينصغر كلّه لعرض الطابعة ⇒ نفس الأسطر تماماً، ولا كلمة بتنزل لسطر تاني */
+    var css = 265, dots = w * DPM, inW = w === 72 ? 70 * DPM : dots - 8, flat = '<style>html{padding:0!important;margin:0!important;background:#fff!important}body{margin:0!important;box-shadow:none!important}.no-print{display:none!important}</style></head>',
+      src = await g.GMTRender.toCanvas(String(make(70)).replace('</head>', function () { return flat; }), { width: css, scale: inW * 2 / css });
+    var cv = doc.createElement('canvas'); cv.width = dots; cv.height = Math.round(src.height * inW / src.width); var c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, cv.height); c.imageSmoothingQuality = 'high'; c.drawImage(src, Math.round((dots - inW) / 2), 0, inW, cv.height);
     var im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, last = 0;
-    for (var i = 0; i < d.length; i += 4) { var v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; if (!v) last = (i / 4 / dots) | 0; }
+    for (var i = 0; i < d.length; i += 4) { var v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 175 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; if (!v) last = (i / 4 / dots) | 0; }
     if (!last) throw new Error('الورقة طلعت فاضية — سكّر النافذة وجرّب مرّة تانية');
     c.putImageData(im, 0, 0);
     var h = Math.min(cv.height, last + 1) + 6 * DPM, out = doc.createElement('canvas'); out.width = dots; out.height = h; c = out.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, h); c.drawImage(cv, 0, 0);   /* بلا بياض زايد + ٦ مم للقصّ */
