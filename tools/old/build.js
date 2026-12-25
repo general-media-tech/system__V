@@ -12,7 +12,7 @@ if (!fs.existsSync(path.join(LIBS, 'node_modules', 'regexpu-core'))) { fs.mkdirS
 const need = n => require(path.join(LIBS, 'node_modules', n)), ts = need('typescript'), acorn = need('acorn'), rx = need('regexpu-core');
 /* ملفّات ما إلها شغل عند موظّف الفرع أو الجهاز القديم ما بيقدر عليها (كاميرا حيّة · تعرّف بالصورة) ⇒ ما بتنزل. باقي الملفّات كلّها بتنزل */
 const SKIP = ['gmt-whatsnew.js', 'gmt-intro.js', 'gmt-pwa.js', 'gmt-perms.js', 'gmt-push.js', 'gmt-mic.js', 'gmt-lens.js', 'lib/zxing.min.js', 'gmt-adminscan.js', 'gmt-guide-updates.js', 'gmt-brain-load.js', 'gmt-selfcheck.js', 'gmt-warmup.js', 'gmt-image-guard.js', 'gmt-updater.js'];
-const LAZY = ['gmt-blind.js', 'gmt-serial-stock.js', 'gmt-scanrecv.js', 'pos-scantools.js', 'gmt-custody.js', 'gmt-btnguide.js', 'gmt-guidephoto.js', 'gmt-invsearch.js', 'gmt-scancard.js', 'gmt-basketbar.js'];
+const LAZY = ['gmt-blind.js', 'gmt-serial-stock.js', 'gmt-scanrecv.js', 'pos-scantools.js', 'gmt-custody.js', 'gmt-btnguide.js', 'gmt-guidephoto.js', 'gmt-invsearch.js', 'gmt-scancard.js', 'gmt-basketbar.js', 'gmt-invraise.js', 'gmt-talk.js', 'gmt-pin.js'];
 
 /* ── الستايل ── */
 const cols = v => { v = v.replace(/!important/, '').trim(); let m; if ((m = /^repeat\(\s*(\d+)\s*,/.exec(v))) return { n: +m[1] }; if ((m = /^repeat\(\s*auto-fi(?:ll|t)\s*,\s*minmax\(\s*(?:min\([^)]*?,\s*)?(\d+)px/.exec(v))) return { min: +m[1] }; const L = v.replace(/minmax\([^)]*\)/g, 'M').split(/\s+/).filter(Boolean); return L.every(x => /^(1fr|M|auto)$/.test(x)) && L.length > 1 ? { n: L.length } : { row: L }; };

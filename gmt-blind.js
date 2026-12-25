@@ -139,6 +139,8 @@
       (S.unk.length ? '<h3>مو معروفة: ' + S.unk.length + '</h3>' + S.unk.map(function (u) { return '<div class="bl-r"><div class="m"><b>' + esc(u.name || 'بدها اسم') + '</b><div class="bl-m" dir="ltr" style="text-align:start">' + esc(u.code || '—') + ' × ' + u.qty + '</div></div>' + btn('uopen', u.name ? 'عدّل' : 'اكتب اسمها', 's', u.k) + btn('udel', 'شيلها', 's', u.k) + '</div>'; }).join('') : '') +
       (S.order.length ? '<h3>انمسح لهلّق</h3>' + S.order.slice(0, 80).map(row).join('') + (S.order.length > 80 ? '<div class="bl-m" style="padding:8px 0">و' + (S.order.length - 80) + ' صنف غيرهم محفوظين</div>' : '') : '');
   }
+  /* المسودّة ما تسكّرت بالقاعدة (نت): الجرد نفسه انبعت أو انمسح، بس المسودّة ممكن تبيّن للإدارة «لسّا عم ينعدّ» ⇐ منقولها بدل ما نسكت */
+  function wipErr(e) { try { console.warn('[جرد أعمى] المسودّة ما تسكّرت:', e && e.message); g.GMTUI.toast('الجرد تمام، بس مسودّته ممكن تضلّ تبيّن عند الإدارة لحتى يرجع النت', 'warn'); } catch (_) {} }
   function sum() { return S.order.length + ' صنف · ' + pieces() + ' قطعة'; }
 
   /* ── الختم: هون بس منقرا المخزون ── */
@@ -209,7 +211,7 @@
         try { if (g.GMTAudit && g.GMTAudit.log) g.GMTAudit.log({ action: 'blind_count_submit', entity: 'stock_counts', entityId: S.sentId, entityName: 'جرد أعمى ' + S.bname, sovereign: false, reason: S.order.length + ' صنف · نقص ' + sh + ' · زيادة ' + sp + ' · مو معروف ' + S.unk.length, meta: { branch: S.branch } }); } catch (_) {}
         tell(a, S.sentId);
       }
-      clearTimeout(wipT); if (S.wip) rest('PATCH', 'stock_counts?id=eq.' + S.wip + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'done', sent_as: S.sentId, by: by, updated_at: at } }, 'return=minimal').catch(function () {});
+      clearTimeout(wipT); if (S.wip) rest('PATCH', 'stock_counts?id=eq.' + S.wip + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'done', sent_as: S.sentId, by: by, updated_at: at } }, 'return=minimal').catch(wipErr);
       R.id = S.sentId; R.bad = sn.bad; R.snap = { items: a, unk: S.unk }; R.msg = 'مطابق ' + (a.length - sh - sp) + ' · ناقص ' + sh + ' · زيادة ' + sp + ' · مو معروف ' + S.unk.length + (sn.n ? ' · تسجّل ' + sn.n + ' رقم قطعة' : '');
       try { g.localStorage.removeItem(key()); } catch (_) {} step = 'done'; snd('success'); paint();
     } catch (e) { say('ما انبعت: ' + e.message + '. جردك محفوظ، جرّب من جديد.', 'warn'); if (ok) { ok.disabled = false; ok.textContent = 'ابعت للإدارة'; } }
@@ -252,7 +254,7 @@
     if (k === 'xls') return xls();
     if (k === 'imp') { var i = doc.createElement('input'); i.type = 'file'; i.accept = '.xlsx,.xls,.csv'; i.style.cssText = 'position:fixed;left:-99px;opacity:0'; i.setAttribute('data-bl-imp', ''); i.onchange = function () { if (i.files[0]) imp(i.files[0]); i.remove(); }; doc.body.appendChild(i); i.click(); return; }
     if (k === 'copy') { var tx = basketItems().map(function (x) { return (x.barcode || x.name) + '\t' + x.qty; }).join('\n'); try { await navigator.clipboard.writeText(tx); say('انتسخت الباركودات'); } catch (_) { say('الجهاز ما سمح بالنسخ. نزّله إكسل.', 'warn'); } return; }
-    if (k === 'clear') { if (!(await g.GMTAsk.confirm('بينمسح كلّ اللي عدّيته (' + sum() + ').', { title: 'ابدأ من الصفر', okText: 'امسحه', danger: true }))) return; var w = S.wip, b = S.branch, bn = S.bname; if (w) rest('PATCH', 'stock_counts?id=eq.' + w + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'dropped', state: S, by: who(), updated_at: now() } }, 'return=minimal').catch(function () {}); S = fresh(b, bn); last = null; pend = ''; HIST = []; clearTimeout(wipT); try { g.localStorage.removeItem(key()); } catch (_) {} paint(); return; }
+    if (k === 'clear') { if (!(await g.GMTAsk.confirm('بينمسح كلّ اللي عدّيته (' + sum() + ').', { title: 'ابدأ من الصفر', okText: 'امسحه', danger: true }))) return; var w = S.wip, b = S.branch, bn = S.bname; if (w) rest('PATCH', 'stock_counts?id=eq.' + w + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'dropped', state: S, by: who(), updated_at: now() } }, 'return=minimal').catch(wipErr); S = fresh(b, bn); last = null; pend = ''; HIST = []; clearTimeout(wipT); try { g.localStorage.removeItem(key()); } catch (_) {} paint(); return; }
     if (!basketItems().length) { say('امسح قطعة أوّل', 'warn'); return; }
     if (k === 'lab') { await lib('GMTLabels', 'gmt-labels.js'); g.GMTLabels.print(basketItems().filter(function (x) { return x.barcode && !x.unknown; }), { title: 'باركودات الجرد' }); return; }
     if (await toBasket()) g.location.href = k === 'trf' ? 'inventory.html?transfer=1&basket=1' : 'pos.html?go=basket';

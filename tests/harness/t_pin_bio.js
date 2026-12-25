@@ -1,0 +1,25 @@
+// HOME-F06 (المالك seq 2733 «بصمة وبصمة وش … لكل جهاز حسب شو بيدعم»): الجهاز اللي فيه وش/بصمة بينعرض عليه لحاله وبيفتح فيه · اللي ما فيه بيضلّ عالرمز
+const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
+const clean = e => e.filter(x => !/Failed to|favicon|status of|ERR_/.test(x));
+const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stringify({2:'tok-2-daraa'}))}catch(e){}", AD = H.ADMIN_INIT + ";try{sessionStorage.setItem('gmt_adm_sess','tok-admin')}catch(e){}";
+(async () => {
+  await H.seed(); const L = H.BASE.replace('127.0.0.1', 'localhost');   // المتصفّح ما بيسمح بالبصمة على رقم IP
+  const o = await H.open('home.html', { init: ST, w: 390, h: 844, mobile: true, wait: 1500 }), pg = o.pg, cdp = await pg.context().newCDPSession(pg);
+  const locked = () => pg.evaluate(() => !!document.getElementById('gmt-pin-lock')), set = async () => { await pg.evaluate(() => GMTPinGo()); await pg.waitForSelector('[data-s-a]', { timeout: 9000 }); await pg.fill('[data-s-a]', '4821'); await pg.fill('[data-s-b]', '4821'); await pg.click('[data-s-save]'); await pg.waitForSelector('[data-s-lock]', { timeout: 9000 }); await pg.waitForTimeout(900); };
+  await pg.goto(L + '/home.html'); await pg.waitForTimeout(2500); await set();
+  ok(!await pg.evaluate(() => /أسرع من الرمز/.test(document.body.innerText)) && !await pg.$('[data-s-bio-on]'), 'جهاز بلا وش ولا بصمة ⇒ رمز بس، وما بينعرض شي');
+  await pg.evaluate(async () => { await GMTPinCore.rpc('gmt_pin_set', { p_pin: null }); localStorage.removeItem('gmt_pin_v1'); });
+  await cdp.send('WebAuthn.enable'); const { authenticatorId: id } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+  await pg.reload(); await pg.waitForTimeout(2500); await set();
+  ok(await pg.evaluate(() => /أسرع من الرمز/.test(document.body.innerText)), 'جهاز بيدعم ⇒ بينعرض لحاله بعد ما يحطّ الرمز'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio.png' });
+  await pg.getByText('فعّلها', { exact: true }).click(); ok(await pg.waitForSelector('[data-s-bio-off]', { timeout: 9000 }).then(() => true, () => false), 'تفعّلت');
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: false }); await pg.click('[data-s-lock]'); await pg.waitForSelector('[data-p-bio-go]', { timeout: 9000 }); await pg.waitForTimeout(700); ok(await locked(), 'بصمة حدا تاني ⇒ ما بيفتح');
+  if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio2.png' });
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.reload(); await pg.waitForFunction(() => window.GMTPinCore && !document.documentElement.classList.contains('gmt-pin-on') && sessionStorage.getItem('gmt_pin_ok'), null, { timeout: 9000 }).catch(() => {}); await pg.waitForTimeout(900);
+  ok(!await locked(), 'بصمة صاحبه ⇒ بيفتح لحاله بلا رمز وبلا أيّ كبسة');
+  // رجع للتطبيق وهو مقفول ⇒ بيطلبها من جديد لحالها
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: false }); await pg.evaluate(() => GMTPinCore.lockNow()); await pg.waitForSelector('[data-p-bio-go]', { timeout: 9000 }); await pg.waitForTimeout(700); const w = await locked();
+  await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.waitForTimeout(1200); ok(w && !await locked(), 'رجع للتطبيق ⇒ بينطلب الوش/البصمة لحاله وبيفتح');
+  ok(!clean(o.errs).length, 'بلا أخطاء ' + clean(o.errs).slice(0, 1));
+  await o.browser.close(); console.log(bad ? 'FAIL ' + bad + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(bad ? 1 : 0);
+})();

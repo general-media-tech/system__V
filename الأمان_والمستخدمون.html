@@ -142,7 +142,7 @@ window.GMT_INTERNAL = 1;</script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1342"></script>
+<script src="gmt-account.js?v=20261215b1402"></script>
 </head>
 <body>
 
@@ -195,6 +195,7 @@ window.GMT_INTERNAL = 1;</script>
       <input id="u-q" type="search" placeholder="ابحث بالاسم أو اسم المستخدم" autocomplete="off">
       <select id="u-fbr"><option value="">كل الفروع</option></select>
     </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="u-pinmust" disabled> <span id="u-pinmust-t">اختار نقطة من فوق لتخلّي رمز الفتح إجباري فيها</span></label>
     <div id="u-count" class="ucount"></div>
     <div id="u-msg" class="msg"></div>
     <div id="u-rows"><div class="uempty">⏳ جارٍ التحميل…</div></div>
@@ -571,6 +572,7 @@ window.GMT_INTERNAL = 1;</script>
     try { ((await sb('GET', '/rest/v1/inv_columns?select=key_name,display_name&is_branch=eq.true')) || []).forEach(function (r) { BRN[r.key_name] = r.display_name || r.key_name; }); } catch (_) {}
     BR_NAMES = BRN;
     PENDING_N = USERS.filter(function (u) { return u.approved === false || PENDING_KEYS[String(u.id)]; }).length;
+    pinMust();
     paintSummary();
     /* فلتر الفروع من فروع المستخدمين أنفسهم */
     var fb = $('u-fbr');
@@ -633,6 +635,7 @@ window.GMT_INTERNAL = 1;</script>
           (_pend ? '<button class="btn wide" data-u-appr="' + esc(u.id) + '">✓ موافقة على الحساب</button>' : '') +
           '<button class="btn ghost" data-u-ren="' + esc(u.id) + '">✏️ الاسم</button>' +
           '<button class="btn ghost" data-u-pw="' + esc(u.id) + '">🔑 كلمة السرّ</button>' +
+          '<button class="btn ghost" data-u-pin="' + esc(u.id) + '">رمز الفتح</button>' +
           '<button class="btn ghost" data-u-perm="' + esc(u.id) + '">🧩 الصلاحيات' + (_g ? ' (' + _g + ')' : '') + '</button>' +
           '<button class="btn ghost" data-u-dev="' + esc(u.id) + '">' + (u.last_device_id === OPEN_DEVICE ? '📱 جهاز واحد' : '🔓 أيّ جهاز') + '</button>' +
           '<button class="btn ghost" data-u-tog="' + esc(u.id) + '">' + (_off ? '▶️ تفعيل' : '⏸ إيقاف') + '</button>' +
@@ -641,7 +644,7 @@ window.GMT_INTERNAL = 1;</script>
   }
   /* البحث والفلتر و«اعرضها/اعرض الكل» */
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'u-q') renderUsers(); });
-  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'u-fbr') renderUsers(); });
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'u-fbr') { renderUsers(); pinMust(); } });
   document.addEventListener('click', function (e) {
     var p = e.target.closest && e.target.closest('[data-pend-go],[data-pend-all]'); if (!p) return;
     ONLY_PENDING = p.hasAttribute('data-pend-go'); renderUsers();
@@ -740,10 +743,10 @@ window.GMT_INTERNAL = 1;</script>
   };
 
   document.addEventListener('click', async function (e) {
-    var t = e.target.closest ? e.target.closest('[data-u-ren],[data-u-pw],[data-u-tog],[data-u-del],[data-u-dev],[data-u-perm],[data-u-appr],[data-u-prof]') : null;
+    var t = e.target.closest ? e.target.closest('[data-u-pin],[data-u-ren],[data-u-pw],[data-u-tog],[data-u-del],[data-u-dev],[data-u-perm],[data-u-appr],[data-u-prof]') : null;
     if (!t) return;
     var id = t.getAttribute('data-u-prof') || t.getAttribute('data-u-ren') || t.getAttribute('data-u-pw') ||
-             t.getAttribute('data-u-tog') || t.getAttribute('data-u-del') || t.getAttribute('data-u-dev') || t.getAttribute('data-u-perm') || t.getAttribute('data-u-appr');
+             t.getAttribute('data-u-pin') || t.getAttribute('data-u-tog') || t.getAttribute('data-u-del') || t.getAttribute('data-u-dev') || t.getAttribute('data-u-perm') || t.getAttribute('data-u-appr');
     var u = USERS.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!u) return;
     try {
@@ -766,6 +769,12 @@ window.GMT_INTERNAL = 1;</script>
         if (String(np).length < 4) { say('bad', 'كلمة السرّ: ٤ أحرف على الأقلّ'); return; }
         await GMTPw.set(id, np);                         /* (TASK-0112) مشفّرةً في الجدول المغلق */
         say('ok', '✅ تغيّرت كلمة السرّ');
+      } else if (t.hasAttribute('data-u-pin')) {   /* (HOME-F06 · seq 2683 «بيتخزن عند الادمن لحتى اذا نسي نعطيه اياه») كلّ مشاهدة بتنكتب بالسجلّ */
+        var _nm = u.display_name || u.username, _w = 'u:' + id, _c = window.GMTPinCore, _pin;
+        try { _pin = await _c.rpc('gmt_pin_show', { p_who: _w }); } catch (e) { throw new Error(/GMT_LOGIN/.test(e.message) ? 'ادخل الإدارة من جديد بكلمة سرّك لتشوف الرموز' : e.message); }
+        if (!_pin) { await GMTAsk.alert('«' + _nm + '» ما حطّ رمز فتح. بيحطّه من زرّ «رمز الفتح» بالرئيسية عنده.', { title: 'رمز الفتح' }); return; }
+        if ((await GMTAsk.choose('رمز «' + _nm + '»: ' + _pin, { title: 'رمز الفتح', choices: [{ k: 'ok', t: 'تمام', pri: 1 }, { k: 'off', t: 'شيل الرمز' }] })) !== 'off') return;
+        await _c.rpc('gmt_pin_clear', { p_who: _w }); say('ok', 'انشال رمز «' + _nm + '». بيقدر يحطّ غيره.');
       } else if (t.hasAttribute('data-u-dev')) {
         var mkOpen = (u.last_device_id !== OPEN_DEVICE);
         if (!(await GMTAsk.confirm(mkOpen
@@ -850,6 +859,14 @@ var _gmtM_SH_D04l_8 = GMTModal.open({ bare: true, id: 'u-prof' });
   /* ══ نافذةُ الصلاحيات — (2026-10-04 ي) طلبك: «ممكن أعطي موظف صلاحيات زائدة،
      مو كل الأدمن — حدّدلي هالخيارات في إدارة الموظفين». القائمةُ من سجلّ الأدوات
      نفسه (gmt-tools.js)، فأيُّ أداةٍ إداريّةٍ جديدة تظهر هنا تلقائياً. ══ */
+  /* (HOME-F06) رمز الفتح إجباري لنقطة وحدة: القائمة بـgmt_settings.pin_must_branches (مفاتيح نقاط بس، بلا أيّ رمز) */
+  async function pinList() { var r = await sb('GET', '/rest/v1/gmt_settings?key=eq.pin_must_branches&select=value'); try { var L = JSON.parse((r[0] || {}).value || '[]'); return Array.isArray(L) ? L : []; } catch (_) { return []; } }
+  async function pinMust() {
+    var c = $('u-pinmust'), k = ($('u-fbr') || {}).value || ''; if (!c) return; c.disabled = true; c.checked = false;
+    $('u-pinmust-t').textContent = k ? 'رمز الفتح إجباري لموظّفين هالنقطة' : 'اختار نقطة من فوق لتخلّي رمز الفتح إجباري فيها'; if (!k || k === '—') return;
+    try { var L = await pinList(); if (($('u-fbr') || {}).value !== k) return; c.checked = L.indexOf(k) >= 0; c.disabled = false; } catch (_) {}
+    c.onchange = async function () { var on = c.checked; c.disabled = true; try { var L = (await pinList()).filter(function (x) { return x !== k; }); if (on) L.push(k); await sb('POST', '/rest/v1/gmt_settings?on_conflict=key', [{ key: 'pin_must_branches', value: JSON.stringify(L) }], { Prefer: 'resolution=merge-duplicates,return=minimal' }); say('ok', on ? 'صار إجباري. بينطلب منهم أوّل ما يفتحوا التطبيق.' : 'ما عاد إجباري'); } catch (e) { c.checked = !on; say('bad', e.message); } c.disabled = false; };
+  }
   function openPerms(u) {
     var T = window.GMTTools;
     if (!T) { GMTAsk.alert('سجلّ الأدوات لم يُحمَّل — حدّث الصفحة'); return; }
@@ -896,8 +913,8 @@ var _gmtM_SH_D04l_9 = GMTModal.open({ bare: true });
 })();
 </script>
 <!-- 🆕 «شو الجديد» — أخبار داخلية، لا تُحمَّل على صفحات الزبون -->
-<script src="gmt-whatsnew.js?v=20261215b1393"></script>
-<script src="gmt-refresh.js?v=20261215b1357"></script>
+<script src="gmt-whatsnew.js?v=20261215b1402"></script>
+<script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
