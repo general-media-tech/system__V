@@ -14,7 +14,7 @@ const STUB = `window.__S=[]; window.GMTBrainSources={ ALIAS:{'نيو':'neo','ك�
   const { browser, ctx, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT + STUB, w: 430, h: 900, wait: 4500 });
   // الدالّة: كلّ نداء بينسجّل، والردّ بيحدّده الاختبار
   let calls = [], reply = () => ({ status: 200, body: { answer: 'جواب الذكاء' } });
-  await ctx.route('**/functions/v1/gmt-brain', async r => { let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (_) {} calls.push(b); const x = await reply(b, calls.length); await r.fulfill({ status: x.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: typeof x.body === 'string' ? x.body : JSON.stringify(x.body) }); });
+  await ctx.route('**/functions/v1/gmt-brain*', async r => { let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (_) {} calls.push(b); const x = await reply(b, calls.length); await r.fulfill({ status: x.status, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: typeof x.body === 'string' ? x.body : JSON.stringify(x.body) }); });
   const isU = b => b.mode === 'understand';
   await pg.evaluate(() => GMTBrain.open()); await pg.waitForSelector('#gb-in', { timeout: 8000 });
   /* من الواجهة: كتابة السؤال وانتظار الجواب */
@@ -91,7 +91,7 @@ const STUB = `window.__S=[]; window.GMTBrainSources={ ALIAS:{'نيو':'neo','ك�
   a = await ask('اكتب بوست عرض لإنستغرام لكاميرا 250D'); ok(/Canon EOS 250D/.test(a.t) && /650/.test(a.t) && /ميديا تيك/.test(a.t), 'بوست والذكاء واقع ⇐ كليشة بالسعر الحقيقي');
   let k429 = 0;   /* نداء الفهم ما بينعدّ: راحة الدقيقة ممكن تخلص بجهاز بطيء */
   reply = b => isU(b) ? { status: 502, body: {} } : ++k429 === 1 ? { status: 429, body: {} } : { status: 200, body: { answer: 'رجع اشتغل' } };
-  a = await ask('شو رأيك نغيّر لون المعرض'); ok(/رجع اشتغل/.test(a.t) && k429 === 2, '429 ثمّ 200 ⇐ جاوب من المحاولة التانية (' + k429 + '): ' + a.t.slice(0, 40));
+  a = await ask('شو رأيك نغيّر لون المعرض'); ok(/مشغول/.test(a.t) && k429 === 1, '(BRAIN-F34) 429 ⇐ رسالة واضحة بلا إعادة ولا لفّ على الحصّة (' + k429 + '): ' + a.t.slice(0, 40));
 
   console.log('⑥ البوست والنطاق');
   reply = b => ({ status: 200, body: { answer: 'احصل من مجموعة ميديا تيك على كانون 250D بسعر 499$ بدل 700 دولار! والأصلي 650$' } });

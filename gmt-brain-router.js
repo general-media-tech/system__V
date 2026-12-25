@@ -22,7 +22,7 @@
    'موجود موجوده موجودين متوفر متوفره متوفرين باقي باقيه بقي بقيان ضايل ضايله ضل ضلت قطعه قطع حبه حبات وحده وحدات واحد عدد عددها عددهم مجموع اجمالي الكل كل كلها كلهم هلق هلا الان حاليا اليوم لسا لسه لساتها بعد بس فقط لازم ' +
    'بدي بدنا طيب طب يعني اي لا ولا او و يا لو سمحت ممكن سالتك سالت قصدي اقصد بقصد المقصود سعر سعره سعرها سعرهم اسعار بكم بقديش ثمن حقه حقها دولار مخزون مخزن مستودع جرد فرع فروع طريق عالطريق شحنات شحنه مشتريات مشترى ' +
    'اشترينا اشتريت اشتريناها شرا شراء شرينا طلبنا جبنا جاي جايه جايين جايينا واصل واصله واصلين وصل وصلت وصلو وصلوا انبعت انبعتت منها منه منهم فيها فيهم صار صارو صاروا صارت اوروبا اوروبيه بعنا بعت بعتو انباع انباعت مبيعات مبيوع هالشهر الشهر شهر متوسط متوسطها متوسطه وسطي معدل كلفه كلفتها كلفته تكلفه ' +
-   'تمام اوكي يلا ايوا ايه بعدين ثم افريج الافريج افرج افريدج افريجها average نواقص ناقص ناقصه ناقصين كمان ايضا مثلا شي منتج منتجات غرض اعطيني عطيني قلي قللي خبرني شوف اجمال جديد مستعمل هون هنيك هناك تبع تبعها حاله احسن الاحسن افضل الافضل وفي منو منوي ناطرين منستنا مستنيين باركود الباركود باركوده').split(' ').forEach(function (w) { if (w) STOP[w.replace(/ى$/, 'ي')] = 1; });
+   'تمام اوكي يلا ايوا ايه بعدين ثم افريج الافريج افرج افريدج افريجها average نواقص ناقص ناقصه ناقصين كمان ايضا مثلا شي منتج منتجات غرض اعطيني عطيني قلي قللي خبرني شوف اجمال جديد مستعمل هون هنيك هناك تبع تبعها حاله احسن الاحسن افضل الافضل مجمل المجمل المجموع لساته لساتهم مستودعنا مستودعكم تجميع التجميع متوافق متوافقه موافقه موفقه وفي منو منوي ناطرين منستنا مستنيين باركود الباركود باركوده').split(' ').forEach(function (w) { if (w) STOP[w.replace(/ى$/, 'ي')] = 1; });
 
   function digits(s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 0x6F0; }).replace(/٫/g, '.'); }
   function nrm(s) {
@@ -71,8 +71,11 @@
     if (has(/ و?(?:كم|قديش|قدي) | عنا | عندنا | عندي | عندك(?:م|ن)? |موجود|متوفر|باقي|مخزون| ضايل| ضل /, t)) return ['stock', 0.9];
     return null;
   }
+  function partIn(t) { var B = global.GMTBrainSources; try { return B && B.partOf ? B.partOf(t) : null; } catch (_) { return null; } }
   function statusOf(t, intent) {
     if (intent === 'stock') return has(/طريق/, t) ? 'any' : null;
+    var pt = partIn(t); if (pt && pt !== 'hub') return 'on_way';   /* «اللي لساته ما وصل» · «اللي وصل واللي ما وصل» (seq 2707) */
+    if (pt === 'hub' && /مستودع|تجميع/.test(t)) return 'on_way';   /* واصل مستودع أوروبا = لسّا عالطريق لسوريا */
     if (has(/(?:عال|بال|في ال|علي ال|ع ال)طريق|لس[اه] ما وصل| جاي| انبعت/, t)) return 'on_way';
     if (has(/ و?(?:وصل|وصلت|وصلو|وصلوا|واصل|واصله|واصلين) /, t)) return 'arrived';
     if (has(/ اشترينا| اشتريت| شرينا/, t)) return 'bought';
@@ -99,6 +102,7 @@
     if (/^(?:مرحبا|مرحبتين|اهلا|اهلين|هلا|سلام|السلام|شلونك|كيفك|صباح|مسا|شكرا|يسلمو|تمام|اوكي|ok|لا|نعم)(?: |$)/.test(t) && t.split(' ').length <= 4 && !has(/ عنا | كم | سعر| بس | قصدي | لازم | هي | هو /, t)) { s.intent = 'chat'; s.confidence = 0.95; return s; }
     if (has(/ذكاء اصطناعي|ردود تلقا|روبوت|مين انت|شو انت|شو بتعرف تعمل|شو فيك تعمل/, t)) { s.intent = 'chat'; s.hint = 'self'; s.confidence = 0.95; return s; }
 
+    s.part = partIn(t);
     var it = intentOf(t), words = t.split(' '), brs = [], lead = /^(?:طيب |طب |و)/.test(t);
     var pron = has(/ و?(?:هن|هنن|هنه|هنين|هم|هي|هيه|هو|هاد|هاي|هدول|منها|منه|منهم|فيها|فيهم|عددها|عددهم|سعرها|سعره|سعرهم|حقها|حقه|متوسطها|متوسطه|افريجها|كلفتها|كلفته|اشتريناها|لساتها|تبعها) /, t);
     s.count = has(/ و?(?:كم|قديش|قدي|عدد) /, t); s.status = statusOf(t, it && it[0]);
@@ -165,7 +169,7 @@
     s.product = s.terms.join(' ') || null;
     if (s.intent === 'inbound' && !s.status) s.status = 'any';
     if (['stock', 'inbound', 'price', 'average'].indexOf(s.intent) >= 0) {
-      if (!s.product && !s.kind) { s.confidence = 0.5; if (['stock', 'price', 'average'].indexOf(s.intent) >= 0 && words.length <= 6) { s.hint = 'need_product'; s.confidence = 0.75; } }
+      if (!s.product && !s.kind) { s.confidence = s.intent === 'inbound' && /^(?:المانيا|صين)$/.test(s.branch || '') && s.status === 'on_way' ? 0.8 : 0.5; if (['stock', 'price', 'average'].indexOf(s.intent) >= 0 && words.length <= 6) { s.hint = 'need_product'; s.confidence = 0.75; } }
       else if (!strongs.length && !s.kind) s.confidence = 0.6;               /* «كم موظف عنا» ⇐ ممكن مو منتج */
       return s;
     }
@@ -201,6 +205,7 @@
     var on = s1(j.orderNo, 40); s.orderNo = on && t.indexOf(nrm(on)) >= 0 ? nrm(on) : null;
     var bu = Number(j.budget); s.budget = j.budget != null && isFinite(bu) && bu > 0 && bu < 1e7 && t.indexOf(String(bu)) >= 0 ? bu : null;
     s.count = j.count === true; s.followUp = j.followUp === true;
+    s.part = partIn(question);
     var c = typeof j.confidence === 'number' ? j.confidence : 0.5; s.confidence = isFinite(c) ? Math.max(0, Math.min(1, c)) : 0.5;
     if (s.followUp && !s.product && P) { s.product = P.product; s.terms = P.terms.slice(); s.raw = (P.raw || []).slice(); if (!s.kind) s.kind = P.kind; }
     if (s.intent === 'unknown') s.confidence = Math.min(s.confidence, 0.3);

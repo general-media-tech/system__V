@@ -11,7 +11,7 @@ const H = require('./h.js');
     if (idx < 0) { console.log('لا زر:', key); continue; }
     await pg.evaluate(() => window.GMTBrain.open());
     await pg.waitForSelector('#gmt-brain-panel');
-    const btns = await pg.$$('#gb-chips button'); await btns[idx].click(); await pg.waitForTimeout(500);
+    await pg.click('#gb-chips .gb-morechips'); const btns = await pg.$$('#gb-chips button'); await btns[idx].click(); await pg.waitForTimeout(500);
     const r = await pg.evaluate(() => {
       const w = [...document.querySelectorAll('body > div')].filter(e => e.id !== 'gmt-brain-panel' && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).zIndex !== 'auto').sort((a, b) => +getComputedStyle(b).zIndex - +getComputedStyle(a).zIndex)[0];
       if (!w) return { found: false };
