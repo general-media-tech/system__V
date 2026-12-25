@@ -132,7 +132,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   async function renderMs() {
     var h = $('pane-ms'); if (!D) { h.innerHTML = '<div class="em">جارٍ الحساب…</div>'; return; }
-    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261225'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
+    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261215b1337'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
     var G = window.GMTSuggest;
     GMTMissing.mount(h, { products: D.products, avg: D.avg, purchases: D.purchases, store: D.store, cols: D.local, transit: D.transit, search: G && G.filter ? function (q, L) { return G.filter(q, L); } : null,
       savePrice: async function (id, v) { var ok = await setPrice(id, v, null); if (ok) D.products.forEach(function (p) { if (String(p.id) === id) p.price = v; }); return ok; }, saveCost: saveCost });
@@ -330,8 +330,8 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1292" defer></script>
-<script src="gmt-pwa.js?v=20261215b1332"></script>
-<script src="gmt-whatsnew.js?v=20261215b1332"></script>
+<script src="gmt-pwa.js?v=20261215b1337"></script>
+<script src="gmt-whatsnew.js?v=20261215b1337"></script>
 <script src="gmt-refresh.js?v=20261215b1332"></script>
 </body>
 </html>
