@@ -613,7 +613,7 @@ case 3:
 if (!(_b.sent()).length)
 return [2, { n: 0 }];
 if (!!global.GMTCustody) return [3, 5];
-return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = "old/gmt-custody.js?v=20261215b1202"; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = "old/gmt-custody.js?v=20261215b1387"; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); })];
 case 4:
 _b.sent();
 _b.label = 5;
