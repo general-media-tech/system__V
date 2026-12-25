@@ -6713,7 +6713,7 @@ function paintKinds(groups, late, now) {
     const box = document.getElementById('ord-kinds');
     if (box) box.innerHTML = T.map(([k, ic, lb, n]) => { const on = kind === k, hot = k === 'stuck' && n > 0;
         return '<button type="button" id="' + (k === 'stuck' ? 'tab-stuck' : 'kind-' + k) + '" data-ord-kind="' + k + '" aria-pressed="' + on + '" onclick="setOrdKind(\'' + k + '\')" class="min-w-0 rounded-2xl border-2 px-1 py-2 text-center transition-colors ' + (on ? (hot ? 'bg-red-600 border-red-600 text-white' : 'bg-dark border-dark text-white') : hot ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-gray-200 text-gray-700') + '"' + (n === 0 && !on ? ' style="opacity:.55"' : '') + '>' +
-            '<span class="block text-lg font-black leading-tight">' + (n === null ? ic : n) + '</span><span class="block text-[11px] font-black leading-snug">' + lb + '</span></button>'; }).join('');
+            '<span class="block text-lg font-black leading-tight">' + (n === null ? (window.GMTIcon ? '<span class="inline-flex">' + window.GMTIcon.svg('doc', 20) + '</span>' : ic) : n) + '</span><span class="block text-[11px] font-black leading-snug">' + lb + '</span></button>'; }).join('');
     /* المراحل: للكلّ متل ما كانت · للزبائن مراحلهم بس · لباقي الأنواع إلهم مراحلهم جوّا */
     const row = document.getElementById('tab-all'); if (row && row.parentElement) row.parentElement.style.display = kind === 'all' || kind === 'cust' ? '' : 'none';
     ['inbound', 'returned'].forEach(k => { const b = document.getElementById('tab-' + k); if (b) b.style.display = kind === 'cust' ? 'none' : ''; });
