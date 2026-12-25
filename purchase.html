@@ -1585,7 +1585,18 @@ async function _waitForGMTCache(maxMs){
   }
   function purLoadOk(){ if(_purFailN){ _purFailN=0; clearTimeout(_purFailT); const b=document.getElementById('purLoadErr'); if(b) b.remove(); try{toast('✅ رجع الاتصال — الفواتير انحمّلت','ok');}catch(_){} } }
   window.purRetryLoad=function(){ const b=document.getElementById('purLoadErr'); if(b){ const sp=b.querySelector('span'); if(sp) sp.textContent='⏳ عم جرّب…'; } loadAll(); };
-  async function loadAll(){
+  /* (PUR-F90 · seq 2786 «كمل») الفواتير بتبيّن أوّل ما توصل، والمنتجات بتكمّل بالخلفية. كبسة قبل ما تخلص المنتجات بتنطر وبتتنفّذ لحالها:
+     بلا المنتجات مطابقة البنود كانت رح تعتبر المنتج الموجود «جديد» */
+  let _prodsReady=false,_waitTap=null;
+  function purShow(){ document.getElementById('loader').classList.add('hidden'); document.getElementById('appContent').classList.remove('hidden'); }
+  function purReady(){ if(_prodsReady) return; _prodsReady=true; const w=_waitTap; _waitTap=null; if(!w) return; let el=w.el;
+    if(!el.isConnected){ const a=w.on?[...document.querySelectorAll('[onclick]')].filter(x=>x.getAttribute('onclick')===w.on):[]; el=a.length===1?a[0]:null; }
+    if(el) el.click(); else toast('جاهزة، اكبس هلّق','ok'); }
+  document.addEventListener('click',e=>{ if(_prodsReady||!e.target||!e.target.closest) return; const b=e.target.closest('#appContent button,#appContent [onclick],header [onclick]'); if(!b||e.target.closest('a[href],input,select,textarea')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if(!_waitTap) toast('لحظة، عم تنزل المنتجات وبيفتح لحاله','ok'); _waitTap={el:b,on:b.getAttribute('onclick')}; },true);
+  let _purAt=0;
+  let _rsT=null; function renderSoon(){ clearTimeout(_rsT); _rsT=setTimeout(()=>{ try{render();}catch(_){} },200); }   /* ٥ تحميلات بالخلفية ⇐ رسمة وحدة */
+  async function loadAll(){ _purAt=Date.now();
   try{
     const [s,cols]=await Promise.all([
       sb('GET','/rest/v1/import_log?order=created_at.desc&limit=300').catch(e=>{console.warn('ships load:',e);return null;}),   /* (B1544) null = فشل ≠ «ما في فواتير» */
@@ -1597,14 +1608,15 @@ async function _waitForGMTCache(maxMs){
     if(window.GMTBuyTrend) GMTBuyTrend.loadParcels(p=>sb('GET','/rest/v1/'+p));   /* (PUR-F51) بالخلفية */
     window._shipsLoaded=true;   /* (TASK-0338) لبوت المسودة: يتحقّق أن فاتورة المسودة ما زالت موجودة */
     allBranches=Array.isArray(cols)?cols:[];
-    try{initPayerUI();}catch(_){} loadPoRows().then(()=>{try{render();}catch(_){}});
+    if(!_prodsReady&&Array.isArray(s)){ purShow(); try{render();lucide.createIcons();}catch(_){} }
+    try{initPayerUI();}catch(_){} loadPoRows().then(()=>{renderSoon();});
     /* (A1203) الكاش الفعلي حسب آخر حساب بالمحاسبة (gmt_settings.cash_live) ⇐ نوافذ الدفع بتسأل «من وين؟» إذا ما بيكفّي */
     sb('GET','/rest/v1/gmt_settings?key=eq.cash_live&select=value').then(r=>{const row=(Array.isArray(r)?r:[])[0];if(row&&row.value){try{const v=JSON.parse(row.value);if(typeof v.cash==='number')window.GMT_BOX={cash:v.cash,from:v.from,at:v.at,cached:true};}catch(_){}}}).catch(()=>{});
-    try{if(window.GMTPoPay)GMTPoPay.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}
-    try{if(window.GMTPoShip)GMTPoShip.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}
-    try{if(window.GMTEuParcels&&GMTEuParcels.loadAll)GMTEuParcels.loadAll().then(r=>{window._euParcelsAll=Array.isArray(r)?r:[];try{render();}catch(_){}});}catch(_){}   /* (B1543) «قيد التجميع» ⇐ كم قطعة لسّا ما وصلت */   /* (TASK-B0559) شارة الشحنة على البطاقة */
+    try{if(window.GMTPoPay)GMTPoPay.loadAll().then(()=>{renderSoon();});}catch(_){}
+    try{if(window.GMTPoShip)GMTPoShip.loadAll().then(()=>{renderSoon();});}catch(_){}
+    try{if(window.GMTEuParcels&&GMTEuParcels.loadAll)GMTEuParcels.loadAll().then(r=>{window._euParcelsAll=Array.isArray(r)?r:[];renderSoon();});}catch(_){}   /* (B1543) «قيد التجميع» ⇐ كم قطعة لسّا ما وصلت */   /* (TASK-B0559) شارة الشحنة على البطاقة */
     try{if(window.GMTSuppliers&&GMTSuppliers.load)GMTSuppliers.load();}catch(_){}
-    try{if(window.GMTPoDocs)GMTPoDocs.loadCounts().then(C=>{try{ if(C&&Object.keys(C).length) window._poDocsCounted=true; }catch(_){} try{render();}catch(_){}});}catch(_){}   /* (TASK-B0560) عدد المستندات على 📎 */   /* (seq B1097) الاسم الموحّد للمورّد بالتقارير والمقارنات */
+    try{if(window.GMTPoDocs)GMTPoDocs.loadCounts().then(C=>{try{ if(C&&Object.keys(C).length) window._poDocsCounted=true; }catch(_){} renderSoon();});}catch(_){}   /* (TASK-B0560) عدد المستندات على 📎 */   /* (seq B1097) الاسم الموحّد للمورّد بالتقارير والمقارنات */
 
     // المنتجات: من نفس الكاش المحلي المشترك مع نظام الجرد (IndexedDB) — لا تحميل كامل متكرر
     const sbConfig={url:SB,key:KEY};
@@ -1654,9 +1666,7 @@ async function _waitForGMTCache(maxMs){
     console.error('loadAll error:',e);
     toast('خطأ في الاتصال — '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');
   }
-  document.getElementById('loader').classList.add('hidden');
-  document.getElementById('appContent').classList.remove('hidden');
-  render(); lucide.createIcons();
+  purShow(); render(); lucide.createIcons(); purReady();
   _openFromInventoryParam();   // (2026-08-15) إن قدم المستخدم من الجرد لتعديل سعر الشراء
 }
 
@@ -7606,7 +7616,8 @@ loadAll();
 /* (seq B1045 · «جرّبها» لبطاقة الشحن الأوروبي) ?new=de|cn ⇒ يفتح فاتورة استيراد جديدة بالنوع المطلوب */
 try{const _n=new URLSearchParams(location.search).get('new');if(_n==='de'||_n==='cn'){const _t=setInterval(()=>{if(typeof openAddModal==='function'&&document.getElementById('addModal')){clearInterval(_t);try{openAddModal();setType(_n==='cn'?'china':'germany');}catch(e){console.warn(e);}}},300);setTimeout(()=>clearInterval(_t),15000);}}catch(_){}
 try{const _q=new URLSearchParams(location.search).get('q');if(_q){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);const i=document.getElementById('searchInput');if(i){i.value=_q;render();}}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
-setInterval(loadAll,60000);
+setInterval(()=>{ if(!document.hidden) loadAll(); },60000);   /* الصفحة بالخلفية ⇐ ما منحمّل القاعدة */
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-_purAt>60000) loadAll(); });
 setTimeout(()=>{const h=document.getElementById('loader-hint');if(h)h.classList.remove('hidden');},5000);
 // ← نافذة الخيارين لا تُفتح تلقائياً — المستخدم يضغط "فاتورة شراء جديدة" للوصول إليها
 

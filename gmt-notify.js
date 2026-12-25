@@ -469,17 +469,14 @@
   }
   function visibleItems() { return ITEMS.filter(visible); }
 
-  async function collect() {
-    var out = [];
-    var list = visibleItems();
-    for (var i = 0; i < list.length; i++) {
-      var it = list[i];
-      /* eslint-disable no-await-in-loop */
-      var r = await it.run();
-      out.push({ item: it, n: r.n, err: r.err });
-    }
-    _lastResults = out;
-    return out;
+  /* (HOME-F12) الرئيسية والشارة كانوا يحسبوها مرّتين بنفس اللحظة وبند ورا بند (~٥ث) ⇐ حساب واحد مشترك، ٤ بنود مع بعض، بنفس الترتيب */
+  var _collecting = null, _lastAt = 0;
+  function collect() {
+    if (_collecting) return _collecting;
+    var list = visibleItems(), out = new Array(list.length), i = 0;
+    async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err }; } }
+    _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+    return _collecting;
   }
 
   function style() {
@@ -661,7 +658,7 @@
   /* عدُّ ما يحتاج تدخّلاً مرّةً بعد الإقلاع — بهدوء، بلا إبطاء الصفحة */
   async function quietCount() {
     try {
-      var rows = await collect();
+      var rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : await collect();
       var n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
       paintBadge(n);
       try { global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } })); } catch (_) {}   /* (TASK-0032) صوت «وصول إشعار» حين يزيد العدد */

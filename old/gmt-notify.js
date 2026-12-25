@@ -674,33 +674,38 @@ return !!(P && P.adminOnly && P.adminOnly(it.go.href) && P.can(it.go.href));
 return canOpen(it.go.href);
 }
 function visibleItems() { return ITEMS.filter(visible); }
+var _collecting = null, _lastAt = 0;
 function collect() {
-return __awaiter(this, void 0, void 0, function () {
-var out, list, i, it, r;
-return __generator(this, function (_a) {
+if (_collecting)
+return _collecting;
+var list = visibleItems(), out = new Array(list.length), i = 0;
+function lane() {
+return __awaiter(this, void 0, void 0, function () { var k, r, e_10; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
-out = [];
-list = visibleItems();
-i = 0;
+if (!(i < list.length)) return [3, 5];
+k = i++;
 _a.label = 1;
 case 1:
-if (!(i < list.length)) return [3, 4];
-it = list[i];
-return [4, it.run()];
+_a.trys.push([1, 3, , 4]);
+return [4, list[k].run()];
 case 2:
 r = _a.sent();
-out.push({ item: it, n: r.n, err: r.err });
-_a.label = 3;
+return [3, 4];
 case 3:
-i++;
-return [3, 1];
+e_10 = _a.sent();
+r = { err: (e_10 && e_10.message) || 'خطأ' };
+return [3, 4];
 case 4:
-_lastResults = out;
-return [2, out];
+r = r || {};
+out[k] = { item: list[k], n: r.n, err: r.err };
+return [3, 0];
+case 5: return [2];
 }
-});
-});
+}); });
+}
+_collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+return _collecting;
 }
 function style() {
 if (document.getElementById('gmtnotify-style'))
@@ -928,25 +933,31 @@ document.body.appendChild(b);
 }
 function quietCount() {
 return __awaiter(this, void 0, void 0, function () {
-var rows, n, e_10;
-return __generator(this, function (_a) {
-switch (_a.label) {
+var rows, _a, n, e_11;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
-_a.trys.push([0, 2, , 3]);
-return [4, collect()];
-case 1:
-rows = _a.sent();
+_b.trys.push([0, 4, , 5]);
+if (!(_lastResults && Date.now() - _lastAt < 20000)) return [3, 1];
+_a = _lastResults;
+return [3, 3];
+case 1: return [4, collect()];
+case 2:
+_a = _b.sent();
+_b.label = 3;
+case 3:
+rows = _a;
 n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
 paintBadge(n);
 try {
 global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } }));
 }
 catch (_) { }
-return [3, 3];
-case 2:
-e_10 = _a.sent();
-return [3, 3];
-case 3: return [2];
+return [3, 5];
+case 4:
+e_11 = _b.sent();
+return [3, 5];
+case 5: return [2];
 }
 });
 });
