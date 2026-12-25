@@ -11,7 +11,7 @@ const cam = { category: 'الكاميرات › كاميرات كانون جدي
   let calls = 0, mode = 'ok';
   const open = async init => {
     const o = await H.open('orders.html', { init, w: 430, h: 900, wait: 4500 });
-    await o.ctx.route('**/functions/v1/gmt-brain', r => { calls++; const b = JSON.parse(r.request().postData() || '{}'); const u = b.mode === 'understand';
+    await o.ctx.route('**/functions/v1/gmt-brain*', r => { calls++; const b = JSON.parse(r.request().postData() || '{}'); const u = b.mode === 'understand';
       if (mode === 'down') return r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"x"}' });
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: u ? '{"intent":"stock","product":"neo 2 combo","terms":["neo","2","combo"],"confidence":0.9,"stock":77}' : 'من الذكاء' }) }); });
     await o.pg.evaluate(() => GMTBrain.open()); await o.pg.waitForSelector('#gb-in', { timeout: 8000 });
