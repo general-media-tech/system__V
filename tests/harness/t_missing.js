@@ -13,6 +13,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const P = await H.call('/rest/v1/products', [
     { name: 'شاحن تجربة ناقص', barcode: 'MS1', price: 0, cost_price: 0, haleb: 4, cat_main: 'ملحقات الهاتف', image_url: 'logo.jpg', specs: { a: 'b' } }, { name: 'لوح تجربة ناقص', barcode: 'MS2', price: 20, cost_price: 0, haleb: 0, cat_main: 'الإضاءة', image_url: 'logo.jpg', specs: { a: 'b' } }]);
   const { browser, pg, errs } = await H.open('مراجعة_الأسعار_والمشتريات.html?tab=ms', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 4000 });
+  await pg.click('[data-tab="pr"]'); await pg.click('button:text-is("منتجات ناقصة")'); await pg.waitForTimeout(600);
+  ok(await pg.evaluate(() => document.querySelector('[data-tab="ms"]').classList.contains('on')), 'زرّ «منتجات ناقصة» بيفتح التبويب');
   await pg.waitForSelector('[data-ms="' + P[0].id + '"],.ms-r', { timeout: 20000 });
   const ids = () => pg.evaluate(() => [...document.querySelectorAll('[data-ms]')].map(x => x.getAttribute('data-ms')));
   await pg.fill('#pane-ms input[type=search]', 'تجربة ناقص'); await pg.waitForTimeout(500);
