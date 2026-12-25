@@ -1610,7 +1610,7 @@ function _endlessMore(depth){
     }
     /* المراقب لا يُنبَّه ثانيةً إن بقي المؤشّر ظاهراً بعد الإضافة (شاشة طويلة) ⇒ نكمل حتى يبتعد */
     if ((depth || 0) < 6) requestAnimationFrame(() => { const r = E.sen && E.sen.getBoundingClientRect(); if (r && r.top < innerHeight + 1200) _endlessMore((depth || 0) + 1); });
-    /* (STO-F84) المؤشّر ممكن يضلّ جوّا الهامش بعد الإضافة ⇒ المراقب ما بينبّه مرّة تانية والتكرار كان يوقف بعد ٤ أقسام. إعادة المراقبة بتعطي نتيجة جديدة دايماً */
+    /* (STO-F97) المؤشّر ممكن يضلّ جوّا الهامش بعد الإضافة ⇒ المراقب ما بينبّه مرّة تانية والتكرار كان يوقف بعد ٤ أقسام. إعادة المراقبة بتعطي نتيجة جديدة دايماً */
     if (!E.done && E.obs && E.sen) setTimeout(() => { if (!E.done && E.obs && E.sen.isConnected) { E.obs.unobserve(E.sen); E.obs.observe(E.sen); } }, 120);
 }
 
@@ -2809,7 +2809,7 @@ function createModals(){
                     <button type="button" id="pmc-add" onclick="pmCompleteAdd()"></button>
                 </div>
                 <div id="pm-kit" class="hidden"></div>
-                <!-- (STO-F84 · المالك seq 2721 «شبكة العلاقات للمتجر») -->
+                <!-- (STO-F97 · المالك seq 2721 «شبكة العلاقات للمتجر») -->
                 <button type="button" id="pm-relnet" class="hidden" onclick="openRelNet()"><i class="ph ph-graph" aria-hidden="true"></i><span><b>المنتجات المرتبطة</b><small></small></span></button>
                 <!-- Similar products -->
                 <div id="similar-products-wrap" class="similar-section" style="display:none;margin-top:4px;">
@@ -3293,7 +3293,7 @@ function gmtComplements(prod){
     if(!window.GMTKit||!prod) return [];
     try{ return GMTKit.complements(prod,{ products:store.products||[], catPath:_catPath, KB:window.GMTCompatKB }); }catch(e){ console.warn('[كمّل طقمك]',e&&e.message); return []; }
 }
-/* ══ (STO-F84 · المالك seq 2721) «شبكة العلاقات» للزبون: نفس محرّك الجرد (gmt-relnet.js) على منتجات المتجر الظاهرة بس — بلا كمّيات، وبأسعار المتجر وعملة الزبون.
+/* ══ (STO-F97 · المالك seq 2721) «شبكة العلاقات» للزبون: نفس محرّك الجرد (gmt-relnet.js) على منتجات المتجر الظاهرة بس — بلا كمّيات، وبأسعار المتجر وعملة الزبون.
    بينزل الملفّ بعد ما تفتح صفحة المنتج (ما بيأخّر المتجر)، والزرّ ما بيظهر إلا إذا في علاقة. */
 let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }

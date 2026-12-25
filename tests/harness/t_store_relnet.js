@@ -1,4 +1,4 @@
-// (STO-F84 · المالك seq 2721) «شبكة العلاقات للمتجر»: الزرّ · الخريطة · فصحى · بلا كمّيات · المشي بين المنتجات · «عرض هذا المنتج»
+// (STO-F97 · المالك seq 2721) «شبكة العلاقات للمتجر»: الزرّ · الخريطة · فصحى · بلا كمّيات · المشي بين المنتجات · «عرض هذا المنتج»
 const H = require('./h.js'); const path = require('path');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const VISITOR = `try{ localStorage.clear(); sessionStorage.clear(); localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_store_gate_off','1'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
