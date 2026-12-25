@@ -511,6 +511,15 @@ M.el.addEventListener('click', act);
 function act(e) {
 var t = function (n) { return e.target.closest('[' + n + ']'); }, b, here = function (fn) { e.preventDefault(); var m = M; if (m)
 m.close(); fn(); };
+var ln = e.target.closest('a[href]'), L = g.GMTLayers;
+if (ln && L && L.open && ln.target !== '_blank' && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^[^:#?]+\.html(\?|#|$)/.test(ln.getAttribute('href'))) {
+var to = ln.getAttribute('href'), n = 0;
+here(function () { setTimeout(function go() { var st = g.GMTBack && g.GMTBack._state && g.GMTBack._state(); if (st && (st.owe || st.moving) && n++ < 30) {
+setTimeout(go, 50);
+return;
+} L.open(to); }, 80); });
+return;
+}
 if ((b = t('data-sc-alt'))) {
 draw(+b.getAttribute('data-sc-alt'));
 return;
