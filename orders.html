@@ -150,7 +150,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b1273"></script>
+  <script src="gmt-core.js?v=20261215b1273"></script><script defer src="gmt-dbmove.js?v=20261215b1408"></script>
   <script src="gmt-mic.js?v=20261215b1332" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b785"></script><!-- (ACC-D14) سعر الصرف المركزي -->
@@ -6713,7 +6713,7 @@ function paintKinds(groups, late, now) {
     const box = document.getElementById('ord-kinds');
     if (box) box.innerHTML = T.map(([k, ic, lb, n]) => { const on = kind === k, hot = k === 'stuck' && n > 0;
         return '<button type="button" id="' + (k === 'stuck' ? 'tab-stuck' : 'kind-' + k) + '" data-ord-kind="' + k + '" aria-pressed="' + on + '" onclick="setOrdKind(\'' + k + '\')" class="min-w-0 rounded-2xl border-2 px-1 py-2 text-center transition-colors ' + (on ? (hot ? 'bg-red-600 border-red-600 text-white' : 'bg-dark border-dark text-white') : hot ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-gray-200 text-gray-700') + '"' + (n === 0 && !on ? ' style="opacity:.55"' : '') + '>' +
-            '<span class="block text-lg font-black leading-tight">' + (n === null ? ic : n) + '</span><span class="block text-[11px] font-black leading-snug">' + lb + '</span></button>'; }).join('');
+            '<span class="block text-lg font-black leading-tight">' + (n === null ? (window.GMTIcon ? '<span class="inline-flex">' + window.GMTIcon.svg('doc', 20) + '</span>' : ic) : n) + '</span><span class="block text-[11px] font-black leading-snug">' + lb + '</span></button>'; }).join('');
     /* المراحل: للكلّ متل ما كانت · للزبائن مراحلهم بس · لباقي الأنواع إلهم مراحلهم جوّا */
     const row = document.getElementById('tab-all'); if (row && row.parentElement) row.parentElement.style.display = kind === 'all' || kind === 'cust' ? '' : 'none';
     ['inbound', 'returned'].forEach(k => { const b = document.getElementById('tab-' + k); if (b) b.style.display = kind === 'cust' ? 'none' : ''; });
@@ -13338,14 +13338,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1403"></script>
+<script src="gmt-pwa.js?v=20261215b1408"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1318"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1403"></script>
+<script src="gmt-whatsnew.js?v=20261215b1408"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
