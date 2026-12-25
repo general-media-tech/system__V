@@ -60,7 +60,7 @@ async function loginForm(pg, user, pw, remember) {
     pg = await newPage('home.html');
     ok(url(pg) === 'home.html', 'جهازٌ جديد بلا حساب ⇒ تبقى شاشة الدخول (لا انتقال)');
     ok(await pg.evaluate(() => !!document.getElementById('f-rem')), 'نموذج الدخول فيه خانة «تذكّر هذا الجهاز»');
-    ok(!(await pg.evaluate(() => document.getElementById('f-rem').checked)), 'الخانة غير مفعّلة افتراضياً (لا نُضعف الأمان)');
+    ok(await pg.evaluate(() => document.getElementById('f-rem').checked), 'الخانة مفعّلة لحالها (المالك seq 2775)');
     ok(await noHScroll(pg), 'بلا طفح أفقي على شاشة الدخول');
     await loginForm(pg, 'samer', '1234', true);
     await pg.waitForURL(/pos\.html/, { timeout: 8000 }).catch(() => {});

@@ -418,11 +418,13 @@
     a.unshift(e); acctsWrite(a);
     return cur;
   }
+  /* (المالك seq 2775 «تذكّر هذا الجهاز خليه دوما تلقائي متذكر، لكن إذا أنا شلته معناته ما يتذكر») مفعّل لحاله، والشيل بينحفظ على الجهاز */
+  function remDef(v) { if (v === undefined) return lsGet('gmt_rem_off', '') !== '1'; lsSet('gmt_rem_off', v ? '' : '1'); return !!v; }
   /* دخل موظّف (من الرئيسيّة أو نقطة البيع). remember: true/false، أو null = أبقِ ما كان */
   function noteStaff(sess, remember) {
     if (!sess || sess.id == null) return;
     var old = null; acctsRead().forEach(function (x) { if (acctKey(x) === 'staff:' + sess.id) old = x; });
-    var rem = remember == null ? !!(old && old.rem) : !!remember;
+    var rem = remember == null ? remDef() : !!remember;
     var e = { t: 'staff', id: sess.id, username: sess.username || '', name: sess.display_name || sess.username || '',
               branch_key: sess.branch_key || '', branch_name: sess.branch_name || (old && old.branch_name) || '', at: Date.now() };
     if (rem) { e.rem = true; e.sess = sess; }
@@ -505,14 +507,14 @@
     if (x.t === 'staff') {
       var s = session();
       if (!s || String(s.id) !== String(x.id)) return { error: 'ادخل بهذا الحساب أوّلاً ثم فعّل «تذكّر هذا الجهاز»' };
-      refreshCurrent(); noteStaff(s, !!on);
+      refreshCurrent(); noteStaff(s, !!on); remDef(!!on);
       return { ok: true, on: !!on };
     }
     try {
       if (on) { if (!isAdmin() || admNorm(global.GMTRole && GMTRole.name ? GMTRole.name() : '') !== x.k) return { error: 'ادخل بهذا الحساب أوّلاً ثم فعّل «تذكّر هذا الجهاز»' }; await GMTAuth.admin.rememberDevice(x.name); }
       else await GMTAuth.admin.forgetDevice(x.k);
     } catch (e) { return { error: (e && e.message) || 'تعذّر الحفظ' }; }
-    return { ok: true, on: !!on };
+    remDef(!!on); return { ok: true, on: !!on };
   }
   /* هل الحساب ما زال قائماً وفعّالاً؟ — null إن تعذّر السؤال (لا اتصال: جلسات الموظّفين تعمل بلا شبكة كما كانت) */
   async function staffStatus(id) {
@@ -571,7 +573,7 @@
 
   global.GMTAccount = {
     /* (١٨ ت١) حسابات الجهاز والتبديل بضغطة */
-    saved: { list: savedList, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
+    saved: { list: savedList, remDef: remDef, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
              switchTo: switchTo, active: activeKey, setActive: setActive, activeAdmin: activeAdmin, refresh: refreshCurrent,
              setRemember: setRemember, leave: leaveCurrent },
     OPEN_DEVICE: OPEN_DEVICE, branches: branches, signup: signup, login: login, inboxReg: inboxReg,

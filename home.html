@@ -360,7 +360,7 @@ a.btn{text-decoration:none}
   }
   var LOGO = 'logo.jpg', LS_Q = 'gmt_quick_v2_', LS_FLOW = 'gmt_flow_done_v1';
   var st = { role: 'guest', data: null, err: null, loading: false, editing: false, counted: false,
-             scr: 'home', mode: 'login', branch: null, branches: null, ferr: '', photo: null, pick: null, rem: false, restoring: false };
+             scr: 'home', mode: 'login', branch: null, branches: null, ferr: '', photo: null, pick: null, rem: true, restoring: false };
   var lastPtr = { type: 'mouse', x: 0, y: 0 }, stack = [], bip = null;
 
   /* ── أدوات صغيرة ── */
@@ -701,7 +701,7 @@ a.btn{text-decoration:none}
           fields: [{ k: 'pw', label: 'كلمة السرّ', type: 'password', placeholder: '••••', dir: 'ltr', autocomplete: 'current-password' }],
           submit: async function (v) {
             try {
-              var lr = await GMTAccount.login({ username: uname, password: v.pw, remember: false });
+              var lr = await GMTAccount.login({ username: uname, password: v.pw, remember: GMTAccount.saved.remDef() });
               if (lr.needPos) return { error: 'حسابٌ مقفولٌ على جهازٍ واحد — ادخل من نقطة البيع على جهازك' };
               return { result: lr };
             } catch (e) { return { error: (e && e.message) || 'تعذّر الدخول', field: 'pw', clear: true }; }
@@ -730,7 +730,7 @@ a.btn{text-decoration:none}
     var ov = modal('<div class="row" style="margin-bottom:6px"><b style="font-size:17px" class="sp">حسابات هذا الجهاز</b><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
       '<div class="fc" style="text-align:start;max-width:none"><div class="mu">اضغط حساباً للانتقال إليه — «ضغطة واحدة» لمن فعّل «تذكّر هذا الجهاز»، وغيرُه يطلب كلمة سرّه.</div>' +
       '<div style="margin-top:10px" id="a-list">' + (list.length ? acctRows(list) : '<div class="note">لا حسابات محفوظة بعد.</div>') + '</div>' +
-      (cur ? '<label class="remb" for="a-rem"><input type="checkbox" id="a-rem" data-rem-key="' + esc(cur.key) + '"' + (cur.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز لحسابي (' + esc(cur.name) + ')<small>يُفتح بضغطة واحدة بلا كلمة سرّ. لا تفعّله على جهازٍ يستعمله غيرك.</small></span></label>' : '') +
+      (cur ? '<label class="remb" for="a-rem"><input type="checkbox" id="a-rem" data-rem-key="' + esc(cur.key) + '"' + (cur.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز لحسابي (' + esc(cur.name) + ')<small>يُفتح بضغطة واحدة بلا كلمة سرّ. شيل الإشارة إذا غيرك بيستعمل هالجهاز.</small></span></label>' : '') +
       '<div class="err" id="a-err" aria-live="polite"></div>' +
       '<button class="btn" type="button" data-act="acct-add" style="width:100%;justify-content:center;padding:11px;margin-top:6px">' + ic('plus', 16) + 'دخول بحسابٍ آخر</button></div>');
     return ov;
@@ -743,6 +743,7 @@ a.btn{text-decoration:none}
   }
   function auth() {
     var L = st.mode !== 'signup';
+    try { st.rem = GMTAccount.saved.remDef(); } catch (_) {}
     var cust = '<div class="fbtm">زبون؟ <a href="store.html">المتجر</a>·<a href="track_order.html">تتبّع الشحنة</a>·<a href="search.html">الكفالة</a>·<a href="hiring.html">التوظيف</a></div>';
     var hd = '<div class="auth-hd"><div class="logo-b"><img src="' + LOGO + '" alt=""></div><div><h1>' + (L ? 'تسجيل الدخول' : 'حساب جديد') + '</h1>' +
       '<p class="mu">' + (L ? 'ادخل بحسابك لتبدأ العمل' : 'أنشئ حسابك على فرعك — تتصفّح فوراً، والتعديل بعد موافقة الإدارة') + '</p></div></div>';
@@ -754,7 +755,7 @@ a.btn{text-decoration:none}
       form = '<form id="af" class="card" novalidate data-kind="login">' +
         '<label for="f-user">اسم المستخدم</label><input class="in" id="f-user" name="username" dir="ltr" autocapitalize="off" autocomplete="username" spellcheck="false">' +
         '<label for="f-pw">كلمة السرّ</label><input class="in" id="f-pw" name="password" type="password" autocomplete="current-password">' +
-        '<label class="remb" for="f-rem"><input type="checkbox" id="f-rem"' + (st.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز<small>أدخل لاحقاً بضغطة واحدة من قائمة الحسابات بلا كلمة سرّ. لا تفعّله على جهازٍ يستعمله غيرك.</small></span></label>' +
+        '<label class="remb" for="f-rem"><input type="checkbox" id="f-rem"' + (st.rem ? ' checked' : '') + '><span>تذكّر هذا الجهاز<small>أدخل لاحقاً بضغطة واحدة من قائمة الحسابات بلا كلمة سرّ. شيل الإشارة إذا غيرك بيستعمل هالجهاز.</small></span></label>' +
         (st.pick && st.pick.length ? '<label>اختر فرعك</label>' + brChips(st.pick, 'data-pk', null) : '') +
         '<div class="err" aria-live="polite">' + esc(st.ferr) + '</div>' +
         '<button class="btn p" id="nx" type="submit" style="width:100%;justify-content:center;padding:12px;margin-top:8px">دخول</button></form>';
@@ -1002,7 +1003,7 @@ a.btn{text-decoration:none}
     try {
       var s = await GMTAccount.signup({ branch: st.branch, display_name: v('f-name'), username: v('f-user'), password: v('f-pw'), password2: v('f-pw2'), center: v('f-center') });
       if (st.photo) { try { await GMTAccount.saveProfile(s.id, { photo: st.photo, center: v('f-center').trim() }); } catch (_) { lsSet('gmt_profile_' + s.id, JSON.stringify({ photo: st.photo, center: v('f-center').trim() })); } }
-      try { GMTAccount.saved.noteStaff(s, false); } catch (_) {}
+      try { GMTAccount.saved.noteStaff(s, null); } catch (_) {}
       st.ferr = ''; toast('أهلاً بك — أُنشئ حسابك في فرع ' + st.branch.name);
       busy = false; afterLogin(true);
     } catch (e) { busy = false; failForm(e, 'تعذّر الإكمال'); }
@@ -1470,7 +1471,7 @@ a.btn{text-decoration:none}
   });
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t) return;
-    if (t.id === 'f-rem') { st.rem = !!t.checked; return; }
+    if (t.id === 'f-rem') { st.rem = !!t.checked; try { GMTAccount.saved.remDef(st.rem); } catch (_) {} return; }
     if (t.id === 'a-rem') {                            /* تذكّر هذا الجهاز للحساب الحالي — لا نقول «تمّ» قبل أن يثبت */
       var want = !!t.checked, key = t.getAttribute('data-rem-key'), ae = $('a-err'); if (ae) ae.textContent = '';
       t.disabled = true;

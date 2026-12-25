@@ -63,13 +63,13 @@
     ov.innerHTML = '<div role="dialog" aria-label="رمز فتح التطبيق" style="width:100%;max-width:300px;text-align:center;font-family:inherit"><div style="font-size:19px;font-weight:900">أهلاً ' + esc(C.name()) + '</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px">اكتب رمز الفتح</div>' +
       '<div data-p-dots aria-live="polite" style="height:44px;display:flex;gap:12px;align-items:center;justify-content:center"></div><div data-p-err role="alert" style="min-height:24px;font-size:14px;font-weight:700;color:#fca5a5"></div>' +
       '<div dir="ltr" style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:10px;gap:10px;margin-top:6px">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-p-n="' + n + '" style="' + K + '">' + n + '</button>'; }).join('') +
-      '<button type="button" data-p-del aria-label="امسح رقم" style="' + K + ';font-size:15px">مسح</button><button type="button" data-p-n="0" style="' + K + '">0</button><button type="button" data-p-go style="' + K + ';font-size:15px;background:#D5001C;border-color:#D5001C">افتح</button></div>' +
+      '<button type="button" data-p-del aria-label="امسح رقم" style="' + K + ';font-size:15px">مسح</button><button type="button" data-p-n="0" style="' + K + '">0</button><span></span></div>' +
       '<div data-p-bio></div><div style="display:flex;justify-content:space-between;margin-top:10px"><button type="button" data-p-forgot style="' + L + '">نسيت الرمز</button><button type="button" data-p-other style="' + L + '">حساب آخر</button></div><div data-p-pw></div></div>';
     var q = function (s) { return ov && ov.querySelector(s); };
-    function dots() { var d = q('[data-p-dots]'); if (d) d.innerHTML = pin.split('').map(function () { return '<i style="width:14px;height:14px;border-radius:50%;background:#fff;display:inline-block"></i>'; }).join('') || '<i style="width:60px;height:2px;background:#475569;display:inline-block"></i>'; }
+    function dots() { var d = q('[data-p-dots]'); if (d) d.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid #94a3b8;margin:0 6px;display:inline-block' + (i < pin.length ? ';background:#fff;border-color:#fff' : '') + '"></i>'; }).join(''); }
     function err(t) { var x = q('[data-p-err]'); if (x) x.textContent = t || ''; }
     function wait() { var s = Math.ceil(((tries().until || 0) - Date.now()) / 1000); if (s > 60) { setTries({ n: 0, until: Date.now() + 60000 }); s = 60; } if (s > 0) { err('غلطت ٥ مرّات. استنّى ' + s + ' ثانية'); clearTimeout(tick); tick = setTimeout(wait, 1000); return true; } if (tick) { tick = 0; err(''); } return false; }
-    function add(n) { if (busy || wait() || pin.length >= 6) return; pin += n; err(''); dots(); if (sha(e.salt + pin) === e.hash) byPin(); else if (pin.length === 6) go(); }
+    function add(n) { if (busy || wait() || pin.length >= 4) return; pin += n; err(''); dots(); if (pin.length === 4) go(); }   /* (seq 2776 «حصراً أربع أرقام») الرابع بيفتح لحاله */
     function byPin() { opened(); setTimeout(function () { if (!C.busy()) bioOffer().catch(function () {}); }, 700); }
     function go() { if (wait() || pin.length < 4) return; if (sha(e.salt + pin) === e.hash) return byPin(); pin = ''; dots(); var t = tries(), n = (t.n || 0) + 1; if (n >= 5) { setTries({ n: 0, until: Date.now() + 60000 }); wait(); } else { setTries({ n: n }); err('الرمز غلط'); } }
     /* (المالك 25 ك1 «البصمة والوجه تلقائيين … اذا شافته لحالها بتفتح») بينطلب لحاله: أوّل ما يطلع القفل، وكلّ ما ترجع للتطبيق.
@@ -84,7 +84,7 @@
       if (ov.contains(ev.target) && ev.target.tagName === 'BUTTON' && (ev.key === 'Enter' || ev.key === ' ') && gap > 60) return;
       ev.preventDefault(); if (gap < 40) { if (!fast) { pin = ''; dots(); } fast = now; return; }   /* قارئ الباركود: المسحة وقت القفل بتنهمل */
       if (fast && now - fast < 300) return; fast = 0;
-      if (/^[0-9]$/.test(ev.key)) { var at = last; setTimeout(function () { if (last === at && ov) add(ev.key); }, 45); } else if (ev.key === 'Backspace') { pin = pin.slice(0, -1); dots(); } else if (ev.key === 'Enter') setTimeout(function () { if (!fast) go(); }, 50);
+      if (/^[0-9]$/.test(ev.key)) { var at = last; setTimeout(function () { if (last === at && ov) add(ev.key); }, 45); } else if (ev.key === 'Backspace') { pin = pin.slice(0, -1); dots(); } else if (ev.key === 'Enter') { /* الرابع بيفتح لحاله */ }
     };
     async function pw() {
       var i = q('[data-p-in]'); if (!i || busy) return; if (!i.value) { err('اكتب كلمة سرّ حسابك'); return; } busy = true; err('لحظة…');
@@ -92,7 +92,7 @@
     }
     ov.onclick = function (ev) {
       var t = ev.target.closest('button'); if (!t) { if (can && ev.target.tagName !== 'INPUT') bio(); return; } var A = function (k) { return t.hasAttribute(k); };
-      if (A('data-p-n')) add(t.getAttribute('data-p-n')); else if (A('data-p-del')) { pin = pin.slice(0, -1); dots(); } else if (A('data-p-go')) { if (pin.length < 4) err('الرمز ٤ أرقام أو أكتر'); else go(); }
+      if (A('data-p-n')) add(t.getAttribute('data-p-n')); else if (A('data-p-del')) { pin = pin.slice(0, -1); dots(); }
       else if (A('data-p-bio-go')) bio(); else if (A('data-p-pwgo')) pw();
       else if (A('data-p-other')) { C.stop(); try { g.GMTAccount.saved.leave(); } catch (_) {} g.location.href = 'home.html'; }
       else if (A('data-p-forgot')) {
@@ -115,7 +115,7 @@
       var e = C.get(), ed = edit || !e;
       w.innerHTML = '<div role="dialog" aria-label="رمز فتح التطبيق" style="background:#fff;color:#0f172a;border-radius:16px;padding:16px;max-width:400px;width:100%;box-sizing:border-box;font-family:inherit;margin:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">البصمة · الوجه · رمز الفتح</b>' + (o.must ? '' : '<button type="button" class="u-btn" data-gmt-close aria-label="إغلاق" style="min-width:44px;min-height:44px">✕</button>') + '</div>' +
         '<div style="font-size:14px;line-height:1.8;color:#475569;margin:6px 0 10px">' + (o.must ? 'الإدارة طلبت رمز فتح لهالنقطة. ' : '') + (ed && !e ? 'أوّل شي حطّ رمز، وبعده بيطلع لك زرّ البصمة أو الوجه إذا جهازك بيدعمهم. ' : '') + 'بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div>' +
-        (ed ? '<label style="font-size:14px;font-weight:800">الرمز (٤ لـ٦ أرقام)<input data-s-a type="password" inputmode="numeric" maxlength="6" autocomplete="off" class="u-field" style="' + F + '"></label><label style="font-size:14px;font-weight:800;display:block;margin-top:10px">أعده<input data-s-b type="password" inputmode="numeric" maxlength="6" autocomplete="off" class="u-field" style="' + F + '"></label><div data-s-err role="alert" style="color:#b91c1c;font-size:13px;font-weight:700;min-height:24px;padding-top:6px"></div><button type="button" class="u-btn u-btn--primary" data-s-save style="' + B + '">احفظ الرمز</button>'
+        (ed ? '<label style="font-size:14px;font-weight:800">الرمز (٤ أرقام)<input data-s-a type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="u-field" style="' + F + '"></label><label style="font-size:14px;font-weight:800;display:block;margin-top:10px">أعده<input data-s-b type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="u-field" style="' + F + '"></label><div data-s-err role="alert" style="color:#b91c1c;font-size:13px;font-weight:700;min-height:24px;padding-top:6px"></div><button type="button" class="u-btn u-btn--primary" data-s-save style="' + B + '">احفظ الرمز</button>'
           : '<div style="background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px">الرمز شغّال على هالجهاز</div><div data-s-bio></div><label style="display:block;font-size:14px;font-weight:800;margin-top:12px">بيقفل لحاله بعد<select data-s-idle class="u-field" style="width:100%;font-size:16px;min-height:44px">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>' + x[1] + ' بلا لمس</option>'; }).join('') + '</select></label><div style="font-size:12px;color:#526077;margin-top:4px">ما بيقفل بنصّ بيعة أو جرد.</div>' +
             '<button type="button" class="u-btn u-btn--primary" data-s-lock style="' + B + '">اقفل هلّق</button><button type="button" class="u-btn" data-s-edit style="' + B + '">غيّر الرمز</button><button type="button" class="u-btn" data-s-off style="' + B + '">شيل الرمز</button><div data-s-err role="alert" style="color:#b91c1c;font-size:13px;font-weight:700;min-height:22px;padding-top:6px"></div>') + '</div>';
       var s = w.querySelector('[data-s-idle]'); if (s) s.onchange = function () { C.idle(+s.value); say('انحفظ'); };
@@ -131,7 +131,7 @@
     w.onclick = async function (ev) {
       var t = ev.target.closest('button'); if (!t || busy) return; var A = function (k) { return t.hasAttribute(k); };
       if (A('data-gmt-close')) w.remove(); else if (A('data-s-edit')) paint(true); else if (A('data-s-lock')) { w.remove(); C.lockNow(); }
-      else if (A('data-s-save')) { var a = w.querySelector('[data-s-a]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }), b = w.querySelector('[data-s-b]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }); if (!/^[0-9]{4,6}$/.test(a)) err('الرمز من ٤ لـ٦ أرقام'); else if (a !== b) err('الرمزين مو متل بعض'); else if (/^(\d)\1+$/.test(a) || '0123456789'.indexOf(a) >= 0) err('سهل كتير، اختار غيره'); else save(a); }
+      else if (A('data-s-save')) { var a = w.querySelector('[data-s-a]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }), b = w.querySelector('[data-s-b]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }); if (!/^[0-9]{4}$/.test(a)) err('الرمز ٤ أرقام بالتمام'); else if (a !== b) err('الرمزين مو متل بعض'); else if (/^(\d)\1+$/.test(a) || '0123456789'.indexOf(a) >= 0) err('سهل كتير، اختار غيره'); else save(a); }
       else if (A('data-s-off')) { if (await g.GMTAsk.confirm('بتشيل رمز الفتح؟ التطبيق بيصير يفتح بلا رمز.', { title: 'شيل الرمز', okText: 'شيله' })) save(null); }
       else if (A('data-s-bio-on')) { try { var e = C.get(); await bioAdd(e); say('صارت شغّالة على هالجهاز'); paint(); } catch (_) { err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال'); } } else if (A('data-s-bio-off')) { var x = C.get(); delete x.bio; C.put(x); paint(); }
     };
