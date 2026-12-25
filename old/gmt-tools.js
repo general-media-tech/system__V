@@ -646,7 +646,7 @@ note();
 }, true);
 })();
 (function () {
-if (typeof document === 'undefined')
+if (typeof document === 'undefined' || !document.querySelector)
 return;
 var load = function () {
 if (window.GMTModal || document.querySelector("script[src*=\"old/gmt-modal.js\"],script[src*=\"old/gmt-core.js\"]"))
