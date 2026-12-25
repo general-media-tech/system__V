@@ -479,7 +479,9 @@ window.GMT_INTERNAL = 1;</script>
     async function go(mode,btn){
       if(!window.GMTDeepInspector){ out().innerHTML='<div style="color:#991b1b;font-size:13px">⚠️ الفاحص غير محمّل — تأكّد من رفع <code>gmt-deep-inspector.js</code>.</div>'; return; }
       rows=[]; const old=btn.textContent; btn.disabled=true; btn.textContent='⏳ جارٍ الفحص…';
-      try{ const r=await GMTDeepInspector[mode](); if(r) paint(r); }
+      try{ const r=await GMTDeepInspector[mode]();
+        if(r&&typeof r.pass==='number') paint(r);
+        else if(mode==='cleanup'&&!rows.length) out().innerHTML='<div style="color:#166534;font-weight:700;font-size:13px">✅ خلص التنظيف.</div>'; }
       catch(e){ out().innerHTML='<div style="color:#991b1b">خطأ: '+esc(e.message)+'</div>'; }
       btn.disabled=false; btn.textContent=old;
     }
