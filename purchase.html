@@ -28,7 +28,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
      مخنوق ×20): أوّل رسم 4392ms · حجبٌ 6973ms · أسوأ مهمّة 3354ms.
      صارت تُحمَّل عند أوّل استعمالٍ فعلي عبر `GMTLazyLib.need(...)`.
      ══════════════════════════════════════════════════════════════════════ -->
-<script src="gmt-lazylib.js?v=20261215b785" defer></script>
+<script src="gmt-lazylib.js?v=20261215b1292" defer></script>
 
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap');
@@ -217,15 +217,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
-  <script src="gmt-mic.js?v=20261215b1138" defer></script>
+  <script src="gmt-mic.js?v=20261215b1292" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261215b1158"></script>
   <script src="gmt-modal.js?v=20261215b1078"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-buytrend.js?v=20261215b785"></script><!-- (PUR-F51) تغيّر أسعار الشراء -->
   <script src="gmt-poitem.js?v=20261215b1283"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
-  <script src="gmt-scan.js?v=20261215b1253" defer></script>
+  <script src="gmt-scan.js?v=20261215b1292" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-scanrecv.js?v=20261215b1283"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
+  <script src="gmt-scanrecv.js?v=20261215b1292"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
@@ -257,7 +257,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-ask.js?v=20261215b342" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b1202" defer></script>
+  <script src="gmt-notify.js?v=20261215b1292" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
   <script src="gmt-auth.js?v=20261215b938"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -2897,7 +2897,7 @@ function addToCart(id){
 function rmCart(i){cart.splice(i,1);renderCart();updateSum();}
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1253'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1292'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 function purLens(where){
   gmtLensOpen({ products:()=>prods||[], isAdmin:!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin()), by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||'',
@@ -8230,14 +8230,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1283"></script>
+<script src="gmt-pwa.js?v=20261215b1292"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1248"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1283"></script>
-<script src="gmt-refresh.js?v=20261215b1253"></script>
+<script src="gmt-whatsnew.js?v=20261215b1292"></script>
+<script src="gmt-refresh.js?v=20261215b1292"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.

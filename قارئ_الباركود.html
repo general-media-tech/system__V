@@ -10,7 +10,7 @@
 <script>if (/[?&]in=1/.test(location.search)) document.documentElement.className += ' in1';   /* (LNS-F46 · seq 2637) جوّا نافذة بنقطة البيع: بلا رأس */</script>
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-core.js?v=20261215b1273"></script>
-<script src="gmt-mic.js?v=20261215b1138" defer></script>
+<script src="gmt-mic.js?v=20261215b1292" defer></script>
 <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-tools.js?v=20261215b1248"></script>
 <script src="gmt-account.js?v=20261215b938"></script>
@@ -18,10 +18,10 @@
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
-<script src="gmt-wedge.js?v=20261215b1253"></script>
+<script src="gmt-wedge.js?v=20261215b1292"></script>
 <script src="gmt-labels.js?v=20261215b1202"></script>
 <script src="gmt-scanner-setup.js?v=20261215b1222"></script>
-<script src="gmt-scanbasket.js?v=20261215b1253"></script>
+<script src="gmt-scanbasket.js?v=20261215b1292"></script>
 <!-- ══ (LNS-F42 · المالك seq 2609 «نافذه للبحث عن الاسكانر وتعريفه وصله يعني من كل جهاز … اعطيه التعليمات كيف يشغله وكيف يوصله … ميزات موجوده ممكن نستفيد منها»)
      القارئ (CN-2026-0007 · ٥ قطع · USB/بلوتوث/2.4G) بيشتغل كيبورد بالطرق التلاتة ⇒ المتصفّح ما بيقدر «يدوّر» عليه، بس أوّل مسحة بتكشفه: هالصفحة بتستناها وبتعرّف الجهاز فيها.
      الفهم نفسه بـgmt-wedge.js. القارئات المسجّلة: gmt_settings · scanner_dev:<معرّف الجهاز>. ══ -->
@@ -91,7 +91,7 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
       <p>هالنوع من القارئات فيه عادةً وضع تخزين: بتمشي بالمستودع بلا موبايل وبتمسح، وبعدين بتفرّغ الكلّ هون دفعة وحدة. شغّل الوضع من «إعدادات القارئ» فوق: «ابدأ التخزين».</p>
       <div class="row"><button class="btn s" id="b-on" type="button" aria-pressed="false">ابدأ الاستقبال</button><span class="big" id="b-n" hidden>0</span></div>
       <div id="b-list"></div>
-      <div class="row" id="b-act" hidden style="margin-top:10px"><button class="btn" id="b-basket" type="button">حطّهم بسلّة المسح</button><button class="btn s" id="b-copy" type="button">انسخ القائمة</button><button class="btn s" id="b-clr" type="button">فضّي</button></div>
+      <div class="row" id="b-act" hidden style="margin-top:10px"><button class="btn" id="b-blind" type="button">اعملهم جرد وابعته للإدارة</button><button class="btn s" id="b-basket" type="button">حطّهم بسلّة المسح</button><button class="btn s" id="b-xls" type="button">نزّلهم إكسل</button><button class="btn s" id="b-copy" type="button">انسخ القائمة</button><button class="btn s" id="b-clr" type="button">فضّي</button></div>
     </section>
 
     <section class="c wide" id="use"><h2>وين بتستعمله؟</h2><p>وين ما كنت، امسح: بنقطة البيع بتنضاف للسلّة، وبباقي الصفحات بيطلعلك المنتج وسعره ووين موجود.</p><div class="use">
@@ -190,11 +190,15 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
     add: function (c) { this.m[c] = (this.m[c] || 0) + 1; this.n++; this.paint(); },
     paint: function () {
       var S = this, ks = Object.keys(S.m); $('b-on').textContent = S.on ? 'وقّف الاستقبال' : 'ابدأ الاستقبال'; $('b-on').setAttribute('aria-pressed', S.on); $('b-n').hidden = !S.on && !S.n; $('b-n').textContent = S.n + ' مسحة · ' + ks.length + ' كود'; $('b-act').hidden = !S.n;
-      $('b-list').innerHTML = ks.reverse().slice(0, 60).map(function (c) { var p = (PROD || []).find(function (x) { return String(x.barcode || '').toUpperCase() === c.toUpperCase(); }); return '<div class="li"><div><b>' + (p ? esc(p.name) : '<span style="color:#b45309">مو مربوط بمنتج</span>') + '</b><small dir="ltr">' + esc(c) + '</small></div><b>× ' + S.m[c] + '</b></div>'; }).join('') + (S.on && !S.n ? '<p style="margin-top:8px">ناطر… فرّغ القارئ هلّق.</p>' : '');
+      $('b-list').innerHTML = ks.reverse().slice(0, 60).map(function (c) { var p = (PROD || []).find(function (x) { return String(x.barcode || '').toUpperCase() === c.toUpperCase(); }), tl = !p && c.length >= 8 && GMTWedge.tail(c, (PROD || []).map(function (x) { return [String(x.barcode || ''), x.id]; })); if (tl) p = PROD.find(function (x) { return x.id === tl; }); return '<div class="li"><div><b>' + (p ? esc(p.name) + (tl ? ' <small style="color:var(--mu)">وصل ناقص وعرفناه</small>' : '') : '<span style="color:#b45309">مو مربوط بمنتج</span>') + '</b><small dir="ltr">' + esc(c) + '</small></div><b>× ' + S.m[c] + '</b></div>'; }).join('') + (S.on && !S.n ? '<p style="margin-top:8px">ناطر… فرّغ القارئ هلّق.</p>' : '');
     } };
   $('b-on').onclick = function () { BATCH.on = !BATCH.on; this.blur(); BATCH.paint(); if (BATCH.on && !PROD) product('-').then(function () { BATCH.paint(); }).catch(function () {}); };
   $('b-clr').onclick = async function () { if (await GMTAsk.confirm('تفضّي ' + BATCH.n + ' مسحة من هالقائمة؟')) { BATCH.m = {}; BATCH.n = 0; BATCH.paint(); } };
   $('b-copy').onclick = function () { navigator.clipboard.writeText(Object.keys(BATCH.m).map(function (c) { return c + '\t' + BATCH.m[c]; }).join('\n')).then(function () { $('b-copy').textContent = 'انتسخت'; setTimeout(function () { $('b-copy').textContent = 'انسخ القائمة'; }, 1500); }); };
+  function blib(n, src) { return window[n] ? Promise.resolve() : new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src + '?v=20261215b1262'; s.onload = ok; s.onerror = function () { no(new Error('تأكّد من النت وجرّب مرّة تانية')); }; document.head.appendChild(s); }); }
+  function blist() { return Object.keys(BATCH.m).map(function (c) { var p = (PROD || []).find(function (x) { return String(x.barcode || '').toUpperCase() === c.toUpperCase(); }); return { barcode: c, name: p ? p.name : '', qty: BATCH.m[c], note: p ? '' : 'مو معروف' }; }); }
+  $('b-blind').onclick = async function () { try { await blib('GMTBlind', 'gmt-blind.js'); if (await GMTBlind.open({ list: blist().map(function (x) { return { barcode: x.barcode, qty: x.qty }; }) })) { BATCH.m = {}; BATCH.n = 0; BATCH.on = false; BATCH.paint(); } } catch (e) { GMTAsk.alert('ما فتح الجرد. ' + e.message); } };
+  $('b-xls').onclick = async function () { try { await blib('GMTLazyLib', 'gmt-lazylib.js'); await blib('GMTBasketFile', 'gmt-basketfile.js'); await GMTBasketFile.download({ id: 'mem' + Date.now(), items: blist() }, { purpose: 'count', created_at: Date.now() }); } catch (e) { GMTAsk.alert('ما نزل الملف. ' + e.message); } };
   $('b-basket').onclick = async function () {
     try { await product('-'); } catch (_) { GMTAsk.alert('ما قدرت حمّل المنتجات. تأكّد من النت وجرّب مرّة تانية.'); return; }
     var bad = [], n = 0; Object.keys(BATCH.m).forEach(function (c) { var r = GMTBasket.add(c, BATCH.m[c], 'scanner'); if (r && r.ok) { n += BATCH.m[c]; delete BATCH.m[c]; } else bad.push(c); });
@@ -206,8 +210,8 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
   window.__sc = { BATCH: BATCH };
 })();
 </script>
-<script src="gmt-refresh.js?v=20261215b1253"></script>
-<script src="gmt-pwa.js?v=20261215b1283"></script>
-<script src="gmt-whatsnew.js?v=20261215b1283"></script>
+<script src="gmt-refresh.js?v=20261215b1292"></script>
+<script src="gmt-pwa.js?v=20261215b1292"></script>
+<script src="gmt-whatsnew.js?v=20261215b1292"></script>
 </body>
 </html>

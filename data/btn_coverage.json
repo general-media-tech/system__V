@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1481,
-  "covered": 658,
+  "buttons": 1486,
+  "covered": 663,
   "uncovered": 823,
-  "pct": 44.4
+  "pct": 44.6
  },
  "pages": {
   "admin_pos.html": {
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 203,
-   "covered": 102
+   "buttons": 205,
+   "covered": 104
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -151,8 +151,8 @@
    "covered": 6
   },
   "إعدادات_الأجهزة.html": {
-   "buttons": 22,
-   "covered": 19
+   "buttons": 23,
+   "covered": 20
   },
   "الأمان_والمستخدمون.html": {
    "buttons": 17,
@@ -207,8 +207,8 @@
    "covered": 3
   },
   "قارئ_الباركود.html": {
-   "buttons": 12,
-   "covered": 12
+   "buttons": 14,
+   "covered": 14
   },
   "ما_يجب_شراؤه.html": {
    "buttons": 16,
