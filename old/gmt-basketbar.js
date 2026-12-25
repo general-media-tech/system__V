@@ -248,7 +248,7 @@ case 3: return [4, loadProducts()];
 case 4:
 list = _a.sent();
 one = askQty();
-camOn = g.GMTScan.camera(function (code) { addCode(code, 'camera'); }, { continuous: !one, title: one ? '📷 امسح القطعة — بعدها اكتب العدد' : '📷 سلّة المسح — امسح قطعة قطعة', known: list });
+camOn = g.GMTScan.camera(function (code) { addCode(code, 'camera'); }, { continuous: !one, multi: true, title: one ? '📷 امسح القطعة — بعدها اكتب العدد' : '📷 سلّة المسح — امسح قطعة قطعة', known: list });
 return [2];
 }
 });
