@@ -271,7 +271,7 @@ global.GMTInvNet.openCustomer(name, { get: rest, z: 100050 }); };
 if (global.GMTInvNet)
 return go();
 var sc = doc.createElement('script');
-sc.src = 'gmt-invnet.js?v=20261215b1363';
+sc.src = 'gmt-invnet.js?v=20261215b1373';
 sc.onload = go;
 doc.head.appendChild(sc);
 }
