@@ -4885,7 +4885,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const side = (inn) => { const g = {}; M.B.forEach((x) => { if (x.cat === 'fix' || (inn ? x.eff <= 0 : x.eff >= 0)) return; const c = g[x.cat] = g[x.cat] || { n: 0, v: 0, w: 0 }; c.n++; c.v = r2(c.v + Math.abs(x.eff)); if (x.sent && x.status === 'pending') c.w = r2(c.w + Math.abs(x.eff)); });
       const c = inn ? IN_C : OUT_C, sum = inn ? M.inSum : M.outSum;
       const L = Object.keys(FLOW_L).filter((k) => g[k]).map((k) => { const lbl = FLOW_L[k];
-        const body = `<span style="display:block;font-size:12px;font-weight:800;color:#334155;line-height:1.5;">${lbl} <small style="color:${MUT};">(${g[k].n})</small></span><b dir="ltr" style="font-size:14px;color:${c};">${F(g[k].v)}</b>${g[k].w > 0.004 ? `<small style="display:block;color:#b45309;font-weight:800;">منها بالطريق <span dir="ltr">${F(g[k].w)}</span></small>` : ''}`;
+        const body = `<span style="display:block;font-size:12px;font-weight:800;color:#334155;line-height:1.5;">${lbl} <small style="color:${MUT};">(${g[k].n})</small></span><b dir="ltr" style="font-size:14px;color:${self === 'paper' ? c : TONE[toneKey(k, self, inn ? 1 : -1)][0]};">${F(g[k].v)}</b>${g[k].w > 0.004 ? `<small style="display:block;color:#b45309;font-weight:800;">منها بالطريق <span dir="ltr">${F(g[k].w)}</span></small>` : ''}`;
         const st = `display:block;width:100%;box-sizing:border-box;text-align:right;border-radius:10px;padding:6px 9px;margin-top:6px;background:#fff;border:1.5px solid ${fil === k ? c : 'transparent'};font:inherit;`;
         return A ? `<button type="button" data-${A}-cat="${k}" aria-pressed="${fil === k}" style="${st}cursor:pointer;min-height:44px;">${body}</button>` : `<div style="${st}">${body}</div>`; }).join('');
       return `<div ${inn ? 'data-cash-in' : 'data-cash-out'} style="background:${inn ? IN_BG : OUT_BG};border-radius:14px;padding:10px;min-width:0;"><div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;font-weight:900;color:${c};">${arw(inn, 18)}${inn ? 'داخل' : 'طالع'}</div><div style="text-align:center;font-size:20px;font-weight:900;color:${c};" dir="ltr">${F(sum)}</div>${L}</div>`; };
@@ -4943,7 +4943,20 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       </div>`;
   }
   const perWord = (k) => k === 'ALL' ? '' : k.startsWith('W:') ? 'الأسبوع' : k.startsWith('D:') ? 'اليوم' : 'الشهر';
-  const dirDot = (x) => { const off = x.cat === 'void', gray = off || x.cat === 'fix', inn = x.eff > 0; return `<span style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:${gray ? '#f1f5f9' : inn ? IN_BG : OUT_BG};">${off ? '<b style="color:#64748b">✕</b>' : arw(inn, 18, gray ? '#64748b' : '')}</span>`; };
+  /* (POS-F51 · المالك seq 2773 «عمولته بغير لون … أنا كأدمن بشوف بالعكس») لون الحركة = نوعها ومين المستفيد، من جهة اللي عم يشوف:
+     أزرق مبيع/تحصيل · أخضر إلك · أحمر راحت من حصّتك · بنفسجي راحت للإدارة · برتقالي مرتجع. الموظّف: عمولته خضرا. الأدمن: عمولة الموظّف حمرا واللي استلمه أخضر. السهم بيضلّ لحركة الصندوق (داخل/طالع). */
+  const TONE = { blue: ['#1d4ed8', '#eff6ff'], green: ['#047857', '#ecfdf5'], red: ['#b91c1c', '#fef2f2'], violet: ['#6d28d9', '#f5f3ff'], amber: ['#b45309', '#fffbeb'], gray: ['#64748b', '#f1f5f9'] };
+  const toneKey = (cat, self, eff) => { const out = eff < 0;
+    if (cat === 'void' || cat === 'fix') return 'gray';
+    if (cat === 'sale' || cat === 'collection') return 'blue';
+    if (cat === 'refund') return 'amber';
+    if (cat === 'comm') return out === !!self ? 'green' : 'red';
+    if (cat === 'wd') return self ? (out ? 'violet' : 'green') : (out ? 'green' : 'red');
+    if (cat === 'drawing') return self ? 'violet' : (out ? 'green' : 'red');
+    return out ? 'red' : 'green'; };
+  const toneLegend = (cats, self) => { const T = self ? { blue: 'مبيع وتحصيل', green: 'عمولتك', violet: 'راحت للإدارة', amber: 'مرتجع', red: 'مصروف' } : { blue: 'مبيع وتحصيل', green: 'وصل لإلك', red: 'عمولة الموظّف ومصاريف', amber: 'مرتجع' };
+    return `<div data-cash-legend style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11.5px;font-weight:800;color:#334155;">${Object.keys(T).filter((k) => cats.has(k)).map((k) => `<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:50%;background:${TONE[k][0]};"></i>${T[k]}</span>`).join('')}</div>`; };
+  const dirDot = (x, tone) => { const off = x.cat === 'void', gray = off || x.cat === 'fix', inn = x.eff > 0; return `<span style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:${tone ? tone[1] : gray ? '#f1f5f9' : inn ? IN_BG : OUT_BG};">${off ? '<b style="color:#64748b">✕</b>' : arw(inn, 18, tone ? tone[0] : gray ? '#64748b' : '')}</span>`; };
   const dayName = (dd) => { const t = new Date(dd + 'T12:00:00Z'); return (dd === damDay(Date.now()) ? 'اليوم · ' : '') + (isNaN(t) ? esc(dd) : t.toLocaleDateString('ar-SY-u-nu-latn', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })); };
   function statementHtml(R, title, opt) {
     /* (seq 2457 · 2472) opt.print = نسخة الورق: بلا أزرار، والأقدم أوّلاً */
@@ -5083,13 +5096,13 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const fixHid = M.B.filter((x) => x.cat === 'fix' && !x.loose).length + M.V.length;
     const show = M.B.filter((x) => (!fil || x.cat === fil) && (x.cat !== 'fix' || x.loose || opt.fix)).concat(opt.fix && !fil ? M.V : []).map((x, i) => [x, i]).sort((a, b) => b[0].at.localeCompare(a[0].at) || b[1] - a[1]).map((x) => x[0]);
     const lim = opt.limit || 60, cut = show.slice(0, lim), endOf = {}; M.B.forEach((x) => { endOf[damDay(x.at)] = x.bal; });
-    let day = '';
+    let day = ''; const seen = new Set();
     const rows = cut.map((x) => { const dd = damDay(x.at); let h = '';
       if (dd !== day) { day = dd; h = `<div data-cash-day="${dd}" style="display:flex;justify-content:space-between;gap:8px;background:#f1f5f9;border-radius:10px;padding:6px 10px;margin:12px 0 4px;font-size:11.5px;font-weight:900;color:#334155;"><span>${dayName(dd)}</span>${endOf[dd] != null ? `<span>آخر اليوم: ${balTxt(endOf[dd], self, F)}</span>` : ''}</div>`; }
-      const off = x.cat === 'void', gray = off || x.cat === 'fix', inn = x.eff > 0, c = gray ? '#64748b' : inn ? IN_C : OUT_C, open = opt.open === x.id;
+      const off = x.cat === 'void', inn = x.eff > 0, tk = toneKey(x.cat, self, x.eff), c = TONE[tk][0], open = opt.open === x.id; seen.add(tk);
       const tm = new Date(x.at), time = isNaN(tm) ? '' : tm.toLocaleTimeString('en-GB', { timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit' });
-      return h + `<button type="button" data-cash-row="${esc(x.id)}" data-dir="${off ? 'void' : inn ? 'in' : 'out'}" aria-expanded="${open}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#fff;border:0;border-bottom:1px solid #eef2f7;padding:9px 4px;font:inherit;cursor:pointer;">
-        ${dirDot(x)}
+      return h + `<button type="button" data-cash-row="${esc(x.id)}" data-dir="${off ? 'void' : inn ? 'in' : 'out'}" data-tone="${tk}" aria-expanded="${open}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#fff;border:0;border-bottom:1px solid #eef2f7;padding:9px 4px;font:inherit;cursor:pointer;">
+        ${dirDot(x, TONE[tk])}
         <span style="flex:1;min-width:0;"><span style="display:block;font-size:13px;font-weight:800;color:#0f172a;overflow-wrap:anywhere;${off ? 'text-decoration:line-through;' : ''}">${esc(cashSay(x, self))}</span><small style="color:#64748b;font-weight:700;" dir="ltr">${time}</small></span>
         <span style="text-align:left;"><b style="display:block;font-size:15px;color:${c};" dir="ltr">${off ? '—' : flowTot(x.eff, F)}</b>${off ? '' : `<small style="color:#64748b;font-weight:700;">${balTxt(x.bal, self, F)}</small>`}</span>
       </button>` + (open ? `<div data-cash-more="${esc(x.id)}" style="background:#f8fafc;border-radius:0 0 12px 12px;padding:8px 12px;margin-bottom:4px;font-size:12px;line-height:2;overflow-wrap:anywhere;">${cashMore(x, self)}</div>` : ''); }).join('');
@@ -5105,6 +5118,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       ${stepsUI(M, self, F, perWord(key), opt.stepsOpen)}
       ${collectUI(R, M, self, F, perWord(key))}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;font-size:14px;font-weight:900;"><span>الحركات — الأحدث أوّلاً${fil ? ' · ' + FLOW_L[fil] : ''}</span>${fil ? '<button type="button" data-cash-cat="" style="min-height:36px;background:#f1f5f9;border:0;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;">عرض الكلّ</button>' : ''}</div>
+      ${toneLegend(seen, self)}
       <div data-cash-list>${rows || '<div style="padding:26px;text-align:center;color:#64748b;">ما في حركات بهالفترة</div>'}</div>
       ${show.length > lim ? `<button type="button" data-cash-morebtn style="width:100%;margin-top:8px;background:#f1f5f9;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:900;cursor:pointer;">عرض المزيد (${show.length - lim})</button>` : ''}
       ${fixHid ? `<button type="button" data-cash-fix style="width:100%;margin-top:8px;background:#fff;border:1px dashed #cbd5e1;color:#64748b;border-radius:12px;padding:9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;">${opt.fix ? 'إخفاء التصحيحات' : fixHid + ' حركة تصحيح أو ملغاة مخفيّة — إظهار'}</button>` : ''}

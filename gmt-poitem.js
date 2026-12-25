@@ -119,7 +119,7 @@
   /* (PUR-F87 · seq 2675) تفاصيل المنتج متل الجرد فوق الفاتورة، بلا ما تطلع منها */
   function full(pid) {
     if (g.GMTProdCard) return g.GMTProdCard.open(pid);
-    var s = document.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b1387'; s.onload = function () { g.GMTProdCard.open(pid); }; s.onerror = function () { if (g.GMTAsk) g.GMTAsk.alert('ما انحمّلت التفاصيل. تأكّد من النت وجرّب من جديد.'); }; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b1457'; s.onload = function () { g.GMTProdCard.open(pid); }; s.onerror = function () { if (g.GMTAsk) g.GMTAsk.alert('ما انحمّلت التفاصيل. تأكّد من النت وجرّب من جديد.'); }; document.head.appendChild(s);
   }
   async function open(pid, o) {
     o = o || {};
