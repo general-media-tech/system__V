@@ -1433,7 +1433,7 @@ window.GMT_FEATURES = [
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1428"></script>
+<script src="gmt-account.js?v=20261215b1472"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») المتصفّح يتخطّى رسم البطاقات خارج الشاشة — ٢٠٠٠ منتج لا تُرسم كلّها مع كل حرف بحث */
 /* (موبايل) عنوان المعاينة كان بينزل ٥ أسطر وبياكل الشاشة وهي مثبّتة فوق ⇐ سطرين بس */
@@ -1479,7 +1479,7 @@ window.GMT_FEATURES = [
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-gallery.js?v=20261127b45" defer></script>
   <script src="gmt-specs.js?v=20261215b785" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
-  <script src="gmt-ask.js?v=20261215b342" defer></script>
+  <script src="gmt-ask.js?v=20261215b1472" defer></script>
   <script src="gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-unmet.js?v=20261215b785" defer></script>
   <script src="gmt-undo.js?v=20261220a2" defer></script>
@@ -1494,7 +1494,7 @@ window.GMT_FEATURES = [
 <script src="gmt-scan.js?v=20261215b1402" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b1457" defer></script>
+  <script src="gmt-notify.js?v=20261215b1472" defer></script>
   <script src="gmt-push.js?v=20261215b977" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
   <script src="gmt-inbox.js?v=20261215b1402" defer></script>
@@ -1502,7 +1502,7 @@ window.GMT_FEATURES = [
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
-  <script src="gmt-suggest.js?v=20261215b1032"></script>
+  <script src="gmt-suggest.js?v=20261215b1472"></script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
   <script src="gmt-kit.js?v=20261215b785"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="gmt-poskit.js?v=20261125b43"></script>
@@ -1510,8 +1510,8 @@ window.GMT_FEATURES = [
   <script src="gmt-dist.js?v=20261215b391" defer></script>
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-lens.js?v=20261215b1402" defer></script>
-  <script src="gmt-labels.js?v=20261215b1457"></script>
+  <script src="gmt-lens.js?v=20261215b1472" defer></script>
+  <script src="gmt-labels.js?v=20261215b1472"></script>
 <script src="gmt-staff.js?v=20261215b1457"></script>
 <script src="gmt-commbox.js?v=20261215b838"></script>
 <script src="gmt-lazylib.js?v=20261215b1292" defer></script>
@@ -1746,7 +1746,7 @@ window.GMT_FEATURES = [
           <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();posDevices()"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
           <button class="hdr-more-item" id="gmt-addprinter-menu" data-hint="أيّ طابعة: بلوتوث أو سلك أو طابعة الجهاز. بتنعرّف مرّة وبتضلّ." onclick="closeHdrMoreMenu();posDevices('print')"><i data-icon="print" data-icon-size="16"></i> أضف طابعة</button>
           <button class="hdr-more-item" id="gmt-talk-menu" data-hint="اكتب للإدارة أو شوف جوابها. من تفاصيل أيّ فاتورة كمان فيك تحكي عنها." onclick="closeHdrMoreMenu();window.GMTTalkGo&&GMTTalkGo('list')"><i data-icon="bell" data-icon-size="16"></i> رسائل الإدارة</button>
-          <button class="hdr-more-item" id="gmt-pin-menu" data-hint="رمز من ٤ لـ٦ أرقام وبصمة لفتح التطبيق على هالجهاز." onclick="closeHdrMoreMenu();window.GMTPinGo&&GMTPinGo()"><i data-icon="lock" data-icon-size="16"></i> رمز فتح التطبيق</button>
+          <button class="hdr-more-item" id="gmt-pin-menu" data-hint="بتفتح التطبيق ببصمتك أو وجهك أو رمز من ٤ أرقام." onclick="closeHdrMoreMenu();window.GMTPinGo&&GMTPinGo()"><i data-icon="lock" data-icon-size="16"></i> البصمة · الوجه · رمز الفتح</button>
           <a class="hdr-more-item" href="مركز_الإشعارات.html" data-gmt-bell data-hint="مركز الإشعارات: كل إشعاراتك محفوظة — غير المقروء · المؤجّل · الأرشيف">📥 صندوق الإشعارات</a>
           <button class="hdr-more-item" onclick="closeHdrMoreMenu();window.GMTPush&&GMTPush.openPanel(['pos'].concat((window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())?['admin']:[]))" data-hint="إشعارات فورية: أوردر جديد · عرض · تغيّر سعر · فاتورة نقل — حتى والتطبيق مغلق">
             <span style="width:15px;text-align:center">🔔</span>
@@ -1776,6 +1776,8 @@ window.GMT_FEATURES = [
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
             شرح النظام
           </button>
+          <button class="hdr-more-item" id="gmt-full-menu" style="display:none" data-hint="بترجع للنظام الكامل: كاميرا وعقل وإشعارات." onclick="closeHdrMoreMenu();try{localStorage.removeItem('gmt_lite')}catch(e){}location.href='home.html?full=1'"><i data-icon="refresh" data-icon-size="16"></i> النسخة الكاملة</button>
+          <script>/* (HOME-F10) بالنسخة الخفيفة بس، وبجهاز بيقدر على الكاملة */if(window.GMT_OLD)try{new Function('return async function(a){return a?.b??1}');document.getElementById('gmt-full-menu').style.display=''}catch(e){}</script>
           <button class="hdr-more-item pos-side-pin" id="pos-side-pin" data-hint="على الكمبيوتر: القائمة بتضلّ مفتوحة على الجنب، أو بتنطوي لتوسع الشاشة." onclick="posSideToggle()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
             <span>اطوي القائمة</span>
@@ -3721,7 +3723,7 @@ async function checkIncomingTransfer(id) {
   let items = null;
   try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
   if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
-  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b1457'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b1472'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
   const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
   const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
@@ -4910,7 +4912,7 @@ function _thermalShow(make, title, ref) {
   const sys = () => { const h = make(posThermalPaper()); _posPrintHtml(h.replace(/<body[^>]*>/, b => b + _thermalSysNote()), 'width=380,height=700,toolbar=no,menubar=no,location=no'); };
   const go = () => window.GMTReceiptPrint ? GMTReceiptPrint.open({ make, title, ref, system: sys }) : sys();   /* آيباد قديم ما بيفهم الملفّ ⇐ طباعة النظام متل قبل */
   if (window.GMTReceiptPrint) return go();
-  const sc = document.createElement('script'); sc.src = 'gmt-receipt-print.js?v=20261215b1457'; sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); document.head.appendChild(sc);
+  const sc = document.createElement('script'); sc.src = 'gmt-receipt-print.js?v=20261215b1472'; sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); document.head.appendChild(sc);
 }
 /* (PRT-F54) ‎@page{size:70mm auto}‎ مو قيمة صالحة ⇐ كان المتصفّح يرجع لـA4؛ GMTInvoiceTpl.fitPaper بيكتب المقاس بالمليمتر. واختيار الطابعة بطباعة النظام بإيد الجهاز ⇐ تنبيه ما بينطبع */
 function _thermalSysNote() {
@@ -5218,7 +5220,7 @@ function _posInvRaise(box, inv, items) {
 function _posInvSearch(el, items) {
   const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
   if (window.GMTInvSearch) return go();
-  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b1457'; s.onload = go; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b1472'; s.onload = go; document.head.appendChild(s);
 }
 
 async function openInvoiceHistory() {
@@ -6097,7 +6099,7 @@ document.addEventListener('DOMContentLoaded', () => { const sel = document.getEl
 /* (INV-F36e) مدخل «📋 سجلّ الودائع» من قائمة الترويسة: تحميل كسول لـgmt-custody.js */
 window.posOpenCustody = function () {
   if (window.GMTCustody) return GMTCustody.openPanel();
-  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b1457';
+  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b1472';
   sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
   document.head.appendChild(sc);
 };
@@ -6517,7 +6519,7 @@ function bcPhomemo() {
   if (withBc.length < items.length) showToast('⚠️ ' + (items.length - withBc.length) + ' منتج بلا باركود تُخطّي', 'inf');
   const go = () => { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
   if (window.GMTPhomemo) return go();
-  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b1457'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b1472'; s.onload = go; s.onerror = () => showToast('تعذّر تحميل الطابعة', 'err'); document.head.appendChild(s);
 }
 window.bcPhomemo = bcPhomemo;
 function bcSelSummary() {
@@ -11743,7 +11745,7 @@ window.posWedge = function posWedge(raw, fromCard) {
 /* (HOME-F07 · seq 2689) دليل كلّ الأزرار — بيتحمّل وقت الكبسة */
 function posBtnGuide() {
   if (window.GMTBtnGuide) return GMTBtnGuide.open();
-  const s = document.createElement('script'); s.src = 'gmt-btnguide.js?v=20261215b1402'; s.onload = () => GMTBtnGuide.open(); s.onerror = () => showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-btnguide.js?v=20261215b1472'; s.onload = () => GMTBtnGuide.open(); s.onerror = () => showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); document.head.appendChild(s);
 }
 /* (LNS-F49) أوامر الكاشير: تنقّل وعدد بس */
 function posCmd(c) {
@@ -14050,14 +14052,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1467"></script>
+<script src="gmt-pwa.js?v=20261215b1472"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b1457"></script>
+<script src="gmt-brain-load.js?v=20261215b1472"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1467"></script>
+<script src="gmt-whatsnew.js?v=20261215b1472"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

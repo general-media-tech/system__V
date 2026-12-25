@@ -76,7 +76,7 @@ if (g.GMTInvSearch)
 setTimeout(mk, 0);
 else {
 var fs = document.createElement('script');
-fs.src = "old/gmt-invsearch.js?v=20261215b1457";
+fs.src = "old/gmt-invsearch.js?v=20261215b1472";
 fs.onload = mk;
 document.head.appendChild(fs);
 }
@@ -277,7 +277,7 @@ return g.gmtLensOpen(opts);
 var l = host.querySelector('[data-sr-last]');
 l.textContent = '⏳ عم تتحمّل العدسة…';
 var sc = document.createElement('script');
-sc.src = 'gmt-lens.js?v=20261215b1402';
+sc.src = 'gmt-lens.js?v=20261215b1472';
 sc.onload = function () { l.textContent = ''; GMTLens.open(opts); };
 sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
 document.head.appendChild(sc);

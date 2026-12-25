@@ -15,12 +15,12 @@
 <script src="gmt-auth.js?v=20261215b1428"></script>
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1428"></script>
-<script src="gmt-suggest.js?v=20261215b1032"></script><!-- (CAT-F02) البحث المشترك -->
-<script src="gmt-ask.js?v=20261215b342"></script>
+<script src="gmt-account.js?v=20261215b1472"></script>
+<script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
+<script src="gmt-ask.js?v=20261215b1472"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-store-sync.js?v=20261215b1348"></script>
-<script src="gmt-pricereview.js?v=20261215b1303"></script>
+<script src="gmt-pricereview.js?v=20261215b1472"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
 <!-- ══ TASK-B0536 · المالك seq B1040: «راجع كل شيء مسعر · في اشياء سعرها في المتجر غير الجرد وما هي موجوده في الفواتير الشراء
@@ -56,14 +56,18 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 .det{background:#fafafa;border-radius:12px;padding:8px 12px;margin-top:6px;font-size:12.5px;line-height:1.9}
 .em{text-align:center;color:var(--mu);padding:26px 8px}.warn{padding:10px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#78350f;font-weight:700;font-size:12.5px;line-height:1.8;margin-bottom:10px}
 @media(min-width:1100px){.wrap{max-width:1400px;padding:20px 24px}#pr-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}#pr-list>.card{margin:0}}
+.th{width:44px;height:44px;flex:none;border-radius:10px;object-fit:contain;background:#f8fafc;border:1px solid #eef1f4;display:inline-grid;place-items:center;font-size:9px;color:#64748b;text-align:center;line-height:1.2}.th.big{width:76px;height:76px;border-radius:14px;font-size:11px}.pnm{display:flex;gap:8px;align-items:center;min-width:0}.pnm>span:last-child{min-width:0;overflow-wrap:anywhere}
+.pk{position:relative;flex:1;min-width:0;display:flex}.pk input{flex:1;min-width:0;min-height:48px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 12px;padding-inline-end:52px;font:inherit;font-size:16px}.pk .ar{position:absolute;inset-inline-end:2px;top:2px;width:44px;height:44px;border:0;background:none;font-size:18px;cursor:pointer;color:#0f1219}
+.pk-l{display:grid;gap:0;border:1.5px solid #cbd5e1;border-radius:12px;margin-top:6px;max-height:330px;overflow:auto;background:#fff}.pk-l button{display:flex;gap:10px;align-items:center;width:100%;min-height:58px;border:0;border-bottom:1px solid #f1f5f9;background:none;padding:6px 10px;font:inherit;font-weight:700;text-align:start;cursor:pointer;color:inherit}.pk-l button>span:last-child{min-width:0;overflow-wrap:anywhere}.pk-l button:hover,.pk-l button:focus-visible{background:#f0fdf4}
+.nmc{display:flex;gap:10px;align-items:center;width:100%;min-height:58px;border:1.5px solid #d5d9e0;border-radius:12px;background:#fff;padding:6px 10px;font:inherit;font-weight:800;text-align:start;cursor:pointer;color:inherit;margin-top:6px}.nmc span:last-child{min-width:0;overflow-wrap:anywhere}
 .prop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #e5e7eb}.prop .pn{flex:1 1 200px;min-width:0}.prop .pa{display:flex;gap:6px;flex-wrap:wrap}.prop .pa input{width:96px;min-height:44px;border:1.5px solid #cbd5e1;border-radius:10px;padding:0 8px;font:inherit;font-weight:800;text-align:center}.prop .pa button{min-height:44px}.prop>[data-prop-bat]{flex-basis:100%;margin:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>مراجعة الأسعار والمشتريات</h1><button class="btn" id="rl">فحصٌ جديد</button></div>
-  <p class="sub">كلّ ما هو مسعَّر: أسعار ناطرة موافقتك · بلا مبيع · بلا كلفة · بخسارة — و«وين راح المشترى»: كلّ قطعة اشتريناها، كم بِيع منها، كم موجود بكلّ فرع، والفرق.</p>
-  <div class="tabs"><button class="btn on" data-tab="pr">💲 الأسعار</button><button class="btn" data-tab="ms">منتجات ناقصة</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="nm">أسماء بلا منتج</button><button class="btn" data-tab="tr">🧭 وين راح المشترى</button></div>
+  <p class="sub">ابدأ من فوق: كلّ منتج معه صورته، وتحته زرّ القرار.</p>
+  <div class="tabs"><button class="btn on" data-tab="pr">الأسعار</button><button class="btn" data-tab="ms">منتجات ناقصة</button><button class="btn" data-tab="ad">اقتراحات الأسعار</button><button class="btn" data-tab="nm">أسماء بلا منتج</button><button class="btn" data-tab="tr">وين راح المشترى</button></div>
   <div id="pane-pr"><div class="sum" id="pr-sum"></div><div id="pr-list"><div class="em">جارٍ الفحص…</div></div></div>
   <div id="pane-ms" style="display:none"><div class="em">جارٍ الحساب…</div></div>
   <div id="pane-ad" style="display:none"><div class="warn">اقتراح بس: ما في سعر بيتغيّر لحاله. المقارنة بوسطي هامش نفس القسم عنّا، وأسعار المنافسين مو داخلة لأنّ ما عنّا مصدر موثوق.</div><div id="ad-list"><div class="em">جارٍ الحساب…</div></div></div>
@@ -98,22 +102,23 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
       get(M, 'products?select=' + pcols),
       S ? get(S, 'gmt_store?id=eq.1&select=products').then(function (r) { var p = r[0] && r[0].products; if (typeof p === 'string') { try { p = JSON.parse(p); } catch (_) { p = []; } } return Array.isArray(p) ? p : []; }).catch(function () { return []; }) : [],
       get(M, 'gmt_price_changes?select=*').catch(function () { return []; }),
-      get(M, 'import_log?status=eq.arrived&select=inv_number,supplier,shipping_notes,status,arrived_at,created_at,items_snapshot'),
+      get(M, 'import_log?select=inv_number,supplier,status,inv_type,inv_date,parent_po,arrived_at,created_at,items_snapshot,cost_transport,cost_shipping,cost_customs,cost_local,cost_transfer'),
       get(M, 'branch_stock_transfers?from_branch=eq.rebuild&status=eq.received&select=id,transfer_number,received_at'),
       get(M, 'invoice_items?select=product_id,qty,invoice_id'),
       get(M, 'invoices?select=id,is_refund,created_at'),
       get(M, 'gmt_orders?select=product,items_json').catch(function () { return []; }),
-      get(M, 'v_product_avg_cost?select=product_id,buys,avg_cost,min_cost,max_cost,last_cost,last_at').catch(function () { return null; })
+      get(M, 'gmt_product_basis?select=product_id,supplier_name,qty,unit_cost,voided').catch(function () { return []; })
     ]);
     var rb = res[4], rbItems = rb.length ? await get(M, 'stock_transfer_items?transfer_id=in.(' + rb.map(function (t) { return t.id; }).join(',') + ')&select=transfer_id,product_id,qty') : [];
     var rbBy = {}; rb.forEach(function (t) { rbBy[t.id] = t; });
     var invBy = {}, salesStart = null; res[6].forEach(function (i) { invBy[i.id] = i; if (!salesStart || i.created_at < salesStart) salesStart = i.created_at; });
     var orderTexts = res[7].map(function (o) { var t = String(o.product || ''); try { var it = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : o.items_json; if (Array.isArray(it)) t += ' ' + it.map(function (x) { return x && x.name; }).join(' '); } catch (_) {} return t; });
     var props = await readProps().catch(function () { return { items: [] }; });
-    D = { avg: res[8], purchases: res[3], props: props, products: res[0], store: res[1], changes: res[2], local: local, transit: transit, salesStart: salesStart };
+    var AVG = GMTPriceReview.buys(res[3], res[8]), arrived = res[3].filter(function (v) { return v.status === 'arrived'; });
+    D = { avg: AVG, purchases: res[3], props: props, products: res[0], store: res[1], changes: res[2], local: local, transit: transit, salesStart: salesStart };
     PR = GMTPriceReview.pricing(res[0], res[1], res[2], { local: local });
-    PR.costGaps = res[8] ? GMTPriceReview.costGaps(res[0], res[8]) : null;
-    TR = GMTPriceReview.trace({ salesStart: salesStart, products: res[0], purchases: res[3],
+    PR.costGaps = GMTPriceReview.costGaps(res[0], AVG);
+    TR = GMTPriceReview.trace({ salesStart: salesStart, products: res[0], purchases: arrived,
       rebuilds: rbItems.map(function (x) { var t = rbBy[x.transfer_id] || {}; return { product_id: x.product_id, qty: x.qty, transfer_number: t.transfer_number, at: t.received_at }; }),
       sales: res[5].map(function (x) { var i = invBy[x.invoice_id] || {}; return { product_id: x.product_id, qty: x.qty, is_refund: !!i.is_refund }; }),
       orderTexts: orderTexts }, { local: local, transit: transit });
@@ -132,7 +137,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   async function renderMs() {
     var h = $('pane-ms'); if (!D) { h.innerHTML = '<div class="em">جارٍ الحساب…</div>'; return; }
-    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261215b1337'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
+    if (!window.GMTMissing) try { await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-missing.js?v=20261215b1472'; x.onload = ok; x.onerror = no; document.head.appendChild(x); }); } catch (_) { h.innerHTML = '<div class="warn">ما نزلت الصفحة. تأكّد من النت وجرّب من جديد.</div>'; return; }
     var G = window.GMTSuggest;
     GMTMissing.mount(h, { products: D.products, avg: D.avg, purchases: D.purchases, store: D.store, cols: D.local, transit: D.transit, search: G && G.filter ? function (q, L) { return G.filter(q, L); } : null,
       savePrice: async function (id, v) { var ok = await setPrice(id, v, null); if (ok) D.products.forEach(function (p) { if (String(p.id) === id) p.price = v; }); return ok; }, saveCost: saveCost });
@@ -143,6 +148,13 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     max = max || 40;
     return rows.length ? '<table><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.slice(0, max).join('') + '</tbody></table>' + (rows.length > max ? '<div class="more">…و' + (rows.length - max) + ' أخرى</div>' : '') : '<div class="ex">✅ لا شيء</div>';
   }
+  /* (seq 2755 «هون ليش ما في صورة») كلّ اسم منتج معه صورته */
+  var IMG = null;
+  function pic(id, name, big) {
+    if (!IMG && D) { IMG = {}; D.products.forEach(function (p) { var a = p.images; if (typeof a === 'string') { try { a = JSON.parse(a); } catch (_) { a = []; } } IMG[p.id] = p.image_url || (Array.isArray(a) && a[0]) || ''; }); }
+    var u = (IMG || {})[id] || ''; return u ? '<img class="th' + (big ? ' big' : '') + '" src="' + esc(u) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<span class="th' + (big ? ' big' : '') + '">بلا صورة</span>';
+  }
+  function nameCell(d, more) { return '<td><div class="pnm">' + pic(d.id) + '<span>' + esc(d.name) + (more || '') + '</span></div></td>'; }
   var pLink = function (id, v) { return '<a href="inventory.html?pid=' + encodeURIComponent(id) + '&view=' + (v || 'edit') + '" target="_blank" rel="noopener">' + (v === 'mov' ? '📜' : '✏️') + '</a>'; };
   /* (seq B1114 «خلّيها متل الجسر مع مكان كتابة السعر») كلّ صفّ: خانة سعر + ✓ ⇒ بينكتب بالجرد وبالمتجر سوا */
   function priceCell(id, val, chips) {
@@ -163,7 +175,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     return card('r', '✋ أسعار ناطرة موافقتك', L.length, 'السعر بينكتب بس لمّا تكبس «اعتمد». فيك تغيّر الرقم قبلها. السعر واحد: بيتغيّر بالجرد ونقطة البيع والمتجر سوا.',
       L.map(function (x) {
         var cur = (D.products.filter(function (p) { return String(p.id) === String(x.id); })[0] || {}).price;
-        return '<div class="prop" data-prop="' + esc(x.id) + '"><div class="pn"><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div class="ex">السعر هلق <b>' + f2(cur) + '</b>' + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
+        return '<div class="prop" data-prop="' + esc(x.id) + '">' + pic(x.id, x.name, true) + '<div class="pn"><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div class="ex">السعر هلق <b>' + f2(cur) + '</b>' + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
           '<div class="pa"><input type="number" step="0.01" min="0" inputmode="decimal" data-prop-in aria-label="السعر الجديد" value="' + f2(x.new) + '"><button class="btn k" data-prop-ok>اعتمد</button><button class="btn" data-prop-skip>خلّيه متل ما هو</button></div>' +
           '<div class="ex" data-prop-bat>' + withBat(x, Number(x.new)) + '</div></div>';
       }).join(''));
@@ -206,15 +218,15 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     $('pr-sum').innerHTML = [['r', 'أسعار ناطرة موافقتك', wait.length], ['o', 'بلا سعر مبيع', p.noSale.length], ['o', 'لها مخزون بلا كلفة', p.noCost.length], ['r', 'بخسارة', p.loss.length], ['o', 'تحت الحدّ الأدنى', p.belowMin.length], ['b', 'منتج متجر بلا جرد', p.storeOrphan.length]].map(function (x) { return '<span class="pill ' + x[0] + '">' + x[1] + ': ' + x[2] + '</span>'; }).join('');
     $('pr-list').innerHTML =
       proposals() +
-      card('o', '🏷️ بلا سعر مبيع', p.noSale.length, 'منتجات سعر مبيعها 0 — ما له مخزون منها أوّلاً (لا يجوز أن يُباع بلا سعر). ✏️ يفتح التعديل الكامل.',
-        tbl(['المنتج', 'المخزون', 'اكتب السعر', ''], p.noSale.map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td class="n">' + d.stock + '</td>' + priceCell(d.id, 0) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
-      card('o', '🧾 لها مخزون بلا كلفة (سعر شراء)', p.noCost.length, 'لا يُحسب ربحها ولا قيمة مخزونها — تُعبّأ من فاتورة شرائها («عبّئ الأسعار الناقصة») أو من التعديل الكامل.',
-        tbl(['المنتج', 'المخزون', 'المبيع', ''], p.noCost.map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td class="n">' + d.stock + '</td><td class="n">' + f2(d.sale) + '</td><td>' + pLink(d.id) + '</td></tr>'; }))) +
+      card('o', 'بلا سعر بيع', p.noSale.length, 'اكتب السعر واكبس ✓. الموجود عنّا منها أوّل القائمة.',
+        tbl(['المنتج', 'المخزون', 'اكتب السعر', ''], p.noSale.map(function (d) { return '<tr>' + nameCell(d) + '<td class="n">' + d.stock + '</td>' + priceCell(d.id, 0) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
+      card('o', 'موجودة عنّا وناقص سعر شرائها', p.noCost.length, 'بلا سعر الشراء ما منعرف ربحها. اللي إلها فاتورة بتعتمد كلفتها بكبسة من «منتجات ناقصة». <button type="button" class="btn k" data-tab="ms" style="min-height:44px;margin-top:6px">افتح منتجات ناقصة</button>',
+        tbl(['المنتج', 'المخزون', 'المبيع', ''], p.noCost.map(function (d) { return '<tr>' + nameCell(d) + '<td class="n">' + d.stock + '</td><td class="n">' + f2(d.sale) + '</td><td>' + pLink(d.id) + '</td></tr>'; }))) +
       card('r', '📉 سعر المبيع ≤ الكلفة', p.loss.length, 'يُباع بخسارة أو بلا ربح — راجع الكلفة أو المبيع.',
-        tbl(['المنتج', 'المبيع', 'الكلفة', 'سعر جديد', ''], p.loss.map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td class="n">' + f2(d.sale) + '</td><td class="n">' + f2(d.cost) + '</td>' + priceCell(d.id, d.sale) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
+        tbl(['المنتج', 'المبيع', 'الكلفة', 'سعر جديد', ''], p.loss.map(function (d) { return '<tr>' + nameCell(d) + '<td class="n">' + f2(d.sale) + '</td><td class="n">' + f2(d.cost) + '</td>' + priceCell(d.id, d.sale) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
       costCard(p.costGaps) +
       card('o', '⬇️ المبيع أقلّ من الحدّ الأدنى', p.belowMin.length, 'الحدّ الأدنى (net_cost) أعلى من سعر المبيع نفسه — أحدهما خطأ.',
-        tbl(['المنتج', 'المبيع', 'الحدّ الأدنى', 'سعر جديد', ''], p.belowMin.map(function (d) { return '<tr><td>' + esc(d.name) + '</td><td class="n">' + f2(d.sale) + '</td><td class="n">' + f2(d.min) + '</td>' + priceCell(d.id, d.sale, [['الحدّ الأدنى', d.min]]) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
+        tbl(['المنتج', 'المبيع', 'الحدّ الأدنى', 'سعر جديد', ''], p.belowMin.map(function (d) { return '<tr>' + nameCell(d) + '<td class="n">' + f2(d.sale) + '</td><td class="n">' + f2(d.min) + '</td>' + priceCell(d.id, d.sale, [['الحدّ الأدنى', d.min]]) + '<td>' + pLink(d.id) + '</td></tr>'; }))) +
       card('', '🔗 منتج بالمتجر بلا منتج جرد', p.storeOrphan.length, 'قائمة متجر غير مربوطة بالجرد — سعرها ومخزونها لا يتبعان شيئاً. اربطها من أدمن المتجر.',
         tbl(['المنتج بالمتجر'], p.storeOrphan.map(function (d) { return '<tr><td>' + esc(d.name) + '</td></tr>'; }))) +
       card('', '✂️ أسعار مشطوبة (عرض مؤقّت) منتهية أو مخالفة', p.strike.length, 'تغيير سعرٍ مؤقّت انتهى ولم يُرجَع، أو سعر الجرد غير سعر العرض.',
@@ -225,7 +237,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     if (!(window.GMTRole && GMTRole.isAdmin())) return '';   /* الكلفة وفواتير الشراء للأدمن بس */
     if (L === null) return card('', '⚖️ كلفة مسجّلة غير كلفة الفواتير', '—', 'ما قدرنا نجيب متوسّط الكلفة من فواتير الشراء — جرّب «فحصٌ جديد».', '');
     return card('o', '⚖️ كلفة مسجّلة غير كلفة الفواتير', L.length, 'الكلفة بالجرد بعيدة أكتر من ربع عن فاتورة الشراء (مع الشحن والجمارك). ما بيتعدّل ولا رقم لحاله — «📜 الفواتير» بيفرجيك من وين إجت.',
-      tbl(['المنتج', 'المسجّلة', 'آخر فاتورة', 'المتوسّط', ''], L.map(function (d) { return '<tr data-cg="' + esc(d.id) + '"><td>' + esc(d.name) + '<div style="font-size:11px;color:#b45309;font-weight:700">' + esc(d.hint) + '</div></td><td class="n">' + (d.cost ? f2(d.cost) : '—') + '</td><td class="n">' + f2(d.last) + (d.lastAt ? '<div style="font-size:10px;color:#64748b">' + esc(d.lastAt) + '</div>' : '') + '</td><td class="n">' + f2(d.avg) + '</td><td><button type="button" class="chip" data-cg-inv="' + esc(d.id) + '">📜 الفواتير</button> ' + pLink(d.id) + '</td></tr>'; })));
+      tbl(['المنتج', 'المسجّلة', 'آخر فاتورة', 'المتوسّط', ''], L.map(function (d) { return '<tr data-cg="' + esc(d.id) + '">' + nameCell(d, '<div style="font-size:11px;color:#b45309;font-weight:700">' + esc(d.hint) + '</div>') + '<td class="n">' + (d.cost ? f2(d.cost) : '—') + '</td><td class="n">' + f2(d.last) + (d.lastAt ? '<div style="font-size:10px;color:#64748b">' + esc(d.lastAt) + '</div>' : '') + '</td><td class="n">' + f2(d.avg) + '</td><td><button type="button" class="chip" data-cg-inv="' + esc(d.id) + '">📜 الفواتير</button> ' + pLink(d.id) + '</td></tr>'; })));
   }
   function costInvoices(id) {
     var M = GMT_DB.MAIN, p = D.products.filter(function (x) { return String(x.id) === id; })[0]; if (!p) return;
@@ -260,25 +272,32 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
 
   async function intel() {
-    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1317'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b1472'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
     GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات'); return d;
   }
   /* ── (CAT-F17 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
   var ND = null, NMAX = 25;
+  function nmP(id, name) { return '<button class="nmc" data-nm="' + esc(id) + '">' + pic(id) + '<span>' + esc(name) + '</span></button>'; }
   function nmRow(u) {
-    var S = GMTIntel.core.suggest(ND, u.name, 3);
-    return '<div class="nmr" data-nk="' + esc(u.key) + '" style="border-top:1px solid #e5e7eb;padding:12px 0"><div><b>' + esc(u.name) + '</b> <small style="color:#5b6472">' + u.n + ' مرّة · مبيعات <span dir="ltr">$' + f2(u.rev) + '</span></small></div>' +
-      '<div class="chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + S.map(function (x) { return '<button class="chip" style="min-height:44px;white-space:normal;text-align:start" data-nm="' + esc(x.id) + '">' + esc(x.name) + '</button>'; }).join('') + '<button class="chip" style="min-height:44px" data-nm="-">بكج أو عرض، مو منتج واحد</button></div>' +
-      '<div style="display:flex;gap:8px;margin-top:8px"><input list="nm-dl" aria-label="ابحث عن المنتج" placeholder="منتج تاني؟ اكتب اسمه" style="flex:1;min-width:0;min-height:44px;border:1px solid #d1d5db;border-radius:10px;padding:8px 10px;font:inherit"><button class="btn" data-nm="">اربط</button></div></div>';
+    var S = u.cand && u.cand.length ? u.cand.slice(0, 5) : GMTIntel.core.suggest(ND, u.name, 3);
+    return '<div class="nmr" data-nk="' + esc(u.key) + '" style="border-top:1px solid #e5e7eb;padding:14px 0"><div style="font-size:15px"><b>' + esc(u.name) + '</b> <small style="color:#5b6472">' + u.n + ' مرّة · مبيعات <span dir="ltr">$' + f2(u.rev) + '</span></small></div>' +
+      (S.length ? '<div class="ex">أيّ منتج هو؟</div>' + S.map(function (x) { return nmP(x.id, x.name); }).join('') : '') +
+      '<div style="display:flex;gap:8px;margin-top:8px"><div class="pk"><input data-nm-q aria-label="ابحث عن المنتج" placeholder="' + (S.length ? 'منتج تاني؟ اكتب اسمه' : 'اكتب اسم المنتج') + '" autocomplete="off"><button type="button" class="ar" data-nm-ar aria-label="افتح قائمة المنتجات">▾</button></div></div><div class="pk-l" hidden></div>' +
+      '<button class="nmc" data-nm="-"><span>هاد بكج أو عرض، مو منتج واحد</span></button></div>';
+  }
+  function nmList(row, all) {
+    var q = row.querySelector('[data-nm-q]').value.trim(), L = row.querySelector('.pk-l'), G = window.GMTSuggest, R = !q ? ND.products : G && G.search ? G.search(q, ND.products) : G ? G.filter(q, ND.products) : ND.products;
+    if (!all && !q) { L.hidden = true; return; }
+    L.innerHTML = R.length ? R.slice(0, 60).map(function (p) { return '<button type="button" data-nm="' + esc(p.id) + '">' + pic(p.id) + '<span>' + esc(p.name) + '</span></button>'; }).join('') + (R.length > 60 ? '<div class="ex" style="padding:8px 12px">كمان ' + (R.length - 60) + '. اكتب كلمة من الاسم لتلاقيه.</div>' : '') : '<div class="ex" style="padding:10px 12px">ما في منتج بهالاسم.</div>'; L.hidden = false;
   }
   function paintNm() {
     var U = GMTIntel.core.unknown(ND);
-    $('nm-list').innerHTML = '<datalist id="nm-dl">' + ND.products.map(function (p) { return '<option value="' + esc(p.name) + '">'; }).join('') + '</datalist>' + card('', 'أسماء بلا منتج', U.length, 'مرتّبة حسب قيمة المبيعات: أوّل كم اسم بيفرقوا أكتر شي.', U.length ? U.slice(0, NMAX).map(nmRow).join('') + (U.length > NMAX ? '<div class="more">…و' + (U.length - NMAX) + ' بيطلعوا لمّا تخلّص هدول</div>' : '') : '<div class="ex">كلّ الأسماء معروفة.</div>');
+    $('nm-list').innerHTML = card('', 'أسماء بلا منتج', U.length, 'مرتّبة حسب قيمة المبيعات: أوّل كم اسم بيفرقوا أكتر شي.', U.length ? U.slice(0, NMAX).map(nmRow).join('') + (U.length > NMAX ? '<div class="more">…و' + (U.length - NMAX) + ' بيطلعوا لمّا تخلّص هدول</div>' : '') : '<div class="ex">كلّ الأسماء معروفة.</div>');
   }
   async function renderNm() { $('nm-list').innerHTML = '<div class="em">جارٍ الحساب…</div>'; try { ND = await intel(); paintNm(); } catch (e) { $('nm-list').innerHTML = '<div class="warn">ما قدرت أحسب: ' + esc(e.message) + '</div>'; } }
   async function saveNm(b) {
     var row = b.closest('[data-nk]'), k = row.getAttribute('data-nk'), id = b.getAttribute('data-nm'), M = GMT_DB.MAIN, H = { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
-    if (!id) { var v = row.querySelector('input').value.trim(), F = ND.products.filter(function (p) { return p.name === v; }); if (F.length !== 1) { GMTAsk.alert(v ? 'اختار الاسم من القائمة اللي بتطلع وإنت عم تكتب' : 'اكتب اسم المنتج أوّل'); return; } id = String(F[0].id); }
+    if (!id) return;
     var all = row.querySelectorAll('button'); all.forEach(function (x) { x.disabled = true; });
     try {
       var a = await get(M, 'gmt_settings?key=eq.order_alias&select=value'), m = {}; try { m = JSON.parse((a[0] && a[0].value) || '{}') || {}; } catch (_) {} m[k] = id;   /* بتنقرا قبل كلّ حفظ ⇒ جهازين سوا ما بيمحوا شغل بعض */
@@ -292,7 +311,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     var L = $('ad-list'); L.innerHTML = '<div class="em">جارٍ الحساب…</div>';
     try {
       var d = await intel(); var A = GMTIntel.core.advise(d), usd = function (v) { return '<b dir="ltr">$' + f2(v) + '</b>'; };
-      var row = function (note, chips) { return function (x) { return '<tr><td><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '<div style="color:#5b6472;font-size:12px;line-height:1.8;margin-top:2px">' + note(x) + '<br>الكلفة ' + usd(x.cost) + ' · الهامش ' + x.margin + '% (الوسطي ' + x.base + '%) · انباع ' + x.sold90 + ' بـ٩٠ يوم · موجود ' + x.qty + '</div></td>' + priceCell(x.id, x.price, chips(x)) + '</tr>'; }; };
+      var row = function (note, chips) { return function (x) { return '<tr><td><div class="pnm">' + pic(x.id) + '<span><b>' + esc(x.name) + '</b> ' + pLink(x.id) + '</span></div><div style="color:#5b6472;font-size:12px;line-height:1.8;margin-top:2px">' + note(x) + '<br>الكلفة ' + usd(x.cost) + ' · الهامش ' + x.margin + '% (الوسطي ' + x.base + '%) · انباع ' + x.sold90 + ' بـ٩٠ يوم · موجود ' + x.qty + '</div></td>' + priceCell(x.id, x.price, chips(x)) + '</tr>'; }; };
       var H = ['المنتج', 'السعر'], T = function (x) { return x.target > x.price ? [['بهامش ' + (x.own ? 'قسمه' : 'باقي البضاعة'), x.target]] : []; };
       L.innerHTML = card('bad', 'بتنباع بأقلّ من كلفتها', A.loss.length, 'كلّ قطعة بتنباع منها خسارة.', tbl(H, A.loss.map(row(function () { return 'السعر تحت الكلفة'; }, T)))) +
         card('bad', 'ارفع سعرها', A.up.length, 'بتنباع منيح وهامشها قليل.', tbl(H, A.up.map(row(function (x) { return 'مطلوبة وربحها قليل'; }, T)))) +
@@ -303,12 +322,13 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
   async function run() {
     $('pr-list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('tr-list').innerHTML = '';
-    try { await load(); renderPr(); renderTr(); if ($('pane-ms').style.display !== 'none') renderMs(); }
+    IMG = null; try { await load(); renderPr(); renderTr(); if ($('pane-ms').style.display !== 'none') renderMs(); }
     catch (e) { $('pr-list').innerHTML = '<div class="warn">تعذّر الفحص: ' + esc(e.message) + '</div>'; }
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button,[data-kind]'); if (!b) return;
-    if (b.dataset.tab) { document.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); $('pane-ms').style.display = b.dataset.tab === 'ms' ? '' : 'none'; if (b.dataset.tab === 'ms') renderMs(); $('pane-nm').style.display = b.dataset.tab === 'nm' ? '' : 'none'; if (b.dataset.tab === 'nm') renderNm(); }
+    if (b.dataset.tab) { document.querySelectorAll('.tabs [data-tab]').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === b.dataset.tab); }); if (!b.closest('.tabs')) scrollTo(0, 0); $('pane-pr').style.display = b.dataset.tab === 'pr' ? '' : 'none'; $('pane-tr').style.display = b.dataset.tab === 'tr' ? '' : 'none'; $('pane-ad').style.display = b.dataset.tab === 'ad' ? '' : 'none'; if (b.dataset.tab === 'ad') renderAd(); $('pane-ms').style.display = b.dataset.tab === 'ms' ? '' : 'none'; if (b.dataset.tab === 'ms') renderMs(); $('pane-nm').style.display = b.dataset.tab === 'nm' ? '' : 'none'; if (b.dataset.tab === 'nm') renderNm(); }
+    else if (b.hasAttribute('data-nm-ar')) { var nr = b.closest('[data-nk]'), nl = nr.querySelector('.pk-l'); if (nl.hidden) nmList(nr, true); else nl.hidden = true; }
     else if (b.hasAttribute('data-nm')) saveNm(b);
     else if (b.dataset.kind) { trKind = b.dataset.kind; renderTr(); }
     else if (b.hasAttribute('data-pfill')) { var inp = document.querySelector('[data-pin="' + b.getAttribute('data-pfill') + '"]'); if (inp) { inp.value = b.getAttribute('data-v'); inp.focus(); } }
@@ -317,6 +337,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
     else if (b.id === 'rl') run();
   });
   $('tr-q').addEventListener('input', paintTr);
+  document.addEventListener('input', function (e) { if (e.target.matches && e.target.matches('[data-nm-q]')) { var r = e.target.closest('[data-nk]'); clearTimeout(r._t); r._t = setTimeout(function () { nmList(r); }, 150); } });
   document.addEventListener('keydown', function (e) { var i = e.target.closest && e.target.closest('[data-pin]'); if (i && e.key === 'Enter') { e.preventDefault(); var b = i.closest('.pe').querySelector('[data-pset]'); setPrice(i.getAttribute('data-pin'), Number(i.value), b); } });   /* (B1114) Enter = اعتمد */
   document.addEventListener('input', function (e) { var i = e.target.closest && e.target.closest('[data-prop-in]'); if (!i) return; var bx = i.closest('[data-prop]'), x = openProps().filter(function (y) { return String(y.id) === bx.getAttribute('data-prop'); })[0]; if (x) bx.querySelector('[data-prop-bat]').innerHTML = withBat(x, Number(i.value)); });
   if (/[?&]tab=ms/.test(location.search)) setTimeout(function () { document.querySelector('[data-tab="ms"]').click(); }, 0);
@@ -329,9 +350,9 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b1457" defer></script>
-<script src="gmt-pwa.js?v=20261215b1467"></script>
-<script src="gmt-whatsnew.js?v=20261215b1467"></script>
+<script src="gmt-notify.js?v=20261215b1472" defer></script>
+<script src="gmt-pwa.js?v=20261215b1472"></script>
+<script src="gmt-whatsnew.js?v=20261215b1472"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 </body>
 </html>

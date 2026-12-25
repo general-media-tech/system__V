@@ -6,7 +6,7 @@ const ANC = `window.fetch = undefined; window.URL = undefined; window.CustomEven
 (async () => {
   const h = fs.readFileSync(path.join(R, 'price.html'), 'utf8'), js = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, ''), css = /<style>([\s\S]*?)<\/style>/.exec(h)[1];
   ok(!/=>|\b(let|const|async|await|class)\s|`|\?\.(?!\d)|\?\?|\bfetch\(|Promise|\.(includes|find|assign|padStart|closest|matches|append|remove)\(/.test(js.replace(/\bfind\(/g, 'F(')), 'الكود كلّه جافاسكربت قديمة');
-  ok(!/<script[^>]+src=/.test(h) && !/display:\s*(grid|flex)|var\(|clamp\(|inset:|\bgap:/.test(css), 'بلا ملفّات النظام وبلا CSS حديث');
+  ok(!/<script[^>]+src="(?!gmt-dbmove\.js)/.test(h) && !/display:\s*(grid|flex)|var\(|clamp\(|inset:|\bgap:/.test(css), 'بلا ملفّات النظام وبلا CSS حديث');
   ok(!/cost|wholesale|select=\*|\b(homs|haleb|daraa)\b/.test(js), 'ما بتطلب كلفة أو جملة أو كمّيات');
   await H.seed(); await H.call('/rest/v1/gmt_fx_rates', [{ id: 9001, status: 'approved', approved: 150, source: 'manual', raw: 150, decided_at: '2026-12-20T00:00:00Z', fetched_at: '2026-12-20T00:00:00Z' }]); const P = JSON.parse(require('child_process').execFileSync('curl', ['-s', `http://127.0.0.1:${process.env.MOCK_PORT || 8199}/rest/v1/products?select=id,name,barcode,price&order=id.asc&limit=6`]));
   for (const [w, hh, mobile] of [[768, 1024, true], [390, 800, true]]) {
@@ -31,7 +31,7 @@ const ANC = `window.fetch = undefined; window.URL = undefined; window.CustomEven
   /* الجهاز القديم بيتحوّل · والحديث ما بيتأثّر · و«على أيّ حال» بتمشي */
   const T = async (page, init) => { const o = await H.open(page, { init, w: 768, h: 1024, wait: 1500 }), u = decodeURIComponent(o.pg.url()), v = await o.pg.evaluate(() => { const d = document.getElementById('old'); return !!d && d.offsetHeight > 0; }); await o.browser.close(); return [u, v]; };
   const [x1, x2, x3, x4, x5] = await Promise.all([T('home.html', H.STAFF_INIT + OLD), T('pos.html', H.STAFF_INIT + OLD), T('فحص_السعر.html', OLD), T('home.html', H.STAFF_INIT), T('home.html?force=1', H.STAFF_INIT + OLD)]);
-  ok(/price\.html\?old=1/.test(x1[0]) && x1[1], 'الرئيسية بجهاز قديم ⇐ شاشة الأسعار مع توضيح'); ok(/\/old\/pos\.html/.test(x2[0]), 'نقطة البيع ⇐ نسختها المحوّلة (SH-F67)'); ok(/price\.html$/.test(x3[0]) && !x3[1], 'شاشة الزبون ⇐ الخفيفة بلا توضيح داخلي');
+  ok(/\/old\/pos\.html/.test(x1[0]), 'الرئيسية بجهاز قديم ⇐ نقطة البيع الخفيفة مباشرة (HOME-F10 · seq 2753)'); ok(/\/old\/pos\.html/.test(x2[0]), 'نقطة البيع ⇐ نسختها المحوّلة (SH-F67)'); ok(/price\.html$/.test(x3[0]) && !x3[1], 'شاشة الزبون ⇐ الخفيفة بلا توضيح داخلي');
   ok(/home\.html$/.test(x4[0]), 'الجهاز الحديث ما بيتأثّر'); ok(/home\.html\?force=1/.test(x5[0]), '«متابعة على أيّ حال» بتمشي');
   console.log(bad ? `FAIL ${bad} / ${n}` : `ALL PASS (${n})`); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('CRASH', e); process.exit(2); });

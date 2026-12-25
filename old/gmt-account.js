@@ -17,6 +17,10 @@ localStorage.setItem(k, v);
 catch (_) { } }
 function inboxReg(body) {
 try {
+sessionStorage.setItem('gmt_pin_fresh', '1');
+}
+catch (_) { }
+try {
 var d = global.GMT_DB && global.GMT_DB.MAIN;
 if (!d || !d.url)
 return Promise.resolve(null);
@@ -878,13 +882,15 @@ a.unshift(e);
 acctsWrite(a);
 return cur;
 }
+function remDef(v) { if (v === undefined)
+return lsGet('gmt_rem_off', '') !== '1'; lsSet('gmt_rem_off', v ? '' : '1'); return !!v; }
 function noteStaff(sess, remember) {
 if (!sess || sess.id == null)
 return;
 var old = null;
 acctsRead().forEach(function (x) { if (acctKey(x) === 'staff:' + sess.id)
 old = x; });
-var rem = remember == null ? !!(old && old.rem) : !!remember;
+var rem = remember == null ? remDef() : !!remember;
 var e = { t: 'staff', id: sess.id, username: sess.username || '', name: sess.display_name || sess.username || '',
 branch_key: sess.branch_key || '', branch_name: sess.branch_name || (old && old.branch_name) || '', at: Date.now() };
 if (rem) {
@@ -1079,6 +1085,7 @@ if (!s || String(s.id) !== String(x.id))
 return [2, { error: 'ادخل بهذا الحساب أوّلاً ثم فعّل «تذكّر هذا الجهاز»' }];
 refreshCurrent();
 noteStaff(s, !!on);
+remDef(!!on);
 return [2, { ok: true, on: !!on }];
 }
 _a.label = 1;
@@ -1099,7 +1106,9 @@ case 5: return [3, 7];
 case 6:
 e_5 = _a.sent();
 return [2, { error: (e_5 && e_5.message) || 'تعذّر الحفظ' }];
-case 7: return [2, { ok: true, on: !!on }];
+case 7:
+remDef(!!on);
+return [2, { ok: true, on: !!on }];
 }
 });
 });
@@ -1233,7 +1242,7 @@ setActive('');
 return !!(s || adm);
 }
 global.GMTAccount = {
-saved: { list: savedList, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
+saved: { list: savedList, remDef: remDef, noteStaff: noteStaff, noteAdmin: noteAdmin, loggedOut: loggedOut, forget: forgetAcct,
 switchTo: switchTo, active: activeKey, setActive: setActive, activeAdmin: activeAdmin, refresh: refreshCurrent,
 setRemember: setRemember, leave: leaveCurrent },
 OPEN_DEVICE: OPEN_DEVICE, branches: branches, signup: signup, login: login, inboxReg: inboxReg,
@@ -2118,7 +2127,7 @@ if (n < 60)
 setTimeout(function () { ask(n + 1); }, 10000);
 return;
 } load().then(function (P) { P.settings({ must: true }); }).catch(function () { }); }
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1402"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1472"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
@@ -2198,6 +2207,26 @@ catch (_) { } });
 };
 if (global.top !== global.self)
 return;
+var ft = setInterval(function () {
+var f = '';
+try {
+f = sessionStorage.getItem('gmt_pin_fresh');
+}
+catch (_) { }
+if (!f) {
+if (performance.now() > 6e5)
+clearInterval(ft);
+return;
+}
+if (!who() || !hasTok() || pub() || document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy())
+return;
+try {
+sessionStorage.removeItem('gmt_pin_fresh');
+}
+catch (_) { }
+sync(true).then(load).then(function (P) { if (!busy())
+P.offer(); }).catch(function () { });
+}, 3000);
 tick();
 setInterval(tick, 20000);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible')

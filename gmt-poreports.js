@@ -57,7 +57,7 @@
          (قائمة غيث…) كلفتها تقديرية) ⇐ لا تدخل مقارنة الأسعار: فاتورة تسوية · وسعرٌ صغير (≤1.5) مكرّر بـ٣ بنود فأكثر بنفس الفاتورة = قيمة مؤقّتة */
       /* (seq A1189) الأسعار الوهمية بالفاتورة نفسها انصلحت (EU-2026-0003: 1.03 ⇐ «غير معروف» = 0 — والصفر لا يدخل المقارنة) ·
          لا تخمين بالشكل (أغطية العدسات الصينية 0.71$ أسعار حقيقية) · بند مكتوب عليه «مؤقّت» لا يدخل */
-      var _items = arr(inv.items_snapshot), _settle = /تسوية|settlement/i.test(String(inv.supplier || '') + ' ' + String(inv.shipping_notes || ''));
+      var _items = arr(inv.items_snapshot), _settle = /تسوية|settlement/i.test(String(inv.supplier || '') + ' ' + String(inv.inv_number || ''));
       _items.forEach(function (it) {
         if (!it) return; var q = Number(it.qty) || 0, u = unitOf(it); kpi.units += q;
         var _ph = _settle || /مؤقّت|مؤقت|placeholder/i.test(String(it.notes || ''));

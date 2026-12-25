@@ -36,7 +36,7 @@
       return Object.assign({}, i, { orig_unit_price: o, unit_price: u, total: +(q * u).toFixed(4) });
     });
   }
-  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '') + ' ' + String((x && (x.shipping_notes || x.notes)) || '')); }
+  function isSettle(x) { return /تسوية/.test(String((x && x.supplier) || '') + ' ' + String((x && x.inv_number) || '')); }   /* (seq 2755) بلا الملاحظات: فاتورة شراء حقيقية مكتوب بملاحظتها «تسوية» بتضلّ فاتورة */
   async function askFee(s, opt0) {
     if (!g.GMTAsk || !GMTAsk.form) return { fee: 0 };
     var cur0 = r2(s.ship_fee_usd), edit = opt0 && opt0.edit;
@@ -151,7 +151,7 @@
     var n = it.reduce(function (a, x) { return a + x.qty; }, 0);
     var k = await GMTAsk.choose('✅ ' + (s.inv_number || '') + ' نزلت عالمخزون — ' + it.length + ' صنف · ' + n + ' قطعة.\nبدّك تطبع باركوداتها هلّق؟', { title: '🏷️ باركودات', choices: [{ k: 'print', t: '🏷️ اطبع ' + n + ' باركود', pri: 1 }, { k: 'later', t: 'بعدين' }] });
     if (k !== 'print') return;
-    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b1457'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b1472'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
     var ok = g.GMTLabels && GMTLabels.openSheet(it, { title: 'باركودات ' + (s.inv_number || '') + ' — GMT' });
     if (ok === null) { try { g.showToast ? showToast('افتح السماح بالنوافذ المنبثقة لتنطبع الباركودات', 'err') : alert('افتح السماح بالنوافذ المنبثقة'); } catch (_) {} }
   }
