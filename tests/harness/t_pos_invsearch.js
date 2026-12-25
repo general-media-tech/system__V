@@ -13,7 +13,7 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
     const W = w + '', o = await H.open('pos.html', { init: H.STAFF_INIT, w, h, mobile, wait: 7000 }), pg = o.pg;
     await pg.evaluate(async () => { openInvoiceHistory(); await new Promise(r => setTimeout(r, 1800)); });
     await pg.waitForSelector('[data-inv-view]', { timeout: 9000 });
-    const cards = await pg.evaluate(() => [...document.querySelectorAll('#inv-hist-list [data-invid]')].filter(e => e.hasAttribute('data-inv-view')).length);
+    const cards = await pg.evaluate(() => document.querySelectorAll('#inv-hist-list [data-inv-view]').length);
     ok(cards >= 2, W + ': كلّ فاتورة بزرّ «🧾 عرض الفاتورة» (' + cards + ')');
     ok(await pg.evaluate(() => [...document.querySelectorAll('[data-inv-view]')].every(b => b.offsetHeight >= 40)), W + ': الزرّ كبير كفاية للإصبع');
     ok(await pg.evaluate(() => /أحمد سالم/.test(document.getElementById('inv-hist-list').textContent) && /S-5501/.test(document.getElementById('inv-hist-list').textContent)), W + ': اسم المشتري ورقم الفاتورة الفريد بالكرت');
@@ -27,7 +27,7 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
     ok(await pg.evaluate(() => !document.querySelector('[data-inv-cust]')), W + ': وهو مفلتر ما في داعي لزرّ الزبون');
     await pg.evaluate(() => clearCustomerInvoiceFilter()); await pg.waitForTimeout(700);
     // عرض الفاتورة + البحث جوّاها
-    await pg.evaluate(id => document.querySelector('[data-inv-view][data-invid="' + id + '"]').click(), String(A.id));
+    await pg.evaluate(id => document.querySelector('[data-inv-view][data-vid="' + id + '"]').click(), String(A.id));
     await pg.waitForSelector('#idm-items-list', { timeout: 9000 }); await pg.waitForFunction(() => document.querySelector('.gis[data-gis="pos-idm"] input'), null, { timeout: 9000 });
     const vis = () => pg.evaluate(() => [...document.getElementById('idm-items-list').children].filter(d => getComputedStyle(d).display !== 'none').length);
     ok(await vis() === 7, W + ': «ابحث جوّا الفاتورة» فوق بنودها السبعة');

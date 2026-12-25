@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1500,
+  "buttons": 1501,
   "covered": 673,
-  "uncovered": 827,
-  "pct": 44.9
+  "uncovered": 828,
+  "pct": 44.8
  },
  "pages": {
   "admin_pos.html": {
@@ -163,7 +163,7 @@
    "covered": 4
   },
   "المنتجات.html": {
-   "buttons": 6,
+   "buttons": 7,
    "covered": 1
   },
   "تفعيل_عقل_النظام.html": {

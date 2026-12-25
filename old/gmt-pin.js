@@ -2,7 +2,7 @@
 'use strict';
 if (g.GMTPin)
 return;
-var doc = g.document, C = g.GMTPinCore, ov = null, onKey = null;
+var doc = g.document, C = g.GMTPinCore, ov = null, onKey = null, onVis = null;
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 function say(t, k) { try {
 g.GMTUI.toast(t, k || 'ok');
@@ -114,7 +114,7 @@ return __awaiter(this, void 0, void 0, function () {
 var c;
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, g.navigator.credentials.create({ publicKey: { challenge: rnd(), rp: { name: 'General Media Tech' }, user: { id: new TextEncoder().encode(C.who()).slice(0, 64), name: C.name() || 'GMT', displayName: C.name() || 'GMT' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 60000, attestation: 'none' } })];
+case 0: return [4, g.navigator.credentials.create({ publicKey: { challenge: rnd(), rp: { name: 'General Media Tech' }, user: { id: new TextEncoder().encode(C.who()).slice(0, 64), name: C.name() || 'GMT', displayName: C.name() || 'GMT' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', requireResidentKey: false, userVerification: 'required' }, timeout: 60000, attestation: 'none' } })];
 case 1:
 c = _a.sent();
 e.bio = b64(c.rawId);
@@ -147,7 +147,7 @@ function setTries(o) { try {
 g.localStorage.setItem('gmt_pin_try', JSON.stringify(o));
 }
 catch (_) { } }
-function opened() { setTries({}); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) {
+function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) {
 ov.remove();
 ov = null;
 } C.opened(); }
@@ -163,7 +163,7 @@ if (!e) {
 opened();
 return;
 }
-var pin = '', last = 0, fast = 0, busy = false, tick = 0;
+var can = false, pin = '', last = 0, fast = 0, busy = false, tick = 0;
 ov = doc.createElement('div');
 ov.id = 'gmt-pin-lock';
 ov.dir = 'rtl';
@@ -210,6 +210,9 @@ else {
 setTries({ n: n });
 err('الرمز غلط');
 } }
+function auto() { if (ov && can && !pin && doc.visibilityState === 'visible')
+bio(); }
+onVis = function () { setTimeout(auto, 250); };
 function bio() {
 return __awaiter(this, void 0, void 0, function () { var _3; return __generator(this, function (_a) {
 switch (_a.label) {
@@ -320,8 +323,11 @@ return [2];
 }
 ov.onclick = function (ev) {
 var t = ev.target.closest('button');
-if (!t)
+if (!t) {
+if (can && ev.target.tagName !== 'INPUT')
+bio();
 return;
+}
 var A = function (k) { return t.hasAttribute(k); };
 if (A('data-p-n'))
 add(t.getAttribute('data-p-n'));
@@ -359,6 +365,7 @@ q('[data-p-in]').focus();
 g.addEventListener('keydown', onKey, true);
 g.addEventListener('keypress', eat, true);
 g.addEventListener('keyup', eat, true);
+doc.addEventListener('visibilitychange', onVis);
 doc.body.appendChild(ov);
 try {
 doc.activeElement && doc.activeElement.blur();
@@ -368,8 +375,7 @@ dots();
 wait();
 if (e.bio)
 bioCan().then(function (y) { if (!y || !ov)
-return; q('[data-p-bio]').innerHTML = '<button type="button" data-p-bio-go style="' + K + ';width:100%;min-height:50px;font-size:16px;margin-top:10px">افتح ب' + bioName() + '</button>'; if (doc.hasFocus())
-bio(); });
+return; q('[data-p-bio]').innerHTML = '<button type="button" data-p-bio-go style="' + K + ';width:100%;min-height:50px;font-size:16px;margin-top:10px">افتح ب' + bioName() + '</button>'; can = true; auto(); });
 C.sync(true).then(function () { if (!ov)
 return; var n = C.get(); if (!n)
 opened();

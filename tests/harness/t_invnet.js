@@ -24,6 +24,7 @@ const N = require(path.join(ROOT, 'gmt-invnet.js'));
   const browser = await chromium.launch(); const pg = await browser.newPage({ viewport: { width: 390, height: 800 } }); const errs = [];
   pg.on('pageerror', e => errs.push(String(e)));
   await pg.setContent('<!doctype html><html dir="rtl"><head></head><body></body></html>');
+  await pg.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'gmt-modal.js'), 'utf8') });
   await pg.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'gmt-invnet.js'), 'utf8') });
   await pg.evaluate(() => {
     window.__paths = [];
@@ -49,10 +50,10 @@ const N = require(path.join(ROOT, 'gmt-invnet.js'));
   await pg.click('[data-gin-t="move"]'); await pg.fill('[data-gin-q]', 'ALP 0101'); await pg.waitForTimeout(200);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-gin-row]').length) === 1, 'البحث برقم الفاتورة');
   await pg.fill('[data-gin-q]', ''); await pg.waitForTimeout(200);
-  await pg.click('[data-gin-who]'); await pg.waitForFunction(() => /فواتير أحمد سالم/.test(document.querySelector('.gin h3').textContent) && document.querySelectorAll('[data-gin-row]').length === 2);
+  await pg.click('[data-gin-who]'); await pg.waitForFunction(() => /فواتير أحمد سالم/.test(document.querySelector('.gin-ov .gmt-modal-title').textContent) && document.querySelectorAll('[data-gin-row]').length === 2);
   ok(await pg.evaluate(() => /customer_name=eq\.%D8%A3/.test(__paths[__paths.length - 1])), 'كبسة على الزبون ⇒ كلّ فواتيره بكلّ الفروع (شبكة)');
   ok(await pg.evaluate(() => !!document.querySelector('[data-gin-back]')), 'زرّ رجوع');
-  await pg.click('[data-gin-back]'); await pg.waitForFunction(() => /Canon 700D/.test(document.querySelector('.gin h3').textContent));
+  await pg.click('[data-gin-back]'); await pg.waitForFunction(() => /Canon 700D/.test(document.querySelector('.gin-ov .gmt-modal-title').textContent));
   ok(true, 'الرجوع بيرجّع لفواتير المنتج');
   await pg.keyboard.press('Escape'); ok(await pg.evaluate(() => !document.querySelector('.gin-ov')), 'Esc بيسكّر');
   // فشل الشبكة
