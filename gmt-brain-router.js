@@ -6,9 +6,9 @@
   'use strict';
   if (global.GMTBrainRouter) return;
 
-  var INTENTS = ['stock', 'inbound', 'price', 'order', 'shortage', 'compat', 'average', 'sales', 'warranty', 'errors', 'howto', 'where', 'advise', 'post', 'chat', 'unknown'];
+  var INTENTS = ['stock', 'inbound', 'price', 'order', 'shortage', 'compat', 'average', 'source', 'sales', 'warranty', 'errors', 'howto', 'where', 'advise', 'post', 'chat', 'unknown'];
   var STATUS = ['on_way', 'arrived', 'bought', 'any'];
-  var LIVE = ['stock', 'inbound', 'price', 'average', 'sales'];   /* نيّات بتكفّي بسؤال المتابعة */
+  var LIVE = ['stock', 'inbound', 'price', 'average', 'source', 'sales'];   /* نيّات بتكفّي بسؤال المتابعة */
   var KINDS = [   /* على النصّ المطبَّع (ه بدل ة · ا بدل أ) — الكلمة لحالها بلا بادئات */
     ['camera', /^(كاميرا|كاميرات|كمرا|كمرات|كميرا|كاميره|camera|cameras)$/], ['lens', /^(عدسه|عدسات|lens|lenses)$/],
     ['battery', /^(بطاريه|بطاريات|battery)$/], ['charger', /^(شاحن|شواحن|charger)$/], ['case', /^(كفر|كفرات|غلاف|case)$/],
@@ -18,7 +18,8 @@
     ['drone', /^(درون|درونات|دروان|drone)$/], ['softbox', /^(سوفت|سوفتبوكس|softbox)$/], ['protector', /^(لزقه|لزقات|protector)$/], ['propeller', /^(مروحه|مراوح|ريش|propeller|propellers)$/], ['box', /^(علبه|كرتونه|box)$/]];
   var BRANCHES = ['درعا', 'حلب', 'فاخوري', 'سريان', 'فرقان', 'المانيا', 'صين', 'رئيسي', 'رئيسيه'];
   var STOP = {};
-  ('كم قديش قدي قديه قدش ايش شو وين فين منين اين هل في فيه ما مو من الى على عن مع هو هي هن هنن هنه هنين هم هيه هاد هاي هدول هدا هذا هذه يلي اللي الي لي لنا الك الكن عنا عندنا عندك عندكن عندكم عندي معنا معك سواء ' +
+  ('منوين مصدر مصدره مصدرها مصدرهم شراؤه شراؤها شراؤهم شراوه شرائه شرائها شراءه شراءها مورد مورده موردها اشتريناه اشتريناهم اشتريته شريناه شريناها جبناه جبناها جبناهم جايبينه جايبينها جايبين مين ' +
+   'كم قديش قدي قديه قدش ايش شو وين فين منين اين هل في فيه ما مو من الى على عن مع هو هي هن هنن هنه هنين هم هيه هاد هاي هدول هدا هذا هذه يلي اللي الي لي لنا الك الكن عنا عندنا عندك عندكن عندكم عندي معنا معك سواء ' +
    'موجود موجوده موجودين متوفر متوفره متوفرين باقي باقيه بقي بقيان ضايل ضايله ضل ضلت قطعه قطع حبه حبات وحده وحدات واحد عدد عددها عددهم مجموع اجمالي الكل كل كلها كلهم هلق هلا الان حاليا اليوم لسا لسه لساتها بعد بس فقط لازم ' +
    'بدي بدنا طيب طب يعني اي لا ولا او و يا لو سمحت ممكن سالتك سالت قصدي اقصد بقصد المقصود سعر سعره سعرها سعرهم اسعار بكم بقديش ثمن حقه حقها دولار مخزون مخزن مستودع جرد فرع فروع طريق عالطريق شحنات شحنه مشتريات مشترى ' +
    'اشترينا اشتريت اشتريناها شرا شراء شرينا طلبنا جبنا جاي جايه جايين جايينا واصل واصله واصلين وصل وصلت وصلو وصلوا انبعت انبعتت منها منه منهم فيها فيهم صار صارو صاروا صارت اوروبا اوروبيه بعنا بعت بعتو انباع انباعت مبيعات مبيوع هالشهر الشهر شهر متوسط متوسطها متوسطه وسطي معدل كلفه كلفتها كلفته تكلفه ' +
@@ -60,6 +61,8 @@
     if (has(/كفال|ضمان/, t)) return ['warranty', 0.9];
     if (has(/زبون (?:بدو|بيدور|بده|عم يدور|طالب)|رشح|اقترح|ميزاني|بديل /, t)) return ['advise', 0.85];
     if (has(/بيركب|يركب|بتركب| تركب|بيناسب|يناسب|بتناسب|مناسب|متوافق|توافق|بيلبس/, t)) return ['compat', 0.85];
+    /* (seq 2741) «منوين مصدر شراؤه» · «من مين اشتريناه» · «مين المورد» ⇐ فواتير الشراء */
+    if (has(/ و?(?:من ?وين|منوين|منين|من مين|من اي (?:شركه|محل|مورد)) .*(?:مصدر|شرا|اشتر|شرين|جبنا|جايبين)|(?:شرا|اشتر|شرين|جبنا|جايبين)\S* .*(?:من ?وين|منوين|منين|من مين|من اي (?:شركه|محل|مورد)) | و?(?:مين|شو|اي) (?:هو |هي )?(?:ال)?مورد(?:ه|ها|هم)? |مصدر (?:ال)?شرا| مصدر(?:ه|ها|هم) /, t) && !has(/نواقص|ناقص| زبون/, t)) return ['source', 0.92];
     if (has(/افريج|افرج|افريدج| average |متوسط|وسطي|معدل (?:ال)?(?:شرا|سعر|كلف|تكلف)|كلفت|كلفه|راس ?مال|بكم (?:اشترينا|شرينا|جبنا)/, t)) return ['average', 0.9];
     if (has(/نواقص|ناقص|خلصان|قرب يخلص|تحت الحد|لازم نشتري|شو نشتري/, t)) return ['shortage', 0.85];
     if (has(/اوردر|طلبيه|رقم التتبع|رقم تتبع/, t)) return ['order', 0.85];
@@ -122,7 +125,7 @@
     s.branch = brs.length === 1 ? brs[0] : null;
     if (it) { s.intent = it[0]; s.confidence = it[1]; }
     /* الجملة الكاملة: قراءة المصادر (gmt-brain-sources.js fromQuestion) هي المرجع لكلمات المنتج/النوع ⇐ قاموس واحد وفهم واحد */
-    if (!it || LIVE.concat('shortage').indexOf(s.intent) >= 0) {
+    if (s.intent !== 'source' && (!it || LIVE.concat('shortage').indexOf(s.intent) >= 0)) {
       var fq = null; try { fq = global.GMTBrainSources && GMTBrainSources.fromQuestion ? GMTBrainSources.fromQuestion(q0) : null; } catch (_) {}
       if (fq && (fq.product || !s.terms.some(strong))) {
         s.terms = (fq.terms || []).slice(0, 8); s.raw = s.terms.slice(); s.kind = fq.kind || s.kind; s.supplier = fq.supplier || null;
@@ -168,9 +171,10 @@
     }
     s.product = s.terms.join(' ') || null;
     if (s.intent === 'inbound' && !s.status) s.status = 'any';
-    if (['stock', 'inbound', 'price', 'average'].indexOf(s.intent) >= 0) {
-      if (!s.product && !s.kind) { s.confidence = s.intent === 'inbound' && /^(?:المانيا|صين)$/.test(s.branch || '') && s.status === 'on_way' ? 0.8 : 0.5; if (['stock', 'price', 'average'].indexOf(s.intent) >= 0 && words.length <= 6) { s.hint = 'need_product'; s.confidence = 0.75; } }
-      else if (!strongs.length && !s.kind) s.confidence = 0.6;               /* «كم موظف عنا» ⇐ ممكن مو منتج */
+    if (s.intent === 'source') { s.terms = s.terms.filter(function (w) { return !/^(?:ال)?(?:شركه|محل|بضاعه)$/.test(w); }); s.raw = s.terms.slice(); s.product = s.terms.join(' ') || null; strongs = s.terms.filter(strong); }
+    if (['stock', 'inbound', 'price', 'average', 'source'].indexOf(s.intent) >= 0) {
+      if (!s.product && !s.kind) { s.confidence = s.intent === 'inbound' && /^(?:المانيا|صين)$/.test(s.branch || '') && s.status === 'on_way' ? 0.8 : 0.5; if (['stock', 'price', 'average', 'source'].indexOf(s.intent) >= 0 && words.length <= 6) { s.hint = 'need_product'; s.confidence = 0.75; } }
+      else if (!strongs.length && !s.kind && s.intent !== 'source') s.confidence = 0.6;               /* «كم موظف عنا» ⇐ ممكن مو منتج */
       return s;
     }
     if (it) return s;
@@ -182,7 +186,7 @@
   /* ── الذكاء: خانات بس ── */
   var AI_SYS = 'أنت محلّل أسئلة لنظام شركة كاميرات ودرونات بسوريا (جرد · مشتريات وشحنات من أوروبا · أوردرات · مبيعات). مهمّتك **تفهم السؤال بس** وترجع JSON واحد بلا أيّ كلام. ممنوع تجاوب أو تعطي رقم مخزون أو سعر.\n' +
     'الشكل: {"intent":"…","product":"…"|null,"terms":["…"],"kind":"…"|null,"status":"…"|null,"branch":"…"|null,"supplier":"…"|null,"customer":"…"|null,"orderNo":"…"|null,"budget":رقم|null,"count":true|false,"followUp":true|false,"confidence":0..1}\n' +
-    'intent: stock (كم عنا/وين موجود) · inbound (مشتريات/شحنات/عالطريق/وصلت) · price · order (أوردر زبون) · shortage (نواقص/شو نشتري) · compat (شو بيركب) · average (متوسط/كلفة الشراء) · sales (بعنا) · warranty (كفالة) · errors (خطأ بالنظام) · howto (كيف أعمل) · where (وين الأداة) · advise (ترشيح لزبون) · post (كتابة بوست/رسالة) · chat (كلام عامّ أو سؤال عنك) · unknown.\n' +
+    'intent: stock (كم عنا/وين موجود) · inbound (مشتريات/شحنات/عالطريق/وصلت) · price · order (أوردر زبون) · shortage (نواقص/شو نشتري) · compat (شو بيركب) · average (متوسط/كلفة الشراء) · source (من وين/من مين اشتريناه · المورّد) · sales (بعنا) · warranty (كفالة) · errors (خطأ بالنظام) · howto (كيف أعمل) · where (وين الأداة) · advise (ترشيح لزبون) · post (كتابة بوست/رسالة) · chat (كلام عامّ أو سؤال عنك) · unknown.\n' +
     'kind: ' + KINDS.map(function (k) { return k[0]; }).join('|') + '. إذا قال «بس الكمرا» ⇐ camera.\nstatus: on_way|arrived|bought|any.\n' +
     'product: اسم المنتج باللاتيني إذا معروف («نيو ٢ كومبو» ⇐ "neo 2 combo"). terms: كلمات البحث بالاسم بس، بلا فرع ولا حالة. branch/supplier/customer: متل ما انكتبوا بالسؤال.\n' +
     'followUp=true إذا السؤال تكملة للي قبله («وين هنن» · «سألتك بس عن الكمرا» · «لازم بدرعا») ⇐ خود المنتج من المحادثة. ما بتعرف؟ intent=unknown وconfidence واطي.';
@@ -220,10 +224,14 @@
     var B = global.GMTBrain; if (!B || !B.askJSON || (B.isReady && !B.isReady())) return r;
     if (String(question).length > 600 || Date.now() < OFF_UNTIL || (global.navigator && navigator.onLine === false)) return r;
     var k = ctxKey(question, history); if (CACHE[k]) return JSON.parse(CACHE[k]);
+    /* (BRAIN-LEARN · seq 2742) نفس السؤال انفهم من قبل ⇐ بلا رصيد. المحفوظ خانات بس، وبينفحص متل ردّ الذكاء؛ الأرقام دايماً من القاعدة */
+    var k0 = nrm(question) + '|';
+    if (B.learned) { var lj = null; try { lj = JSON.parse(await B.learned('s', k) || await B.learned('s', k0) || 'null'); } catch (_) {} var ls = lj && validate(lj, question, history); if (ls && ls.confidence >= 0.4) { ls.by = 'learned'; return ls; } }
     var turns = (Array.isArray(history) ? history : []).slice(-3).map(function (x) { return '- ' + String((x && x.q) || '').slice(0, 160); }).join('\n');
     var failed = false, j = await withTimeout(B.askJSON((turns ? 'الأسئلة اللي قبله:\n' + turns + '\n\n' : '') + 'السؤال: ' + String(question).slice(0, 1200) + '\n\nارجع JSON بس.', AI_SYS, { mode: 'understand', onFail: function () { failed = true; } }), API.timeoutMs);
     var s = validate(j, question, history);
     if (!s) { if (!j && failed) OFF_UNTIL = Date.now() + 60000; return r; }   /* الذكاء مشغول ⇐ ما منعيد ندقّ عليه دقيقة */
+    if (B.learn && s.confidence >= 0.6 && s.intent !== 'unknown') { try { B.learn('s', s.followUp ? k : k0, question, JSON.stringify(j).slice(0, 1500)); } catch (_) {} }
     CACHE[k] = JSON.stringify(s); KEYS.push(k); if (KEYS.length > 200) delete CACHE[KEYS.shift()];
     return s;
   }
@@ -234,10 +242,10 @@
   function hintHTML(s, question) {
     if (s.hint === 'template') return '✍️ هالجملة <b>قالب</b> ولسّا ما انكتب فيها شي: امسح اللي بين القوسين واكتب مكانه ' + (/مواصفات/.test(question) ? '<b>المواصفات</b> اللي بدّو ياها الزبون' : /زبون|أوردر|اوردر/.test(question) ? '<b>اسم الزبون</b> أو رقم التتبّع' : '<b>اسم المنتج</b> أو الباركود') + '، وبعدين ارسل.' + FOOT;
     if (s.hint === 'policy') return '📌 فهمت إنّو هاد <b>نصّ تعليمات</b> بدّك ياني أمشي عليه، مو سؤال — فما دوّرت على منتجات.<br>بصراحة: أنا <b>ما بحفظ لحالي</b> من المحادثة. التعليمات الدايمة بتنضاف على «دليل العمليات»، والجواب لسؤال محدّد بيعلّمني ياه الأدمن من «📜 أسئلة ما عرف يجاوبها ⇐ ✍️ علّمه».' + FOOT;
-    if (s.hint === 'need_product') return '🔎 عن أيّ منتج؟ اكتب <b>اسمه أو الباركود</b>' + (s.intent === 'price' ? ' وبعطيك سعره' : ' وبقلّك كم باقي وبأيّ فرع') + ' — مثلاً: «كم 250D عنا بدرعا».' + FOOT;
+    if (s.hint === 'need_product') return '🔎 عن أيّ منتج؟ اكتب <b>اسمه أو الباركود</b>' + (s.intent === 'price' ? ' وبعطيك سعره' : s.intent === 'source' ? ' وبقلّك من مين اشتريناه' : ' وبقلّك كم باقي وبأيّ فرع') + ' — مثلاً: «كم 250D عنا بدرعا».' + FOOT;
     return '';
   }
-  var SRC_L = { stock: ['الجرد', 'inventory.html'], price: ['الجرد', 'inventory.html'], inbound: ['المشتريات والشحنات', 'purchase.html'], average: ['المشتريات', 'purchase.html'], order: ['الأوردرات', 'orders.html'], shortage: ['ما يجب شراؤه', 'ما_يجب_شراؤه.html'], sales: ['نقطة البيع', 'pos.html'] };
+  var SRC_L = { stock: ['الجرد', 'inventory.html'], price: ['الجرد', 'inventory.html'], inbound: ['المشتريات والشحنات', 'purchase.html'], average: ['المشتريات', 'purchase.html'], source: ['فواتير الشراء', 'purchase.html'], order: ['الأوردرات', 'orders.html'], shortage: ['ما يجب شراؤه', 'ما_يجب_شراؤه.html'], sales: ['نقطة البيع', 'pos.html'] };
   function honest(s, question) {
     var w = SRC_L[s.intent] || SRC_L.stock, what = s.product || s.customer || s.orderNo || s.supplier || '';
     return '🔎 دوّرت بـ<b>' + hx(w[0]) + '</b>' + (what ? ' على «<b dir="auto">' + hx(what) + '</b>»' : '') + (s.branch ? ' بفرع ' + hx(s.branch) : '') + ' وما لقيت شي.<br>جرّب اكتب الاسم متل ما هو بالنظام أو الباركود، أو شوف بإيدك: <a href="' + hx(w[1]) + '" style="font-weight:900">' + hx(w[0]) + '</a>' +
@@ -251,7 +259,7 @@
     if (s.confidence < (ai === false ? 0.7 : 0.4)) return { slots: s };
     if (s.hint === 'need_product') return { slots: s, html: hintHTML(s, question), src: 'route' };
     var c = getCtx(), S = global.GMTBrainSources;
-    if (s.intent === 'average' && c.role !== 'admin') return { slots: s, html: '🔒 متوسط الشراء والكلفة للإدارة بس.' + FOOT, src: 'route' };
+    if ((s.intent === 'average' || s.intent === 'source') && c.role !== 'admin') return { slots: s, html: (s.intent === 'source' ? '🔒 مصدر الشراء والمورّد للإدارة بس.' : '🔒 متوسط الشراء والكلفة للإدارة بس.') + FOOT, src: 'route' };
     var a = null; try { if (S && S.answer && (!S.can || S.can(s))) a = await S.answer(s, c); } catch (_) { a = null; }
     if (!a) return { slots: s };
     if (a.empty) return { slots: s, html: a.html || honest(s, question), src: a.need ? 'route' : 'nf', empty: !a.need };
@@ -262,7 +270,7 @@
   }
   async function route(question, history) { var r = await resolve(question, history, true); return r.html ? { html: r.html, src: r.src, slots: r.slots, empty: !!r.empty } : null; }
   /* أسئلة localAnswer (بيقرا الجملة لحالها) بيفهمها غلط أكيد ⇐ الموزّع قبله: متابعة · قالب · نصّ تعليمات · متوسط · فرع محدّد · «الكاميرا» */
-  function first(s) { return !!s && s.confidence >= 0.75 && (s.hint === 'template' || s.hint === 'policy' || s.followUp || s.intent === 'average' || (['stock', 'price'].indexOf(s.intent) >= 0 && (!!s.branch || s.kind === 'camera' || s.status === 'any') && !!s.product)); }
+  function first(s) { return !!s && s.confidence >= 0.75 && (s.hint === 'template' || s.hint === 'policy' || s.followUp || s.intent === 'average' || (s.intent === 'source' && (!!s.product || !!s.kind || !!s.hint)) || (['stock', 'price'].indexOf(s.intent) >= 0 && (!!s.branch || s.kind === 'camera' || s.status === 'any') && !!s.product)); }
   /* كتابة بوست ⇐ منتخطّى localAnswer (كان يطلع ترشيح منتجات بدل البوست) */
   function skipLocal(s) { return !!s && s.intent === 'post' && s.confidence >= 0.9; }
 
@@ -290,7 +298,7 @@
   }
 
   /* نيّة الذكاء فهمها ومصدرها عند localAnswer (توافق/أوردر) ⇐ نفس السؤال بصيغة واضحة */
-  function canon(s) { return !s || s.by !== 'ai' ? '' : s.intent === 'compat' && s.product ? 'شو بيركب على ' + s.product + '؟' : s.intent === 'order' && (s.orderNo || s.customer) ? 'وين وصل أوردر ' + (s.orderNo || s.customer) : ''; }
+  function canon(s) { return !s || (s.by !== 'ai' && s.by !== 'learned') ? '' : s.intent === 'compat' && s.product ? 'شو بيركب على ' + s.product + '؟' : s.intent === 'order' && (s.orderNo || s.customer) ? 'وين وصل أوردر ' + (s.orderNo || s.customer) : ''; }
   /* الذكاء مشغول والطلب بوست ⇐ كليشة الشركة بالاسم والسعر الحقيقيين (بلا رصيد) */
   function localPost(p) {
     var pr = Number(p && p.price) || 0;
