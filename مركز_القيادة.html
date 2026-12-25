@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b1273"></script><script defer src="gmt-dbmove.js?v=20261215b1408"></script>
+<script src="gmt-core.js?v=20261215b1273"></script><script defer src="gmt-dbmove.js?v=20261215b1438"></script>
 <script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-ask.js?v=20261215b342"></script>
 <script src="gmt-modal.js?v=20261215b1078" defer></script>
@@ -323,16 +323,23 @@ textarea{width:100%;min-height:140px}
       '<div class="note" style="margin-top:6px">الـegress (حركة التنزيل) ما بينقرا من هون ⇐ <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">لوحة Supabase ⇐ Usage</a>.</div></div>' +
       '<div class="card"><h2>🛟 الاحتياط — ٣ طبقات</h2>' +
       '<div class="li"><b>١) نسخة Supabase اليومية</b> <span class="chip s-done">✅ شغّالة (Pro · ٧ أيام)</span></div>' +
-      '<div class="li"><b>٢) نسخة مستقلّة كلّ ٦ ساعات</b> (مشفّرة · بالمستودع الخاصّ · ١٤ يوم) <span class="chip s-partial">⏳ بدها ٣ أسرار من المالك بالمستودع الخاصّ</span></div>' +
-      '<div class="li"><b>٣) قاعدة احتياطية للقراءة</b> + وضع الاحتياط بكلّ الصفحات (القراءة بتنتقل لحالها وقت التوقّف · الكتابة لأ) ' + (sb ? '<span class="chip s-done">✅ مربوطة</span>' : '<span class="chip s-partial">⏳ الكود جاهز — ناطر إنشاء المشروع المجّاني</span>') + '</div>' +
-      '<details class="li"><summary><b>خطوات المالك (مرّة وحدة)</b></summary><ol class="pk"><li>Supabase ⇐ New organization ⇐ <b>Free</b> ⇐ «GMT Free».</li><li>مشروع الكفالة ⇐ Settings ⇐ General ⇐ <b>Transfer project</b> ⇐ «GMT Free» (بيوفّر ≈10$/شهر).</li><li>قلّي «تم» ⇐ بعمل القاعدة الاحتياطية وبربطها.</li><li>المستودع الخاصّ ⇐ Settings ⇐ Secrets ⇐ Actions: <code>MAIN_DB_URL</code> · <code>BACKUP_PASSPHRASE</code> · <code>STANDBY_DB_URL</code> (الشرح بـREADME المستودع الخاصّ).</li></ol></details></div>' +
+      '<div class="li"><b>٢) نسخة مستقلّة كلّ يوم</b> (مشفّرة · بالمستودع الخاصّ · ١٤ يوم) <span class="chip s-partial">⏳ ناطرة كلمات السرّ من المالك</span></div></div>' +
+      /* (seq 2729 · 2769) قاعدتين ومفتاح تبديل — المحرّك dbmove/dbswitch.py بالمستودع الخاصّ */
+      '<div class="card" id="db-switch"><h2>🔀 التبديل بين قاعدتين</h2>' +
+      '<div class="li">وحدة شغّالة ووحدة نايمة، والنايمة بتلحق الفرق كلّ ٦ ساعات. لمّا الشغّالة توصل حوالي <b>٨٥–٩٠٪</b> بنبدّل، ولمّا التانية تقرّب بنرجع. نفس الكبسة بتروح وبترجع.</div>' +
+      '<div class="li">وقت التبديل الحفظ بيستنّى لحظات، وبتنفحص كلّ الأسطر حرف بحرف. إذا طلع فرق واحد ما بيتبدّل شي، وبتضلّ الشغّالة متل ما هي.</div>' +
+      '<div class="li">الحالة: ' + (function () { var m = {}; try { m = GMTDbMove.map(); } catch (_) {} return Object.keys(m).length ? '<span class="chip s-done">🔀 هالجهاز على القاعدة التانية</span>' : '<span class="chip s-partial">⏳ جاهز ومجرّب — ناطر ربط القاعدة التانية</span>'; })() + '</div>' +
+      '<details class="li"><summary><b>خطوات المالك (مرّة وحدة)</b></summary><ol class="pk"><li>حساب Supabase الجديد ⇐ New project ⇐ <b>Free</b> ⇐ المنطقة <b>Frankfurt</b>. احفظ كلمة سرّ القاعدة.</li>' +
+      '<li>منه ⇐ Settings ⇐ API: انسخ <b>Project URL</b> والمفتاح <b>العامّ</b> (anon / publishable) وابعتهم للجلسة. هدول مو أسرار. المفتاح <b>service_role لا تبعته لحدا</b>.</li>' +
+      '<li>المستودع الخاصّ ⇐ Settings ⇐ Secrets and variables ⇐ Actions ⇐ حطّ: <code>MAIN_DB_URL</code> · <code>STANDBY_DB_URL</code> (من زرّ Connect ⇐ Session pooler لكلّ حساب) · <code>BACKUP_PASSPHRASE</code> · <code>SB_TOKEN_1</code> · <code>SB_TOKEN_2</code> (من Account ⇐ Access Tokens لكلّ حساب).</li>' +
+      '<li>قلّي «تم». بعدها التبديل: المستودع الخاصّ ⇐ Actions ⇐ <code>db-switch</code> ⇐ Run workflow ⇐ <code>flip</code>.</li></ol></details></div>' +
       '<div class="card"><h2>🧩 التفكيك — شو بينفع وشو لأ</h2>' + [
         ['❌', 'القلب (منتجات · مخزون · بيع · فواتير · مشتريات · أوردرات · محاسبة)', 'قاعدة وحدة — تفكيكهم = مزامنة مال ومخزون بين قاعدتين'],
         ['❌', 'قاعدة لنقاط البيع لحالها', 'البيع لازم يخصم من نفس المخزون بنفس اللحظة ⇐ البديل: طابور بالجهاز وقت التوقّف'],
         ['✅', 'الكفالة', 'مفصولة أصلاً ⇐ تنتقل لمنظّمة مجّانية'],
-        ['✅', 'السجلّات (≈87MB من 169)', 'أرشفة شهرية للمستودع الخاصّ + آخر ٣٠ يوم بالقاعدة'],
+        ['✅', 'السجلّات القديمة (≈108MB)', 'الأداة جاهزة: بتنحفظ بالمستودع الخاصّ أوّل وبعدها بتنشال — ناطرة موافقة المالك'],
         ['⏸', 'الموقع والتوظيف', 'كيلوبايتات — وضع الاحتياط بيغطّيهم'],
-        ['❌', 'قاعدتين متناوبتين', 'تضارب بالمصاري والمخزون'],
+        ['✅', 'قاعدتين بالدور (وحدة بس بتكتب)', 'مبني ومجرّب — وحدة شغّالة والتانية مقفولة، فما في تضارب'],
         ['✅', 'الواجهة الرئيسية', 'بتفتح من ذاكرة الجهاز · الدخول المتذكَّر بيضلّ · القراءة بتنتقل للاحتياط']
       ].map(function (r) { return '<div class="li"><div class="h">' + r[0] + ' <b>' + esc(r[1]) + '</b></div><div class="note">' + esc(r[2]) + '</div></div>'; }).join('') +
       '<div class="note">الدراسة الكاملة: <code>docs/الخطط/دراسة_القواعد_والاحتياط.md</code> §٨</div></div>';
@@ -911,7 +918,7 @@ textarea{width:100%;min-height:140px}
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1437"></script>
+<script src="gmt-pwa.js?v=20261215b1438"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 </body>
 </html>

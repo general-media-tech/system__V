@@ -13,6 +13,9 @@ function world(store) {
     calls.push({ url, m, key: h.get('apikey'), auth: h.get('authorization') });
     if (!b) return new Response('x', { status: 200 });
     if (h.get('apikey') !== KEY[b]) return new Response('{"message":"bad key"}', { status: 401 });
+    if (/\/storage\//.test(url)) return new Response('img', { status: 200 });
+    if (db[b].gate) return new Response(m === 'HEAD' ? null : JSON.stringify({ code: 'P0004', message: 'GMT_MOVED', details: JSON.stringify(db[b].gate) }), { status: 500 });
+    if (m === 'HEAD') return new Response(null, { status: 200, headers: { 'content-range': '0-0/' + db[b].rows.length } });
     if (m === 'GET') return new Response(JSON.stringify(db[b].rows), { status: 200 });
     if (db[b].frozen) return new Response(JSON.stringify({ code: 'P0001', message: 'GMT_MOVED', details: db[b].to ? JSON.stringify(db[b].to) : null }), { status: 400 });
     db[b].rows.push(o && o.body ? o.body : await u.text()); return new Response('[]', { status: 201 });
@@ -48,5 +51,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(w.db[B].rows.join() === 'rq', 'طلب من نوع Request كمان بيوصل بمحتواه');
   w = world(); w.db[A].frozen = true; const ac = new AbortController(); const q = w.g.fetch(A + '/rest/v1/x', { method: 'POST', headers: { apikey: 'KA' }, body: '1', signal: ac.signal }); setTimeout(() => ac.abort(), 5);
   ok(await q.then(() => false, e => e.name === 'AbortError'), 'الإلغاء من الصفحة بيشتغل وهي ناطرة');
+  /* رايح جاي (seq 2769) */
+  w = world(); w.db[A].gate = { url: B, key: 'KB' }; w.db[B].rows.push('x', 'y');
+  ok((await (await w.get(A)).json()).length === 2 && w.ls.gmt_db_moved, 'جهاز قديم بيقرا بس ⇐ أوّل قراءة بتنقله للجديدة');
+  w = world(); w.db[A].gate = { url: B, key: 'KB' }; w.db[B].rows.push('x');
+  ok((await w.g.fetch(A + '/rest/v1/invoices?select=id', { method: 'HEAD', headers: { apikey: 'KA', Authorization: 'Bearer KA' } })).headers.get('content-range') === '0-0/1', 'طلب عدّ (HEAD بلا نصّ) كمان بينتقل');
+  await w.g.fetch(A + '/storage/v1/object/public/products-images/a.jpg'); await w.g.fetch(A + '/storage/v1/object/products-images/n.jpg', { method: 'POST', headers: { apikey: 'KA' }, body: 'z' });
+  ok(w.calls.slice(-2).every(c => c.url.startsWith(A)), 'الصور بتضلّ على عنوانها (قراءة ورفع)');
+  w = world(); let tot = 0; for (let i = 0; i < 6; i++) { const to = i % 2 ? A : B, fr = i % 2 ? B : A; w.db[to].gate = null; w.db[to].rows = w.db[fr].rows.slice(); w.db[fr].gate = { url: to, key: KEY[to] }; await w.post(i % 3 ? A : B, 'r' + i); tot++; }
+  ok(w.db[A].rows.length === tot && new Set(w.db[A].rows).size === tot, '٦ تبديلات رايح جاي: ولا كتابة ضاعت ولا تكرّرت ولا علق بحلقة');
   console.log(fail ? `FAIL ${fail} / ${n}` : `ALL PASS (${n})`); process.exit(fail ? 1 : 0);
 })();
