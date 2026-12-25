@@ -2583,6 +2583,7 @@
       var tick = setInterval(function () {
         /* (٧ ي) شاشة الدخول ليست مكان «شو الجديد» — ننتظر حتى يدخل */
         if (global.GMT_HOME_SHELL && document.body && document.body.classList.contains('role-guest')) return;
+        if (document.getElementById('gmt-wn-ov')) { clearInterval(tick); return; }   /* (seq 2755) المستخدم فتحها بإيده ⇐ العرض التلقائي كان يسكّرها بوجهه */
         tries++;
         var busy = isBusy();
         if (!busy || tries > 60) {
