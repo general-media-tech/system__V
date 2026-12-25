@@ -98,7 +98,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="apple-touch-icon" href="gmt-icon-192.png"><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة -->
   <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) html2canvas (198ك) كانت تُحمَّل في كل فتحة
        وهي لا تلزم إلّا عند مشاركة ورقةٍ كصورة ⇒ صارت عند الطلب. -->
-  <script src="gmt-lazylib.js?v=20261215b785" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
+  <script src="gmt-lazylib.js?v=20261215b1292" defer></script><!-- 🎓 الوضع التدريبي: افتح بـ ?training=1 -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
@@ -151,7 +151,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
-  <script src="gmt-mic.js?v=20261215b1138" defer></script>
+  <script src="gmt-mic.js?v=20261215b1292" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261220b3"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b785"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -161,15 +161,15 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-ask.js?v=20261215b342" defer></script>
-  <script src="gmt-wedge.js?v=20261215b1253" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
-  <script src="gmt-orderpick.js?v=20261215b1253" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
+  <script src="gmt-wedge.js?v=20261215b1292" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
+  <script src="gmt-orderpick.js?v=20261215b1292" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
   <script src="gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261215b1202" defer></script>
+  <script src="gmt-notify.js?v=20261215b1292" defer></script>
   <script src="gmt-push.js?v=20261215b977" defer></script>
   <script src="gmt-inbox.js?v=20261215b1158" defer></script>
 <script src="gmt-endpoint.js?v=20261124b3"></script>
@@ -9149,7 +9149,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1253'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1292'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -13338,15 +13338,15 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1273"></script>
+<script src="gmt-pwa.js?v=20261215b1292"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1248"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1273"></script>
-<script src="gmt-refresh.js?v=20261215b1253"></script>
+<script src="gmt-whatsnew.js?v=20261215b1292"></script>
+<script src="gmt-refresh.js?v=20261215b1292"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
 <script>/* GMT_EMOJI_ATTRIBUTE_GUARD — تنظيف السمات النصية التي لا يحوّلها gmt-icons تلقائياً. */

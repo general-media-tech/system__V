@@ -17,14 +17,15 @@
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-icons.js?v=20261125b23"></script>
 <script src="gmt-sound.js?v=20261221a1" defer></script>
-<script src="gmt-wedge.js?v=20261215b1253"></script>
+<script src="gmt-wedge.js?v=20261215b1292"></script>
 <script src="gmt-labels.js?v=20261215b1202"></script>
-<script src="gmt-mic.js?v=20261215b1138" defer></script>
+<script src="gmt-mic.js?v=20261215b1292" defer></script>
 <script src="gmt-modal.js?v=20261215b1078"></script>
 <script src="gmt-print.js?v=20261215b785"></script>
 <script src="gmt-print-ui.js?v=20261215b1202"></script>
 <script src="gmt-phomemo.js?v=20261215b1202"></script>
 <script src="gmt-push.js?v=20261215b977"></script>
+<script src="gmt-perms.js?v=20261215b1292" defer></script>
 <!-- ══ (LNS-F43 · PRT-F51 · المالك seq 2618 «قارئ الباركود حطه بالاعدادات الاجهزه … وصول الطابعات … وكل شيء ممكن ندمجه … بحث عن الطابعه واليه بحث عن الباركود … كانه سيستم»)
      كلّ جهاز بمحلّ واحد: موصول ولا لأ هلّق · زرّ بحث · المعرّفين بكلّ الفروع.
      القارئ بيشتغل كيبورد ⇒ أوّل مسحة هي اللي بتعرّفه (المتصفّح ما بيقدر يعدّد الكيبوردات) · الطابعة: GMTPhomemo.find / سائقين GMTPrint. ══ -->
@@ -61,6 +62,7 @@ video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:
     <section class="c" id="d-print"><div class="hd"><span class="i" data-i="print"></span><h2>الطابعة</h2><span class="chip" id="s-print"></span></div>
       <p id="t-print"></p><div class="row"><button class="btn" type="button" id="b-print">ابحث عن الطابعة</button><button class="btn s" type="button" id="b-pset">إعدادات الطباعة</button></div><div class="live" id="l-print" role="status"></div></section>
   </div>
+  <p style="margin:12px 0 0"><button class="btn" type="button" id="b-perms" onclick="GMTPerms.open()">اسمح لكلّ أذونات الجهاز مرّة وحدة</button></p>
   <div class="g3" style="margin-top:12px">
     <section class="c"><div class="hd"><span class="i" data-i="camera"></span><h2>الكاميرا</h2></div><p><span class="chip" id="s-cam"></span></p><button class="btn s" type="button" id="b-cam">جرّب الكاميرا</button><div class="live" id="l-cam" role="status"></div></section>
     <section class="c"><div class="hd"><span class="i" data-i="mic"></span><h2>المايك</h2></div><p><span class="chip" id="s-mic"></span></p><button class="btn s" type="button" id="b-mic">جرّب المايك</button><div class="live" id="l-mic" role="status"></div></section>
@@ -215,8 +217,8 @@ video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:
 })();
 </script>
 <script>document.getElementById('old-url').textContent = new URL('price.html', location.href).href;</script>
-<script src="gmt-refresh.js?v=20261215b1253"></script>
-<script src="gmt-pwa.js?v=20261215b1273"></script>
-<script src="gmt-whatsnew.js?v=20261215b1273"></script>
+<script src="gmt-refresh.js?v=20261215b1292"></script>
+<script src="gmt-pwa.js?v=20261215b1292"></script>
+<script src="gmt-whatsnew.js?v=20261215b1292"></script>
 </body>
 </html>

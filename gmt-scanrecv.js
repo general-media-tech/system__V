@@ -51,7 +51,7 @@
       '<div data-sr-one></div><div data-sr-draft></div><div data-sr-q></div><div data-sr-last style="min-height:1.6em;margin-top:6px;font-size:13px;font-weight:900"></div><div data-sr-sum style="font-size:12.5px;font-weight:800;color:#334155"></div><div data-sr-unk style="font-size:12px;color:#b91c1c;font-weight:700;margin-top:4px"></div></div>';
     scroll.parentNode.insertBefore(host, scroll);
     var FB = null; if (items.length >= 5) { var mk = function () { if (body.isConnected) FB = g.GMTInvSearch.bar({ key: 'recv', host: scroll.parentNode, before: scroll, tbody: function () { return body; }, data: function (i, tr) { return tr && tr.dataset.pid ? Object.assign({}, itemOf(tr.dataset.pid), { serials: [], notes: ((o.extraBarcodes && o.extraBarcodes(tr.dataset.pid)) || []).join(' ') }) : {}; }, chips: ['left', 'over'] }); };   /* (PUR-F86) بحث جوّا نافذة الوصول والتقفيل */
-      if (g.GMTInvSearch) setTimeout(mk, 0); else { var fs = document.createElement('script'); fs.src = 'gmt-invsearch.js?v=20261215b1263'; fs.onload = mk; document.head.appendChild(fs); } }
+      if (g.GMTInvSearch) setTimeout(mk, 0); else { var fs = document.createElement('script'); fs.src = 'gmt-invsearch.js?v=20261215b1283'; fs.onload = mk; document.head.appendChild(fs); } }
     var idx = index(items, o.extraBarcodes), counts = {}, need = {}, names = {}, unknown = [], hist = [], on = false, confirmSeq = 0, blind = false, revealed = false; /* (SH-D16c) لا ينطبق: hist سجلّ مسح لحظيّ append-only بلا timestamp؛ ترتيبه هو تسلسل المسح لا قائمة سجلات تاريخية */
     var blindPref = function () { try { return localStorage.getItem('gmt_blind_recv') === '1'; } catch (_) { return false; }   /* (seq 2636) المقارنة فوراً هي الأصل */ };
     var bx = host.querySelector('[data-sr-blind]'); blind = o.blind != null ? !!o.blind : blindPref(); bx.checked = blind;
@@ -134,7 +134,7 @@
       if (g.GMTLens && GMTLens.open) return GMTLens.open(opts);
       if (typeof g.gmtLensOpen === 'function') return g.gmtLensOpen(opts);
       var l = host.querySelector('[data-sr-last]'); l.textContent = '⏳ عم تتحمّل العدسة…';
-      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b1253';
+      var sc = document.createElement('script'); sc.src = 'gmt-lens.js?v=20261215b1292';
       sc.onload = function () { l.textContent = ''; GMTLens.open(opts); }; sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
       document.head.appendChild(sc);
     }
@@ -220,7 +220,7 @@
     function one(h) {
       cur = h; var el = host.querySelector('[data-sr-one]'); if (!h) { el.innerHTML = ''; return; }
       var it = itemOf(h.p), rest = need[h.p] - counts[h.p] + h.n, open = !(blind && !revealed);
-      el.innerHTML = '<div style="border:2px solid #0f1219;border-radius:12px;padding:10px;margin-top:8px;background:#fff"><div style="display:flex;gap:8px;align-items:center">' + thumb(prodOf(it)) + '<b style="font-size:14px;min-width:0;overflow-wrap:anywhere">' + esc(names[h.p]) + '</b></div>' +
+      el.innerHTML = '<div style="border:2px solid #0f1219;border-radius:12px;padding:10px;margin-top:8px;background:#fff"><div data-one-card style="display:flex;gap:12px;align-items:center">' + thumb(prodOf(it)).replace('width:44px;height:44px', 'width:120px;height:120px;flex:none') + '<b style="font-size:17px;min-width:0;overflow-wrap:anywhere">' + esc(names[h.p]) + '</b></div>' +
         '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap"><label for="sr-one-n" style="font-size:13.5px;font-weight:900">كم قطعة؟</label><button type="button" data-one-m style="' + BTN + ';min-width:44px" aria-label="نقّص">−</button><input id="sr-one-n" data-one-n inputmode="numeric" autocomplete="off" value="' + h.n + '" style="width:76px;text-align:center;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px;font:inherit;font-size:16px;font-weight:900"><button type="button" data-one-p style="' + BTN + ';min-width:44px" aria-label="زيد">+</button>' +
         (open && rest > 1 ? '<button type="button" data-one-all="' + rest + '" style="' + BTN + '">كلّ الباقي ' + rest + '</button>' : '') + (o.check ? '' : '<button type="button" data-one-ph style="' + BTN + '">صوّر المنتج</button>') + '</div>' +
         '<div data-one-msg role="status" style="font-size:12.5px;color:#475569;margin-top:6px">' + (o.check ? 'اكتب العدد، أو امسح اللي بعدها.' : 'اكتب العدد، أو امسح اللي بعدها. الصورة بتدرّب العدسة وبتبيّن للموظّفين بس.') + '</div></div>';

@@ -3,7 +3,7 @@
    ومن الفاتورة للزبون: كبسة على اسم الزبون ⇒ فواتيره كلّها (نفس النافذة) · ورجوع خطوة خطوة.
    فواتير الشراء للأدمن بس (opt.admin) · عرض بس · ما بيعرض كلفة شراء ولا رقم تلفون · بحث جوّا القائمة (اسم · رقم · زبون · فرع) بأرقام عربية أو إنكليزية.
    صافٍ (Node كمان): GMTInvNet.rows({sales, purchases, transfers}, pid) ⇒ [{kind, id, no, at, who, where, qty, price, refund, href}]
-   واجهة: GMTInvNet.open(prod, { get(path), admin })  ·  GMTInvNet.openCustomer(name, { get }) */
+   واجهة: GMTInvNet.open(prod, { get(path), admin, z })  ·  GMTInvNet.openCustomer(name, { get }) */
 (function (g) {
   'use strict';
   if (g.GMTInvNet) return;
@@ -111,6 +111,7 @@
   async function openCustomer(name, opt) {
     var S = { title: '👤 فواتير ' + name, sub: 'كلّ فواتير الزبون بكلّ الفروع', rows: null, opt: opt, customer: name };
     STACK.push(S); draw(S);
+    if (opt.z) OV.style.zIndex = opt.z;
     try {
       var inv = await opt.get('invoices?select=id,inv_number,created_at,customer_name,branch_name,is_refund,total,items_count&customer_name=eq.' + enc(name) + '&order=created_at.desc&limit=300');
       S.rows = (inv || []).map(function (v) { return { kind: v.is_refund ? 'refund' : 'sale', id: v.id, no: v.inv_number || '', at: v.created_at, who: v.customer_name, where: v.branch_name || '', qty: 0, price: n(v.total), href: 'pos.html?view=' + enc(v.id) + (v.inv_number ? '&inv=' + enc(v.inv_number) : '') }; });
