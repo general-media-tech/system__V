@@ -66,6 +66,40 @@
       return { to: d };
     }).catch(function () { return null; });
   }
+  /* (seq 2788 «لما توقف الأساسية عم يسكّر كلّ التطبيق») القاعدة مقيّدة (402) أو موقوفة (540) أو سيرفرها مو موجود (521–523) = نفس انقطاع النت:
+     الطلب ما انكتب أكيد ⇒ منرميه كانقطاع، فكلّ الصفحات بتشتغل بطريقة «بلا نت» الموجودة فيها (بيع بينحفظ عالجهاز وبيتسجّل بعدين).
+     قبل: نقطة البيع كانت تفتح وما تقبل تحفظ البيعة. الفحص: t_pos_db_down.js */
+  /* آخر نسخة ناجحة من كلّ قراءة على هالجهاز ⇒ القاعدة واقفة: الإدارة والمشتريات والسجلّات بتعرض آخر بيانات بدل شاشة فاضية.
+     مفصولة لكلّ حساب · نقطة البيع برّا (إلها طريقتها، وما لازم تقرا رقم قديم وهي عم تزامن) · وبس لمّا القاعدة نفسها واقفة، مو بانقطاع النت */
+  var CN = 'gmt-db-last', seen = {}, noKeep = /(^|\/)(pos|store|site|track_order)\.html$/i.test((g.location && g.location.pathname) || '') || !!g.GMT_OLD;
+  function who() { var v = ''; try { v = g.localStorage.getItem('gmt_session') || ''; } catch (_) {} var n = 5381; for (var i = 0; i < v.length; i++) n = ((n * 33) ^ v.charCodeAt(i)) >>> 0; return v ? n.toString(36) : ''; }
+  function keepKey(u) { return 'https://gmt.local/' + who() + '/' + u.replace(/^https:\/\/[^/]+/, '').replace(/\d{4}-\d\d-\d\d(?:T(?:[\d:.]|%3A)+(?:Z|(?:%2B|\+)(?:[\d:]|%3A)+)?)?/g, 'D'); }
+  function isGet(input, init) { return String((init && init.method) || (input && input.method) || 'GET').toUpperCase() === 'GET'; }
+  function keep(u, r) {
+    if (noKeep || !g.caches || !r || r.status !== 200 || !/\/rest\/v1\/(?!rpc\/)/.test(u) || !who()) return;
+    var k = keepKey(u); if (seen[k] && Date.now() - seen[k] < 120000) return; seen[k] = Date.now();
+    var c = r.clone(); setTimeout(function () {
+      c.text().then(function (t) { if (t.length > 1500000) return; return g.caches.open(CN).then(function (C) { if (!seen.__n) { seen.__n = 1; C.keys().then(function (K) { if (K.length > 500) K.slice(0, K.length - 300).forEach(function (x) { C.delete(x); }); }); } return C.put(k, new Response(t, { headers: { 'content-type': 'application/json', 'content-range': r.headers.get('content-range') || '', 'x-gmt-at': String(Date.now()) } })); }); }).catch(function () {});
+    }, 400);
+  }
+  function lastGood(u) { return noKeep || !g.caches || !who() ? Promise.resolve(null) : g.caches.open(CN).then(function (C) { return C.match(keepKey(u)); }).catch(function () { return null; }); }
+  function downBar(at) {
+    try {
+      var D = g.document, el = D.getElementById('gmt-dbdown-bar'), t = at ? new Date(at) : null; if (!D.body) return;
+      if (!el) { el = D.createElement('div'); el.id = 'gmt-dbdown-bar'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#92400e;color:#fff;font:700 12.5px/1.6 Cairo,Tahoma,sans-serif;padding:6px 12px;text-align:center;direction:rtl'; D.body.appendChild(el); }
+      el.textContent = 'القاعدة واقفة مؤقّتاً — عم تشوف آخر نسخة محفوظة عالجهاز' + (t ? ' (' + t.toLocaleString('en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. التعديل بيرجع أوّل ما ترجع.';
+    } catch (_) {}
+  }
+  function stopped(u, r, input, init) {
+    if (!r || [402, 540, 521, 522, 523].indexOf(r.status) < 0 || !/\/rest\/v1\//.test(u)) { if (isGet(input, init)) keep(u, r); return r; }
+    if (!isGet(input, init)) return fall(r);
+    return lastGood(u).then(function (c) { if (!c) return fall(r); downBar(Number(c.headers.get('x-gmt-at'))); return c; });
+  }
+  function fall(r) {
+    var e = new TypeError('Failed to fetch (القاعدة واقفة مؤقّتاً ' + r.status + ')'); e.status = r.status; e.gmtDown = true;
+    try { g.dispatchEvent(new CustomEvent('gmt-db-down', { detail: { status: r.status } })); } catch (_) {}
+    throw e;
+  }
   function sleep(ms, sig) {
     return new Promise(function (ok, no) {
       var t = setTimeout(ok, ms);
@@ -88,7 +122,7 @@
     var u = typeof input === 'string' ? input : (input && (input.url || input.href)) || '';
     if (!base(u)) return inner.apply(g, arguments);
     var shown = { on: false }, done = function () { if (shown.on) { shown.on = false; bar(false); } };
-    return go(input && input.href ? input.href : input, init, Date.now(), shown).then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+    return go(input && input.href ? input.href : input, init, Date.now(), shown).then(function (r) { done(); return stopped(u, r, input, init); }, function (e) { done(); throw e; });
   };
   var API = g.GMTDbMove = { STEP: STEP, MAX: MAX, map: function () { return JSON.parse(JSON.stringify(map)); }, learn: learn, target: target };
 })(typeof window !== 'undefined' ? window : this);
