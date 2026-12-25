@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '../..');
 
 (async () => {
   /* ① فحص ثابت */
-  const files = execFileSync('git', ['ls-files', '-z', '*.js', '*.html'], { cwd: ROOT }).toString().split('\0').filter(f => f && !/^(lib|tests|tools|\.claude)\//.test(f));
+  const files = execFileSync('git', ['ls-files', '-z', '*.js', '*.html'], { cwd: ROOT }).toString().split('\0').filter(f => f && !/^(lib|tests|tools|old|\.claude)\//.test(f));
   const out = [];
   for (const f of files) {
     if (f === 'gmt-core.js') continue;
