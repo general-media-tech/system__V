@@ -266,6 +266,12 @@ def main():
         # (٢٤ ك١) منتج جديد بالمتجر بلا صفحة مشاركة كان يوقف نشر أيّ جلسة (P32) ⇒ بتتولّد لحالها (فشلها ما بيوقف — البوّابة بتحكم)
         try: subprocess.run(['node', 'tools/make_share_pages.js'], cwd=ROOT, capture_output=True, timeout=90)
         except Exception as x: print('   ⚠ صفحات المشاركة ما تولّدت:', x)
+        # (seq 2777) «ما بدي صور على القاعدة أبداً»: صورة منتج انرفعت من آخر نشرة ⇒ نسختها بالموقع (والرابط بيتحوّل بعد ما تبيّن بالموقع)
+        try:
+            o = subprocess.run(['python3', 'tools/img_to_site.py', 'fetch'], cwd=ROOT, capture_output=True, text=True, timeout=150)
+            print('   ' + (o.stdout.strip().split('\n')[-1] if o.returncode == 0 else '⚠ الصور ما انسحبت: ' + (o.stderr or '')[-120:]))
+            subprocess.run(['python3', 'tools/make_thumbs.py'], cwd=ROOT, capture_output=True, timeout=120)
+        except Exception as x: print('   ⚠ الصور ما انسحبت:', x)
         # (SH-F67) نقطة البيع لآيباد 2 · 3 · 4 بتتولّد من نفس الكود مع كلّ نشر (فشلها ما بيوقف: بتضلّ النسخة اللي قبلها شغّالة)
         try:
             o = subprocess.run(['node', 'tools/old/build.js'], cwd=ROOT, capture_output=True, text=True, timeout=180)
@@ -310,6 +316,10 @@ def main():
         cc_progress(build, a.title)
         lock.close()   # النشر خلص ⇒ النشرة الجاية بتقدر تبلّش والفحص شغّال
         if not a.no_smoke: live_smoke(build)
+        try:
+            o = subprocess.run(['python3', 'tools/img_to_site.py', 'relink'], cwd=ROOT, capture_output=True, text=True, timeout=300)
+            print('   ' + ((o.stdout or o.stderr or '').strip().split('\n') or [''])[-1])
+        except Exception as x: print('   ⚠ روابط الصور ما تحوّلت (بتتحوّل بالنشرة الجاية):', x)
 
 
 def gates(names):
