@@ -4508,9 +4508,14 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   /* المهمّة الطويلة من هالصفحة نفسها (مو من صفحة تانية على نفس المعالج)؟ */
   function freezeOwn(from, to) { return _lt.some(x => x.o && x.d > 500 && x.s < to && x.s + x.d > from); }
   window.__gmtFreezeWho = freezeWho;
+  const _hb = []; if (!_ltOn) setInterval(() => { _hb.push(performance.now()); if (_hb.length > 160) _hb.shift(); }, 500);
   /* هل كانت الفجوة [from, to] عملاً ثقيلاً في هذه الصفحة؟ (null = لا نعرف ⇒ نُبلّغ كما كان) */
   function freezeBusy(from, to) {
-    if (!_ltOn) return null;
+    if (!_ltOn) {   /* سفاري/فايرفوكس بلا longtask: المؤقّت ضلّ يدقّ والرسم وقف ⇒ من الجهاز مو من كودنا. كودنا التقيل بيوقّف الاتنين سوا */
+      if (_hb.length < 2 || _hb[0] > from) return null;
+      let w = 0; for (let i = 1; i <= _hb.length; i++) { const e = i < _hb.length ? _hb[i] : performance.now(), g = Math.min(to, e) - Math.max(from, _hb[i - 1]); if (g > 1500) w += g; }
+      return w;
+    }
     let busy = 0;
     for (const x of _lt) { const a = Math.max(from, x.s), b = Math.min(to, x.s + x.d); if (b > a) busy += b - a; }
     return busy;
