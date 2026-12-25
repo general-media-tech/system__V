@@ -139,7 +139,7 @@ setTimeout(function () { if (doc.contains(item))
 centerIn(row, item); }, 30);
 }, true);
 function init() {
-apply();
+setTimeout(apply, 80);
 [500, 1400, 3000, 5000].forEach(function (ms) { setTimeout(apply, ms); });
 try {
 global.addEventListener('resize', function () { setTimeout(apply, 120); });

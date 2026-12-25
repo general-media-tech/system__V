@@ -446,7 +446,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
-  <script src="gmt-store-sync.js?v=20261215b785" defer></script>
+  <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
   <script src="gmt-invoice-tpl.js?v=20261215b1248"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -631,7 +631,7 @@ window.GMT_PUBLIC = 1;</script>
     <section class="px-4 mt-6" id="scene-slot" hidden></section>
     <section class="px-4 mt-6" id="work-slot" hidden></section>
 
-    <section class="px-4 mt-6" id="why-slot" hidden></section>   <!-- (STO-F82) «لماذا تشتري منّا» — gmt-store-info.js -->
+    <section class="px-4 mt-6" id="why-slot" hidden></section>   <!-- (STO-F96) «لماذا تشتري منّا» — gmt-store-info.js -->
     <!-- (TASK-0321) الباقات — تُملأ من جدول العروض (منتجات بسعرٍ خاص) -->
     <div data-container="packages-area"></div>
     <!-- [3] Products Area (by category — each with optional section banner) -->
@@ -1398,7 +1398,7 @@ function _cur(p) { if (_curL !== store.products) { _curL = store.products; _curM
 /* تحديث الجرد غيّر سعر/كمّية بس ⇐ بتتبدّل بطاقات هالمنتجات لحالها بدل إعادة رسم الرئيسية كلّها · غير هيك (منتج انضاف/اختفى) ⇐ false */
 function _patchCards(before) {
     if (!document.querySelector('[data-category-section] .pc .quick-cart-btn')) return false;   /* (seq 2520) ما في ولا بطاقة مرسومة ⇐ لازم رسم كامل (كانت الواجهة تضلّ بلا منتجات) */
-    const now = store.products, sg = p => JSON.stringify([+p.price || 0, +p.stock || 0, p.options || 0]);
+    const now = store.products, sg = p => JSON.stringify([+p.price || 0, +p.stock || 0, p.options || 0, p.name, p.short_name, (p.images || [])[0], p.incoming, p.status, p.video_url]);
     if (before.length !== now.length || before.some((p, i) => p.id !== now[i].id)) return false;
     const ch = new Set(); now.forEach((p, i) => { if (sg(p) !== sg(before[i])) ch.add(String(p.id)); });
     if (!ch.size) return true;
@@ -4222,7 +4222,7 @@ async function initStore(){
         try { const r = await _sb.from(CONFIG.TABLE_STORE).select('updated_at').eq('id', 1).single(); ua = r && r.data && r.data.updated_at; } catch (_) {}
         if (ua && ua === _last.rec.updated_at) { _cache.set('store', _last.rec); setTimeout(_applyDeepLink, 500); return; }
         const fresh = await fetchStoreRecord().catch(() => null);
-        if (fresh) { const y0 = window.scrollY; _applyRecord(fresh); renderAll(); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
+        if (fresh) { const y0 = window.scrollY; _applyFresh(fresh, _last.rec); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
         setTimeout(_applyDeepLink, 500);
         return;
     }
@@ -4248,7 +4248,7 @@ async function initStore(){
     /* (TASK-A0558 · سجلّ الأخطاء: «تجمّدت الواجهة 3.7ث — مهامّ طويلة» في المتجر) الرسم الكامل الثاني (~1.3ث على هاتفٍ متوسّط) كان يتكرّر
        ولو بُنيت الخفيفة من **النسخة نفسها** — والبطاقات منها متطابقة (homeBuild يحذف ما لا تعرضه البطاقة فقط). ⇒ يُتخطّى إلّا إن
        اختلفت النسخة أو اختار الزبون كاميرته (شارة «✓ يناسب كاميرتك» تحتاج التوافقات الكاملة). النافذة المفتوحة تُحدَّث كما كانت. */
-    const _sameCards = !!(rec && lightShown && lightSrc && lightSrc === rec.updated_at && _lightIds && _lightIds === _ids()   /* (seq 2520) الخفيفة بلا مواصفات ⇐ البوّابة بتخفي منتجاتها: القائمة اختلفت ⇒ رسم */ && !(window.GMTCamFinder && GMTCamFinder.mine && GMTCamFinder.mine()));
+    const _sameCards = !!(rec && lightShown && lightSrc && lightSrc === rec.updated_at && _lightIds && _lightIds === _ids()   /* (seq 2520) الخفيفة بلا مواصفات ⇐ البوّابة بتخفي منتجاتها: القائمة اختلفت ⇒ رسم */ && !(_gmtStaffView() && store.products.some(p => p._incomplete)) && !(window.GMTCamFinder && GMTCamFinder.mine && GMTCamFinder.mine()));
     window.__gmtFullRerender = !_sameCards && !!(rec || !lightShown);
     if (_sameCards) _refreshOpenModal();
     else if (rec || !lightShown) { renderAll(); if (lightShown) { window.scrollTo(0, y); _refreshOpenModal(); } }
@@ -4371,6 +4371,7 @@ async function _invRefresh(){
    الموظّف بيشوف الكلّ مع شارة «⚠️ ناقص: …» وعدّاد فوق لحتى يكمّلهم من القلم. */
 function gmtIncomplete(p){
     if(!p || p.is_package || p.package_items) return [];
+    if(p._ok != null) return p._ok ? [] : ['مواصفات'];   /* (STO-F96) النسخة الخفيفة: محسوبة من الكتالوج الكامل وقت بنائها */
     const miss = [];
     const imgs = (Array.isArray(p.images) ? p.images : []).filter(u => typeof u === 'string' && u);
     if(!imgs.length && !p.image_url) miss.push('صور');
@@ -4390,7 +4391,12 @@ function _gmtGate(prods){
     if(_gmtStaffView()) return prods.map(p => { const m = gmtIncomplete(p); return m.length ? Object.assign({}, p, { _incomplete: m, _hidden: m.filter(x => GMT_GATE_HIDE.includes(x)) }) : p; });
     return prods.filter(p => !gmtGateHidden(p).length);
 }
-let _lastRec = null;
+let _lastRec = null, _lgT = 0;
+/* (STO-F96) كتابة ١٫٦ م.ب عالجهاز كانت بنفس لحظة الرسم ⇒ لمّا يفضى المتصفّح */
+function _saveLastGood(rec) {
+    clearTimeout(_lgT);
+    _lgT = setTimeout(() => { const run = () => { try { localStorage.setItem(STORE_LAST_GOOD, JSON.stringify({ at: Date.now(), rec: rec })); } catch (_) {} }; window.requestIdleCallback ? requestIdleCallback(run, { timeout: 8000 }) : run(); }, 2500);
+}
 function _applyRecord(rec, fromInv){
     _lastRec = rec;
     const _v = _gmtVisible(rec);
@@ -4398,7 +4404,7 @@ function _applyRecord(rec, fromInv){
     store.products     = _gmtGate(_invOverlay(_v.prods));   /* (seq B1321) بوّابة الاكتمال */
     if (!fromInv) setTimeout(_invRefresh, 0);
     store.banners      = Array.isArray(rec.banners)       ? rec.banners      : [];
-    try { if (!rec.__fromCache && store.products.length) localStorage.setItem(STORE_LAST_GOOD, JSON.stringify({ at: Date.now(), rec: rec })); } catch (_) {}
+    if (!rec.__fromCache && !fromInv && store.products.length) _saveLastGood(rec);
     store.offers       = Array.isArray(rec.offers)        ? rec.offers       : [];
     store.branches     = Array.isArray(rec.branches)      ? rec.branches     : [];
     // Check for new offer notification
@@ -4831,6 +4837,13 @@ function renderAll(){
 // رابط منتج يُفتح والصفحة مفتوحة أصلاً (تغيير الـ#)
 window.addEventListener('hashchange', function () { try { _applyDeepLink(); } catch (_) {} });
 
+/* (STO-F96) نسخة أجدد والواجهة مرسومة: نفس المنتجات والأقسام ⇒ بطاقات اللي تغيّر بس، وإلا رسم كامل */
+function _applyFresh(fresh, old) {
+    const b4 = store.products || [], shell = r => JSON.stringify(r ? [r.categories || 0, r.banners || 0, r.promo_banners || 0, r.offers || 0] : Math.random());
+    const same = shell(fresh) === shell(old); _applyRecord(fresh);
+    if (!(same && b4.length && !_gmtStaffView() && _patchCards(b4))) { renderAll(); return; }
+    loadPackages(); renderScene();
+}
 async function _refreshBackground(){
     try {
         _cache.del('store');
@@ -4839,7 +4852,7 @@ async function _refreshBackground(){
         const newCats=Array.isArray(rec.categories)?_v.cats:store.categories;
         const newProds=Array.isArray(rec.products)?_v.prods:store.products;
         if(JSON.stringify(newProds)!==JSON.stringify(store.products)||JSON.stringify(newCats)!==JSON.stringify(store.categories)){
-            _applyRecord(rec); renderAll();
+            _applyFresh(rec, _lastRec);
         }
     } catch {}
 }
@@ -4878,7 +4891,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1342"></script>
+<script src="gmt-pwa.js?v=20261215b1348"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4930,7 +4943,7 @@ window.gmtNoResultHelp=function(box,q){
 <script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
-<script src="gmt-fitrow.js?v=20261215b785"></script>
+<script src="gmt-fitrow.js?v=20261215b1348"></script>
 
 <script>/* GMT_SOUND_ENTRY — صوتُ الدخول لهذه الصفحة (طلبك 2026-10-04).
    يُشغَّل مرّةً عند أوّل تفاعلٍ من الزائر، لأنّ المتصفّحات تمنع الصوتَ قبله. */

@@ -590,3 +590,12 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
     e.preventDefault(); e.stopPropagation(); note();
   }, true);
 })();
+/* (CRIT-D10) صفحات بلا gmt-core.js (شو الجديد · خريطة الطريق …) ما كان عندها GMTModal ⇒ زرّ البحث 🔎 يطلّع خطأ وما يفتح. نفس تحميل gmt-core (وصفحة فيها gmt-core بتتخطّى) */
+(function () {
+  if (typeof document === 'undefined') return;
+  var load = function () {
+    if (window.GMTModal || document.querySelector('script[src*="gmt-modal.js"],script[src*="gmt-core.js"]')) return;
+    var m = document.createElement('script'); m.src = 'gmt-modal.js?v=20261217b212'; (document.head || document.documentElement).appendChild(m);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
+})();
