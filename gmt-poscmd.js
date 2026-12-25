@@ -9,6 +9,7 @@
     ['LESS', 'نقّص وحدة', 'من آخر قطعة انمسحت.'], ['DROP', 'شيل آخر قطعة', 'بتنشال من السلّة كلّها.'],
     ['Q2', 'العدد ٢', ''], ['Q3', 'العدد ٣', ''], ['Q5', 'العدد ٥', ''], ['Q10', 'العدد ١٠', ''],
     ['IN', 'الوارد', 'فواتير النقل الجاية لفرعك.'],
+    ['ORD', 'الأوردرات', 'مخفيّة بقائمة «المزيد».'], ['BILLS', 'الفواتير', 'كلّ فواتيرك: بحث وطباعة.'], ['BACK', 'مرتجع', 'رقم الفاتورة أو مسح باركودها.'], ['CLOSE', 'تقفيل اليوم', 'عدّ الدرج آخر الدوام.'],
     ['COUNT', 'ابدأ الجرد', 'بيفتح الجرد الأعمى: دقّ كلّ اللي عندك.'], ['UNDO', 'تراجع عن آخر مسحة', 'جوّا الجرد.'], ['DONE', 'خلّصت الجرد', 'بيختم الجرد وبيطلّعلك النواقص.']
   ];
   function say(t, k) { if (typeof g.showToast === 'function') g.showToast(t, k || 'ok'); }
@@ -29,13 +30,14 @@
       P.clear(); P.go('v-products'); say('سلّة جديدة، امسح أوّل قطعة'); snd('scan'); return true;
     }
     if (c === 'PAY' && !n) { say('السلّة فاضية. امسح القطع أوّل.', 'err'); snd('warn'); return false; }
+    if (P.show && /^(ORD|BILLS|BACK|CLOSE)$/.test(c)) { var bad = P.show(c); if (bad) { say(bad, 'err'); snd('warn'); return false; } snd('scan'); return true; }   /* (HOME-F07) الخيارات المخفيّة */
     snd('scan'); if (c === 'IN') P.incoming(); else P.go({ CART: 'v-cart', PAY: 'v-checkout', ITEMS: 'v-products' }[c]); return true;
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function cells() { return CMDS.map(function (c) { return '<div class="pc"><b>' + esc(c[1]) + '</b><div class="bc">' + g.GMTCode128.svg('GMT-DO-' + c[0], { h: 34, style: 'width:100%;max-width:52mm;height:13mm;margin:0 auto' }) + '</div>' + (c[2] ? '<small>' + esc(c[2]) + '</small>' : '') + '</div>'; }).join(''); }
   var CSS = '.pcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.pc{border:1px solid #cbd5e1;border-radius:10px;padding:12px;text-align:center;background:#fff;color:#0f1219;break-inside:avoid}.pc b{display:block;font-size:17px;margin-bottom:8px}.pc small{display:block;margin-top:6px;font-size:12px;color:#475569}';
   function sheet() {
-    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>ورقة أوامر الكاشير</title><style>' + (g.GMTPrintFont ? g.GMTPrintFont.css() : '') + '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;color:#0f1219}h1{font-size:22px;margin:0 0 2mm}p{margin:0 0 5mm;font-size:13px}' + CSS + '.pcg{grid-template-columns:repeat(3,1fr);gap:4mm}.pc{padding:4mm 3mm}</style></head><body><h1>أوامر نقطة البيع</h1><p>علّقها حدّ الجهاز. افتح نقطة البيع وامسح الأمر بالقارئ.</p><div class="pcg">' + cells() + '</div></body></html>';
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>ورقة أوامر الكاشير</title><style>' + (g.GMTPrintFont ? g.GMTPrintFont.css() : '') + '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;color:#0f1219}h1{font-size:22px;margin:0 0 2mm}p{margin:0 0 5mm;font-size:13px}' + CSS + '.pcg{grid-template-columns:repeat(3,1fr);gap:3mm}.pc{padding:2.5mm 3mm}.pc b{font-size:16px;margin-bottom:1.5mm}.pc small{margin-top:1mm}</style></head><body><h1>أوامر نقطة البيع</h1><p>علّقها حدّ الجهاز. افتح نقطة البيع وامسح الأمر بالقارئ.</p><div class="pcg">' + cells() + '</div></body></html>';
   }
   function open(print) {
     var m = g.GMTModal.open({ title: 'ورقة أوامر الكاشير', size: 'lg', id: 'pos-cmd', body: '<style>' + CSS + '</style><p style="margin:0 0 12px">اطبعها وعلّقها حدّ الجهاز: مسحة وحدة بتعمل الأمر. ما في أمر بيحفظ بيعة لحاله.</p><div class="pcg">' + cells() + '</div><div style="margin-top:14px"><button type="button" class="btn btn-primary" data-pc-print style="min-height:44px">اطبع الورقة</button></div>' });

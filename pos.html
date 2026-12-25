@@ -11739,7 +11739,9 @@ function posCmd(c) {
     busy: () => !!GMTWedge.topBox() || (document.querySelector('.view.active') || {}).id === 'v-print', count: () => isSaved ? 0 : Object.values(cart).reduce((n, i) => n + (Number(i.qty) || 0), 0),
     last: () => { const k = window.__posLastScan, id = k && cart[k] ? k : Object.keys(cart).pop(); return id ? { id, name: cart[id].prod.name, qty: Number(cart[id].qty) || 0 } : null; },
     setQty: (id, n) => { updQtyCart(id, n); draw(); return cart[id].qty; }, drop: id => { removeProd(id); draw(); return 0; }, clear: () => { window.__posLastScan = null; if (isSaved) newInvoice(); else clearCart(); },
-    go: v => { goTo(v); if (v === 'v-checkout') renderCheckout(); }, incoming: () => openIncomingTransfers()
+    go: v => { goTo(v); if (v === 'v-checkout') renderCheckout(); }, incoming: () => openIncomingTransfers(),
+    /* (HOME-F07) بيفتح الشاشة بس، والصلاحية من نفس الزرّ */
+    show: k => { if (k === 'ORD') { const a = document.getElementById('orders-link'); if (!a || a.style.display === 'none') return 'الأوردرات مو مفتوحة لحسابك'; location.href = a.getAttribute('href'); } else if (k === 'BILLS') openInvoiceHistory(); else if (k === 'BACK') openPosRefundFinder(); else openDailyClose(); return ''; }
   });
 }
 (f => window.GMTWedge ? GMTWedge.onCmd(f) : (window.GMTWedgeCmdQ = window.GMTWedgeCmdQ || []).push(f))(posCmd);
