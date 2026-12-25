@@ -35,7 +35,7 @@
   /* (SH-F52 · الشبكة) من القطعة الممسوحة لتفاصيلها كاملة — gmt-prodcard.js تبع A2 (PUR-F87) بينحمّل وقت الحاجة بس */
   function prodCard(id) {
     if (g.GMTProdCard) return g.GMTProdCard.open(id);
-    var s = doc.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b1447'; s.onload = function () { if (g.GMTProdCard) g.GMTProdCard.open(id); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b1457'; s.onload = function () { if (g.GMTProdCard) g.GMTProdCard.open(id); }; doc.head.appendChild(s);
   }
   function bar(o) {
     css(); var old = BARS.filter(function (b) { return b.key === o.key; })[0]; if (old) old.kill();
