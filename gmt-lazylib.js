@@ -57,6 +57,7 @@
     /* (SH-D13b) نوافذ الجرد النادرة — تُحمَّل عند أوّل فتح */
     posscantools: { src: 'pos-scantools.js', probe: function () { return !!global.GMTPosScanTools; }, label: 'نوافذ المسح والمرتجع بنقطة البيع' },
     /* (INV-F40c · F41a/b) أجهزة بلا أرقام · كلفة القطعة · النواقص */
+    blind: { src: 'gmt-blind.js', probe: function () { return !!global.GMTBlind; }, label: 'الجرد الأعمى' },
     serialstock: { src: 'gmt-serial-stock.js', probe: function () { return !!global.GMTSerialStock; }, label: 'أداة أرقام الأجهزة' },
     invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
     invaddcol: { src: 'inv-addcol.js', probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' },

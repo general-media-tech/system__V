@@ -75,12 +75,17 @@
   }
   function card(code) {
     if (g.GMTScanCard) return g.GMTScanCard.show(code);
-    var s = doc.createElement('script'); s.src = 'gmt-scancard.js?v=20261215b1248'; s.onload = function () { if (g.GMTScanCard) g.GMTScanCard.show(code); }; s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-scancard.js?v=20261215b1292'; s.onload = function () { if (g.GMTScanCard) g.GMTScanCard.show(code); }; s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
+  }
+  function blind(c) {
+    var no = function () { toast('افتح الجرد أوّل: امسح «ابدأ الجرد»', 'warn'); }; if (g.GMTBlind) { if (!g.GMTBlind.cmd(c)) no(); return; } if (c !== 'COUNT') { no(); return; }
+    var s = doc.createElement('script'); s.src = 'gmt-blind.js?v=20261215b1292'; s.onload = function () { g.GMTBlind.cmd(c); }; s.onerror = function () { toast('ما فتح الجرد. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
   }
   var cfgs = [], cmds = (g.GMTWedgeCmdQ || []).slice();
   function deliver(code, el, inField) {   /* ⇒ true: انأخدت */
     var cm = /^GMT-DO-([A-Z0-9]{1,8})$/i.exec(code); if (cm) {   /* (LNS-F49) ورقة أوامر الكاشير */
-      if (inField) setVal(el, String(el.value).replace(code, '')); if (cmds.length) cmds.forEach(function (f) { f(cm[1].toUpperCase()); }); else toast('هاد أمر لنقطة البيع. افتحها وامسحه هنيك.', 'warn'); return true;
+      if (inField) setVal(el, String(el.value).replace(code, '')); if (/^(COUNT|UNDO|DONE)$/i.test(cm[1]) && !guest()) { blind(cm[1].toUpperCase()); return true; }   /* (LNS-F53) أوامر الجرد: بأيّ صفحة */
+      if (cmds.length) cmds.forEach(function (f) { f(cm[1].toUpperCase()); }); else toast('هاد أمر لنقطة البيع. افتحها وامسحه هنيك.', 'warn'); return true;
     }
     if (/^%%(SpecCode[0-9A-F]{2}|[0-9A-F]{2})$/i.test(code)) {   /* أمر إعداد وصلنا كتابة ⇒ القارئ ما نفّذه */
       if (inField) setVal(el, String(el.value).replace(code, ''));
@@ -117,6 +122,12 @@
     return c.replace(/^(?:serial\s*(?:no|number)?\.?|s\s*\/\s*n|sn(?=\s*[:#\-]|\s*\d{8,}$))\s*[:#\-]?\s*/i, '').trim();
   }
   function gtin(s) { return /^(\d{8}|\d{12,14})$/.test(s) && ck(('000000' + s).slice(-14)); }
+  /* (LNS-F53 · seq 2681) ذاكرة القارئ بترجّع كود ناقص من أوّله (7921594034760 بدل 67921594034760) ⇒ إذا آخره بيطابق منتج واحد بس هو نفسه. L = [[باركود، معرّف]…] · أقلّ شي ٦ أرقام */
+  function tail(c, L) {
+    c = String(c == null ? '' : c).replace(/\s+/g, ''); if (!/^\d{6,}$/.test(c)) return ''; var hit = '', i, t;
+    for (i = 0; i < L.length; i++) { t = String(L[i][0] || ''); if (t.length > c.length && t.slice(-c.length) === c && hit !== L[i][1]) { if (hit) return ''; hit = L[i][1]; } }
+    return hit;
+  }
   /* القارئ اللاسلكي وقف لحظة بعد أوّل خانة (نايم · بلوتوث بطيء · الصفحة مضغوطة) ⇒ أوّل الكود كان ينقصّ وبيطلع كود غلط.
      منرجّع القطعة اللي قبل الوقفة: إذا الباركود ما بيصحّ (خانة التحقّق) إلا معها، أو هي خانة-تنتين والوقفة قصيرة والباقي سريع كتير. */
   function whole(b) {
@@ -184,6 +195,6 @@
   function known(d) { var L = []; try { L = JSON.parse(g.localStorage.getItem(HK) || '[]'); } catch (_) {} return !!d && L.some(function (x) { return x.v === d.vendorId && x.p === d.productId; }); }
   function remember(d) { if (!d || known(d)) return; try { var L = JSON.parse(g.localStorage.getItem(HK) || '[]'); L.push({ v: d.vendorId, p: d.productId, n: d.productName || '' }); g.localStorage.setItem(HK, JSON.stringify(L.slice(-10))); } catch (_) {} }
   try { var nh = g.navigator && g.navigator.hid; if (nh && nh.addEventListener) nh.addEventListener('connect', function (e) { if (!known(e.device)) return; var t = 'انوصل قارئ الباركود — جاهز، امسح على طول'; if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); }); } catch (_) { /* متصفّح بلا WebHID */ }
-  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
+  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, gtin: gtin, tail: tail, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
   g.GMTWedgeQ = { push: function (c) { cbs.push(c); } };
 })(typeof window !== 'undefined' ? window : globalThis);

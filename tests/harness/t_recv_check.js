@@ -1,4 +1,5 @@
 // (LNS-F47 · seq 2636) تقفيل الاستلام: القارئ لحاله · كم قطعة · مقارنة فورية · صورة إرشادية ما بتطلع عالمتجر · وفاتورة النقل بنقطة البيع
+// الزرّ بنقطة البيع بينادي checkIncomingTransfer(id) (pos.html) — القسم pos تحت بيكبسه وبيفحص اللي انكتب
 const H = require('./h.js'), fs = require('fs'), only = process.env.ONLY, SHOT = process.env.SHOT; let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const SCAN = eval('`' + /const SCAN = `([\s\S]*?)`;/.exec(fs.readFileSync(__dirname + '/t_wedge.js', 'utf8'))[1] + '`');
 const S = async (pg, c) => { await pg.evaluate(c => __scan(c, {}), c); await pg.waitForTimeout(400); }, T = (pg, q) => pg.evaluate(q => (document.querySelector(q) || {}).innerText || '', q);

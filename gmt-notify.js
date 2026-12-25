@@ -39,6 +39,19 @@
   }
 
   /* سؤالٌ واحد للقاعدة يُرجع العدد فقط (Prefer: count=exact · بلا تنزيل صفوف) */
+  /* (LNS-F54) كم جهاز بالمحلّات (الموظّف: محلّه) ما إله رقم مسجّل: رصيد الأجهزة ناقص أرقامها الموجودة */
+  async function noSerial() {
+    var d = db(); if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' }; var H = { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } };
+    var get = async function (q) { var r = await fetch(d.url + '/rest/v1/' + q, H); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, mine = '';
+    try {
+      if (!isAdmin()) { try { mine = (JSON.parse(localStorage.getItem('gmt_session') || '{}') || {}).branch_key || ''; } catch (_) {} if (!mine) return { n: 0 }; }
+      var B = (await get('inv_columns?select=key_name&is_branch=eq.true')).map(function (b) { return b.key_name; }).filter(function (k) { return /^[a-z_][a-z0-9_]*$/.test(k) && k !== 'germany' && k !== 'china' && (!mine || k === mine); }); if (!B.length) return { n: 0 };
+      var R = await Promise.all([get('products?select=id,' + B.join(',') + '&or=(' + encodeURIComponent('serial_req.in.(serial,imei,both),category.like.الكاميرات*,category.like.الدرونات › درونات*') + ')&limit=1000'), get('gmt_serials?select=product_id,branch_key&status=in.(in_stock,returned)&limit=1000')]), by = {}, n = 0;
+      R[1].forEach(function (s) { var k = s.product_id + '|' + s.branch_key; by[k] = (by[k] || 0) + 1; });
+      R[0].forEach(function (p) { B.forEach(function (b) { n += Math.max(0, (Number(p[b]) || 0) - (by[p.id + '|' + b] || 0)); }); });
+      return { n: n };
+    } catch (e) { return { err: e.message }; }
+  }
   async function countOf(table, query) {
     var d = db();
     if (!d) return { err: 'لا مفاتيح قاعدة في هذه الصفحة' };
@@ -243,6 +256,15 @@
       go: { label: 'الأوردرات', href: 'orders.html' },
       run: function () { return countOf('gmt_orders', 'status=eq.pending&branch=eq.' + encodeURIComponent('المتجر الإلكتروني')); },
       tone: 'warn'
+    },
+    {
+      /* (LNS-F54 · seq 2682 «كل الاشياء اللي لها سيريال نمبر … لازم تعملها كنقص ادخالات سيريال نمبر») */
+      id: 'devices_no_serial',
+      title: 'أجهزة ناقصها رقم (سيريال/IMEI)',
+      why: 'كاميرات ودرونات وأجهزة موجودة بالمحل ورقمها مو مسجّل. امسح رقم كلّ وحدة.',
+      get go() { return isAdmin() ? { label: 'سجلّ الأجهزة', href: 'سجل_الأجهزة.html?tab=need' } : { label: 'امسح أرقامها', href: 'pos.html?go=noserial' }; },
+      run: noSerial,
+      tone: 'info'
     },
     {
       id: 'expenses_pending',

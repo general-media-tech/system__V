@@ -33,7 +33,7 @@ const real = e => !/Failed to load|favicon|status of|ERR_|404|400/.test(e);
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(400); ok(!(await pg.$('[data-scan-card]')), who + ' · Esc بيسكّر البطاقة');
     /* بلا Enter بالآخر */
     await pg.evaluate(async () => { for (const ch of '4549292000016') { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ch, code: 'Digit' + ch, bubbles: true, cancelable: true })); await new Promise(r => setTimeout(r, 8)); } }); t = await card(pg); ok(/كاميرا الشبكة/.test(t), who + ' · قارئ بلا Enter ⇒ بيشتغل كمان');
-    if (A) { await pg.click('button:has-text("حطّه بسلّة المسح")'); ok(/بسلّة المسح: 1|ما انضاف/.test(await card(pg)), 'أدمن · زرّ سلّة المسح بيردّ'); await pg.screenshot({ path: process.env.SHOT || '/tmp/scan_home.png' }); }
+    ok(/انسجّلت · العدد/.test(await card(pg)), who + ' · انمسحت ⇒ انسجّلت لحالها بالقائمة (LNS-F52)'); if (A) { await pg.click('button:has-text("اطبع باركوده")'); await pg.waitForSelector('.gmtask-ov input', { timeout: 5000 }); ok(true, 'أدمن · «اطبع باركوده» بيسأل كم ملصق'); await pg.keyboard.press('Escape'); await pg.screenshot({ path: process.env.SHOT || '/tmp/scan_home.png' }); }
     ok(!errs.filter(real).length, who + ' · الرئيسية بلا أخطاء ' + errs.filter(real).slice(0, 2)); await browser.close();
   }
 

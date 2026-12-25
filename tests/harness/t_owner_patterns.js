@@ -171,7 +171,8 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
    ضلّت بالتخزين + إكسلات/وسائط بالأرشيف. أيّ ملفّ جديد بيرفع للتخزين ⇐ لازم ينضاف هون **عن قصد** (مع: وين بتنمسح؟ مين بينسخها للموقع؟)
    ⇐ ما في رفع جديد بيتسرّب بصمت. القائمة = حالة ٩ ك١ ٢٠٢٦. ── */
 { const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..');
-  const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js'];
+  const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js',
+    'gmt-blind.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */
   const re = /storage\/v1\/object\/(?!public|sign|list|info)|\.storage\.from\([^)]*\)\.upload\(|\bstorage\b[^\n]{0,80}\.upload\(/;
   const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
   const extra = now.filter(f => KNOWN.indexOf(f) < 0);
