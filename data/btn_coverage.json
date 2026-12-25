@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1486,
-  "covered": 663,
-  "uncovered": 823,
+  "buttons": 1492,
+  "covered": 665,
+  "uncovered": 827,
   "pct": 44.6
  },
  "pages": {
@@ -71,7 +71,7 @@
    "covered": 23
   },
   "inventory.html": {
-   "buttons": 262,
+   "buttons": 263,
    "covered": 119
   },
   "labels.html": {
@@ -215,8 +215,8 @@
    "covered": 11
   },
   "مراجعة_الأسعار_والمشتريات.html": {
-   "buttons": 7,
-   "covered": 4
+   "buttons": 12,
+   "covered": 6
   },
   "مركز_الإشعارات.html": {
    "buttons": 21,

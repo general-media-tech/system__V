@@ -26,7 +26,7 @@
     'بوكيت': 'pocket', 'بوكت': 'pocket', 'افاتا': 'avata', 'أفاتا': 'avata', 'اڤاتا': 'avata', 'فلب': 'flip', 'فليب': 'flip', 'اوسمو': 'osmo', 'أوسمو': 'osmo', 'اوزمو': 'osmo', 'أوزمو': 'osmo',
     'ماجيك': 'mavic', 'مافيك': 'mavic', 'مافك': 'mavic', 'برو': 'pro', 'الترا': 'ultra', 'بلس': 'plus', 'ماكس': 'max', 'اكشن': 'action', 'أكشن': 'action', 'رونين': 'ronin',
     'كانون': 'canon', 'سوني': 'sony', 'نيكون': 'nikon', 'سيغما': 'sigma', 'سيجما': 'sigma', 'تامرون': 'tamron', 'جودكس': 'godox', 'غودوكس': 'godox', 'جودوكس': 'godox',
-    'يونغنو': 'yongnuo', 'يونجنو': 'yongnuo', 'بويا': 'boya', 'رود': 'rode', 'هوليلاند': 'hollyland', 'انستا': 'insta', 'جوبرو': 'gopro', 'ديجي': 'dji', 'دجي': 'dji',
+    'يونغنو': 'yongnuo', 'يونجنو': 'yongnuo', 'يانجو': 'yongnuo', 'يانغو': 'yongnuo', 'يونغو': 'yongnuo', 'يونجو': 'yongnuo', 'ينجو': 'yongnuo', 'يانغنو': 'yongnuo', 'بويا': 'boya', 'رود': 'rode', 'هوليلاند': 'hollyland', 'انستا': 'insta', 'جوبرو': 'gopro', 'ديجي': 'dji', 'دجي': 'dji',
     'وايرلس': 'wireless', 'وايرليس': 'wireless', 'لاسلكي': 'wireless', 'لاسلكية': 'wireless', 'لاسلكيه': 'wireless'
   };
 
@@ -76,7 +76,7 @@
     if (/هودات/.test(c)) return 'hood'; if (/كفرات/.test(c)) return 'case'; if (/اغطيه/.test(c)) return 'cap'; if (/حقائب/.test(c)) return 'bag'; if (/كروت ذاكره/.test(c)) return 'memory';
     if (/ملحقات الدرون|اكسسوار|لوازم/.test(c)) return byName && !/^(?:drone|camera|lens)$/.test(byName) ? byName : 'accessory';
     if (/بطاريات|شواحن/.test(c)) return byName === 'charger' ? 'charger' : 'battery';
-    if (/فلاتر/.test(c)) return 'filter'; if (/فلاشات/.test(c)) return 'flash'; if (/سوفت|عواكس/.test(c)) return 'softbox'; if (/ستاندات|ترايبود/.test(c)) return 'tripod';
+    if (/فلاتر/.test(c)) return 'filter'; if (/فلاشات/.test(c)) return /براكيت|bracket/.test(name) ? 'accessory' : name.split(' ').some(function (w) { return kindWord(w) === 'tripod'; }) ? 'tripod' : byName === 'softbox' ? 'softbox' : 'flash'; if (/سوفت|عواكس/.test(c)) return 'softbox'; if (/ستاندات|ترايبود/.test(c)) return 'tripod';
     if (/الدرونات|درونات/.test(c)) return 'drone'; if (/العدسات|^عدسات/.test(c)) return 'lens'; if (/الكاميرات|^كاميرات|اوبن بوكس/.test(c)) return 'camera';
     if (/الصوت|مايك/.test(c)) return 'mic'; if (/جيمبال|اوزمو|رونين/.test(c) || /اوزمو ورونين/.test(g)) return 'gimbal'; if (/الاضاءه|ليد|لايت/.test(c)) return 'light';
     if (byName) return byName;
@@ -92,14 +92,22 @@
    'طريق عالطريق بالطريق جاي جايي جايه جايين جاييه جايينا جاينا جايتنا ناطرين منتظرين ناطر وصل وصلت وصلو وصلوا واصل واصله وصلنا لسا لسه ما ماوصل لساته مشتريات مشترى شحنات شحنه شحن اشترينا اشتريت شرينا شريت مشتري اوروبا اوروبيه اوروبي ' +
    'جمله الجمله بالجمله سعر سعرو سعره سعرها اسعار بكم بقديش حق حقه حقها ثمن بيطلع كلفه كلفته كلفتها كلفنا تكلفه افريج الافريج افرج افريدج افيريج متوسط وسطي معدل average avg price stock تبعنا تبع تبعت تبعيت تبعون تبعات ' +
    'بدي بدنا بدك اعرف تعرف تعرفلي تعرفو بتعرف شوف شوفلي اعطيني عطيني قلي قللي قول خبرني فيك فيني ممكن لوسمحت سمحت طلبت سالتك قصدي قصدك بس فقط طيب طب تمام اوكي ok okay يلا ايوا ايوه اي نعم بعدين ثم حاليا يعني هلق هلا اليوم حاليا الان كلها كلهم كلن كلو كل اجمالي اجمالا بالاجمال مجموع بالمجموع المجموع تماما ارخص الارخص اغلي الاغلي رخيص رخيصه منيح منيحه مبتدي مبتدئ مبتدئين المبتدئين للمبتدئين احسن الاحسن افضل الافضل حلو حلوه تصوير للتصوير باركود الباركود باركوده وفي منو منوي ناطرين ناطر منستنا مستنيين ' +
-   'وين وينا وينن باي اي اين كان كانت صار صارت حاله الحاله لحد لازم رح عم بيركب يركب بتركب ركب بيناسب مناسب مناسبه متوافق بالله والله يسلمو شكرا مرحبا اهلا اهلين سلام معلم استاذ please').split(' ').forEach(function (w) { w = norm(w); if (w) STOP[w] = 1; });
+   'وين وينا وينن باي اي اين كان كانت صار صارت حاله الحاله لحد لازم رح عم بيركب يركب بتركب ركب بيناسب مناسب مناسبه متوافق بالله والله يسلمو شكرا مرحبا اهلا اهلين سلام معلم استاذ please ' +
+   'اللي يلي الي شيء اشياء كلشي مجمل المجمل اجمالي مجموع المجموع متوافقه متوافقين موافقه موفقه موافق مستودعنا مستودعكم تجميع التجميع لحقنا جايبين قادم قادمه قادمين').split(' ').forEach(function (w) { w = norm(w); if (w) STOP[w] = 1; });
   /* فروعنا + مواقع العبور — بتنقرا من جدول الأعمدة وقت الجواب؛ هون بس لنشيلها من اسم المنتج */
   var BRANCH_W = ['حلب', 'درعا', 'حمص', 'سرمدا', 'فاخوري', 'كوراني', 'هاني', 'رييسي', 'رئيسي', 'صين', 'المانيا', 'دمشق', 'شام', 'ادلب', 'اعظميه', 'سبيل'];
-  function branchWord(w) { var x = w.replace(/^(?:و|ل)?(?:بال|عال|لل|ال|ب|ل)(?=[\u0600-\u06FF]{3,})/, ''); return BRANCH_W.indexOf(x) >= 0 ? x : BRANCH_W.indexOf(w) >= 0 ? w : null; }
+  /* (BRAIN-F33) «بالمانيا» = ب + المانيا: «ال» من الاسم نفسه ⇒ منجرّب كلّ البادئات مو أطولها بس */
+  function branchWord(w) {
+    var L = [w, w.replace(/^[وف](?=[\u0600-\u06FF]{3,})/, '')];
+    for (var i = 0; i < L.length; i++) { if (BRANCH_W.indexOf(L[i]) >= 0) return L[i]; for (var j = 0; j < PRE.length; j++) if (L[i].indexOf(PRE[j]) === 0 && BRANCH_W.indexOf(L[i].slice(PRE[j].length)) >= 0) return L[i].slice(PRE[j].length); }
+    return null;
+  }
+  var PRE = ['بال', 'عال', 'هال', 'لل', 'ال', 'ب', 'ل', 'ع'];
   function stopWord(w) {
     if (STOP[w]) return true;
     var x = w.replace(/^(?:و|ف)?(?:بال|عال|لل|هال|ال|ب|ل|ع)(?=[\u0600-\u06FF]{2,})/, '');
-    return x !== w && !!STOP[x];
+    if (x !== w && STOP[x]) return true;
+    x = w.replace(/^[وف](?=[\u0600-\u06FF]{3,})/, ''); return x !== w && !!STOP[x];   /* «واللي» · «ومنهم» */
   }
   function words(q) {
     var n = norm(q), kit = KIT_RE.test(n); if (kit) n = n.replace(KIT_RE, ' ');
@@ -114,6 +122,7 @@
       }
       if (/^(?:d|k|s|x|ex|ii|mm)$/.test(w) && out.length && /^\d+$/.test(out[out.length - 1])) { out[out.length - 1] += w; return; }   /* «250 d» = «250d» */
       if (/^[a-z]$/.test(w)) return;
+      if (BRAND_W.indexOf(w) >= 0 && out.indexOf(w) >= 0) return;
       out.push(w);
     });
     if (kit) out.push('عدسه');
@@ -156,10 +165,25 @@
   var isModel = function (t) { return /[a-z0-9]/.test(t); };
 
   /* اسم سلسلة لازم يكون بالاسم نفسه — «اوزمو 360» كان يطلّع Insta360 لأنّ مجموعتها «اوزمو ورونين» وفيها 360 */
+  var BRAND_W = ['canon', 'sony', 'nikon', 'sigma', 'tamron', 'godox', 'yongnuo', 'boya', 'rode', 'hollyland', 'insta', 'gopro', 'neewer', 'smallrig'];
+  function brandsOf(terms) { return terms.filter(function (t, i) { return BRAND_W.indexOf(t) >= 0 && terms.indexOf(t) === i; }); }
+  /* كلمة عربية ما طابقت ولا منتج والسؤال إله نوع أو موديل («الموفقة لكانون») ⇒ منتجاهلها ومنقولها، بدل «ما في منتج» */
+  function loosen(all, slots) {
+    var terms = normTerms(slots); if (!terms.length || pickProducts(all, slots).length) return slots;
+    var keep = terms.filter(function (t) { return isModel(t) || pickProducts(all, { terms: [t] }).length; });
+    if (keep.length === terms.length || !(keep.length || slots.kind)) return slots;
+    return Object.assign({}, slots, { terms: keep, product: keep.join(' ') || null, dropped: terms.filter(function (t) { return keep.indexOf(t) < 0; }) });
+  }
+  function dropNote(slots, h) { return slots.dropped && slots.dropped.length ? '<span style="font-size:12px;color:#92400e">ما عرفت كلمة «' + h(slots.dropped.join(' ')) + '» فما حسبتها.</span><br>' : ''; }
   var LINE_W = ['osmo', 'ronin', 'mavic', 'avata', 'pocket', 'neo', 'action'];
   function pickProducts(all, slots) {
     var terms = normTerms(slots), kind = (slots && slots.kind) || null, L = [];
     if (!terms.length && !kind) return L;
+    var bs = brandsOf(terms);
+    if (bs.length > 1) {   /* «كانون أو يونغنو» ⇒ وحدة منهم بتكفّي */
+      var seen = [], O = []; bs.forEach(function (b) { pickProducts(all, { terms: terms.filter(function (t) { return t === b || bs.indexOf(t) < 0; }), kind: kind }).forEach(function (x) { if (seen.indexOf(x.p) < 0) { seen.push(x.p); O.push(x); } }); });
+      return O;
+    }
     var code = terms.length === 1 && /^\d{6,}$/.test(terms[0]) ? terms[0] : null;
     all.forEach(function (p) {
       if (code) { if (String(p.barcode || '') === code) L.push({ p: p, tier: 0, k: productKind(p) }); return; }
@@ -226,7 +250,7 @@
   var num = function (x) { return Number(x) || 0; };
   function foot(t) { return '<br><span style="font-size:11px;color:#526077">⚡ ' + t + ' — بلا استهلاك رصيد</span>'; }
   function label(slots, h) {
-    var t = normTerms(slots).map(function (x) { return x === 'عدسه' ? 'مع عدسة' : x; }).join(' '), k = slots && slots.kind;
+    var T0 = normTerms(slots), B0 = brandsOf(T0), t = (B0.length > 1 ? [B0.join(' أو ')].concat(T0.filter(function (x) { return B0.indexOf(x) < 0; })) : T0).map(function (x) { return x === 'عدسه' ? 'مع عدسة' : x; }).join(' '), k = slots && slots.kind;
     return (k && KIND_AR[k] ? KIND_AR[k] : '') + (t ? (k ? ' ' : '') + '«' + h(t) + '»' : '');
   }
   /* الفرع اللي انذكر بالسؤال ⇐ عمود من جدول الأعمدة */
@@ -238,17 +262,26 @@
   /* ── الطرود الأوروبية (تفصيل) ── */
   var PST = { bought: 'اشتريت', shipped: 'انبعتت', transit: 'بالطريق', pickup: 'بنقطة الاستلام', delivered: 'سلّمتها الشركة', arrived: 'وصلت', problem: 'مشكلة' };
   async function parcels(c, slots) {
-    var a = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id&status=neq.cancelled&order=bought_at.desc&limit=400');
+    var a = await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id,items&status=neq.cancelled&order=bought_at.desc&limit=400');
     if (!Array.isArray(a)) return null;
     return pickProducts(a.map(function (r) { return { name: r.title, _r: r }; }), slots).filter(function (x) { return x.k !== 'box' || slots.kind === 'box'; }).map(function (x) { return x.p._r; });
   }
   var openP = function (r) { return r.status !== 'arrived' && r.status !== 'cancelled'; };
+
+  /* كم قطعة بالطرد: من بنوده، وإلا من «× 2» بالعنوان، وإلا وحدة */
+  function unitsOf(r) {
+    var L = r && r.items; if (typeof L === 'string') try { L = JSON.parse(L); } catch (_) { L = []; }
+    var q = (Array.isArray(L) ? L : []).reduce(function (s, i) { return s + num(i && i.qty); }, 0); if (q > 0) return q;
+    var m = /[×x]\s*(\d{1,3})(?!\d)/i.exec(String((r && r.title) || '')); return m ? +m[1] : 1;
+  }
+  function unitSum(L) { return L.reduce(function (s, r) { return s + unitsOf(r); }, 0); }
 
   /* ══ المخزون والسعر (ومعه العالطريق) ══ */
   async function stock(slots, c) {
     var terms = normTerms(slots), h = c.h, both = slots.status === 'any', price = slots.intent === 'price';
     if (!terms.length && !slots.kind) return { html: '🔎 عن أيّ منتج؟ اكتب اسمه (مثل <b>Mini 4K</b> أو <b>250D</b>) وبقلّك قدّيش بالمخزون وقدّيش عالطريق.' + foot('سؤال ناقص اسم المنتج'), rows: [], facts: {}, empty: true, need: 'product' };
     var cols = await getCols(c), all = await getProducts(c, cols); if (!all) return null;
+    slots = loosen(all, slots); terms = normTerms(slots);
     var L = pickProducts(all, slots), near = false, note = '';
     if (!L.length && slots.kind && terms.length) {                                         /* النوع المطلوب مو موجود بس الموديل إلو ملحقات ⇒ منقولها بصراحة */
       var oth = pickProducts(all, { terms: slots.terms, product: slots.product }).filter(function (x) { return x.tier === 0; });   /* بالاسم نفسه بس — «كاميرا سوني» كانت تطلّع بطارية إضاءة */
@@ -276,7 +309,7 @@
       var P1 = R.filter(function (r) { return r.price > 0 && (bw ? r.here : r.total) > 0; }).sort(function (a, b) { return slots.sort === 'asc' ? a.price - b.price : b.price - a.price; });
       if (P1.length) { R = P1.slice(0, 5); way = 0; note += (slots.sort === 'asc' ? '⬇️ الأرخص' : '⬆️ الأغلى') + ' من المتوفّر:<br>'; tot = R.reduce(function (s, r) { return s + r.total; }, 0); }
     }
-    var max = 6, more = R.length > max ? R.length - max : 0, html = note;
+    var max = 6, more = R.length > max ? R.length - max : 0, html = dropNote(slots, h) + note;
     if (near) html += '🔎 ما لقيت ' + label(slots, h) + ' بالاسم نفسه — أقرب شي:<br>';
     if (R.length > 1 && !near && !slots.sort) html += '📦 <b>' + label(slots, h) + '</b>: ' + (bw ? 'بـ' + h(bw.display_name) + ' <b>' + inB + '</b> · ' : '') + 'بالمخزون <b>' + tot + '</b>' + (way || both ? ' · عالطريق <b>' + way + '</b>' : '') + ' (' + R.length + ' موديل)<br><br>';
     html += R.slice(0, max).map(function (r) {
@@ -304,10 +337,11 @@
   async function inbound(slots, c) {
     var terms = normTerms(slots), h = c.h, has = terms.length || slots.kind, road = !slots.status || slots.status === 'on_way';
     var cols = await getCols(c), all = await getProducts(c, cols); if (!all) return null;
+    slots = loosen(all, slots); terms = normTerms(slots); has = terms.length || slots.kind;
     var R = rowsOf(has ? pickProducts(all, slots) : all.map(function (p) { return { p: p, k: null }; }), cols).filter(function (r) { return r.onWay > 0; });
     if (has && !slots.kind && R.some(function (r) { return MAIN[r.kind] || r.kind == null; })) R = R.filter(function (r) { return MAIN[r.kind] || r.kind == null; });
     R.sort(function (a, b) { return b.onWay - a.onWay; });
-    var P = has ? await parcels(c, slots) : ((await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id&status=neq.cancelled&order=bought_at.desc&limit=400')) || []);
+    var P = has ? await parcels(c, slots) : ((await c.q('MAIN', 'gmt_eu_parcels?select=title,status,tracking,bought_at,invoice_id,items&status=neq.cancelled&order=bought_at.desc&limit=400')) || []);
     P = Array.isArray(P) ? P : [];
     var trB = slots.branch ? findBranch(cols, slots.branch) : null, only = trB && /^(germany|china)$/.test(trB.key_name) ? trB.key_name : null;
     if (only) R = R.filter(function (r) { return r[only] > 0; });
@@ -318,7 +352,7 @@
     if (!road && has && P.length) {
       var want = slots.status === 'arrived' ? P.filter(function (r) { return !openP(r); }) : slots.status === 'bought' ? P : P;
       var by = {}, trk = {}; want.forEach(function (r) { by[r.status] = (by[r.status] || 0) + 1; if (r.tracking) trk[r.tracking] = 1; });
-      return { rows: want, facts: facts, empty: !want.length, html: '🛒 <b>' + want.length + ' قطعة</b> بالشحنات الأوروبية تخصّ ' + label(slots, h) + (want.length ? ' (' + Object.keys(by).map(function (k) { return (PST[k] || k) + ' ' + by[k]; }).join(' · ') + ')' : '') +
+      return { rows: want, facts: facts, empty: !want.length, html: '🛒 <b>' + unitSum(want) + ' قطعة</b> بالشحنات الأوروبية تخصّ ' + label(slots, h) + (want.length ? ' (' + Object.keys(by).map(function (k) { return (PST[k] || k) + ' ' + by[k]; }).join(' · ') + ')' : '') +
         (want.length && Object.keys(trk).length < want.length ? ' <span style="font-size:11px;color:#92400e">— ' + Object.keys(trk).length + ' أرقام تتبّع مختلفة بس (ممكن طردين بنفس الرقم)</span>' : '') + '<br>' + plist(want, h, c) + (way ? '<br>🚚 وبالجرد عالطريق إلنا: <b>' + way + '</b> (' + wayTxt({ china: facts.china, germany: facts.germany }) + ')' : '') + src };
     }
     if (!way && !open.length && !arr) {
@@ -335,12 +369,22 @@
       if (inv && c.admin) html += invLines(inv, R, h);
       /* (C2585) الطرد الواصل لمستودع التجميع بأوروبا لسّا عالطريق لسوريا — منعدّ بس طرود الفواتير اللي ما انستلمت */
       var openIds = {}; (inv || []).forEach(function (i) { openIds[i.id] = 1; });
-      var mine = P.filter(function (r) { return openP(r) || !r.invoice_id || !!openIds[r.invoice_id]; }), atHub = mine.filter(function (r) { return !openP(r); }).length;
-      if (mine.length) html += '<br>📦 طرود أوروبا (من ضمن العدد، ما بتنجمع معو): <b>' + (mine.length - atHub) + '</b> لسّا بالبريد · <b>' + atHub + '</b> بمستودع التجميع بأوروبا';
+      var mine = P.filter(function (r) { return openP(r) || !r.invoice_id || !!openIds[r.invoice_id]; });
+      if (mine.length && only !== 'china') html = stages(mine, R, slots, h, facts) + html.replace(/^🚚 /, '📋 حسب المنتج: ');
     } else if (open.length) {
-      html = '🛒 <b>' + open.length + ' قطعة</b> <b>على الطريق</b> (لسا ما وصلت) بالشحنات الأوروبية' + (has ? ' من ' + label(slots, h) : '') + (arr ? ' — ومجموع ما اشتريناه منه ' + P.length + ' (منها ' + arr + ' وصلت)' : '') + '<br>' + plist(open, h, c);
+      html = '🛒 <b>' + unitSum(open) + ' قطعة</b> <b>على الطريق</b> (لسا ما وصلت) بالشحنات الأوروبية' + (has ? ' من ' + label(slots, h) : '') + (arr ? ' — ومجموع ما اشتريناه منه ' + P.length + ' (منها ' + arr + ' وصلت)' : '') + '<br>' + plist(open, h, c);
     } else html = '🚚 ما في شي من ' + label(slots, h) + ' عالطريق هلّق — ' + arr + ' اشتريناها من أوروبا ووصلت.';
-    return { html: html + src, rows: way ? R : open, facts: facts, empty: false };
+    return { html: dropNote(slots, h) + html + src, rows: way ? R : open, facts: facts, empty: false };
+  }
+  /* (BRAIN-F33 · seq 2707) وين صارت القطع: بالبريد · انشروا ولسّا ما انشحنوا · بمستودع التجميع — والمطلوب بالسؤال (part) هو العنوان */
+  function stages(mine, R, slots, h, facts) {
+    var hub = unitSum(mine.filter(function (r) { return !openP(r); })), buy = unitSum(mine.filter(function (r) { return r.status === 'bought'; })), post = unitSum(mine.filter(function (r) { return openP(r) && r.status !== 'bought'; }));
+    var ger = R.reduce(function (s, r) { return s + r.germany; }, 0), all = hub + buy + post, who = label(slots, h), p = slots.part;
+    facts.stage_post = post; facts.stage_bought = buy; facts.stage_hub = hub; facts.stage_total = all;
+    var N = function (n) { return '<b>' + n + '</b>'; };
+    return (p === 'pending' ? '📦 لسّا ما وصل مستودع التجميع بأوروبا: ' + N(post + buy) + ' قطعة' + (who ? ' من ' + who : '') : p === 'hub' ? '📦 وصل مستودع التجميع بأوروبا: ' + N(hub) + ' قطعة' + (who ? ' من ' + who : '') : '📦 من أوروبا: ' + N(all) + ' قطعة' + (who ? ' ' + who : '')) + '<br>' +
+      '• بالبريد لعند مستودع التجميع: ' + N(post) + '<br>' + (buy ? '• انشروا ولسّا البائع ما شحنهم: ' + N(buy) + '<br>' : '') + '• واصلين مستودع التجميع وناطرين سوريا: ' + N(hub) + '<br>' + (p === 'pending' || p === 'hub' ? '• المجموع: ' + N(all) + '<br>' : '') +
+      (ger !== all ? '<span style="font-size:12px;color:#92400e">بالجرد مكتوب ' + ger + ' من ألمانيا، والطرود المسجّلة فيها ' + all + '.</span><br>' : '') + '<br>';
   }
   /* (C2585) فواتير الاستيراد اللي لسّا ما انستلمت بسوريا (مختومة أو عم تتجمّع) */
   async function openInvoices(c) {
@@ -487,11 +531,17 @@
   var OTHER = /زبون|زباين|فاتور|فواتير|اوردر|طلبات|طلبيه|موظف|مصروف|مصاريف|ديون|(?:^|\s)دين(?:\s|$)|صندوق|عمول|كوبون|خصم|(?:^|\s)عرض(?:\s|$)|عروض|كفال|سيريال|imei|تتبع|ترحيل|تقفيل|راتب|صلاحي|مهام|نسخ|بوست|اشعار|رساله|خطا|اخطا|ميزاني|دولار|دولر|رشح|اقترح|مرتجع|تسويه|بعنا|مبيعات|ارباح|ربح|مورد/;
   var HOW = /^(?:كيف|شلون|ليش|ليه|لماذا|فين|منين|وين|من وين|مين|متي|امتي|ايمتي|اكتب|اعمل|ابحث|دور|اطبع|سجل|افتح|ضيف|حط|شو يعني|شو الفرق|اشرح|فسر\S*|ساعدني)(?:\s|$)/;
   var FIT = /(?:^|\s)(?:بيركب|يركب|بتركب|تركب|بيناسب|يناسب|بتناسب|مناسب\S*|متوافق\S*|توافق|بيلبس|بيصلح|بيشتغل|بتشتغل)(?:\s|$)/;
+  /* «اللي ما وصل» = pending · «اللي وصل المستودع» = hub · الاتنين = all */
+  var NOT_YET = /(?:^|\s)(?:(?:لسا|لسه|لساته|لساتها|لساتهم|بعدو|بعده|بعدها|بعدهم) )?(?:ما|لم|مو) (?:وصل\S*|واصل\S*)/;
+  function partOf(q) {
+    var n = norm(q), no = NOT_YET.test(n), yes = /(?:^|\s)و?(?:وصل|وصلت|وصلو|وصلوا|واصل|واصله|واصلين)(?:\s|$)/.test(n.replace(new RegExp(NOT_YET.source, 'g'), ' '));
+    return no && yes ? 'all' : no ? 'pending' : yes ? 'hub' : null;
+  }
   function fromQuestion(q) {
     if (String(q || '').length > 350 || /\$/.test(q)) return null;
     var n = norm(q); if (!n) return null;
     var terms = words(q), kind = kindOf(q), br = null; n.split(' ').forEach(function (w) { if (!br) br = branchWord(w); });
-    var S = function (intent, o) { return Object.assign({ intent: intent, product: terms.join(' ') || null, terms: terms, kind: kind, status: null, branch: br, supplier: null, customer: null, orderNo: null, budget: null, count: COUNT.test(n), followUp: false, confidence: 0.8, by: 'rules' }, o || {}); };
+    var S = function (intent, o) { return Object.assign({ intent: intent, product: terms.join(' ') || null, terms: terms, kind: kind, status: null, branch: br, supplier: null, customer: null, orderNo: null, budget: null, count: COUNT.test(n), followUp: false, confidence: 0.8, by: 'rules', part: partOf(q) }, o || {}); };
     if (kind === 'camera') terms = terms.filter(function (t) { return t !== 'فيديو' && t !== 'للفيديو'; });
     var model = terms.some(isModel), has = terms.length > 0 || !!kind;
     if (/(?:افريج|افرج|افريدج|افيريج|(?:^|\s)average)/.test(n) && !HOW.test(n) || /(?:متوسط|وسطي|معدل)\s\S*(?:كلف|تكلف|شرا)/.test(n) && !HOW.test(n)) return S('average', { terms: terms.filter(function (t) { return !/كلف|شرا/.test(t); }), product: terms.join(' ') || null });
@@ -506,7 +556,7 @@
     if (model && /اوروبا|المانيا|الصين/.test(n) && /فواتير|فاتوره|قادم|جاي/.test(n) && COUNT.test(n) && !PRICE.test(n) && !/زبون|زباين|اوردر|دفع|اشتر|كلف/.test(n))
       return S('inbound', { status: 'on_way', terms: terms.filter(function (t) { return !/^(?:[وبل]*)(?:ال)?(?:فواتير|فاتوره|اوروبا|المانيا|الصين|قادم\S*|كل)$/.test(t); }) });
     var road = ROAD.test(n), store = STORE.test(n);
-    if (road && (store || /سواء|(?:^|\s)(?:او|ولا)(?:\s|$)/.test(n)) && !OTHER.test(n)) return S('stock', { status: 'any' });
+    if (road && (store || brandsOf(terms).length < 2 && /سواء|(?:^|\s)(?:او|ولا)(?:\s|$)/.test(n)) && !OTHER.test(n)) return S('stock', { status: 'any' });
     if (OTHER.test(n)) return null;
     if (road && (has || /جايينا|جاينا|عالطريق|علي الطريق|بالطريق|في الطريق/.test(n))) return S('inbound', { status: 'on_way' });
     if (BUY.test(n) && has && !store) return S('inbound', { status: /(?:^|\s)(?:وصل|وصلت|وصلو|واصل)(?:\s|$)/.test(n) ? 'arrived' : 'any' });
@@ -523,5 +573,5 @@
     return null;
   }
 
-  global.GMTBrainSources = { ALIAS: ALIAS, KINDS: KIND_AR, can: can, answer: answer, searchProducts: searchProducts, fromQuestion: fromQuestion, words: words, kindOf: kindOf, norm: norm, _pick: pickProducts, _productKind: productKind, _cleanName: cleanName };
+  global.GMTBrainSources = { ALIAS: ALIAS, KINDS: KIND_AR, can: can, answer: answer, searchProducts: searchProducts, fromQuestion: fromQuestion, words: words, kindOf: kindOf, partOf: partOf, norm: norm, _pick: pickProducts, _productKind: productKind, _cleanName: cleanName };
 })(typeof window !== 'undefined' ? window : globalThis);
