@@ -32,7 +32,7 @@ const BT = `const _st=window.setTimeout;window.setTimeout=function(f,t){return _
     }),
     run('بلا بلوتوث', "Object.defineProperty(navigator,'bluetooth',{value:undefined,configurable:true});", async pg => {
       await pg.evaluate(() => openPrintThermal()); await pg.waitForSelector('#gmt-receipt canvas', { timeout: 20000 }); ok(await pg.evaluate(() => document.querySelector('#gmt-receipt [data-r-go]').disabled && /كروم/.test(document.querySelector('#gmt-receipt [data-r-who]').textContent)), 'متصفّح بلا بلوتوث ⇐ معاينة وبيقول شو الحلّ');
-      const n = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 384; c.height = 9000; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 384, 9000); x.fillStyle = '#000'; for (let y = 0; y < 9000; y += 20) x.fillRect(0, y, 384, 14); const L = GMTReceipt._parts(c); return [L.length, L.reduce((s, p) => s + p.height, 0), Math.max(...L.map(p => p.height))]; }); ok(n[0] === 3 && n[1] === 9000 && n[2] <= 3200, 'فاتورة طويلة ⇐ قطع ورا بعض بلا نقص ' + n);
+      const n = await pg.evaluate(() => { const c = document.createElement('canvas'); c.width = 384; c.height = 9000; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 384, 9000); x.fillStyle = '#000'; for (let y = 0; y < 9000; y += 20) x.fillRect(0, y, 384, 14); const L = GMTReceiptPrint._parts(c); return [L.length, L.reduce((s, p) => s + p.height, 0), Math.max(...L.map(p => p.height))]; }); ok(n[0] === 3 && n[1] === 9000 && n[2] <= 3200, 'فاتورة طويلة ⇐ قطع ورا بعض بلا نقص ' + n);
     })]);
   console.log(bad ? '❌ ' + bad : '✅ الكل'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('✘', e); process.exit(1); });

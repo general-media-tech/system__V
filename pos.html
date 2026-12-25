@@ -4912,9 +4912,9 @@ function _thermalHtml(data, itemsHtml, paper) {
 /* (PRT-F56 · seq 2772) الحراري بيفتح شاشة معاينتنا وبيروح دغري عالطابعة بالبلوتوث — مو شاشة «حفظ PDF». طباعة النظام ضلّت زرّ جوّاها للطابعة الموصولة بكبل/واي فاي */
 function _thermalShow(make, title, ref) {
   const sys = () => { const h = make(posThermalPaper()); _posPrintHtml(h.replace(/<body[^>]*>/, b => b + _thermalSysNote()), 'width=380,height=700,toolbar=no,menubar=no,location=no'); };
-  const go = () => GMTReceipt.open({ make, title, ref, system: sys });
-  if (window.GMTReceipt) return go();
-  const sc = document.createElement('script'); sc.src = 'gmt-receipt.js?v=20261215b1447'; sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); document.head.appendChild(sc);
+  const go = () => GMTReceiptPrint.open({ make, title, ref, system: sys });
+  if (window.GMTReceiptPrint) return go();
+  const sc = document.createElement('script'); sc.src = 'gmt-receipt-print.js?v=20261215b1447'; sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); document.head.appendChild(sc);
 }
 /* (PRT-F54) ‎@page{size:70mm auto}‎ مو قيمة صالحة ⇐ كان المتصفّح يرجع لـA4؛ GMTInvoiceTpl.fitPaper بيكتب المقاس بالمليمتر. واختيار الطابعة بطباعة النظام بإيد الجهاز ⇐ تنبيه ما بينطبع */
 function _thermalSysNote() {
