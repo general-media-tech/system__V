@@ -57,7 +57,7 @@
   }
   function pActs(p, code) {
     return [a('بيعه', 'pos.html?scan=' + E(code), 1, 'data-sc-sell="' + esc(code) + '"')].concat(can('inventory.html') ? [a('افتحه بالجرد', 'inventory.html?pid=' + E(p.id), 0, 'data-sc-pid="' + esc(p.id) + '"'), a('حركته', 'inventory.html?view=mov&pid=' + E(p.id))] : [],
-      p.barcode ? ['<button type="button" style="' + WH + '" data-sc-print="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">اطبع باركوده</button>'] : []);
+      p.barcode ? ['<button type="button" style="' + WH + '" data-sc-find="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">دوّر على متلها بالكاميرا</button>', '<button type="button" style="' + WH + '" data-sc-print="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">اطبع باركوده</button>'] : []);
   }
   function rowOf(p) { return { pid: String(p.id), barcode: p.barcode || '', name: p.name || '', img: p.image_url || '' }; }
 
@@ -176,7 +176,7 @@
     return x;
   }
 
-  function wrap(h, code) { return '<div data-scan-card>' + h + '<div style="margin-top:12px;color:#5b6472;font-size:13px">انقرأ: <b dir="ltr" style="overflow-wrap:anywhere">' + esc(code) + '</b> · امسح التاني على طول</div>' + qHtml() + '</div>'; }
+  function wrap(h, code) { return '<div data-scan-card>' + h + '<div style="margin-top:12px;color:#5b6472;font-size:13px">انقرأ: <b dir="ltr" style="overflow-wrap:anywhere">' + esc(code) + '</b> · امسح التاني على طول<div data-sc-kind></div></div>' + qHtml() + '</div>'; }
   function paint(h, code) {
     if (M && M.el && M.el.isConnected) { M.setBody(wrap(h, code)); return; }
     M = g.GMTModal.open({ title: 'المسحة', body: wrap(h, code), size: 'sm', id: 'gmt-scancard', onClose: function () { M = null; seq++; } });
@@ -197,6 +197,7 @@
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }
+    if ((b = t('data-sc-find'))) { var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') }; here(function () { lib('GMTScan', 'gmt-scan.js').then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); }); return; }
     if ((b = t('data-sc-print'))) { var bc = b.getAttribute('data-sc-print'), nm = b.getAttribute('data-nm'); lib('GMTAsk', 'gmt-ask.js').then(function (A) { return A.prompt('كم ملصق بدّك من «' + nm + '»؟', { title: 'اطبع باركوده', value: '1', okText: 'اطبع' }); }).then(function (v) { if (v == null) return; v = String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).trim(); if (!/^\d{1,3}$/.test(v) || !+v) { tell('اكتب عدد من ١ لـ٩٩٩'); return; } return print([{ name: nm, barcode: bc, qty: +v }]); }).catch(function (x) { tell(x.message); }); return; }
     if ((b = t('data-sc-sell')) && typeof g.posWedge === 'function') { var c = b.getAttribute('data-sc-sell'); here(function () { g.posWedge(c, true); }); return; }
     if ((b = t('data-sc-pid')) && typeof g.openDetailModal === 'function' && page() === 'inventory.html') { var p = b.getAttribute('data-sc-pid'); here(function () { g.openDetailModal(p); }); return; }
@@ -209,7 +210,15 @@
     paint('<div style="font-size:12.5px;font-weight:800;color:#5b6472">' + esc(h.t) + '</div><div style="font-weight:900;font-size:17px;overflow-wrap:anywhere">' + esc(h.title) + '</div>' + (h.sub ? '<div style="color:#5b6472;overflow-wrap:anywhere">' + esc(h.sub) + '</div>' : '') + (h.tag || '') + (HITS.added && h.row && h.row.pid === HITS.added ? '<div data-sc-ok style="margin-top:6px;color:#166534;font-weight:900">✓ انسجّلت · العدد ' + HITS.count + '</div>' : '') + '<div style="margin-top:10px">' + (h.body || '') + '</div>' +
       (h.acts.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' + h.acts.join('') + '</div>' : '') +
       (HITS.length > 1 ? '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b>كمان طلع بنفس الباركود</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">' + HITS.map(function (o, j) { return j === i ? '' : '<button type="button" data-sc-alt="' + j + '" style="' + WH + ';justify-content:flex-start;text-align:start">' + esc(o.t + ': ' + o.title) + '</button>'; }).join('') + '</div></div>' : ''), code);
-    guide(h);
+    guide(h); kind(code, h.t === 'منتج');
+  }
+  /* (LNS-F60) «فحص الباركود»: نوعه وصحّته، وإذا مربوط بأكتر من منتج */
+  function kind(code, known) {
+    lib('GMTCodeInfo', 'gmt-codeinfo.js').then(function (I) {
+      var b = doc.querySelector('[data-scan-card] [data-sc-kind]'); if (!b || HITS.code !== code) return; var r = I.read(code, '', known), P = HITS.filter(function (h) { return h.t === 'منتج'; });
+      b.textContent = 'النوع: ' + r.kind + (r.note ? ' · ' + r.note : ''); if (r.ok === false) b.style.color = '#b91c1c';
+      if (P.length > 1) { var w = doc.createElement('div'); w.setAttribute('data-sc-dup', ''); w.style.cssText = 'color:#b91c1c;font-weight:800;margin-top:4px'; w.textContent = 'هالباركود مربوط بـ' + P.length + ' منتجات. لازم كلّ منتج إله باركوده.'; b.appendChild(w); }
+    }).catch(function () { /* الفحص زيادة، البطاقة بتكفي */ });
   }
   /* (LNS-F47) الصور الإرشادية من الاستلام: للموظّفين بس */
   function guide(h) {
@@ -227,7 +236,7 @@
     if (HITS.length) { snd('scan'); draw(0); return; }
     snd('warn');
     if (bad.length) paint('<div style="font-weight:900;font-size:17px">ما قدرت كمّل البحث</div><p style="margin:6px 0 0">ما وصلت لـ' + esc(bad.join(' و')) + '. تأكّد من النت وامسحه من جديد.</p>', code);
-    else paint('<div style="font-weight:900;font-size:17px">هالباركود مو معروف عنّا</div><p style="margin:6px 0 0">دوّرت عليه بالمنتجات وأرقام القطع والأوردرات والشحنات والكفالات. وانحفظ بالقائمة. إذا منتج جديد، اربط باركوده من صفحته بالجرد.</p>', code);
+    else paint('<div style="font-weight:900;font-size:17px">هالباركود مو معروف عنّا</div><p style="margin:6px 0 0">دوّرت عليه بالمنتجات وأرقام القطع والأوردرات والشحنات والكفالات. وانحفظ بالقائمة. إذا منتج جديد، اربط باركوده من صفحته بالجرد.</p>', code), kind(code, false);
   }
   g.GMTScanCard = { show: show, NODES: NODES, parse: parse };
 })(window);
