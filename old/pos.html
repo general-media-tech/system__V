@@ -1452,7 +1452,7 @@ body.pos-side-open{overflow:hidden}
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="old/gmt-tools.js?v=20261215b1348"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="old/gmt-account.js?v=20261215b1402"></script>
+<script src="old/gmt-account.js?v=20261215b1428"></script>
 <style id="gmt-cv-grid">
 
 
@@ -1482,12 +1482,12 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-core.js?v=20261215b1273"></script>
+      <script src="old/gmt-core.js?v=20261215b1273"></script><script defer src="old/gmt-dbmove.js?v=20261215b1408"></script>
   <script src="old/gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1373" defer></script>
 <script src="old/gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1248"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1427"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
 <script src="old/gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="old/gmt-bidi.js?v=20261007z"></script>
   <script src="old/gmt-sound.js?v=20261221a1" defer></script>
@@ -1512,7 +1512,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
   <script src="old/gmt-notify.js?v=20261215b1387" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b1402" defer></script>
-  <script src="old/gmt-auth.js?v=20261215b938"></script>
+  <script src="old/gmt-auth.js?v=20261215b1428"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
@@ -2348,7 +2348,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
         <div id="printer-profile-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569">
           <span>طابعة هذا الجهاز:</span>
           <select id="printer-profile" onchange="setPrinterProfile(this.value)" style="border:1px solid #e5e7eb;border-radius:10px;padding:5px 8px;font:inherit;font-size:12px">
-            <option value="a4">A4 / A5 عادية</option><option value="th80">حرارية ٨٠ مم</option>
+            <option value="a4">A4 / A5 عادية</option><option value="th80">حرارية ٨٠ مم</option><option value="th58">حرارية ٥٨ مم</option>
           </select>
           <button class="u-btn u-btn--prim" data-hint="اطبع بطابعة هذا الجهاز (حراريّة أو A4 حسب إعدادك)." onclick="printByProfile()" style="flex:1;min-height:38px">🖨 اطبع بطابعتي</button>
         </div>
@@ -2386,7 +2386,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <div id="thermal-modal">
     <div id="thermal-content">
       <div class="thermal-header">
-        <span class="thermal-header-title">🖨️ طباعة حرارية — 58mm</span>
+        <span class="thermal-header-title">🖨️ طباعة حرارية</span>
         <button title="إغلاق" aria-label="إغلاق" class="thermal-close-btn" onclick="closeThermalModal()">✕</button>
       </div>
       <div id="thermal-receipt"></div>
@@ -3790,22 +3790,22 @@ case 6: return [2];
 }); });
 }
 function _mvIn(table, key, ids, sel) {
-return __awaiter(this, void 0, void 0, function () { var out, i, _b, _d, _h, _j; return __generator(this, function (_o) {
-switch (_o.label) {
+return __awaiter(this, void 0, void 0, function () { var out, i, _b, _d, _f, _h; return __generator(this, function (_j) {
+switch (_j.label) {
 case 0:
 out = [];
 ids = __spreadArray([], __read(new Set((ids || []).map(function (x) { return String(x == null ? '' : x).trim(); }))), false).filter(function (x) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x) || /^\d+$/.test(x); });
 i = 0;
-_o.label = 1;
+_j.label = 1;
 case 1:
 if (!(i < ids.length)) return [3, 4];
 _d = (_b = out.push).apply;
-_h = [out];
-_j = [[]];
+_f = [out];
+_h = [[]];
 return [4, _mvGet(table + '?' + key + '=in.(' + ids.slice(i, i + 80).join(',') + ')&select=' + sel)];
 case 2:
-_d.apply(_b, _h.concat([__spreadArray.apply(void 0, _j.concat([__read.apply(void 0, [_o.sent()]), false]))]));
-_o.label = 3;
+_d.apply(_b, _f.concat([__spreadArray.apply(void 0, _h.concat([__read.apply(void 0, [_j.sent()]), false]))]));
+_j.label = 3;
 case 3:
 i += 80;
 return [3, 1];
@@ -3815,9 +3815,9 @@ case 4: return [2, out];
 }
 function _movesLoad() {
 return __awaiter(this, void 0, void 0, function () {
-var K, docs, _b, trs, rcs, invs, man, tIt, _d, iIt, _h, pName, pBc, byImp, cov, mg;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var K, docs, _b, trs, rcs, invs, man, tIt, _d, iIt, _f, pName, pBc, byImp, cov, mg;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 K = encodeURIComponent(branch.key), docs = [];
 return [4, Promise.all([
@@ -3827,27 +3827,27 @@ _mvGet('invoices?branch_key=eq.' + K + '&select=id,inv_number,created_at,sale_ty
 _mvGet('stock_moves?branch_key=eq.' + K + '&ref_type=eq.products_update&ref_id=is.null&select=item_id,item_name,barcode,delta,user_name,created_at&order=created_at.desc&limit=500')
 ])];
 case 1:
-_b = __read.apply(void 0, [_j.sent(), 4]), trs = _b[0], rcs = _b[1], invs = _b[2], man = _b[3];
+_b = __read.apply(void 0, [_h.sent(), 4]), trs = _b[0], rcs = _b[1], invs = _b[2], man = _b[3];
 if (!trs.length) return [3, 3];
 return [4, _mvIn('stock_transfer_items', 'transfer_id', trs.map(function (t) { return t.id; }), 'transfer_id,product_id,product_name,barcode,qty,requested_qty,deduction_failed')];
 case 2:
-_d = _j.sent();
+_d = _h.sent();
 return [3, 4];
 case 3:
 _d = [];
-_j.label = 4;
+_h.label = 4;
 case 4:
 tIt = _d;
 if (!invs.length) return [3, 6];
 return [4, _mvIn('invoice_items', 'invoice_id', invs.map(function (i) { return i.id; }), 'invoice_id,product_id,product_name,qty')];
 case 5:
-_h = _j.sent();
+_f = _h.sent();
 return [3, 7];
 case 6:
-_h = [];
-_j.label = 7;
+_f = [];
+_h.label = 7;
 case 7:
-iIt = _h;
+iIt = _f;
 pName = function (id) { var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); return p ? p.name : ''; };
 pBc = function (id) { var p = (allProducts || []).find(function (x) { return String(x.id) === String(id); }); return p ? (p.barcode || '') : ''; };
 trs.forEach(function (t) {
@@ -4269,38 +4269,38 @@ title: 'تقفيل ' + (t.transfer_number || ''), label: t.transfer_number || St
 items: items.map(function (i) { return ({ id: i.product_id || i.product_name, name: i.product_name || P(i).name || '—', barcode: i.barcode || P(i).barcode || '', image_url: i.image_url || P(i).image_url || '', qty: i.qty }); }),
 onSave: function (R) { return __awaiter(_this, void 0, void 0, function () {
 var who, q, g0, old, line, _b, w, _d, e_13;
-return __generator(this, function (_h) {
-switch (_h.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
 who = (currentUser && (currentUser.display_name || currentUser.name)) || 'نقطة البيع';
-_h.label = 1;
+_f.label = 1;
 case 1:
-_h.trys.push([1, 7, , 8]);
+_f.trys.push([1, 7, , 8]);
 q = "".concat(CONFIG.SUPABASE_URL, "/rest/v1/branch_stock_transfers?id=eq.").concat(id);
 return [4, sbFetch(q + '&select=note', { headers: sbHeaders() })];
 case 2:
-g0 = _h.sent();
+g0 = _f.sent();
 if (!g0.ok)
 return [2, false];
 _b = String;
 return [4, g0.json()];
 case 3:
-old = _b.apply(void 0, [((_h.sent())[0] || {}).note || '']), line = TRF_CHK + (R.text + ' · ' + who + ' ' + _srvIso().slice(0, 10)).replace(/ \| /g, ' / ').slice(0, 900);
+old = _b.apply(void 0, [((_f.sent())[0] || {}).note || '']), line = TRF_CHK + (R.text + ' · ' + who + ' ' + _srvIso().slice(0, 10)).replace(/ \| /g, ' / ').slice(0, 900);
 return [4, sbFetch(q, { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify({ note: (old ? old + ' | ' : '') + line }) })];
 case 4:
-w = _h.sent();
+w = _f.sent();
 _d = !w.ok;
 if (_d) return [3, 6];
 return [4, w.json()];
 case 5:
-_d = (_h.sent()).length !== 1;
-_h.label = 6;
+_d = (_f.sent()).length !== 1;
+_f.label = 6;
 case 6:
 if (_d)
 return [2, false];
 return [3, 8];
 case 7:
-e_13 = _h.sent();
+e_13 = _f.sent();
 return [2, false];
 case 8:
 try {
@@ -4581,9 +4581,9 @@ case 3: return [2];
 });
 });
 }
-var t, _resume, _how, _photo, _who, _tok, _claimQ, claimed, claimErr, cl, _b, _d, rows, _h, e_16, prevStatus, R, e_17, added, failed, _split, _hard, e_18, _splitOk, allOk, _photoUrl, _j, statusSaved, _final, _loop_1, _a, state_1, prior, e_19;
-return __generator(this, function (_o) {
-switch (_o.label) {
+var t, _resume, _how, _photo, _who, _tok, _claimQ, claimed, claimErr, cl, _b, _d, rows, _f, e_16, prevStatus, R, e_17, added, failed, _split, _hard, e_18, _splitOk, allOk, _photoUrl, _h, statusSaved, _final, _loop_1, _a, state_1, prior, e_19;
+return __generator(this, function (_j) {
+switch (_j.label) {
 case 0:
 t = _incomingTransfers.find(function (x) { return String(x.id) === String(id); });
 if (!t)
@@ -4599,59 +4599,59 @@ title: _resume ? 'إكمال الاستلام' : 'تأكيد الاستلام',
 choices: [{ k: 'photo', t: 'صوّر البضاعة أو الإيصال الموقَّع وأكّد', pri: 1 }, { k: 'go', t: 'أكّد بلا صورة' }]
 })];
 case 1:
-_how = _o.sent();
+_how = _j.sent();
 if (!_how)
 return [2];
 _photo = null;
 if (!(_how === 'photo')) return [3, 4];
 return [4, _posPickPhoto()];
 case 2:
-_photo = _o.sent();
+_photo = _j.sent();
 if (!!_photo) return [3, 4];
 return [4, GMTAsk.confirm('لم تُلتقط صورة — أتؤكّد الاستلام بلا صورة؟')];
 case 3:
-if (!(_o.sent()))
+if (!(_j.sent()))
 return [2];
-_o.label = 4;
+_j.label = 4;
 case 4: return [4, _rcvProgress(true, { num: t.transfer_number, text: _resume ? 'جارٍ إكمال الاستلام…' : 'جارٍ بدء الاستلام…' })];
 case 5:
-_o.sent();
+_j.sent();
 _who = (currentUser && (currentUser.display_name || currentUser.name)) || 'نقطة البيع';
 _tok = _who + ' · ' + Math.random().toString(36).slice(2, 8);
 _claimQ = _resume
 ? "status=eq.receiving&" + (t.received_by == null ? 'received_by=is.null' : 'received_by=eq.' + encodeURIComponent(t.received_by))
 : "status=in.(pending,needs_settlement)";
 claimed = false, claimErr = '';
-_o.label = 6;
+_j.label = 6;
 case 6:
-_o.trys.push([6, 13, , 14]);
+_j.trys.push([6, 13, , 14]);
 return [4, sbFetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/branch_stock_transfers?id=eq.").concat(id, "&").concat(_claimQ), { method: 'PATCH',
 headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
 body: JSON.stringify({ status: 'receiving', received_by: _tok }) })];
 case 7:
-cl = _o.sent();
+cl = _j.sent();
 if (!!cl.ok) return [3, 9];
 _b = 'HTTP ' + cl.status + ' ';
 _d = String;
 return [4, cl.text().catch(function () { return ''; })];
 case 8:
-claimErr = _b + _d.apply(void 0, [_o.sent()]).slice(0, 160);
-_o.label = 9;
+claimErr = _b + _d.apply(void 0, [_j.sent()]).slice(0, 160);
+_j.label = 9;
 case 9:
 if (!cl.ok) return [3, 11];
 return [4, cl.json()];
 case 10:
-_h = _o.sent();
+_f = _j.sent();
 return [3, 12];
 case 11:
-_h = [];
-_o.label = 12;
+_f = [];
+_j.label = 12;
 case 12:
-rows = _h;
+rows = _f;
 claimed = Array.isArray(rows) && rows.length === 1;
 return [3, 14];
 case 13:
-e_16 = _o.sent();
+e_16 = _j.sent();
 claimErr = (e_16 && e_16.message) || String(e_16);
 return [3, 14];
 case 14:
@@ -4659,50 +4659,50 @@ if (!(!claimed && claimErr)) return [3, 16];
 _rcvProgress(false);
 return [4, GMTAsk.alert('⚠️ تعذّر بدء الاستلام — لم تُضف أي كمية.\n\n' + claimErr + '\n\nتحقّق من الاتصال وأعد المحاولة.')];
 case 15:
-_o.sent();
+_j.sent();
 return [2];
 case 16:
 if (!!claimed) return [3, 20];
 _rcvProgress(false);
 return [4, GMTAsk.alert('⛔ هذه الفاتورة يجري استلامها الآن أو استُلمت مسبقاً.\n\nلم تُضف أي كمية — تفادياً للازدواج.')];
 case 17:
-_o.sent();
+_j.sent();
 return [4, loadIncomingTransfers()];
 case 18:
-_o.sent();
+_j.sent();
 return [4, openIncomingTransfers()];
 case 19:
-_o.sent();
+_j.sent();
 return [2];
 case 20:
 prevStatus = (t.status === 'needs_settlement' || (_resume && /تعذّر خصم/.test(t.note || ''))) ? 'needs_settlement' : 'pending';
 R = null;
-_o.label = 21;
+_j.label = 21;
 case 21:
-_o.trys.push([21, 23, , 24]);
+_j.trys.push([21, 23, , 24]);
 return [4, GMTStock.receiveTransfer({ transferId: id, toBranch: branch.key, onProgress: function (i, n, nm) { return _rcvProgress(true, { num: t.transfer_number, i: i, n: n, text: nm }); } })];
 case 22:
-R = _o.sent();
+R = _j.sent();
 return [3, 24];
 case 23:
-e_17 = _o.sent();
+e_17 = _j.sent();
 R = { error: (e_17 && e_17.message) || 'استثناء', added: [], failed: [], skipped: [], waiting: [] };
 return [3, 24];
 case 24:
 if (!R.error) return [3, 29];
 return [4, _release(R.error)];
 case 25:
-_o.sent();
+_j.sent();
 _rcvProgress(false);
 return [4, GMTAsk.alert('⚠️ ' + R.error + ' — لم تُضف أي كمية وأُعيدت الفاتورة للانتظار.')];
 case 26:
-_o.sent();
+_j.sent();
 return [4, loadIncomingTransfers()];
 case 27:
-_o.sent();
+_j.sent();
 return [4, openIncomingTransfers()];
 case 28:
-_o.sent();
+_j.sent();
 return [2];
 case 29:
 added = R.added.length, failed = R.failed.map(function (f) { return f.name + ' — ' + f.why; });
@@ -4710,15 +4710,15 @@ _split = null;
 _hard = R.failed.filter(function (f) { return f.id && !f.net; });
 if (!(_hard.length && _hard.length === R.failed.length)) return [3, 33];
 _rcvProgress(true, { num: t.transfer_number, text: 'جارٍ فصل ' + _hard.length + ' بند إلى فاتورةٍ جديدة…' });
-_o.label = 30;
+_j.label = 30;
 case 30:
-_o.trys.push([30, 32, , 33]);
+_j.trys.push([30, 32, , 33]);
 return [4, GMTStock.splitFailed({ transferId: id, itemIds: _hard.map(function (f) { return f.id; }), by: _who, reason: 'تعذّرت إضافة: ' + _hard.map(function (f) { return f.name + ' (' + f.why + ')'; }).join('، ') })];
 case 31:
-_split = _o.sent();
+_split = _j.sent();
 return [3, 33];
 case 32:
-e_18 = _o.sent();
+e_18 = _j.sent();
 _split = { ok: false, error: (e_18 && e_18.message) || String(e_18) };
 return [3, 33];
 case 33:
@@ -4727,13 +4727,13 @@ allOk = R.ok || _splitOk;
 if (!(allOk && _photo)) return [3, 35];
 return [4, _posUploadReceipt(id, _photo)];
 case 34:
-_j = _o.sent();
+_h = _j.sent();
 return [3, 36];
 case 35:
-_j = null;
-_o.label = 36;
+_h = null;
+_j.label = 36;
 case 36:
-_photoUrl = _j;
+_photoUrl = _h;
 _rcvProgress(true, { num: t.transfer_number, text: 'جارٍ حفظ حالة الفاتورة…' });
 statusSaved = false;
 _final = JSON.stringify(allOk
@@ -4741,21 +4741,21 @@ _final = JSON.stringify(allOk
 : { status: prevStatus, note: (t.note ? t.note + ' | ' : '') + 'تعذّرت إضافة: ' + R.failed.map(function (f) { return f.name; }).join('، ') });
 _loop_1 = function (_a) {
 var sr, e_20;
-return __generator(this, function (_s) {
-switch (_s.label) {
+return __generator(this, function (_o) {
+switch (_o.label) {
 case 0:
 if (!_a) return [3, 2];
 return [4, new Promise(function (r) { return setTimeout(r, 1500 * _a); })];
 case 1:
-_s.sent();
-_s.label = 2;
+_o.sent();
+_o.label = 2;
 case 2:
-_s.trys.push([2, 4, , 5]);
+_o.trys.push([2, 4, , 5]);
 return [4, sbFetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/branch_stock_transfers?id=eq.").concat(id, "&status=eq.receiving&received_by=eq.").concat(encodeURIComponent(_tok)), {
 method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json' }), body: _final
 })];
 case 3:
-sr = _s.sent();
+sr = _o.sent();
 statusSaved = !!(sr && sr.ok);
 if (!statusSaved) {
 console.warn('[GMT] فشل تحديث حالة فاتورة النقل:', id, sr && sr.status);
@@ -4764,7 +4764,7 @@ return [2, "break"];
 }
 return [3, 5];
 case 4:
-e_20 = _s.sent();
+e_20 = _o.sent();
 console.warn('[GMT] استثناء أثناء تحديث حالة فاتورة النقل:', id, e_20);
 return [3, 5];
 case 5: return [2];
@@ -4772,15 +4772,15 @@ case 5: return [2];
 });
 };
 _a = 0;
-_o.label = 37;
+_j.label = 37;
 case 37:
 if (!(_a < 3 && !statusSaved)) return [3, 40];
 return [5, _loop_1(_a)];
 case 38:
-state_1 = _o.sent();
+state_1 = _j.sent();
 if (state_1 === "break")
 return [3, 40];
-_o.label = 39;
+_j.label = 39;
 case 39:
 _a++;
 return [3, 37];
@@ -4791,7 +4791,7 @@ return [4, GMTAsk.alert('⚠️ لم يكتمل الاستلام — غالبا�
 'أُضيف ' + added + ' بند إلى مخزونك' + (R.failed.length ? '، وبقي ' + R.failed.length + ' لم يُضف بعد' : '') + '.\n' +
 'الفاتورة ' + (t.transfer_number || '') + ' محفوظة «قيد الاستلام» ولن تضيع: حين يعود الاتصال افتح «📥 وارد» واضغط «↻ أكمِل الاستلام» — يضيف الباقي فقط، وما أُضيف لا يُضاف مرّتين.')];
 case 41:
-_o.sent();
+_j.sent();
 return [3, 46];
 case 42:
 if (!allOk) return [3, 44];
@@ -4810,29 +4810,29 @@ return [4, GMTAsk.alert('✅ اكتمل الاستلام: أُضيف ' + added +
 (_splitOk ? '\n\n📦 تعذّرت إضافة ' + _hard.length + ' بند:\n• ' + failed.join('\n• ') +
 '\n\nفُصل إلى فاتورةٍ جديدة معلّقة ' + _split.number + ' حتى يُصلَح — وهذه الفاتورة اكتملت ولم تعلق.' : ''))];
 case 43:
-_o.sent();
+_j.sent();
 return [3, 46];
 case 44: return [4, GMTAsk.alert('⚠️ استُلم ' + added + ' بند، وتعذّر ' + failed.length + ':\n• ' + failed.join('\n• ') +
 '\n\nأُعيدت الفاتورة للانتظار — أعد الاستلام بأمان: سيُكمل الباقي فقط.' +
 (_split && !_split.ok ? '\n\n(تعذّر فصلها إلى فاتورةٍ جديدة: ' + _split.error + ')' : ''))];
 case 45:
-_o.sent();
-_o.label = 46;
+_j.sent();
+_j.label = 46;
 case 46: return [4, loadIncomingTransfers()];
 case 47:
-_o.sent();
+_j.sent();
 return [4, openIncomingTransfers()];
 case 48:
-_o.sent();
-_o.label = 49;
+_j.sent();
+_j.label = 49;
 case 49:
-_o.trys.push([49, 51, , 52]);
+_j.trys.push([49, 51, , 52]);
 return [4, loadProducts()];
 case 50:
-_o.sent();
+_j.sent();
 return [3, 52];
 case 51:
-e_19 = _o.sent();
+e_19 = _j.sent();
 return [3, 52];
 case 52: return [2];
 }
@@ -5182,25 +5182,25 @@ _xcFromCache = true;
 catch (_) { }
 r = void 0;
 _loop_2 = function (_i) {
-var _m, _h, _12, _bad;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var _m, _f, _12, _bad;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0: return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?select=").concat(cols).concat(_xc.length ? ',' + _xc.join(',') : '', "&order=group_name.asc,name.asc"), { headers: sbHeaders() })];
 case 1:
-r = _j.sent();
+r = _h.sent();
 if (r.ok || r.status !== 400 || !_xc.length)
 return [2, "break"];
 _m = '';
-_j.label = 2;
+_h.label = 2;
 case 2:
-_j.trys.push([2, 4, , 5]);
-_h = String;
+_h.trys.push([2, 4, , 5]);
+_f = String;
 return [4, r.clone().json()];
 case 3:
-_m = _h.apply(void 0, [(_j.sent()).message || '']);
+_m = _f.apply(void 0, [(_h.sent()).message || '']);
 return [3, 5];
 case 4:
-_12 = _j.sent();
+_12 = _h.sent();
 return [3, 5];
 case 5:
 _bad = _xc.find(function (c) { return _m.indexOf(c) >= 0; });
@@ -5334,65 +5334,65 @@ return __awaiter(this, void 0, void 0, function () {
 var lastSync, cr, _13, branchCols, stockR, stockData, live_1, gone_1, db, tx, st_1, _14, _have_1, _since_1, _allMax, changed, _srvMax, _byId_1, _idList_1, _xc2, k, cols_1, updR, updProds, _noImg, _pos, updProds_1, updProds_1_1, up, blob, _b, idx, prev, e_24_1, e_25;
 var e_24, _d;
 var _this = this;
-return __generator(this, function (_h) {
-switch (_h.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
-_h.trys.push([0, 31, , 32]);
+_f.trys.push([0, 31, , 32]);
 return [4, getMeta('last_products_sync')];
 case 1:
-lastSync = _h.sent();
+lastSync = _f.sent();
 if (!lastSync)
 return [2, { ok: false }];
 if (!!allBranchKeys.length) return [3, 7];
-_h.label = 2;
+_f.label = 2;
 case 2:
-_h.trys.push([2, 6, , 7]);
+_f.trys.push([2, 6, , 7]);
 return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/inv_columns?select=key_name&order=sort_order.asc"), { headers: sbHeaders() })];
 case 3:
-cr = _h.sent();
+cr = _f.sent();
 if (!cr.ok) return [3, 5];
 return [4, cr.json()];
 case 4:
-allBranchKeys = (_h.sent()).map(function (c) { return c.key_name; }).filter(Boolean);
-_h.label = 5;
+allBranchKeys = (_f.sent()).map(function (c) { return c.key_name; }).filter(Boolean);
+_f.label = 5;
 case 5: return [3, 7];
 case 6:
-_13 = _h.sent();
+_13 = _f.sent();
 return [3, 7];
 case 7:
 branchCols = allBranchKeys.length > 0 ? allBranchKeys.join(',') : branch.key;
 return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?select=id,").concat(branchCols, ",updated_at"), { headers: sbHeaders() })];
 case 8:
-stockR = _h.sent();
+stockR = _f.sent();
 if (!stockR.ok)
 return [2, { ok: false }];
 return [4, stockR.json()];
 case 9:
-stockData = _h.sent();
+stockData = _f.sent();
 if (!(Array.isArray(stockData) && stockData.length)) return [3, 14];
 live_1 = new Set(stockData.map(function (s) { return String(s.id); }));
 gone_1 = allProducts.filter(function (p) { return p && p.id != null && !String(p.id).startsWith('OFFER_') && !live_1.has(String(p.id)); });
 if (!gone_1.length) return [3, 14];
 allProducts = allProducts.filter(function (p) { return !gone_1.includes(p); });
-_h.label = 10;
+_f.label = 10;
 case 10:
-_h.trys.push([10, 12, , 13]);
+_f.trys.push([10, 12, , 13]);
 return [4, openDB()];
 case 11:
-db = _h.sent();
+db = _f.sent();
 tx = db.transaction(STORE_PRODS, 'readwrite');
 st_1 = tx.objectStore(STORE_PRODS);
 gone_1.forEach(function (p) { return st_1.delete(p.id); });
 return [3, 13];
 case 12:
-_14 = _h.sent();
+_14 = _f.sent();
 return [3, 13];
 case 13:
 try {
 renderProds();
 }
 catch (_) { }
-_h.label = 14;
+_f.label = 14;
 case 14:
 _have_1 = new Set(allProducts.map(function (p) { return String(p.id); }));
 _since_1 = lastSync;
@@ -5420,28 +5420,28 @@ _xc2 = k.c;
 catch (_) { }
 cols_1 = "id,name,short,price,wholesale_price,cost_price,net_cost,barcode,image_url,images,images_hidden,group_name,store_url,updated_at,".concat(branchCols).concat(_xc2.length ? ',' + _xc2.join(',') : '');
 return [4, (function () { return __awaiter(_this, void 0, void 0, function () {
-var all, i, r, _b, _d, _h, _j;
+var all, i, r, _b, _d, _f, _h;
 var _this = this;
-return __generator(this, function (_o) {
-switch (_o.label) {
+return __generator(this, function (_j) {
+switch (_j.label) {
 case 0:
 all = [];
 i = 0;
-_o.label = 1;
+_j.label = 1;
 case 1:
 if (!(i < _idList_1.length)) return [3, 5];
 return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(_idList_1.slice(i, i + 120).join(','), ")&select=").concat(cols_1), { headers: sbHeaders() })];
 case 2:
-r = _o.sent();
+r = _j.sent();
 if (!r.ok)
 return [2, r];
 _d = (_b = all.push).apply;
-_h = [all];
-_j = [[]];
+_f = [all];
+_h = [[]];
 return [4, r.json()];
 case 3:
-_d.apply(_b, _h.concat([__spreadArray.apply(void 0, _j.concat([__read.apply(void 0, [(_o.sent())]), false]))]));
-_o.label = 4;
+_d.apply(_b, _f.concat([__spreadArray.apply(void 0, _h.concat([__read.apply(void 0, [(_j.sent())]), false]))]));
+_j.label = 4;
 case 4:
 i += 120;
 return [3, 1];
@@ -5452,29 +5452,29 @@ return [2, all];
 });
 }); })()];
 case 15:
-updR = _h.sent();
+updR = _f.sent();
 if (!updR.ok) return [3, 27];
 return [4, updR.json()];
 case 16:
-updProds = _h.sent();
+updProds = _f.sent();
 _noImg = [];
 _pos = new Map(allProducts.map(function (p, i) { return [String(p.id), i]; }));
-_h.label = 17;
+_f.label = 17;
 case 17:
-_h.trys.push([17, 24, 25, 26]);
+_f.trys.push([17, 24, 25, 26]);
 updProds_1 = __values(updProds), updProds_1_1 = updProds_1.next();
-_h.label = 18;
+_f.label = 18;
 case 18:
 if (!!updProds_1_1.done) return [3, 23];
 up = updProds_1_1.value;
 if (!up.image_url) return [3, 20];
 return [4, getImageBlob(up.image_url)];
 case 19:
-_b = _h.sent();
+_b = _f.sent();
 return [3, 21];
 case 20:
 _b = null;
-_h.label = 21;
+_f.label = 21;
 case 21:
 blob = _b;
 if (blob) {
@@ -5496,13 +5496,13 @@ _pos.set(String(up.id), allProducts.length);
 allProducts.push(up);
 }
 updateProductOffline(up);
-_h.label = 22;
+_f.label = 22;
 case 22:
 updProds_1_1 = updProds_1.next();
 return [3, 18];
 case 23: return [3, 26];
 case 24:
-e_24_1 = _h.sent();
+e_24_1 = _f.sent();
 e_24 = { error: e_24_1 };
 return [3, 26];
 case 25:
@@ -5520,20 +5520,20 @@ catch (_) {
 renderProds();
 }
 showToast('🔄 تم تحديث البيانات من السيرفر', 'inf');
-_h.label = 27;
+_f.label = 27;
 case 27: return [3, 29];
 case 28:
 try {
 renderProds();
 }
 catch (_) { }
-_h.label = 29;
+_f.label = 29;
 case 29: return [4, setMeta('last_products_sync', _srvMax || new Date().toISOString())];
 case 30:
-_h.sent();
+_f.sent();
 return [2, { ok: true, changed: changed.length }];
 case 31:
-e_25 = _h.sent();
+e_25 = _f.sent();
 console.warn('backgroundSync:', e_25.message);
 return [2, { ok: false }];
 case 32: return [2];
@@ -5547,46 +5547,46 @@ var _this = this;
 if (!urls.length || _saveImgRun)
 return;
 _saveImgRun = (function () { return __awaiter(_this, void 0, void 0, function () {
-var _b, _d, u, ir, _h, _j, _15, e_26_1;
-var e_26, _o;
-return __generator(this, function (_s) {
-switch (_s.label) {
+var _b, _d, u, ir, _f, _h, _15, e_26_1;
+var e_26, _j;
+return __generator(this, function (_o) {
+switch (_o.label) {
 case 0:
-_s.trys.push([0, 10, 11, 12]);
+_o.trys.push([0, 10, 11, 12]);
 _b = __values(__spreadArray([], __read(new Set(urls)), false)), _d = _b.next();
-_s.label = 1;
+_o.label = 1;
 case 1:
 if (!!_d.done) return [3, 9];
 u = _d.value;
-_s.label = 2;
+_o.label = 2;
 case 2:
-_s.trys.push([2, 7, , 8]);
+_o.trys.push([2, 7, , 8]);
 return [4, fetch(u, { mode: 'cors' })];
 case 3:
-ir = _s.sent();
+ir = _o.sent();
 if (!ir.ok) return [3, 6];
-_h = saveImageBlob;
-_j = [u];
+_f = saveImageBlob;
+_h = [u];
 return [4, ir.blob()];
-case 4: return [4, _h.apply(void 0, _j.concat([_s.sent()]))];
+case 4: return [4, _f.apply(void 0, _h.concat([_o.sent()]))];
 case 5:
-_s.sent();
-_s.label = 6;
+_o.sent();
+_o.label = 6;
 case 6: return [3, 8];
 case 7:
-_15 = _s.sent();
+_15 = _o.sent();
 return [3, 8];
 case 8:
 _d = _b.next();
 return [3, 1];
 case 9: return [3, 12];
 case 10:
-e_26_1 = _s.sent();
+e_26_1 = _o.sent();
 e_26 = { error: e_26_1 };
 return [3, 12];
 case 11:
 try {
-if (_d && !_d.done && (_o = _b.return)) _o.call(_b);
+if (_d && !_d.done && (_j = _b.return)) _j.call(_b);
 }
 finally { if (e_26) throw e_26.error; }
 return [7];
@@ -5811,11 +5811,18 @@ return usdAmount.toFixed(2) + ' $';
 function currSymbol() {
 return invoiceCurrency === 'syp' ? 'S.P' : '$';
 }
-function buildRowsB(items) {
-var _isSyp = invoiceCurrency === 'syp';
-var _rate = _isSyp ? exchangeRate : 1;
-var _f = function (v) { return _isSyp ? Math.round(v * _rate).toLocaleString('en-US') : v.toFixed(2); };
-var _line = function (item) { return _isSyp ? (posSypUnit(item) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
+function _posRowCur(cur) {
+var syp = cur ? !!cur.syp : invoiceCurrency === 'syp', rate = syp ? (cur ? cur.rate : exchangeRate) : 1;
+var unit = function (it) { if (!cur)
+return posSypUnit(it); try {
+if (window.GMTFx && GMTFx.sypOf)
+return GMTFx.sypOf(Number(it.price) || 0, it.prod && it.prod.id, rate);
+}
+catch (_) { } return Math.round((Number(it.price) || 0) * rate); };
+return { price: function (it) { return syp ? unit(it).toLocaleString('en-US') : it.price.toFixed(2); }, line: function (it) { return syp ? (unit(it) * it.qty).toLocaleString('en-US') : (it.price * it.qty).toFixed(2); } };
+}
+function buildRowsB(items, cur) {
+var _c = _posRowCur(cur), _p = _c.price, _line = _c.line;
 return items.map(function (item, i) {
 var _comps = (typeof offerComponents === 'function') ? offerComponents(item) : null;
 if (_comps) {
@@ -5824,7 +5831,7 @@ return '<tr style="background:#fff7f7">'
 + '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(item.prod.name) + '</td>'
 + '<td>' + item.qty + '</td>'
 + '<td>باقة</td>'
-+ '<td>' + _f(item.price) + '</td>'
++ '<td>' + _p(item) + '</td>'
 + '<td>' + _line(item) + '</td>'
 + '<td></td>'
 + '</tr>'
@@ -5844,24 +5851,23 @@ return '<tr>'
 + '<td>' + escH(item.prod.name) + posSerialLine(item) + '</td>'
 + '<td>' + item.qty + '</td>'
 + '<td>قطعة</td>'
-+ '<td>' + _f(item.price) + '</td>'
++ '<td>' + _p(item) + '</td>'
 + '<td>' + _line(item) + '</td>'
 + '<td></td>'
 + '</tr>';
 }).join('');
 }
-function buildRowsCanon(items) {
-var _isSyp = invoiceCurrency === 'syp';
-var _rate = _isSyp ? exchangeRate : 1;
-var _f = function (v) { return _isSyp ? Math.round(v * _rate).toLocaleString('en-US') : v.toFixed(2); };
-var _line = function (item) { return _isSyp ? (posSypUnit(item) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
+function buildRowsCanon(items, cur) {
+var _c = _posRowCur(cur);
 return items.map(function (item, i) {
-return '<tr>'
+var _comps = (typeof offerComponents === 'function') ? offerComponents(item) : null;
+return '<tr class="it-name">'
 + '<td class="col-no">' + (i + 1) + '</td>'
-+ '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>'
-+ '<td class="col-qty">' + item.qty + '</td>'
-+ '<td class="col-price">' + _f(item.price) + '</td>'
-+ '<td class="col-total">' + _line(item) + '</td>'
++ '<td class="col-desc" colspan="2"><bdi>' + escH(item.prod.name) + '</bdi>' + posSerialLine(item)
++ (_comps || []).map(function (c) { return '<div class="it-sub" dir="rtl">↳ ' + escH(c.prod.name) + ' × ' + c.qty + '</div>'; }).join('') + '</td></tr>'
++ '<tr class="it-nums"><td></td>'
++ '<td class="col-price">' + item.qty + ' × ' + _c.price(item) + '</td>'
++ '<td class="col-total">' + _c.line(item) + '</td>'
 + '</tr>';
 }).join('');
 }
@@ -5970,9 +5976,9 @@ var _custCpSeq = 0;
 function refreshCustCoupons(phone) {
 return __awaiter(this, void 0, void 0, function () {
 var box, my, nm, digits, list, r, j, _b, _17, cur, esc, val, exp;
-var _d, _h;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var _d, _f;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 box = document.getElementById('custCoupons');
 if (!box)
@@ -5986,32 +5992,32 @@ box.innerHTML = '';
 return [2];
 }
 list = [];
-_j.label = 1;
+_h.label = 1;
 case 1:
-_j.trys.push([1, 6, , 7]);
+_h.trys.push([1, 6, , 7]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/rpc/gmt_customer_coupons"), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, sbHeaders()), body: JSON.stringify({ p_phone: digits, p_name: nm }) }, 5000)];
 case 2:
-r = _j.sent();
+r = _h.sent();
 if (!r.ok) return [3, 4];
 return [4, r.json()];
 case 3:
-_b = _j.sent();
+_b = _h.sent();
 return [3, 5];
 case 4:
 _b = null;
-_j.label = 5;
+_h.label = 5;
 case 5:
 j = _b;
 list = j && j.ok && Array.isArray(j.coupons) ? j.coupons : [];
 return [3, 7];
 case 6:
-_17 = _j.sent();
+_17 = _h.sent();
 list = [];
 return [3, 7];
 case 7:
 if (my !== _custCpSeq)
 return [2];
-cur = (((_h = document.getElementById('couponCode')) === null || _h === void 0 ? void 0 : _h.value) || '').trim().toUpperCase();
+cur = (((_f = document.getElementById('couponCode')) === null || _f === void 0 ? void 0 : _f.value) || '').trim().toUpperCase();
 list = list.filter(function (c) { return String(c.code || '').toUpperCase() !== cur; });
 if (!list.length) {
 box.style.display = 'none';
@@ -6039,8 +6045,12 @@ return [2];
 });
 }
 window.refreshCustCoupons = refreshCustCoupons;
+function _thermalPay(has, paid, rem) {
+return has ? '<div class="totals-row"><span class="t-label">PAID — المدفوع</span><span class="t-value">' + paid + '</span></div><div class="totals-row pay-rem"><span class="t-label">REMAINING — المتبقي</span><span class="t-value">' + rem + '</span></div>' : '';
+}
+function posThermalPaper() { return getPrinterProfile() === 'th58' ? 58 : 80; }
 function getInvoiceData() {
-var _b, _d, _h, _j;
+var _b, _d, _f, _h;
 var now = new Date();
 var pad = function (n) { return n < 10 ? '0' + n : String(n); };
 var dateStr = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear();
@@ -6059,9 +6069,9 @@ total = _snap.finalTotal;
 var totalQty = items.reduce(function (s, i) { return s + i.qty; }, 0);
 var custName = (((_b = document.getElementById('custName')) === null || _b === void 0 ? void 0 : _b.value) || '').trim() || 'عميل نقدي';
 var custPhone = (((_d = document.getElementById('custPhone')) === null || _d === void 0 ? void 0 : _d.value) || '').trim() || '—';
-var custNotes = (((_h = document.getElementById('custNotes')) === null || _h === void 0 ? void 0 : _h.value) || '').trim();
+var custNotes = (((_f = document.getElementById('custNotes')) === null || _f === void 0 ? void 0 : _f.value) || '').trim();
 var partialPaid = _snap ? _snap.partialPaid : (saleType === 'آجل (شحن)'
-? (parseFloat(((_j = document.getElementById('partialPaymentAmount')) === null || _j === void 0 ? void 0 : _j.value) || '0') || 0)
+? (parseFloat(((_h = document.getElementById('partialPaymentAmount')) === null || _h === void 0 ? void 0 : _h.value) || '0') || 0)
 : total);
 var _owedB = Object.prototype.hasOwnProperty.call(_custOwed, custPhone) ? _custOwed[custPhone] : null;
 var remaining = _snap ? _snap.remaining : Math.max(0, Math.round((total - partialPaid) * 100) / 100);
@@ -6089,8 +6099,8 @@ logo: 'logo.jpg',
 branch_name: branch ? branch.name : '—',
 center_name: centerLine(),
 invoice_type: saleType,
-customer_name: (window.__lastInvName = custName),
-customer_phone: (window.__lastInvPhone = custPhone),
+customer_name: escH(window.__lastInvName = custName),
+customer_phone: escH(window.__lastInvPhone = custPhone),
 customer_address: '',
 invoice_total: _fmtRaw(rawTotal),
 cash_payment: _fmtAmt(partialPaid),
@@ -6100,7 +6110,7 @@ total_qty: String(totalQty),
 balance_before: (_owedB != null) ? _fmtAmt(_owedB) : '—',
 balance_after: _fmtAmt((_owedB || 0) + remaining),
 current_balance: _fmtAmt((_owedB || 0) + remaining),
-notes: custNotes,
+notes: escH(custNotes),
 username: branch ? branch.name : '—',
 username_cashier: currentUser ? String(currentUser.display_name || currentUser.username || '').replace(/^admin:/, '') : (branch ? branch.name : '—'),
 website_qr: websiteQR,
@@ -6111,6 +6121,8 @@ subtotal: _fmtRaw(rawTotal),
 tax_rate: '0',
 tax: _isSyp ? '0 S.P' : '0.00 $',
 grand_total: _fmtNet(total),
+pay_html: _thermalPay(remaining > 0, _fmtAmt(partialPaid), _isSyp ? Math.max(0, _sypNet - Math.round(partialPaid * _rate)).toLocaleString('en-US') + _sym : _fmtAmt(remaining)),
+total_label: 'TOTAL',
 salesman_name: branch ? branch.name : '—',
 ITEMS_ROWS: '',
 logo_url: CONFIG.LOGO_URL || '',
@@ -6143,12 +6155,12 @@ function gmtSnapshotLastInvoice() {
 var _b, _d;
 try {
 window.__lastInvItems = posSerialExpand(Object.values(cart)).map(function (c) {
-var _b, _d, _h, _j, _o;
+var _b, _d, _f, _h, _j;
 return ({
 name: ((_b = c.prod) === null || _b === void 0 ? void 0 : _b.name) || '', barcode: ((_d = c.prod) === null || _d === void 0 ? void 0 : _d.barcode) || '',
 qty: c.qty, price: c.price,
 serial: (c.serials && c.serials[0] && c.serials[0].code) || '', serials: (c.serials || []).map(function (s) { return s.code; }),
-pid: ((_h = c.prod) === null || _h === void 0 ? void 0 : _h.id) != null ? c.prod.id : null, cat: ((_j = c.prod) === null || _j === void 0 ? void 0 : _j.category) || '', grp: ((_o = c.prod) === null || _o === void 0 ? void 0 : _o.group_name) || '',
+pid: ((_f = c.prod) === null || _f === void 0 ? void 0 : _f.id) != null ? c.prod.id : null, cat: ((_h = c.prod) === null || _h === void 0 ? void 0 : _h.category) || '', grp: ((_j = c.prod) === null || _j === void 0 ? void 0 : _j.group_name) || '',
 });
 });
 window.__lastInvBranch = branch ? branch.name : '';
@@ -6268,34 +6280,30 @@ showToast('خطأ في الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) 
 console.error('openPrintA4:', e);
 }
 }
+function _thermalHtml(data, itemsHtml) {
+if (!TEMPLATE_CANON)
+throw new Error('قالب الفاتورة لم يُحمَّل (gmt-invoice-tpl.js) — حدّث الصفحة');
+data.ITEMS_ROWS = itemsHtml;
+data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');
+data.coupon_qr = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
+return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), posThermalPaper());
+}
 function openPrintThermal() {
 if (!Object.keys(cart).length) {
 showToast('السلة فارغة', 'err');
 return;
 }
 try {
-var data = getInvoiceData();
-var itemsHtml = buildRowsCanon(Object.values(cart));
-data.ITEMS_ROWS = itemsHtml;
-data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '1f348f');
-data.coupon_qr = makeQRImgSrc(QR_COUPON_URL, 50, 'b91c1c');
-var tpl = TEMPLATE_CANON.replace('{{ITEMS_ROWS}}', itemsHtml);
-var finalHtml = fillTpl(tpl, data);
-var injected = finalHtml.replace('@page {', '@page { size: 70mm auto !important; margin: 0 !important; -webkit-print-color-adjust: exact !important;');
-if (injected === finalHtml) {
-console.warn('[طباعة] لم تُحقَن قاعدة @page في القالب — تُضاف في الرأس.');
-injected = finalHtml.replace('</head>', '<style>@page{size:70mm auto !important;margin:0 !important}</style></head>');
-}
-finalHtml = injected;
-finalHtml = finalHtml.replace('<body>', '<body>'
+var finalHtml = _thermalHtml(getInvoiceData(), buildRowsCanon(Object.values(cart)));
+finalHtml = finalHtml.replace(/<body[^>]*>/, function (b) {
+return b
 + '<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;background:#fffbeb;'
 + 'border:2px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:0 0 6px;'
 + 'font-size:11px;font-weight:bold;line-height:1.7;color:#92400e" class="no-print">'
-+ '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، '
-+ 'واضبط مقاس الورق على <b>70mm</b> أو «إيصال/Receipt».<br>'
-+ '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>'
-+ '<style>@media print{.no-print{display:none !important}}</style>');
-_posPrintHtml(finalHtml, 'width=300,height=700,toolbar=no,menubar=no,location=no');
++ '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، ورول عرضه <b>' + posThermalPaper() + ' مم</b>.<br>'
++ '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>';
+});
+_posPrintHtml(finalHtml, 'width=380,height=700,toolbar=no,menubar=no,location=no');
 }
 catch (e) {
 showToast('خطأ في الطباعة الحرارية: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
@@ -6327,14 +6335,14 @@ var couponQR = makeQRImgSrc(QR_COUPON_URL, 58, 'b91c1c');
 var data = {
 invoice_date: dateStr,
 invoice_time: timeStr,
-invoice_number: String(invoiceRow.inv_number || invoiceRow.id),
+invoice_number: escH(String(invoiceRow.inv_number || invoiceRow.id)),
 currency: isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي $',
 logo: 'logo.jpg',
 branch_name: invoiceRow.branch_name || (branch === null || branch === void 0 ? void 0 : branch.name) || '—',
 center_name: _historicalCenterLine(invoiceRow),
-invoice_type: invoiceRow.sale_type || '—',
-customer_name: invoiceRow.customer_name || 'عميل نقدي',
-customer_phone: invoiceRow.customer_phone || '—',
+invoice_type: escH(invoiceRow.sale_type || (isRefund ? 'مرتجع' : '—')),
+customer_name: escH(invoiceRow.customer_name || 'عميل نقدي'),
+customer_phone: escH(invoiceRow.customer_phone || '—'),
 customer_address: '',
 invoice_total: fmtG(gross),
 cash_payment: fmt(paid),
@@ -6344,17 +6352,19 @@ total_qty: String(totalQty),
 balance_before: '—',
 balance_after: remaining > 0 ? fmt(remaining) : (isSyp ? '0 S.P' : '0.00 $'),
 current_balance: remaining > 0 ? fmt(remaining) : (isSyp ? '0 S.P' : '0.00 $'),
-notes: (isRefund ? '(نسخة معاد طباعتها — فاتورة مرتجع) ' : '(نسخة معاد طباعتها) ') + (invoiceRow.notes || ''),
+notes: (isRefund ? '(نسخة معاد طباعتها — فاتورة مرتجع) ' : '(نسخة معاد طباعتها) ') + escH(invoiceRow.notes || ''),
 username: invoiceRow.branch_name || (branch === null || branch === void 0 ? void 0 : branch.name) || '—',
-username_cashier: invoiceRow.cashier_name || '—',
+username_cashier: escH(invoiceRow.cashier_name || '—'),
 website_qr: websiteQR,
 coupon_qr: couponQR,
 management_phone: MGMT_PHONE_NUM,
-print_date: dateStr + ' ' + timeStr,
+print_date: (function (n) { return pad(n.getDate()) + '/' + pad(n.getMonth() + 1) + '/' + n.getFullYear() + ' ' + pad(n.getHours()) + ':' + pad(n.getMinutes()); })(new Date()),
 subtotal: fmtG(gross),
 tax_rate: '0',
 tax: isSyp ? '0 S.P' : '0.00 $',
 grand_total: fmtT(total),
+pay_html: _thermalPay(!isRefund && remaining > 0, _sypT ? Math.max(0, _sypT - Math.round(remaining * rate)).toLocaleString('en-US') + ' S.P' : fmt(paid), fmt(remaining)),
+total_label: isRefund ? 'REFUND — المُعاد للزبون' : 'TOTAL',
 salesman_name: invoiceRow.branch_name || (branch === null || branch === void 0 ? void 0 : branch.name) || '—',
 ITEMS_ROWS: '',
 logo_url: CONFIG.LOGO_URL || '',
@@ -6393,7 +6403,7 @@ return data;
 }
 function printHistoricalInvoice(invoiceRow, format) {
 return __awaiter(this, void 0, void 0, function () {
-var _w, itemsRows, r, e_28, pseudoItems, data, _now, _18, itemsHtml, tpl, finalHtml, win_1, itemsHtml, tpl, finalHtml, win_2, e_29;
+var _w, itemsRows, r, e_28, pseudoItems, data, _cur, _now, _18, finalHtml, win_1, itemsHtml, tpl, finalHtml, win_2, e_29;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -6401,7 +6411,7 @@ _w = null;
 if (!_posPrintInFrame()) {
 window.__gmtExtOpen = 1;
 try {
-_w = window.open('', '_blank', format === 'thermal' ? 'width=300,height=700,toolbar=no,menubar=no,location=no' : '');
+_w = window.open('', '_blank', format === 'thermal' ? 'width=380,height=700,toolbar=no,menubar=no,location=no' : '');
 }
 catch (_) { }
 finally {
@@ -6415,54 +6425,52 @@ _w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><t
 catch (_) { }
 _b.label = 1;
 case 1:
-_b.trys.push([1, 12, , 13]);
+_b.trys.push([1, 11, , 12]);
 showToast('⏳ جارٍ تجهيز الطباعة...', 'inf');
 itemsRows = [];
 _b.label = 2;
 case 2:
-_b.trys.push([2, 6, , 7]);
+_b.trys.push([2, 5, , 6]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=eq.").concat(invoiceRow.id, "&select=*"), { headers: sbHeaders() }, 8000)];
 case 3:
 r = _b.sent();
-if (!r.ok) return [3, 5];
+if (!r.ok)
+throw new Error('HTTP ' + r.status);
 return [4, r.json()];
 case 4:
 itemsRows = _b.sent();
-_b.label = 5;
-case 5: return [3, 7];
-case 6:
+return [3, 6];
+case 5:
 e_28 = _b.sent();
-return [3, 7];
-case 7:
+console.warn('invoice_items:', e_28);
+throw new Error('ما قدرنا نجيب قطع الفاتورة — تأكّد من النت وجرّب مرّة تانية');
+case 6:
 if (!itemsRows.length) {
 itemsRows = [{ product_name: 'إجمالي الفاتورة (بدون تفاصيل بنود مسجَّلة)', qty: invoiceRow.items_count || 1, unit_price: Math.abs(Number(invoiceRow.total) || 0) / (invoiceRow.items_count || 1) }];
 }
 pseudoItems = itemsRows.map(function (it) { return ({
-prod: { name: it.product_name || '—' },
+prod: { id: it.product_id, name: it.product_name || '—' },
 qty: Number(it.qty) || 0,
 price: Number(it.unit_price) || 0,
 serials: (window.GMTSerial ? GMTSerial.codesOf(it) : []).map(function (c) { return { code: c }; }),
 }); });
 data = buildHistoricalInvoiceData(invoiceRow, itemsRows);
-_b.label = 8;
-case 8:
-_b.trys.push([8, 10, , 11]);
+_cur = { syp: String(invoiceRow.currency || '').toUpperCase() === 'SYP' && Number(invoiceRow.exchange_rate) > 0, rate: Number(invoiceRow.exchange_rate) || 1 };
+_b.label = 7;
+case 7:
+_b.trys.push([7, 9, , 10]);
 return [4, fetchCustOwed(invoiceRow.customer_phone)];
-case 9:
+case 8:
 _now = _b.sent();
 if (_now != null)
-data.current_balance = _now.toFixed(2) + ' $';
-return [3, 11];
-case 10:
+data.current_balance = _cur.syp ? Math.round(_now * _cur.rate).toLocaleString('en-US') + ' S.P' : _now.toFixed(2) + ' $';
+return [3, 10];
+case 9:
 _18 = _b.sent();
-return [3, 11];
-case 11:
+return [3, 10];
+case 10:
 if (format === 'thermal') {
-itemsHtml = buildRowsCanon(pseudoItems);
-data.ITEMS_ROWS = itemsHtml;
-tpl = TEMPLATE_CANON.replace('{{ITEMS_ROWS}}', itemsHtml);
-finalHtml = fillTpl(tpl, data);
-finalHtml = finalHtml.replace('@page {', '@page { size: 70mm auto !important; margin: 0 !important; -webkit-print-color-adjust: exact !important;');
+finalHtml = _thermalHtml(data, buildRowsCanon(pseudoItems, _cur));
 win_1 = _w;
 if (!win_1) {
 _posPrintHtml(finalHtml);
@@ -6474,13 +6482,14 @@ win_1.document.open();
 win_1.document.write(finalHtml);
 win_1.document.close();
 GMTPrintWhenReady(win_1, function () { try {
+GMTInvoiceTpl.fitPaper(win_1);
 win_1.focus();
 win_1.print();
 }
 catch (e) { } });
 }
 else {
-itemsHtml = buildRowsB(pseudoItems);
+itemsHtml = buildRowsB(pseudoItems, _cur);
 data.ITEMS_ROWS = itemsHtml;
 tpl = _tplB().replace('{{ITEMS_ROWS}}', itemsHtml);
 finalHtml = _a4Finish(fillTpl(tpl, data));
@@ -6500,8 +6509,8 @@ win_2.print();
 }
 catch (e) { } });
 }
-return [3, 13];
-case 12:
+return [3, 12];
+case 11:
 e_29 = _b.sent();
 try {
 if (_w && !_w.closed)
@@ -6510,8 +6519,8 @@ _w.close();
 catch (_) { }
 showToast('خطأ بالطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e_29) : e_29.message), 'err');
 console.error('printHistoricalInvoice:', e_29);
-return [3, 13];
-case 13: return [2];
+return [3, 12];
+case 12: return [2];
 }
 });
 });
@@ -6524,19 +6533,21 @@ var data = getInvoiceData();
 var itemsHtml = mode === 'thermal' ? buildRowsCanon(Object.values(cart)) : buildRowsB(Object.values(cart));
 data.ITEMS_ROWS = itemsHtml;
 if (mode === 'thermal') {
-data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '1f348f');
-data.coupon_qr = makeQRImgSrc(QR_COUPON_URL, 50, 'b91c1c');
+data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');
+data.coupon_qr = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
 }
 var tpl = mode === 'thermal' ? TEMPLATE_CANON : _tplB();
 tpl = tpl.replace('{{ITEMS_ROWS}}', itemsHtml);
 var finalHtml = fillTpl(tpl, data);
-var captureWidth = mode === 'thermal' ? 264 : 794;
+if (mode === 'thermal')
+finalHtml = GMTInvoiceTpl.thermal(finalHtml, 80);
+var captureWidth = mode === 'thermal' ? 273 : 794;
 var capture_html = '<!DOCTYPE html><html><head>'
 + '<meta charset="UTF-8">'
 + '<script src="lib/html2canvas.min.js?v=20261003"><\/script>'
 + '<style>'
 + (mode === 'thermal'
-? 'html,body{margin:0;padding:0;width:264px;background:#fff;}body{width:264px;}'
+? 'html,body{margin:0;padding:0;width:273px;background:#fff;}body{width:273px;}'
 : 'html,body{margin:0;padding:0;width:794px;background:#fff;}')
 + '<\/style>'
 + '<\/head><body>'
@@ -6545,7 +6556,7 @@ var capture_html = '<!DOCTYPE html><html><head>'
 + 'window.onload=function(){'
 + '  if(typeof html2canvas!=="function")return;'
 + '  var el=document.querySelector("' + (mode === 'thermal' ? 'body' : '.page') + '")||document.body;'
-+ '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode === 'thermal' ? ',windowWidth:264' : ',windowWidth:794') + '}).then(function(canvas){'
++ '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode === 'thermal' ? ',windowWidth:273' : ',windowWidth:794') + '}).then(function(canvas){'
 + '    var msg={type:"png_ready",dataUrl:canvas.toDataURL("image/png"),filename:"invoice_' + String(invNum) + '_' + mode + '.png",sendToTelegram:' + sendToTelegram + '};'
 + '    (window.opener||window.parent).postMessage(msg,"*");'
 + '    setTimeout(function(){try{if(window.opener)window.close();}catch(e){}},300);'
@@ -7154,23 +7165,23 @@ _histT = setTimeout(renderInvoiceHistory, 140); }
 function _histLeft(page) {
 return __awaiter(this, void 0, void 0, function () {
 var r, by, _b, _d;
-var _h;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var _f;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 if (!window.GMTSettlements || !GMTSettlements.statementCore)
 return [2];
 return [4, sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers?branch_key=eq.' + encodeURIComponent(branch.key) + '&select=*&order=created_at.asc', { headers: sbHeaders() }, 8000)];
 case 1:
-r = _j.sent();
+r = _h.sent();
 if (!r.ok)
 throw new Error('HTTP ' + r.status);
 by = {};
 _d = (_b = GMTSettlements).statementCore;
-_h = { invoices: page };
+_f = { invoices: page };
 return [4, r.json()];
 case 2:
-_d.apply(_b, [(_h.transfers = _j.sent(), _h)]).sales.forEach(function (x) { by[x.id] = x; });
+_d.apply(_b, [(_f.transfers = _h.sent(), _f)]).sales.forEach(function (x) { by[x.id] = x; });
 page.forEach(function (i) { var x = by[String(i.id)]; i._left = x ? x.rem : 0; });
 return [2];
 }
@@ -8337,7 +8348,7 @@ _backgroundSync().catch(function () { });
 catch (_) { }
 });
 window.addEventListener('gmt-push-open', function (e) { try {
-var u = new URL((e.detail && e.detail.u) || '', location.href), g = u.searchParams.get('go');
+var u = new URL((e.detail && e.detail.u) || '', document.baseURI), g = u.searchParams.get('go');
 if (g)
 _pushGo(g, u.searchParams.get('q'));
 }
@@ -8378,6 +8389,7 @@ if (win) {
 win.document.write(html);
 win.document.close();
 GMTPrintWhenReady(win, function () { try {
+GMTInvoiceTpl.fitPaper(win);
 win.focus();
 win.print();
 }
@@ -8397,6 +8409,7 @@ w.document.open();
 w.document.write(html);
 w.document.close();
 GMTPrintWhenReady(w, function () { try {
+GMTInvoiceTpl.fitPaper(w);
 w.focus();
 w.print();
 }
@@ -8602,9 +8615,9 @@ case 13: return [2];
 }
 function openInvDetailModal(invId) {
 return __awaiter(this, void 0, void 0, function () {
-var inv, isRefund, total, dateStr, _cs, isApproved, statusColor, statusBg, statusLabel, saleTypeBadge, _b, itemsR, commR, items_1, _d, comms, _h, itemsEl, totalComm_1, _isColl_1, cx_1, dbComm, freshApproved, cw, ct, cs, e_43, el, actEl, printRow;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var inv, isRefund, total, dateStr, _cs, isApproved, statusColor, statusBg, statusLabel, saleTypeBadge, _b, itemsR, commR, items_1, _d, comms, _f, itemsEl, totalComm_1, _isColl_1, cx_1, dbComm, freshApproved, cw, ct, cs, e_43, el, actEl, printRow;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 inv = allHistoryInvoices.find(function (i) { return String(i.id) === String(invId); });
 if (!inv)
@@ -8625,35 +8638,35 @@ saleTypeBadge = isRefund
 : '<span style="background:#dcfce7;color:#15803d;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;">💵 نقدي</span>';
 document.getElementById('idm-title').textContent = 'فاتورة #' + (inv.inv_number || inv.id);
 document.getElementById('idm-body').innerHTML = "\n    <div style=\"background:".concat(statusBg, ";border:2px solid ").concat(statusColor, ";border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;\">\n      <span style=\"font-size:12px;font-weight:800;color:").concat(statusColor, ";\">\u062D\u0627\u0644\u0629 \u0627\u0644\u0639\u0645\u0648\u0644\u0629</span>\n      ").concat(statusLabel, "\n    </div>\n\n    <div style=\"display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;\">\n      <div style=\"background:#f8f9ff;border-radius:8px;padding:9px;\">\n        <div style=\"font-size:9px;color:var(--text3);font-weight:800;margin-bottom:2px;\">\u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629</div>\n        <div style=\"font-size:15px;font-weight:900;color:#0f172a;\">#").concat(escH(String(inv.inv_number || inv.id)), "</div>\n      </div>\n      <div style=\"background:#f8f9ff;border-radius:8px;padding:9px;\">\n        <div style=\"font-size:9px;color:var(--text3);font-weight:800;margin-bottom:2px;\">\u0646\u0648\u0639 \u0627\u0644\u0628\u064A\u0639</div>\n        <div style=\"margin-top:2px;\">").concat(saleTypeBadge, "</div>\n      </div>\n      <div style=\"background:#f8f9ff;border-radius:8px;padding:9px;\">\n        <div style=\"font-size:9px;color:var(--text3);font-weight:800;margin-bottom:2px;\">\uD83D\uDC64 \u0627\u0644\u0639\u0645\u064A\u0644</div>\n        <div style=\"font-size:12px;font-weight:800;\">").concat(escH(inv.customer_name || '—'), "</div>\n      </div>\n      <div style=\"background:#f8f9ff;border-radius:8px;padding:9px;\">\n        <div style=\"font-size:9px;color:var(--text3);font-weight:800;margin-bottom:2px;\">\uD83D\uDCDE \u0627\u0644\u0647\u0627\u062A\u0641</div>\n        <div style=\"font-size:12px;font-weight:800;\" dir=\"ltr\">").concat(escH(inv.customer_phone || '—'), "</div>\n      </div>\n      <div style=\"background:#f8f9ff;border-radius:8px;padding:9px;\">\n        <div style=\"font-size:9px;color:var(--text3);font-weight:800;margin-bottom:2px;\">\uD83C\uDFF7\uFE0F \u0627\u0644\u0628\u0627\u0626\u0639</div>\n        <div style=\"font-size:12px;font-weight:800;\">").concat(escH(inv.cashier_name || inv.created_by || (currentUser === null || currentUser === void 0 ? void 0 : currentUser.display_name) || '—'), "</div>\n      </div>\n      <div style=\"background:#f8f9ff;border-radius:8px;padding:9px;\">\n        <div style=\"font-size:9px;color:var(--text3);font-weight:800;margin-bottom:2px;\">\uD83D\uDCC5 \u0627\u0644\u062A\u0627\u0631\u064A\u062E</div>\n        <div style=\"font-size:11px;font-weight:700;\">").concat(dateStr, "</div>\n      </div>\n      ").concat(inv.coupon_code ? "\n      <div style=\"background:#fff1f2;border-radius:8px;padding:9px;border:1px dashed #f3a3ae;grid-column:1/-1;\">\n        <div style=\"font-size:9px;color:#A80016;font-weight:800;margin-bottom:2px;\">\uD83C\uDF9F\uFE0F \u0643\u0648\u0628\u0648\u0646 \u0645\u0633\u062A\u062E\u062F\u0645</div>\n        <div style=\"display:flex;justify-content:space-between;align-items:center;\">\n          <span style=\"font-size:13px;font-weight:900;color:#A80016;letter-spacing:1px;\">".concat(escH(inv.coupon_code), "</span>\n          <span style=\"font-size:13px;font-weight:900;color:#dc2626;\">\u2212$").concat(Number(inv.discount_amount || inv.discount || 0).toFixed(2), "</span>\n        </div>\n      </div>") : '', "\n      ").concat(inv.notes ? "\n      <div style=\"background:#fffbeb;border-radius:8px;padding:9px;grid-column:1/-1;\">\n        <div style=\"font-size:9px;color:#78350f;font-weight:800;margin-bottom:2px;\">\uD83D\uDCDD \u0645\u0644\u0627\u062D\u0638\u0627\u062A</div>\n        <div style=\"font-size:12px;color:#78350f;font-weight:700;\">".concat(escH(inv.notes), "</div>\n      </div>") : '', "\n    </div>\n\n    <div style=\"background:").concat(isRefund ? '#fef2f2' : '#f0fdf4', ";border-radius:10px;padding:12px;text-align:center;margin-bottom:12px;\">\n      <div style=\"font-size:10px;font-weight:800;color:var(--text3);\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0646\u0647\u0627\u0626\u064A</div>\n      <div style=\"font-size:28px;font-weight:900;color:").concat(isRefund ? '#dc2626' : '#15803d', ";\">").concat(isRefund ? '-' : '', "$").concat(Math.abs(total).toFixed(2), "</div>\n      ").concat(!isRefund && inv._left > 0.004 ? "<div data-idm-left style=\"display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;\"><div style=\"background:#fff;border-radius:9px;padding:7px;\"><div style=\"font-size:11px;font-weight:800;color:#047857;\">\u0648\u0627\u0635\u0644</div><b dir=\"ltr\" style=\"font-size:16px;color:#047857;\">$".concat((total - inv._left).toFixed(2), "</b></div><div style=\"background:#fff7ed;border:1px solid #fdba74;border-radius:9px;padding:7px;\"><div style=\"font-size:11px;font-weight:800;color:#9a3412;\">\u0628\u0627\u0642\u064A \u0639\u0644\u0649 \u0627\u0644\u0632\u0628\u0648\u0646</div><b dir=\"ltr\" style=\"font-size:16px;color:#9a3412;\">$").concat(inv._left.toFixed(2), "</b></div></div>") : '', "\n      ").concat((inv.discount_amount || inv.discount) > 0 && !inv.coupon_code ? "<div style=\"font-size:11px;color:#dc2626;font-weight:700;\">\u064A\u0634\u0645\u0644 \u062E\u0635\u0645 $".concat(Number(inv.discount_amount || inv.discount).toFixed(2), "</div>") : '', "\n    </div>\n\n    <div style=\"font-size:11px;font-weight:800;color:var(--text3);margin-bottom:6px;\">\uD83D\uDED2 \u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A</div>\n    <div id=\"idm-items-list\" style=\"background:#f8f9ff;border-radius:8px;border:1px solid #e5e7eb;overflow:hidden;margin-bottom:12px;\">\n      <div style=\"text-align:center;padding:16px;color:var(--text3);font-size:12px;\">\u23F3 \u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0645\u064A\u0644...</div>\n    </div>\n    <div id=\"idm-raise\"></div>\n    <div id=\"idm-talk\"></div>\n    <div id=\"idm-note\"></div>\n    <!-- (WAR-D02a) \u0643\u0641\u0627\u0644\u0627\u062A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629\u061B \u062A\u064F\u0645\u0644\u0623 \u0642\u0631\u0627\u0621\u0629\u064B \u0641\u0642\u0637 \u0628\u0639\u062F \u0641\u062A\u062D \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644. -->\n    <div id=\"idm-warr\"></div>\n\n    <div id=\"idm-commission-wrap\" style=\"display:none;background:linear-gradient(135deg,#f8fafc,#eff6ff);border-radius:10px;padding:12px;border:1.5px solid #bfdbfe;margin-bottom:10px;\">\n      <div style=\"font-size:10px;font-weight:800;color:#0f172a;margin-bottom:4px;\">\u0639\u0645\u0648\u0644\u062A\u0643 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629</div>\n      <div id=\"idm-commission-total\" style=\"font-size:22px;font-weight:900;color:#0f172a;\"></div>\n      <div id=\"idm-commission-status\" style=\"font-size:11px;font-weight:700;color:#0f172a;margin-top:4px;\"></div>\n    </div>\n  ");
-_j.label = 1;
+_h.label = 1;
 case 1:
-_j.trys.push([1, 9, , 10]);
+_h.trys.push([1, 9, , 10]);
 return [4, Promise.all([
 fetch(CONFIG.SUPABASE_URL + '/rest/v1/invoice_items?invoice_id=eq.' + invId + '&select=*', { headers: sbHeaders() }),
 fetch(CONFIG.SUPABASE_URL + '/rest/v1/invoice_commissions?invoice_id=eq.' + invId + '&select=*', { headers: sbHeaders() }).catch(function () { return null; })
 ])];
 case 2:
-_b = __read.apply(void 0, [_j.sent(), 2]), itemsR = _b[0], commR = _b[1];
+_b = __read.apply(void 0, [_h.sent(), 2]), itemsR = _b[0], commR = _b[1];
 if (!itemsR.ok) return [3, 4];
 return [4, itemsR.json()];
 case 3:
-_d = _j.sent();
+_d = _h.sent();
 return [3, 5];
 case 4:
 _d = [];
-_j.label = 5;
+_h.label = 5;
 case 5:
 items_1 = _d;
 if (!(commR && commR.ok)) return [3, 7];
 return [4, commR.json()];
 case 6:
-_h = _j.sent();
+_f = _h.sent();
 return [3, 8];
 case 7:
-_h = [];
-_j.label = 8;
+_f = [];
+_h.label = 8;
 case 8:
-comms = _h;
+comms = _f;
 itemsEl = document.getElementById('idm-items-list');
 if (itemsEl) {
 if (items_1.length) {
@@ -8703,7 +8716,7 @@ itemsEl.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text
 }
 return [3, 10];
 case 9:
-e_43 = _j.sent();
+e_43 = _h.sent();
 el = document.getElementById('idm-items-list');
 if (el)
 el.innerHTML = "<div style=\"text-align:center;padding:12px;color:#dc2626;font-size:11px;\">\u062E\u0637\u0623: ".concat(e_43.message, "</div>");
@@ -8977,26 +8990,26 @@ bcSelSummary();
 function renderBcInvoiceTab(tab) {
 return __awaiter(this, void 0, void 0, function () {
 var body, r, rows, _b, r, rows, _d, e_45;
-return __generator(this, function (_h) {
-switch (_h.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
 body = document.getElementById('bc-body');
 body.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px;">جارٍ التحميل...</div>';
-_h.label = 1;
+_f.label = 1;
 case 1:
-_h.trys.push([1, 12, , 13]);
+_f.trys.push([1, 12, , 13]);
 if (!(tab === 'transfer')) return [3, 6];
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/branch_stock_transfers?to_branch=eq.").concat(branch.key, "&order=created_at.desc&limit=40&select=id,transfer_number,from_branch_name,status,created_at"), { headers: sbHeaders() }, 8000)];
 case 2:
-r = _h.sent();
+r = _f.sent();
 if (!r.ok) return [3, 4];
 return [4, r.json()];
 case 3:
-_b = _h.sent();
+_b = _f.sent();
 return [3, 5];
 case 4:
 _b = [];
-_h.label = 5;
+_f.label = 5;
 case 5:
 rows = _b;
 if (!rows.length) {
@@ -9007,15 +9020,15 @@ body.innerHTML = rows.map(function (t) { return "\n        <div onclick=\"select
 return [3, 11];
 case 6: return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/import_log?dest_branch=eq.").concat(branch.key, "&order=created_at.desc&limit=40&select=id,inv_number,supplier,status,created_at,items_snapshot"), { headers: sbHeaders() }, 8000)];
 case 7:
-r = _h.sent();
+r = _f.sent();
 if (!r.ok) return [3, 9];
 return [4, r.json()];
 case 8:
-_d = _h.sent();
+_d = _f.sent();
 return [3, 10];
 case 9:
 _d = [];
-_h.label = 10;
+_f.label = 10;
 case 10:
 rows = _d;
 if (!rows.length) {
@@ -9024,10 +9037,10 @@ return [2];
 }
 window._bcPurchaseRows = rows;
 body.innerHTML = rows.map(function (t) { return "\n        <div onclick='selectBcPurchase(".concat(JSON.stringify(String(t.id)), ")' style=\"padding:10px;border:1.5px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer;\" id=\"bc-row-").concat(escH(String(t.id)), "\">\n          <div style=\"font-size:12px;font-weight:800;\">#").concat(escH(t.inv_number || t.id), " ").concat(t.supplier ? '— ' + escH(t.supplier) : '', "</div>\n          <div style=\"font-size:10px;color:var(--text3);margin-top:2px;\">").concat(posTime(t.created_at), " \u00B7 ").concat(t.status === 'arrived' ? 'واصلة' : 'بالطريق', "</div>\n        </div>"); }).join('');
-_h.label = 11;
+_f.label = 11;
 case 11: return [3, 13];
 case 12:
-e_45 = _h.sent();
+e_45 = _f.sent();
 body.innerHTML = "<div style=\"text-align:center;padding:20px;color:var(--danger);font-size:12px;\">\u062E\u0637\u0623: ".concat(escH(e_45.message), "</div>");
 return [3, 13];
 case 13: return [2];
@@ -9675,9 +9688,9 @@ el.querySelector(':scope > [data-sc-foot]').innerHTML = _foot;
 var _SC_MV = { purchase: '🛒 شراء', transfer_in: '📥 نقل وارد', transfer_out: '📤 نقل صادر', sale: '💰 بيع', store_order: '🛍️ أوردر متجر', admin_invoice: '🧾 فاتورة إدارة', return: '↩️ مرتجع', adjust_up: '✏️ تعديل +', adjust_down: '✏️ تعديل −', correction: '🔧 تصحيح', damage: '💥 تالف' };
 function scWhere(id) {
 return __awaiter(this, void 0, void 0, function () {
-var p, old, _gmtM_SH_D04v_4, box, body, row, moves, r, j, _b, _29, r, _d, _30, brs, r, j, _h, _31, qty, tot, _am;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var p, old, _gmtM_SH_D04v_4, box, body, row, moves, r, j, _b, _29, r, _d, _30, brs, r, j, _f, _31, qty, tot, _am;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 p = allProducts.find(function (x) { return String(x.id) === String(id); });
 if (!p)
@@ -9704,71 +9717,71 @@ _gmtM_SH_D04v_4.body.innerHTML = '<div style="background:#fff;width:100%;max-wid
 box.querySelector('[data-x]').onclick = function () { return _gmtM_SH_D04v_4.close(); };
 body = box.querySelector('[data-body]');
 row = p, moves = [];
-_j.label = 1;
+_h.label = 1;
 case 1:
-_j.trys.push([1, 6, , 7]);
+_h.trys.push([1, 6, , 7]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=eq.").concat(encodeURIComponent(id), "&select=*"), { headers: sbHeaders() }, 8000)];
 case 2:
-r = _j.sent();
+r = _h.sent();
 if (!r.ok) return [3, 4];
 return [4, r.json()];
 case 3:
-_b = _j.sent();
+_b = _h.sent();
 return [3, 5];
 case 4:
 _b = [];
-_j.label = 5;
+_h.label = 5;
 case 5:
 j = _b;
 if (j && j[0])
 row = j[0];
 return [3, 7];
 case 6:
-_29 = _j.sent();
+_29 = _h.sent();
 return [3, 7];
 case 7:
-_j.trys.push([7, 12, , 13]);
+_h.trys.push([7, 12, , 13]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/stock_moves?item_id=eq.").concat(encodeURIComponent(id), "&branch_key=eq.").concat(encodeURIComponent(branch.key), "&select=created_at,delta,qty_after,reason,ref_type,user_name&order=created_at.desc&limit=8"), { headers: sbHeaders() }, 8000)];
 case 8:
-r = _j.sent();
+r = _h.sent();
 if (!r.ok) return [3, 10];
 return [4, r.json()];
 case 9:
-_d = _j.sent();
+_d = _h.sent();
 return [3, 11];
 case 10:
 _d = [];
-_j.label = 11;
+_h.label = 11;
 case 11:
 moves = _d;
 return [3, 13];
 case 12:
-_30 = _j.sent();
+_30 = _h.sent();
 return [3, 13];
 case 13:
 brs = (typeof branches !== 'undefined' && Array.isArray(branches)) ? branches : [];
 if (!(brs.length < 2)) return [3, 20];
-_j.label = 14;
+_h.label = 14;
 case 14:
-_j.trys.push([14, 19, , 20]);
+_h.trys.push([14, 19, , 20]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order.asc"), { headers: sbHeaders() }, 8000)];
 case 15:
-r = _j.sent();
+r = _h.sent();
 if (!r.ok) return [3, 17];
 return [4, r.json()];
 case 16:
-_h = _j.sent();
+_f = _h.sent();
 return [3, 18];
 case 17:
-_h = [];
-_j.label = 18;
+_f = [];
+_h.label = 18;
 case 18:
-j = _h;
+j = _f;
 if (Array.isArray(j) && j.length)
 brs = j.map(function (d) { return ({ key: d.key_name, name: d.display_name }); });
 return [3, 20];
 case 19:
-_31 = _j.sent();
+_31 = _h.sent();
 return [3, 20];
 case 20:
 if (!brs.some(function (b) { return b.key === branch.key; }))
@@ -11551,11 +11564,11 @@ case 4: return [2];
 }
 function _confirmRefundInner() {
 return __awaiter(this, void 0, void 0, function () {
-var reason, refundedItems, _loop_3, refundedItems_1, refundedItems_1_1, it, state_3, e_56_1, btn, alreadyRefunded_1, _prevOk, prevR, prevInvoices, ids, prevItemsR, prevItems, e_57, capped_1, _origBranchKey, _bk_1, _bn, _origRaw, _origTotal, _ratio_1, _refundRaw, totalRefund, _debtRem, _paidNow, _freshInv, fr, rr, _38, _srcInv, _remRaw, _colPaid, _39, debtCancelled, cashBack, refundRes, savedRefundInv_1, _refundIssues, refundItemsPayload, rit, _damaged, _lossUsd_1, _noCost_1, _isAdm, lr, eL_2, _loop_4, _b, _d, item, e_58_1, okDebt, t, cur, _h, _j, _o, _s, _v, nextRem, pr, rr, _40, cr, rows, netCur, remainingRaw, share, _hasItemComm, _itemRev, reversal, orig, allApproved, cm, e_59, _rc, refundItemsText, e_60;
-var e_56, _x, e_58, _y;
-var _z, _0;
-return __generator(this, function (_41) {
-switch (_41.label) {
+var reason, refundedItems, _loop_3, refundedItems_1, refundedItems_1_1, it, state_3, e_56_1, btn, alreadyRefunded_1, _prevOk, prevR, prevInvoices, ids, prevItemsR, prevItems, e_57, capped_1, _origBranchKey, _bk_1, _bn, _origRaw, _origTotal, _ratio_1, _refundRaw, totalRefund, _debtRem, _paidNow, _freshInv, fr, rr, _38, _srcInv, _remRaw, _colPaid, _39, debtCancelled, cashBack, refundRes, savedRefundInv_1, _refundIssues, refundItemsPayload, rit, _damaged, _lossUsd_1, _noCost_1, _isAdm, lr, eL_2, _loop_4, _b, _d, item, e_58_1, okDebt, t, cur, _f, _h, _j, _o, _s, nextRem, pr, rr, _40, cr, rows, netCur, remainingRaw, share, _hasItemComm, _itemRev, reversal, orig, allApproved, cm, e_59, _rc, refundItemsText, e_60;
+var e_56, _v, e_58, _x;
+var _y, _z;
+return __generator(this, function (_0) {
+switch (_0.label) {
 case 0:
 if (!refundInvoice)
 return [2];
@@ -11563,7 +11576,7 @@ if (refundInvoice.sale_type === 'مرتجع' || refundInvoice.is_refund || refun
 showToast('❌ هذه فاتورة مرتجع — لا يُرجَع المرتجع', 'err');
 return [2];
 }
-reason = ((_z = document.getElementById('refund-reason')) === null || _z === void 0 ? void 0 : _z.value.trim()) || 'إرجاع';
+reason = ((_y = document.getElementById('refund-reason')) === null || _y === void 0 ? void 0 : _y.value.trim()) || 'إرجاع';
 refundedItems = refundItems
 .map(function (item) {
 var _b;
@@ -11577,9 +11590,9 @@ showToast('يرجى تحديد بنود للإرجاع', 'err');
 return [2];
 }
 _loop_3 = function (it) {
-var codes, fields, j, v, _sc, appr, _42, _41, why, _43, _44;
-return __generator(this, function (_45) {
-switch (_45.label) {
+var codes, fields, j, v, _sc, appr, _41, _41, why, _42, _43;
+return __generator(this, function (_44) {
+switch (_44.label) {
 case 0:
 codes = window.GMTSerial ? GMTSerial.codesOf(it) : [];
 if (!codes.length)
@@ -11595,7 +11608,7 @@ if (it.refundQty === 1)
 fields.push({ k: 'scan', label: 'أو امسح/اكتب رقم الجهاز الراجع فعلياً (اختياري)', type: 'text', dir: 'ltr', placeholder: 'IMEI / السيريال', value: '' });
 return [4, GMTAsk.form('«' + (it.product_name || it.name || '') + '»: رجع ' + it.refundQty + ' من ' + codes.length + ' — أيّ جهاز رجع؟ (رقمه)', { title: '🔢 رقم الجهاز المرتجع', okText: 'تمام', fields: fields, submit: function (x) { var a = fields.filter(function (f) { return f.k !== 'scan'; }).map(function (f) { return x[f.k]; }); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } })];
 case 1:
-v = _45.sent();
+v = _44.sent();
 if (!v) {
 showToast('أُلغي الإرجاع — ما تحدّد رقم الجهاز', 'inf');
 return [2, { value: void 0 }];
@@ -11608,35 +11621,35 @@ it._retCodes = [codes.find(function (c) { return String(c).toUpperCase() === _sc
 return [3, 10];
 case 2:
 appr = false;
-_45.label = 3;
+_44.label = 3;
 case 3:
-_45.trys.push([3, 6, , 7]);
-_42 = window.GMTAuth && GMTAuth.ask;
-if (!_42) return [3, 5];
+_44.trys.push([3, 6, , 7]);
+_41 = window.GMTAuth && GMTAuth.ask;
+if (!_41) return [3, 5];
 return [4, GMTAuth.ask('pos', '🔒 جهاز مختلف عن الفاتورة — موافقة الإدارة')];
 case 4:
-_42 = (_45.sent());
-_45.label = 5;
+_41 = (_44.sent());
+_44.label = 5;
 case 5:
-appr = !!(_42);
+appr = !!(_41);
 return [3, 7];
 case 6:
-_41 = _45.sent();
+_41 = _44.sent();
 return [3, 7];
 case 7:
 if (!appr) {
 showToast('أُلغي الإرجاع — الجهاز الراجع مختلف عن الفاتورة ولا موافقة إدارة', 'err');
 return [2, { value: void 0 }];
 }
-_43 = String;
-_44 = window.GMTAsk;
-if (!_44) return [3, 9];
+_42 = String;
+_43 = window.GMTAsk;
+if (!_43) return [3, 9];
 return [4, GMTAsk.prompt('الرقم الراجع «' + _sc + '» غير موجود بالفاتورة (' + codes.join(' · ') + ').\nاكتب سبب قبوله (مطلوب — يُسجَّل بالسجلّ):', { title: '📝 سبب قبول جهاز مختلف' })];
 case 8:
-_44 = (_45.sent());
-_45.label = 9;
+_43 = (_44.sent());
+_44.label = 9;
 case 9:
-why = _43.apply(void 0, [(_44) || '']).trim();
+why = _42.apply(void 0, [(_43) || '']).trim();
 if (!why) {
 showToast('أُلغي الإرجاع — السبب مطلوب', 'err');
 return [2, { value: void 0 }];
@@ -11646,36 +11659,36 @@ window.GMTAudit && GMTAudit.log({ action: 'refund_device_mismatch', entity: 'inv
 }
 catch (_) { }
 it._retCodes = [];
-_45.label = 10;
+_44.label = 10;
 case 10: return [2];
 }
 });
 };
-_41.label = 1;
+_0.label = 1;
 case 1:
-_41.trys.push([1, 6, 7, 8]);
+_0.trys.push([1, 6, 7, 8]);
 refundedItems_1 = __values(refundedItems), refundedItems_1_1 = refundedItems_1.next();
-_41.label = 2;
+_0.label = 2;
 case 2:
 if (!!refundedItems_1_1.done) return [3, 5];
 it = refundedItems_1_1.value;
 return [5, _loop_3(it)];
 case 3:
-state_3 = _41.sent();
+state_3 = _0.sent();
 if (typeof state_3 === "object")
 return [2, state_3.value];
-_41.label = 4;
+_0.label = 4;
 case 4:
 refundedItems_1_1 = refundedItems_1.next();
 return [3, 2];
 case 5: return [3, 8];
 case 6:
-e_56_1 = _41.sent();
+e_56_1 = _0.sent();
 e_56 = { error: e_56_1 };
 return [3, 8];
 case 7:
 try {
-if (refundedItems_1_1 && !refundedItems_1_1.done && (_x = refundedItems_1.return)) _x.call(refundedItems_1);
+if (refundedItems_1_1 && !refundedItems_1_1.done && (_v = refundedItems_1.return)) _v.call(refundedItems_1);
 }
 finally { if (e_56) throw e_56.error; }
 return [7];
@@ -11686,41 +11699,41 @@ btn.disabled = true;
 btn.textContent = '⏳ جارٍ المعالجة...';
 }
 showLoad('جارٍ التحقق من إرجاعات سابقة...');
-_41.label = 9;
+_0.label = 9;
 case 9:
-_41.trys.push([9, 65, 66, 67]);
+_0.trys.push([9, 65, 66, 67]);
 alreadyRefunded_1 = {};
 _prevOk = false;
-_41.label = 10;
+_0.label = 10;
 case 10:
-_41.trys.push([10, 18, , 19]);
+_0.trys.push([10, 18, , 19]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?original_invoice_id=eq.").concat(refundInvoice.id, "&select=id"), { headers: sbHeaders() }, 6000)];
 case 11:
-prevR = _41.sent();
+prevR = _0.sent();
 if (!prevR.ok) return [3, 17];
 return [4, prevR.json()];
 case 12:
-prevInvoices = _41.sent();
+prevInvoices = _0.sent();
 if (!(Array.isArray(prevInvoices) && prevInvoices.length)) return [3, 16];
 ids = prevInvoices.map(function (x) { return x.id; }).join(',');
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=in.(").concat(ids, ")&select=product_id,qty"), { headers: sbHeaders() }, 6000)];
 case 13:
-prevItemsR = _41.sent();
+prevItemsR = _0.sent();
 if (!prevItemsR.ok) return [3, 15];
 return [4, prevItemsR.json()];
 case 14:
-prevItems = _41.sent();
+prevItems = _0.sent();
 prevItems.forEach(function (pi) { alreadyRefunded_1[pi.product_id] = (alreadyRefunded_1[pi.product_id] || 0) + Math.abs(Number(pi.qty) || 0); });
 _prevOk = true;
-_41.label = 15;
+_0.label = 15;
 case 15: return [3, 17];
 case 16:
 if (Array.isArray(prevInvoices))
 _prevOk = true;
-_41.label = 17;
+_0.label = 17;
 case 17: return [3, 19];
 case 18:
-e_57 = _41.sent();
+e_57 = _0.sent();
 _prevOk = false;
 return [3, 19];
 case 19:
@@ -11766,36 +11779,36 @@ _ratio_1 = (_origRaw > 0 && isFinite(_origTotal)) ? Math.max(0, Math.min(1, _ori
 _refundRaw = refundedItems.reduce(function (s2, i) { return s2 + Number(i.unit_price || i.price || 0) * i.refundQty; }, 0);
 totalRefund = round2(_refundRaw * _ratio_1);
 _debtRem = 0, _paidNow = 0, _freshInv = null;
-_41.label = 20;
+_0.label = 20;
 case 20:
-_41.trys.push([20, 24, , 25]);
+_0.trys.push([20, 24, , 25]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=id,total,paid_amount,remaining_amount,payment_status,sale_type,cashier_name"), { headers: sbHeaders() }, 8000)];
 case 21:
-fr = _41.sent();
+fr = _0.sent();
 if (!fr.ok) return [3, 23];
 return [4, fr.json()];
 case 22:
-rr = _41.sent();
+rr = _0.sent();
 _freshInv = Array.isArray(rr) ? rr[0] : null;
-_41.label = 23;
+_0.label = 23;
 case 23: return [3, 25];
 case 24:
-_38 = _41.sent();
+_38 = _0.sent();
 return [3, 25];
 case 25:
 _srcInv = _freshInv || refundInvoice;
 _remRaw = Math.max(0, Number(_srcInv.remaining_amount) || 0);
 _colPaid = 0;
 if (!(_remRaw > 0.004)) return [3, 29];
-_41.label = 26;
+_0.label = 26;
 case 26:
-_41.trys.push([26, 28, , 29]);
+_0.trys.push([26, 28, , 29]);
 return [4, posCollected([refundInvoice.id])];
 case 27:
-_colPaid = (_41.sent())[String(refundInvoice.id)] || 0;
+_colPaid = (_0.sent())[String(refundInvoice.id)] || 0;
 return [3, 29];
 case 28:
-_39 = _41.sent();
+_39 = _0.sent();
 throw new Error('ما قدرنا نتأكّد إذا الزبون دفع (النت ضعيف) — ما تغيّر شي، جرّب مرّة تانية');
 case 29:
 _debtRem = round2(Math.max(0, _remRaw - _colPaid));
@@ -11822,7 +11835,7 @@ exchange_rate: String(refundInvoice.currency || '').toUpperCase() === 'SYP' ? (N
 syp_total: refundSypOf(totalRefund) ? -refundSypOf(totalRefund) : null,
 }, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 30:
-refundRes = _41.sent();
+refundRes = _0.sent();
 if (refundRes.error) {
 throw new Error('فشل حفظ فاتورة الإرجاع: ' + refundRes.error + ' — لم يُعدَّل أي مخزون أو عمولة، حاول مرة أخرى');
 }
@@ -11848,7 +11861,7 @@ total: round2(Number(item.unit_price || item.price || 0) * item.refundQty * _rat
 }); });
 return [4, sbPostAdaptive('/rest/v1/invoice_items', refundItemsPayload, { keep: ['invoice_id', 'product_id', 'qty'] })];
 case 31:
-rit = _41.sent();
+rit = _0.sent();
 if (rit.error)
 _refundIssues.push('تعذّر حفظ بنود المرتجع (' + String(rit.error).slice(0, 70) + ')');
 _damaged = (document.getElementById('refund-condition') || {}).value === 'damaged';
@@ -11870,28 +11883,28 @@ return !!(window.GMTRole && GMTRole.isAdmin());
 catch (_) {
 return false;
 } })();
-_41.label = 32;
+_0.label = 32;
 case 32:
-_41.trys.push([32, 34, , 35]);
+_0.trys.push([32, 34, , 35]);
 return [4, sbPostAdaptive('/rest/v1/gmt_expenses', [GMTUtil.returnLossRow({ ref: 'فاتورة #' + (refundInvoice.inv_number || refundInvoice.id), condition: 'تالف', amount: _lossUsd_1, approved: _isAdm,
 by: (typeof getOperatorName === 'function' && getOperatorName()) || branch.name || 'نقطة البيع',
-note: refundedItems.map(function (i) { return (i.product_name || i.name || '') + ' ×' + i.refundQty; }).join(' · ') + (_noCost_1.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost_1.join('، ') : '') + ' · ' + (((_0 = document.getElementById('refund-reason')) === null || _0 === void 0 ? void 0 : _0.value) || '') })], { keep: ['title', 'amount', 'currency'] })];
+note: refundedItems.map(function (i) { return (i.product_name || i.name || '') + ' ×' + i.refundQty; }).join(' · ') + (_noCost_1.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost_1.join('، ') : '') + ' · ' + (((_z = document.getElementById('refund-reason')) === null || _z === void 0 ? void 0 : _z.value) || '') })], { keep: ['title', 'amount', 'currency'] })];
 case 33:
-lr = _41.sent();
+lr = _0.sent();
 if (lr.error)
 _refundIssues.push('تعذّر تسجيل خسارة التالف (' + String(lr.error).slice(0, 60) + ')');
 else if (_noCost_1.length)
 _refundIssues.push('خسارة التالف انسجّلت ' + _lossUsd_1.toFixed(2) + '$ — بس ' + _noCost_1.join('، ') + ' بلا كلفة معروفة (ما انحسب)');
 return [3, 35];
 case 34:
-eL_2 = _41.sent();
+eL_2 = _0.sent();
 _refundIssues.push('تعذّر تسجيل خسارة التالف: ' + ((eL_2 && eL_2.message) || eL_2));
 return [3, 35];
 case 35:
 _loop_4 = function (item) {
 var pid, res, idx;
-return __generator(this, function (_46) {
-switch (_46.label) {
+return __generator(this, function (_45) {
+switch (_45.label) {
 case 0:
 pid = item.product_id || null;
 if (!pid) {
@@ -11900,7 +11913,7 @@ return [2, "continue"];
 }
 return [4, adjustBranchStockAtomic(pid, _bk_1, item.refundQty, 'inc', NaN, { src: 'return', ref: savedRefundInv_1 && savedRefundInv_1.id })];
 case 1:
-res = _46.sent();
+res = _45.sent();
 if (res.ok) {
 idx = allProducts.findIndex(function (p) { return String(p.id) === String(pid); });
 if (idx >= 0 && _bk_1 === branch.key)
@@ -11913,29 +11926,29 @@ return [2];
 }
 });
 };
-_41.label = 36;
+_0.label = 36;
 case 36:
-_41.trys.push([36, 41, 42, 43]);
+_0.trys.push([36, 41, 42, 43]);
 _b = __values((_damaged ? [] : refundedItems)), _d = _b.next();
-_41.label = 37;
+_0.label = 37;
 case 37:
 if (!!_d.done) return [3, 40];
 item = _d.value;
 return [5, _loop_4(item)];
 case 38:
-_41.sent();
-_41.label = 39;
+_0.sent();
+_0.label = 39;
 case 39:
 _d = _b.next();
 return [3, 37];
 case 40: return [3, 43];
 case 41:
-e_58_1 = _41.sent();
+e_58_1 = _0.sent();
 e_58 = { error: e_58_1 };
 return [3, 43];
 case 42:
 try {
-if (_d && !_d.done && (_y = _b.return)) _y.call(_b);
+if (_d && !_d.done && (_x = _b.return)) _x.call(_b);
 }
 finally { if (e_58) throw e_58.error; }
 return [7];
@@ -11943,42 +11956,42 @@ case 43:
 if (!(debtCancelled > 0)) return [3, 56];
 okDebt = false;
 t = 0;
-_41.label = 44;
+_0.label = 44;
 case 44:
 if (!(t < 3 && !okDebt)) return [3, 55];
-_41.label = 45;
+_0.label = 45;
 case 45:
-_41.trys.push([45, 53, , 54]);
+_0.trys.push([45, 53, , 54]);
 if (!(t === 0)) return [3, 46];
-_h = _remRaw;
+_f = _remRaw;
 return [3, 49];
 case 46:
-_o = (_j = Math).max;
-_s = [0];
-_v = Number;
+_j = (_h = Math).max;
+_o = [0];
+_s = Number;
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=remaining_amount"), { headers: sbHeaders() }, 8000)];
-case 47: return [4, (_41.sent()).json()];
+case 47: return [4, (_0.sent()).json()];
 case 48:
-_h = _o.apply(_j, _s.concat([_v.apply(void 0, [((_41.sent())[0] || {}).remaining_amount]) || 0]));
-_41.label = 49;
+_f = _j.apply(_h, _o.concat([_s.apply(void 0, [((_0.sent())[0] || {}).remaining_amount]) || 0]));
+_0.label = 49;
 case 49:
-cur = _h;
+cur = _f;
 nextRem = round2(Math.max(0, cur - Math.min(cur, debtCancelled)));
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&remaining_amount=eq.").concat(cur), {
 method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
 body: JSON.stringify({ remaining_amount: nextRem, payment_status: nextRem <= 0.004 ? 'paid' : (_paidNow > 0.004 ? 'partial' : 'unpaid') })
 }, 8000)];
 case 50:
-pr = _41.sent();
+pr = _0.sent();
 if (!pr.ok) return [3, 52];
 return [4, pr.json().catch(function () { return []; })];
 case 51:
-rr = _41.sent();
+rr = _0.sent();
 okDebt = Array.isArray(rr) && rr.length > 0;
-_41.label = 52;
+_0.label = 52;
 case 52: return [3, 54];
 case 53:
-_40 = _41.sent();
+_40 = _0.sent();
 return [3, 54];
 case 54:
 t++;
@@ -11986,16 +11999,16 @@ return [3, 44];
 case 55:
 if (!okDebt)
 _refundIssues.push('لم يُخفَّض دين الفاتورة الأصلية (' + debtCancelled.toFixed(2) + '$) — عدّله من تحصيل الديون');
-_41.label = 56;
+_0.label = 56;
 case 56:
-_41.trys.push([56, 63, , 64]);
+_0.trys.push([56, 63, , 64]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_commissions?invoice_id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=amount,approved,paid,cashier_name,created_by"), { headers: sbHeaders() }, 8000)];
 case 57:
-cr = _41.sent();
+cr = _0.sent();
 if (!cr.ok) return [3, 61];
 return [4, cr.json()];
 case 58:
-rows = _41.sent();
+rows = _0.sent();
 netCur = (rows || []).reduce(function (s2, r) { return s2 + (Number(r.amount) || 0); }, 0);
 remainingRaw = (refundItems || []).reduce(function (s2, i) {
 var pid = i.product_id || null;
@@ -12022,17 +12035,17 @@ approved: allApproved,
 created_by: 'auto_refund_reversal',
 }], ['invoice_id', 'amount'])];
 case 59:
-cm = _41.sent();
+cm = _0.sent();
 if (!cm.ok)
 _refundIssues.push('تعذّر تسجيل عكس العمولة (' + String(cm.error).slice(0, 60) + ')');
-_41.label = 60;
+_0.label = 60;
 case 60: return [3, 62];
 case 61:
 _refundIssues.push('تعذّر قراءة عمولة الفاتورة الأصلية لعكسها');
-_41.label = 62;
+_0.label = 62;
 case 62: return [3, 64];
 case 63:
-e_59 = _41.sent();
+e_59 = _0.sent();
 _refundIssues.push('تعذّر عكس العمولة: ' + ((e_59 && e_59.message) || e_59));
 return [3, 64];
 case 64:
@@ -12080,7 +12093,7 @@ if (!window.__refundFromExchange)
 _showRefundDone(window.__lastRefund || {}, totalRefund);
 return [3, 67];
 case 65:
-e_60 = _41.sent();
+e_60 = _0.sent();
 hideLoad();
 showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_60) : e_60.message), 'err');
 return [3, 67];
@@ -12886,7 +12899,7 @@ delete cart[id];
 offerAddSplit(p, items);
 };
 function toggleProd(id) {
-var _b, _d, _h;
+var _b, _d, _f;
 var p = allProducts.find(function (x) { return String(x.id) === String(id); });
 if (!p)
 return;
@@ -12936,7 +12949,7 @@ else {
 cart[id] = { prod: p, qty: 1, price: Number(p.price) || 0, _seq: ++_cartSeq };
 showToast("\u2713 ".concat(p.name), 'ok');
 setTimeout(function () { return _lowStockNotice(p, qty - 1); }, 900);
-(_h = navigator.vibrate) === null || _h === void 0 ? void 0 : _h.call(navigator, 20);
+(_f = navigator.vibrate) === null || _f === void 0 ? void 0 : _f.call(navigator, 20);
 var card_1 = document.querySelector("[onclick*=\"openProductDetail('".concat(id, "')\"]"));
 if (card_1) {
 card_1.style.transform = 'scale(0.94)';
@@ -13565,18 +13578,18 @@ paintActingComm();
 window.paintActingComm = paintActingComm;
 function validateCheckout() {
 var e_62, _b;
-var _d, _h, _j, _o, _s;
+var _d, _f, _h, _j, _o;
 var custName = (_d = document.getElementById('custName')) === null || _d === void 0 ? void 0 : _d.value.trim();
-var custPhone = (_h = document.getElementById('custPhone')) === null || _h === void 0 ? void 0 : _h.value.trim();
+var custPhone = (_f = document.getElementById('custPhone')) === null || _f === void 0 ? void 0 : _f.value.trim();
 if (!custName) {
 showToast('يرجى إدخال اسم العميل', 'err');
-(_j = document.getElementById('custName')) === null || _j === void 0 ? void 0 : _j.classList.add('has-error');
-(_o = document.getElementById('custName')) === null || _o === void 0 ? void 0 : _o.focus();
+(_h = document.getElementById('custName')) === null || _h === void 0 ? void 0 : _h.classList.add('has-error');
+(_j = document.getElementById('custName')) === null || _j === void 0 ? void 0 : _j.focus();
 return false;
 }
 if (saleType === 'آجل (شحن)' && !custPhone) {
 showToast('رقم الهاتف مطلوب للبيع الآجل', 'err');
-(_s = document.getElementById('custPhone')) === null || _s === void 0 ? void 0 : _s.classList.add('has-error');
+(_o = document.getElementById('custPhone')) === null || _o === void 0 ? void 0 : _o.classList.add('has-error');
 return false;
 }
 if (_selectedOrder && _o2iLeft > 0 && !_o2iAck) {
@@ -13596,8 +13609,8 @@ hideLoad();
 return false;
 }
 try {
-for (var _v = __values(Object.values(cart)), _x = _v.next(); !_x.done; _x = _v.next()) {
-var item = _x.value;
+for (var _s = __values(Object.values(cart)), _v = _s.next(); !_v.done; _v = _s.next()) {
+var item = _v.value;
 if (item.price <= 0) {
 showToast("\u26A0 ".concat(item.prod.name, ": \u0627\u0644\u0633\u0639\u0631 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0623\u0643\u0628\u0631 \u0645\u0646 \u0635\u0641\u0631"), 'err');
 var _sb = document.getElementById('btn-save-invoice');
@@ -13634,7 +13647,7 @@ return;
 catch (e_62_1) { e_62 = { error: e_62_1 }; }
 finally {
 try {
-if (_x && !_x.done && (_b = _v.return)) _b.call(_v);
+if (_v && !_v.done && (_b = _s.return)) _b.call(_s);
 }
 finally { if (e_62) throw e_62.error; }
 }
@@ -13669,7 +13682,7 @@ return "<div style=\"padding:11px 12px;border-bottom:1px solid var(--border,#e5e
 }).join('');
 }
 function renderPrint() {
-var _b, _d, _h;
+var _b, _d, _f;
 var nameEl = document.getElementById('inv-cust-name');
 var phoneEl = document.getElementById('inv-cust-phone');
 var notesEl = document.getElementById('inv-notes');
@@ -13679,7 +13692,7 @@ nameEl.value = ((_b = document.getElementById('custName')) === null || _b === vo
 if (phoneEl)
 phoneEl.value = ((_d = document.getElementById('custPhone')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
 if (notesEl)
-notesEl.value = ((_h = document.getElementById('custNotes')) === null || _h === void 0 ? void 0 : _h.value.trim()) || '';
+notesEl.value = ((_f = document.getElementById('custNotes')) === null || _f === void 0 ? void 0 : _f.value.trim()) || '';
 if (typeEl)
 typeEl.value = saleType;
 var hdr = document.getElementById('printInvNumHdr');
@@ -13803,9 +13816,9 @@ return '<div style="font-size:10px;color:#475569;direction:ltr;text-align:right"
 function posSerialCheck(code, pid) {
 return __awaiter(this, void 0, void 0, function () {
 var _b, _d, it, u, r, x, _43;
-var e_63, _h;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var e_63, _f;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 try {
 for (_b = __values(Object.values(cart).flatMap(posSerialUnits)), _d = _b.next(); !_d.done; _d = _b.next()) {
@@ -13817,7 +13830,7 @@ return [2, { ok: false, dup: true, why: 'الرقم مُدخَل مسبقاً ف
 catch (e_63_1) { e_63 = { error: e_63_1 }; }
 finally {
 try {
-if (_d && !_d.done && (_h = _b.return)) _h.call(_b);
+if (_d && !_d.done && (_f = _b.return)) _f.call(_b);
 }
 finally { if (e_63) throw e_63.error; }
 }
@@ -13826,24 +13839,24 @@ u = posSerialUnit(pid);
 if (u)
 pid = u.prod.id;
 }
-_j.label = 1;
+_h.label = 1;
 case 1:
-_j.trys.push([1, 5, , 6]);
+_h.trys.push([1, 5, , 6]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials?code=eq.").concat(encodeURIComponent(code), "&status=neq.void&select=status,product_id,product_name,sale_inv_number,customer_name&limit=1"), { headers: sbHeaders() }, 6000)];
 case 2:
-r = _j.sent();
+r = _h.sent();
 if (!r.ok) return [3, 4];
 return [4, r.json()];
 case 3:
-x = (_j.sent())[0];
+x = (_h.sent())[0];
 if (x && x.status === 'sold')
 return [2, { ok: false, dup: true, why: 'مبيعٌ سابقاً بالفاتورة ' + (x.sale_inv_number || '؟') + (x.customer_name ? ' لـ«' + x.customer_name + '»' : '') + ' — لا يُباع الجهاز مرّتين' }];
 if (x && x.product_id && String(x.product_id) !== String(pid))
 return [2, { ok: false, dup: true, why: 'الرقم مسجَّل لمنتجٍ آخر: ' + (x.product_name || '') }];
-_j.label = 4;
+_h.label = 4;
 case 4: return [3, 6];
 case 5:
-_43 = _j.sent();
+_43 = _h.sent();
 return [3, 6];
 case 6: return [2, { ok: true }];
 }
@@ -14026,68 +14039,68 @@ setTimeout(function () { return inp.focus(); }, 50);
 }
 function posSerialRegister(items, inv) {
 return __awaiter(this, void 0, void 0, function () {
-var H, now, by, items_3, items_3_1, i, _b, _d, s, ev, g, ex, _h, row, r, _j, e_64_1, e_65_1;
-var e_65, _o, e_64, _s;
-return __generator(this, function (_v) {
-switch (_v.label) {
+var H, now, by, items_3, items_3_1, i, _b, _d, s, ev, g, ex, _f, row, r, _h, e_64_1, e_65_1;
+var e_65, _j, e_64, _o;
+return __generator(this, function (_s) {
+switch (_s.label) {
 case 0:
 H = __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json' }), now = _srvIso(), by = (currentUser && (currentUser.display_name || currentUser.username)) || '';
-_v.label = 1;
+_s.label = 1;
 case 1:
-_v.trys.push([1, 19, 20, 21]);
+_s.trys.push([1, 19, 20, 21]);
 items_3 = __values(items), items_3_1 = items_3.next();
-_v.label = 2;
+_s.label = 2;
 case 2:
 if (!!items_3_1.done) return [3, 18];
 i = items_3_1.value;
-_v.label = 3;
+_s.label = 3;
 case 3:
-_v.trys.push([3, 15, 16, 17]);
+_s.trys.push([3, 15, 16, 17]);
 _b = (e_64 = void 0, __values((i.serials || []))), _d = _b.next();
-_v.label = 4;
+_s.label = 4;
 case 4:
 if (!!_d.done) return [3, 14];
 s = _d.value;
 ev = { at: now, ev: 'sold', by: by, ref: inv.inv_number };
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials?code=eq.").concat(encodeURIComponent(s.code), "&status=neq.void&select=id,history&limit=1"), { headers: sbHeaders() }, 6000)];
 case 5:
-g = _v.sent();
+g = _s.sent();
 if (!g.ok) return [3, 7];
 return [4, g.json()];
 case 6:
-_h = (_v.sent())[0];
+_f = (_s.sent())[0];
 return [3, 8];
 case 7:
-_h = null;
-_v.label = 8;
+_f = null;
+_s.label = 8;
 case 8:
-ex = _h;
+ex = _f;
 row = { status: 'sold', kind: s.kind, product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, sale_invoice_id: String(inv.invoice_id), sale_inv_number: inv.inv_number, customer_name: inv.customer_name || null, customer_phone: inv.customer_phone || null, sold_at: now };
 if (!ex) return [3, 10];
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials?id=eq.").concat(ex.id), { method: 'PATCH', headers: __assign(__assign({}, H), { Prefer: 'return=minimal' }), body: JSON.stringify(__assign(__assign({}, row), { history: (Array.isArray(ex.history) ? ex.history : []).concat([ev]) })) }, 8000)];
 case 9:
-_j = _v.sent();
+_h = _s.sent();
 return [3, 12];
 case 10: return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials"), { method: 'POST', headers: __assign(__assign({}, H), { Prefer: 'return=minimal' }), body: JSON.stringify(__assign(__assign({}, row), { code: s.code, created_by: by, history: [ev] })) }, 8000)];
 case 11:
-_j = _v.sent();
-_v.label = 12;
+_h = _s.sent();
+_s.label = 12;
 case 12:
-r = _j;
+r = _h;
 if (!r.ok)
 throw new Error(s.code + ' HTTP ' + r.status);
-_v.label = 13;
+_s.label = 13;
 case 13:
 _d = _b.next();
 return [3, 4];
 case 14: return [3, 17];
 case 15:
-e_64_1 = _v.sent();
+e_64_1 = _s.sent();
 e_64 = { error: e_64_1 };
 return [3, 17];
 case 16:
 try {
-if (_d && !_d.done && (_s = _b.return)) _s.call(_b);
+if (_d && !_d.done && (_o = _b.return)) _o.call(_b);
 }
 finally { if (e_64) throw e_64.error; }
 return [7];
@@ -14096,12 +14109,12 @@ items_3_1 = items_3.next();
 return [3, 2];
 case 18: return [3, 21];
 case 19:
-e_65_1 = _v.sent();
+e_65_1 = _s.sent();
 e_65 = { error: e_65_1 };
 return [3, 21];
 case 20:
 try {
-if (items_3_1 && !items_3_1.done && (_o = items_3.return)) _o.call(items_3);
+if (items_3_1 && !items_3_1.done && (_j = items_3.return)) _j.call(items_3);
 }
 finally { if (e_65) throw e_65.error; }
 return [7];
@@ -14115,8 +14128,8 @@ function posCustAcct() {
 return __awaiter(this, void 0, void 0, function () {
 var box, ph, k, r, _b, c, bal, lim, over, _44;
 var _d;
-return __generator(this, function (_h) {
-switch (_h.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
 box = document.getElementById('inv-cust-acct');
 if (!box)
@@ -14130,24 +14143,24 @@ if (k.length < 8 || !window.GMTCustLedger) {
 box.style.display = 'none';
 return [2];
 }
-_h.label = 1;
+_f.label = 1;
 case 1:
-_h.trys.push([1, 8, , 9]);
+_f.trys.push([1, 8, , 9]);
 if (!!_posRegulars) return [3, 6];
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?is_regular=eq.true&select=id,name,phone,credit_limit,branch_key,is_regular&limit=1000"), { headers: sbHeaders() }, 8000)];
 case 2:
-r = _h.sent();
+r = _f.sent();
 if (!r.ok) return [3, 4];
 return [4, r.json()];
 case 3:
-_b = _h.sent();
+_b = _f.sent();
 return [3, 5];
 case 4:
 _b = [];
-_h.label = 5;
+_f.label = 5;
 case 5:
 _posRegulars = _b;
-_h.label = 6;
+_f.label = 6;
 case 6:
 c = (_posRegulars || []).find(function (x) { return (window.GMTPhone ? GMTPhone.norm(x.phone) : x.phone) === k; });
 if (!c) {
@@ -14160,7 +14173,7 @@ box.style.color = '#0f172a';
 box.textContent = '⭐ عميل دائم «' + (c.name || '') + '» — جارٍ حساب رصيده…';
 return [4, GMTCustLedger.balance(c)];
 case 7:
-bal = _h.sent();
+bal = _f.sent();
 if (_posAcctKey !== k)
 return [2];
 lim = c.credit_limit == null ? null : Number(c.credit_limit), over = lim != null && bal != null && bal > lim;
@@ -14170,7 +14183,7 @@ box.style.color = over ? '#b91c1c' : '#14532d';
 box.textContent = '⭐ عميل دائم «' + (c.name || '') + '» · عليه ' + (bal == null ? '؟' : bal.toFixed(2) + '$') + (lim != null ? ' · حدّ الدين ' + lim.toFixed(2) + '$' : '') + (over ? ' ⚠️ تجاوز حدّه — راجع الأدمن قبل البيع بالآجل' : '');
 return [3, 9];
 case 8:
-_44 = _h.sent();
+_44 = _f.sent();
 box.style.display = 'none';
 return [3, 9];
 case 9: return [2];
@@ -14179,14 +14192,14 @@ case 9: return [2];
 });
 }
 function liveUpdateInvoice() {
-var _b, _d, _h;
+var _b, _d, _f;
 try {
 posCustAcct();
 }
 catch (_) { }
 var nameVal = (_b = document.getElementById('inv-cust-name')) === null || _b === void 0 ? void 0 : _b.value.trim();
 var phoneVal = (_d = document.getElementById('inv-cust-phone')) === null || _d === void 0 ? void 0 : _d.value.trim();
-var noteVal = (_h = document.getElementById('inv-notes')) === null || _h === void 0 ? void 0 : _h.value.trim();
+var noteVal = (_f = document.getElementById('inv-notes')) === null || _f === void 0 ? void 0 : _f.value.trim();
 var custNameEl = document.getElementById('custName');
 var custPhoneEl = document.getElementById('custPhone');
 var custNotesEl = document.getElementById('custNotes');
@@ -14212,7 +14225,7 @@ totalEl.textContent = invoiceCurrency === 'syp'
 renderLiveA4();
 }
 function renderLiveA4() {
-var _b, _d, _h, _j;
+var _b, _d, _f, _h;
 var liveDiv = document.getElementById('invoice-a4-live');
 if (!liveDiv || typeof TEMPLATE_B === 'undefined' || !TEMPLATE_B)
 return;
@@ -14221,10 +14234,10 @@ var items = Object.values(cart);
 var data = getInvoiceData();
 var iHtml = buildRowsB(items);
 data.ITEMS_ROWS = iHtml;
-data.customer_name = ((_b = document.getElementById('inv-cust-name')) === null || _b === void 0 ? void 0 : _b.value.trim()) || data.customer_name;
-data.customer_phone = ((_d = document.getElementById('inv-cust-phone')) === null || _d === void 0 ? void 0 : _d.value.trim()) || data.customer_phone;
-data.notes = ((_h = document.getElementById('inv-notes')) === null || _h === void 0 ? void 0 : _h.value.trim()) || data.notes;
-data.invoice_type = ((_j = document.getElementById('inv-sale-type')) === null || _j === void 0 ? void 0 : _j.value) || data.invoice_type;
+data.customer_name = escH(((_b = document.getElementById('inv-cust-name')) === null || _b === void 0 ? void 0 : _b.value.trim()) || '') || data.customer_name;
+data.customer_phone = escH(((_d = document.getElementById('inv-cust-phone')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '') || data.customer_phone;
+data.notes = escH(((_f = document.getElementById('inv-notes')) === null || _f === void 0 ? void 0 : _f.value.trim()) || '') || data.notes;
+data.invoice_type = ((_h = document.getElementById('inv-sale-type')) === null || _h === void 0 ? void 0 : _h.value) || data.invoice_type;
 var tpl = _tplB().replace('{{ITEMS_ROWS}}', iHtml);
 var full = fillTpl(tpl, data);
 var css = __spreadArray([], __read(full.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)), false).map(function (m) { return m[1]; }).join('\n')
@@ -14929,16 +14942,16 @@ window.linkExistingOrderToInvoice = linkExistingOrderToInvoice;
 function createOrderFromInvoice(invoice, items, total) {
 return __awaiter(this, void 0, void 0, function () {
 var name, phone, address, company, notes, itemsJson, productSummary, totalQty, payload, r, rows, e_70;
-var _b, _d, _h, _j, _o, _s;
-return __generator(this, function (_v) {
-switch (_v.label) {
+var _b, _d, _f, _h, _j, _o;
+return __generator(this, function (_s) {
+switch (_s.label) {
 case 0:
-_v.trys.push([0, 3, , 4]);
+_s.trys.push([0, 3, , 4]);
 name = ((_b = document.getElementById('custName')) === null || _b === void 0 ? void 0 : _b.value.trim()) || 'بدون اسم';
 phone = ((_d = document.getElementById('custPhone')) === null || _d === void 0 ? void 0 : _d.value.trim()) || '';
-address = ((_h = document.getElementById('order-new-address')) === null || _h === void 0 ? void 0 : _h.value.trim()) || '';
-company = ((_j = document.getElementById('order-new-company')) === null || _j === void 0 ? void 0 : _j.value) || '';
-notes = (((_o = document.getElementById('order-new-notes')) === null || _o === void 0 ? void 0 : _o.value.trim()) || '') || (((_s = document.getElementById('custNotes')) === null || _s === void 0 ? void 0 : _s.value.trim()) || '');
+address = ((_f = document.getElementById('order-new-address')) === null || _f === void 0 ? void 0 : _f.value.trim()) || '';
+company = ((_h = document.getElementById('order-new-company')) === null || _h === void 0 ? void 0 : _h.value) || '';
+notes = (((_j = document.getElementById('order-new-notes')) === null || _j === void 0 ? void 0 : _j.value.trim()) || '') || (((_o = document.getElementById('custNotes')) === null || _o === void 0 ? void 0 : _o.value.trim()) || '');
 itemsJson = JSON.stringify(items.map(function (i) { return ({ name: i.prod.name, qty: i.qty, price: i.price }); }));
 productSummary = items.map(function (i) { return "".concat(i.prod.name, " \u00D7 ").concat(i.qty); }).join('، ');
 totalQty = items.reduce(function (s, i) { return s + i.qty; }, 0);
@@ -14950,15 +14963,15 @@ headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json
 body: JSON.stringify(payload)
 })];
 case 1:
-r = _v.sent();
+r = _s.sent();
 if (!r.ok)
 throw new Error('HTTP ' + r.status);
 return [4, r.json()];
 case 2:
-rows = _v.sent();
+rows = _s.sent();
 return [2, Array.isArray(rows) ? rows[0] : rows];
 case 3:
-e_70 = _v.sent();
+e_70 = _s.sent();
 console.warn('فشل إنشاء أوردر تلقائي من الفاتورة:', e_70.message);
 return [2, null];
 case 4: return [2];
@@ -15072,11 +15085,11 @@ case 4: return [2];
 }
 function _saveAndFinishInner() {
 return __awaiter(this, void 0, void 0, function () {
-var items, _over, _ph, _b, e_71, _cn, _cp, _cr, e_72, items_4, items_4_1, item, _q, _itOffer, _avail, _g, _nc, _sb, _cb, _pre, _rawPP, _ppv, saveBtn, confirmBtn, realInvNum, _46, _couponClaimed, _invoiceCreated, _claimedCode, _orderClaimedId, _offlinePack, _stagesDone, _progress, _ctSave_1, _rawTotal, _linkedOrderDiscount, _couponDisc, _couponCode, _totalDiscount, grandTotal, itemsCount, now, _effPrice_1, hasBelowWholesale, offerShortageNote, offerCartItems, allComponentIds, compR, compData, compById_1, shortages_1, e_73, hasOfferShortage, _custNotesRaw, _prepaidChannel, _paidExternal, _prepaidNote, _pp, _w, _ch, _actCommAmt_1, _actNote, _exchNote, _notesParts, _notesWithOfferFlag, _partialPaid, _remaining, _payStatus, _issues, _invPayload, _isTrainingInvoice, _noCommItems_1, _unknownOffers_1, _cl0_1, _itemRows, _orderLinked0, _awaiting, _commRows0, items_5, items_5_1, item, wholesale, eff, margin, _base_1, oc, cl, _ce, _cs, invRes, _ex, _d, _prev, _e, _k, _fresh, _47, _droppedInv, _crit, invoice_1, _un, itemsPayload, itRes, _gone, dr, rows, _e_4, _se_1, _droppedIt, freshIds, freshStock_1, fr, frData, e_74, stockErrors, oversold, _stockMap, _itemRows_1, _itemRows_1_1, r, k, cur, _loop_5, _h, _j, sm, e_75_1, _orderLinked, cRes, ce_2, _mark, _e_5, couponEl, statusEl, _tgItems_1, _tgTotal_1, _tgInvNum_1, _tgBranch_1, _tgSeller_1, _tgSaleType_1, _tgCoupon_1, _tgDisc_1, _qr_1, _linkedOrderRef_1, _custNameVal, _custPhoneVal, belowItems, belowList, e_76, _48, _49, _ri, _same, _ctOffline, grandTotal, itemsList, stockUpdates;
-var e_77, _o, e_78, _s, e_79, _v, e_75, _x;
-var _y, _z, _0, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62;
-return __generator(this, function (_63) {
-switch (_63.label) {
+var items, _over, _ph, _b, e_71, _cn, _cp, _cr, e_72, items_4, items_4_1, item, _q, _itOffer, _avail, _g, _nc, _sb, _cb, _pre, _rawPP, _ppv, saveBtn, confirmBtn, realInvNum, _46, _couponClaimed, _invoiceCreated, _claimedCode, _orderClaimedId, _offlinePack, _stagesDone, _progress, _ctSave_1, _rawTotal, _linkedOrderDiscount, _couponDisc, _couponCode, _totalDiscount, grandTotal, itemsCount, now, _effPrice_1, hasBelowWholesale, offerShortageNote, offerCartItems, allComponentIds, compR, compData, compById_1, shortages_1, e_73, hasOfferShortage, _custNotesRaw, _prepaidChannel, _paidExternal, _prepaidNote, _pp, _w, _ch, _actCommAmt_1, _actNote, _exchNote, _notesParts, _notesWithOfferFlag, _partialPaid, _remaining, _payStatus, _issues, _invPayload, _isTrainingInvoice, _noCommItems_1, _unknownOffers_1, _cl0_1, _itemRows, _orderLinked0, _awaiting, _commRows0, items_5, items_5_1, item, wholesale, eff, margin, _base_1, oc, cl, _ce, _cs, invRes, _ex, _d, _prev, _e, _k, _fresh, _47, _droppedInv, _crit, invoice_1, _un, itemsPayload, itRes, _gone, dr, rows, _e_4, _se_1, _droppedIt, freshIds, freshStock_1, fr, frData, e_74, stockErrors, oversold, _stockMap, _itemRows_1, _itemRows_1_1, r, k, cur, _loop_5, _f, _h, sm, e_75_1, _orderLinked, cRes, ce_2, _mark, _e_5, couponEl, statusEl, _tgItems_1, _tgTotal_1, _tgInvNum_1, _tgBranch_1, _tgSeller_1, _tgSaleType_1, _tgCoupon_1, _tgDisc_1, _qr_1, _linkedOrderRef_1, _custNameVal, _custPhoneVal, belowItems, belowList, e_76, _48, _49, _ri, _same, _ctOffline, grandTotal, itemsList, stockUpdates;
+var e_77, _j, e_78, _o, e_79, _s, e_75, _v;
+var _x, _y, _z, _0, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61;
+return __generator(this, function (_62) {
+switch (_62.label) {
 case 0:
 if (isSaved) {
 try {
@@ -15103,16 +15116,16 @@ catch (_) { }
 return [2];
 }
 }
-_63.label = 1;
+_62.label = 1;
 case 1:
-_63.trys.push([1, 4, , 5]);
-_ph = (_y = document.getElementById('custPhone')) === null || _y === void 0 ? void 0 : _y.value.trim();
+_62.trys.push([1, 4, , 5]);
+_ph = (_x = document.getElementById('custPhone')) === null || _x === void 0 ? void 0 : _x.value.trim();
 _b = _ph && typeof checkCustomerBlocked === 'function';
 if (!_b) return [3, 3];
 return [4, checkCustomerBlocked(_ph)];
 case 2:
-_b = (_63.sent());
-_63.label = 3;
+_b = (_62.sent());
+_62.label = 3;
 case 3:
 if (_b) {
 showToast('⛔ هذا العميل في القائمة السوداء — لا يمكن إتمام البيع. تواصل مع الإدارة', 'err');
@@ -15120,25 +15133,25 @@ return [2];
 }
 return [3, 5];
 case 4:
-e_71 = _63.sent();
+e_71 = _62.sent();
 console.warn('[GMT] تعذّر فحص قائمة الحظر — يتابع البيع:', e_71);
 return [3, 5];
 case 5:
-_63.trys.push([5, 8, , 9]);
+_62.trys.push([5, 8, , 9]);
 _cn = document.getElementById('custName'), _cp = document.getElementById('custPhone');
 if (!(window.GMTCust && _cn && _cp && _cn.value.trim() && GMTCust.phone09(_cp.value))) return [3, 7];
 return [4, GMTCust.reconcile({ phone: _cp.value, name: _cn.value, branch_key: (branch === null || branch === void 0 ? void 0 : branch.key) || null, branch_name: (branch === null || branch === void 0 ? void 0 : branch.name) || null }, { source: 'pos' })];
 case 6:
-_cr = _63.sent();
+_cr = _62.sent();
 if (_cr.cancel)
 return [2];
 if (_cr.use.name && _cn.value.trim() !== _cr.use.name)
 _cn.value = _cr.use.name;
 window.__posCustNew = !!_cr.created;
-_63.label = 7;
+_62.label = 7;
 case 7: return [3, 9];
 case 8:
-e_72 = _63.sent();
+e_72 = _62.sent();
 console.warn('[GMT] تعذّر مطابقة سجلّ الزبون — يتابع البيع:', e_72);
 return [3, 9];
 case 9:
@@ -15187,7 +15200,7 @@ return [2];
 catch (e_77_1) { e_77 = { error: e_77_1 }; }
 finally {
 try {
-if (items_4_1 && !items_4_1.done && (_o = items_4.return)) _o.call(items_4);
+if (items_4_1 && !items_4_1.done && (_j = items_4.return)) _j.call(items_4);
 }
 finally { if (e_77) throw e_77.error; }
 }
@@ -15204,7 +15217,7 @@ showToast('⚠️ الخصم يغطّي الفاتورة كلّها (الإجم�
 return [2];
 }
 if (saleType === 'آجل (شحن)') {
-_rawPP = String((_0 = (_z = document.getElementById('partialPaymentAmount')) === null || _z === void 0 ? void 0 : _z.value) !== null && _0 !== void 0 ? _0 : '').trim();
+_rawPP = String((_z = (_y = document.getElementById('partialPaymentAmount')) === null || _y === void 0 ? void 0 : _y.value) !== null && _z !== void 0 ? _z : '').trim();
 if (_rawPP !== '') {
 _ppv = Number(_rawPP);
 if (!isFinite(_ppv) || _ppv < 0) {
@@ -15232,15 +15245,15 @@ showLoad('جارٍ حفظ الفاتورة...');
 if (!_saleRef)
 _saleRef = mkSaleRef();
 realInvNum = invNum;
-_63.label = 10;
+_62.label = 10;
 case 10:
-_63.trys.push([10, 12, , 13]);
+_62.trys.push([10, 12, , 13]);
 return [4, fetchNextInvNumber()];
 case 11:
-realInvNum = _63.sent();
+realInvNum = _62.sent();
 return [3, 13];
 case 12:
-_46 = _63.sent();
+_46 = _62.sent();
 return [3, 13];
 case 13:
 invNum = realInvNum;
@@ -15248,9 +15261,9 @@ _couponClaimed = false, _invoiceCreated = false, _claimedCode = '', _orderClaime
 _offlinePack = null;
 _stagesDone = false;
 _progress = { invoiceId: null, itemsDone: false, stock: {}, commDone: false, couponDone: false };
-_63.label = 14;
+_62.label = 14;
 case 14:
-_63.trys.push([14, 81, 95, 96]);
+_62.trys.push([14, 81, 95, 96]);
 _ctSave_1 = computeOrderLinkedTotal();
 _rawTotal = _ctSave_1.rawTotal;
 _linkedOrderDiscount = _ctSave_1.orderDiscount;
@@ -15270,16 +15283,16 @@ offerCartItems = items.filter(function (i) { return i.prod._is_offer; });
 if (!offerCartItems.length) return [3, 20];
 allComponentIds = __spreadArray([], __read(new Set(offerCartItems.flatMap(function (i) { return (i.prod._offer_items || []).map(function (oi) { return oi.id; }); }))), false);
 if (!allComponentIds.length) return [3, 20];
-_63.label = 15;
+_62.label = 15;
 case 15:
-_63.trys.push([15, 19, , 20]);
+_62.trys.push([15, 19, , 20]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(allComponentIds.join(','), ")&select=id,name,").concat(branch.key), { headers: sbHeaders() }, 8000)];
 case 16:
-compR = _63.sent();
+compR = _62.sent();
 if (!compR.ok) return [3, 18];
 return [4, compR.json()];
 case 17:
-compData = _63.sent();
+compData = _62.sent();
 compById_1 = {};
 compData.forEach(function (c) { return compById_1[c.id] = c; });
 shortages_1 = [];
@@ -15296,19 +15309,19 @@ if (shortages_1.length) {
 offerShortageNote = '⚠️ نقص بمكونات عرض: ' + shortages_1.join('، ');
 showToast('⚠️ نقص بمكونات أحد العروض — الفاتورة رح تتوسم لمراجعة الإدارة', 'inf');
 }
-_63.label = 18;
+_62.label = 18;
 case 18: return [3, 20];
 case 19:
-e_73 = _63.sent();
+e_73 = _62.sent();
 return [3, 20];
 case 20:
 hasOfferShortage = !!offerShortageNote;
-_custNotesRaw = ((_50 = document.getElementById('custNotes')) === null || _50 === void 0 ? void 0 : _50.value.trim()) || '';
+_custNotesRaw = ((_0 = document.getElementById('custNotes')) === null || _0 === void 0 ? void 0 : _0.value.trim()) || '';
 _prepaidChannel = null, _paidExternal = 0;
 _prepaidNote = null;
 try {
 _pp = saleType === 'آجل (شحن)'
-? (parseFloat(((_51 = document.getElementById('partialPaymentAmount')) === null || _51 === void 0 ? void 0 : _51.value) || '0') || 0) : 0;
+? (parseFloat(((_50 = document.getElementById('partialPaymentAmount')) === null || _50 === void 0 ? void 0 : _50.value) || '0') || 0) : 0;
 if (_pp > 0.004) {
 _w = (typeof prepaidWhereValue === 'function' ? prepaidWhereValue() : '') || 'غير محدّد';
 _prepaidNote = "\u0645\u062F\u0641\u0648\u0639 \u0645\u0633\u0628\u0642\u0627\u064B $".concat(_pp.toFixed(2), " \u0639\u0628\u0631: ").concat(_w);
@@ -15320,14 +15333,14 @@ _paidExternal = Math.round(_pp * 100) / 100;
 }
 catch (_) { }
 _actCommAmt_1 = (currentUser && currentUser.acting_admin && _actingComm && !isHeadquarters() && !((_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new'))
-? round2(Math.max(0, parseFloat(((_52 = document.getElementById('actingCommAmt')) === null || _52 === void 0 ? void 0 : _52.value) || '0') || 0)) : 0;
+? round2(Math.max(0, parseFloat(((_51 = document.getElementById('actingCommAmt')) === null || _51 === void 0 ? void 0 : _51.value) || '0') || 0)) : 0;
 _actNote = (currentUser && currentUser.acting_admin) ? ('أنشأها الأدمن ' + (currentUser.acting_admin_name || '') + ' نيابةً عن نقطة «' + (branch ? branch.name : '') + '»' +
 (_actCommAmt_1 > 0 ? ' · بعمولة $' + _actCommAmt_1.toFixed(2) + ' حدّدها الأدمن' : '')) : null;
 _exchNote = (window.GMTExchange && GMTExchange.active()) ? GMTExchange.note(grandTotal) : '';
 _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote, _exchNote].filter(Boolean);
 _notesWithOfferFlag = _notesParts.length ? _notesParts.join(' | ') : null;
 _partialPaid = saleType === 'آجل (شحن)'
-? round2(Math.min(Math.max(0, parseFloat(((_53 = document.getElementById('partialPaymentAmount')) === null || _53 === void 0 ? void 0 : _53.value) || '0') || 0), grandTotal))
+? round2(Math.min(Math.max(0, parseFloat(((_52 = document.getElementById('partialPaymentAmount')) === null || _52 === void 0 ? void 0 : _52.value) || '0') || 0), grandTotal))
 : grandTotal;
 if (saleType === 'آجل (شحن)' && window.GMTExchange && GMTExchange.credit() > 0)
 _partialPaid = round2(Math.min(grandTotal, Math.max(_partialPaid, GMTExchange.credit())));
@@ -15348,8 +15361,8 @@ branch_key: branch.key,
 branch_name: branch.name,
 total: grandTotal,
 items_count: itemsCount,
-customer_name: ((_54 = document.getElementById('custName')) === null || _54 === void 0 ? void 0 : _54.value.trim()) || null,
-customer_phone: ((_55 = document.getElementById('custPhone')) === null || _55 === void 0 ? void 0 : _55.value.trim()) || null,
+customer_name: ((_53 = document.getElementById('custName')) === null || _53 === void 0 ? void 0 : _53.value.trim()) || null,
+customer_phone: ((_54 = document.getElementById('custPhone')) === null || _54 === void 0 ? void 0 : _54.value.trim()) || null,
 notes: _notesWithOfferFlag,
 review_status: (hasBelowWholesale || hasOfferShortage) ? 'pending' : null,
 sale_type: saleType,
@@ -15373,7 +15386,7 @@ if (_extColsMissing) {
 delete _invPayload.prepaid_channel;
 delete _invPayload.paid_external;
 }
-_isTrainingInvoice = (((_56 = document.getElementById('custName')) === null || _56 === void 0 ? void 0 : _56.value) || '').startsWith('[تدريب]');
+_isTrainingInvoice = (((_55 = document.getElementById('custName')) === null || _55 === void 0 ? void 0 : _55.value) || '').startsWith('[تدريب]');
 _noCommItems_1 = _isTrainingInvoice || isHeadquarters() || !!(_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new';
 _unknownOffers_1 = [];
 _cl0_1 = commissionLines(items.map(function (i) { return ({ p: _effPrice_1(i), ws: Number(i.prod.wholesale_price) || 0, q: i.qty }); }));
@@ -15420,7 +15433,7 @@ created_by: 'auto',
 catch (e_78_1) { e_78 = { error: e_78_1 }; }
 finally {
 try {
-if (items_5_1 && !items_5_1.done && (_s = items_5.return)) _s.call(items_5);
+if (items_5_1 && !items_5_1.done && (_o = items_5.return)) _o.call(items_5);
 }
 finally { if (e_78) throw e_78.error; }
 }
@@ -15453,7 +15466,7 @@ progress: _progress,
 if (!(saleType === 'آجل (شحن)' && _orderMode === 'existing' && _selectedOrder)) return [3, 22];
 return [4, claimOrder(_selectedOrder.id)];
 case 21:
-oc = _63.sent();
+oc = _62.sent();
 if (oc === 'taken') {
 hideLoad();
 showToast('⛔ هذا الأوردر ارتبط للتو بفاتورة أخرى — حدّث قائمة الأوردرات واختر غيره. لم تُحفظ فاتورة', 'err');
@@ -15462,12 +15475,12 @@ return [2];
 if (oc !== 'ok')
 throw new Error('تعذّر قفل الأوردر: ' + oc);
 _orderClaimedId = _selectedOrder.id;
-_63.label = 22;
+_62.label = 22;
 case 22:
 if (!(_couponCode && _activeCoupon && _couponDisc > 0 && !_linkedOrderDiscount)) return [3, 24];
 return [4, claimCoupon(_couponCode)];
 case 23:
-cl = _63.sent();
+cl = _62.sent();
 if (cl === 'used') {
 _activeCoupon = null;
 _ce = document.getElementById('couponCode');
@@ -15487,29 +15500,29 @@ throw new Error('تعذّر حجز الكوبون: ' + cl);
 _couponClaimed = true;
 _claimedCode = _couponCode;
 _progress.couponDone = true;
-_63.label = 24;
+_62.label = 24;
 case 24: return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 25:
-invRes = _63.sent();
+invRes = _62.sent();
 if (!(invRes.error && /timeout|failed to fetch|networkerror|network|abort|load failed/i.test(String(invRes.error)))) return [3, 29];
 return [4, findInvoiceByRef(_saleRef)];
 case 26:
-_d = (_63.sent());
+_d = (_62.sent());
 if (_d) return [3, 28];
 return [4, findInvoiceByNumber(realInvNum, grandTotal, itemsCount)];
 case 27:
-_d = (_63.sent());
-_63.label = 28;
+_d = (_62.sent());
+_62.label = 28;
 case 28:
 _ex = _d;
 if (_ex)
 invRes = { data: [_ex], error: null, dropped: [] };
-_63.label = 29;
+_62.label = 29;
 case 29:
 if (!(invRes.error && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 31];
 return [4, findInvoiceByRef(_saleRef)];
 case 30:
-_prev = _63.sent();
+_prev = _62.sent();
 if (!_prev)
 throw new Error('فشل حفظ الفاتورة: ' + invRes.error);
 _progress.invoiceId = _prev.id;
@@ -15519,19 +15532,19 @@ _e.resumeInvoice = _prev;
 throw _e;
 case 31:
 _k = 0;
-_63.label = 32;
+_62.label = 32;
 case 32:
 if (!(_k < 3 && invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 39];
 _fresh = null;
-_63.label = 33;
+_62.label = 33;
 case 33:
-_63.trys.push([33, 35, , 36]);
+_62.trys.push([33, 35, , 36]);
 return [4, fetchNextInvNumber()];
 case 34:
-_fresh = _63.sent();
+_fresh = _62.sent();
 return [3, 36];
 case 35:
-_47 = _63.sent();
+_47 = _62.sent();
 return [3, 36];
 case 36:
 if (!_fresh || _fresh === _invPayload.inv_number)
@@ -15543,8 +15556,8 @@ if (_offlinePack && _offlinePack.invoiceData)
 _offlinePack.invoiceData.inv_number = _fresh;
 return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 37:
-invRes = _63.sent();
-_63.label = 38;
+invRes = _62.sent();
+_62.label = 38;
 case 38:
 _k++;
 return [3, 32];
@@ -15566,7 +15579,7 @@ throw new Error('فشل استرجاع معرّف الفاتورة من قاعد
 _invoiceCreated = true;
 return [4, ensureUniqueInvNumber(invoice_1)];
 case 40:
-_un = _63.sent();
+_un = _62.sent();
 if (_un && _un !== realInvNum) {
 realInvNum = _un;
 invNum = _un;
@@ -15575,33 +15588,33 @@ itemsPayload = _itemRows.map(function (r) { return (__assign({ invoice_id: invoi
 _progress.invoiceId = invoice_1.id;
 return [4, sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
 case 41:
-itRes = _63.sent();
+itRes = _62.sent();
 if (!itRes.error) return [3, 44];
 return [4, new Promise(function (r) { return setTimeout(r, 700); })];
 case 42:
-_63.sent();
+_62.sent();
 return [4, sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
 case 43:
-itRes = _63.sent();
-_63.label = 44;
+itRes = _62.sent();
+_62.label = 44;
 case 44:
 if (!itRes.error) return [3, 51];
 _gone = false;
-_63.label = 45;
+_62.label = 45;
 case 45:
-_63.trys.push([45, 49, , 50]);
+_62.trys.push([45, 49, , 50]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(invoice_1.id)), { method: 'DELETE', headers: __assign(__assign({}, sbHeaders()), { Prefer: 'return=representation' }) }, 8000)];
 case 46:
-dr = _63.sent();
+dr = _62.sent();
 if (!dr.ok) return [3, 48];
 return [4, dr.json().catch(function () { return []; })];
 case 47:
-rows = _63.sent();
+rows = _62.sent();
 _gone = Array.isArray(rows) && rows.length > 0;
-_63.label = 48;
+_62.label = 48;
 case 48: return [3, 50];
 case 49:
-_e_4 = _63.sent();
+_e_4 = _62.sent();
 window.gmtSwallow && gmtSwallow('تراجع: حذف فاتورة فشل حفظ بنودها', _e_4, true);
 return [3, 50];
 case 50:
@@ -15620,15 +15633,15 @@ throw new Error('تعذّر حفظ بنود الفاتورة (' + itRes.error + 
 throw new Error('⛔ الفاتورة ' + realInvNum + ' حُفظت بلا بنود وتعذّر إلغاؤها — أبلغ الإدارة فوراً ولا تُسلّم البضاعة قبل المراجعة');
 case 51:
 _progress.itemsDone = true;
-_63.label = 52;
+_62.label = 52;
 case 52:
-_63.trys.push([52, 54, , 55]);
-return [4, posSerialRegister(posSerialExpand(items), { invoice_id: invoice_1.id, inv_number: realInvNum, customer_name: (((_57 = document.getElementById('custName')) === null || _57 === void 0 ? void 0 : _57.value) || '').trim(), customer_phone: (((_58 = document.getElementById('custPhone')) === null || _58 === void 0 ? void 0 : _58.value) || '').trim() })];
+_62.trys.push([52, 54, , 55]);
+return [4, posSerialRegister(posSerialExpand(items), { invoice_id: invoice_1.id, inv_number: realInvNum, customer_name: (((_56 = document.getElementById('custName')) === null || _56 === void 0 ? void 0 : _56.value) || '').trim(), customer_phone: (((_57 = document.getElementById('custPhone')) === null || _57 === void 0 ? void 0 : _57.value) || '').trim() })];
 case 53:
-_63.sent();
+_62.sent();
 return [3, 55];
 case 54:
-_se_1 = _63.sent();
+_se_1 = _62.sent();
 _issues.push('تعذّر تسجيل أرقام القطع في سجلّ الأجهزة: ' + (_se_1.message || _se_1));
 return [3, 55];
 case 55:
@@ -15637,21 +15650,21 @@ if (_droppedIt.length)
 console.warn('[GMT] أعمدة ناقصة في invoice_items أُسقطت:', _droppedIt.join('، '));
 freshIds = __spreadArray([], __read(new Set(_itemRows.map(function (r) { return r.product_id; }).filter(function (x) { return x && !/^OFFER_/.test(String(x)); }))), false).join(',');
 freshStock_1 = {};
-_63.label = 56;
+_62.label = 56;
 case 56:
-_63.trys.push([56, 60, , 61]);
+_62.trys.push([56, 60, , 61]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(freshIds, ")&select=id,").concat(branch.key), { headers: sbHeaders() }, 8000)];
 case 57:
-fr = _63.sent();
+fr = _62.sent();
 if (!fr.ok) return [3, 59];
 return [4, fr.json()];
 case 58:
-frData = _63.sent();
+frData = _62.sent();
 frData.forEach(function (row) { freshStock_1[row.id] = Number(row[branch.key]) || 0; });
-_63.label = 59;
+_62.label = 59;
 case 59: return [3, 61];
 case 60:
-e_74 = _63.sent();
+e_74 = _62.sent();
 return [3, 61];
 case 61:
 stockErrors = [], oversold = [];
@@ -15672,7 +15685,7 @@ _stockMap.set(k, cur);
 catch (e_79_1) { e_79 = { error: e_79_1 }; }
 finally {
 try {
-if (_itemRows_1_1 && !_itemRows_1_1.done && (_v = _itemRows_1.return)) _v.call(_itemRows_1);
+if (_itemRows_1_1 && !_itemRows_1_1.done && (_s = _itemRows_1.return)) _s.call(_itemRows_1);
 }
 finally { if (e_79) throw e_79.error; }
 }
@@ -15681,14 +15694,14 @@ _issues.push('عرضٌ بلا مكوّنات معروفة لم يُخصم مخز
 if (!!_isTrainingInvoice) return [3, 69];
 _loop_5 = function (sm) {
 var pr, currentQty, res, newQty, idx;
-return __generator(this, function (_64) {
-switch (_64.label) {
+return __generator(this, function (_63) {
+switch (_63.label) {
 case 0:
 pr = allProducts.find(function (x) { return String(x.id) === String(sm.id); }) || {};
 currentQty = freshStock_1[sm.id] !== undefined ? freshStock_1[sm.id] : (Number(pr[branch.key]) || 0);
 return [4, adjustBranchStockAtomic(sm.id, branch.key, sm.qty, 'dec', currentQty, { src: 'sale', ref: invoice_1 && invoice_1.id })];
 case 1:
-res = _64.sent();
+res = _63.sent();
 if (!res.ok) {
 stockErrors.push(sm.name + (res.error ? ' (' + String(res.error).slice(0, 60) + ')' : ''));
 return [2, "continue"];
@@ -15706,29 +15719,29 @@ return [2];
 }
 });
 };
-_63.label = 62;
+_62.label = 62;
 case 62:
-_63.trys.push([62, 67, 68, 69]);
-_h = __values(_stockMap.values()), _j = _h.next();
-_63.label = 63;
+_62.trys.push([62, 67, 68, 69]);
+_f = __values(_stockMap.values()), _h = _f.next();
+_62.label = 63;
 case 63:
-if (!!_j.done) return [3, 66];
-sm = _j.value;
+if (!!_h.done) return [3, 66];
+sm = _h.value;
 return [5, _loop_5(sm)];
 case 64:
-_63.sent();
-_63.label = 65;
+_62.sent();
+_62.label = 65;
 case 65:
-_j = _h.next();
+_h = _f.next();
 return [3, 63];
 case 66: return [3, 69];
 case 67:
-e_75_1 = _63.sent();
+e_75_1 = _62.sent();
 e_75 = { error: e_75_1 };
 return [3, 69];
 case 68:
 try {
-if (_j && !_j.done && (_x = _h.return)) _x.call(_h);
+if (_h && !_h.done && (_v = _f.return)) _v.call(_f);
 }
 finally { if (e_75) throw e_75.error; }
 return [7];
@@ -15742,40 +15755,40 @@ if (_orderLinked) {
 console.info('[عمولة] لا عمولة: الفاتورة مرتبطة بأوردر (قرار المالك ت٩).');
 }
 if (!(!_orderLinked && _commRows0.length)) return [3, 74];
-_63.label = 70;
+_62.label = 70;
 case 70:
-_63.trys.push([70, 72, , 73]);
+_62.trys.push([70, 72, , 73]);
 return [4, postCommOnce(_commRows0.map(function (r, i) { return (__assign(__assign({ invoice_id: invoice_1.id }, r), { origin_key: (r.created_by === 'admin' ? 'sale_admin:' + invoice_1.id : 'sale:' + invoice_1.id + ':' + i) })); }), _awaiting ? ['awaiting_collection', 'invoice_id', 'amount'] : ['invoice_id', 'amount'])];
 case 71:
-cRes = _63.sent();
+cRes = _62.sent();
 if (!cRes.ok)
 _issues.push('تعذّر تسجيل عمولة هذه الفاتورة (' + String(cRes.error).slice(0, 80) + ') — أضفها من «أدمن نقاط البيع ← الفواتير»');
 else
 _progress.commDone = true;
 return [3, 73];
 case 72:
-ce_2 = _63.sent();
+ce_2 = _62.sent();
 _issues.push('تعذّر تسجيل عمولة هذه الفاتورة: ' + ((ce_2 && ce_2.message) || ce_2));
 return [3, 73];
 case 73: return [3, 75];
 case 74:
 _progress.commDone = true;
-_63.label = 75;
+_62.label = 75;
 case 75:
 window.__saleSnap = { invNum: realInvNum, rawTotal: _rawTotal, discount: _totalDiscount, finalTotal: grandTotal,
 partialPaid: _partialPaid, remaining: _remaining, saleType: saleType, sig: _cartSig() };
 if (!_issues.length) return [3, 80];
-_63.label = 76;
+_62.label = 76;
 case 76:
-_63.trys.push([76, 78, , 79]);
+_62.trys.push([76, 78, , 79]);
 _mark = '⚠️ ' + _issues.join(' | ');
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(invoice_1.id)), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
 body: JSON.stringify({ review_status: 'pending', notes: [_notesWithOfferFlag, _mark].filter(Boolean).join(' | ').slice(0, 1500) }) }, 8000)];
 case 77:
-_63.sent();
+_62.sent();
 return [3, 79];
 case 78:
-_e_5 = _63.sent();
+_e_5 = _62.sent();
 window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_5);
 return [3, 79];
 case 79:
@@ -15793,7 +15806,7 @@ try {
 GMTAsk.alert('الفاتورة #' + realInvNum + ' حُفظت وبها ما يحتاج مراجعة:\n\n• ' + _issues.join('\n• ') + '\n\nوُسمت «قيد المراجعة» وستظهر للإدارة.', { title: 'تنبيه بعد الحفظ' });
 }
 catch (_) { }
-_63.label = 80;
+_62.label = 80;
 case 80:
 _stagesDone = true;
 notifyNewInvoice(invoice_1, grandTotal, itemsCount).catch(function () { });
@@ -15861,8 +15874,8 @@ showToast('⚠️ تم حفظ الفاتورة، لكن فشل إنشاء أور
 setOrderMode(null);
 clearSelectedOrder();
 }
-_custNameVal = (_59 = document.getElementById('custName')) === null || _59 === void 0 ? void 0 : _59.value.trim();
-_custPhoneVal = (_60 = document.getElementById('custPhone')) === null || _60 === void 0 ? void 0 : _60.value.trim();
+_custNameVal = (_58 = document.getElementById('custName')) === null || _58 === void 0 ? void 0 : _58.value.trim();
+_custPhoneVal = (_59 = document.getElementById('custPhone')) === null || _59 === void 0 ? void 0 : _59.value.trim();
 if (_custNameVal && _custPhoneVal) {
 saveCustomerAuto(_custNameVal, _custPhoneVal, invoice_1.id).catch(function () { });
 }
@@ -15902,30 +15915,30 @@ catch (_) { }
 goTo('v-success');
 return [3, 96];
 case 81:
-e_76 = _63.sent();
+e_76 = _62.sent();
 hideLoad();
 if (!(_couponClaimed && !_invoiceCreated)) return [3, 85];
-_63.label = 82;
+_62.label = 82;
 case 82:
-_63.trys.push([82, 84, , 85]);
+_62.trys.push([82, 84, , 85]);
 return [4, releaseCoupon(_claimedCode)];
 case 83:
-_63.sent();
+_62.sent();
 return [3, 85];
 case 84:
-_48 = _63.sent();
+_48 = _62.sent();
 return [3, 85];
 case 85:
 if (!(_orderClaimedId != null && !_invoiceCreated)) return [3, 89];
-_63.label = 86;
+_62.label = 86;
 case 86:
-_63.trys.push([86, 88, , 89]);
+_62.trys.push([86, 88, , 89]);
 return [4, releaseOrder(_orderClaimedId)];
 case 87:
-_63.sent();
+_62.sent();
 return [3, 89];
 case 88:
-_49 = _63.sent();
+_49 = _62.sent();
 return [3, 89];
 case 89:
 if (_stagesDone) {
@@ -15971,7 +15984,7 @@ couponCode: _offlinePack.couponCode, isTraining: _offlinePack.isTraining, orderL
 progress: _progress, stockUpdates: [],
 })];
 case 90:
-_63.sent();
+_62.sent();
 gmtSnapshotLastInvoice();
 isSaved = true;
 try {
@@ -16015,8 +16028,8 @@ branch_key: branch.key,
 branch_name: branch.name,
 total: grandTotal,
 items_count: itemsList.reduce(function (s, i) { return s + i.qty; }, 0),
-customer_name: ((_61 = document.getElementById('custName')) === null || _61 === void 0 ? void 0 : _61.value.trim()) || null,
-customer_phone: ((_62 = document.getElementById('custPhone')) === null || _62 === void 0 ? void 0 : _62.value.trim()) || null,
+customer_name: ((_60 = document.getElementById('custName')) === null || _60 === void 0 ? void 0 : _60.value.trim()) || null,
+customer_phone: ((_61 = document.getElementById('custPhone')) === null || _61 === void 0 ? void 0 : _61.value.trim()) || null,
 },
 items: itemsList.map(function (i) { return ({
 product_id: i.prod.id,
@@ -16029,7 +16042,7 @@ total: i.price * i.qty,
 stockUpdates: stockUpdates,
 })];
 case 92:
-_63.sent();
+_62.sent();
 gmtSnapshotLastInvoice();
 isSaved = true;
 renderProds();
@@ -16045,7 +16058,7 @@ updateOfflineBadge();
 return [3, 94];
 case 93:
 showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_76) : e_76.message), 'err');
-_63.label = 94;
+_62.label = 94;
 case 94: return [3, 96];
 case 95:
 if (saveBtn) {
@@ -16599,9 +16612,9 @@ case 4: return [2];
 }
 function openDailyClose() {
 return __awaiter(this, void 0, void 0, function () {
-var h, base, _b, rInv, rTr, rComm, rExp, invAll, trAll, warn, commAll, _d, expAll, _h, box, start_1, isToday_1, notTrain_1, invToday, sales, refunds, num_1, usd_1, S, isSyp_1, e_82;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var h, base, _b, rInv, rTr, rComm, rExp, invAll, trAll, warn, commAll, _d, expAll, _f, box, start_1, isToday_1, notTrain_1, invToday, sales, refunds, num_1, usd_1, S, isSyp_1, e_82;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 if (!(branch === null || branch === void 0 ? void 0 : branch.key)) {
 showToast('اختر الفرع أولاً', 'err');
@@ -16613,9 +16626,9 @@ showToast('تعذّر حساب الصندوق (GMTCash غير محمَّل) — 
 return [2];
 }
 showToast('جارٍ تجهيز التقفيل…', 'inf');
-_j.label = 1;
+_h.label = 1;
 case 1:
-_j.trys.push([1, 11, , 12]);
+_h.trys.push([1, 11, , 12]);
 base = "".concat(CONFIG.SUPABASE_URL, "/rest/v1");
 return [4, Promise.all([
 fetchBranchInvoices(base, h, 'total,paid_amount,customer_name,sale_type,discount_amount,coupon_code,created_at,currency,syp_total'),
@@ -16624,17 +16637,17 @@ fetch("".concat(base, "/invoice_commissions?branch_key=eq.").concat(branch.key, 
 fetch("".concat(base, "/gmt_expenses?branch_key=eq.").concat(branch.key, "&approved=is.true&select=amount,currency,exchange_rate,is_general,created_at,note"), { headers: h }),
 ])];
 case 2:
-_b = __read.apply(void 0, [_j.sent(), 4]), rInv = _b[0], rTr = _b[1], rComm = _b[2], rExp = _b[3];
+_b = __read.apply(void 0, [_h.sent(), 4]), rInv = _b[0], rTr = _b[1], rComm = _b[2], rExp = _b[3];
 if (!rInv.ok || !rTr.ok) {
 showToast('تعذّر جلب ' + (!rInv.ok ? 'الفواتير' : 'حركات الصندوق') + ' — لا تقفيل ببيانات ناقصة، أعد المحاولة', 'err');
 return [2];
 }
 return [4, rInv.json()];
 case 3:
-invAll = _j.sent();
+invAll = _h.sent();
 return [4, rTr.json()];
 case 4:
-trAll = _j.sent();
+trAll = _h.sent();
 warn = [];
 if (!rComm.ok)
 warn.push('العمولات');
@@ -16643,23 +16656,23 @@ warn.push('المصاريف');
 if (!rComm.ok) return [3, 6];
 return [4, rComm.json()];
 case 5:
-_d = _j.sent();
+_d = _h.sent();
 return [3, 7];
 case 6:
 _d = [];
-_j.label = 7;
+_h.label = 7;
 case 7:
 commAll = _d;
 if (!rExp.ok) return [3, 9];
 return [4, rExp.json()];
 case 8:
-_h = _j.sent();
+_f = _h.sent();
 return [3, 10];
 case 9:
-_h = [];
-_j.label = 10;
+_f = [];
+_h.label = 10;
 case 10:
-expAll = _h;
+expAll = _f;
 box = GMTCash.expected(invAll, trAll);
 start_1 = _srvDayStart();
 isToday_1 = function (r) { return r.created_at && new Date(r.created_at) >= start_1; };
@@ -16687,7 +16700,7 @@ _dcData = { box: box, S: S, warn: warn, branchKey: branch.key, branchName: branc
 renderDailyCloseModal();
 return [3, 12];
 case 11:
-e_82 = _j.sent();
+e_82 = _h.sent();
 showToast('تعذّر تجهيز التقفيل: ' + (window.GMTApiErr ? GMTApiErr.say(e_82) : e_82.message), 'err');
 console.error('openDailyClose:', e_82);
 return [3, 12];
@@ -16773,9 +16786,9 @@ el.style.color = '#dc2626';
 }
 function saveDailyClose() {
 return __awaiter(this, void 0, void 0, function () {
-var raw, btn, box, S, counted, payload, r, rv, rows, _b, _d, _h, m, e_83;
-return __generator(this, function (_j) {
-switch (_j.label) {
+var raw, btn, box, S, counted, payload, r, rv, rows, _b, _d, _f, m, e_83;
+return __generator(this, function (_h) {
+switch (_h.label) {
 case 0:
 if (_dailyCloseSaving)
 return [2];
@@ -16813,29 +16826,29 @@ return n ? 'الأدمن ' + n : 'الأدمن';
 }
 catch (_) { } return (typeof currentUser !== 'undefined' && currentUser && currentUser.display_name) || ('جهاز فرع ' + (_dcData.branchName || _dcData.branchKey)); })(),
 };
-_j.label = 1;
+_h.label = 1;
 case 1:
-_j.trys.push([1, 10, 11, 12]);
+_h.trys.push([1, 10, 11, 12]);
 return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_daily_closes?on_conflict=branch_key,close_date"), {
 method: 'POST',
 headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
 body: JSON.stringify(payload),
 })];
 case 2:
-r = _j.sent();
+r = _h.sent();
 if (!!r.ok) return [3, 9];
 if (!(r.status === 409)) return [3, 7];
 return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_daily_closes?branch_key=eq.").concat(encodeURIComponent(payload.branch_key), "&close_date=eq.").concat(payload.close_date, "&select=counted_cash"), { headers: sbHeaders() }).catch(function () { return null; })];
 case 3:
-rv = _j.sent();
+rv = _h.sent();
 if (!(rv && rv.ok)) return [3, 5];
 return [4, rv.json().catch(function () { return []; })];
 case 4:
-_b = _j.sent();
+_b = _h.sent();
 return [3, 6];
 case 5:
 _b = [];
-_j.label = 6;
+_h.label = 6;
 case 6:
 rows = _b;
 if (!(rows[0] && Math.abs(Number(rows[0].counted_cash) - counted) < 0.005))
@@ -16843,9 +16856,9 @@ throw new Error('تعارض (409) — لم يُحفظ التقفيل، أعد ا
 return [3, 9];
 case 7:
 _d = Error.bind;
-_h = 'HTTP ' + r.status + ' ';
+_f = 'HTTP ' + r.status + ' ';
 return [4, r.text().catch(function () { return ''; })];
-case 8: throw new (_d.apply(Error, [void 0, _h + (_j.sent())]))();
+case 8: throw new (_d.apply(Error, [void 0, _f + (_h.sent())]))();
 case 9:
 try {
 window.GMTAudit && GMTAudit.log({ action: 'daily_close', entity: 'gmt_daily_closes', entityId: payload.branch_key + ':' + payload.close_date, entityName: payload.branch_name, reason: 'تقفيل اليوم — المتوقّع ' + (Number(payload.expected_cash) || 0).toFixed(2) + ' · المعدود ' + counted.toFixed(2) + ' · الفرق ' + payload.variance + (payload.note ? ' · ' + payload.note : '') + ((_dcData.warn && _dcData.warn.length) ? ' · ⚠️ تعذّر جلب ' + _dcData.warn.join(' و') : '') });
@@ -16864,7 +16877,7 @@ m.remove();
 }
 return [3, 12];
 case 10:
-e_83 = _j.sent();
+e_83 = _h.sent();
 showToast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e_83) : e_83.message), 'err');
 console.error('saveDailyClose:', e_83);
 return [3, 12];
@@ -16884,7 +16897,7 @@ function printDailyClose(p) {
 var f = function (n) { return (Number(n) || 0).toFixed(2) + ' $'; };
 var vTxt = Math.abs(p.variance) < 0.01 ? 'مطابق ✓' : (p.variance > 0 ? 'زيادة ' + f(p.variance) : 'عجز ' + f(Math.abs(p.variance)));
 var row = function (a, b, bold) { return "<tr><td style=\"padding:3px 0;".concat(bold ? 'font-weight:900;' : '', "\">").concat(a, "</td><td style=\"padding:3px 0;text-align:left;").concat(bold ? 'font-weight:900;' : '', "\">").concat(b, "</td></tr>"); };
-var html = "<!DOCTYPE html><html dir=\"rtl\"><head><meta charset=\"UTF-8\"><title>\u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</title>\n    <style>@page{size:70mm auto;margin:0}body{font-family:'Cairo',Tahoma,sans-serif;width:70mm;padding:8px 10px;color:#111}\n    h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}\n    table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}\n    .big{font-size:13px}</style></head><body>\n    <h2>GMT \u2014 \u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</h2>\n    <div class=\"sub\">".concat(p.branch_name || p.branch_key, " \u00B7 ").concat(p.close_date, "</div><hr>\n    <table>\n      ").concat(row('المبيعات', f(p.sales_total))).concat(row('عدد الفواتير', p.invoices_count), "\n      ").concat(row('نقدي', f(p.cash_sales))).concat(row('آجل', f(p.credit_sales)), "\n      ").concat(row('مرتجعات', f(p.refunds_total))).concat(row('خصومات', f(p.discounts_total)), "\n      ").concat(row('عمولات', f(p.commissions_total))).concat(row('مصاريف', f(p.expenses_total)), "\n    </table><hr>\n    <table>\n      ").concat(row('المقبوض فعلياً', f(p.cash_received))).concat((p.collected || 0) > 0.004 ? row('+ تحصيلات (سندات قبض)', f(p.collected)) : '').concat(row('− المُرحّل', f(p.transferred))).concat(row('− مصاريف الصندوق', f(p.cash_expenses)), "\n      ").concat(row('المتوقّع بالدرج', f(p.expected_cash), true)).concat(row('الكاش المعدود', f(p.counted_cash), true)).concat(Number(p.counted_syp) > 0 ? row('منها ليرة معدودة', Number(p.counted_syp).toLocaleString('en-US') + ' S.P') : '', "\n      ").concat(row('الفرق', vTxt, true), "\n    </table><hr>\n    <div class=\"sub\">").concat(p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : '').concat(new Date().toLocaleString('ar-EG'), "</div>\n    </body></html>");
+var html = "<!DOCTYPE html><html dir=\"rtl\"><head><meta charset=\"UTF-8\"><title>\u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</title>\n    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:".concat(posThermalPaper() === 58 ? 48 : 72, "mm;margin:0 auto;padding:8px ").concat(posThermalPaper() === 58 ? 2 : 10, "px;color:#000}\n    h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}\n    table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}\n    .big{font-size:13px}</style></head><body data-paper=\"").concat(posThermalPaper(), "\">\n    <h2>GMT \u2014 \u062A\u0642\u0641\u064A\u0644 \u0627\u0644\u064A\u0648\u0645</h2>\n    <div class=\"sub\">").concat(p.branch_name || p.branch_key, " \u00B7 ").concat(p.close_date, "</div><hr>\n    <table>\n      ").concat(row('المبيعات', f(p.sales_total))).concat(row('عدد الفواتير', p.invoices_count), "\n      ").concat(row('نقدي', f(p.cash_sales))).concat(row('آجل', f(p.credit_sales)), "\n      ").concat(row('مرتجعات', f(p.refunds_total))).concat(row('خصومات', f(p.discounts_total)), "\n      ").concat(row('عمولات', f(p.commissions_total))).concat(row('مصاريف', f(p.expenses_total)), "\n    </table><hr>\n    <table>\n      ").concat(row('المقبوض فعلياً', f(p.cash_received))).concat((p.collected || 0) > 0.004 ? row('+ تحصيلات (سندات قبض)', f(p.collected)) : '').concat(row('− المُرحّل', f(p.transferred))).concat(row('− مصاريف الصندوق', f(p.cash_expenses)), "\n      ").concat(row('المتوقّع بالدرج', f(p.expected_cash), true)).concat(row('الكاش المعدود', f(p.counted_cash), true)).concat(Number(p.counted_syp) > 0 ? row('منها ليرة معدودة', Number(p.counted_syp).toLocaleString('en-US') + ' S.P') : '', "\n      ").concat(row('الفرق', vTxt, true), "\n    </table><hr>\n    <div class=\"sub\">").concat(p.closed_by ? 'أغلقه: ' + p.closed_by + ' · ' : '').concat(new Date().toLocaleString('ar-EG'), "</div>\n    </body></html>");
 _posPrintHtml(html, 'width=300,height=600');
 }
 var _bpOpen = function () { return getComputedStyle(document.getElementById('branch-stats-bar')).display !== 'none'; };
@@ -17704,8 +17717,8 @@ function sendInvoiceImageToTelegram(invoice, grandTotal, items) {
 return __awaiter(this, void 0, void 0, function () {
 var W_1, PADDING_1, rowsCount, H, canvas, ctx_1, custName, custPhone, y_2, drawLine, custNotes;
 var _this = this;
-var _b, _d, _h;
-return __generator(this, function (_j) {
+var _b, _d, _f;
+return __generator(this, function (_h) {
 try {
 W_1 = 794, PADDING_1 = 40;
 rowsCount = items.length;
@@ -17815,7 +17828,7 @@ ctx_1.textAlign = 'right';
 ctx_1.direction = 'rtl';
 ctx_1.fillText("\u0646\u0648\u0639 \u0627\u0644\u0628\u064A\u0639: ".concat(saleType), W_1 - PADDING_1, y_2);
 y_2 += 22;
-custNotes = (_h = document.getElementById('custNotes')) === null || _h === void 0 ? void 0 : _h.value.trim();
+custNotes = (_f = document.getElementById('custNotes')) === null || _f === void 0 ? void 0 : _f.value.trim();
 if (custNotes) {
 ctx_1.fillText("\u0645\u0644\u0627\u062D\u0638\u0627\u062A: ".concat(custNotes), W_1 - PADDING_1, y_2);
 y_2 += 22;
@@ -18892,8 +18905,8 @@ new Notification(title, { body: body, dir: 'rtl', lang: 'ar' });
 function notifyNewInvoice(invoice, total, itemsCount) {
 return __awaiter(this, void 0, void 0, function () {
 var branchName, cashier, now, timeStr, dateStr, isOrderLinked, _ctNotif, itemsList, _clN, itemsLines, totalComm, commLine, custName, custPhone, custNotes, custLine, noteLine, couponCode, couponLine, orderLine, discLine, saleTypeLine;
-var _b, _d, _h;
-return __generator(this, function (_j) {
+var _b, _d, _f;
+return __generator(this, function (_h) {
 branchName = (branch === null || branch === void 0 ? void 0 : branch.name) || '';
 cashier = (currentUser === null || currentUser === void 0 ? void 0 : currentUser.display_name) || '—';
 now = new Date();
@@ -18923,7 +18936,7 @@ commLine = isOrderLinked
 : '');
 custName = (_b = document.getElementById('custName')) === null || _b === void 0 ? void 0 : _b.value.trim();
 custPhone = (_d = document.getElementById('custPhone')) === null || _d === void 0 ? void 0 : _d.value.trim();
-custNotes = (_h = document.getElementById('custNotes')) === null || _h === void 0 ? void 0 : _h.value.trim();
+custNotes = (_f = document.getElementById('custNotes')) === null || _f === void 0 ? void 0 : _f.value.trim();
 custLine = custName ? "\n<b>\u0627\u0644\u0639\u0645\u064A\u0644:</b> ".concat(custName).concat(custPhone ? " \u00B7 ".concat(custPhone) : '') : '';
 noteLine = custNotes ? "\n<b>\u0645\u0644\u0627\u062D\u0638\u0627\u062A:</b> ".concat(custNotes) : '';
 couponCode = (!isOrderLinked && _ctNotif.couponCode) ? _ctNotif.couponCode : '';
@@ -19214,24 +19227,24 @@ case 9:
 if (!(i < toFetch.length)) return [3, 12];
 return [4, Promise.allSettled(toFetch.slice(i, i + 5).map(function (p) { return __awaiter(_this, void 0, void 0, function () {
 var r, _b, _d, e_108;
-return __generator(this, function (_h) {
-switch (_h.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
-_h.trys.push([0, 5, , 6]);
+_f.trys.push([0, 5, , 6]);
 return [4, fetch(p.image_url, { mode: 'cors' })];
 case 1:
-r = _h.sent();
+r = _f.sent();
 if (!r.ok) return [3, 4];
 _b = saveImageBlob;
 _d = [p.image_url];
 return [4, r.blob()];
-case 2: return [4, _b.apply(void 0, _d.concat([_h.sent()]))];
+case 2: return [4, _b.apply(void 0, _d.concat([_f.sent()]))];
 case 3:
-_h.sent();
-_h.label = 4;
+_f.sent();
+_f.label = 4;
 case 4: return [3, 6];
 case 5:
-e_108 = _h.sent();
+e_108 = _f.sent();
 return [3, 6];
 case 6:
 onProgress && onProgress(Math.round((++done / toFetch.length) * 100), done, toFetch.length);
@@ -19368,13 +19381,13 @@ function savePendingInvoice(payload) {
 return __awaiter(this, void 0, void 0, function () {
 var db_7, e_112, msg;
 var _b, _d;
-return __generator(this, function (_h) {
-switch (_h.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
-_h.trys.push([0, 3, , 4]);
+_f.trys.push([0, 3, , 4]);
 return [4, openDB()];
 case 1:
-db_7 = _h.sent();
+db_7 = _f.sent();
 return [4, new Promise(function (resolve, reject) {
 var tx = db_7.transaction(STORE_PENDING, 'readwrite');
 var rq = tx.objectStore(STORE_PENDING).add(__assign(__assign({}, payload), { _savedAt: Date.now() }));
@@ -19383,7 +19396,7 @@ rq.onerror = function () { return reject(rq.error || new Error('IDB add failed')
 tx.onabort = function () { return reject(tx.error || new Error('IDB tx aborted')); };
 })];
 case 2:
-_h.sent();
+_f.sent();
 updateOfflineBadge();
 try {
 window.GMTSound && GMTSound.cue('POS_HOLD');
@@ -19391,7 +19404,7 @@ window.GMTSound && GMTSound.cue('POS_HOLD');
 catch (_) { }
 return [2, true];
 case 3:
-e_112 = _h.sent();
+e_112 = _f.sent();
 msg = (e_112 && e_112.message) ? e_112.message : String(e_112);
 try {
 if (window.GMTWarden && GMTWarden.flag) {
@@ -19550,12 +19563,12 @@ function _syncPendingInner() {
 return __awaiter(this, void 0, void 0, function () {
 var pending, synced, failed, lastErr, flagged, _loop_7, pending_1, pending_1_1, inv, e_115_1, left;
 var e_115, _b;
-var _d, _h, _j, _o;
-return __generator(this, function (_s) {
-switch (_s.label) {
+var _d, _f, _h, _j;
+return __generator(this, function (_o) {
+switch (_o.label) {
 case 0: return [4, getPendingInvoices()];
 case 1:
-pending = _s.sent();
+pending = _o.sent();
 if (!pending.length) {
 (_d = document.getElementById('offline-banner')) === null || _d === void 0 ? void 0 : _d.classList.remove('show');
 return [2];
@@ -19563,16 +19576,16 @@ return [2];
 synced = 0, failed = 0, lastErr = '', flagged = 0;
 _loop_7 = function (inv) {
 var P, persist, idata, itemRows, commRows, notes, cl, savedInv_1, ex, invRes, mine, oldNo, fresh, _57, le_1, have, hr, _58, itRes, bk, stockFail, itemRows_1, itemRows_1_1, it, pid, cur, fr, fd, _59, r, e_116_1, have, hr, _60, cr, _e_6, _61, e_117, msg;
-var e_116, _v;
-return __generator(this, function (_x) {
-switch (_x.label) {
+var e_116, _s;
+return __generator(this, function (_v) {
+switch (_v.label) {
 case 0:
 P = Object.assign({ invoiceId: null, itemsDone: false, stock: {}, commDone: false, couponDone: false }, inv.progress || {});
 P.stock = Object.assign({}, P.stock || {});
 persist = function () { return updatePendingInvoice(inv._localId, { progress: P }); };
-_x.label = 1;
+_v.label = 1;
 case 1:
-_x.trys.push([1, 71, , 73]);
+_v.trys.push([1, 71, , 73]);
 idata = Object.assign({}, inv.invoiceData || {});
 itemRows = inv.items || [];
 commRows = inv.commissions || [];
@@ -19580,7 +19593,7 @@ notes = [];
 if (!(inv.couponCode && !P.couponDone)) return [3, 4];
 return [4, claimCoupon(inv.couponCode)];
 case 2:
-cl = _x.sent();
+cl = _v.sent();
 if (cl === 'used') {
 notes.push('الكوبون ' + inv.couponCode + ' كان قد استُهلك قبل المزامنة');
 P.couponDone = true;
@@ -19591,8 +19604,8 @@ else
 throw new Error('تعذّر حجز الكوبون: ' + cl);
 return [4, persist()];
 case 3:
-_x.sent();
-_x.label = 4;
+_v.sent();
+_v.label = 4;
 case 4:
 savedInv_1 = null;
 if (P.invoiceId)
@@ -19600,16 +19613,16 @@ savedInv_1 = { id: P.invoiceId, inv_number: idata.inv_number };
 if (!(!savedInv_1 && idata.client_ref)) return [3, 6];
 return [4, findInvoiceByRef(idata.client_ref)];
 case 5:
-savedInv_1 = _x.sent();
-_x.label = 6;
+savedInv_1 = _v.sent();
+_v.label = 6;
 case 6:
 if (!(!savedInv_1 && !idata.client_ref)) return [3, 8];
 return [4, findInvoiceByNumber(idata.inv_number, idata.total, idata.items_count)];
 case 7:
-ex = _x.sent();
+ex = _v.sent();
 if (ex)
 savedInv_1 = ex;
-_x.label = 8;
+_v.label = 8;
 case 8:
 if (!!savedInv_1) return [3, 19];
 if (notes.length) {
@@ -19618,27 +19631,27 @@ idata.notes = [idata.notes, '⚠️ ' + notes.join(' | ')].filter(Boolean).join(
 }
 return [4, sbPostAdaptive('/rest/v1/invoices', idata, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 9:
-invRes = _x.sent();
+invRes = _v.sent();
 if (!(invRes.error && idata.client_ref && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 11];
 return [4, findInvoiceByRef(idata.client_ref)];
 case 10:
-mine = _x.sent();
+mine = _v.sent();
 if (mine)
 invRes = { data: [mine], error: null };
-_x.label = 11;
+_v.label = 11;
 case 11:
 if (!(invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 18];
 oldNo = idata.inv_number;
 fresh = null;
-_x.label = 12;
+_v.label = 12;
 case 12:
-_x.trys.push([12, 14, , 15]);
+_v.trys.push([12, 14, , 15]);
 return [4, fetchNextInvNumber()];
 case 13:
-fresh = _x.sent();
+fresh = _v.sent();
 return [3, 15];
 case 14:
-_57 = _x.sent();
+_57 = _v.sent();
 return [3, 15];
 case 15:
 if (!(fresh && fresh !== oldNo)) return [3, 18];
@@ -19647,78 +19660,78 @@ idata.review_status = 'pending';
 idata.notes = [idata.notes, '⚠️ رقمها تغيّر عند المزامنة من ' + oldNo + ' إلى ' + fresh + ' (الرقم أخذه جهازٌ آخر أثناء الانقطاع)'].filter(Boolean).join(' | ');
 return [4, updatePendingInvoice(inv._localId, { invoiceData: Object.assign({}, inv.invoiceData, { inv_number: fresh, review_status: idata.review_status, notes: idata.notes }) })];
 case 16:
-_x.sent();
+_v.sent();
 return [4, sbPostAdaptive('/rest/v1/invoices', idata, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 17:
-invRes = _x.sent();
-_x.label = 18;
+invRes = _v.sent();
+_v.label = 18;
 case 18:
 if (invRes.error)
 throw new Error('الفاتورة: ' + invRes.error);
 savedInv_1 = invRes.data[0];
-_x.label = 19;
+_v.label = 19;
 case 19:
 P.invoiceId = savedInv_1.id;
 return [4, persist()];
 case 20:
-_x.sent();
+_v.sent();
 if (!(idata.order_id && !P.orderLinked)) return [3, 25];
-_x.label = 21;
+_v.label = 21;
 case 21:
-_x.trys.push([21, 24, , 25]);
+_v.trys.push([21, 24, , 25]);
 return [4, linkExistingOrderToInvoice(idata.order_id, savedInv_1.id, idata.inv_number)];
 case 22:
-_x.sent();
+_v.sent();
 P.orderLinked = true;
 return [4, persist()];
 case 23:
-_x.sent();
+_v.sent();
 return [3, 25];
 case 24:
-le_1 = _x.sent();
+le_1 = _v.sent();
 notes.push('تعذّر ربط الأوردر #' + (idata.order_serial || idata.order_id) + ': ' + ((le_1 && le_1.message) || le_1));
 return [3, 25];
 case 25:
 if (!!P.itemsDone) return [3, 35];
 have = 0;
-_x.label = 26;
+_v.label = 26;
 case 26:
-_x.trys.push([26, 30, , 31]);
+_v.trys.push([26, 30, , 31]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=eq.").concat(encodeURIComponent(savedInv_1.id), "&select=id&limit=1"), { headers: sbHeaders() }, 8000)];
 case 27:
-hr = _x.sent();
+hr = _v.sent();
 if (!hr.ok) return [3, 29];
 return [4, hr.json()];
 case 28:
-have = (_x.sent()).length;
-_x.label = 29;
+have = (_v.sent()).length;
+_v.label = 29;
 case 29: return [3, 31];
 case 30:
-_58 = _x.sent();
+_58 = _v.sent();
 return [3, 31];
 case 31:
 if (!!have) return [3, 33];
 return [4, sbPostAdaptive('/rest/v1/invoice_items', itemRows.map(function (it) { return (__assign(__assign({}, it), { invoice_id: savedInv_1.id })); }), { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
 case 32:
-itRes = _x.sent();
+itRes = _v.sent();
 if (itRes.error)
 throw new Error('البنود: ' + itRes.error);
-_x.label = 33;
+_v.label = 33;
 case 33:
 P.itemsDone = true;
 return [4, persist()];
 case 34:
-_x.sent();
-_x.label = 35;
+_v.sent();
+_v.label = 35;
 case 35:
 bk = idata.branch_key || (branch === null || branch === void 0 ? void 0 : branch.key);
 stockFail = 0;
 if (!(bk && !inv.isTraining)) return [3, 51];
-_x.label = 36;
+_v.label = 36;
 case 36:
-_x.trys.push([36, 49, 50, 51]);
+_v.trys.push([36, 49, 50, 51]);
 itemRows_1 = (e_116 = void 0, __values(itemRows)), itemRows_1_1 = itemRows_1.next();
-_x.label = 37;
+_v.label = 37;
 case 37:
 if (!!itemRows_1_1.done) return [3, 48];
 it = itemRows_1_1.value;
@@ -19726,45 +19739,45 @@ pid = String(it.product_id || '');
 if (!pid || P.stock[pid])
 return [3, 47];
 cur = NaN;
-_x.label = 38;
+_v.label = 38;
 case 38:
-_x.trys.push([38, 42, , 43]);
+_v.trys.push([38, 42, , 43]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=eq.").concat(encodeURIComponent(pid), "&select=").concat(bk), { headers: sbHeaders() }, 6000)];
 case 39:
-fr = _x.sent();
+fr = _v.sent();
 if (!fr.ok) return [3, 41];
 return [4, fr.json()];
 case 40:
-fd = _x.sent();
-cur = Number((_h = fd === null || fd === void 0 ? void 0 : fd[0]) === null || _h === void 0 ? void 0 : _h[bk]) || 0;
-_x.label = 41;
+fd = _v.sent();
+cur = Number((_f = fd === null || fd === void 0 ? void 0 : fd[0]) === null || _f === void 0 ? void 0 : _f[bk]) || 0;
+_v.label = 41;
 case 41: return [3, 43];
 case 42:
-_59 = _x.sent();
+_59 = _v.sent();
 return [3, 43];
 case 43: return [4, adjustBranchStockAtomic(pid, bk, it.qty, 'dec', cur, { src: 'sale', ref: savedInv_1 && savedInv_1.id })];
 case 44:
-r = _x.sent();
+r = _v.sent();
 if (!r.ok) return [3, 46];
 P.stock[pid] = true;
 return [4, persist()];
 case 45:
-_x.sent();
+_v.sent();
 return [3, 47];
 case 46:
 stockFail++;
-_x.label = 47;
+_v.label = 47;
 case 47:
 itemRows_1_1 = itemRows_1.next();
 return [3, 37];
 case 48: return [3, 51];
 case 49:
-e_116_1 = _x.sent();
+e_116_1 = _v.sent();
 e_116 = { error: e_116_1 };
 return [3, 51];
 case 50:
 try {
-if (itemRows_1_1 && !itemRows_1_1.done && (_v = itemRows_1.return)) _v.call(itemRows_1);
+if (itemRows_1_1 && !itemRows_1_1.done && (_s = itemRows_1.return)) _s.call(itemRows_1);
 }
 finally { if (e_116) throw e_116.error; }
 return [7];
@@ -19774,52 +19787,52 @@ throw new Error('المخزون: تعذّر خصم ' + stockFail + ' منتج');
 if (!!P.commDone) return [3, 61];
 if (!commRows.length) return [3, 59];
 have = 0;
-_x.label = 52;
+_v.label = 52;
 case 52:
-_x.trys.push([52, 56, , 57]);
+_v.trys.push([52, 56, , 57]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_commissions?invoice_id=eq.").concat(encodeURIComponent(savedInv_1.id), "&select=id&limit=1"), { headers: sbHeaders() }, 8000)];
 case 53:
-hr = _x.sent();
+hr = _v.sent();
 if (!hr.ok) return [3, 55];
 return [4, hr.json()];
 case 54:
-have = (_x.sent()).length;
-_x.label = 55;
+have = (_v.sent()).length;
+_v.label = 55;
 case 55: return [3, 57];
 case 56:
-_60 = _x.sent();
+_60 = _v.sent();
 return [3, 57];
 case 57:
 if (!!have) return [3, 59];
 return [4, postCommOnce(commRows.map(function (r, i) { return (__assign(__assign({}, r), { invoice_id: savedInv_1.id, origin_key: (r.created_by === 'admin' ? 'sale_admin:' + savedInv_1.id : 'sale:' + savedInv_1.id + ':' + i) })); }), ['invoice_id', 'amount'])];
 case 58:
-cr = _x.sent();
+cr = _v.sent();
 if (!cr.ok)
 throw new Error('العمولة: ' + cr.error);
-_x.label = 59;
+_v.label = 59;
 case 59:
 P.commDone = true;
 return [4, persist()];
 case 60:
-_x.sent();
-_x.label = 61;
+_v.sent();
+_v.label = 61;
 case 61:
 if (!(notes.length && savedInv_1.id)) return [3, 65];
 flagged++;
-_x.label = 62;
+_v.label = 62;
 case 62:
-_x.trys.push([62, 64, , 65]);
+_v.trys.push([62, 64, , 65]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(savedInv_1.id)), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify({ review_status: 'pending' }) }, 8000)];
 case 63:
-_x.sent();
+_v.sent();
 return [3, 65];
 case 64:
-_e_6 = _x.sent();
+_e_6 = _v.sent();
 window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_6);
 return [3, 65];
 case 65: return [4, deletePendingInvoice(inv._localId)];
 case 66:
-_x.sent();
+_v.sent();
 synced++;
 try {
 window.GMTAudit && GMTAudit.log({ action: 'pos_invoice', entity: 'invoices', entityId: savedInv_1.id, entityName: '#' + (savedInv_1.inv_number || idata.inv_number || '') + ' · ' + (idata.branch_name || ''),
@@ -19827,28 +19840,28 @@ newValue: idata.total || 0, sovereign: false, reason: 'فاتورة بلا نت 
 meta: { branch: idata.branch_key, offline: true, device_time: inv._savedAt ? new Date(inv._savedAt).toISOString() : null, client_ref: idata.client_ref || null } });
 }
 catch (_) { }
-_x.label = 67;
+_v.label = 67;
 case 67:
-_x.trys.push([67, 69, , 70]);
+_v.trys.push([67, 69, , 70]);
 return [4, notifyNewInvoice(savedInv_1, idata.total || 0, itemRows.length || 0)];
 case 68:
-_x.sent();
+_v.sent();
 return [3, 70];
 case 69:
-_61 = _x.sent();
+_61 = _v.sent();
 return [3, 70];
 case 70: return [3, 73];
 case 71:
-e_117 = _x.sent();
+e_117 = _v.sent();
 failed++;
 msg = (e_117 && e_117.message) ? e_117.message : String(e_117);
 lastErr = msg;
 return [4, updatePendingInvoice(inv._localId, { _attempts: (inv._attempts || 0) + 1, _lastErr: msg.slice(0, 200) })];
 case 72:
-_x.sent();
+_v.sent();
 try {
 if (window.GMTBug && GMTBug.log)
-GMTBug.log('error', 'فشل مزامنة فاتورة معلّقة: ' + msg, { type: 'pending_sync_fail', localId: inv._localId, total: (_j = inv.invoiceData) === null || _j === void 0 ? void 0 : _j.total });
+GMTBug.log('error', 'فشل مزامنة فاتورة معلّقة: ' + msg, { type: 'pending_sync_fail', localId: inv._localId, total: (_h = inv.invoiceData) === null || _h === void 0 ? void 0 : _h.total });
 }
 catch (_) { }
 return [3, 73];
@@ -19856,24 +19869,24 @@ case 73: return [2];
 }
 });
 };
-_s.label = 2;
+_o.label = 2;
 case 2:
-_s.trys.push([2, 7, 8, 9]);
+_o.trys.push([2, 7, 8, 9]);
 pending_1 = __values(pending), pending_1_1 = pending_1.next();
-_s.label = 3;
+_o.label = 3;
 case 3:
 if (!!pending_1_1.done) return [3, 6];
 inv = pending_1_1.value;
 return [5, _loop_7(inv)];
 case 4:
-_s.sent();
-_s.label = 5;
+_o.sent();
+_o.label = 5;
 case 5:
 pending_1_1 = pending_1.next();
 return [3, 3];
 case 6: return [3, 9];
 case 7:
-e_115_1 = _s.sent();
+e_115_1 = _o.sent();
 e_115 = { error: e_115_1 };
 return [3, 9];
 case 8:
@@ -19910,13 +19923,13 @@ catch (_) { }
 showToast("\u2705 \u062A\u0645\u062A \u0645\u0632\u0627\u0645\u0646\u0629 ".concat(synced, " \u0641\u0627\u062A\u0648\u0631\u0629 \u0628\u0646\u062C\u0627\u062D").concat(flagged ? " (".concat(flagged, " \u0645\u0646\u0647\u0627 \u0648\u064F\u0633\u0645\u062A \u0644\u0644\u0645\u0631\u0627\u062C\u0639\u0629)") : ''), flagged ? 'inf' : 'ok');
 return [4, loadProducts()];
 case 10:
-_s.sent();
-_s.label = 11;
+_o.sent();
+_o.label = 11;
 case 11: return [4, getPendingInvoices()];
 case 12:
-left = _s.sent();
+left = _o.sent();
 if (!left.length)
-(_o = document.getElementById('offline-banner')) === null || _o === void 0 ? void 0 : _o.classList.remove('show');
+(_j = document.getElementById('offline-banner')) === null || _j === void 0 ? void 0 : _j.classList.remove('show');
 return [2];
 }
 });

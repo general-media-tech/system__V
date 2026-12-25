@@ -214,7 +214,7 @@
   var SRC_P = null;
   function loadSources() {
     if (global.GMTBrainSources) return Promise.resolve(global.GMTBrainSources);
-    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b1308'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b1418'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
     return SRC_P;
   }
   function noCost(x) {
@@ -1909,9 +1909,37 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   async function sharedLoad() {
     if (SHARED && Date.now() - SHARED_AT < 600000) return SHARED;
     var a = [], pb = [];
-    try { a = (await q('MAIN', 'gmt_brain_answers?select=id,q,q_norm,answer&voided=eq.false&order=id.desc&limit=500')) || []; } catch (_) {}
+    try { a = (await q('MAIN', 'gmt_brain_answers?select=id,q,q_norm,answer&voided=eq.false&q_norm=not.like.~*&order=id.desc&limit=500')) || []; } catch (_) {}
     try { pb = (await q('MAIN', 'gmt_playbook?select=key,title,say,tool,steps,rules')) || []; } catch (_) {}
     SHARED = { a: Array.isArray(a) ? a : [], pb: Array.isArray(pb) ? pb : [] }; SHARED_AT = Date.now(); return SHARED;
+  }
+  /* ══ (BRAIN-LEARN · seq 2742 «الأسئلة يلي عم استخدم فيها الذكاء تلقائياً يتدرّب عليها بدون رصيد») ══
+     اللي بيجاوبه الذكاء بينحفظ بنفس جدول الأجوبة (gmt_brain_answers · مفتاحه بيبلّش بـ~) لكلّ الأجهزة:
+       ~s~ = كيف انفهم السؤال (خانات بس — الأرقام دايماً من القاعدة لحظتها) · ~k~دور~ = جواب شرح عامّ (بلا مخزون ولا أسعار · ٦٠ يوم) */
+  var LRN = null, LRN_AT = 0, LRN_BY = 'تعلّم تلقائي';
+  async function lrnLoad() {
+    if (LRN && Date.now() - LRN_AT < 600000) return LRN;
+    var a = null; try { a = await q('MAIN', 'gmt_brain_answers?select=id,q_norm,answer,created_at&voided=eq.false&q_norm=like.~*&order=id.desc&limit=1000'); } catch (_) {}
+    var M = {}; (Array.isArray(a) ? a : []).forEach(function (x) { if (!M[x.q_norm]) M[x.q_norm] = x; }); LRN = M; LRN_AT = Date.now(); return M;
+  }
+  async function learned(kind, key) { var x = (await lrnLoad())['~' + kind + '~' + key]; return x && !(kind === 'k' && Date.now() - Date.parse(x.created_at) > 60 * 864e5) ? x.answer : ''; }
+  async function learn(kind, key, question, val) {
+    var d = db('MAIN'), k = '~' + kind + '~' + key; if (!d || !key || key.length > 400 || !val) return;
+    var M = await lrnLoad(), old = M[k]; if (old && old.answer === val) return;
+    var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+    M[k] = { q_norm: k, answer: val, created_at: new Date().toISOString() };
+    try {
+      var r = await fetch(d.url + '/rest/v1/gmt_brain_answers', { method: 'POST', headers: H, body: JSON.stringify({ q: String(question).slice(0, 300), q_norm: k, answer: String(val).slice(0, 4000), by_name: LRN_BY, voided: false, created_at: M[k].created_at }) });
+      if (r.ok && old && old.id) await fetch(d.url + '/rest/v1/gmt_brain_answers?id=eq.' + encodeURIComponent(old.id), { method: 'PATCH', headers: H, body: JSON.stringify({ voided: true, voided_by: LRN_BY, voided_at: new Date().toISOString() }) });
+    } catch (_) {}
+  }
+  function lrnKey(question) { return (isAdm() ? 'admin' : 'staff') + '~' + kbNorm(question); }
+  /* جواب الذكاء بينفع للمرّة الجاية؟ شرح/طريقة/سياسة إي · مخزون وأسعار وأوردرات ومتابعة لسؤال قبله لأ */
+  function canLearn(question, ans, slots) {
+    if (!ans || String(question).length > 300 || /(اليوم|الآن|هلق|هلّق|كم |قديش|سعر|بكم|وين وصل|بعنا|مبارح|هالشهر|عالطريق|بالطريق|خطأ|HTTP)/.test(question)) return false;
+    if (/ما لقيت|ما عندي معلوم|لا أعرف|ما بعرف|لا تتوفّر|غير متوفّرة بالسياق|[$€]/.test(ans)) return false;
+    if (slots && (slots.followUp || slots.product || NUM_INTENT[slots.intent] || /^(?:post|errors|advise|compat)$/.test(slots.intent))) return false;
+    return !/(^|\s)(هاد|هاي|هدول|هو|هي|منه|منها|فيه|فيها|تبعه|تبعها)(\s|$)/.test(kbNorm(question));
   }
   /* جذر تقريبي للكلمة العامّية: بلا ال/ب/عـ/لـ وحروف المضارعة والضمائر والحروف الليّنة («بصفّر · تصفير · صفّرلي» ⇐ «صفر») */
   var PB_HOW = /(^| )(كيف|كيفيه|شلون|ليش|لي|شو (?:ب?[اتني]?عمل|ب?ساوي|ب?سوي|لازم)|طريقه|من وين|علمني)( |$)/;
@@ -2030,7 +2058,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   function ensureRouter() {
     if (RT_P) return RT_P;
     var srcs = loadSources();
-    var rt = global.GMTBrainRouter ? Promise.resolve(true) : new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-router.js?v=20261215b1308'; sc.onload = function () { res(true); }; sc.onerror = function () { RT_P = null; res(false); }; document.head.appendChild(sc); });
+    var rt = global.GMTBrainRouter ? Promise.resolve(true) : new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-router.js?v=20261215b1418'; sc.onload = function () { res(true); }; sc.onerror = function () { RT_P = null; res(false); }; document.head.appendChild(sc); });
     return (RT_P = Promise.all([rt, Promise.resolve(srcs).catch(function () {})]).then(function () { return global.GMTBrainRouter || null; }));
   }
   function histAdd(question, a, slots) { if (slots && /ما في منتج بهالاسم|وما لقيت شي/.test(String(a || ''))) slots.notFound = true; HIST.push({ q: question, a: String(a || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1200), slots: slots || null }); if (HIST.length > 20) HIST.shift(); }
@@ -2049,6 +2077,8 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var d = db('MAIN'), u = String(url || ''); if (!d || !/\/gmt-brain\/?$/.test(u)) return null;
     try {
       var r = await fetch(u.replace(/\/?$/, '').replace(/gmt-brain$/, 'gmt-brain-chat'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.key }, body: JSON.stringify(body) });
+      /* الذكاء مشغول بيرجع 200 + busy (seq 2740): مو عطل بالنظام، فما لازم يطلع «خطأ حرج» للمالك */
+      if (r.ok) { var bz = await r.clone().json().catch(function () { return null; }); if (bz && bz.busy) return new Response(JSON.stringify(bz), { status: 502 }); }
       return r.ok || r.status === 429 || r.status === 502 ? r : null;   /* 502 = الذكاء ما ردّ (مو الدالّة) */
     } catch (_) { return null; }
   }
@@ -2077,7 +2107,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   /* (C2585 «كيف بدي اخليه يشغّل الذكاء الاصطناعي») «*» أو «!» أو «بالذكاء/دقّق» بأوّل السؤال ⇐ للذكاء دغري */
   var FORCE_AI = /^\s*(?:[*!✨]+\s*|(?:بالذكاء|دقّ?ق)(?:\s*[:،,\-]\s*|\s+))/;   /* الكلمة بدها فراغ بعدها — «دققلي الفاتورة» كانت تصير «لي الفاتورة» */
   function forceAI(q) { q = String(q || ''); var m = FORCE_AI.exec(q); return m && q.slice(m[0].length).trim() ? '__LLM__' + q.slice(m[0].length).trim() : q; }
-  var NUM_INTENT = { stock: 1, inbound: 1, price: 1, average: 1, sales: 1, order: 1, shortage: 1 };
+  var NUM_INTENT = { stock: 1, inbound: 1, price: 1, average: 1, source: 1, sales: 1, order: 1, shortage: 1 };
   async function ask(question) {
     question = forceAI(question);
     var RT = null, slots = null, rr = null, cc = null, byAI = /^__LLM__/.test(question), raw = question.replace(/^__LLM__/, '');   /* raw: «طيب و…» بتفيد المتابعة */
@@ -2105,9 +2135,10 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       if (!(RT && RT.skipLocal(slots))) {   /* كتابة بوست ⇐ مباشرةً للذكاء */
       try { cc = ccFind(question, await ccLoad()); if (cc && cc.strong) { LAST_SRC = 'cc'; return asHtml(cc.html); } } catch (_) {}
       try { var kb = kbFind(question); if (kb) LAST_SRC = 'kb'; if (kb) return asHtml(fmt(String(kb.a).replace(/<br\s*\/?>[\s\S]*$/i, '')) + '<br><span style="font-size:11px;color:#526077">📚 من سجلّ المعرفة — بلا استهلاك رصيد</span>'); } catch (_) {}
+      try { var lk = await learned('k', lrnKey(question)); if (lk) { LAST_SRC = 'learn'; histAdd(question, lk, slots); return asHtml(fmt(lk) + '<br><span style="font-size:11px;color:#526077">📚 تعلّمه العقل من سؤال سابق — بلا استهلاك رصيد</span>'); } } catch (_) {}
       /* القواعد مو أكيدة ⇐ الذكاء بيفهم السؤال (خانات بس) والأرقام من المصدر */
       if (RT && slots && slots.confidence < 0.7) { try { rr = await RT.resolve(raw, HIST, true); slots = rr.slots || slots; if (rr.html) return byRoute(rr);
-        if (slots.by === 'ai' && slots.intent === 'errors') { LAST_SRC = 'route_ai'; return asHtml(await sysErrorsAnswer()); }
+        if ((slots.by === 'ai' || slots.by === 'learned') && slots.intent === 'errors') { LAST_SRC = 'route_ai'; return asHtml(await sysErrorsAnswer()); }
         var cq = RT.canon(slots), ca = cq ? await localAnswer(cq) : null; if (ca) return byRoute({ html: ca, src: 'route_ai', slots: slots }); } catch (_) {} }
       if (cc && cc.kind !== 'gen') { LAST_SRC = 'cc'; return asHtml(cc.html); }   /* (B1590) سؤال مفروز (خطأ/زرّ/طريقة/شو صار) لقيناله شي ⇐ قبل الرصيد */
       }
@@ -2118,7 +2149,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       if (byAI && RT && raw.length <= 300 && !(slots && /^(?:post|howto|where|errors|warranty|advise|compat|chat)$/.test(slots.intent))) {
         try { rr = await RT.resolve(raw, HIST, true); } catch (_) { rr = null; }
         if (!(rr && rr.html && !rr.empty && NUM_INTENT[rr.slots.intent])) rr = rr && rr.slots ? { slots: rr.slots } : null;
-        if (rr && rr.slots && rr.slots.by === 'ai') slots = rr.slots;
+        if (rr && rr.slots && (rr.slots.by === 'ai' || rr.slots.by === 'learned')) slots = rr.slots;
       }
     }
     LAST_SRC = 'llm';
@@ -2163,6 +2194,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     if (isPost && RT) { var pg = RT.priceGuard(answer, question + ' ' + JSON.stringify((ctx.liveData && ctx.liveData.postProducts) || '') + ' ' + HIST.slice(-3).map(function (x) { return x.q; }).join(' ')); if (pg.bad) answer = pg.text + '\n\n⚠️ ما لقيت السعر بالنظام فتركتلك مكانه فاضي — اكتبه بإيدك.'; }
     histAdd(question, answer, slots);
     try { if (!isPost) kbSave(question, answer); } catch (_) {}
+    try { if (!isPost && canLearn(question, answer, slots)) learn('k', lrnKey(question), question, String(answer)); } catch (_) {}
     return answer;
   }
 
@@ -2577,7 +2609,7 @@ b.type = 'button';
 
   global.GMTBrain = { _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
-    askJSON: askJSON, ask: ask,
+    askJSON: askJSON, ask: ask, learned: learned, learn: learn, _canLearn: canLearn,
     configure: configure,
     context: collectContext,
     explainErrors: function () { openPanel('في أخطاء مرصودة بالنظام هلق؟ فسّرلي كل واحد: شو يعني، هل هو خطير، شو تأثيره، وشو الحل.'); },

@@ -1433,7 +1433,7 @@ window.GMT_FEATURES = [
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261215b1348"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1402"></script>
+<script src="gmt-account.js?v=20261215b1428"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») المتصفّح يتخطّى رسم البطاقات خارج الشاشة — ٢٠٠٠ منتج لا تُرسم كلّها مع كل حرف بحث */
 /* (موبايل) عنوان المعاينة كان بينزل ٥ أسطر وبياكل الشاشة وهي مثبّتة فوق ⇐ سطرين بس */
@@ -1465,13 +1465,13 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1358"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b1273"></script>
+  <script src="gmt-core.js?v=20261215b1273"></script><script defer src="gmt-dbmove.js?v=20261215b1408"></script>
   <script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261215b1373" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1248"></script><script src="gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1427"></script><script src="gmt-poscmd.js?v=20261215b1292"></script>
 <script src="gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -1498,7 +1498,7 @@ window.GMT_FEATURES = [
   <script src="gmt-push.js?v=20261215b977" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
   <script src="gmt-inbox.js?v=20261215b1402" defer></script>
-  <script src="gmt-auth.js?v=20261215b938"></script>
+  <script src="gmt-auth.js?v=20261215b1428"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
@@ -2336,7 +2336,7 @@ window.GMT_FEATURES = [
         <div id="printer-profile-row" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:800;color:#475569">
           <span>طابعة هذا الجهاز:</span>
           <select id="printer-profile" onchange="setPrinterProfile(this.value)" style="border:1px solid #e5e7eb;border-radius:10px;padding:5px 8px;font:inherit;font-size:12px">
-            <option value="a4">A4 / A5 عادية</option><option value="th80">حرارية ٨٠ مم</option>
+            <option value="a4">A4 / A5 عادية</option><option value="th80">حرارية ٨٠ مم</option><option value="th58">حرارية ٥٨ مم</option>
           </select>
           <button class="u-btn u-btn--prim" data-hint="اطبع بطابعة هذا الجهاز (حراريّة أو A4 حسب إعدادك)." onclick="printByProfile()" style="flex:1;min-height:38px">🖨 اطبع بطابعتي</button>
         </div>
@@ -2374,7 +2374,7 @@ window.GMT_FEATURES = [
   <div id="thermal-modal">
     <div id="thermal-content">
       <div class="thermal-header">
-        <span class="thermal-header-title">🖨️ طباعة حرارية — 58mm</span>
+        <span class="thermal-header-title">🖨️ طباعة حرارية</span>
         <button title="إغلاق" aria-label="إغلاق" class="thermal-close-btn" onclick="closeThermalModal()">✕</button>
       </div>
       <div id="thermal-receipt"></div>
@@ -4535,12 +4535,15 @@ function currSymbol() {
 // ══════════════════════════════════════════════
 // INVOICE DATA BUILDERS
 // ══════════════════════════════════════════════
-function buildRowsB(items) {
-  var _isSyp = invoiceCurrency === 'syp';
-  var _rate  = _isSyp ? exchangeRate : 1;
-  var _f = function(v){ return _isSyp ? Math.round(v*_rate).toLocaleString('en-US') : v.toFixed(2); };
+/* 🐞 (PRT-F54) عملة الأسطر = عملة الفاتورة نفسها: إعادة الطباعة بتمرّر عملتها وسعر صرفها يوم البيع — كانت الأسطر تنطبع بعملة السلّة الحالية والمجموع بعملة الفاتورة */
+function _posRowCur(cur) {
+  var syp = cur ? !!cur.syp : invoiceCurrency === 'syp', rate = syp ? (cur ? cur.rate : exchangeRate) : 1;
+  var unit = function (it) { if (!cur) return posSypUnit(it); try { if (window.GMTFx && GMTFx.sypOf) return GMTFx.sypOf(Number(it.price) || 0, it.prod && it.prod.id, rate); } catch (_) {} return Math.round((Number(it.price) || 0) * rate); };
+  return { price: function (it) { return syp ? unit(it).toLocaleString('en-US') : it.price.toFixed(2); }, line: function (it) { return syp ? (unit(it) * it.qty).toLocaleString('en-US') : (it.price * it.qty).toFixed(2); } };
+}
+function buildRowsB(items, cur) {
   /* الليرة: سعر الوحدة مقرَّب ثم × الكمية = إجمالي السطر، ومجموع الأسطر = إجمالي الفاتورة (Y2) */
-  var _line = function(item){ return _isSyp ? (posSypUnit(item) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
+  var _c = _posRowCur(cur), _p = _c.price, _line = _c.line;
   return items.map(function(item, i) {
     /* (المالك seq B678) «البكج لما يضغطه الكاشير ينزل بالفاتورة كمجموعة منتجات» ⇒ سطر الباقة بسعرها ثمّ منتجاتها تحته بكمّياتها
        (كما تُحفظ بنود الفاتورة نفسها مكوّناتٍ «ضمن الباقة») — بلا أسعارٍ مكرّرة تحت السطر فيبقى المجموع صحيحاً */
@@ -4551,7 +4554,7 @@ function buildRowsB(items) {
         + '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(item.prod.name) + '</td>'
         + '<td>' + item.qty + '</td>'
         + '<td>باقة</td>'
-        + '<td>' + _f(item.price) + '</td>'
+        + '<td>' + _p(item) + '</td>'
         + '<td>' + _line(item) + '</td>'
         + '<td></td>'
         + '</tr>'
@@ -4571,7 +4574,7 @@ function buildRowsB(items) {
       + '<td>' + escH(item.prod.name) + posSerialLine(item) + '</td>'
       + '<td>' + item.qty + '</td>'
       + '<td>قطعة</td>'
-      + '<td>' + _f(item.price) + '</td>'
+      + '<td>' + _p(item) + '</td>'
       + '<td>' + _line(item) + '</td>'
       + '<td></td>'
       + '</tr>';
@@ -4579,18 +4582,18 @@ function buildRowsB(items) {
   /* (المالك seq B678) «عدد الأسطر في الجدول على عدد المنتجات — ما بصير تكون في أسطر فارغة تحتها» ⇒ أُلغيت الصفوف الفارغة حتى ستّة (كانت 2026-10-04) */
 }
 
-function buildRowsCanon(items) {
-  var _isSyp = invoiceCurrency === 'syp';
-  var _rate  = _isSyp ? exchangeRate : 1;
-  var _f = function(v){ return _isSyp ? Math.round(v*_rate).toLocaleString('en-US') : v.toFixed(2); };
-  var _line = function(item){ return _isSyp ? (posSypUnit(item) * item.qty).toLocaleString('en-US') : (item.price * item.qty).toFixed(2); };
+function buildRowsCanon(items, cur) {
+  var _c = _posRowCur(cur);
+  /* (PRT-F54) الاسم على عرض الورقة وتحته «الكمّية × السعر» والمجموع بسطر ما بينقسم — كان الرقم الطويل ينكسر على سطرين */
   return items.map(function(item, i) {
-    return '<tr>'
+    var _comps = (typeof offerComponents === 'function') ? offerComponents(item) : null;
+    return '<tr class="it-name">'
       + '<td class="col-no">' + (i+1) + '</td>'
-      + '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>' /* (WAR-D01a) */
-      + '<td class="col-qty">' + item.qty + '</td>'
-      + '<td class="col-price">' + _f(item.price) + '</td>'
-      + '<td class="col-total">' + _line(item) + '</td>'
+      + '<td class="col-desc" colspan="2"><bdi>' + escH(item.prod.name) + '</bdi>' + posSerialLine(item) /* (WAR-D01a) */
+      + (_comps || []).map(function (c) { return '<div class="it-sub" dir="rtl">↳ ' + escH(c.prod.name) + ' × ' + c.qty + '</div>'; }).join('') + '</td></tr>'
+      + '<tr class="it-nums"><td></td>'
+      + '<td class="col-price">' + item.qty + ' × ' + _c.price(item) + '</td>'
+      + '<td class="col-total">' + _c.line(item) + '</td>'
       + '</tr>';
   }).join('');
 }
@@ -4663,6 +4666,12 @@ async function refreshCustCoupons(phone) {
 }
 window.refreshCustCoupons = refreshCustCoupons;
 
+/* (PRT-F54) الورقة الحرارية: فاتورة عليها باقي ⇐ المدفوع والمتبقّي مكتوبين (كانت بتطبع المجموع بس) */
+function _thermalPay(has, paid, rem) {
+  return has ? '<div class="totals-row"><span class="t-label">PAID — المدفوع</span><span class="t-value">' + paid + '</span></div><div class="totals-row pay-rem"><span class="t-label">REMAINING — المتبقي</span><span class="t-value">' + rem + '</span></div>' : '';
+}
+/* مقاس رول هالجهاز: ٥٨ أو ٨٠ مم */
+function posThermalPaper() { return getPrinterProfile() === 'th58' ? 58 : 80; }
 function getInvoiceData() {
   var now      = new Date();
   var pad      = function(n){ return n < 10 ? '0'+n : String(n); };
@@ -4720,8 +4729,8 @@ function getInvoiceData() {
           نخترع اسم مركز. */
     center_name     : centerLine(),
     invoice_type    : saleType,
-    customer_name   : (window.__lastInvName = custName),
-    customer_phone  : (window.__lastInvPhone = custPhone),
+    customer_name   : escH(window.__lastInvName = custName),   /* (PRT-F54) الاسم والملاحظة نصّ مو كود — اسم فيه علامة «أصغر من» كان ينقص بالورقة */
+    customer_phone  : escH(window.__lastInvPhone = custPhone),
     customer_address: '',
     invoice_total   : _fmtRaw(rawTotal),
     cash_payment    : _fmtAmt(partialPaid),
@@ -4731,7 +4740,7 @@ function getInvoiceData() {
     balance_before  : (_owedB != null) ? _fmtAmt(_owedB) : '—',
     balance_after   : _fmtAmt((_owedB || 0) + remaining),
     current_balance : _fmtAmt((_owedB || 0) + remaining),
-    notes           : custNotes,
+    notes           : escH(custNotes),
     username        : branch ? branch.name : '—',
     username_cashier: currentUser ? String(currentUser.display_name || currentUser.username || '').replace(/^admin:/, '') : (branch ? branch.name : '—'),
     website_qr      : websiteQR,
@@ -4742,6 +4751,8 @@ function getInvoiceData() {
     tax_rate        : '0',
     tax             : _isSyp ? '0 S.P' : '0.00 $',
     grand_total     : _fmtNet(total),
+    pay_html        : _thermalPay(remaining > 0, _fmtAmt(partialPaid), _isSyp ? Math.max(0, _sypNet - Math.round(partialPaid * _rate)).toLocaleString('en-US') + _sym : _fmtAmt(remaining)),
+    total_label     : 'TOTAL',
     salesman_name   : branch ? branch.name : '—',
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
@@ -4890,52 +4901,26 @@ function openPrintA4() {
 }
 
 // ── Thermal طباعة ──
+function _thermalHtml(data, itemsHtml) {
+  if (!TEMPLATE_CANON) throw new Error('قالب الفاتورة لم يُحمَّل (gmt-invoice-tpl.js) — حدّث الصفحة');
+  data.ITEMS_ROWS = itemsHtml;
+  data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');   /* أسود: الملوّن بيطلع منقّط عالحراري */
+  data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
+  return GMTInvoiceTpl.thermal(fillTpl(TEMPLATE_CANON, data), posThermalPaper());
+}
 function openPrintThermal() {
   if (!Object.keys(cart).length) { showToast('السلة فارغة', 'err'); return; }
   try {
-    var data      = getInvoiceData();
-    var itemsHtml = buildRowsCanon(Object.values(cart));
-    data.ITEMS_ROWS = itemsHtml;
-    data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '1f348f');
-    data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, 'b91c1c');
-    var tpl       = TEMPLATE_CANON.replace('{{ITEMS_ROWS}}', itemsHtml);
-    var finalHtml = fillTpl(tpl, data);
-    /* ═══════════════════════════════════════════════════════════════════════
-       🔴 (2026-10-03 · بلاغ المالك «الطباعة الحرارية تذهب لـPDF بمقاس A4»)
-
-       أمران مختلفان كانا يُخلَطان:
-       ① **قاعدة `@page`**: كانت تُحقَن بـ`replace('@page {', …)` — وهذا استبدالٌ
-          نصّيٌّ يُصيب أوّل مطابقة. فإن تغيّر القالب يوماً (مسافةٌ بعد `@page`
-          مثلاً) **لا يحدث شيء بصمت** وتعود الصفحة A4. الآن نتحقّق أنّ الحقن وقع،
-          وإن لم يقع نُضيف القاعدة في رأس المستند صراحةً.
-       ② **حوار الطباعة**: المتصفّح لا يملك اختيار الطابعة — النظام يفتح الحوار
-          وافتراضيُّه غالباً «حفظ كـPDF» بمقاس A4. ولا سبيل برمجياً لتجاوز ذلك.
-          فالصادق أن **نقول له** في نافذة الطباعة نفسها: اختر الطابعة الحرارية
-          واضبط المقاس 70mm. والتنبيه لا يُطبَع (`@media print{display:none}`)،
-          فلا يُفسد الإيصال.
-       ═══════════════════════════════════════════════════════════════════════ */
-    var injected = finalHtml.replace(
-      '@page {',
-      '@page { size: 70mm auto !important; margin: 0 !important; -webkit-print-color-adjust: exact !important;'
-    );
-    if (injected === finalHtml) {
-      console.warn('[طباعة] لم تُحقَن قاعدة @page في القالب — تُضاف في الرأس.');
-      injected = finalHtml.replace('</head>',
-        '<style>@page{size:70mm auto !important;margin:0 !important}</style></head>');
-    }
-    finalHtml = injected;
-
-    /* تنبيهٌ مرئيٌّ على الشاشة ولا يُطبَع — لأنّ اختيار الطابعة بيد النظام لا بيدنا */
-    finalHtml = finalHtml.replace('<body>', '<body>'
+    var finalHtml = _thermalHtml(getInvoiceData(), buildRowsCanon(Object.values(cart)));
+    /* (2026-10-03 · بلاغ المالك «الطباعة الحرارية تذهب لـPDF بمقاس A4») (PRT-F54) الجذر: ‎@page{size:70mm auto}‎ مو قيمة صالحة ⇐ المتصفّح بيهملها
+       وبيرجع لورق A4. هلّق GMTInvoiceTpl.fitPaper بيقيس طول الإيصال وبيكتب المقاس بالمليمتر قبل الطباعة. واختيار الطابعة بيضلّ بحوار النظام ⇐ تنبيه عالشاشة ما بينطبع. */
+    finalHtml = finalHtml.replace(/<body[^>]*>/, function (b) { return b
       + '<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;background:#fffbeb;'
       + 'border:2px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:0 0 6px;'
       + 'font-size:11px;font-weight:bold;line-height:1.7;color:#92400e" class="no-print">'
-      + '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، '
-      + 'واضبط مقاس الورق على <b>70mm</b> أو «إيصال/Receipt».<br>'
-      + '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>'
-      + '<style>@media print{.no-print{display:none !important}}</style>');
-
-    _posPrintHtml(finalHtml, 'width=300,height=700,toolbar=no,menubar=no,location=no');   /* (B1860) */
+      + '🖨️ في حوار الطباعة: اختر <b>الطابعة الحرارية</b> لا «حفظ كـPDF»، ورول عرضه <b>' + posThermalPaper() + ' مم</b>.<br>'
+      + '<span style="font-weight:normal">هذا التنبيه لا يُطبَع.</span></div>'; });
+    _posPrintHtml(finalHtml, 'width=380,height=700,toolbar=no,menubar=no,location=no');   /* (B1860) */
   } catch(e) {
     showToast('خطأ في الطباعة الحرارية: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     console.error('openPrintThermal:', e);
@@ -4974,14 +4959,14 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
   var data = {
     invoice_date    : dateStr,
     invoice_time    : timeStr,
-    invoice_number  : String(invoiceRow.inv_number || invoiceRow.id),
+    invoice_number  : escH(String(invoiceRow.inv_number || invoiceRow.id)),
     currency        : isSyp ? 'ليرة سورية S.P' : 'دولار أمريكي $',
     logo            : 'logo.jpg',
     branch_name     : invoiceRow.branch_name || branch?.name || '—',
     center_name     : _historicalCenterLine(invoiceRow),
-    invoice_type    : invoiceRow.sale_type || '—',
-    customer_name   : invoiceRow.customer_name || 'عميل نقدي',
-    customer_phone  : invoiceRow.customer_phone || '—',
+    invoice_type    : escH(invoiceRow.sale_type || (isRefund ? 'مرتجع' : '—')),
+    customer_name   : escH(invoiceRow.customer_name || 'عميل نقدي'),
+    customer_phone  : escH(invoiceRow.customer_phone || '—'),
     customer_address: '',
     invoice_total   : fmtG(gross),
     cash_payment    : fmt(paid),
@@ -4991,17 +4976,19 @@ function buildHistoricalInvoiceData(invoiceRow, itemsRows) {
     balance_before  : '—',
     balance_after   : remaining > 0 ? fmt(remaining) : (isSyp ? '0 S.P' : '0.00 $'),
     current_balance : remaining > 0 ? fmt(remaining) : (isSyp ? '0 S.P' : '0.00 $'),
-    notes           : (isRefund ? '(نسخة معاد طباعتها — فاتورة مرتجع) ' : '(نسخة معاد طباعتها) ') + (invoiceRow.notes || ''),
+    notes           : (isRefund ? '(نسخة معاد طباعتها — فاتورة مرتجع) ' : '(نسخة معاد طباعتها) ') + escH(invoiceRow.notes || ''),
     username        : invoiceRow.branch_name || branch?.name || '—',
-    username_cashier: invoiceRow.cashier_name || '—',
+    username_cashier: escH(invoiceRow.cashier_name || '—'),
     website_qr      : websiteQR,
     coupon_qr       : couponQR,
     management_phone: MGMT_PHONE_NUM,
-    print_date      : dateStr + ' ' + timeStr,
+    print_date      : (function (n) { return pad(n.getDate()) + '/' + pad(n.getMonth()+1) + '/' + n.getFullYear() + ' ' + pad(n.getHours()) + ':' + pad(n.getMinutes()); })(new Date()),   /* (PRT-F54) وقت الطباعة الفعلي مو وقت البيع */
     subtotal        : fmtG(gross),
     tax_rate        : '0',
     tax             : isSyp ? '0 S.P' : '0.00 $',
     grand_total     : fmtT(total),
+    pay_html        : _thermalPay(!isRefund && remaining > 0, _sypT ? Math.max(0, _sypT - Math.round(remaining * rate)).toLocaleString('en-US') + ' S.P' : fmt(paid), fmt(remaining)),
+    total_label     : isRefund ? 'REFUND — المُعاد للزبون' : 'TOTAL',
     salesman_name   : invoiceRow.branch_name || branch?.name || '—',
     ITEMS_ROWS      : '',
     logo_url        : CONFIG.LOGO_URL || '',
@@ -5036,7 +5023,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
   /* (B1860 «زر الطباعة مو شغال») b127 صلّح طباعة الفاتورة المفتوحة بس؛ السجلّ ضلّ بنافذة منبثقة ⇐ بالموبايل/التطبيق المثبَّت بتنمنع وما بيصير شي.
      هلّق نفس طريق _posPrintHtml: كمبيوتر ⇐ نافذة · موبايل أو ممنوعة ⇐ إطار مخفي */
   let _w = null;
-  if (!_posPrintInFrame()) { window.__gmtExtOpen = 1; try { _w = window.open('', '_blank', format === 'thermal' ? 'width=300,height=700,toolbar=no,menubar=no,location=no' : ''); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
+  if (!_posPrintInFrame()) { window.__gmtExtOpen = 1; try { _w = window.open('', '_blank', format === 'thermal' ? 'width=380,height=700,toolbar=no,menubar=no,location=no' : ''); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
   if (_w) try { _w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جارٍ التجهيز…</title></head><body style="font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;height:90vh;color:#526077">جارٍ تجهيز الفاتورة…</body></html>'); } catch (_) {}
   try {
     showToast('⏳ جارٍ تجهيز الطباعة...', 'inf');
@@ -5046,40 +5033,38 @@ async function printHistoricalInvoice(invoiceRow, format) {
         `${CONFIG.SUPABASE_URL}/rest/v1/invoice_items?invoice_id=eq.${invoiceRow.id}&select=*`,
         { headers: sbHeaders() }, 8000
       );
-      if (r.ok) itemsRows = await r.json();
-    } catch(e) {}
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      itemsRows = await r.json();
+    } catch(e) { console.warn('invoice_items:', e); throw new Error('ما قدرنا نجيب قطع الفاتورة — تأكّد من النت وجرّب مرّة تانية'); }   /* (PRT-F54) كانت تنطبع ورقة بسطر «بدون تفاصيل» كأنّها فاتورة قديمة */
     // لو ما في بنود مسجّلة (فواتير قديمة جداً قبل تفعيل هذا الجدول)، نطبع سطر إجمالي واحد بدل ما نفشل
     if (!itemsRows.length) {
       itemsRows = [{ product_name: 'إجمالي الفاتورة (بدون تفاصيل بنود مسجَّلة)', qty: invoiceRow.items_count || 1, unit_price: Math.abs(Number(invoiceRow.total)||0) / (invoiceRow.items_count || 1) }];
     }
 
     const pseudoItems = itemsRows.map(it => ({
-      prod: { name: it.product_name || '—' },
+      prod: { id: it.product_id, name: it.product_name || '—' },
       qty : Number(it.qty) || 0,
       price: Number(it.unit_price) || 0,
       serials: (window.GMTSerial ? GMTSerial.codesOf(it) : []).map(function (c) { return { code: c }; }), /* (WAR-D01a) */
     }));
     const data = buildHistoricalInvoiceData(invoiceRow, itemsRows);
+    const _cur = { syp: String(invoiceRow.currency || '').toUpperCase() === 'SYP' && Number(invoiceRow.exchange_rate) > 0, rate: Number(invoiceRow.exchange_rate) || 1 };
     /* (٨ ث) «رصيد الحساب الحاليّ» = كل ما على الزبون الآن (عند الطباعة) */
     try {
       const _now = await fetchCustOwed(invoiceRow.customer_phone);
-      if (_now != null) data.current_balance = _now.toFixed(2) + ' $';
+      if (_now != null) data.current_balance = _cur.syp ? Math.round(_now * _cur.rate).toLocaleString('en-US') + ' S.P' : _now.toFixed(2) + ' $';
     } catch (_) {}
 
     if (format === 'thermal') {
-      const itemsHtml = buildRowsCanon(pseudoItems);
-      data.ITEMS_ROWS = itemsHtml;
-      let tpl = TEMPLATE_CANON.replace('{{ITEMS_ROWS}}', itemsHtml);
-      let finalHtml = fillTpl(tpl, data);
-      finalHtml = finalHtml.replace('@page {', '@page { size: 70mm auto !important; margin: 0 !important; -webkit-print-color-adjust: exact !important;');
+      const finalHtml = _thermalHtml(data, buildRowsCanon(pseudoItems, _cur));
       const win = _w;
       if (!win) { _posPrintHtml(finalHtml); return; }
       if (win.closed) return;
       win.document.open(); win.document.write(finalHtml);
       win.document.close();
-      GMTPrintWhenReady /* (PRT-F01) */(win, () => { try { win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
+      GMTPrintWhenReady /* (PRT-F01) */(win, () => { try { GMTInvoiceTpl.fitPaper(win); win.focus(); win.print(); } catch(e){} });   /* (TASK-A0579) */
     } else {
-      const itemsHtml = buildRowsB(pseudoItems);
+      const itemsHtml = buildRowsB(pseudoItems, _cur);
       data.ITEMS_ROWS = itemsHtml;
       const tpl = _tplB().replace('{{ITEMS_ROWS}}', itemsHtml);
       const finalHtml = _a4Finish(fillTpl(tpl, data));
@@ -5104,21 +5089,22 @@ function exportPNG(mode, sendToTelegram=false) {
   var itemsHtml = mode === 'thermal' ? buildRowsCanon(Object.values(cart)) : buildRowsB(Object.values(cart));
   data.ITEMS_ROWS = itemsHtml;
   if (mode === 'thermal') {
-    data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '1f348f');
-    data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, 'b91c1c');
+    data.website_qr = makeQRImgSrc(QR_INSTAGRAM_URL, 50, '000000');
+    data.coupon_qr  = makeQRImgSrc(QR_COUPON_URL, 50, '000000');
   }
   var tpl       = mode === 'thermal' ? TEMPLATE_CANON : _tplB();
   tpl = tpl.replace('{{ITEMS_ROWS}}', itemsHtml);
   var finalHtml = fillTpl(tpl, data);
+  if (mode === 'thermal') finalHtml = GMTInvoiceTpl.thermal(finalHtml, 80);
 
-  var captureWidth = mode === 'thermal' ? 264 : 794;
+  var captureWidth = mode === 'thermal' ? 273 : 794;   /* ٧٢ مم */
 
   var capture_html = '<!DOCTYPE html><html><head>'
     + '<meta charset="UTF-8">'
     + '<script src="lib/html2canvas.min.js?v=20261003"><\/script>'
     + '<style>'
     + (mode === 'thermal'
-        ? 'html,body{margin:0;padding:0;width:264px;background:#fff;}body{width:264px;}'
+        ? 'html,body{margin:0;padding:0;width:273px;background:#fff;}body{width:273px;}'
         : 'html,body{margin:0;padding:0;width:794px;background:#fff;}')
     + '<\/style>'
     + '<\/head><body>'
@@ -5127,7 +5113,7 @@ function exportPNG(mode, sendToTelegram=false) {
     + 'window.onload=function(){'
     + '  if(typeof html2canvas!=="function")return;'   /* بلا نت والمكتبة مو بالذاكرة ⇐ بلا خطأ (المهلة بتنظّف الإطار) */
     + '  var el=document.querySelector("' + (mode==='thermal'?'body':'.page') + '")||document.body;'
-    + '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode==='thermal'?',windowWidth:264':',windowWidth:794') + '}).then(function(canvas){'
+    + '  html2canvas(el,{scale:2,useCORS:true,allowTaint:true,width:' + captureWidth + (mode==='thermal'?',windowWidth:273':',windowWidth:794') + '}).then(function(canvas){'
     + '    var msg={type:"png_ready",dataUrl:canvas.toDataURL("image/png"),filename:"invoice_' + String(invNum) + '_' + mode + '.png",sendToTelegram:' + sendToTelegram + '};'
     + '    (window.opener||window.parent).postMessage(msg,"*");'
     + '    setTimeout(function(){try{if(window.opener)window.close();}catch(e){}},300);'
@@ -6089,7 +6075,7 @@ function _posPrintHtml(html, feat) {
   if (!mobile) { window.__gmtExtOpen = 1; try { win = window.open('', '_blank', feat || undefined); } catch (_) {} finally { window.__gmtExtOpen = 0; } }
   if (win) {
     win.document.write(html); win.document.close();
-    GMTPrintWhenReady /* (PRT-F01) */(win, function(){ try { win.focus(); win.print(); } catch(e){} });
+    GMTPrintWhenReady /* (PRT-F01) */(win, function(){ try { GMTInvoiceTpl.fitPaper(win); win.focus(); win.print(); } catch(e){} });
     return;
   }
   var old = document.getElementById('gmt-print-frame'); if (old) old.remove();
@@ -6097,7 +6083,7 @@ function _posPrintHtml(html, feat) {
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
   document.body.appendChild(f);
   var w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
-  GMTPrintWhenReady(w, function () { try { w.focus(); w.print(); } catch (e) { showToast('تعذّرت الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } });
+  GMTPrintWhenReady(w, function () { try { GMTInvoiceTpl.fitPaper(w); w.focus(); w.print(); } catch (e) { showToast('تعذّرت الطباعة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); } });
 }
 function printByProfile() {
   const pr = getPrinterProfile();
@@ -9941,9 +9927,9 @@ function renderLiveA4() {
     const iHtml   = buildRowsB(items);
     data.ITEMS_ROWS = iHtml;
     // override with live editor values
-    data.customer_name  = document.getElementById('inv-cust-name')?.value.trim()  || data.customer_name;
-    data.customer_phone = document.getElementById('inv-cust-phone')?.value.trim() || data.customer_phone;
-    data.notes          = document.getElementById('inv-notes')?.value.trim()       || data.notes;
+    data.customer_name  = escH(document.getElementById('inv-cust-name')?.value.trim()  || '') || data.customer_name;
+    data.customer_phone = escH(document.getElementById('inv-cust-phone')?.value.trim() || '') || data.customer_phone;
+    data.notes          = escH(document.getElementById('inv-notes')?.value.trim()       || '') || data.notes;
     data.invoice_type   = document.getElementById('inv-sale-type')?.value          || data.invoice_type;
     const tpl     = _tplB().replace('{{ITEMS_ROWS}}', iHtml);
     const full    = fillTpl(tpl, data);
@@ -12023,10 +12009,10 @@ function printDailyClose(p) {
   const vTxt = Math.abs(p.variance) < 0.01 ? 'مطابق ✓' : (p.variance > 0 ? 'زيادة ' + f(p.variance) : 'عجز ' + f(Math.abs(p.variance)));
   const row = (a,b,bold) => `<tr><td style="padding:3px 0;${bold?'font-weight:900;':''}">${a}</td><td style="padding:3px 0;text-align:left;${bold?'font-weight:900;':''}">${b}</td></tr>`;
   const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>تقفيل اليوم</title>
-    <style>@page{size:70mm auto;margin:0}body{font-family:'Cairo',Tahoma,sans-serif;width:70mm;padding:8px 10px;color:#111}
+    <style>@page{margin:0}body{font-family:'Cairo',Tahoma,sans-serif;box-sizing:border-box;width:${posThermalPaper() === 58 ? 48 : 72}mm;margin:0 auto;padding:8px ${posThermalPaper() === 58 ? 2 : 10}px;color:#000}
     h2{text-align:center;font-size:15px;margin:2px 0}.sub{text-align:center;font-size:10px;color:#555;margin-bottom:6px}
     table{width:100%;font-size:11px;border-collapse:collapse}hr{border:none;border-top:1px dashed #999;margin:5px 0}
-    .big{font-size:13px}</style></head><body>
+    .big{font-size:13px}</style></head><body data-paper="${posThermalPaper()}">
     <h2>GMT — تقفيل اليوم</h2>
     <div class="sub">${p.branch_name||p.branch_key} · ${p.close_date}</div><hr>
     <table>
@@ -14065,14 +14051,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1403"></script>
+<script src="gmt-pwa.js?v=20261215b1428"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b1318"></script>
+<script src="gmt-brain-load.js?v=20261215b1418"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1403"></script>
+<script src="gmt-whatsnew.js?v=20261215b1428"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
