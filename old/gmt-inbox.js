@@ -293,7 +293,7 @@ logout: function () { return withToken({ action: 'logout' }).then(function () { 
 };
 var talkP = null;
 function talkLib() {
-return talkP || (talkP = new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = "old/gmt-talk.js?v=20261215b1348"; s.onload = function () { ok(global.GMTTalk); }; s.onerror = function () { talkP = null; s.remove(); no(new Error('النت مقطوع')); }; doc.head.appendChild(s); }));
+return talkP || (talkP = new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = "old/gmt-talk.js?v=20261215b1402"; s.onload = function () { ok(global.GMTTalk); }; s.onerror = function () { talkP = null; s.remove(); no(new Error('النت مقطوع')); }; doc.head.appendChild(s); }));
 }
 global.GMTTalkGo = function (o) { return talkLib().then(function (T) { return o === 'list' ? T.list() : T.open(o || {}); }).catch(function (e) { try {
 GMTUI.toast('ما فتحت الرسائل: ' + e.message, 'err');
