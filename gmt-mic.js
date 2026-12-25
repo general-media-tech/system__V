@@ -1,6 +1,7 @@
 /* ═════════════════════════════════════════════════════════════════════
    gmt-mic.js — كتابة وبحث بالصوت بكلّ خانة (SH-F50 · المالك seq 2600: «في كل مكان فيه بحث فيه ايضا البحث في الصوت … بكل مكان في كتابه حتى في المتجر»)
-     • خانات البحث: أيقونة ميكروفون ظاهرة دايماً بطرف الخانة.   • أيّ خانة كتابة تانية: الزرّ بيطلع لمّا تكبس عليها.
+     • كلّ خانة كتابة (بحث · اسم · عنوان · ملاحظة · هاتف): أيقونة ميكروفون ظاهرة دايماً بطرفها (SH-F68 · seq 2701 «كل ما كان فيه كتابه حط فيه اشاره الميكروفون»).
+     • خانة ضيّقة (أقلّ من ١٥٠px) ⇒ الأيقونة ما بتغطّي الكتابة: الزرّ بيطلع لمّا تكبس عليها.
      • الكلام بينكتب مباشرة بالخانة وإنت عم تحكي · كبسة تانية بتوقّف · بالملاحظات بيكمّل من مكان المؤشّر وما بيمحي المكتوب.
    التعرّف من المتصفّح نفسه (كروم/أندرويد/سفاري) — بلا خادم وبلا كلفة. متصفّح ما بيدعمه ⇒ ما بيطلع شي.
    ما بيطلع على: كلمات السرّ · الأرقام والمبالغ · التواريخ · الباركود والسيريال والروابط · خانة عليها data-no-mic.
@@ -16,7 +17,7 @@
     ? { b: 'الكتابة بالصوت', on: 'نستمع إليكم… تفضّلوا بالتحدّث', deny: 'يُرجى السماح للمتصفّح باستخدام الميكروفون', net: 'تعذّر التعرّف على الصوت، يُرجى التحقّق من الاتصال والمحاولة مجدّداً', none: 'لم يُسمع أيّ صوت، يُرجى المحاولة مجدّداً', no: 'الكتابة بالصوت غير متاحة هنا، ويمكن استخدام ميكروفون لوحة المفاتيح' }
     : { b: 'اكتب بصوتك', on: 'عم اسمعك… احكي', deny: 'اسمح للمتصفّح يستعمل الميكروفون من إعدادات الموقع', net: 'ما قدرت اسمع — تأكّد من النت وجرّب مرّة تانية', none: 'ما سمعت شي — جرّب مرّة تانية', no: 'الكتابة بالصوت مو متاحة هون — استعمل ميكروفون الكيبورد' };
   var SEARCH = /بحث|ابحث|🔍|🔎|search/i, CODE = /barcode|serial|imei|\bpin\b|otp|token|api.?key|password|tracking|باركود|سيريال|تتب[ّ]?ع|كلمة السر|كلمة المرور|مفتاح|رابط|https?:|كوبون|coupon/i;
-  var HINT = 'input[type="search"],input[inputmode="search"],input[placeholder*="بحث"],input[placeholder*="ابحث"],input[placeholder*="🔍"],input[placeholder*="🔎"],input[id*="search" i]';
+  var HINT = 'input:not([type]),input[type="text"],input[type="search"],input[type="tel"],textarea';
   var ICON = '<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"/>';
   function svg(c, s) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON + '</svg>'; }
   function isSearch(el) { return el.type === 'search' || el.getAttribute('inputmode') === 'search' || SEARCH.test((el.placeholder || '') + ' ' + (el.id || '')); }
@@ -42,12 +43,12 @@
   }
   function pad(el, s) { try { el.style.setProperty(s.left ? 'padding-left' : 'padding-right', 38 + s.k * 32 + 'px', 'important'); } catch (_) {} }
   function decorate(el) {   /* أيقونة ثابتة بخانات البحث */
-    if (el.__mic || !can(el)) return; var c = getComputedStyle(el), s = spot(el); if (s.r.width < 100 || s.r.height < 22) return;
+    if (el.__mic || !can(el)) return; var c = getComputedStyle(el), s = spot(el); var ta = el.tagName === 'TEXTAREA'; if (s.r.width < (isSearch(el) ? 100 : 150) || s.r.height < (ta ? 40 : 22)) return;
     el.__mic = 1; if (c.backgroundImage !== 'none') return;
-    pad(el, s);
+    if (!ta) pad(el, s);
     var set = function (p, v) { el.style.setProperty(p, v, 'important'); };
     set('background-image', 'url("data:image/svg+xml,' + encodeURIComponent(svg('#64748b', 18)) + '")'); set('background-repeat', 'no-repeat'); set('background-size', '18px 18px');
-    set('background-position', (s.left ? 'left ' : 'right ') + (10 + s.k * 32) + 'px center'); el.__micHint = 1;
+    set('background-position', (s.left ? 'left ' : 'right ') + (10 + s.k * 32) + 'px ' + (ta ? 'bottom 12px' : 'center')); el.__micHint = 1;
   }
   var io = g.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); try { decorate(e.target); } catch (_) {} } }); }) : null;
   function scan(root) { if (!io || !root.querySelectorAll) return; if (root.matches && root.matches(HINT)) io.observe(root); [].forEach.call(root.querySelectorAll(HINT), function (el) { if (!el.__mic) io.observe(el); }); }
@@ -121,9 +122,9 @@
   doc.addEventListener('focusin', function (e) { if (rec) return; if (can(e.target)) show(e.target); else if (e.target !== btn) hide(); });
   doc.addEventListener('focusout', function () { setTimeout(function () { if (!rec && doc.activeElement !== cur) hide(); }, 120); });
   var pend = null;
-  function inZone(el, x) { var s = spot(el); return Math.abs(x - s.x) <= 19; }
-  doc.addEventListener('pointerdown', function (e) { var t = e.target; pend = t && t.__micHint && inZone(t, e.clientX) ? t : null; }, true);
-  doc.addEventListener('pointerup', function (e) { var t = pend; pend = null; if (t && !rec && inZone(t, e.clientX)) { byHint = Date.now(); try { t.focus({ preventScroll: true }); } catch (_) {} start(t); } }, true);
+  function inZone(el, x, y) { var s = spot(el); return Math.abs(x - s.x) <= 19 && (el.tagName !== 'TEXTAREA' || Math.abs(y - s.y) <= 19); }
+  doc.addEventListener('pointerdown', function (e) { var t = e.target; pend = t && t.__micHint && inZone(t, e.clientX, e.clientY) ? t : null; }, true);
+  doc.addEventListener('pointerup', function (e) { var t = pend; pend = null; if (t && !rec && inZone(t, e.clientX, e.clientY)) { byHint = Date.now(); try { t.focus({ preventScroll: true }); } catch (_) {} start(t); } }, true);
   g.addEventListener('scroll', place, true); g.addEventListener('resize', function () { off = new WeakMap(); place(); });
   if (g.visualViewport) g.visualViewport.addEventListener('resize', place);
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) stop(); });

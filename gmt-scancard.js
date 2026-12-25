@@ -186,6 +186,8 @@
   /* نفس الصفحة ⇒ بيفتح مكانه بلا تحميل جديد */
   function act(e) {
     var t = function (n) { return e.target.closest('[' + n + ']'); }, b, here = function (fn) { e.preventDefault(); var m = M; if (m) m.close(); fn(); };
+    /* (LNS-F56) من الرئيسية الرابط بيفتح طبقة جوّا الصفحة (gmt-layers.js) ⇒ البطاقة كانت تضلّ فوقها وتغطّيها */
+    if (e.target.closest('a[href]')) setTimeout(function () { if (e.defaultPrevented && M) M.close(); }, 0);
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }

@@ -6,7 +6,7 @@
 الحذف المقصود بينكتب برسالة الـcommit سطر لحاله:   يشيل: الاسم1, الاسم2 — السبب"""
 import re, subprocess, sys
 LIVE = 'origin/claude/tender-tesla-1x135d'
-SKIP = re.compile(r'^(tests/|docs/|data/|out/|node_modules/|tools/|scripts/|p/|lib/|vendor/|img/)|^gmt-(btnindex|whatsnew)\.js$|\.min\.js$')
+SKIP = re.compile(r'^(tests/|old/|docs/|data/|out/|node_modules/|tools/|scripts/|p/|lib/|vendor/|img/)|^gmt-(btnindex|whatsnew)\.js$|\.min\.js$')
 PAT = [('دالّة', re.compile(rb'\bfunction\s+([A-Za-z_$][\w$]{3,})\s*\(')),
        ('دالّة', re.compile(rb'(?:window|global|g|root)\.([A-Za-z_$][\w$]{3,})\s*=\s*(?:async\s*)?(?:function\b|\([^()\n]*\)\s*=>|\w+\s*=>)')),
        ('عنصر', re.compile(rb'\bid=\\?["\']([A-Za-z][\w-]{2,})\\?["\']')),

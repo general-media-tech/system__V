@@ -166,7 +166,7 @@ def cc_conflicts():
     if not fs: return False
     done = {}
     for f in fs:
-        if f.startswith(CC_GEN) or f == BTN_IDX: continue
+        if f.startswith(CC_GEN) or f.startswith('old/') or f == BTN_IDX: continue
         try: t, left = token_hunks(open(os.path.join(ROOT, f), encoding='utf-8', newline='').read())
         except Exception: return False
         if left or '<<<<<<< ' in t: print('   ✘ تعارض حقيقي: ' + f); return False
@@ -266,6 +266,11 @@ def main():
         # (٢٤ ك١) منتج جديد بالمتجر بلا صفحة مشاركة كان يوقف نشر أيّ جلسة (P32) ⇒ بتتولّد لحالها (فشلها ما بيوقف — البوّابة بتحكم)
         try: subprocess.run(['node', 'tools/make_share_pages.js'], cwd=ROOT, capture_output=True, timeout=90)
         except Exception as x: print('   ⚠ صفحات المشاركة ما تولّدت:', x)
+        # (SH-F67) نقطة البيع لآيباد 2 · 3 · 4 بتتولّد من نفس الكود مع كلّ نشر (فشلها ما بيوقف: بتضلّ النسخة اللي قبلها شغّالة)
+        try:
+            o = subprocess.run(['node', 'tools/old/build.js'], cwd=ROOT, capture_output=True, text=True, timeout=180)
+            print('   ' + ('📱 الأجهزة القديمة: ' + o.stdout.strip().split('\n')[-1] if o.returncode == 0 else '⚠ نسخة الأجهزة القديمة ما تجدّدت: ' + (o.stderr or '').strip()[-300:]), flush=True)
+        except Exception as x: print('   ⚠ نسخة الأجهزة القديمة ما تجدّدت:', x)
         gates(GATES if turn == 1 else FAST)   # الشجرتين انفحصوا كلّ وحدة لحالها ⇒ بعد السبق بيكفّي السريع
         for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
         # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)
@@ -334,7 +339,7 @@ def prepare(a, dry):
     print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
     if dry: print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:'); return build
     ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js', '*.css').stdout.split('\n') if f and not f.startswith('tests/')]
-    files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/'))]
+    files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/', 'old/'))]
     texts = {}
     for f in files:
         try: texts[f] = open(os.path.join(ROOT, f), encoding='utf-8', newline='').read()
