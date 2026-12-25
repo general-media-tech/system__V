@@ -23,12 +23,13 @@
 
   /* ══ ١) موديلات الطابعات ══ verified = ما تثبّت من الكود/البروتوكول المفتوح ولا نعرض غيره كحقيقة */
   var MODELS = {
-    'phomemo-m110': { name: 'Phomemo M110 / M110 Pro', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
+    /* rollMaxD: أكبر قطر رول بيوسع (مم) — من دليل M110 «57×φ50» وصفحة الشركة؛ M102 نفس الشركة ونفس عرض الورق وما إلها رقم منشور لحالها (PRT-F26 · seq 2745) */
+    'phomemo-m110': { rollMaxD: 50, name: 'Phomemo M110 / M110 Pro', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
       prefixes: ['M110', 'M1', 'Phomemo', 'Q'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'],
       verified: { dpi: true, protocol: true, gapCmd: true, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (٨ نقاط/مم) والبروتوكول مثبتان بالاختبار على البايتات. عرض الرول ٢٠–٥٠مم والطباعة الفعلية ٤٨مم (مواصفات المصنّع — لم تُختبر على الجهاز). القصّ الآلي واكتشاف الرول: غير مدعومين/غير مثبتين.' },
     /* (PRT-F30 · طابعة المالك) QUIN M102 (عائلة Q485 · تطبيق Print Master): نفس أوامر M110/M120، وبتعطي «إذن» لكلّ دفعة على FF03 */
-    'quin-m102': { name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
+    'quin-m102': { rollMaxD: 50, name: 'QUIN M102', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 50, printW: 48, autoCut: false, mediaDetect: false,
       prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
       verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },

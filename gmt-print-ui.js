@@ -184,12 +184,17 @@
         if (root.isConnected) draw();
       }; });
     }
+    /* (PRT-F26) قصّ رول كبير على قدّ الطابعة */
+    function fitsTxt(m, cont) {
+      var A = P.active(), f = P.queue.roll.fits && P.queue.roll.fits(A && A.printer && A.printer.model, m); if (!f) return '';
+      return '<div class="nt" data-roll-fits style="margin-top:8px"><b>عم تقصّ من رول كبير؟</b> بيوسع حوالي ' + f.meters + ' متر' + (f.labels ? ' = ' + f.labels + ' لصقة' : '') + '. لفّه مشدود على أنبوب نصّ إنش، وما يتعدّى قطره ' + (f.maxD - 2) / 10 + ' سم. <button class="b" type="button" data-roll-max="' + (cont ? f.meters : f.labels) + '">حطّ هالرقم</button></div>';
+    }
     /* استهلاك الرول (تقديري) */
     function rollCard(m) {
       var Q = P.queue; if (!Q || !m) return ''; var r = Q.roll.get(m.id), l = Q.roll.left(m.id), cont = (P.MEDIA_TYPES[m.type] || {}).continuous;
       return '<div class="card"><div class="row"><b style="flex:1">🧻 الرول المركّب</b>' + (l ? '<span class="' + (l.pct <= 10 ? 'bad' : l.pct <= 25 ? 'warn' : 'good') + '">باقي ≈ ' + l.left + (l.by === 'labels' ? ' ملصق' : ' م') + ' (' + l.pct + '٪)</span>' : '') + '</div>' +
         '<div class="nt">' + (r ? 'تركّب ' + esc(r.at.slice(0, 10)) + ' · انطبع ' + r.used + ' ملصق · ' + (r.usedMm / 1000).toFixed(2) + ' م' + (r.waste ? ' · هدر/اختبار ' + r.waste : '') + ' — تقدير، الطابعة ما فيها حسّاس كمّية.' : 'سجّل الرول لمّا تركّبه، والنظام بيعدّ شو بقي منه.') + '</div>' +
-        '<div class="row"><label>' + (cont ? 'طوله (متر)' : 'كم ملصق فيه') + '<input data-roll-n type="number" min="1" step="' + (cont ? '0.5' : '1') + '" value="' + (r ? (r.labels || r.meters || '') : '') + '" style="width:100px"></label><button class="b p" data-roll-in>🧻 ركّبت رول جديد</button></div></div>';
+        '<div class="row"><label>' + (cont ? 'طوله (متر)' : 'كم ملصق فيه') + '<input data-roll-n type="number" min="1" step="' + (cont ? '0.5' : '1') + '" value="' + (r ? (r.labels || r.meters || '') : '') + '" style="width:100px"></label><button class="b p" data-roll-in>🧻 ركّبت رول جديد</button></div>' + fitsTxt(m, cont) + '</div>';
     }
     /* (PRT-F12) 📒 من طبع · ماذا · كم · أيّ طابعة ورول · متى · النتيجة — عمليات هذا الجهاز، الأحدث أوّلاً */
     function jobRows() {
@@ -225,7 +230,7 @@
     function draw() {
       tabs(); var h = cur === 'printers' ? vPrinters() : cur === 'media' ? vMedia() : cur === 'set' ? vSet() : cur === 'tests' ? vTests() : cur === 'tpl' ? vTpl() : cur === 'tasks' ? vTasks() : cur === 'jobs' ? vJobs() : cur === 'groups' ? vGroups() : vLog();
       $('[data-bd]').innerHTML = h; bindPair(); wire(); if (cur === 'tasks') wireTasks($('[data-bd]'));
-      if (cur === 'media') { var rc = doc.createElement('div'), mm = P.getMedia(selM) || P.media()[0]; rc.innerHTML = rollCard(mm); $('[data-bd]').appendChild(rc); var ri = rc.querySelector('[data-roll-in]'); if (ri) ri.onclick = function () { var n = Number(rc.querySelector('[data-roll-n]').value) || 0; if (n <= 0) { st = { t: 'اكتب الكمّية أوّلاً', bad: 1 }; return draw(); } var ct = (P.MEDIA_TYPES[mm.type] || {}).continuous; P.queue.roll.install(mm.id, ct ? { meters: n } : { labels: n }); st = { t: '✔ تسجّل الرول الجديد' }; draw(); }; }
+      if (cur === 'media') { var rc = doc.createElement('div'), mm = P.getMedia(selM) || P.media()[0]; rc.innerHTML = rollCard(mm); $('[data-bd]').appendChild(rc); var rm = rc.querySelector('[data-roll-max]'); if (rm) rm.onclick = function () { rc.querySelector('[data-roll-n]').value = rm.getAttribute('data-roll-max'); }; var ri = rc.querySelector('[data-roll-in]'); if (ri) ri.onclick = function () { var n = Number(rc.querySelector('[data-roll-n]').value) || 0; if (n <= 0) { st = { t: 'اكتب الكمّية أوّلاً', bad: 1 }; return draw(); } var ct = (P.MEDIA_TYPES[mm.type] || {}).continuous; P.queue.roll.install(mm.id, ct ? { meters: n } : { labels: n }); st = { t: '✔ تسجّل الرول الجديد' }; draw(); }; }
       msg(st.t, st.bad);
       if (!root.contains(doc.activeElement)) { root.tabIndex = -1; root.style.outline = 'none'; root.focus({ preventScroll: true }); }   /* Esc يبقى يعمل بعد إعادة الرسم */
     }
