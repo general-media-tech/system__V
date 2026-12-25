@@ -64,6 +64,8 @@ function shadow(name, code) {
 }
 const SHADOW = [];
 function js(name, code) {
+  /* (seq 2752) الصفحة بـold/ و<base href="../">: الروابط النسبية بتنحسب من الأصل ⇒ روابط المتجر والكفالة اللي بيبعتها الآيباد القديم للزبون كانت /old/store.html (404) */
+  code = code.replace(/(new URL\((?:(?!new URL)[^;\n]){1,80}?,\s*)(?:g\.|global\.|window\.)?location\.href\)/g, '$1document.baseURI)');
   code = shadow(name, regexes(code)); let r = ts.transpileModule(code, OPT).outputText;
   const tree = acorn.parse(r, { ecmaVersion: 6, allowHashBang: true }), E = [];   /* النصوص: أسماء الملفّات ⇒ old/ · الستايل المكتوب جوّا الكود */
   (function w(n) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(w); if (n.type === 'Literal' && typeof n.value === 'string') { let v = n.value, o = v; v = v.replace(/(^|["'^=(])((?:gmt-|pos-|inv-)[a-z0-9-]+\.js)(?=$|[?"'])/g, (m, a, f) => LAZYSET.has(f) ? a + SRC(f) : m); if (/[;{"'\s](inset|gap|grid|m\w+-inline|p\w+-inline|width|height|padding)/.test(' ' + v)) v = /\{[^{}]*:[^{}]*\}/.test(v) && !/<[a-z]/i.test(v) ? css(v) : decls(v); if (v !== o) E.push([n.start, n.end, JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/<\/script/g, '<\\/script')]); }

@@ -74,7 +74,7 @@ return [2, _mem];
 _a.label = 1;
 case 1:
 _a.trys.push([1, 4, , 5]);
-return [4, fetch(d.url + '/rest/v1/gmt_settings?select=key,value', {
+return [4, fetch(d.url + '/rest/v1/gmt_settings?select=key,value&key=not.like.cc_claim*', {
 headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }
 })];
 case 2:

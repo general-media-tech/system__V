@@ -12,6 +12,8 @@ pw.launch = async a => { const b = await L0(a), nc = b.newContext.bind(b); b.new
   ok(src[0] === 'old/base.js' && src.every(f => fs.existsSync(path.join(R, f))), 'كلّ السكربتات موجودة (' + src.length + ')');
   const mod = fs.readdirSync(R + '/old').filter(f => /\.js$/.test(f)).filter(f => /=>|\basync function|^(let|const) |\?\.[a-z(]/m.test(fs.readFileSync(R + '/old/' + f, 'utf8').replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/(?:[^/\\\n]|\\.)+\/[gim]*/g, '""')));
   ok(!mod.length, 'بلا كود حديث ' + mod.slice(0, 4));
+  /* (seq 2752) رابط المنتج/الكفالة اللي بينبعت للزبون من الآيباد القديم لازم يكون من الأصل مو /old/store.html */
+  const rel = fs.readdirSync(R + '/old').filter(f => /new URL\((?!location)[^;\n]{1,80},\s*(?:\w+\.)?location\.href\)/.test(fs.readFileSync(R + '/old/' + f, 'utf8'))); ok(!rel.length, 'روابط الزبون من الأصل ' + rel);
   await H.seed();
   /* ② بالطول والعرض: بتفتح وبتعرض المنتجات أعمدة وبلا فيض ولا أخطاء */
   CSS = true; for (const [w, hh] of [[768, 1024], [1024, 768]]) {

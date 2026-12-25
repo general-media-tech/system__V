@@ -13,7 +13,7 @@ function condition(p) { var t = [p.category, p.group_name, p.name].join(' '); re
 function addMonths(iso, n) { var a = String(iso).slice(0, 10).split('-').map(Number), d = new Date(Date.UTC(a[0], a[1] - 1 + n, 1)), last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(a[2], last)); return d.toISOString().slice(0, 10); }
 function shortId() { var ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', b = new Uint32Array(6), r = ''; global.crypto.getRandomValues(b); for (var i = 0; i < 6; i++)
 r += ch[b[i] % 36]; return r; }
-function linkOf(id) { var u = new URL('guarantee.html', global.location.href); u.search = ''; u.hash = ''; return u.href + '?w=' + id; }
+function linkOf(id) { var u = new URL('guarantee.html', document.baseURI); u.search = ''; u.hash = ''; return u.href + '?w=' + id; }
 function plan(items) {
 var out = [], noCode = 0, seen = {};
 (items || []).forEach(function (i) {

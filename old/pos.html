@@ -8337,7 +8337,7 @@ _backgroundSync().catch(function () { });
 catch (_) { }
 });
 window.addEventListener('gmt-push-open', function (e) { try {
-var u = new URL((e.detail && e.detail.u) || '', location.href), g = u.searchParams.get('go');
+var u = new URL((e.detail && e.detail.u) || '', document.baseURI), g = u.searchParams.get('go');
 if (g)
 _pushGo(g, u.searchParams.get('q'));
 }

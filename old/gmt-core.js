@@ -224,14 +224,14 @@ out = u;
 else {
 var m = /#(product|package)=([^&\s]+)/.exec(u);
 try {
-out = m ? new URL('store.html#' + m[1] + '=' + m[2], g.location.href).href : (/\.html?(?:[?#]|$)/i.test(u) ? new URL('store.html', g.location.href).href : '');
+out = m ? new URL('store.html#' + m[1] + '=' + m[2], document.baseURI).href : (/\.html?(?:[?#]|$)/i.test(u) ? new URL('store.html', document.baseURI).href : '');
 }
 catch (_) {
 return '';
 }
 }
 try {
-var x = new URL(out, g.location.href);
+var x = new URL(out, document.baseURI);
 if (customer) {
 if (x.searchParams.has('direct')) {
 x.searchParams.delete('direct');
@@ -252,7 +252,7 @@ if (_shareIds)
 return;
 _shareIds = {};
 try {
-g.fetch(new URL('p/index.json', g.location.href).href, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { ((j && j.ids) || []).forEach(function (i) { _shareIds[String(i)] = 1; }); }).catch(function () { });
+g.fetch(new URL('p/index.json', document.baseURI).href, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { ((j && j.ids) || []).forEach(function (i) { _shareIds[String(i)] = 1; }); }).catch(function () { });
 }
 catch (_) { }
 }
@@ -263,7 +263,7 @@ g.setTimeout(shareIdsLoad, 4000);
 catch (_) { }
 function sharePageUrl(url) {
 try {
-var x = new URL(url, g.location.href), m = /^#(product|package)=([^&]+)/.exec(x.hash), id = m ? (m[1] === 'package' ? 'k_' : '') + decodeURIComponent(m[2]) : '';
+var x = new URL(url, document.baseURI), m = /^#(product|package)=([^&]+)/.exec(x.hash), id = m ? (m[1] === 'package' ? 'k_' : '') + decodeURIComponent(m[2]) : '';
 if (!id || !/\/store\.html$/i.test(x.pathname) || !_shareIds || !_shareIds[id])
 return url;
 return new URL('p/' + id.replace(/[^A-Za-z0-9_-]/g, '_') + '.html?s=1', x.href).href;
@@ -447,7 +447,7 @@ return new URL(rel, b || base()).href;
 }
 catch (e) {
 try {
-return new URL(rel, location.href).href;
+return new URL(rel, document.baseURI).href;
 }
 catch (e2) {
 return rel;
@@ -4531,7 +4531,7 @@ function sniff(url, init) {
 if (sniffed)
 return;
 try {
-var u = new URL(url, location.href);
+var u = new URL(url, document.baseURI);
 if (!/supabase\.co$/i.test(u.hostname) || !/\/rest\/v1\//.test(u.pathname))
 return;
 var key = u.searchParams.get('apikey');
@@ -4856,7 +4856,7 @@ return body;
 }
 function rowKey(url) {
 try {
-var u = new URL(url, location.href);
+var u = new URL(url, document.baseURI);
 var table = (u.pathname.match(/\/rest\/v1\/([^/?]+)/) || [])[1];
 if (!table)
 return null;
