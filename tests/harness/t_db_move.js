@@ -60,5 +60,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(w.calls.slice(-2).every(c => c.url.startsWith(A)), 'الصور بتضلّ على عنوانها (قراءة ورفع)');
   w = world(); let tot = 0; for (let i = 0; i < 6; i++) { const to = i % 2 ? A : B, fr = i % 2 ? B : A; w.db[to].gate = null; w.db[to].rows = w.db[fr].rows.slice(); w.db[fr].gate = { url: to, key: KEY[to] }; await w.post(i % 3 ? A : B, 'r' + i); tot++; }
   ok(w.db[A].rows.length === tot && new Set(w.db[A].rows).size === tot, '٦ تبديلات رايح جاي: ولا كتابة ضاعت ولا تكرّرت ولا علق بحلقة');
+  /* (seq 2785) الأوردرات بقاعدة لحالها */
+  w = world(); w.g.GMT_DB = { MAIN: { url: A, key: 'KA' }, SPLIT: [{ url: B, key: 'KB', tables: ['gmt_orders'], rpc: ['gmt_track_order'] }] }; const hd = { apikey: 'KA', Authorization: 'Bearer KA' };
+  await w.g.fetch(A + '/rest/v1/gmt_orders?id=eq.5', { method: 'PATCH', headers: hd, body: 'o' }); await w.g.fetch(A + '/rest/v1/rpc/gmt_track_order', { method: 'POST', headers: hd, body: 't' });
+  await w.g.fetch(A + '/rest/v1/gmt_orders_x', { method: 'POST', headers: hd, body: 'x' }); await w.g.fetch(A + '/rest/v1/invoices', { method: 'POST', headers: hd, body: 'i' }); await w.g.fetch(A + '/rest/v1/rpc/gmt_orders', { method: 'POST', headers: hd, body: 'r' });
+  ok(w.db[B].rows.join() === 'o,t' && w.db[A].rows.join() === 'x,i,r' && w.calls[0].key === 'KB' && w.calls[0].auth === 'Bearer KB', 'الأوردرات لقاعدتها والفواتير بمكانها، بلا ما تتغيّر ولا صفحة');
+  w.db[A].gate = { url: 'https://' + 'c'.repeat(20) + '.supabase.co', key: 'KC' }; KEY['https://' + 'c'.repeat(20) + '.supabase.co'] = 'KC'; w.db['https://' + 'c'.repeat(20) + '.supabase.co'] = { rows: [], frozen: false, to: null };
+  await w.post(A, 'j'); await w.g.fetch(A + '/rest/v1/gmt_orders', { method: 'POST', headers: hd, body: 'o2' }); ok(w.db['https://' + 'c'.repeat(20) + '.supabase.co'].rows.join() === 'j' && w.db[B].rows.join() === 'o,t,o2', 'وإذا الأساسية بدّلت، الأوردرات بتضلّ على قاعدتها');
   console.log(fail ? `FAIL ${fail} / ${n}` : `ALL PASS (${n})`); process.exit(fail ? 1 : 0);
 })();
