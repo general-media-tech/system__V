@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""(seq 2784 · CRIT-D12) صور products-images اللي إلها نسخة مطابقة بالمستودع الخاصّ ⇒ بتنشال من التخزين. موافقة المالك: seq 2784.
+"""(seq 2784 · CRIT-D12) صور products-images اللي إلها نسخة مطابقة بالمستودع الخاصّ ⇒ بتنشال من التخزين. موافقة المالك: seq 2784 · 2785 («انشر كلّ شي»).
    python3 tools/storage/prune_moved.py            تقرير
    python3 tools/storage/prune_moved.py --apply    مسح (وبيكتب القائمة بالمستودع الخاصّ) — الرجعة: --restore
 شروط الملفّ حتى ينمسح: صورة · أقدم من يومين · نسخته بـgmt-archive بنفس الحجم والبصمة ومرفوعة · ما في سطر حيّ بيستعمل رابط تخزينه ·
@@ -33,14 +33,16 @@ def main():
     st = I.store(); sj = json.dumps(st, ensure_ascii=False) if st else sys.exit('⛔ سجلّ المتجر ما انقرا')
     old = refs([('import_log', 'id,items_snapshot,invoice_file_url,shipping_notes'), ('stock_counts', '*'), ('gmt_trash', 'id,data'), ('gmt_eu_parcels', 'id,photos,parts')])
     if not old: sys.exit('⛔ الجداول القديمة ما انقرت')
-    go, why, add = [], {}, 0
+    done = set(json.load(open(BK + '.pruned.json'))) if os.path.exists(BK + '.pruned.json') else set()
+    man = [x for x in man if x['n'] not in done]; go, why, add = [], {}, 0
     for x in man:
         n = x['n']; f = f'{BK}/{n}'; r = ''
         if not I.IMG.search(n): r = 'مو صورة'
-        elif n.split('/')[0] in ('invoices', 'imports', 'store', 'stocktake'): r = 'خاصّة أو ملفّ نظام'
+        elif n.split('/')[0] in ('imports', 'store'): r = 'خاصّة أو ملفّ نظام'
         elif n in live or ('products-images/' + n) in sj or ('products-images/' + urllib.parse.quote(n)) in sj: r = 'مستعملة برابط التخزين'
         elif f'storage/{B}/{n}' not in up or not os.path.exists(f) or os.path.getsize(f) != x['size'] or ('-' not in x['md5'] and hashlib.md5(open(f, 'rb').read()).hexdigest() != x['md5']): r = 'بلا نسخة مطابقة'
         elif time.time() - os.path.getmtime(f) < 0: r = 'جديدة'
+        elif n.startswith('invoices/'): pass   # صور فواتير شراء انفرّغت (المالك seq 2785: «ما عاد لها داعي احذفها») ⇒ نسختها بالمستودع الخاصّ بس، وما بتنحطّ بالموقع
         elif n in old:
             d = f'{ROOT}/img/p/' + '/'.join('x' + s if s[:1] in '_.' else s for s in n.split('/'))
             if not os.path.exists(d): os.makedirs(os.path.dirname(d), exist_ok=True); shutil.copyfile(f, d); add += 1
@@ -49,7 +51,7 @@ def main():
     print(f'بالنسخة {len(man)} · جاهز للمسح {len(go)} = {sum(x["size"] for x in go)/1048576:.0f}MB · بيضلّ: {why} · انضاف للموقع لأجل فواتير قديمة: {add}')
     if '--apply' not in sys.argv: return
     if add: sys.exit('⛔ في صور لازم تننشر بالموقع أوّل — انشر وأعد')
-    json.dump([x['n'] for x in go], open(BK + '.pruned.json', 'w'), ensure_ascii=False, indent=0); d = 0
+    json.dump(sorted(done | {x['n'] for x in go}), open(BK + '.pruned.json', 'w'), ensure_ascii=False, indent=0); d = 0
     for i in range(0, len(go), 100): d += len(api('DELETE', f'object/{B}', {'prefixes': [x['n'] for x in go[i:i + 100]]}) or [])
     print('انمسح', d)
 main()

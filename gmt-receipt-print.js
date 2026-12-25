@@ -44,7 +44,7 @@
     var cv = doc.createElement('canvas'); cv.width = dots; cv.height = Math.round(src.height * inW / src.width); var c = cv.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, cv.height); c.imageSmoothingQuality = 'high'; c.drawImage(src, Math.round((dots - inW) / 2), 0, inW, cv.height);
     await crisp(c, R[1], inW / css, Math.round((dots - inW) / 2), dots);
     var im = c.getImageData(0, 0, cv.width, cv.height), d = im.data, last = 0;
-    for (var i = 0; i < d.length; i += 4) { var v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 175 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; if (!v) last = (i / 4 / dots) | 0; }
+    for (var i = 0; i < d.length; i += 4) { var v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; if (!v) last = (i / 4 / dots) | 0; }
     if (!last) throw new Error('الورقة طلعت فاضية — سكّر النافذة وجرّب مرّة تانية');
     c.putImageData(im, 0, 0);
     var h = Math.min(cv.height, last + 1) + 6 * DPM, out = doc.createElement('canvas'); out.width = dots; out.height = h; c = out.getContext('2d', { willReadFrequently: true }); c.fillStyle = '#fff'; c.fillRect(0, 0, dots, h); c.drawImage(cv, 0, 0);   /* بلا بياض زايد + ٦ مم للقصّ */
@@ -68,7 +68,7 @@
     if (!mobile() && cfg.way === 'sys' && o.system) return o.system(o.sysPaper);   /* كمبيوتر موصول عليه طابعة فواتير واختارها قبل ⇒ دغري */
     if (!g.GMTModal) { if (o.system) o.system(); return; }
     var bt = !!(navigator.bluetooth), busy = false, cur = null, sent = 0, seq = 0, printer = null;
-    var m = g.GMTModal.open({ id: 'gmt-receipt', title: '🧾 ' + (o.title || 'طباعة الفاتورة'), size: 'sm', body: '<div data-r-prev style="background:#e5e7eb;border-radius:12px;padding:10px;max-height:46vh;overflow:auto;text-align:center;font-weight:700;color:#475569">⏳ عم جهّز الورقة…</div>' +
+    var m = g.GMTModal.open({ id: 'gmt-receipt', title: '🧾 ' + (o.title || 'طباعة الفاتورة'), size: 'sm', body: '<div data-r-prev style="background:#e5e7eb;border-radius:12px;padding:4px;max-height:52vh;overflow:auto;text-align:center;font-weight:700;color:#475569">⏳ عم جهّز الورقة…</div>' +
       '<div data-r-who style="margin-top:10px;font-weight:800;font-size:13px"></div><div data-r-roll style="margin-top:4px;font-size:12px;color:#475569"></div>' +
       '<div style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:12.5px;font-weight:800;flex-wrap:wrap"><label>النسخ <input data-r-n type="number" inputmode="numeric" min="1" max="5" value="1" style="width:56px;padding:7px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;text-align:center"></label>' +
       '<label style="flex:1;display:flex;gap:6px;align-items:center">الغمقان <input data-r-d type="range" min="4" max="15" value="' + (cfg.dens || 10) + '" style="flex:1;min-width:90px"></label></div>' +
@@ -84,7 +84,7 @@
     }
     async function preview() {
       var my = ++seq, w = widthOf(printer); cur = null; q('[data-r-go]').disabled = true;
-      try { var cv = await draw(o.make, w); if (my !== seq || !alive()) return; cur = cv; cv.style.cssText = 'width:' + (w === 72 ? 300 : 230) + 'px;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)'; var h = q('[data-r-prev]'); h.innerHTML = ''; h.appendChild(cv);
+      try { var cv = await draw(o.make, w); if (my !== seq || !alive()) return; cur = cv; cv.style.cssText = 'width:' + (w === 72 ? 560 : 384) + 'px;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25)'; var h = q('[data-r-prev]'); h.innerHTML = ''; h.appendChild(cv);
         q('[data-r-roll]').textContent = 'الورقة: ' + w + ' مم × ' + Math.round(cv.height / DPM / 10) + ' سم — بدّها رول ورق متّصل، مو لصقات مقطّعة.'; q('[data-r-go]').disabled = !bt && !(printer && widthOf(printer) === 72);
       } catch (e) { if (alive()) { q('[data-r-prev]').textContent = '⚠️ ' + (e && e.message || e); } }
     }
