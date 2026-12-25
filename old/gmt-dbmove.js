@@ -31,7 +31,7 @@ return map[k].key; return ''; }
 function route(input, init) {
 var isReq = typeof input !== 'string' && input && input.url && typeof input.clone === 'function';
 var url = isReq ? input.url : String(input), b = base(url), t = b && target(b);
-if (!b || t === b)
+if (!b || t === b || url.indexOf(b + '/storage/') === 0)
 return [isReq ? input.clone() : input, init];
 var h = new Headers((init && init.headers) || (isReq ? input.headers : {}) || {}), k = keyOf(t), old = h.get('apikey');
 if (old)
@@ -63,7 +63,11 @@ D.body.appendChild(el);
 }
 catch (_) { }
 }
-function moved(r) {
+function moved(r, a) {
+if (r && !r.ok && r.status >= 400 && a && String((a[1] && a[1].method) || a[0].method || '').toUpperCase() === 'HEAD') {
+var u = typeof a[0] === 'string' ? a[0] : a[0].url, hd = (a[1] && a[1].headers) || a[0].headers;
+return inner.call(g, base(u) + '/rest/v1/gmt_settings?select=key&limit=1', { headers: hd }).then(function (z) { return moved(z); }, function () { return null; });
+}
 if (!r || r.ok || r.status < 400 || r.status >= 600 || typeof r.clone !== 'function')
 return Promise.resolve(null);
 return r.clone().text().then(function (t) {
@@ -94,7 +98,7 @@ sig.addEventListener('abort', function () { clearTimeout(t); no(new DOMException
 function go(input, init, t0, shown) {
 var a = route(input, init), from = base(typeof a[0] === 'string' ? a[0] : a[0].url);
 return inner.call(g, a[0], a[1]).then(function (r) {
-return moved(r).then(function (m) {
+return moved(r, a).then(function (m) {
 if (!m)
 return r;
 if (learn(from, m.to))

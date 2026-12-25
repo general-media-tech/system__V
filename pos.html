@@ -1465,7 +1465,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1358"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b1273"></script><script defer src="gmt-dbmove.js?v=20261215b1408"></script>
+  <script src="gmt-core.js?v=20261215b1273"></script><script defer src="gmt-dbmove.js?v=20261215b1438"></script>
   <script src="gmt-mic.js?v=20261215b1332" defer></script>
 <script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -3522,7 +3522,8 @@ async function posPrintTransfer(id) {
   }
   const o = {
     products: allProducts || [],
-    fetchItems: async tid => _mvGet('stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*'),
+    /* (PRT-F55) النت مقطوع ⇐ خطأ واضح، مو ورقة نقل فاضية (_mvGet بيبلع الخطأ) */
+    fetchItems: async tid => { const r = await sbFetch(CONFIG.SUPABASE_URL + '/rest/v1/stock_transfer_items?transfer_id=eq.' + encodeURIComponent(tid) + '&select=*', { headers: sbHeaders() }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
     fetchPrices: async ids => ids.length ? _mvIn('products', 'id', ids, 'id,price,wholesale_price,net_cost') : []
   };
   return GMTTransferPrint.print(d.tr, o);
@@ -14053,14 +14054,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1428"></script>
+<script src="gmt-pwa.js?v=20261215b1438"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b1418"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1428"></script>
+<script src="gmt-whatsnew.js?v=20261215b1438"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
