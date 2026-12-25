@@ -52,6 +52,27 @@
     return out;
   }
 
+  /* ── ①ب كشف اختلاف الكلفة (رؤية المالك seq 2692 بند ١١) — قراءة فقط ─────────
+     rows = v_product_avg_cost (كلفة واصلة من فواتير الشراء). بينبّه إذا الكلفة المسجّلة بعيدة >٢٥٪ عن آخر فاتورة
+     **و** عن المتوسّط، أو إذا بين شرايين فرق >٣ أضعاف (غالباً عملة أو وحدة غلط). ما بيعدّل ولا رقم. */
+  function costGaps(products, rows) {
+    var by = {}; (rows || []).forEach(function (r) { by[String(r.product_id)] = r; });
+    var far = function (a, b) { return b > 0 && Math.abs(a - b) / b > 0.25; };
+    return (products || []).map(function (p) {
+      var r = by[String(p.id)]; if (!r) return null;
+      var cost = n(p.cost_price), last = n(r.last_cost), avg = n(r.avg_cost), min = n(r.min_cost), max = n(r.max_cost);
+      var off = cost > 0 && far(cost, last) && far(cost, avg), swing = min > 0 && max > min * 3;
+      if (!off && !swing) return null;
+      var k = last > 0 && cost > 0 ? cost / last : 0, hint = '';
+      if (off && (k > 50 || (k > 0 && k < 0.02))) hint = 'فرق ضخم: يمكن عملة غلط (ليرة) أو خانة زيادة';
+      else if (off && ((k > 6 && k < 8) || (k > 0.12 && k < 0.17))) hint = 'يمكن يوان مسجّل كدولار (أو العكس)';
+      else if (off && (k > 1.8 || (k > 0 && k < 0.55))) hint = 'فرق كبير: يمكن سعر الكرتونة بدل القطعة، أو مصاريف غلط';
+      else if (off) hint = cost > last ? 'المسجّلة أعلى: يمكن مصاريف شحن/جمارك مضافة مرّتين' : 'المسجّلة أقلّ: يمكن الشحن والجمارك ما انضافوا';
+      if (swing) hint = (hint ? hint + ' · ' : '') + 'أسعار شرائه متباعدة جداً بين فاتورة وفاتورة';
+      return { id: p.id, name: p.name, cost: cost, last: last, avg: avg, min: min, max: max, buys: n(r.buys), lastAt: r.last_at || '', hint: hint, gap: off ? Math.abs(cost - last) : max - min };
+    }).filter(Boolean).sort(function (a, b) { return b.gap - a.gap; });
+  }
+
   /* ── ② وين راح المشترى ── */
   function trace(d, opt) {
     opt = opt || {};
@@ -87,7 +108,7 @@
     return { rows: rows, lost: sum('lost'), orders: sum('orders'), before: sum('before'), surplus: sum('surplus') };
   }
 
-  var api = { pricing: pricing, trace: trace, LOCAL: LOCAL, TRANSIT: TRANSIT };
+  var api = { pricing: pricing, costGaps: costGaps, trace: trace, LOCAL: LOCAL, TRANSIT: TRANSIT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') global.GMTPriceReview = api;
 })(typeof window !== 'undefined' ? window : globalThis);
