@@ -6,12 +6,10 @@ const FRESH = "localStorage.setItem('gmt_sess_tok_v1',JSON.stringify({2:'tok-2-d
   await H.seed();
   for (const [who, init] of [['موظّف', H.STAFF_INIT], ['أدمن', H.ADMIN_INIT]]) {
     const { browser, pg, errs } = await H.open('home.html', { ...O, init: init + ';' + FRESH });
-    ok(await pg.getByText('حطّ رمز', { exact: true }).waitFor({ timeout: 15000 }).then(() => 1, () => 0), who + ': بعد الدخول بينعرض رمز الفتح لحاله'); if (S) await pg.screenshot({ path: S + '/ask-' + (who === 'أدمن' ? 'a' : 's') + '.png' });
-    await pg.getByText('مو هلّق', { exact: true }).click(); await pg.waitForTimeout(5000); ok(!await pg.getByText('حطّ رمز', { exact: true }).isVisible().catch(() => false), who + ': «مو هلّق» ⇐ ما بيرجع يسأل');
-    await pg.evaluate(() => sessionStorage.setItem('gmt_pin_fresh', '1')); await pg.getByText('حطّ رمز', { exact: true }).click({ timeout: 12000 }); ok(await pg.waitForSelector('#gmt-pin-set [data-s-a]', { timeout: 6000 }).then(() => 1, () => 0), who + ': «حطّ رمز» بتفتح خانة الرمز');
+    ok(await pg.waitForSelector('#gmt-pin-set [data-s-a]', { timeout: 15000 }).then(() => 1, () => 0), who + ': بعد الدخول بينطلب رمز الفتح لحاله');
     const e = clean(errs); ok(!e.length, 'بلا أخطاء ' + e.join('|').slice(0, 200)); await browser.close();
   }
-  { const { browser, pg } = await H.open('home.html', { ...O, init: H.STAFF_INIT }); await pg.waitForTimeout(5000); ok(!await pg.getByText('حطّ رمز', { exact: true }).isVisible().catch(() => false), 'بلا دخول جديد ⇐ ما بيسأل'); await browser.close(); }
+  { const { browser, pg } = await H.open('home.html', { ...O, init: H.STAFF_INIT }); await pg.waitForTimeout(5000); ok(!await pg.$('#gmt-pin-set'), 'بلا دخول على السيرفر ⇐ ما بيسأل'); await browser.close(); }
   { const { browser, pg } = await H.open('home.html', { ...O, init: H.STAFF_INIT }); await pg.click('[data-act="drawer"]'); await pg.click('.drw [data-act="me"]'); ok(await pg.locator('a', { hasText: 'النسخة الخفيفة لجهاز قديم أو بطيء' }).or(pg.locator('.md a[data-lite]')).first().isVisible(), 'وكمان بإعدادات الحساب'); await browser.close(); }
   { /* شاشة الدخول والاختيار */
     const { browser, pg, errs } = await H.open('home.html', { ...O, init: '' }); const L = pg.locator('a', { hasText: 'جهاز قديم أو بطيء؟ افتح النسخة الخفيفة' }); ok(await L.isVisible(), 'شاشة الدخول: خيار «النسخة الخفيفة»'); if (S) { await pg.waitForTimeout(6000); await L.scrollIntoViewIfNeeded(); await pg.screenshot({ path: S + '/login.png' }); }

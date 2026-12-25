@@ -448,7 +448,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
   <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
-  <script src="gmt-invoice-tpl.js?v=20261215b1477"></script>
+  <script src="gmt-invoice-tpl.js?v=20261215b1497"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -4239,7 +4239,7 @@ async function initStore(){
     const fullP = fetchStoreRecord().catch(() => null);
     window.__gmtFullP = fullP.then(() => {});
     let lightShown = false, fullDone = false, lightSrc = null;
-    _fetchStoreHome().then(lr => {
+    const _homeP = _fetchStoreHome().then(lr => {
         if (!lr || fullDone || lightShown) return;
         lightShown = true; lightSrc = lr.__src_updated_at || null;
         _applyRecord(Object.assign({}, lr, { __fromCache: true }));   // لا تُحفظ «آخر نسخة جيّدة» من الخفيفة
@@ -4249,6 +4249,7 @@ async function initStore(){
     }).catch(() => {});
     let rec = null;
     try { rec = await fullP; } catch (_) {}
+    if (!rec && !lightShown) await _homeP;     // (seq 2784) قاعدة المتجر واقفة ⇒ منستنّى النسخة الخفيفة (من القاعدة أو من الموقع نفسه)
     fullDone = true;
     const y = window.scrollY;
     const _ids = () => (store.products || []).map(p => p.id).join(), _lightIds = _ids();
@@ -4280,15 +4281,14 @@ function _refreshOpenModal() {
 /* (TASK-0300) نسخة الواجهة الخفيفة: ملفٌّ عامّ في تخزين القاعدة الرئيسية (store/home.json · مضغوط) تعيد صفحاتُ الموظّفين كتابته بعد كلّ حفظٍ للمتجر —
    أيّ فشل ⇒ null فيبقى المسار القديم كما هو */
 async function _fetchStoreHome() {
-    try {
-        const M = window.GMT_DB && GMT_DB.MAIN; if (!M) return null;
-        const ac = ('AbortController' in window) ? new AbortController() : null; const t = ac ? setTimeout(() => ac.abort(), 8000) : 0;
-        const r = await fetch(M.url + '/storage/v1/object/public/products-images/store/home.json', { signal: ac ? ac.signal : undefined });
-        if (t) clearTimeout(t);
-        if (!r.ok) return null;
-        const d = await r.json();
-        return d && Array.isArray(d.products) && d.products.length ? d : null;
-    } catch (_) { return null; }
+    const get = async (u, ms) => { try {
+        const ac = ('AbortController' in window) ? new AbortController() : null; const t = ac ? setTimeout(() => ac.abort(), ms) : 0;
+        const r = await fetch(u, { signal: ac ? ac.signal : undefined }); if (t) clearTimeout(t);
+        if (!r.ok) return null; const d = await r.json(); return d && Array.isArray(d.products) && d.products.length ? d : null;
+    } catch (_) { return null; } };
+    const M = window.GMT_DB && GMT_DB.MAIN;
+    /* (seq 2784 «المتجر لازم يكون مستقل تماماً») القاعدتين واقفين ⇒ آخر نسخة منشورة مع الموقع نفسه (بتتجدّد مع كلّ نشر) */
+    return (M && await get(M.url + '/storage/v1/object/public/products-images/store/home.json', 8000)) || await get('data/store_home.json', 12000);
 }
 /* موظّفٌ يفتح المتجر والنسخة الخفيفة أقدم من الكتالوج ⇒ تُحدَّث (الزبون لا يكتب شيئاً) */
 function _homeSelfHeal(rec) {
@@ -4409,6 +4409,8 @@ function _saveLastGood(rec) {
 }
 function _applyRecord(rec, fromInv){
     _lastRec = rec;
+    /* (seq 2784) نسخة خفيفة كتبها جهاز لسّا عالنسخة القديمة (بلا _ok) ⇒ بوّابة الاكتمال كانت تخفي كلّ المنتجات لأنّ الخفيفة بلا مواصفات */
+    if (rec && rec.__light && Array.isArray(rec.products)) rec.products.forEach(p => { if (p && p._ok == null) p._ok = ((p.images && p.images.length) || p.image_url) ? 1 : 0; });
     const _v = _gmtVisible(rec);
     store.categories   = _v.cats;
     store.products     = _gmtGate(_invOverlay(_v.prods));   /* (seq B1321) بوّابة الاكتمال */
@@ -4901,7 +4903,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1487"></script>
+<script src="gmt-pwa.js?v=20261215b1502"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

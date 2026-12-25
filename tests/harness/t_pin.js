@@ -9,6 +9,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   const locked = () => pg.evaluate(() => !!document.getElementById('gmt-pin-lock')), tap = async (p, s) => { for (const d of s) await p.click('[data-p-n="' + d + '"]'); };
   const err = () => pg.evaluate(() => (document.querySelector('[data-p-err]') || {}).textContent || '');
   ok(!await locked(), 'بلا رمز ⇒ ولا شي بيتغيّر');
+  await pg.waitForSelector('#gmt-pin-set', { timeout: 20000 }).catch(() => {}); await pg.evaluate(() => { const w = document.getElementById('gmt-pin-set'); if (w) w.remove(); });   /* التجهيز الإجباري إله t_pin_modes */
   const drw = async () => { await pg.click('[data-act="drawer"]'); await pg.click('.drw [data-act="me"]'); await pg.waitForSelector('[data-me-pin]', { timeout: 6000 }); };   /* (seq 2755) صار جوّا إعدادات الحساب */
   await pg.click('[data-act="drawer"]'); await pg.locator('.drw').getByText('رسائل الإدارة', { exact: true }).click(); ok(!!await pg.waitForSelector('#gmt-talk', { timeout: 9000 }).catch(() => 0) && !await pg.$('.drw'), 'القائمة ⇐ «رسائل الإدارة» بتفتح والقائمة بتسكّر'); await pg.evaluate(() => GMTTalk.close()); await pg.waitForTimeout(300);
   await drw(); ok(await pg.locator('[data-me-pin]').innerText().then(t => /البصمة · الوجه · رمز الفتح/.test(t)), 'إعدادات الحساب فيها «البصمة · الوجه · رمز الفتح»'); await pg.click('[data-me-pin]'); await pg.waitForSelector('[data-s-a]', { timeout: 9000 });
