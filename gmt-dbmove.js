@@ -21,11 +21,21 @@
   }
   function target(b) { var n = 0; while (map[b] && n++ < 4) b = map[b].url; return b; }
   function keyOf(b) { for (var k in map) if (map[k].url === b) return map[k].key; return ''; }
+  /* (seq 2785 · CRIT-D13) جداول إلها قاعدة لحالها (الأوردرات وتتبّعها): GMT_DB.SPLIT = [{ url, key, tables: ['gmt_orders', …], rpc: ['gmt_track_order'] }]
+     ⇒ كلّ الصفحات بتضلّ تنادي القاعدة الأساسية، والطلب بيروح لوحده للقاعدة الصحيحة. مو معبّاية ⇒ ولا شي بيتغيّر */
+  function split(b, path) {
+    var L = (g.GMT_DB && g.GMT_DB.SPLIT) || [], M = (g.GMT_DB && g.GMT_DB.MAIN) || {}, m;
+    if (!L.length || (b !== M.url && target(M.url) !== b)) return null;
+    m = /^\/rest\/v1\/(rpc\/)?([A-Za-z0-9_]+)(?=[?#]|$)/.exec(path); if (!m) return null;
+    for (var i = 0; i < L.length; i++) if (HOST.test(L[i].url || '') && L[i].key && ((m[1] ? L[i].rpc : L[i].tables) || []).indexOf(m[2]) >= 0) return L[i];
+    return null;
+  }
   function route(input, init) {
     var isReq = typeof input !== 'string' && input && input.url && typeof input.clone === 'function';
-    var url = isReq ? input.url : String(input), b = base(url), t = b && target(b);
+    var url = isReq ? input.url : String(input), b = base(url), t = b && target(b), sp = b && split(b, url.slice(b.length));
+    if (sp) t = target(sp.url);
     if (!b || t === b || url.indexOf(b + '/storage/') === 0) return [isReq ? input.clone() : input, init];
-    var h = new Headers((init && init.headers) || (isReq ? input.headers : {}) || {}), k = keyOf(t), old = h.get('apikey');
+    var h = new Headers((init && init.headers) || (isReq ? input.headers : {}) || {}), k = keyOf(t) || (sp && sp.key), old = h.get('apikey');
     if (old) h.set('apikey', k);
     if (!old || h.get('Authorization') === 'Bearer ' + old) { if (h.get('Authorization')) h.set('Authorization', 'Bearer ' + k); }
     var o = Object.assign({}, init || {}, { headers: h }), nu = t + url.slice(b.length);
