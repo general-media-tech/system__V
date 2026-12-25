@@ -1,4 +1,4 @@
-// (CAT-F18 · seq 2726) لقطة شاشة بحدّ أسود ⇒ بتنقصّ وقت الرفع · الصور العادية والخلفيات السودا ما بتنلمس
+// (CAT-F19 · seq 2726) لقطة شاشة بحدّ أسود ⇒ بتنقصّ وقت الرفع · الصور العادية والخلفيات السودا ما بتنلمس
 const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
 (async () => {
   await H.seed(); const o = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 4000 }), pg = o.pg; let sent = null;
