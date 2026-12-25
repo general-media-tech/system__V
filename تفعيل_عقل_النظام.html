@@ -263,7 +263,7 @@ supabase functions deploy gmt-brain --no-verify-jwt</code></pre>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-endpoint.js?v=20261124b3"></script>
-<script src="gmt-whatsnew.js?v=20261215b1357"></script>
+<script src="gmt-whatsnew.js?v=20261215b1358"></script>
 <script src="gmt-refresh.js?v=20261215b1357"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
@@ -365,7 +365,7 @@ supabase functions deploy gmt-brain --no-verify-jwt</code></pre>
         $('k-msg').textContent = '⛔ ' + (window.GMTEndpoint && GMTEndpoint.explain ? GMTEndpoint.explain(r.status, tx, url) : 'HTTP ' + r.status) + (jj && jj.error ? ' — ردّ الوسيط: ' + String(jj.error).slice(0, 100) : ''); $('k-msg').style.color = '#b91c1c'; return;
       }
       var j = await r.json();
-      $('k-msg').textContent = j.error ? 'الوسيط القديم لا يعرف هذا الفحص — أعِد نشره' : ('في الوسيط الآن: ' + j.gemini + ' مفتاح Gemini · ' + j.anthropic + ' مفتاح Claude · الترتيب: ' + j.order);
+      $('k-msg').textContent = !j.error && !Number.isFinite(j.gemini) ? 'الوسيط ما بعت عدد المفاتيح. جرّب بعد شوي.' : j.error ? 'الوسيط القديم لا يعرف هذا الفحص — أعِد نشره' : ('في الوسيط الآن: ' + j.gemini + ' مفتاح Gemini · ' + j.anthropic + ' مفتاح Claude · الترتيب: ' + j.order);
       $('k-msg').style.color = j.error ? '#b45309' : '#047857';
     } catch (e) { $('k-msg').textContent = 'تعذّر الاتصال بالوسيط'; $('k-msg').style.color = '#b91c1c'; }
   };

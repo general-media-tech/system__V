@@ -439,7 +439,7 @@ window.GMT_PUBLIC = 1;</script>
     </style>
 </head>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
-  <script src="gmt-image-guard.js?v=20261029z4"></script>
+  <script src="gmt-image-guard.js?v=20261215b1358"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b1273"></script>
   <script src="gmt-mic.js?v=20261215b1332" defer></script>
@@ -1706,7 +1706,7 @@ function pmPaintStock(){
 /* (STO-D01e · seq 685) «أعلمني عند التوفّر» — ⛔ مطفي لحدّ ما يوافق المالك على الجدول (tools/sql/sto_d01_watch.sql) */
 window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON || false;
 function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; if (!window.GMT_STORE_WATCH_ON || s !== 'order') return; b.dataset.pid = p.id;
-    _lazyJs('gmt-store-watch.js?v=20261225', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) GMTStoreWatch.paint(b, p, s); }).catch(() => {}); }
+    _lazyJs('gmt-store-watch.js?v=20261215b1358', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) GMTStoreWatch.paint(b, p, s); }).catch(() => {}); }
 function pmWatch(){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
     const v = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean); GMTStoreWatch.toggle(document.getElementById('pm-watch'), p, v, 'order'); }
 function _buildProductCard(prod) {
@@ -4901,7 +4901,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1357"></script>
+<script src="gmt-pwa.js?v=20261215b1358"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

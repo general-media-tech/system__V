@@ -201,3 +201,41 @@
   if (document.readyState !== 'loading') init();
   else document.addEventListener('DOMContentLoaded', init);
 })(window);
+/* ══ (CAT-F19 · المالك seq 2726 «شيل منهن الحد الأسود وعيف فقط الصورة») لقطة شاشة من الموبايل (صورة بنصّها وفوقها وتحتها أسود) ⇒ بتنقصّ لحالها وقت الرفع.
+   محافظ: طولية متل شاشة الموبايل بس، والشريطين فوق وتحت، وحدّهم حادّ. أيّ شكّ أو خطأ ⇒ الصورة متل ما هي. بيمرق عليها كلّ رفع لـproducts-images (بعد تصغير gmt-core) ══ */
+(function (g) {
+  'use strict';
+  if (!g.fetch || g.GMTImgTrim) return;
+  function bounds(px, w, h) {
+    var dark = [], med = [], y, x, i;
+    for (y = 0; y < h; y++) { var n = 0, L = []; for (x = 0; x < w; x++) { i = (y * w + x) * 4; var v = (px[i] + px[i + 1] + px[i + 2]) / 3; if (v < 34) n++; L.push(v); } dark.push(n / w); L.sort(function (a, b) { return a - b; }); med.push(L[w >> 1]); }
+    function side(at) { var last = 0, gap = 0; for (var k = 0; k < h * .48; k++) { var r = at(k); if (dark[r] >= .8 && med[r] < 30) { last = k + 1; gap = 0; } else if (++gap > Math.max(6, h * .035)) break; } return last; }
+    var t = side(function (k) { return k; }), b = side(function (k) { return h - 1 - k; });
+    if (t < h * .08 || b < h * .08 || h - t - b < h * .22) return null;
+    if (Math.abs(med[Math.min(h - 1, t + 4)] - med[Math.max(0, t - 3)]) < 25 || Math.abs(med[Math.max(0, h - b - 5)] - med[Math.min(h - 1, h - b + 2)]) < 25) return null;
+    return [t / h, b / h];
+  }
+  async function trim(blob) {
+    try {
+      if (!blob || !/^image\/(jpe?g|png|webp)$/i.test(blob.type || '')) return blob;
+      var bmp = await createImageBitmap(blob), W = bmp.width, H = bmp.height; if (H / W < 1.5 || W < 200) { bmp.close(); return blob; }
+      var h = 700, w = Math.round(W * h / H), c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, w, h);
+      var B = bounds(x.getImageData(0, 0, w, h).data, w, h); if (!B) { bmp.close(); return blob; }
+      var pad = Math.max(2, Math.round(H * .003)), y0 = Math.round(B[0] * H) + pad, y1 = Math.round(H - B[1] * H) - pad, o = document.createElement('canvas'); o.width = W; o.height = y1 - y0; o.getContext('2d').drawImage(bmp, 0, y0, W, y1 - y0, 0, 0, W, y1 - y0); bmp.close();
+      return await new Promise(function (ok) { o.toBlob(function (b) { ok(b && b.size ? b : blob); }, blob.type, .92); });
+    } catch (_) { return blob; }
+  }
+  g.GMTImgTrim = trim;
+  var f0 = g.fetch.bind(g), isImg = function (b) { return typeof Blob !== 'undefined' && b instanceof Blob && /^image\//i.test(b.type || ''); };
+  g.fetch = function (input, init) {
+    try {
+      var u = typeof input === 'string' ? input : (input && input.url) || '';
+      if (init && init.body && /^(POST|PUT)$/i.test(init.method || '') && /\/storage\/v1\/object\/products-images\//.test(u)) {
+        if (isImg(init.body)) return trim(init.body).then(function (b) { return f0(input, Object.assign({}, init, { body: b })); });
+        if (typeof FormData !== 'undefined' && init.body instanceof FormData) { var E = []; init.body.forEach(function (v, k) { E.push([k, v]); });
+          if (E.some(function (e) { return isImg(e[1]); })) return Promise.all(E.map(function (e) { return isImg(e[1]) ? trim(e[1]).then(function (b) { return [e[0], b, e[1].name || 'image']; }) : e; })).then(function (L) { var fd = new FormData(); L.forEach(function (e) { if (e[1] instanceof Blob) fd.append(e[0], e[1], e[2]); else fd.append(e[0], e[1]); }); return f0(input, Object.assign({}, init, { body: fd })); }); }
+      }
+    } catch (_) { /* الرفع بيكمّل بالأصل */ }
+    return f0(input, init);
+  };
+})(window);
