@@ -162,12 +162,12 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
       S.items.forEach(function (i) { if (i.id && S.live[i.id]) i.system = Number(S.live[i.id][bk]) || 0; });
       await loadRest();
       await loadHeld();
-      var _d = rec.details, _who = (_d.source === 'pos' || _d.source === 'cycle') ? (_d.source === 'cycle' ? ' · 🔄 العدّ الدوّار «' : ' · جرد نقطة البيع «') + (rec.branch_name || rec.branch_key) + '» بواسطة ' + (rec.counted_by || '—') + ' · ' + String(rec.created_at || '').slice(0, 16).replace('T', ' ') : '';
+      var _d = rec.details, _who = /^(pos|cycle|blind)$/.test(_d.source) ? (_d.source === 'cycle' ? ' · 🔄 العدّ الدوّار «' : _d.source === 'blind' ? ' · جرد أعمى «' : ' · جرد نقطة البيع «') + (rec.branch_name || rec.branch_key) + '» بواسطة ' + (rec.counted_by || '—') + ' · ' + String(rec.created_at || '').slice(0, 16).replace('T', ' ') : '';
       say(_d.status === 'applied' ? '✅ طُبّقت هذه التسوية ' + (_d.applied_at || '').slice(0, 16).replace('T', ' ') + ' — ' + (_d.numbers || []).join(' + ')
         : _d.status === 'returned' ? '↩️ أُرجعت للفرع: ' + (_d.returned_note || '') + _who
         : _d.status === 'submitted' ? '📥 بانتظار مراجعتك' + _who + ' — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»'
         : '📝 مسودة — لا شيء يُكتب على المخزون قبل «اعتماد التسوية»' + (_d.reopened_note ? ' · 🔓 أُعيد فتحها: ' + String(_d.reopened_note).slice(0, 80) + (String(_d.reopened_note).length > 80 ? '…' : '') + (_d.reopened_by ? ' (' + _d.reopened_by + ')' : '') : '' /* (ADJ-D01) سبب إعادة الفتح ظاهر وين بيشتغل الأدمن — مو بس بالسجلّ */));
-      var _z = $('[data-zero]'); if (_z) _z.checked = _d.source !== 'pos' && _d.source !== 'cycle';   /* جرد نقطة البيع والعدّ الدوّار (INV-D06 ②) جزئيّين ⇒ لا تصفير افتراضياً */
+      var _z = $('[data-zero]'); if (_z) _z.checked = !_d.partial && ['pos', 'cycle', 'device', 'blind'].indexOf(_d.source) < 0;   /* (LNS-F53) وجرد الجهاز والجرد الأعمى: «تصفير ما لم يُعدّ» كان شغّال لحاله على جرد جزئي */   /* جرد نقطة البيع والعدّ الدوّار (INV-D06 ②) جزئيّين ⇒ لا تصفير افتراضياً */
       paint();
     }
     /* ما في الفرع الآن (كمّية ≠ 0) ولا سطر له في الجرد ⇐ «لم يُعدّ» — يصير 0 عند «تصفير الفرع» */
@@ -232,8 +232,12 @@ var _gmtM_SH_D04i_9 = GMTModal.open({ bare: true, id: 'gmt-rc-loss' });
     }
     /* (POS-F21 · seq A1722) باركودات انمسحت بالنقطة ومو معروفة ⇐ الأدمن بيعرّفها (منتج جديد أو باركود لمنتج موجود) */
     function unkHtml() {
-      var U = S.rec.details.unknown || []; if (!U.length) return '';
-      return '<details class="lg" data-unknown open><summary>❓ باركود مو معروف من الفرع (' + U.length + ') — عرّفها قبل الاعتماد</summary>' + U.map(function (u) { return '<div dir="ltr" style="text-align:right">' + esc(u.barcode) + ' × ' + (Number(u.qty) || 0) + '</div>'; }).join('') + '</details>';
+      var D0 = S.rec.details, ns = D0.no_serial || [], sb0 = D0.serials_bad || [], U = D0.unknown || [], nt = (D0.items || []).filter(function (i) { return i.staff_note; });
+      var ex = (nt.length ? '<details class="lg" data-notes open><summary>ملاحظات الفرع (' + nt.length + ')</summary>' + nt.map(function (i) { return '<div>' + esc(i.name) + ': <b>' + esc(i.staff_note) + '</b></div>'; }).join('') + '</details>' : '') + (ns.length ? '<details class="lg" data-noserial><summary>أجهزة بلا رقم (' + ns.length + ')</summary>' + ns.map(function (x) { return '<div>' + esc(x.name) + ' × ' + (Number(x.n) || 0) + '</div>'; }).join('') + '</details>' : '') + (sb0.length ? '<details class="lg" open><summary>أرقام قطع ما تسجّلت (' + sb0.length + ')</summary>' + sb0.map(function (x) { return '<div>' + esc(x) + '</div>'; }).join('') + '</details>' : '');
+      if (!U.length) return ex; return ex + unk0(U);
+    }
+    function unk0(U) {
+      return '<details class="lg" data-unknown open><summary>❓ باركود مو معروف من الفرع (' + U.length + ') — عرّفها قبل الاعتماد</summary>' + U.map(function (u) { return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + (u.photos || []).filter(function (x) { return /^https:/.test(x); }).map(function (x) { return '<a href="' + esc(x) + '" target="_blank" rel="noopener"><img src="' + esc(x) + '" alt="صورة القطعة" style="width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff"></a>'; }).join('') + (u.name ? '<b>' + esc(u.name) + '</b>' : '') + '<span dir="ltr">' + esc(u.barcode || 'بلا باركود') + ' × ' + (Number(u.qty) || 0) + '</span></div>'; }).join('') + '</details>';
     }
     /* (ADJ-D02 · الملحق «ح» ٦) سجلّ المسودة: مين · إيمتى · شو — الأحدث فوق */
     function logHtml() {

@@ -25,6 +25,8 @@
     if (BYID[x]) return String(BYID[x].id);
     if (IDX && g.GMTScanRecv && g.GMTScanRecv.match) { var pid = g.GMTScanRecv.match(x, IDX); if (pid) return String(pid); }
     if (IDX) { var c = x.replace(/\s+/g, '').toUpperCase(); if (IDX[c]) return IDX[c]; if (IDX[c.replace(/^0+/, '')]) return IDX[c.replace(/^0+/, '')]; }
+    /* (LNS-F53) ناقص من أوّله (ذاكرة القارئ) وآخره بيطابق منتج واحد بس */
+    if (IDX && g.GMTWedge && g.GMTWedge.tail && /^\d{8,}$/.test(x)) { var tl = g.GMTWedge.tail(x, Object.keys(BYID).map(function (k) { return [String(BYID[k].barcode || ''), k]; })); if (tl) return tl; }
     return null;
   }
   function add(codeOrPid, qty, src) {
@@ -34,6 +36,12 @@
     if (it) it.qty += qty; else b.items.push({ pid: pid, barcode: p.barcode || '', name: p.name || '', qty: qty, src: src || '' });
     HIST.push({ pid: pid, qty: qty }); if (HIST.length > 50) HIST.shift(); save(b);
     return { ok: true, pid: pid, name: p.name || '', qty: (it || b.items[b.items.length - 1]).qty };
+  }
+  /* (LNS-F52) منتج معروف من بطاقة المسحة/الجرد ⇒ بلا فهرس منتجات الصفحة */
+  function addItem(p, qty, src) {
+    var pid = String(p && (p.pid || p.id) || ''); if (!pid) return { ok: false }; qty = Math.max(1, Math.floor(Number(qty) || 1)); var b = load(), it = b.items.filter(function (i) { return String(i.pid) === pid; })[0];
+    if (it) it.qty += qty; else { it = { pid: pid, barcode: p.barcode || '', name: p.name || '', qty: qty, src: src || '' }; b.items.push(it); }
+    HIST.push({ pid: pid, qty: qty }); if (HIST.length > 50) HIST.shift(); save(b); return { ok: true, pid: pid, name: it.name, qty: it.qty };
   }
   function set(pid, qty) { var b = load(), it = b.items.filter(function (i) { return String(i.pid) === String(pid); })[0]; if (!it) return false; qty = Math.floor(Number(qty)); if (!(qty > 0)) return remove(pid); it.qty = qty; save(b); return true; }
   function remove(pid) { var b = load(), n = b.items.length; b.items = b.items.filter(function (i) { return String(i.pid) !== String(pid); }); save(b); return b.items.length < n; }
@@ -90,6 +98,6 @@
   }
   function snapshot() { return JSON.parse(JSON.stringify(load())); }
   function restore(snap) { if (!snap || !Array.isArray(snap.items)) return false; HIST = []; var b = JSON.parse(JSON.stringify(snap)); save(b); return true; }
-  g.GMTBasket = { setProducts: setProducts, add: add, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
+  g.GMTBasket = { setProducts: setProducts, add: add, addItem: addItem, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
                   setNote: setNote, setMeta: setMeta, addUnknown: addUnknown, meta: meta, snapshot: snapshot, restore: restore, PURPOSE_KEYS: PURPOSE_KEYS };
 })(window);

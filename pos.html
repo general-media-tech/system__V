@@ -1496,6 +1496,7 @@ window.GMT_FEATURES = [
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b1202" defer></script>
   <script src="gmt-push.js?v=20261215b977" defer></script>
+<script src="gmt-perms.js?v=20261215b1262" defer></script>
   <script src="gmt-inbox.js?v=20261215b1158" defer></script>
   <script src="gmt-auth.js?v=20261215b938"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1709,6 +1710,8 @@ window.GMT_FEATURES = [
           <div class="hdr-more-sec">الفرع والمخزون</div>
           <button class="hdr-more-item" id="gmt-branch-btn" onclick="closeHdrMoreMenu();openBranchPage('overview')" title="فرعي: الأرقام · الصندوق حركة بحركة · البضاعة" data-hint="صفحة فرعك كاملة: نظرة عامة · الصندوق (كلّ حركة ورصيدها) · البضاعة"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg> فرعي</button>
           <button class="hdr-more-item" id="moves-btn" onclick="closeHdrMoreMenu();openMovesLog()" title="سجل الحركة: كل ما دخل فرعك وخرج منه — نقل · تسوية · استلام مشتريات · مبيعات · مرتجعات"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>📒 سجل الحركة</span></button>
+          <button class="hdr-more-item" id="gmt-blind-menu" data-hint="دقّ كلّ القطع اللي عندك بالقارئ أو الكاميرا، وبالآخر بيطلّعلك شو ناقص وبيبعته للإدارة." onclick="closeHdrMoreMenu();posBlind()"><i data-icon="barcode" data-icon-size="16"></i> جرد أعمى (دقّ وابعت)</button>
+          <button class="hdr-more-item" id="gmt-noserial-menu" data-hint="الكاميرات والدرونات والأجهزة اللي عندك وما انكتب رقمها: امسح رقم كلّ وحدة." onclick="closeHdrMoreMenu();posNoSerial()"><i data-icon="barcode" data-icon-size="16"></i> أجهزة ناقصها رقم</button>
           <button class="hdr-more-item" data-hint="جرد مخزون فرعك بالعدّ — يقارن العدّ بالمسجّل." onclick="closeHdrMoreMenu();openStockCount()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
             جرد المخزون
@@ -6026,6 +6029,8 @@ async function _pushGo(go, q) {
     else if (go === 'prices') { await _backgroundSync(); showToast('✅ حُدّثت الأسعار', 'ok'); if (q) { const si = document.getElementById('searchInput'); if (si) { si.value = q; renderProds(); } } }
     else if (go === 'orders') { if (typeof setOrderMode === 'function') setOrderMode('existing'); }
     /* (TASK-B0551 · A0587 «جهاز المستودع») بطاقتا الجرد والملصقات تفتحان هنا مباشرةً */
+    else if (go === 'blind') posBlind();
+    else if (go === 'noserial') posNoSerial();
     else if (go === 'count') { if (typeof openStockCount === 'function') openStockCount(); }
     else if (go === 'basket') { if (window.GMTBasketRecv) GMTBasketRecv.open({ target: 'pos', purpose: window._pushGoAs || '' }); }
     else if (go === 'barcodes') { if (typeof openBarcodeModal === 'function') openBarcodeModal(); }
@@ -6033,7 +6038,7 @@ async function _pushGo(go, q) {
   } catch (e) { console.warn('[push] go:', e && e.message); }
 }
 (function () {
-  const m = location.search.match(/[?&]go=(incoming|offers|prices|orders|count|barcodes|basket|custody)/); let go = m && m[1], q = null;
+  const m = location.search.match(/[?&]go=(incoming|offers|prices|orders|count|barcodes|basket|custody|blind|noserial)/); let go = m && m[1], q = null;
   try { q = new URLSearchParams(location.search).get('q'); window._pushGoAs = new URLSearchParams(location.search).get('as') || ''; } catch (_) {}
   if (go) { let n = 0; const t = setInterval(() => { n++;
     const ready = typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key && typeof allProducts !== 'undefined' && allProducts.length;
@@ -14035,6 +14040,9 @@ window.withSerialStock = async function (fn) {
   try { await GMTLazyLib.need('serialstock'); } catch (_) { return; }   /* الرسالة من GMTLazyLib */
   try { const r = fn(window.GMTSerialStock); if (r && r.then) await r; } catch (e) { showToast(e.message, 'err'); }
 };
+/* (LNS-F53/F54 · seq 2681) الجرد الأعمى · الأجهزة اللي ناقصها رقم */
+window.posBlind = async function (o) { try { await GMTLazyLib.need('blind'); } catch (_) { return; } if (!branch || !branch.key) { showToast('اختر الفرع أولاً', 'err'); return; } return GMTBlind.open(Object.assign({ branch: { key: branch.key, name: branch.name } }, o || {})); };
+window.posNoSerial = function () { return withSerialStock(function (S) { const m = GMTModal.open({ title: 'أجهزة ناقصها رقم', size: 'lg', id: 'pos-noserial', body: '<div data-ns></div>' }); return S.mountNeed(m.body.querySelector('[data-ns]'), {}); }); };
 /* (SH-D13) كود «مرتجع · ماسح الأدمن · نقل بالمسح» في pos-scantools.js ويُحمَّل عند أوّل فتح — stubs بنفس الأسماء العامّة (onclick بالـHTML) */
 ['openPosRefundFinder', 'openAdminScanner', 'openScanTransfer'].forEach(function (n) {
   var stub = window[n] = async function () {

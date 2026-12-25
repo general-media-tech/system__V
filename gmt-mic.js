@@ -133,5 +133,12 @@
     if (can(doc.activeElement)) show(doc.activeElement);
   }
   if (doc.body && doc.readyState !== 'loading') boot(); else doc.addEventListener('DOMContentLoaded', boot);
-  g.GMTMic = { start: start, stop: stop, can: can };
+  /* (HOME-F05) إذن المايك بس: بيبلّش وبيوقف فوراً، ولا كلمة بتنحفظ */
+  function allow() {
+    return new Promise(function (ok) {
+      if (!SR) return ok(false); var r, done = function (v) { clearTimeout(t); ok(v); try { r.abort(); } catch (_) {} }, t = setTimeout(function () { done(false); }, 60000);
+      try { r = new SR(); r.lang = lang; r.onaudiostart = function () { done(true); }; r.onerror = function (e) { done(!/not-allowed|service/.test((e && e.error) || '')); }; r.onend = function () { done(false); }; r.start(); } catch (_) { done(false); }
+    });
+  }
+  g.GMTMic = { start: start, stop: stop, can: can, allow: allow };
 })(typeof window !== 'undefined' ? window : this);

@@ -11,7 +11,7 @@
   if (g.GMTBasketBar) return;
   var doc = g.document, ready = false, prodsP = null, camOn = null;
   var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
-  var LIBS = { GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b369'] };
+  var LIBS = { GMTBlind: ['gmt-blind.js', '20261215b1262'], GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b369'] };
   function isAdmin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sound(k) { try { if (g.GMTSound) g.GMTSound.play(k); } catch (_) {} try { if (k === 'scan' && navigator.vibrate) navigator.vibrate(40); } catch (_) {} }
@@ -36,7 +36,7 @@
     prodsP = (async function () {
       if (!db()) return []; var out = [], off = 0;
       for (var n = 0; n < 8; n++) {
-        var rows; try { rows = await get('products?select=id,name,barcode&order=id&limit=1000&offset=' + off); } catch (_) { break; }
+        var rows; try { rows = await get('products?select=id,name,barcode,image_url&order=id&limit=1000&offset=' + off); } catch (_) { break; }
         if (!Array.isArray(rows)) break; out = out.concat(rows); if (rows.length < 1000) break; off += 1000;
       }
       return out;
@@ -48,7 +48,7 @@
   var CB = 'border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;min-width:30px;height:30px;font-weight:900;cursor:pointer;font-family:inherit';
   var WB = CB + ';padding:0 10px';
   function paintBtn() {
-    if (!btn) return; var n = g.GMTBasket ? g.GMTBasket.count() : 0;
+    if (!btn || g.GMT_BASKETBAR_QUIET) return; var n = g.GMTBasket ? g.GMTBasket.count() : 0;
     btn.textContent = '🧺' + (n ? ' ' + n : ''); btn.setAttribute('data-count', String(n));
     btn.style.display = (n || ready) ? 'inline-flex' : 'none';
   }
@@ -76,16 +76,23 @@
   function syncMeta() { if (!ov) return; var m = g.GMTBasket.meta(); ov.querySelector('[data-bb-name]').value = m.name || ''; ov.querySelector('[data-bb-purpose]').value = m.purpose || ''; if (typeof paintPick === 'function') paintPick(); }
 
   /* إضافة باركود (كاميرا/يدوي): معروف ⇐ +١ · مجهول ⇐ يُحفظ بالسلّة «غير معروف» ليُراجَع (ما بيضيع) */
-  function askQty() { try { return localStorage.getItem('gmt_bb_askqty') !== '0'; } catch (_) { return true; } }
+  /* (LNS-F52 · seq 2681 «هون ما بدي كل شوي احط تم») كلّ مسحة = قطعة، بلا سؤال. «اسأل العدد» لمين بدّو ياه */
+  function askQty() { try { return localStorage.getItem('gmt_bb_askqty') === '1'; } catch (_) { return false; } }
   /* (seq 2298) مسح رقم فاتورة وديعة (CUS-0001) ⇐ بتنفتح الفاتورة، مو بضاعة */
   function custodyCode(code) { if (!/^CUS-\d{1,8}$/i.test(String(code || '').trim())) return false; need('GMTCustody').then(function () { return g.GMTCustody.openDoc(String(code)); }).catch(function (e) { toast('تعذّر: ' + e.message, 'warn'); }); return true; }
   function addCode(code, src) {
     code = String(code || '').trim(); if (!code) return null; if (custodyCode(code)) return null; var B = g.GMTBasket, r = B.add(code, 1, src);
     if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); }
     else { r = B.addUnknown(code, 1); sound('warn'); toast('🧺 باركود غير معروف — انحفظ للمراجعة: ' + code, 'warn'); }
-    paintBtn(); paintList();
+    paintBtn(); paintLast(r); paintList();
     if (r && r.pid && askQty()) showQty(r.pid, src);
     return r;
+  }
+  /* آخر مسحة: صورتها واسمها وعددها */
+  function paintLast(r) {
+    var el = ov && ov.querySelector('[data-bb-last]'); if (!el || !r || !r.pid) return; var it = g.GMTBasket.items().filter(function (i) { return String(i.pid) === String(r.pid); })[0]; if (!it) return;
+    loadProducts().then(function (L) { var p = L.filter(function (x) { return String(x.id) === String(it.pid); })[0]; if (!ov) return; el.style.display = 'flex';
+      el.innerHTML = (p && p.image_url ? '<img src="' + esc(p.image_url) + '" alt="" style="width:84px;height:84px;object-fit:contain;flex:none;border-radius:10px" onerror="this.remove()">' : '') + '<div style="min-width:0"><div style="font-weight:900;font-size:15px;overflow-wrap:anywhere">' + esc(it.unknown ? 'باركود مو معروف ' + it.barcode : it.name || it.barcode) + '</div><div style="font-weight:900;color:' + (it.unknown ? '#92400e' : '#166534') + '">✓ العدد ' + it.qty + '</div></div>'; });
   }
   /* (seq 2070) «باخد سكانر وبحط رقم»: بعد كلّ مسحة خانة العدد ⇐ Enter ⇐ (من الكاميرا) الكاميرا بترجع للقطعة الجاية */
   var qtyFor = null, qtySrc = '';
@@ -223,6 +230,7 @@
     export: ['⬇️ تصدير إكسل', 'ملف بالباركود والعدد والملاحظات'],
     count: ['⚖️ إنشاء تسوية (جرد)', 'مقارنة مع المخزون ⇐ الفروقات ⇐ اعتماد التسوية'],
     device: ['📤 إرسال جرد للإدارة', 'جهاز الجرد: بينبعت للمراجعة'],
+    blind: ['📋 جرد أعمى', 'كمّلهم جرد كامل: النقص والغريب وأرقام القطع'],
     transfer: ['🚚 إنشاء نقل', 'فاتورة نقل بين الفروع معبّاية بالسلّة'],
     sale: ['🛒 مبيع', 'سلّة البيع بنقطة البيع'],
     ret: ['↩️ مرتجع على فاتورته', 'نقطة البيع: بتختار فاتورة المبيع ⇐ المرتجع معبّى بالسلّة'],
@@ -232,7 +240,7 @@
     save: ['💾 حفظ لكمّل بعدين', 'بتلاقيها بـ📂 سلالي'],
     wa: ['💬 واتساب', 'القائمة كنصّ'], labels: ['🏷️ ملصقات', 'طباعة باركود بالكمّيات']
   };
-  var ORDER = { count: ['count', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['cust_m', 'export', 'wa', 'save'], deposit: ['cust_c', 'export', 'save', 'wa'] };
+  var ORDER = { count: ['count', 'blind', 'device', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save', 'wa'], shortage: ['export', 'wa', 'save'], maintenance: ['cust_m', 'export', 'wa', 'save'], deposit: ['cust_c', 'export', 'save', 'wa'] };
   function actionsView() {
     var B = g.GMTBasket; if (!B.count()) { say('السلّة فاضية — امسح أوّلاً', 'warn'); return; }
     hideQty(); view = 'actions'; var m = B.meta(), first = ORDER[m.purpose] || ['export', 'count', 'transfer', 'sale'];
@@ -265,6 +273,7 @@
       '<div data-bb-qtybox style="display:none;margin:8px 14px 0;padding:9px 10px;border:2px solid #D5001C;border-radius:12px;background:#fff5f5"><div style="font-size:12px;color:#64748b;font-weight:800">العدد لـ <b data-bb-qty-name style="color:#0f1219"></b></div>' +
         '<div style="display:flex;gap:6px;margin-top:5px"><input data-bb-qty-in inputmode="numeric" style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:8px;font:inherit;font-size:20px;font-weight:900;text-align:center"><button type="button" data-bb-qty-ok style="border:0;border-radius:9px;background:#D5001C;color:#fff;font-weight:900;font-family:inherit;padding:0 16px;cursor:pointer">✓ تمام</button></div>' +
         '<div style="font-size:11px;color:#64748b;margin-top:4px">اكتب العدد واكبس Enter — من الكاميرا بترجع لحالها للقطعة الجاية.</div></div>' +
+      '<div data-bb-last role="status" style="display:none;align-items:center;gap:12px;margin:8px 14px 0;padding:10px;border:1px solid #86efac;background:#f0fdf4;border-radius:12px"></div>' +
       '<div data-bb-list style="padding:6px 14px;overflow:auto;flex:1"></div>' +
       '<div data-bb-msg style="padding:0 14px;font-size:12px;font-weight:700;min-height:2px"></div>' +
       '<div style="padding:8px 14px 0;display:flex;gap:8px;align-items:center"><button type="button" data-bb-done style="flex:1;min-height:42px;border:0;border-radius:11px;background:#0f1219;color:#fff;font-weight:900;font-family:inherit;cursor:pointer;font-size:14px">✅ خلصت — شو بدّك تعمل فيها؟</button>' +
@@ -303,7 +312,7 @@
         need('GMTCustody').then(function () { if (ck === 'cust_list') { close(); return g.GMTCustody.openPanel(); } return g.GMTCustody.fromBasket(ck === 'cust_m' ? 'maintenance' : 'consign').then(function (r) { if (r) { close(); } }); }).catch(function (er) { say('تعذّر: ' + er.message, 'bad'); });
         return;
       }
-      if ((d = t.closest('[data-bb-act]'))) { var k = d.getAttribute('data-bb-act'); if (k === 'export') doExport(); else if (k === 'save') save(); else if (k === 'labels') labels(); else if (k === 'wa') { var w0 = listText(); if (w0) { try { g.open('https://wa.me/?text=' + encodeURIComponent('🧺 قائمة مسح:\n' + w0), '_blank'); } catch (_) {} } } return; }
+      if ((d = t.closest('[data-bb-act]'))) { var k = d.getAttribute('data-bb-act'); if (k === 'export') doExport(); else if (k === 'blind') { need('GMTBlind').then(function () { return g.GMTBlind.open({ list: B.items().map(function (i) { return { pid: i.unknown ? '' : String(i.pid), barcode: i.barcode, qty: i.qty, note: i.note }; }) }); }).then(function (r) { if (r) { B.clear(); close(); } }).catch(function (er) { say('تعذّر: ' + er.message, 'bad'); }); } else if (k === 'save') save(); else if (k === 'labels') labels(); else if (k === 'wa') { var w0 = listText(); if (w0) { try { g.open('https://wa.me/?text=' + encodeURIComponent('🧺 قائمة مسح:\n' + w0), '_blank'); } catch (_) {} } } return; }
       if ((d = t.closest('[data-bb-dest]'))) { B.setMeta({ name: ov.querySelector('[data-bb-name]').value }); if (!B.count()) { e.preventDefault(); say('السلّة فاضية — امسح أوّلاً', 'warn'); } return; }
       if ((d = t.closest('[data-bb-card]'))) { card(d.getAttribute('data-bb-card')); return; }
       if (t.closest('[data-bb-back]')) { view = 'list'; paintList(); return; }
@@ -339,7 +348,7 @@
     g.GMTBasket.listen({ when: function () { return !!ov; }, onScan: function (r, code) {   /* (LNS-F46) السلّة مسكّرة ⇒ بطاقة المسحة: السعر ووين موجود، ومنها عالسلّة */
       if (custodyCode(code)) return;
       if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); } else { sound('warn'); toast('🧺 باركود مجهول: ' + code + ' — ضيفه من الخانة اليدوية إذا بدّك تحفظه'); }
-      paintBtn(); paintList();
+      paintBtn(); paintLast(r); paintList();
       if (r && r.ok && r.pid && askQty() && ov) showQty(r.pid, 'scanner');
     } });
     doc.addEventListener('gmt-basket-change', function () { paintBtn(); paintList(); });

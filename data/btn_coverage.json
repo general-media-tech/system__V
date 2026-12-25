@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1476,
-  "covered": 651,
-  "uncovered": 825,
-  "pct": 44.1
+  "buttons": 1483,
+  "covered": 657,
+  "uncovered": 826,
+  "pct": 44.3
  },
  "pages": {
   "admin_pos.html": {
@@ -71,8 +71,8 @@
    "covered": 23
   },
   "inventory.html": {
-   "buttons": 261,
-   "covered": 118
+   "buttons": 262,
+   "covered": 119
   },
   "labels.html": {
    "buttons": 7,
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 200,
-   "covered": 98
+   "buttons": 202,
+   "covered": 100
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -151,8 +151,8 @@
    "covered": 6
   },
   "إعدادات_الأجهزة.html": {
-   "buttons": 22,
-   "covered": 19
+   "buttons": 23,
+   "covered": 20
   },
   "الأمان_والمستخدمون.html": {
    "buttons": 17,
@@ -163,7 +163,7 @@
    "covered": 4
   },
   "المنتجات.html": {
-   "buttons": 5,
+   "buttons": 6,
    "covered": 1
   },
   "تفعيل_عقل_النظام.html": {
@@ -207,8 +207,8 @@
    "covered": 3
   },
   "قارئ_الباركود.html": {
-   "buttons": 12,
-   "covered": 12
+   "buttons": 14,
+   "covered": 14
   },
   "ما_يجب_شراؤه.html": {
    "buttons": 16,
