@@ -1,14 +1,14 @@
 {
  "summary": {
-  "buttons": 1493,
-  "covered": 666,
-  "uncovered": 827,
-  "pct": 44.6
+  "buttons": 1505,
+  "covered": 676,
+  "uncovered": 829,
+  "pct": 44.9
  },
  "pages": {
   "admin_pos.html": {
-   "buttons": 150,
-   "covered": 58
+   "buttons": 151,
+   "covered": 59
   },
   "admin_site.html": {
    "buttons": 25,
@@ -67,8 +67,8 @@
    "covered": 1
   },
   "home.html": {
-   "buttons": 42,
-   "covered": 23
+   "buttons": 45,
+   "covered": 26
   },
   "inventory.html": {
    "buttons": 263,
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 205,
-   "covered": 104
+   "buttons": 207,
+   "covered": 106
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -135,8 +135,8 @@
    "covered": 2
   },
   "أداة_التسويات.html": {
-   "buttons": 9,
-   "covered": 6
+   "buttons": 13,
+   "covered": 8
   },
   "أدمن_التوظيف.html": {
    "buttons": 6,
@@ -155,16 +155,16 @@
    "covered": 20
   },
   "الأمان_والمستخدمون.html": {
-   "buttons": 17,
-   "covered": 11
+   "buttons": 18,
+   "covered": 12
   },
   "العروض_والتسعير.html": {
    "buttons": 7,
    "covered": 4
   },
   "المنتجات.html": {
-   "buttons": 6,
-   "covered": 1
+   "buttons": 7,
+   "covered": 2
   },
   "تفعيل_عقل_النظام.html": {
    "buttons": 4,

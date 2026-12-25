@@ -532,6 +532,66 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn == 'gmt_invoice_raise':   # (LNS-F55 م٢) كـtools/sql/lns_f55b_invoice_raise.sql — المنطق الكامل مفحوص بـtests/sql/run_b2727.sh
+                p = (body or {}).get('p') or {}; OPS = tbl('_raise_ops')
+                er = lambda t: self.reply(400, {'code': 'P0001', 'message': t})
+                old = [o for o in OPS if o['op'] == p.get('op')]
+                if old: return self.reply(200, {**old[0]['r'], 'again': True})
+                it = next((x for x in tbl('invoice_items') if str(x.get('id')) == str(p.get('item_id'))), None)
+                if not it: return er('القطعة مو موجودة')
+                inv = next((x for x in tbl('invoices') if str(x.get('id')) == str(it.get('invoice_id'))), None); was = float(it.get('unit_price') or 0); now = round(float(p.get('price') or 0), 2)
+                if inv.get('order_id') or inv.get('order_serial'): return er('فاتورة أوردر')
+                if abs(was - float(p.get('seen') or 0)) > 0.004: return er('السعر تغيّر من جهاز تاني — افتح الفاتورة من جديد')
+                if not now > was: return er('السعر للأعلى بس')
+                if not (p.get('reason') or '').strip(): return er('السبب مطلوب')
+                d = round((now - was) * float(it.get('qty') or 1), 2); col = bool(p.get('collected')); ext = col and bool(p.get('external'))
+                it.update({'unit_price': now, 'actual_price': now, 'sale_price': now, 'total': round(now * float(it.get('qty') or 1), 2)})
+                inv['total'] = round(float(inv.get('total') or 0) + d, 2); inv['paid_amount'] = round(float(inv.get('paid_amount') or 0) + (d if col else 0), 2)
+                inv['paid_external'] = round(float(inv.get('paid_external') or 0) + (d if ext else 0), 2); inv['remaining_amount'] = round(inv['total'] - inv['paid_amount'], 2)
+                inv['payment_status'] = 'paid' if inv['remaining_amount'] <= 0.004 else 'partial'
+                r = {'ok': True, 'op': p.get('op'), 'item_id': it['id'], 'product': it.get('product_name'), 'qty': it.get('qty'), 'was': was, 'now': now, 'diff': d, 'collected': col, 'external': ext, **{k: inv[k] for k in ('total', 'paid_amount', 'paid_external', 'remaining_amount', 'payment_status')}}
+                OPS.append({'op': p.get('op'), 'r': r}); return self.reply(200, r)
+            if fn.startswith('gmt_talk_') or fn.startswith('gmt_pin_'):   # (LNS-F57 · HOME-F06) الهويّة من x-gmt-session متل الحيّ: 'tok-admin' إدارة · 'tok-<id>-<فرع>' موظّف
+                import datetime, hashlib
+                tk = self.headers.get('x-gmt-session') or ''; b = body or {}; adm = tk.startswith('tok-admin'); pp = tk.split('-')
+                er = lambda t: self.reply(400, {'code': 'P0001', 'message': t}); now = datetime.datetime.utcnow().isoformat() + '+00:00'
+                if not adm and len(pp) < 3: return er('GMT_LOGIN')
+                br = None if adm else pp[2]; side = 'admin' if adm else 'branch'; T, M, PN = tbl('gmt_talks'), tbl('gmt_talk_msgs'), tbl('gmt_pins')
+                if fn == 'gmt_talk_send':
+                    p = b.get('p') or {}; dup = [m for m in M if m['op'] == p.get('op')]
+                    if dup: return self.reply(200, {'talk': dup[0]['talk_id'], 'msg': dup[0]['id'], 'again': True})
+                    if not (p.get('body') or p.get('img')): return er('اكتب رسالتك')
+                    bk = p.get('branch') if adm else br
+                    t = next((x for x in T if (str(x['id']) == str(p.get('talk')) if p.get('talk') else (x['ref_type'] == p.get('ref_type') and x['ref_id'] == p.get('ref_id') and x['branch_key'] == bk))), None)
+                    if t and not adm and t['branch_key'] != br: return er('المحادثة مو لنقطتك')
+                    if not t:
+                        if p.get('talk'): return er('المحادثة مو موجودة')
+                        t = {'id': len(T) + 1, 'branch_key': bk, 'ref_type': p.get('ref_type'), 'ref_id': p.get('ref_id'), 'ref_label': p.get('ref_label')}; T.append(t)
+                    m = {'id': len(M) + 1, 'talk_id': t['id'], 'op': p.get('op'), 'side': side, 'who': 'الإدارة' if adm else 'سامر', 'body': p.get('body') or '', 'img': p.get('img'), 'at': now, 'seen': False}; M.append(m)
+                    t.update({'wait': 'branch' if adm else 'admin', 'last_at': now, 'last_body': m['body'] or 'صورة'}); return self.reply(200, {'talk': t['id'], 'msg': m['id']})
+                see = [t for t in T if adm or t['branch_key'] == br]
+                if fn == 'gmt_talk_list':
+                    return self.reply(200, [{**t, 'un': len([m for m in M if m['talk_id'] == t['id'] and m['side'] != side and not m['seen']]), 'k': 2 if t['wait'] == 'done' else 0 if t['wait'] == side else 1} for t in see if not b.get('p_ref_id') or (t['ref_type'] == b.get('p_ref_type') and t['ref_id'] == b.get('p_ref_id'))])
+                if fn == 'gmt_talk_img':
+                    m = next((m for m in M if m['id'] == b.get('p_msg') and any(t['id'] == m['talk_id'] for t in see)), None); return self.reply(200, m and m['img'])
+                if fn in ('gmt_talk_open', 'gmt_talk_done'):
+                    t = next((t for t in see if t['id'] == b.get('p_id')), None)
+                    if not t: return er('المحادثة مو موجودة')
+                    if fn == 'gmt_talk_done': t['wait'] = 'done' if b.get('p_done') else side; return self.reply(200, {'ok': True})
+                    L = [m for m in M if m['talk_id'] == t['id']]
+                    for m in L:
+                        if m['side'] != side: m['seen'] = True
+                    return self.reply(200, {'talk': t, 'side': side, 'msgs': [{**{k: m[k] for k in ('id', 'side', 'who', 'body', 'at')}, 'img': bool(m['img'])} for m in L]})
+                w = 'a:admin' if adm else 'u:' + pp[1]; out = lambda x: {'set': bool(x), 'salt': x and x['salt'], 'hash': x and x['hash']}
+                if fn == 'gmt_pin_mine': return self.reply(200, out(next((x for x in PN if x['who'] == w), None)))
+                if fn == 'gmt_pin_set':
+                    PN[:] = [x for x in PN if x['who'] != w]; v = b.get('p_pin')
+                    if v is None: return self.reply(200, out(None))
+                    x = {'who': w, 'pin': v, 'salt': 's1', 'hash': hashlib.sha256(('s1' + v).encode()).hexdigest()}; PN.append(x); return self.reply(200, out(x))
+                if not adm: return er('GMT_LOGIN')
+                if fn == 'gmt_pin_show': return self.reply(200, next((x['pin'] for x in PN if x['who'] == b.get('p_who')), None))
+                if fn == 'gmt_pin_clear': PN[:] = [x for x in PN if x['who'] != b.get('p_who')]; return self.reply(200, True)
+                return self.reply(200, [])
             if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current', 'gmt_fx_set_unit', 'gmt_fx_reprice', 'gmt_fx_reprice_current', 'gmt_fx_save_cfg'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
                 import math, datetime
                 R, L, b = tbl('gmt_fx_rates'), tbl('gmt_fx_log'), (body or {})

@@ -5,7 +5,7 @@
   'use strict';
   if (g.GMTProdCard) return;
   var doc = g.document, seq = 0;
-  var LIBS = { GMTGallery: 'gmt-gallery.js?v=20261127b45', GMTGuidePhoto: 'gmt-guidephoto.js?v=20261215b1232', GMTProdMoves: 'gmt-prodmoves.js?v=20261215b1373', GMTSpecs: 'gmt-specs.js?v=20261215b785', GMTCustody: 'gmt-custody.js?v=20261215b1202', GMTChain: 'gmt-chain.js?v=20261215b1298' };
+  var LIBS = { GMTGallery: 'gmt-gallery.js?v=20261127b45', GMTGuidePhoto: 'gmt-guidephoto.js?v=20261215b1232', GMTProdMoves: 'gmt-prodmoves.js?v=20261215b1373', GMTSpecs: 'gmt-specs.js?v=20261215b785', GMTCustody: 'gmt-custody.js?v=20261215b1387', GMTChain: 'gmt-chain.js?v=20261215b1298' };
   function need(n) { return g[n] ? Promise.resolve(g[n]) : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = LIBS[n]; s.onload = function () { g[n] ? ok(g[n]) : bad(new Error(n)); }; s.onerror = function () { bad(new Error('ما انحمّل الملفّ. تأكّد من النت')); }; doc.head.appendChild(s); }); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function adm() { try { return !!(g.GMTRole && g.GMTRole.isAdmin()); } catch (_) { return false; } }

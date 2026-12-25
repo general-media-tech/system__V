@@ -20,6 +20,7 @@ const MONEY_INPUTS = {
   'f-cost-price': { how: 'none', why: 'كلفة منتج — مو دفعة' }, 'f-net-cost': { how: 'none', why: 'كلفة منتج — مو دفعة' },
   'np-price': { how: 'none', why: 'سعر بيع منتج — مو دفعة' }, 'f-price': { how: 'none', why: 'سعر بيع' }, 'f-wholesale-price': { how: 'none', why: 'سعر جملة' },
   'xr-cost': { how: 'paid', why: '(PUR-R14 · gmt-poextra.js) جنبها «⏳ لسّا ما دفعتها / ✅ دفعتها للمورّد» (data-xr-paid) — فحص P48' },
+  'inv-raise-price': { how: 'paid', why: '(LNS-F55 م٢) تحتها «قبضت الفرق؟» إلزامي: كاش / وصل للإدارة / دين (data-r-pay)' },
   'ins-expenses': { how: 'sibling', sel: 'data-cst-src="ins-expenses"', why: 'ACC #٣: ⏳/📦/✅ جنب مصاريف الشراء الفوري' },
 };
 const MONEY_RE = /<input[^>]*type="number"[^>]*id="([^"]*(?:cost|fee|expense|amount|cash|pay|paid|salary|price)[^"]*)"/g;

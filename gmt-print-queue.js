@@ -122,6 +122,12 @@
 
   /* ── استهلاك الرول (تقديري) ── مقطّع: بالعدد · متّصل: بالطول */
   var roll = {
+    /* (PRT-F26 · المالك seq 2745 «نشتري رول كبير ومنقصّ على قد ما بتوسع») كم بيوسع محلّ الورق: الطول = مساحة الحلقة ÷ السماكة.
+       ٢ مم احتياط بالقطر · الأنبوب ١٦ مم من برّا (الثقب نصّ إنش) · سماكة اللصقة مع ورقتها ٠٫١٦ مم ⇒ الرقم بالناقص مو بالزايد */
+    fits: function (model, m) {
+      var D = (P.MODELS[model] || {}).rollMaxD; if (!D || !m) return null; var d = D - 2, mm = Math.PI * (d * d - 256) / (4 * 0.16), cont = (P.MEDIA_TYPES[m.type] || {}).continuous;
+      return { maxD: D, meters: Math.floor(mm / 1000), labels: cont || !(m.h > 0) ? 0 : Math.floor(mm / (m.h + (m.gap || 3)) / 10) * 10 };
+    },
     all: function () { return read(RLS, {}); },
     get: function (mid) { return roll.all()[mid] || null; },
     install: function (mid, o) { var R = roll.all(); R[mid] = { at: now(), labels: Number(o && o.labels) || 0, meters: Number(o && o.meters) || 0, used: 0, usedMm: 0, waste: 0, by: who().by }; write(RLS, R); try { global.dispatchEvent(new CustomEvent('gmt-print-queue')); } catch (_) {} return R[mid]; },

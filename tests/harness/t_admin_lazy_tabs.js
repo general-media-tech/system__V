@@ -5,7 +5,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 /* بصمة طلب كلّ مصدر (الوحدات المشتركة — الإشعارات مثلاً — بتقرا نفس الجداول بطلبات صغيرة تانية) */
 const SIG = {
   invoices: /\/invoices\?order=created_at\.desc.*items_count/, transfers: /\/branch_transfers\?order=/, commissions: /\/invoice_commissions\?order=/,
-  debts: /\/invoices\?sale_type=eq\./, manualDebts: /\/gmt_manual_debts\?order=/, debtEvents: /\/gmt_debt_events\?order=/, poPayments: /\/gmt_po_payments\?select=\*/,
+  debts: /\/invoices\?or=\(sale_type\.eq\./, manualDebts: /\/gmt_manual_debts\?order=/, debtEvents: /\/gmt_debt_events\?order=/, poPayments: /\/gmt_po_payments\?select=\*/,
   expenses: /\/gmt_expenses\?order=/, purchases: /\/import_log\?order=created_at\.desc&limit=1000$/, finMoves: /\/gmt_fin_moves\?order=/,
   opening: /key=eq\.acc_opening_balance/, finCfg: /key=eq\.fin_cfg/, orders: /\/gmt_orders\?select=id,branch,status,price/, reservations: /\/gmt_reservations\?select=\*/,
   customers: /\/gmt_customers\?order=/, stockMoves: /\/branch_stock_transfers\?select=\*&order=/, costProducts: /\/products\?select=id,name,net_cost/, costItems: /\/invoice_items\?select=invoice_id,product_id/
