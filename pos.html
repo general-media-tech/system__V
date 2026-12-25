@@ -1471,7 +1471,7 @@ window.GMT_FEATURES = [
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261215b785" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1248"></script><script src="gmt-poscmd.js?v=20261215b1248"></script>
+  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1248"></script><script src="gmt-poscmd.js?v=20261215b1278"></script>
 <script src="gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -1758,6 +1758,7 @@ window.GMT_FEATURES = [
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v1a4 4 0 0 0 0 8v1a4 4 0 0 0 8 0v-1a4 4 0 0 0 0-8V7a5 5 0 0 0-3-5z"/></svg>
             🧠 عقل النظام
           </button>
+          <button class="hdr-more-item" id="gmt-btnguide-menu" data-hint="لائحة بكلّ أزرار نقطة البيع: شو بيعمل كلّ واحد ووين مكانه، وبتورّيك ياه." onclick="closeHdrMoreMenu();posBtnGuide()"><i data-icon="search" data-icon-size="16"></i> كلّ زرّ: شو بيعمل ووينه</button>
           <button class="hdr-more-item" onclick="closeHdrMoreMenu();(window.GMTHints&&GMTHints.tour)?GMTHints.tour():showToast('التلميحات غير محمّلة','err')">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
             شو هالزر؟
@@ -11725,6 +11726,11 @@ window.posWedge = function posWedge(raw, fromCard) {
   if (!p || w.serial) { posSerialScan(w.serial || raw).then(hit => { if (hit) { snd('scan'); again(); } else if (p) { addToCartFromDetail(p.id); snd('scan'); again(); } else if (fromCard) showToast('مو ظاهر بنقطة البيع', 'err'); else GMTWedge.card(raw); }); return true; }
   const had = (cart[p.id] || {}).qty || 0; addToCartFromDetail(p.id); window.__posLastScan = String(p.id); snd(((cart[p.id] || {}).qty || 0) > had ? 'scan' : 'warn'); again(); return true;
 };
+/* (HOME-F07 · seq 2689) دليل كلّ الأزرار — بيتحمّل وقت الكبسة */
+function posBtnGuide() {
+  if (window.GMTBtnGuide) return GMTBtnGuide.open();
+  const s = document.createElement('script'); s.src = 'gmt-btnguide.js?v=20261215b1278'; s.onload = () => GMTBtnGuide.open(); s.onerror = () => showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); document.head.appendChild(s);
+}
 /* (LNS-F49) أوامر الكاشير: تنقّل وعدد بس */
 function posCmd(c) {
   if (typeof currentUser === 'undefined' || !currentUser || !branch || !branch.key) return;
@@ -14030,14 +14036,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1273"></script>
+<script src="gmt-pwa.js?v=20261215b1278"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b1248"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1273"></script>
+<script src="gmt-whatsnew.js?v=20261215b1278"></script>
 <script src="gmt-refresh.js?v=20261215b1253"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b785"></script>
