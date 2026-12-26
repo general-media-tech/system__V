@@ -54,6 +54,21 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 .main-tab{padding:12px 16px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:800;border:none;background:none;cursor:pointer;color:rgba(255,255,255,0.5);border-bottom:3px solid transparent;white-space:nowrap;transition:all 0.15s;}
 .main-tab.active{color:white;border-bottom-color:var(--red);}
 /* (١١ ت١ — ملاحظات) على الكمبيوتر كل التبويبات ظاهرة: كان آخر تبويب («الكوبونات») مقصوصاً خارج الشاشة بلا أيّ إشارة. الهاتف يبقى بالتمرير. */
+/* (POS-F52 · seq 2915) على اللابتوب: النافذة بنصّ الشاشة وعريضة، وفاتورة المبيع بعمودين (البنود | المبلغ والعمولة) — مو عمود موبايل */
+@media (min-width:900px){
+  #modal{align-items:center!important}
+  #modal .modal-sheet{max-width:760px;border-radius:18px;max-height:92vh}
+  #modal .modal-sheet:has([data-adm-inv-main]){max-width:min(1180px,94vw)}
+  #modal .modal-handle{display:none}
+  #modal-body:has(>[data-adm-inv-main]){display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);column-gap:18px;align-items:start}
+  #modal-body:has(>[data-adm-inv-main])>*{grid-column:2;min-width:0}
+  #modal-body>[data-adm-inv-head]{grid-column:1/-1!important}
+  #modal-body>[data-adm-inv-main]{grid-column:1!important;grid-row:2/span 40}
+}
+[data-adm-inv-head]{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px}
+[data-adm-inv-head]>div{background:var(--surface2);border-radius:10px;padding:10px;min-width:0}
+[data-adm-inv-head] small{display:block;font-size:10px;font-weight:700;color:var(--text3)}
+[data-adm-inv-head] b{font-size:14px;font-weight:800;overflow-wrap:anywhere}
 @media (min-width:900px){ #main-tabs{flex-wrap:wrap;overflow-x:visible;} }
 
 /* CONTENT */
@@ -555,7 +570,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b1158"></script>
   <script src="gmt-boxcount.js?v=20261215b1032"></script>
-  <script src="gmt-debts.js?v=20261215b1764"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
+  <script src="gmt-debts.js?v=20261215b1804"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-wedge.js?v=20261215b1666" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
   <script src="gmt-modal.js?v=20261215b1565"></script> <!-- (SH-D04f/g/h) -->
 <script src="gmt-commbox.js?v=20261215b838"></script>
@@ -565,8 +580,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-carrierstmt.js?v=20261215b395" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261215b1764"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b1635"></script>
+  <script src="gmt-books.js?v=20261215b1804"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-staff.js?v=20261215b1804"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261215b785"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -1413,7 +1428,7 @@ function renderUsersList() {
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="width:42px;height:42px;border-radius:50%;background:${u.is_active ? 'var(--blue-bg)' : '#f3f4f6'};display:flex;align-items:center;justify-content:center;font-size:20px;border:2px solid ${u.is_active ? 'var(--blue)' : '#d1d5db'};">
-            ${u.is_active ? '������' : '⛔'}
+            ${u.is_active ? '👤' : '⛔'}
           </div>
           <div>
             <div style="font-size:14px;font-weight:900;color:${u.is_active ? 'var(--text)' : 'var(--text3)'};">${escH(u.display_name || u.username)}</div>
@@ -1920,7 +1935,8 @@ function invoiceCardHtml(inv) {
   const commBg    = comm ? (comm.approved ? '#dcfce7' : '#fef3c7') : '#f3f4f6';
 
   // هامش الربح التقديري = المبيعات - العمولة (تقديري)
-  const estProfit = (Number(inv.total)||0) - (comm ? Number(comm.amount)||0 : 0);
+  /* (POS-F52) الهامش الحقيقي من الكلفة؛ كلفة ناقصة ⇒ «بعد العمولة» — كان ينكتب «هامش» عالمبلغ كلّه */
+  const _realP = invProfit(inv), estProfit = _realP != null ? _realP : (Number(inv.total)||0) - (comm ? Number(comm.amount)||0 : 0);
 
   return `<div class="inv-card" onclick="openInvoiceDetail('${inv.id}')"
     style="border-right:4px solid ${borderColor};background:var(--surface);">
@@ -1940,7 +1956,7 @@ function invoiceCardHtml(inv) {
         <div style="font-size:18px;font-weight:900;color:var(--red);">${Number(inv.total).toFixed(2)}$</div>
         <div style="font-size:10px;color:var(--text3);margin-top:1px;">${inv.items_count||0} قطعة</div>
         <div style="font-size:11px;font-weight:800;color:${estProfit>=0?'#15803d':'#dc2626'};margin-top:2px;">
-          هامش: ${estProfit.toFixed(2)}$
+          ${_realP == null ? 'بعد العمولة' : 'هامش'}: ${estProfit.toFixed(2)}$
         </div>
       </div>
     </div>
@@ -1963,7 +1979,8 @@ function invoiceTableRowHtml(inv) {
   const commLabel = comm ? (comm.approved ? '✅ موافقة' : '⏳ معلقة') : '○ لا يوجد';
   const commBg    = comm ? (comm.approved ? '#dcfce7' : '#fef3c7') : '#f3f4f6';
   const commColor = comm ? (comm.approved ? '#15803d' : '#b45309') : '#5b6472';
-  const estProfit = (Number(inv.total)||0) - (comm ? Number(comm.amount)||0 : 0);
+  /* (POS-F52) الهامش الحقيقي من الكلفة؛ كلفة ناقصة ⇒ «بعد العمولة» — كان ينكتب «هامش» عالمبلغ كلّه */
+  const _realP = invProfit(inv), estProfit = _realP != null ? _realP : (Number(inv.total)||0) - (comm ? Number(comm.amount)||0 : 0);
 
   return `<tr onclick="openInvoiceDetail('${inv.id}')" style="cursor:pointer;border-right:3px solid ${borderColor};border-bottom:1px solid var(--border);"
     onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
@@ -1972,7 +1989,7 @@ function invoiceTableRowHtml(inv) {
     <td style="padding:9px 12px;color:var(--text3);font-weight:700;">${dateStr}</td>
     <td style="padding:9px 12px;font-weight:700;">${escH(b?.display_name||inv.branch_name||inv.branch_key||'')}</td>
     <td style="padding:9px 12px;font-weight:900;">${Number(inv.total).toFixed(2)}$</td>
-    <td style="padding:9px 12px;font-weight:800;color:${estProfit>=0?'#166534':'#b91c1c'};">${estProfit.toFixed(2)}$</td>
+    <td style="padding:9px 12px;font-weight:800;color:${estProfit>=0?'#166534':'#b91c1c'};">${_realP == null ? '<span style="color:#475569;font-size:11px">كلفة ناقصة</span>' : estProfit.toFixed(2) + '$'}</td>
     <td style="padding:9px 12px;"><span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;background:${commBg};color:${commColor};">${commLabel}</span></td>
     <td style="padding:9px 12px;font-size:10px;font-weight:800;color:${borderColor};">${labelMap[rc]||''}</td>
   </tr>`;
@@ -2029,32 +2046,22 @@ async function openInvoiceDetail(invId) {
   } catch(_) { itemsHtml = '<div style="color:var(--danger);">خطأ في تحميل البنود</div>'; }
 
   document.getElementById('modal-body').innerHTML = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-      <div style="background:var(--surface2);border-radius:10px;padding:10px;">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);">التاريخ</div>
-        <div style="font-size:13px;font-weight:700;">${dateStr}</div>
-      </div>
-      <div style="background:var(--surface2);border-radius:10px;padding:10px;">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);">الفرع</div>
-        <div style="font-size:13px;font-weight:700;">${escH(inv.branch_name||inv.branch_key)}</div>
-      </div>
-      ${inv.customer_name?`<div style="background:var(--surface2);border-radius:10px;padding:10px;grid-column:span 2;">
-        <div style="font-size:10px;font-weight:700;color:var(--text3);">الزبون</div>
-        <div style="font-size:13px;font-weight:700;">${escH(inv.customer_name)}${inv.customer_phone?` · <span dir="ltr">${escH(inv.customer_phone)}</span>`:''}</div>
-      </div>`:''}
-      ${inv.order_id?`<div style="background:#f4f5f7;border:1.5px solid #e5e7eb;border-radius:10px;padding:10px;grid-column:span 2;">
-        <div style="font-size:10px;font-weight:700;color:#334155;">📦 مرتبطة بأوردر شحن</div>
-        <div style="font-size:13px;font-weight:800;color:#0f172a;">#${escH(inv.order_serial||inv.order_id)} <a data-order-open href="orders.html?order=${encodeURIComponent(inv.order_id)}" style="font-size:12px;color:#D5001C;margin-inline-start:8px">افتحه ←</a></div>
-      </div>`:''}
+    <div data-adm-inv-head>
+      <div><small>الزبون</small><b>${inv.customer_name ? escH(inv.customer_name) : 'بلا اسم'}</b>${inv.customer_phone ? `<div dir="ltr" style="font-size:12px;color:var(--text2);text-align:right">${escH(inv.customer_phone)}</div>` : ''}</div>
+      <div><small>نقطة البيع</small><b>${escH(inv.branch_name||inv.branch_key)}</b>${inv.cashier_name ? `<div style="font-size:12px;color:var(--text2)">${escH(inv.cashier_name)}</div>` : ''}</div>
+      <div><small>التاريخ</small><b>${dateStr}</b></div>
+      ${(() => { const p = invProfit(inv), t = Math.abs(Number(inv.total)) || 0;   /* (POS-F52) نفس حساب الربح الوحيد — كلفة ناقصة ⇒ منقولها، ما منخترع رقم */
+        return `<div data-adm-inv-profit><small>هامش الربح</small>${p == null ? '<b style="color:#475569;font-size:12.5px">كلفة قطعة ناقصة</b>' : `<b style="font-size:17px;color:${p > 0 ? '#15803d' : '#b91c1c'}" dir="ltr">${p.toFixed(2)}$${t ? ' · ' + (p / t * 100).toFixed(1) + '%' : ''}</b>`}</div>`; })()}
+      ${inv.order_id ? `<div><small>أوردر شحن</small><b>#${escH(inv.order_serial||inv.order_id)}</b><a data-order-open href="orders.html?order=${encodeURIComponent(inv.order_id)}" style="display:inline-block;margin-inline-start:8px;padding:5px 12px;border-radius:8px;background:#0f172a;color:#fff;font-size:12px;font-weight:800;text-decoration:none">افتح الأوردر</a></div>` : ''}
     </div>
     ${!inv.order_id && !inv.is_refund && Number(inv.total) > 0 ? admOrderFromDocBtn('sale', inv.id, inv.inv_number) : ''}
 
     <div id="adm-inv-raise"></div>
     <div id="adm-inv-talk"></div>
     <div id="adm-inv-note"></div>
-    <div data-adm-inv-items style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:14px;">
+    <div data-adm-inv-main><div data-adm-inv-items style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:14px;">
       ${itemsHtml}
-    </div>
+    </div></div>
 
     <div style="background:var(--red-light);border:1.5px solid var(--red-mid);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <span style="font-size:13px;font-weight:700;">الإجمالي</span>
@@ -8571,14 +8578,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1776"></script>
+<script src="gmt-pwa.js?v=20261215b1804"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1755"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b1776"></script>
+<script src="gmt-whatsnew.js?v=20261215b1804"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

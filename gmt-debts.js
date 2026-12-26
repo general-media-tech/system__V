@@ -741,16 +741,16 @@
   function fromPurchase(p, S) {
     /* (seq A1235–A1236 «ديون شينزن ما عرفتها» · «إذا لسّا على الطريق ما في شي مدفوع») فاتورة بالطريق: تكاليف الوصول (شحن لسوريا · جمارك · داخلي)
        بتندفع عند الوصول ⇐ مو دين هلّق — الدين الحالي = باقي البضاعة بس، والتكاليف بتنكتب «عند الوصول» */
-    var transit = String(p.status || '') === 'transit', arrival = transit ? r2(S.costsDue) : 0, rem = transit ? r2(S.remaining) : r2(S.totalRemaining);
+    var transit = String(p.status || '') === 'transit', arrival = transit ? r2(S.costsDue) : 0, onRecv = transit ? r2(S.remaining) : 0, rem = transit ? 0 : r2(S.totalRemaining);   /* (ACC-F27 · seq 2917 «اللي ما استلمتها لا تعدّها دين — بس إذا استلمتها وما سدّدت») */
     /* (seq A1237 «الشحن والتكاليف من الصين لسوريا … ما نفس المورد · الدفع لشركة كيو كارجو») الصينية: الشحن لسوريا والجمارك والداخلي ⇐ دين لكيو كارجو
        (سطر لحاله — forwarderRow) · المورّد إله باقي البضاعة + النقل الداخلي بالصين + التحويل بس */
     var cn = String(p.inv_type || '') === 'china';
     if (cn && !transit) rem = r2(S.remaining);
     var withCosts = !transit && !cn;
-    return { src: 'purchase', id: 'po:' + p.id, poId: p.id, direction: 'i_owe', person_name: String(p.supplier || '').trim() || 'مورّد', arrivalCosts: arrival,
-             amount: r2(num(S.value) + (withCosts ? num(S.costs) : 0)), remaining: rem, _paid: r2(Math.max(0, num(S.value) + (withCosts ? num(S.costs) : 0) - rem)),
+    return { src: 'purchase', id: 'po:' + p.id, poId: p.id, direction: 'i_owe', person_name: String(p.supplier || '').trim() || 'مورّد', arrivalCosts: arrival, onReceive: onRecv,
+             amount: r2(num(S.value) + (withCosts ? num(S.costs) : 0)), remaining: rem, _paid: r2(Math.max(0, num(S.value) + (withCosts ? num(S.costs) : 0) - rem - onRecv)),
              created_at: p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at, ref: p.inv_number || ('#' + p.id), due_date: S.nextDue || null,
-             note: (p.parent_po ? '📦 وصول جزئي من ' + p.parent_po + ' (البضاعة مدفوعة هناك) · ' : '') + (transit ? '🚢 بالطريق' + (arrival > 0.005 ? ' · تكاليف عند الوصول ' + money(arrival) + (cn ? ' لـ«' + FORWARDER + '»' : '') + ' (مو دين هلّق)' : '') : cn ? (S.costsDue > 0.005 ? 'الشحن لسوريا والجمارك (' + money(S.costsDue) + ') دين لـ«' + FORWARDER + '» — سطر لحاله' : '') :
+             note: (p.parent_po ? '📦 وصول جزئي من ' + p.parent_po + ' (البضاعة مدفوعة هناك) · ' : '') + (transit ? '🚢 بالطريق' + (onRecv > 0.005 ? ' · باقي للمورّد بعد الاستلام ' + money(onRecv) : '') + (arrival > 0.005 ? ' · تكاليف عند الوصول ' + money(arrival) + (cn ? ' لـ«' + FORWARDER + '»' : '') + ' (مو دين هلّق)' : '') : cn ? (S.costsDue > 0.005 ? 'الشحن لسوريا والجمارك (' + money(S.costsDue) + ') دين لـ«' + FORWARDER + '» — سطر لحاله' : '') :
                (S.remaining > 0.005 && S.costsDue > 0.005 ? 'للمورّد ' + money(S.remaining) + ' + تكاليف ' + money(S.costsDue) : (S.costsDue > 0.005 ? 'تكاليف (شحن/جمارك) ' + money(S.costsDue) : ''))) };
   }
   /* (seq A1237) شركة شحن الصين ⇐ سوريا — الدائن بتكاليف الوصول للفواتير الصينية */

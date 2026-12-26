@@ -12,7 +12,7 @@ ok(/وصول جزئي من EU-2026-0001/.test(D9.note), 'الملاحظة بتق
 const CN8 = { id: 99, inv_number: 'CN-2026-0008', inv_type: 'china', status: 'transit', supplier: 'Shenzhen Shixin Trading Co., Ltd', total_amount: 3999.20, cost_transport: 150, cost_transfer: 10,
   cost_shipping: 1088.43, cost_customs: 670, cost_local: 20 };
 const S8 = GMTPoPay.summary(CN8, [{ usd: 1308 }, { usd: 1000 }]), D8 = GMTDebts.fromPurchase(CN8, S8);
-ok(Math.abs(D8.remaining - 1851.2) < 0.01 && Math.abs(D8.arrivalCosts - 1778.43) < 0.01, 'شينزن CN-0008 بالطريق: الدين هلّق = باقي البضاعة 1851.20 بس · التكاليف 1778.43 «عند الوصول»: ' + JSON.stringify({ r: D8.remaining, a: D8.arrivalCosts }));
+ok(D8.remaining === 0 && Math.abs(D8.onReceive - 1851.2) < 0.01 && Math.abs(D8.arrivalCosts - 1778.43) < 0.01, 'شينزن CN-0008 بالطريق: (seq 2917) ما استلمناها ⇒ مو دين · 1851.20 بعد الاستلام · التكاليف 1778.43 «عند الوصول»: ' + JSON.stringify({ r: D8.remaining, a: D8.arrivalCosts }));
 ok(/عند الوصول/.test(D8.note) && /مو دين هلّق/.test(D8.note), 'الملاحظة بتوضّح «تكاليف عند الوصول (مو دين هلّق)»');
 const CN7 = { id: 98, inv_number: 'CN-2026-0007', inv_type: 'china', status: 'transit', supplier: 'Shenzhen Shixin Trading Co., Ltd', total_amount: 4217.14, cash_payment: null, cost_transport: 35, cost_transfer: 15, cost_shipping: 450, cost_customs: 321, cost_local: 20 };
 const D7 = GMTDebts.fromPurchase(CN7, GMTPoPay.summary(CN7, []));
