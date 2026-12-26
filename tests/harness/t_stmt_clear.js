@@ -36,6 +36,9 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
   ok(stp.bad.over >= 1 && /طلع \$22\.00 والموجود \$6\.00، يعني \$16\.00 زيادة/.test(stp.bad.t), 'لو البيعة ما تسجّلت: بيقول وين الغلط وقدّيش (16 زيادة)');
   if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '-steps.png' });
   await o.pg.evaluate(() => document.getElementById('stp').remove());
+  /* (ACC-F21) إشعار الموظّف بفرق جرد بداية السنة: جملة مو «كسر» */
+  const fd = await o.pg.evaluate(() => [-55, 12].map(v => _cashFeedText({ type: 'kasr', kind: 'opening_diff', status: 'received', amount: v }).x.replace(/<[^>]+>/g, '')).concat(_cashFeedText({ type: 'kasr', status: 'received', amount: 1 }).x.replace(/<[^>]+>/g, '')));
+  ok(/زيادة 55\.00/.test(fd[0]) && /نقص 12\.00/.test(fd[1]) && /^كسر/.test(fd[2]), 'إشعار جرد بداية السنة مفهوم: ' + fd[0]);
   /* (seq 2481) محصّل / غير محصّل: فاتورة شحن تحصّلت بحركة مربوطة ⇒ محصّلة رغم إنّ remaining بالفاتورة لسّا كامل */
   const col = await o.pg.evaluate(() => { const G = GMTSettlements, t = new Date().toISOString(), old = new Date(Date.now() - 8 * 864e5).toISOString(), iv = (id, no, tot, rem, st, at) => ({ id, inv_number: no, customer_name: 'زبون ' + id, branch_key: 'daraa', total: tot, paid_amount: tot - rem, remaining_amount: rem, payment_status: rem ? 'unpaid' : 'paid', sale_type: st, created_at: at || t });
     const R = G.statementCore({ invoices: [iv(1, 'C-1', 100, 0, 'نقدي'), iv(2, 'C-2', 945, 945, 'آجل (شحن)'), iv(3, 'C-3', 60, 40, 'آجل', old)], transfers: [{ id: 'eeeeee01-0000-4000-8000-000000000001', branch_key: 'daraa', type: 'collection', status: 'pending', amount: 945, invoice_id: '2', note: 'تحصيل شحن — فاتورة #C-2', created_at: t }], comms: [{ id: 9, invoice_id: 3, amount: 6, approved: true, awaiting_collection: true, created_at: old }] });

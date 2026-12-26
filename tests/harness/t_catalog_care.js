@@ -23,7 +23,8 @@ const dump = () => H.call('/__dump', undefined, 'GET'); const page = encodeURI('
   const [U1, U2, U3] = await H.call('/rest/v1/products', [
     { name: 'YM-S100', barcode: 'CC1', price: 90, cost_price: 0, haleb: 2, group_name: 'هيد لايت ورؤوس اضائة', image_url: 'img/logo.png', specs: { 'القدرة': '100 وات' }, brand: null },
     { name: 'RC-N3', barcode: 'CC2', price: 50, cost_price: 80, haleb: 1, group_name: 'مجموعة غريبة', image_url: null, alt_names: null, specs: null, brand: 'DJI' },
-    { name: 'AD200', barcode: 'CC3', price: 0, cost_price: 20, haleb: 4, group_name: 'فلاشات', image_url: 'img/logo.png', alt_names: 'فلاش قديم', specs: { 'x': 'y' }, brand: 'Godox' }]);
+    { name: 'AD200', barcode: 'CC3', price: 0, cost_price: 20, haleb: 4, group_name: 'فلاشات', image_url: 'img/logo.png', alt_names: 'فلاش قديم', specs: { 'x': 'y' }, brand: 'Godox' },
+    { name: 'خلصان بلا سعر', barcode: 'CC9', price: 0, cost_price: 0, haleb: 0, group_name: 'فلاشات', image_url: 'img/logo.png', alt_names: 'x', specs: { 'x': 'y' }, brand: 'Godox' }]);
   await H.call('/rest/v1/import_log', [{ inv_number: 'IMP-9', supplier: 'مورّد', inv_date: new Date().toISOString().slice(0, 10), created_at: new Date().toISOString(), status: 'arrived', currency: 'USD', items_snapshot: [{ id: U1.id, name: 'YM-S100', qty: 2, unit_price: 41.5 }] }]);
 
   /* موظّف: بلا كلفة ولا أدوات أدمن */
@@ -44,7 +45,7 @@ const dump = () => H.call('/__dump', undefined, 'GET'); const page = encodeURI('
     if (mob) {
       ok(await pg.evaluate(() => document.querySelectorAll('#grid .card').length === 1 && /YM-S100/.test(document.getElementById('grid').innerText)), 'رابط فاتورة الشراء (?care=new) ⇐ منتج الفاتورة الناقص بس');
       const t = await pg.evaluate(() => document.getElementById('care').innerText.replace(/\s+/g, ' '));
-      ok(/بلا كلفة 1/.test(t) && /البيع تحت الكلفة 1/.test(t) && /بلا سعر وعليه مخزون 1/.test(t) && /تعريف الاستخدام 3/.test(t), 'الأدمن: الكلفة والأسعار الغريبة والتعريفات: ' + t.slice(0, 260));
+      ok(/بلا سعر بيع 1/.test(t), '(seq 2794) الخلصان بلا سعر وبلا كلفة ما بينعدّ'); ok(/بلا كلفة 1/.test(t) && /البيع تحت الكلفة 1/.test(t) && /بلا سعر وعليه مخزون 1/.test(t) && /تعريف الاستخدام 3/.test(t), 'الأدمن: الكلفة والأسعار الغريبة والتعريفات: ' + t.slice(0, 260));
       await pg.click('#care [data-k="loss"]'); await sleep(200);
       ok(/كلفة \$80/.test(await pg.textContent('#grid')), '«البيع تحت الكلفة» ⇐ سطر الكلفة ظاهر للأدمن');
       /* تعريف الاستخدام */

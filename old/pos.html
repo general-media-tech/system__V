@@ -1452,7 +1452,7 @@ body.pos-side-open{overflow:hidden}
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="old/gmt-tools.js?v=20261215b1508"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="old/gmt-account.js?v=20261215b1502"></script>
+<script src="old/gmt-account.js?v=20261215b1551"></script>
 <style id="gmt-cv-grid">
 
 
@@ -1487,7 +1487,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1373" defer></script>
 <script src="old/gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1517"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-names-en.js?v=20261215b1534"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1534"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
 <script src="old/gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="old/gmt-bidi.js?v=20261007z"></script>
   <script src="old/gmt-sound.js?v=20261221a1" defer></script>
@@ -1505,7 +1505,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="old/gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
-<script src="old/gmt-transfer-print.js?v=20261215b1232" defer></script>
+<script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
 <script src="old/gmt-scan.js?v=20261215b1402" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
@@ -5836,6 +5836,7 @@ return GMTFx.sypOf(Number(it.price) || 0, it.prod && it.prod.id, rate);
 catch (_) { } return Math.round((Number(it.price) || 0) * rate); };
 return { price: function (it) { return syp ? unit(it).toLocaleString('en-US') : it.price.toFixed(2); }, line: function (it) { return syp ? (unit(it) * it.qty).toLocaleString('en-US') : (it.price * it.qty).toFixed(2); } };
 }
+function _invName(n) { return window.GMTNameEnHTML ? GMTNameEnHTML(n, escH) : escH(n); }
 function buildRowsB(items, cur) {
 var _c = _posRowCur(cur), _p = _c.price, _line = _c.line;
 return items.map(function (item, i) {
@@ -5843,7 +5844,7 @@ var _comps = (typeof offerComponents === 'function') ? offerComponents(item) : n
 if (_comps) {
 return '<tr style="background:#fff7f7">'
 + '<td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td>'
-+ '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(item.prod.name) + '</td>'
++ '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + _invName(item.prod.name) + '</td>'
 + '<td>' + item.qty + '</td>'
 + '<td>باقة</td>'
 + '<td>' + _p(item) + '</td>'
@@ -5853,7 +5854,7 @@ return '<tr style="background:#fff7f7">'
 + _comps.map(function (c) {
 return '<tr class="pkg-sub">'
 + '<td></td>'
-+ "<td style=\"-webkit-padding-start:18px;padding-inline-start:18px;font-size:12px;color:#333\">↳ " + escH(c.prod.name) + '</td>'
++ "<td style=\"-webkit-padding-start:18px;padding-inline-start:18px;font-size:12px;color:#333\">↳ " + _invName(c.prod.name) + '</td>'
 + '<td style="font-size:12px">' + c.qty + '</td>'
 + '<td style="font-size:12px">قطعة</td>'
 + '<td></td><td></td>'
@@ -5863,7 +5864,7 @@ return '<tr class="pkg-sub">'
 }
 return '<tr>'
 + '<td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td>'
-+ '<td>' + escH(item.prod.name) + posSerialLine(item) + '</td>'
++ '<td>' + _invName(item.prod.name) + posSerialLine(item) + '</td>'
 + '<td>' + item.qty + '</td>'
 + '<td>قطعة</td>'
 + '<td>' + _p(item) + '</td>'
@@ -5877,7 +5878,7 @@ var _c = _posRowCur(cur), td = function (k, v) { return '<td class="' + k + (v.l
 return items.map(function (item, i) {
 return '<tr>'
 + '<td class="col-no">' + (i + 1) + '</td>'
-+ '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>'
++ '<td class="col-desc">' + _invName(item.prod.name) + posSerialLine(item) + '</td>'
 + '<td class="col-qty">' + item.qty + '</td>'
 + td('col-price', _c.price(item))
 + td('col-total', _c.line(item))
@@ -7718,7 +7719,10 @@ case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دف
 case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
 case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
 case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
-case 'kasr': return { i: '➖', x: 'كسر ' + a, n: true };
+case 'kasr':
+if (t.kind === 'opening_diff')
+return { i: '•', x: 'جرد بداية السنة: طلع بصندوقك ' + (Number(t.amount) < 0 ? 'زيادة ' : 'نقص ') + a + ' عن المسجّل، وصار الرصيد متل ما انعدّ', n: true };
+return { i: '➖', x: 'كسر ' + a, n: true };
 default: return { i: '•', x: escH(note.slice(0, 80) || 'حركة') + ' ' + a };
 }
 }
@@ -20000,7 +20004,7 @@ return [2];
 <script src="old/gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b1402"></script>
+<script src="old/gmt-refresh.js?v=20261215b1551"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {
