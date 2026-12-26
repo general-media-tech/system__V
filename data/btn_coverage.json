@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1509,
+  "buttons": 1510,
   "covered": 684,
-  "uncovered": 825,
+  "uncovered": 826,
   "pct": 45.3
  },
  "pages": {
@@ -83,7 +83,7 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 189,
+   "buttons": 190,
    "covered": 69
   },
   "passwords.html": {
