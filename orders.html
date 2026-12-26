@@ -9095,7 +9095,7 @@ function raiseRowFor(box, on) {
 let _exLib = null, _exAll = null;
 function _exLoad() {
     return _exLib || (_exLib = (async () => {
-        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261208a79'], ['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1472']])
+        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261208a79'], ['GMTKit', 'gmt-kit.js?v=20261215b785'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b1661']])
             if (!window[g]) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
         _exAll = await ordersFetchAll('/rest/v1/products?select=id,name,barcode,price,image_url,cat_main,cat_sub,compat,specs,alt_names,haleb', 5000);
     })().catch(e => { _exLib = null; throw e; }));
@@ -13384,14 +13384,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1655"></script>
+<script src="gmt-pwa.js?v=20261215b1661"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1502"></script>
+<script src="gmt-brain.js?v=20261215b1661"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1655"></script>
+<script src="gmt-whatsnew.js?v=20261215b1661"></script>
 <script src="gmt-refresh.js?v=20261215b1551"></script>
 <script src="gmt-intro.js?v=20261215b1594"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
