@@ -1403,7 +1403,7 @@ a.btn{text-decoration:none}
   }
   async function logout() {
     var ok = true;
-    try { ok = await GMTAsk.confirm(A() ? 'تخرج من وضع الإدارة على هذا الجهاز؟' : 'تسجّل الخروج من حسابك على هذا الجهاز؟', { title: 'تسجيل الخروج', okText: 'خروج' }); } catch (_) {}
+    try { ok = await GMTAsk.confirm('تسجّل الخروج من حسابك على هذا الجهاز؟', { title: 'تسجيل الخروج', okText: 'خروج' }); } catch (_) {}
     if (!ok) return;
     try { if (window.GMTSound) GMTSound.play('logout'); } catch (_) {}      /* (١١ ت١) صوت الخروج */
     /* (١٨ ت١) خروجٌ صريح ⇒ «تذكّر هذا الجهاز» يسقط لهذا الحساب (يبقى اسمه في القائمة ويطلب كلمة سرّه) */
