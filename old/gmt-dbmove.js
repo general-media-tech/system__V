@@ -102,6 +102,72 @@ catch (_) { }
 return { to: d };
 }).catch(function () { return null; });
 }
+var CN = 'gmt-db-last', seen = {}, noKeep = /(^|\/)(pos|store|site|track_order)\.html$/i.test((g.location && g.location.pathname) || '') || !!g.GMT_OLD;
+function who() { var v = ''; try {
+v = (g.sessionStorage.getItem('gmt_admin_mode') === '1' ? 'أدمن:' + (g.sessionStorage.getItem('gmt_admin_name') || '') + '|' : '') + (g.localStorage.getItem('gmt_session') || '');
+}
+catch (_) { } var n = 5381; for (var i = 0; i < v.length; i++)
+n = ((n * 33) ^ v.charCodeAt(i)) >>> 0; return v ? n.toString(36) : ''; }
+var DT = /(\d{4}-\d\d-\d\d)(?:T(?:[\d:.]|%3A)+(?:Z|(?:%2B|\+)(?:[\d:]|%3A)+)?)?/g;
+function rolling(u) { var a = u.match(DT) || []; return a.length > 0 && a.every(function (x) { x = x.replace(/%3A/gi, ':'); return /T\d\d:\d\d:\d\d/.test(x) && !/:00:00(?:\.0+)?(?:Z|\+|%2B|$)/i.test(x) && !/:59:59/.test(x); }); }
+function keepKey(u, rel) { var t0 = Math.floor(Date.now() / 864e5); return 'https://gmt.local/' + who() + '/' + (rel ? 'r' : 'd') + u.replace(/^https:\/\/[^/]+/, '').replace(DT, function (_, d) { return rel ? 'D' + (Math.floor(Date.parse(d) / 864e5) - t0) : d; }); }
+function isGet(input, init) { return String((init && init.method) || (input && input.method) || 'GET').toUpperCase() === 'GET'; }
+function keep(u, r) {
+if (noKeep || !g.caches || !r || r.status !== 200 || !/\/rest\/v1\/(?!rpc\/)/.test(u) || !who())
+return;
+var k = keepKey(u);
+if (seen[k] && Date.now() - seen[k] < 120000)
+return;
+seen[k] = Date.now();
+var c = r.clone();
+setTimeout(function () {
+c.text().then(function (t) { if (t.length > 1500000)
+return; return g.caches.open(CN).then(function (C) { if (!seen.__n) {
+seen.__n = 1;
+C.keys().then(function (K) { if (K.length > 500)
+K.slice(0, K.length - 300).forEach(function (x) { C.delete(x); }); });
+} var mk = function () { return new Response(t, { headers: { 'content-type': 'application/json', 'content-range': r.headers.get('content-range') || '', 'x-gmt-at': String(Date.now()) } }); }; if (rolling(u))
+C.put(keepKey(u, 1), mk()); return C.put(k, mk()); }); }).catch(function () { });
+}, 400);
+}
+function lastGood(u) { return noKeep || !g.caches || !who() ? Promise.resolve(null) : g.caches.open(CN).then(function (C) { return C.match(keepKey(u)).then(function (x) { return x || (rolling(u) ? C.match(keepKey(u, 1)) : null); }); }).catch(function () { return null; }); }
+function downBar(at) {
+try {
+var D = g.document, el = D.getElementById('gmt-dbdown-bar'), t = at ? new Date(at) : null;
+if (!D.body)
+return;
+if (!el) {
+el = D.createElement('div');
+el.id = 'gmt-dbdown-bar';
+el.setAttribute('role', 'status');
+el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:#92400e;color:#fff;font:700 12.5px/1.6 Cairo,Tahoma,sans-serif;padding:6px 12px;text-align:center;direction:rtl';
+D.body.appendChild(el);
+}
+el.textContent = 'القاعدة واقفة مؤقّتاً — عم تشوف آخر نسخة محفوظة عالجهاز' + (t ? ' (' + t.toLocaleString('en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')' : '') + '. التعديل بيرجع أوّل ما ترجع.';
+}
+catch (_) { }
+}
+function stopped(u, r, input, init) {
+if (!r || [402, 540, 521, 522, 523].indexOf(r.status) < 0 || !/\/rest\/v1\//.test(u)) {
+if (isGet(input, init))
+keep(u, r);
+return r;
+}
+if (!isGet(input, init))
+return fall(r);
+return lastGood(u).then(function (c) { if (!c)
+return fall(r); downBar(Number(c.headers.get('x-gmt-at'))); return c; });
+}
+function fall(r) {
+var e = new TypeError('Failed to fetch (القاعدة واقفة مؤقّتاً ' + r.status + ')');
+e.status = r.status;
+e.gmtDown = true;
+try {
+g.dispatchEvent(new CustomEvent('gmt-db-down', { detail: { status: r.status } }));
+}
+catch (_) { }
+throw e;
+}
 function sleep(ms, sig) {
 return new Promise(function (ok, no) {
 var t = setTimeout(ok, ms);
@@ -135,7 +201,7 @@ var shown = { on: false }, done = function () { if (shown.on) {
 shown.on = false;
 bar(false);
 } };
-return go(input && input.href ? input.href : input, init, Date.now(), shown).then(function (r) { done(); return r; }, function (e) { done(); throw e; });
+return go(input && input.href ? input.href : input, init, Date.now(), shown).then(function (r) { done(); return stopped(u, r, input, init); }, function (e) { done(); throw e; });
 };
 var API = g.GMTDbMove = { STEP: STEP, MAX: MAX, map: function () { return JSON.parse(JSON.stringify(map)); }, learn: learn, target: target };
 })(typeof window !== 'undefined' ? window : this);
