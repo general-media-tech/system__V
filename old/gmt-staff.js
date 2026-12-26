@@ -306,10 +306,10 @@ S.feats.forEach(function (f) {
 if (f.id && (b.id === f.id || (b.dataset && b.dataset.feat === f.id)))
 f.tried = true;
 });
-var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway;
+var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway + (window.__gmtSysUi || 0);
 setTimeout(function () {
 var after = fingerprint();
-var changed = _dcScroll !== sc0 || _dcAway !== aw0 ||
+var changed = _dcScroll !== sc0 || _dcAway + (window.__gmtSysUi || 0) !== aw0 ||
 Math.abs(after.dom - before.dom) > 12 ||
 after.net !== before.net ||
 after.url !== before.url ||
@@ -331,6 +331,8 @@ GMTBug.log('silent', msg, { type: 'dead_click', button: label });
 var RF = (window.__gmtRealFetch || window.fetch).bind(window);
 window.__gmtRealFetch = RF;
 var INNER = window.fetch.bind(window);
+var _hidAt = document.hidden ? performance.now() : -1;
+['visibilitychange', 'freeze'].forEach(function (k) { document.addEventListener(k, function () { _hidAt = performance.now(); }, true); });
 var recentWrites = [];
 window.fetch = function (input, init) {
 return __awaiter(this, void 0, void 0, function () {
@@ -361,7 +363,7 @@ ms = Math.round(performance.now() - t0);
 if (ms > 4000) {
 S.slow.push({ t: Date.now(), ms: ms, method: method, url: url.slice(0, 160) });
 save();
-if (ms > 9000 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
+if (ms > 9000 && ms < 300000 && _hidAt < t0 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
 GMTBug.log('slow', 'طلب بطيء جداً (' + ms + 'ms) — سبب محتمل للتجميد: ' + method + ' ' + url.slice(0, 90));
 }
 }
@@ -5974,7 +5976,7 @@ var v = r2(window.GMTCash ? GMTCash.invCash(i) - (Number(i.paid_external) || 0) 
 if (!v)
 return;
 var ref = Number(i.total) < 0 || i.is_refund || String(i.sale_type || '').includes('مرتجع');
-B.push({ id: 'i' + i.id, src: 'inv', by: i.cashier_name || '', ext: r2(i.paid_external), total: Number(i.total) || 0, st: i.sale_type || '', at: String(i.created_at || ''), cat: ref ? 'refund' : 'sale', t: (ref ? '↩️ مرتجع ' : '🧾 مبيع ') + invShort(i.inv_number) + (i.sale_type && !ref ? ' · ' + i.sale_type : '') + (Number(i.total) && Math.abs(Number(i.total) - v) > 0.009 && !ref ? ' (من ' + Number(i.total).toFixed(2) + ')' : ''), full: i.inv_number || '', eff: v, inv: i.id });
+B.push({ id: 'i' + i.id, src: 'inv', inv: String(i.id), nm: i.customer_name || '', by: i.cashier_name || '', ext: r2(i.paid_external), total: Number(i.total) || 0, st: i.sale_type || '', at: String(i.created_at || ''), cat: ref ? 'refund' : 'sale', t: (ref ? '↩️ مرتجع ' : '🧾 مبيع ') + invShort(i.inv_number) + (i.sale_type && !ref ? ' · ' + i.sale_type : '') + (Number(i.total) && Math.abs(Number(i.total) - v) > 0.009 && !ref ? ' (من ' + Number(i.total).toFixed(2) + ')' : ''), full: i.inv_number || '', eff: v, inv: i.id });
 });
 var byId = {};
 trans.forEach(function (t) { if (t.id != null)
@@ -6380,10 +6382,11 @@ function cashSay(x, self) {
 var no = x.src === 'inv' ? invShort(x.full) : '';
 if (x.cat === 'void')
 return (x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + ' — ما وصلت' : 'حركة مرفوضة') + ' (ما انحسبت)';
+var nm = x.nm ? ' · ' + x.nm : '';
 if (x.cat === 'sale')
-return (self ? 'بعت' : 'باع') + ' — فاتورة ' + no;
+return (self ? 'بعت' : 'باع') + ' — فاتورة ' + no + nm;
 if (x.cat === 'refund')
-return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no;
+return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no + nm;
 if (x.cat === 'fix')
 return x.base === 'fix' ? (x.loose ? 'تصحيح حركة من فترة سابقة' : 'تصحيح — رجع مبلغ حركة غلط') : 'حركة غلط انعكست';
 if (x.cat === 'wd')
@@ -6408,6 +6411,7 @@ if (!isNaN(d))
 add('الوقت', d.toLocaleString('en-GB', { timeZone: 'Asia/Damascus', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 1);
 if (x.src === 'inv') {
 add('رقم الفاتورة', x.full, 1);
+add('الزبون', x.nm);
 add('طريقة البيع', x.st);
 if (Math.abs(x.total - x.eff) > 0.009)
 add('مجموع الفاتورة', cashMoney(x.total), 1);
@@ -6423,6 +6427,8 @@ if (x.cat === 'void')
 add('المبلغ', cashMoney(x.amount), 1);
 add('ملاحظة', x.note);
 }
+if (x.src === 'inv' && x.inv && typeof window.posViewInvoice === 'function')
+L.push('<button type="button" data-cash-inv="' + esc(x.inv) + '" style="margin-top:6px;width:100%;min-height:42px;border:1.5px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;border-radius:10px;font:inherit;font-weight:900;cursor:pointer;">🧾 عرض الفاتورة</button>');
 return L.join('');
 }
 function cashHtml(R, opt) {
@@ -6465,6 +6471,7 @@ on('[data-cash-row]', function (x) { var k = x.dataset.cashRow; opt.open = opt.o
 b.focus({ preventScroll: true }); });
 host.querySelectorAll('[data-steps]').forEach(function (x) { x.ontoggle = function () { opt.stepsOpen = x.open; }; });
 on('[data-cash-fix]', function () { opt.fix = !opt.fix; paint(); });
+on('[data-cash-inv]', function (x) { return window.posViewInvoice(x.dataset.cashInv); });
 on('[data-cash-morebtn]', function () { opt.limit = (opt.limit || 60) + 60; paint(); });
 on('[data-cash-full]', function () { return opt.onFull(); });
 on('[data-cash-refresh]', function () { return opt.onRefresh(); });
