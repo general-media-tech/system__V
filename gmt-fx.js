@@ -30,11 +30,12 @@
     return j;
   }
   /* ٢) من القاعدة */
+  var okAt = 0, autoBusy = false;
   async function load() {
     var rows = await call('gmt_fx_rates?select=id,status,raw,raw_buy,raw_sell,proposed,approved,source,market,fetched_at,decided_by,decided_at&order=id.desc&limit=40');
     /* seq 2107: السعر اليدوي يبقى كما كتبه المالك (162 ما يصير 165) — الرفع لأقرب ٥ للمصدر الآلي بس؛ جبر القطع بوحدة الجبر منفصل */
     (rows || []).forEach(function (x) { if (x.source === 'manual' && x.raw != null) { x._dbProposed = x.proposed; x.proposed = Number(x.raw); } });
-    state.rows = rows || []; state.move = moveOf(state.rows);
+    state.rows = rows || []; state.move = moveOf(state.rows); okAt = Date.now();
     var a = (rows || []).filter(function (x) { return x.status === 'approved'; }).sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)) || y.id - x.id; })[0];
     state.pending = (rows || []).filter(function (x) { return x.status === 'proposed'; })[0] || null;
     if (a && ok(a.approved)) {
@@ -394,7 +395,15 @@
   function homeCard() { return isAdmin() ? '<section data-fx-home aria-label="سعر الصرف">' + homeCardHTML() + '</section>' : ''; }
   function paintHome() { var els = doc.querySelectorAll('[data-fx-home]'); for (var i = 0; i < els.length; i++) els[i].innerHTML = homeCardHTML(); }
   doc.addEventListener('gmt-fx-change', paintHome);
-  setInterval(function () { if (doc.querySelector('[data-fx-home]') && doc.visibilityState === 'visible') load().then(paintHome).catch(function () {}); }, 600000);
+  /* (seq 2861) صفحة مفتوحة طول النهار (نقطة البيع) كانت تضلّ على سعر وقت ما انفتحت، والسعر المعتمد الجديد ما بيوصلها إلّا بإعادة التحميل.
+     هلّق كلّ صفحة بتاخده لحالها: كلّ ١٠ دقايق وهي قدّامك · لمّا ترجعلها بعد ٣ دقايق · ولمّا يرجع النت. الفاتورة المفتوحة بالليرة سعرها ما بيتغيّر (gmt-fx-change بالصفحة) */
+  function auto(minAge) {
+    if (autoBusy || doc.visibilityState !== 'visible' || g.navigator.onLine === false || Date.now() - okAt < minAge) return;
+    autoBusy = true; var end = function () { autoBusy = false; }; load().then(end, end);
+  }
+  setInterval(function () { auto(0); }, 600000);
+  doc.addEventListener('visibilitychange', function () { auto(180000); });
+  g.addEventListener('online', function () { setTimeout(function () { auto(180000); }, 1500); });
   /* (المالك seq 2078) «الفواتير اللي بتنحط فوراً يقلي كم بتساوي بالدولار إذا كانت ليرة سوري»:
      أيّ خانة مبلغ عليها data-fx-usd-hint="<محدّد خانة العملة>" (واختياري data-fx-rate-from="<محدّد خانة السعر>")
      ⇐ تحتها سطر حيّ «≈ $X» لما العملة ليرة — بسعر الخانة إذا انكتب، وإلا بسعر الإدارة. */
