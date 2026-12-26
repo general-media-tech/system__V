@@ -3481,6 +3481,111 @@
    "note": "عنّا 404.html منشورة من 23 ك1 ونجحت بفحص العامل ٢٠/٢٠",
    "at": "2026-12-24T23:36:51+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "a275b71c2",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "docs/studies/STO-F30.md",
+    "docs/studies/STO-F42.md",
+    "docs/studies/STO-F43.md",
+    "tests/harness/t_store_checkout_2col.js",
+    "tests/harness/t_store_compare.js",
+    "tests/harness/t_store_install_ua.js",
+    "tests/harness/t_store_offer_item_images.js",
+    "tests/harness/t_store_product_images.js",
+    "tests/harness/t_store_sanitize.js",
+    "tests/harness/t_store_search_first.js",
+    "tests/harness/t_track_product_imgs.js"
+   ],
+   "at": "2026-12-26T14:28:21+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "a275b71c2",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "docs/studies/STO-F30.md",
+    "docs/studies/STO-F42.md",
+    "docs/studies/STO-F43.md",
+    "tests/harness/t_store_checkout_2col.js",
+    "tests/harness/t_store_compare.js",
+    "tests/harness/t_store_install_ua.js",
+    "tests/harness/t_store_offer_item_images.js",
+    "tests/harness/t_store_product_images.js",
+    "tests/harness/t_store_sanitize.js",
+    "tests/harness/t_store_search_first.js",
+    "tests/harness/t_track_product_imgs.js"
+   ],
+   "at": "2026-12-26T14:28:24+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "a275b71c2",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "docs/studies/STO-F30.md",
+    "docs/studies/STO-F42.md",
+    "docs/studies/STO-F43.md",
+    "tests/harness/t_store_checkout_2col.js",
+    "tests/harness/t_store_compare.js",
+    "tests/harness/t_store_install_ua.js",
+    "tests/harness/t_store_offer_item_images.js",
+    "tests/harness/t_store_product_images.js",
+    "tests/harness/t_store_sanitize.js",
+    "tests/harness/t_store_search_first.js",
+    "tests/harness/t_track_product_imgs.js"
+   ],
+   "at": "2026-12-26T14:28:31+00:00",
+   "session": ""
   }
  ]
 }
