@@ -166,8 +166,19 @@
       { b: r.data, chunk: true, rows: r.h, wait: 300 },
       { b: [0x1f, 0xf0, 0x05, 0x00, 0x1f, 0xf0, 0x03, 0x00], wait: 500 }]);
   }
+  /* (PRT-F91 · سجلّ 26 ك1 19:31–19:38) وصل على ويندوز ضلّ معلّق ٧ دقايق بلا جواب ⇒ كلّ خطوة إلها سقف وقت، وبعده منقطع ومنعيد */
+  function lim(p, ms, step) {
+    return new Promise(function (ok, no) { var t = setTimeout(function () { var e = new Error('GATT timeout: ' + step); e.lim = true; no(e); }, ms); Promise.resolve(p).then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); }); });
+  }
+  /* مهمّة وحدة بس بتحكي مع الطابعة: مهمّتين بنفس اللحظة ⇒ «GATT operation already in progress» وبيوقعوا التنتين */
+  var BUSYMSG = 'في طباعة تانية شغّالة هلّق — استنّاها تخلص أو وقّفها، بعدين اطبع هاي';
+  async function own(fn) {
+    if (S.own) { var e = new Error(BUSYMSG); e.busy = true; throw e; }
+    S.own = true; try { return await fn(); } finally { S.own = false; }
+  }
   /* ── الاتّصال ── */
   async function connect() {
+    if (isIOS() && !navigator.bluetooth) throw new Error(IOSMSG);
     if (!(global.navigator && navigator.bluetooth)) throw new Error('هذا المتصفّح لا يدعم البلوتوث للويب — استعمل Chrome على أندرويد أو الكمبيوتر (لا يعمل على آيفون)');
     if (S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch) return S.ch;
     if (!S.dev) {
@@ -177,16 +188,16 @@
       catch (e) { if (e && e.name === 'NotFoundError') { var ne = new Error('ما انختارت طابعة — شغّلها وقرّبها، وسكّر تطبيق Print Master إذا فاتح (بيمسك الطابعة)، وكبوس «اطبع» واختار M102 أو M110'); ne.noDev = true; throw ne; } throw e; }
       var dv = S.dev; S.dev.addEventListener('gattserverdisconnected', function () { if (S.dev !== dv) return; S.ch = null; var f = S.fc, w = f && f.wake; if (f) f.dead = true; if (w) { f.wake = null; w(false); } });   /* (PRT-F42) ناطرين إذن وانقطعت ⇒ منعرف فوراً */
     }
-    S.got = false; var gatt = null; for (var t = 0; !gatt; t++) { try { gatt = await S.dev.gatt.connect(); } catch (e) { if (t >= 2) throw e; await sleep(500 * (t + 1)); } }   /* أوّل محاولة بتفشل كتير بعد القطع ⇒ ٣ محاولات */
-    S.got = true; await sleep(S.slow ? 700 : 100);
-    var svc = null; try { svc = await gatt.getPrimaryService(SVC); } catch (_) { for (var i = 0; i < ALT_SVC.length && !svc; i++) { try { svc = await gatt.getPrimaryService(ALT_SVC[i]); } catch (_) {} } }
+    S.got = false; var gatt = null; for (var t = 0; !gatt; t++) { try { gatt = await lim(S.dev.gatt.connect(), 15000, 'connect'); } catch (e) { if (e.lim) { try { S.dev.gatt.disconnect(); } catch (_) {} } if (t >= 2 || e.lim) throw e; await sleep(500 * (t + 1)); } }   /* أوّل محاولة بتفشل كتير بعد القطع ⇒ ٣ محاولات */
+    S.got = true; await sleep(pcMode() ? 700 * (1 + (S.slow || 0)) : S.slow ? 700 : 100);
+    var svc = null; try { svc = await lim(gatt.getPrimaryService(SVC), 10000, 'service'); } catch (se) { if (se && se.lim) { try { gatt.disconnect(); } catch (_) {} throw se; } for (var i = 0; i < ALT_SVC.length && !svc; i++) { try { svc = await gatt.getPrimaryService(ALT_SVC[i]); } catch (_) {} } }
     if (!svc) { var cut = !gatt.connected, we = new Error(cut ? 'انقطع الاتّصال بالطابعة' : 'الطابعة لا تعرض خدمة الطباعة المعروفة (0xFF00)'); we.clean = true; we.raw = cut ? 'cut-before-service' : 'no-service'; throw we; }
-    var ch = null; try { ch = await svc.getCharacteristic(WR); } catch (_) { var all = await svc.getCharacteristics(); ch = all.find(function (x) { return x.properties.write || x.properties.writeWithoutResponse; }); }
+    var ch = null; try { ch = await lim(svc.getCharacteristic(WR), 10000, 'channel'); } catch (_) { var all = await svc.getCharacteristics(); ch = all.find(function (x) { return x.properties.write || x.properties.writeWithoutResponse; }); }
     if (!ch) throw new Error('لا قناة كتابة في الطابعة');
     /* (PRT-F30 · فيديو المالك 22 ك1: ملصقان ثمّ فاضية ثمّ نصّ ملصق) طابعات QUIN/Print Master بتبعت على FF03 «إذن»: 01 N = فيك تبعت N دفعات · 02 lo hi = أكبر دفعة.
        كنّا مشتركين بالقناة ومتجاهلينها ⇒ ذاكرة الطابعة تفيض بالدفعات الطويلة ⇒ بايتات بتضيع ⇒ الصورة بتنزاح والورق بيمشي فاضي. */
     var fc = S.fc = { on: false, cr: 0, grants: 0, sent: 0, mtu: 0, wake: null, stalls: 0 };
-    if (S.slow < 2) try { var nt = await svc.getCharacteristic(NT); if (nt.addEventListener) nt.addEventListener('characteristicvaluechanged', function (e) { if (S.fc === fc) onFlow(e.target.value); }); await nt.startNotifications(); await sleep(200); } catch (_) {}
+    try { var nt = await svc.getCharacteristic(NT); if (nt.addEventListener) nt.addEventListener('characteristicvaluechanged', function (e) { if (S.fc === fc) onFlow(e.target.value); }); await lim(nt.startNotifications(), 5000, 'notify'); await sleep(200); } catch (_) {}
     S.ch = ch;
     try { var pe = global.GMTPrint, ap = pe && pe.active && pe.active().printer, md = pe && pe.modelFromName && pe.modelFromName(S.dev.name || ''); if (!S.find && ap && md && md !== ap.model && pe.MODELS[ap.model] && pe.MODELS[ap.model].protocol === 'phomemo' && pe.MODELS[md].protocol === 'phomemo') pe.updatePrinter(ap.id, { model: md, name: /^Phomemo M110$/.test(ap.name) ? pe.MODELS[md].name : ap.name }); } catch (_) {}   /* الاسم الحقيقي للطابعة بدل M110 الافتراضي */
     return ch;
@@ -205,15 +216,23 @@
     f.stalls++; if (f.grants > 1) { f.on = false; try { S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; throw new Error('الطابعة وقّفت تستقبل — افحص الورق والغطاء والبطارية، وطفّي الطابعة وشغّلها، بعدين «كمّل الباقي»'); }
     f.on = false;
   }
-  var chunkOf = function () { var f = S.fc; return f && f.on && f.mtu >= 20 ? Math.min(180, f.mtu) : 128; };
+  var chunkOf = function () { var f = S.fc; return f && f.on && f.mtu >= 20 ? Math.min(pcMode() ? 128 : 180, f.mtu) : 128; };
   async function write(ch, bytes) {
     await permit(); if (S.fc) S.fc.sent++;
     var u = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
     /* (PRT-F42) رفض مؤقّت («مشغول») ⇒ الدفعة ما انبعتت ⇒ منعيدها هي نفسها بعد لحظة. انقطع ⇒ منوقّف فوراً بلا محاولة تانية */
     var fast = !!(ch.properties && ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse), slow = ch.writeValue ? 'writeValue' : 'writeValueWithResponse', sure = !!ch[slow];
+    /* (PRT-F93 · المالك 26 ك1 «عالكمبيوتر لسّا عم تطفّ رول») بلا «إذن» من الطابعة ويندوز بيكبّ الدفعات كلّها سوا ⇒ بتضيع بايتات ⇒ لصقات فاضية.
+       ⇒ على الكمبيوتر بلا إذن منكتب «بتأكيد» دفعة دفعة. ودفعة انبعتت «بتأكيد» وما وصل جوابها ما بتنعاد أبداً (الدفعة المكرّرة بتزحل الصورة) */
+    var ack = sure && pcMode() && !(S.fc && S.fc.on) && !S.noAck;
     for (var t = 0; ; t++) {
-      try { return await (fast && (!sure || (S.slow ? t % 2 === 1 : t < 5)) ? ch.writeValueWithoutResponse(u) : ch[slow](u)); }
-      catch (e) { if (t >= 5 || !(S.dev && S.dev.gatt && S.dev.gatt.connected)) throw e; await sleep(15 * (t + 1)); }
+      var viaAck = ack || !fast || (sure && t >= 5);
+      try { return await lim(viaAck ? ch[slow](u) : ch.writeValueWithoutResponse(u), 15000, 'write'); }
+      catch (e) {
+        var m = e && e.message || '', busy = /in progress/i.test(m), nope = /not support|not permitted/i.test(m) || (e && e.name === 'NotSupportedError');
+        if (ack && nope && fast) { S.noAck = true; ack = false; continue; }
+        if (t >= 5 || e.lim || (viaAck && !busy) || !(S.dev && S.dev.gatt && S.dev.gatt.connected)) throw e; await sleep(15 * (t + 1));
+      }
     }
   }
   async function sendJob(ch, parts, onChunk) {
@@ -233,24 +252,37 @@
       var ne = new Error(mid ? m + ' بنصّ لصقة — طفّي الطابعة وشغّلها، بعدين «كمّل الباقي»' : m); ne.clean = clean; ne.raw = raw; throw ne;
     }
     /* بلا «إذن» من الطابعة: مننطر الملصق ليخلص فعلياً (≈٢٠ مم/ث من أوّل الإرسال) قبل ما نبعت اللي بعده — هيك ما بيتراكم بذاكرتها */
-    if (!(S.fc && S.fc.on)) { var mm = parts.reduce(function (h, p) { return p.rows ? p.rows / DPM : h; }, 0), left = mm * 50 - (Date.now() - t0); if (left > 0) await sleep(left); }
+    if (!(S.fc && S.fc.on)) { var mm = parts.reduce(function (h, p) { return p.rows ? p.rows / DPM : h; }, 0), left = mm * 50 + (pcMode() ? 500 : 0) - (Date.now() - t0); if (left > 0) await sleep(left); }
   }
   /* (PRT-F91 · seq 2923) كلّ إرسال من هون. على ويندوز الاتّصال بينقطع كتير بأوّل ثانية وقبل ما تنبعت الصورة ⇒ ما طلع شي عالورق ⇒ فينا نعيد لحالنا:
-     المحاولة ٢: مهلة أطول بعد الاتّصال وكتابة «بتأكيد» · المحاولة ٣: كمان بلا اشتراك بقناة الإشعار. أمّا إذا بلّشت الصورة ⇒ ما منعيد أبداً (بتطلع لصقة مكرّرة أو مزحولة) */
+     كلّ محاولة بمهلة أطول بعد الاتّصال، وقناة «الإذن» بتضلّ مشغّلة دايماً (بلاها الطابعة بتطفّ لصقات فاضية). أمّا إذا بلّشت الصورة ⇒ ما منعيد أبداً (بتطلع لصقة مكرّرة أو مزحولة) */
   async function deliver(parts, onChunk) {
     for (var t = 0; ; t++) {
       var con = true; try { var ch = S.ch && S.dev && S.dev.gatt.connected ? S.ch : await connect(); con = false; if (parts) await sendJob(ch, parts, onChunk); return ch; }
       catch (e) {
         if (e && con && !e.noDev && S.got) e.clean = true;   /* وقع وقت الاتّصال نفسه ⇒ ما انبعت شي */
+        if (e && /^GATT timeout/.test(e.message)) { e.raw = e.message; e.message = 'الطابعة ما ردّت'; }
         S.lastRaw = (e && (e.raw || e.message) || '') + ' #' + t; if (!e || !e.clean || t >= 2) { if (e && e.clean && isPC()) e.message += PCMSG; throw e; }
         S.slow = t + 1; try { S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; await sleep(900 * (t + 1));
       }
     }
   }
-  function isPC() { return !/Android|iPhone|iPad|Mobile/i.test(global.navigator && navigator.userAgent || ''); }
+  /* (PRT-F93) الكمبيوتر: لصقة وحدة أوّل، ومنسأل — هيك إذا الوصل مو منيح بتضيع لصقة مو رول */
+  async function pcProbe() {
+    if (S.pcOk || !pcMode() || !(global.GMTAsk && GMTAsk.confirm)) return;
+    if (await GMTAsk.confirm('طلعت أوّل لصقة من الكمبيوتر. طلعت كاملة ومزبوطة، وما فوّتت الطابعة لصقات فاضية؟', { title: 'لصقة تجربة', okText: 'مزبوطة، كمّل', cancelText: 'لأ، وقّف' })) { S.pcOk = true; return; }
+    try { S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; S.lastRaw = 'pc-probe-bad';
+    throw new Error('وقّفنا حتى ما يضيع الرول. طفّي الطابعة وشغّلها، واطبع نفس المهمّة من الموبايل');
+  }
+  function linkInfo() { var f = S.fc || {}; return (isPC() ? 'كمبيوتر' : 'موبايل') + ' · إذن ' + (f.on ? 'شغّال' : 'لأ') + ' (' + (f.grants || 0) + ') · دفعة ' + (f.mtu || 0) + ' · وقفات ' + (f.stalls || 0) + ' · إعادة ' + (S.slow || 0); }
+  function pcMode() { return isPC() && (S.probeTest || !(global.navigator && navigator.webdriver)); }   /* متصفّح الاختبارات بيمشي متل الموبايل إلّا إذا طلبنا */
+  /* الآيباد والآيفون: نظام أبل ما بيعطي المتصفّح بلوتوث (والآيباد الجديد بيعرّف حاله «ماك») ⇒ المهمّة بتنحفظ وبتنطبع من موبايل أندرويد بنفس الحساب */
+  var IOSMSG = 'الآيباد والآيفون ما بيقدروا يحكوا مع الطابعة مباشرة. المهمّة محفوظة: افتح «مهامّ الطباعة» من موبايل أندرويد بنفس الحساب واطبعها من هونيك';
+  function isIOS() { var n = global.navigator || {}; return /iPhone|iPad|iPod/i.test(n.userAgent || '') || (/Mac/i.test(n.platform || n.userAgent || '') && n.maxTouchPoints > 1); }
+  function isPC() { return !isIOS() && !/Android|iPhone|iPad|Mobile/i.test(global.navigator && navigator.userAgent || ''); }
   var PCMSG = ' من الكمبيوتر — اطبعها من الموبايل: المهمّة ظاهرة هونيك بنفس الحساب. ولتجرّب من الكمبيوتر: سكّر الطباعة بالموبايل، واحذف الطابعة من بلوتوث ويندوز، وطفّيها وشغّلها';
   /* يطبع قائمة: كلّ عنصرٍ بعدد نسخه — ملصقٌ ملصق (مهمّة لكلّ ملصق كما تتطلّب M110) */
-  function printItems(items, c, onProgress) { return awake(function () { return printAll(items, c, onProgress); }); }
+  function printItems(items, c, onProgress) { return own(function () { return awake(function () { return printAll(items, c, onProgress); }); }); }
   async function printAll(items, c, onProgress) {
     c = headOf(c || cfg()); var list = [];
     (items || []).forEach(function (it) { var n = Math.max(0, Math.round(Number(it.qty) || 0)); for (var k = 0; k < n; k++) list.push(it); });
@@ -269,6 +301,7 @@
       if (c.sep && g && g !== last) await push(renderHead(g, (cnt[g] || 0) + ' باركود', c, await qrOf(it.gl)));
       last = g; await push(cv.canvas); i += pair ? 2 : 1;
       if (onProgress) onProgress(i, list.length);
+      if (i < list.length) await pcProbe();
     }
     return list.length;
   }
@@ -634,7 +667,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
   /* (PRT-F07 · P1) طباعة صورة جاهزة (اختبارات/معايرة/قوالب) + معلومات الجهاز المتّصل + قطع الاتّصال */
   async function printCanvas(cv, c, onChunk) {
     c = c || cfg(); if (c.head == null) c = headOf(c);
-    await deliver(jobOf(cv, c), onChunk); return true;
+    return own(async function () { await deliver(jobOf(cv, c), onChunk); return true; });
   }
   function deviceInfo() { return { connected: !!(S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch), name: S.dev ? S.dev.name || '' : '', id: S.dev ? S.dev.id || '' : '', flow: S.fc ? { on: S.fc.on, grants: S.fc.grants, mtu: S.fc.mtu, stalls: S.fc.stalls } : null }; }
   /* (PRT-F51 · seq 2618) «ابحث عن الطابعة»: بيفتح قائمة الاختيار من جديد حتى لو في طابعة مربوطة · لغيتها ⇒ القديمة بتضلّ · any = كلّ أجهزة البلوتوث */
@@ -644,5 +677,5 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
     catch (e) { S.dev = was; S.ch = ch; S.fc = fc; throw e; } finally { S.any = false; S.find = false; }
   }
   function disconnect() { try { if (S.dev && S.dev.gatt && S.dev.gatt.connected) S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; }
-  global.GMTPhomemo = { open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, find: find, units: units, jobCfg: jobCfg, _S: S };
+  global.GMTPhomemo = { BUSYMSG: BUSYMSG, linkInfo: linkInfo, open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, find: find, units: units, jobCfg: jobCfg, _S: S };
 })(window);

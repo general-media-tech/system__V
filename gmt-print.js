@@ -234,7 +234,7 @@
     var n = global.navigator || {};
     return { bluetooth: !!n.bluetooth, usb: !!n.usb, serial: !!n.serial, system: typeof global.print === 'function', wifi: false,
       why: { usb: n.usb ? 'WebUSB متاح — سيُطلب اختيار الجهاز بعد نقرة المستخدم' : 'المتصفّح لا يدعم WebUSB', serial: n.serial ? 'Web Serial متاح — الإذن يُطلب بعد نقرة المستخدم' : 'المتصفّح لا يدعم Web Serial', wifi: 'المتصفّح لا يتصل مباشرةً بطابعة Wi-Fi (يلزم وسيط/تطبيق) — غير مدعوم',
-             bluetooth: n.bluetooth ? '' : 'استعمل Chrome على أندرويد أو الكمبيوتر (لا يعمل على آيفون)' } };
+             bluetooth: n.bluetooth ? '' : 'اطبع من موبايل أندرويد أو من الكمبيوتر — الآيباد والآيفون: احفظ المهمّة وبتطلع هونيك بنفس الحساب' } };
   }
   function connectionsFor(modelId) {
     var m = MODELS[modelId] || MODELS['phomemo-m110'], pl = platform();
@@ -301,7 +301,7 @@
       if (O.labels && O.labels.actions && !O.labels.actions.print_job) O.labels.actions.print_job = 'طباعة';
       O.log({ action: 'print_job', entity: 'print', entityId: e.ref != null && e.ref !== '' ? noPhone(e.ref).slice(0, 40) : (e.job || null), entityName: JOB_KIND[e.op] + (e.title ? ' — ' + noPhone(e.title).slice(0, 60) : ''),
         newValue: { 'النتيجة': e.ok ? 'أُرسلت' : 'فشلت', 'العدد': e.count == null ? '—' : e.count, 'الطابعة': noPhone(e.printer) || '—', 'الرول': noPhone(e.media) || '—' },
-        reason: e.ok ? null : noPhone(e.reason).slice(0, 160), meta: { op: e.op, job: e.job || null, ok: !!e.ok, count: e.count == null ? null : e.count } });
+        reason: e.ok ? null : noPhone(e.reason).slice(0, 160), meta: { op: e.op, job: e.job || null, link: e.link || null, ok: !!e.ok, count: e.count == null ? null : e.count } });
     } catch (_) {}
   }
   function log(e) {
