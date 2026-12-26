@@ -2493,6 +2493,7 @@ function buildInstantInv(d){
       if(!(item._raw&&item._raw.asset)){ const _mn=(typeof prepShort==='function'?prepShort(item).length:0); { const _sn=_serialsOf(item).length, _need=_serNeedOf(item)||_serDevice(item); if(_need||_sn) actEl+=`<button type="button" data-ser-open="${idx}" class="no-print" title="أرقام IMEI/السيريال لهالبند — بتنسجّل بسجلّ الأجهزة لمّا توصل الفاتورة" style="border:0;background:${_sn>=(+item.qty||0)&&_sn?'#ecfdf5':'#eff6ff'};color:${_sn>=(+item.qty||0)&&_sn?'#047857':'#1d4ed8'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🔢 أرقام (${_sn}/${+item.qty||0})</button> `; if(_need&&_sn<Number(item.qty||0)) actEl+=`<small data-ser-warning style="align-self:center;color:#92400e;font-size:10px;font-weight:800">⚠️ باقي ${Number(item.qty||0)-_sn} بلا رقم</small>`; }
       actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`;
+      actEl+=_nsBtn(item,idx);
     const fmt=v=>v&&Number(v)>0?Number(v).toFixed(2):'';
     let _cellN=0;
     const dualCell=(cls,unitVal,qty)=>{
@@ -4372,6 +4373,7 @@ function buildInv(data){
       if(!(item._raw&&item._raw.asset)){ const _mn=(typeof prepShort==='function'?prepShort(item).length:0); { const _sn=_serialsOf(item).length, _need=_serNeedOf(item)||_serDevice(item); if(_need||_sn) actEl+=`<button type="button" data-ser-open="${idx}" class="no-print" title="أرقام IMEI/السيريال لهالبند — بتنسجّل بسجلّ الأجهزة لمّا توصل الفاتورة" style="border:0;background:${_sn>=(+item.qty||0)&&_sn?'#ecfdf5':'#eff6ff'};color:${_sn>=(+item.qty||0)&&_sn?'#047857':'#1d4ed8'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🔢 أرقام (${_sn}/${+item.qty||0})</button> `; if(_need&&_sn<Number(item.qty||0)) actEl+=`<small data-ser-warning style="align-self:center;color:#92400e;font-size:10px;font-weight:800">⚠️ باقي ${Number(item.qty||0)-_sn} بلا رقم</small>`; }
       actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`; }
+      actEl+=_nsBtn(item,idx);
     /* (PUR-F24 · seq B1493 «او ممكن انت تعطيني ايضا فاتوره فيها صف لليورو · ولسعر الشراء الاصلي انا بحتفظ بسعر شراء الاصلي») سطر اليورو تحت كلّ قطعة أوروبية: الواصل € · سعر البائع الأصلي · سعر الصرف — بيطبع */
     /* (22 ك١) لازم يضلّ **برّا** خانة الاسم القابلة للتعديل: كان جوّاها ⇐ قراءة الاسم عند الحفظ أخدت سطر الكلفة معه، وانكتبت كلفة الشراء باسم المنتج وبالمتجر */
     const eurLine=it=>{const e=it&&it._raw&&it._raw.eur; if(!e||e.total==null) return ''; const n=x=>Number(x||0).toFixed(2); const parts=[]; if(Number(e.price)>0&&Number(e.price)!==Number(e.total)) parts.push('سعر البائع '+n(e.price)+'€'); if(Number(e.protection)>0) parts.push('حماية '+n(e.protection)); if(Number(e.eu_shipping)>0) parts.push('شحن '+n(e.eu_shipping)); if(Math.abs(Number(e.discount))>0) parts.push('خصم '+n(Math.abs(e.discount))); return `<div data-inv-eur style="font-size:10px;font-weight:800;color:#1e3a8a;margin-top:2px;">💶 ${n(e.total)}€${parts.length?' ('+eh(parts.join(' · '))+')':''}${e.rate?' × '+eh(String(e.rate)):''}${e.from_combo?' · من كومبو «'+eh(e.from_combo)+'» '+eh(String(e.pct||''))+'%':''}</div>`;};
@@ -6277,6 +6279,35 @@ async function openMissing(idx){
   paint(); document.body.appendChild(w);
 }
 window.openMissing=openMissing;
+/* (PUR-F92 · المالك seq 2910 «بدي خيار بكلّ فاتورة إنّو القطعة غير مخصّصة للبيع، متل صندوق الأكريليك») زرّ لكلّ سطر بفاتورة لسّا ما وصلت:
+   بينحفظ متل «أصل للمحل» الموجود (asset + بلا معرّف منتج) ⇒ ما بيدخل الجرد ولا ينطلب باركوده، والمعرّف القديم محفوظ بـasset_pid للرجعة. ما بيلمس مخزون ولا أسعار. */
+function _nsCan(){ const r=_invOpenRow(); return !!(r&&r.id!=null&&r.status==='transit'&&!r.transferred&&!Object.keys(_movedMap(r)||{}).length); }
+function _nsBtn(item,idx){
+  if(!_nsCan()) return ''; const k=_purNonStock(item); if(k==='box') return '';
+  return `<button type="button" data-ns-toggle="${idx}" class="no-print" title="${k?'بيرجع يدخل الجرد لمّا توصل الفاتورة':'للمحل مو للبيع: ما بتدخل الجرد لمّا توصل الفاتورة'}" style="border:0;background:${k?'#ecfdf5':'#f8fafc'};color:${k?'#047857':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">${k?'رجّعها للبيع':'مو للبيع'}</button>`;
+}
+async function toggleNonSale(idx){
+  if(_sealGuard()||!_nsCan()) return;
+  const it=d_items_ref[idx], row=_invOpenRow(); if(!it||!row) return; const on=!_purNonStock(it);
+  if(!(await GMTAsk.confirm(on?'«'+it.name+'» ×'+it.qty+' للمحل، مو للبيع؟ لمّا توصل الفاتورة ما بتدخل الجرد، وكلفتها بتضلّ بالفاتورة.':'«'+it.name+'» ×'+it.qty+' بترجع للبيع؟ لمّا توصل الفاتورة بتدخل الجرد.',{title:on?'مو للبيع':'رجّعها للبيع',okText:on?'إي، للمحل':'إي، للبيع'}))) return;
+  try{
+    /* نقرأ الفاتورة من القاعدة لحظة الحفظ ⇒ ما منكتب فوق تعديل من جهاز تاني */
+    const fr=await sb('GET',`/rest/v1/import_log?id=eq.${row.id}&select=status,transferred,transfer_moved,items_snapshot`), R=(Array.isArray(fr)?fr:(fr&&fr.data)||[])[0];
+    let snap=R&&R.items_snapshot; if(typeof snap==='string') snap=JSON.parse(snap);
+    if(!R||R.status!=='transit'||R.transferred||!Array.isArray(snap)){ toast('الفاتورة تغيّرت من جهاز تاني — سكّرها وافتحها من جديد','err'); return; }
+    const x=snap[idx], was=(row.items_snapshot||[])[idx]; if(!x||!was||x.name!==was.name||String(x.id||'')!==String(was.id||'')||Number(x.qty)!==Number(was.qty)){ toast('السطر تغيّر من جهاز تاني — سكّر الفاتورة وافتحها من جديد','err'); return; }
+    const y={...x}, tag=' · أصل للمحل — مو للبيع';
+    if(on){ y.asset=true; y.asset_pid=x.id||null; y.id=null; y.notes=String(x.notes||'')+tag; }
+    else { y.id=x.id||x.asset_pid||null; delete y.asset; delete y.asset_pid; y.notes=String(x.notes||'').replace(/ *·? *أصل للمحل[^·]*/g,'').replace(/ *· *استخدام شخصي/g,'').trim(); }
+    snap=snap.slice(); snap[idx]=y;
+    await sb('PATCH',`/rest/v1/import_log?id=eq.${row.id}`,{items_snapshot:snap},{Prefer:'return=minimal'});
+    row.items_snapshot=snap;
+    try{ window.GMTAudit&&GMTAudit.log({action:'po_line_nonsale',entity:'import_log',entityId:String(row.id),entityName:row.inv_number||'',field:it.name,oldValue:on?'للبيع':'مو للبيع',newValue:on?'مو للبيع':'للبيع',sovereign:false}); }catch(_){}
+    toast(on?'صارت للمحل — ما بتدخل الجرد':(y.id?'رجعت للبيع':'رجعت للبيع — اربطها بمنتج قبل الاستلام'),'ok');
+    openInvFromList(row.id);
+  }catch(err){ toast('ما انحفظ: '+(window.GMTApiErr?GMTApiErr.say(err):err.message),'err'); }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-ns-toggle]'); if(!b) return; e.preventDefault(); e.stopPropagation(); toggleNonSale(+b.dataset.nsToggle); },true);
 function _serNeedOf(it){ try{ if(!window.GMTSerial||!it) return ''; const p=it.product||(it._cartRef&&it._cartRef.product)||((typeof prods!=='undefined'&&prods)?prods.find(x=>String(x.id)===String(it.id||(it._raw&&it._raw.id))):null)||it._raw||{}; return GMTSerial.need(p)||''; }catch(_){ return ''; } }
 /* جهاز حسب تصنيفه (كاميرا/درون) — بيظهرله زرّ الأرقام بالشراء حتى لو ما انفعّل إعداده (اختياري، ما بيلزم حدا) */
 function _serDevice(it){ try{ const p=(it&&it.product)||prods.find(x=>String(x.id)===String(it&&it.id))||{}; return !!(GMTSerial.isDevice&&GMTSerial.isDevice(p)); }catch(_){ return false; } }
@@ -8241,13 +8272,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1791"></script>
+<script src="gmt-pwa.js?v=20261215b1795"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1755"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1791"></script>
+<script src="gmt-whatsnew.js?v=20261215b1795"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
