@@ -864,7 +864,7 @@ switch (_a.label) {
 case 0:
 A = adm(), ch = [{ k: 'xls', t: 'نزّله إكسل' }, { k: 'imp', t: 'دخّل ملف إكسل' }, { k: 'copy', t: 'انسخ الباركودات بس' }];
 if (A)
-ch.push({ k: 'trf', t: 'اعمله فاتورة نقل' }, { k: 'sale', t: 'حطّه بسلّة البيع' }, { k: 'lab', t: 'اطبع باركوداتهم' });
+ch.push({ k: 'trf', t: 'اعمله فاتورة نقل' }, { k: 'sale', t: 'حطّه بسلّة البيع' }, { k: 'lab', t: 'اطبع باركوداتهم' }, { k: 'mode', t: 'إعداد: العدّ الأعمى الافتراضي' });
 ch.push({ k: 'clear', t: 'ابدأ من الصفر' });
 return [4, g.GMTAsk.choose('شو بدّك تعمل باللي انمسح؟', { title: 'المزيد', choices: ch, cancelText: 'رجوع' })];
 case 1:
@@ -873,6 +873,8 @@ if (!k)
 return [2];
 if (k === 'xls')
 return [2, xls()];
+if (k === 'mode')
+return [2, askMode()];
 if (k === 'imp') {
 i = doc.createElement('input');
 i.type = 'file';
@@ -940,6 +942,97 @@ return [2];
 });
 });
 }
+var FROM = new Date(2027, 0, 1), MK = 'gmt_blind_default', MODES = { auto: 'تلقائي (من ١/١/٢٠٢٧)', on: 'دايماً', off: 'مطفي' };
+function mode() {
+return __awaiter(this, void 0, void 0, function () {
+var v, r, _3;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+v = '';
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, rest('GET', 'gmt_settings?key=eq.stocktake_blind&select=value')];
+case 2:
+r = _a.sent();
+v = (r && r[0] && r[0].value) || 'auto';
+try {
+g.localStorage.setItem(MK, v);
+}
+catch (_) { }
+return [3, 4];
+case 3:
+_3 = _a.sent();
+try {
+v = g.localStorage.getItem(MK) || '';
+}
+catch (e) { }
+return [3, 4];
+case 4: return [2, MODES[v] ? v : 'auto'];
+}
+});
+});
+}
+function isDefault() {
+return __awaiter(this, void 0, void 0, function () { var m; return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, mode()];
+case 1:
+m = _a.sent();
+return [2, m === 'auto' ? new Date(now()) >= FROM : m === 'on'];
+}
+}); });
+}
+function setMode(v) {
+return __awaiter(this, void 0, void 0, function () {
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+if (!adm() || !MODES[v])
+return [2, false];
+return [4, rest('POST', 'gmt_settings?on_conflict=key', [{ key: 'stocktake_blind', value: v }], 'resolution=merge-duplicates,return=minimal')];
+case 1:
+_a.sent();
+try {
+g.localStorage.setItem(MK, v);
+}
+catch (_) { }
+return [2, true];
+}
+});
+});
+}
+function askMode() {
+return __awaiter(this, void 0, void 0, function () {
+var cur, v, e_9;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, mode()];
+case 1:
+cur = _a.sent();
+return [4, g.GMTAsk.choose('متى الموظّف ما بيشوف رقم النظام وهو عم يعدّ؟\nهلّق: ' + MODES[cur], { title: 'العدّ الأعمى الافتراضي', choices: Object.keys(MODES).map(function (k) { return { k: k, t: MODES[k] }; }), cancelText: 'رجوع' })];
+case 2:
+v = _a.sent();
+if (!v)
+return [2];
+_a.label = 3;
+case 3:
+_a.trys.push([3, 5, , 6]);
+return [4, setMode(v)];
+case 4:
+if (_a.sent())
+say('العدّ الأعمى الافتراضي: ' + MODES[v]);
+return [3, 6];
+case 5:
+e_9 = _a.sent();
+say('ما انحفظ: ' + e_9.message, 'warn');
+return [3, 6];
+case 6: return [2];
+}
+});
+});
+}
 function typeIt() {
 return __awaiter(this, void 0, void 0, function () {
 var v, f, w, L, c;
@@ -973,7 +1066,7 @@ return [2];
 });
 }
 function camera() {
-return __awaiter(this, void 0, void 0, function () { var e_9; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var e_10; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 _a.trys.push([0, 2, , 3]);
@@ -983,8 +1076,8 @@ _a.sent();
 g.GMTScan.camera(function (c) { scan(c); }, { continuous: true, title: 'امسح قطعة قطعة', known: P.list });
 return [3, 3];
 case 2:
-e_9 = _a.sent();
-say(e_9.message, 'warn');
+e_10 = _a.sent();
+say(e_10.message, 'warn');
 return [3, 3];
 case 3: return [2];
 }
@@ -1176,7 +1269,7 @@ el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 function open(o) {
 return __awaiter(this, void 0, void 0, function () {
-var b, _3, e_10;
+var b, _4, e_11;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -1231,7 +1324,7 @@ if (S)
 say('رجعنالك الجرد اللي كنت بلّشته');
 return [3, 11];
 case 10:
-_3 = _a.sent();
+_4 = _a.sent();
 return [3, 11];
 case 11:
 if (!S)
@@ -1241,8 +1334,8 @@ rest('GET', 'gmt_serials?select=code,product_id&status=in.(in_stock,returned)&br
 KNOWN[String(r.code).toUpperCase()] = { code: r.code, pid: r.product_id }; }); }).catch(function () { });
 return [3, 13];
 case 12:
-e_10 = _a.sent();
-say('ما فتح الجرد: ' + e_10.message, 'warn');
+e_11 = _a.sent();
+say('ما فتح الجرد: ' + e_11.message, 'warn');
 return [2, null];
 case 13:
 M = g.GMTModal.open({ title: 'الجرد الأعمى', body: '', size: 'full', id: 'gmt-blind', onBack: function () { if (step === 'check') {
@@ -1294,5 +1387,5 @@ return true;
 }
 return false;
 }
-g.GMTBlind = { open: open, scan: scan, cmd: cmd, isOpen: function () { return !!M; }, _state: function () { return { S: S, step: step, pend: pend, R: R }; }, _wip: wip };
+g.GMTBlind = { isDefault: isDefault, setMode: setMode, open: open, scan: scan, cmd: cmd, isOpen: function () { return !!M; }, _state: function () { return { S: S, step: step, pend: pend, R: R }; }, _wip: wip };
 })(window);

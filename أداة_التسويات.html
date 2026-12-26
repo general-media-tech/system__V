@@ -14,7 +14,7 @@
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b1428"></script>
 <script src="gmt-tools.js?v=20261215b1635"></script>
-  <script src="gmt-wedge.js?v=20261215b1402" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
+  <script src="gmt-wedge.js?v=20261215b1666" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b1655"></script>
 <script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
@@ -433,16 +433,21 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     function fixed(x, v) { return M.some(function (m) { return m.ref_type === 'products_update' && String(m.item_id) === String(x.product_id) && m.branch_key === x.bk && m.t > v.t && m.t < v.t + 36 * 36e5; }); }
     var byI = {}; I.forEach(function (v) { byI[v.id] = v; v.t = Date.parse(v.created_at); });
     function eat(x, v, ok) { M.forEach(function (m) { if (x.need > 0 && m.left > 0 && String(m.item_id) === String(x.product_id) && m.branch_key === x.bk && ok(m)) { var q = Math.min(x.need, m.left); x.need -= q; m.left -= q; } }); }
+    /* (POS-F42) بند بيع بلا منتج مربوط ⇒ ما في شي بينخصم أصلاً، وكان ينقفز عنه بصمت */
+    var loose = T.filter(function (x) { return !x.product_id && byI[x.invoice_id] && Number(x.qty) > 0; });
     T = T.filter(function (x) { return x.product_id && byI[x.invoice_id] && Number(x.qty) > 0; });
     T.forEach(function (x) { var v = byI[x.invoice_id]; x.need = Number(x.qty); x.bk = x.branch_key || v.branch_key; eat(x, v, function (m) { return m.ref_id != null && String(m.ref_id) === String(v.id); }); });
     T.forEach(function (x) { var v = byI[x.invoice_id]; eat(x, v, function (m) { return !m.ref_id && m.t > v.t - 36e5 && m.t < v.t + 36 * 36e5; }); });
     var bad = T.filter(function (x) { return x.need > 0 && !fixed(x, byI[x.invoice_id]); });
-    r.count = bad.length;
-    r.lines = bad.slice(-10).reverse().map(function (x) {
+    r.count = bad.length + loose.length;
+    r.lines = loose.slice(-5).reverse().map(function (x) {
+      var v = byI[x.invoice_id];
+      return '#' + esc(v.inv_number || v.id) + ' — ' + esc(x.product_name) + ' ×' + esc(x.qty) + ' · ' + esc(v.branch_name || x.branch_key || v.branch_key) + ' · 🔗 البند مو مربوط بمنتج، فما نقص شي من المخزون';
+    }).concat(bad.slice(-10).reverse().map(function (x) {
       var v = byI[x.invoice_id], swap = M.filter(function (m) { return m.left > 0 && m.ref_type === 'sale' && m.branch_key === x.bk && Math.abs(m.t - v.t) < 6e5; })[0];
       var nm = swap && (swap.item_name || ((prods || []).find(function (p) { return String(p.id) === String(swap.item_id); }) || {}).name);
       return '#' + esc(v.inv_number || v.id) + ' — ' + esc(x.product_name) + ' ×' + esc(x.need) + ' · ' + esc(v.branch_name || x.bk) + (nm ? ' · ⚠️ يمكن نقصت بدالها: «' + esc(nm) + '»' : '');
-    });
+    }));
     return r;
   }
   async function expenses() {
@@ -603,8 +608,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1565" defer></script>
-<script src="gmt-pwa.js?v=20261215b1655"></script>
-<script src="gmt-whatsnew.js?v=20261215b1655"></script>
-<script src="gmt-refresh.js?v=20261215b1551"></script>
+<script src="gmt-pwa.js?v=20261215b1666"></script>
+<script src="gmt-whatsnew.js?v=20261215b1666"></script>
+<script src="gmt-refresh.js?v=20261215b1666"></script>
 </body>
 </html>

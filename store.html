@@ -604,7 +604,7 @@ window.GMT_PUBLIC = 1;</script>
 <!-- ══ MAIN ═══════════════════════════════════ -->
 <!-- (STO-F32) أثناء البحث: النتائج وحدها تحت خانة البحث -->
 <!-- (STO-F90) بنرات الماركات: مصدر واحد للمتجر والموقع -->
-<script src="gmt-brands.js?v=20261215b785"></script>
+<script src="gmt-brands.js?v=20261215b1661"></script>
 <style>#main-content.gmt-searching>:not([data-container="products-area"]),#main-content.gmt-searching>[data-container="products-area"]>:not(#search-results-section){display:none!important}</style>
 <main id="main-content">
     <h1 class="sr-h1">متجر General Media Tech — كاميرات وعدسات وإضاءة وصوت ومعدّات تصوير</h1>
@@ -1436,11 +1436,12 @@ function renderProducts() {
         }
     } catch (_) {}
 
+    const _byCat = new Map();   /* (CRIT-F12) فرز المنتجات على الأقسام مرّة وحدة بدل مرّة لكلّ قسم */
+    store.products.forEach(p => new Set(_getProductCategories(p)).forEach(c => { const l = _byCat.get(c); if (l) l.push(p); else _byCat.set(c, [p]); }));
     _catOrdered().forEach(cat => {
         if (_newSec && !_catHasParent(cat) && _mx.has(String(cat.id))) { frag.appendChild(_newSec); _newSec = null; }   // قبل أوّل قسم جامع
         // collect products for this category
-        const prods = store.products
-            .filter(p => _getProductCategories(p).includes(cat.id))
+        const prods = (_byCat.get(cat.id) || []).slice()
             .sort((a,b) => {
                 // per-category order support
                 const oa = (a.category_orders && a.category_orders[cat.id]) ?? (a.order||0);
@@ -1449,12 +1450,12 @@ function renderProducts() {
             });
         /* (TASK-0305) قسمٌ رئيسيّ له فروع: عنوانه فوق صفوف فروعه (والشريط العلوي يقفز إليه) */
         const kids = _catKids(cat.id);
-        if (kids.length && kids.some(k => store.products.some(p => _getProductCategories(p).includes(k.id))) ) {
+        if (kids.length && kids.some(k => _byCat.has(k.id)) ) {
             const ph = document.createElement('h2');
             ph.className = 'font-bold text-[20px] px-4 mt-8 mb-1';
             ph.textContent = cat.name; ph.dataset.catHead = cat.id; ph.onclick = () => GMTCat.go(cat.id);   /* (seq B700) علامة العنوان: إدراج «باقات وعروض» قبله لا بعده */
             /* (TASK-B0397 · المالك seq B653 «الأقسام الجدد لازم الهم صور مصغرة حطها على نمط القدام») شريط الأقسام الفرعية بصورها تحت العنوان — يقفز للقسم */
-            const live = kids.filter(k => store.products.some(p => _getProductCategories(p).includes(k.id)));
+            const live = kids.filter(k => _byCat.has(k.id));
             const strip = document.createElement('div');
             strip.className = 'sub-strip'; strip.dataset.subStrip = cat.id;
             strip.innerHTML = live.map(k => `<button type="button" class="sub-chip" data-sub-go="${escHtml(k.id)}">${k.image ? `<span class="sub-img"><img ${gmtThumbAttrs(k.image)} alt=""></span>` : `<span class="sub-img"><i class="ph ${k.icon || 'ph-squares-four'}"></i></span>`}<span class="sub-nm">${escHtml(k.short_name || String(k.name || '').split(/\s[·—]\s/)[0])}</span></button>`).join('');
@@ -3312,10 +3313,14 @@ let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
 function _renderRelNet(prod){
     const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); if(!window.GMTKit||!prod) return; const id=String(prod.id);
-    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1472',()=>!!window.GMTRelNet).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1661',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
         const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); }).catch(()=>{});
     window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
 }
+/* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
+async function _rnWarm(){ if(_rnOf===store.products&&_rnRows) return; const src=store.products, P=(src||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)), out=[]; let t=performance.now();
+    for(const p of P){ const r=GMTRelNet.fromStore(p,_catPath); if(GMTRelNet.warm) GMTRelNet.warm(r); out.push(r); if(performance.now()-t>10){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); } }
+    if(src===store.products){ _rnRows=out; _rnOf=src; } }
 function openRelNet(){
     const id=String(_pmId); if(!window.GMTRelNet) return;
     _lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal).then(()=>{ const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
@@ -4218,7 +4223,8 @@ async function initStore(){
     try { window._notifPlace = _notifPlace; if (window.GMTStoreOnboard) { GMTStoreOnboard.auto(); GMTStoreOnboard.welcome().then(()=>{ try{ renderCartItems(); }catch(_){} }); } } catch(_){}
 
     const cached=_cache.get('store');
-    if(cached){ _applyRecord(cached); renderAll(); _contentReady=true;_storeStallClear(); _tryCloseIntro(); if(!window._deepLinkApplied) setTimeout(_applyDeepLink, window.__gmtDirect?0:500); _refreshBackground(); return; }
+    if(cached){ await new Promise(r=>setTimeout(r,0));   /* (CRIT-F12) الشاشة بترسم قبل ما نبلّش الشغل التقيل */
+        _applyRecord(cached); renderAll(); _contentReady=true;_storeStallClear(); _tryCloseIntro(); if(!window._deepLinkApplied) setTimeout(_applyDeepLink, window.__gmtDirect?0:500); _refreshBackground(); return; }
 
     /* (TASK-0300 · المالك seq 322) «لازم يحمل له أثناء الانترو، يفتح له الواجهة فوراً … وفي الخلفية تنزل»:
        الزائر الجديد (من إنستغرام مثلاً — لا نسخة على جهازه) كان ينتظر الكتالوج كاملاً (~١٫١ م.ب) فيُغلق الانترو على مربّعات فارغة.
@@ -4230,13 +4236,14 @@ async function initStore(){
     let _last = null; try { _last = JSON.parse(localStorage.getItem(STORE_LAST_GOOD) || 'null'); } catch (_) {}
     if (_last && _last.rec && Array.isArray(_last.rec.products) && _last.rec.products.length && Date.now() - _last.at < 14 * 864e5) {
         _applyRecord(Object.assign({}, _last.rec, { __fromCache: true }));
+        window.__gmtCatWait = true;   /* (STO-F100) نسخة محفوظة: قسم جديد ممكن ما يكون فيها */
         renderAll(); _contentReady = true; _tryCloseIntro();
         let ua = null;
         try { const r = await _sb.from(CONFIG.TABLE_STORE).select('updated_at').eq('id', 1).single(); ua = r && r.data && r.data.updated_at; } catch (_) {}
-        if (ua && ua === _last.rec.updated_at) { _cache.set('store', _last.rec); setTimeout(_applyDeepLink, 500); return; }
+        if (ua && ua === _last.rec.updated_at) { window.__gmtCatWait = false; _cache.set('store', _last.rec); setTimeout(_applyDeepLink, 500); return; }
         const fresh = await fetchStoreRecord().catch(() => null);
         if (fresh) { const y0 = window.scrollY; _applyFresh(fresh, _last.rec); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
-        setTimeout(_applyDeepLink, 500);
+        window.__gmtCatWait = false; setTimeout(_applyDeepLink, 500);
         return;
     }
     const fullP = fetchStoreRecord().catch(() => null);
@@ -4846,7 +4853,9 @@ function renderAll(){
        (renderAll يتكرّر مع التحديث بالخلفية — لا نعيد فتح المنتج في كل مرّة). */
     if (!window._deepLinkApplied && store.products && store.products.length) {
         window._deepLinkApplied = true;
-        try { _applyDeepLink(); } catch (e) { console.warn('[GMT] تعذّر فتح رابط المنتج:', e); }
+        /* (CRIT-F12) بدفعة لحالها: رسم الرئيسية وفتح المنتج سوا كانوا يوقّفوا الشاشة على الموبايل الضعيف */
+        const dl = () => { try { _applyDeepLink(); } catch (e) { console.warn('[GMT] تعذّر فتح رابط المنتج:', e); } };
+        if (/^#product=/.test(location.hash)) setTimeout(dl, 0); else dl();
     }
 }
 // رابط منتج يُفتح والصفحة مفتوحة أصلاً (تغيير الـ#)
@@ -4906,7 +4915,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1655"></script>
+<script src="gmt-pwa.js?v=20261215b1666"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4951,7 +4960,7 @@ window.gmtNoResultHelp=function(box,q){
  list.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='gmt-sug';b.textContent=p.name+(+p.price>0?' — '+smU(+p.price,p.inv_id||p.id):'');b.style.cssText='display:block;width:100%;text-align:right;border:1px solid #eee;border-radius:12px;background:#fff;color:#111;padding:10px;margin:4px 0;font:inherit';b.onclick=()=>openProductModal(p.id);d.append(b)});
  box.append(d)};
 </script>
-<script src="gmt-store-cat.js?v=20261215b785"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
+<script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
 <script src="gmt-store-onboard.js?v=20261215b1594"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-info.js?v=20261215b1565"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->

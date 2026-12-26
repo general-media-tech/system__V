@@ -47,20 +47,20 @@ const get = q => H.call('/rest/v1/' + q, undefined, 'GET');
   m = await run([A.id, B.id], 'inventory', { 'binv-branch': 'haleb' }, 'bulkDoInventory');
   ok((await row(A)).haleb === 5 && (await row(B)).haleb === 2 && /اكتب الكمّية/.test(m), 'bulkDoInventory: خانة فاضية ⇐ ما بيصفّر المحدَّد');
   const n0 = (await invs()).length;
-  m = await run([A.id, B.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '٣', 'binv-mode-val': 'add' }, 'bulkDoInventory');
+  m = await run([A.id, B.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '٣', 'binv-mode-val': 'add', 'binv-why': 'فحص' }, 'bulkDoInventory');
   [a, b, d] = [await row(A), await row(B), await row(D)];
   ok(a.haleb === 8 && b.haleb === 5 && d.haleb === 7 && a.daraa === 1, 'bulkDoInventory: +٣ بحلب للمحدَّد بس: ' + [a.haleb, b.haleb, d.haleb, a.daraa]);
   let iv = await invs(); const last = iv[iv.length - 1];
   ok(iv.length === n0 + 1 && last.status === 'received' && /تعديل جماعي/.test(last.title), 'bulkDoInventory: فاتورة تسوية وحدة مستلَمة: ' + last.title);
   ok(/جماعي أ: 5 ⇐ 8/.test(m), 'bulkDoInventory: التأكيد بيعرض قبل ⇐ بعد');
-  m = await run([A.id, B.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '6', 'binv-mode-val': 'subtract' }, 'bulkDoInventory');
+  m = await run([A.id, B.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '6', 'binv-mode-val': 'subtract', 'binv-why': 'فحص' }, 'bulkDoInventory');
   ok((await row(A)).haleb === 8 && (await row(B)).haleb === 5 && /الخصم أكبر من الموجود/.test(m) && (await invs()).length === iv.length, 'bulkDoInventory: خصم فوق الموجود ⇐ ما بيتغيّر شي ولا فاتورة');
   /* بيع من جهاز تاني بعد فتح الصفحة: القراءة حديثة */
   await H.call('/rest/v1/products?id=eq.' + A.id, { haleb: 4 }, 'PATCH');
-  await run([A.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '1', 'binv-mode-val': 'subtract' }, 'bulkDoInventory');
+  await run([A.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '1', 'binv-mode-val': 'subtract', 'binv-why': 'فحص' }, 'bulkDoInventory');
   ok((await row(A)).haleb === 3, 'bulkDoInventory: بيحسب على الكمّية الحالية بالقاعدة (4−1): ' + (await row(A)).haleb);
   await pg.evaluate(() => { window.__yes = false; });
-  await run([A.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '0' }, 'bulkDoInventory');
+  await run([A.id], 'inventory', { 'binv-branch': 'haleb', 'binv-qty': '0', 'binv-why': 'فحص' }, 'bulkDoInventory');
   ok((await row(A)).haleb === 3, 'bulkDoInventory: تعيين صفر + «لا» ⇐ ما بيكتب');
   await pg.evaluate(() => { window.__yes = true; bulkCloseModal(); });
 

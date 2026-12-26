@@ -11,6 +11,7 @@ const inline = (pg, id, col, val) => pg.evaluate(async ({ id, col, val }) => {
   const el = document.createElement('span'); document.body.appendChild(el);
   await startInlineEdit(el, id, col, Number(p[col]) || 0);
   const inp = document.querySelector('input.inline-edit-input');
+  if (window.GMTAsk) GMTAsk.prompt = async () => 'تصحيح — اختبار';
   if (inp) { inp.value = String(val); inp.blur(); }
   await new Promise(r => setTimeout(r, 900));
   return { asked, opened: !!inp, isAdmin: !!(window.GMTRole && GMTRole.isAdmin()) };

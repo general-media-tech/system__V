@@ -3,7 +3,7 @@
 var ZX_SRC = 'lib/zxing.min.js';
 if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b1402';
+_w.src = 'gmt-wedge.js?v=20261215b1666';
 document.head.appendChild(_w);
 }
 var _listening = false;

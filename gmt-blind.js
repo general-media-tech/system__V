@@ -249,15 +249,37 @@
     basketItems().forEach(function (i) { if (i.unknown) { if (i.barcode) B.addUnknown(i.barcode, i.qty); } else { B.addItem(i, i.qty, 'blind'); if (i.note) B.setNote(i.pid, i.note); } }); return true;
   }
   async function more() {
-    var A = adm(), ch = [{ k: 'xls', t: 'نزّله إكسل' }, { k: 'imp', t: 'دخّل ملف إكسل' }, { k: 'copy', t: 'انسخ الباركودات بس' }]; if (A) ch.push({ k: 'trf', t: 'اعمله فاتورة نقل' }, { k: 'sale', t: 'حطّه بسلّة البيع' }, { k: 'lab', t: 'اطبع باركوداتهم' }); ch.push({ k: 'clear', t: 'ابدأ من الصفر' });
+    var A = adm(), ch = [{ k: 'xls', t: 'نزّله إكسل' }, { k: 'imp', t: 'دخّل ملف إكسل' }, { k: 'copy', t: 'انسخ الباركودات بس' }]; if (A) ch.push({ k: 'trf', t: 'اعمله فاتورة نقل' }, { k: 'sale', t: 'حطّه بسلّة البيع' }, { k: 'lab', t: 'اطبع باركوداتهم' }, { k: 'mode', t: 'إعداد: العدّ الأعمى الافتراضي' }); ch.push({ k: 'clear', t: 'ابدأ من الصفر' });
     var k = await g.GMTAsk.choose('شو بدّك تعمل باللي انمسح؟', { title: 'المزيد', choices: ch, cancelText: 'رجوع' }); if (!k) return;
     if (k === 'xls') return xls();
+    if (k === 'mode') return askMode();
     if (k === 'imp') { var i = doc.createElement('input'); i.type = 'file'; i.accept = '.xlsx,.xls,.csv'; i.style.cssText = 'position:fixed;left:-99px;opacity:0'; i.setAttribute('data-bl-imp', ''); i.onchange = function () { if (i.files[0]) imp(i.files[0]); i.remove(); }; doc.body.appendChild(i); i.click(); return; }
     if (k === 'copy') { var tx = basketItems().map(function (x) { return (x.barcode || x.name) + '\t' + x.qty; }).join('\n'); try { await navigator.clipboard.writeText(tx); say('انتسخت الباركودات'); } catch (_) { say('الجهاز ما سمح بالنسخ. نزّله إكسل.', 'warn'); } return; }
     if (k === 'clear') { if (!(await g.GMTAsk.confirm('بينمسح كلّ اللي عدّيته (' + sum() + ').', { title: 'ابدأ من الصفر', okText: 'امسحه', danger: true }))) return; var w = S.wip, b = S.branch, bn = S.bname; if (w) rest('PATCH', 'stock_counts?id=eq.' + w + '&details->>source=eq.blind_wip', { details: { source: 'blind_wip', status: 'dropped', state: S, by: who(), updated_at: now() } }, 'return=minimal').catch(wipErr); S = fresh(b, bn); last = null; pend = ''; HIST = []; clearTimeout(wipT); try { g.localStorage.removeItem(key()); } catch (_) {} paint(); return; }
     if (!basketItems().length) { say('امسح قطعة أوّل', 'warn'); return; }
     if (k === 'lab') { await lib('GMTLabels', 'gmt-labels.js'); g.GMTLabels.print(basketItems().filter(function (x) { return x.barcode && !x.unknown; }), { title: 'باركودات الجرد' }); return; }
     if (await toBasket()) g.location.href = k === 'trf' ? 'inventory.html?transfer=1&basket=1' : 'pos.html?go=basket';
+  }
+  /* المالك «أكيد خاصّة بعد 1/1/2027»: من هالتاريخ العدّ الأعمى (الموظّف ما بيشوف رقم النظام) هو الافتراضي.
+     الأدمن بيبدّلها: gmt_settings.stocktake_blind = on · off · auto (حسب التاريخ). */
+  var FROM = new Date(2027, 0, 1), MK = 'gmt_blind_default', MODES = { auto: 'تلقائي (من ١/١/٢٠٢٧)', on: 'دايماً', off: 'مطفي' };
+  async function mode() {
+    var v = '';
+    try { var r = await rest('GET', 'gmt_settings?key=eq.stocktake_blind&select=value'); v = (r && r[0] && r[0].value) || 'auto'; try { g.localStorage.setItem(MK, v); } catch (_) {} }
+    catch (_) { try { v = g.localStorage.getItem(MK) || ''; } catch (e) {} }
+    return MODES[v] ? v : 'auto';
+  }
+  async function isDefault() { var m = await mode(); return m === 'auto' ? new Date(now()) >= FROM : m === 'on'; }
+  async function setMode(v) {
+    if (!adm() || !MODES[v]) return false;
+    await rest('POST', 'gmt_settings?on_conflict=key', [{ key: 'stocktake_blind', value: v }], 'resolution=merge-duplicates,return=minimal');
+    try { g.localStorage.setItem(MK, v); } catch (_) {}
+    return true;
+  }
+  async function askMode() {
+    var cur = await mode(), v = await g.GMTAsk.choose('متى الموظّف ما بيشوف رقم النظام وهو عم يعدّ؟\nهلّق: ' + MODES[cur], { title: 'العدّ الأعمى الافتراضي', choices: Object.keys(MODES).map(function (k) { return { k: k, t: MODES[k] }; }), cancelText: 'رجوع' });
+    if (!v) return;
+    try { if (await setMode(v)) say('العدّ الأعمى الافتراضي: ' + MODES[v]); } catch (e) { say('ما انحفظ: ' + e.message, 'warn'); }
   }
   /* بحث بالاسم أو الباركود بإيده */
   async function typeIt() {
@@ -321,5 +343,5 @@
     if (c === 'COUNT') { open(); return true; } if (!M) return false;
     if (c === 'UNDO') { undo(); return true; } if (c === 'DONE') { if (step === 'scan') finish(); else if (step === 'check') send(); return true; } return false;
   }
-  g.GMTBlind = { open: open, scan: scan, cmd: cmd, isOpen: function () { return !!M; }, _state: function () { return { S: S, step: step, pend: pend, R: R }; }, _wip: wip };
+  g.GMTBlind = { isDefault: isDefault, setMode: setMode, open: open, scan: scan, cmd: cmd, isOpen: function () { return !!M; }, _state: function () { return { S: S, step: step, pend: pend, R: R }; }, _wip: wip };
 })(window);

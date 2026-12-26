@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   await H.seed();
   await H.call('/rest/v1/banners', [
-    { slot: 'bottom', sort_order: 1, is_active: true, image_url: 'https://example.com/b1.jpg', alt_text: 'بصورة' },
+    { slot: 'bottom', sort_order: 1, is_active: true, image_url: 'gmt-icon-192.png?n=b1.jpg', alt_text: 'بصورة' },
     { slot: 'bottom', sort_order: 2, is_active: true, image_url: '', alt_text: 'Canon EOS R5' },
     { slot: 'bottom', sort_order: 3, is_active: true, image_url: null, alt_text: 'خدمات الكفالة' },
     { slot: 'top', sort_order: 1, is_active: true, image_url: '', alt_text: 'فارغ' }]);

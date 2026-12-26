@@ -23,7 +23,7 @@ window.GMT_OPLOG_SKIP = ['products'];</script>
      صارت تُحمَّل عند أوّل استعمالٍ فعلي عبر `GMTLazyLib.need(...)`.
      ══════════════════════════════════════════════════════════════════════ -->
 <script src="gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="gmt-scanbasket.js?v=20261215b1402" defer></script>
+<script src="gmt-scanbasket.js?v=20261215b1666" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="lib/supabase.min.js?v=20261003"></script>
@@ -2315,7 +2315,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-browser.js?v=20261215b391" defer></script>
   <script src="gmt-reconcile.js?v=20261215b1292" defer></script>
   <script src="gmt-balance.js?v=20261215b1565" defer></script>
-  <script src="gmt-lens.js?v=20261215b1472" defer></script>
+  <script src="gmt-lens.js?v=20261215b1666" defer></script>
   <script src="gmt-suggest.js?v=20261215b1472"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
   <script src="gmt-match.js?v=20261215b391"></script>
@@ -2334,7 +2334,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-notify.js?v=20261215b1565" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1522"></script>
   <script src="gmt-auth.js?v=20261215b1428"></script>
-  <script src="gmt-scan.js?v=20261215b1402"></script>
+  <script src="gmt-scan.js?v=20261215b1666"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-custody.js?v=20261215b1565" defer></script><!-- (ACC-D06) «عند ناس» -->
   <script src="gmt-dist.js?v=20261215b391"></script><!-- (TASK-A0593 · المالك seq A1144) توزيع المخزون: مكوّنٌ مشترك -->
@@ -7295,6 +7295,24 @@ function invQtyUnlockSet(reason) {
     sessionStorage.setItem('gmt_qty_unlock_s', '1');
   } catch (e) {}
 }
+/* (SH-VISION ① · سبب إلزامي لكلّ تعديل كمّية يدوي) — نفس أسباب INV_REASONS.manual · سبب فكّ القفل جاهز بالخانة */
+async function invQtyReason(what) {
+  let last = ''; try { last = localStorage.getItem('gmt_qty_unlock_reason') || ''; } catch (_) {}
+  const r = await GMTAsk.prompt(what + '\nاكتب سبب تعديل الكمّية (إلزامي):', { title: '📦 سبب تعديل الكمّية', value: last === 'تعديل يدوي' ? '' : last, suggest: INV_REASONS.manual });
+  const why = String(r || '').trim();
+  if (!why) showToast('ما تعدّلت الكمّية — السبب إلزامي', 'warning');
+  return why;
+}
+function invQtyStamp(why) { return { qty_manual_reason: why, qty_manual_at: new Date().toISOString() }; }
+/* بعد فاتورة التسوية: السبب بينكتب على المنتج كمان (الكمّية ما بتنلمس) */
+async function invQtyStampSaved(ids, why) {
+  const st = invQtyStamp(why);
+  for (let i = 0; i < ids.length; i += 60) {
+    const r = await sbFetch('PATCH', `/rest/v1/products?id=in.(${ids.slice(i, i + 60).map(encodeURIComponent).join(',')})`, st);
+    if (r && r.error) console.warn('[GMT] qty_manual_reason', r.error);
+  }
+  const set = new Set(ids.map(String)); allProducts.forEach(p => { if (set.has(String(p.id))) Object.assign(p, st); });
+}
 async function unlockQtyFields() {
   if (window.GMTAudit && typeof GMTAudit.require === 'function') {
     const ok = await GMTAudit.require({
@@ -7378,6 +7396,14 @@ async function saveProduct() {
     if (bad.length && !(await GMTAsk.confirm(bad.map(x => '• ' + x[1]).join('\n') + '\n\nيمكن في رقم زايد بالكتابة. أحفظه هيك؟', { title: 'تأكّد من السعر', okText: 'احفظ هيك', cancelText: 'رجوع أصلّحه' }))) { const f = document.getElementById(bad[0][0]); if (f) { f.focus(); try { f.select(); } catch (_) {} } return; }
   }
 
+  /* تغيّرت كمّية من النافذة (بعد فكّ القفل) ⇒ سبب إلزامي لهالتعديل */
+  let _qtyWhy = '';
+  if (editingProductId && invQtyUnlocked()) {
+    const exQ = allProducts.find(p => String(p.id) === String(editingProductId)) || {};
+    const changed = columns.filter(c => !c.fixed && c.includeInTotal).some(c => { const el = document.getElementById('bf-' + c.key); return el && (Number(el.value) || 0) !== (Number(exQ[c.key]) || 0); });
+    if (changed && !(_qtyWhy = await invQtyReason('«' + name + '»'))) return;
+  }
+
   showLoading('جارٍ الحفظ...');
 
   // ── قراءة بيانات الصورة من الفورم ──
@@ -7426,10 +7452,9 @@ async function saveProduct() {
     const el = document.getElementById('bf-' + col.key);
     if (!editingProductId) {
       product[col.key] = 0;                                   // منتج جديد = صفر دائماً
-    } else if (_qtyUnlocked) {
-      product[col.key] = Number(el ? el.value : 0) || 0;      // استثناء موثَّق
-      product.qty_manual_reason = localStorage.getItem('gmt_qty_unlock_reason') || '';
-      product.qty_manual_at     = new Date().toISOString();
+    } else if (_qtyUnlocked && el) {   /* بلا خانة بالنافذة ⇒ ما منكتب صفر فوق الرقم المسجّل */
+      product[col.key] = Number(el.value) || 0;      // استثناء موثَّق
+      if (_qtyWhy) Object.assign(product, invQtyStamp(_qtyWhy));
     }
     // غير ذلك: لا نُرسل العمود أصلاً ⇒ القاعدة تحتفظ بقيمتها الحقيقية
   });
@@ -8239,6 +8264,13 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
 
   const save = async () => {
     const newVal = Math.max(0, Number(input.value) || 0);
+    /* كمّية فرع: بلا تغيير ⇒ ولا كتابة · تغيّرت ⇒ سبب إلزامي قبل أيّ حفظ */
+    let _why = '';
+    if (_isBranchQty) {
+      if (newVal === (Number(currentVal) || 0)) return;
+      const _p = allProducts.find(x => String(x.id) === String(productId));
+      if (!(_why = await invQtyReason('«' + ((_p && _p.name) || '') + '» — ' + (_colDef.displayName || colKey) + ': ' + currentVal + ' ⇐ ' + newVal))) return;
+    }
     el.textContent = newVal;
     el.className = 'qty-badge ' + (newVal === 0 ? 'zero' : newVal <= 2 ? 'low' : 'good');
     el.ondblclick = () => startInlineEdit(el, productId, colKey, newVal);
@@ -8249,7 +8281,7 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
     updateStats();
 
     if (!isDemo) {
-      const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, { [colKey]: newVal });
+      const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, Object.assign({ [colKey]: newVal }, _why ? invQtyStamp(_why) : {}));
       if (error) {
         showToast('❌ فشل الحفظ: ' + error, 'error');
         // استعادة القيمة القديمة في الذاكرة وبالشاشة (INV-F17-٢: ما بيضلّ رقم «محفوظ» ما انحفظ)
@@ -8264,13 +8296,14 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
         try { if (window.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'price_set', entity: 'products', entityId: productId, entityName: (p && p.name) || '', field: 'price', oldValue: currentVal, newValue: newVal, reason: 'تعديل سريع من جدول الجرد' }); } catch (e) {}
       } else if (_isBranchQty) {
         // INV-5: تسجيل التعديل اليدوي بالسبب (أثر تدقيق) — نفس منطق المودال
-        const _reason = localStorage.getItem('gmt_qty_unlock_reason') || '(بلا سبب مسجَّل)';
+        const _reason = _why;
+        if (p) Object.assign(p, invQtyStamp(_reason));
         try {
           if (window.GMTWarden && GMTWarden.flag) {
             GMTWarden.flag({ kind: 'audit', severity: 'info', feature: 'INV-5', rule: 'OWN-QTY-MANUAL',
               title: 'تعديل كمية يدوي (جدول)',
               what: 'المنتج ' + productId + ' · عمود ' + colKey + ' · ' + currentVal + ' → ' + newVal,
-              why: 'سبب فكّ القفل: ' + _reason });
+              why: 'السبب: ' + _reason });
           } else if (window.GMTBug && GMTBug.log) {
             GMTBug.log('audit', 'INV-5 تعديل كمية يدوي: ' + productId + '/' + colKey + ' ' + currentVal + '→' + newVal + ' · سبب: ' + _reason);
           }
@@ -8965,9 +8998,10 @@ async function _invQtyAdjust(id) {
   const v = await GMTAsk.form('اكتب الكمّية **الموجودة الآن** في كلّ فرع/نقطة بيع. كلّ فرعٍ تتغيّر كمّيته تُصدَر له «فاتورة تسوية» (إضافة أو خصم) تظهر في سجلّ نقطة البيع.', {
     title: '📦 تعديل الكميات — ' + (p.name || ''), okText: 'متابعة',
     fields: brs.map(b => ({ k: b.key, label: (b.icon ? b.icon + ' ' : '') + (b.displayName || b.key) + ' (الآن ' + (Number(fresh[b.key]) || 0) + ')', dir: 'ltr', value: String(Number(fresh[b.key]) || 0) }))
-      .concat([{ k: '__why', label: 'السبب (يُكتب على الفاتورة · اختياري)', placeholder: 'مثال: جرد يدوي · قطعة تالفة' }]),
+      .concat([{ k: '__why', label: 'السبب (إلزامي · يُكتب على الفاتورة)', placeholder: 'مثال: جرد يدوي · قطعة تالفة' }]),
     submit: x => {
       for (const b of brs) { const q = toN(x[b.key]); if (!(q >= 0)) return { error: 'الكمّية لازم تكون رقم صحيح (٠ لـ ٩٩٩٩٩٩) — بلا كسور ولا أحرف', field: b.key }; }
+      if (!String(x.__why || '').trim() && brs.some(b => toN(x[b.key]) !== (Number(fresh[b.key]) || 0))) return { error: 'السبب إلزامي — ليش عم تتغيّر الكمّية؟', field: '__why' };
       return { result: x };
     }
   });
@@ -8975,6 +9009,7 @@ async function _invQtyAdjust(id) {
   const ch = brs.map(b => ({ b, before: Number(fresh[b.key]) || 0, after: toN(x[b.key]) })).filter(r => r.after !== r.before);
   if (!ch.length) { showToast('لا تغيير في أيّ فرع', 'info'); return; }
   const why = String(x.__why || '').trim();
+  if (!why) { showToast('ما تعدّلت الكمّية — السبب إلزامي', 'warning'); return; }
   const ok = await GMTAsk.confirm('«' + p.name + '»\n\n' + ch.map(r => '• ' + (r.b.displayName || r.b.key) + ': ' + r.before + ' ⇐ ' + r.after + ' (' + (r.after > r.before ? '+' : '−') + Math.abs(r.after - r.before) + ')').join('\n') +
     '\n\nتُصدَر ' + ch.length + ' فاتورة تسوية — وتظهر في سجلّ نقطة البيع.', { title: '🧾 فاتورة تسوية', okText: 'اعتماد' });
   if (!ok) return;
@@ -8993,6 +9028,7 @@ async function _invQtyAdjust(id) {
       else bad.push({ r, why: (R && (R.error || (R.failed[0] && R.failed[0].why))) || 'تعذّر' });
     }
   } finally { hideLoading(); }
+  if (done.length) await invQtyStampSaved([p.id], why);
   if (window.GMTCache) GMTCache.bulkPut('inv_products', [p]).catch(() => {});
   try { window.GMTAudit && GMTAudit.log({ action: 'qty_settlement', entity: 'products', entityId: p.id, entityName: p.name,
     reason: 'تعديل الكميات (فاتورة تسوية) — ' + done.map(d => (d.r.b.displayName || d.r.b.key) + ' ' + d.r.before + '⇐' + d.r.after + ' [' + d.nums.join('+') + ']').join(' · ') + (why ? ' · ' + why : '') }); } catch (_) {}
@@ -9162,6 +9198,15 @@ async function _importNewProducts(rows, brOf) {
     fresh.push(n);
   });
   if (isDemo) { allProducts = [...allProducts, ...fresh]; out.added = fresh.length; return out; }
+  /* منتجات جديدة بكمّيات من ملفّ = كمّية يدوية ⇒ سبب إلزامي (كلّ السطور بنفس الخانات للإدخال الجماعي) */
+  const withQty = new Set(fresh.filter(n => columns.some(c => !c.fixed && c.includeInTotal && n[c.key] > 0)));
+  if (withQty.size) {
+    hideLoading();
+    const why = await invQtyReason('الاستيراد بيضيف ' + withQty.size + ' منتج بكمّيات بلا فاتورة شراء.');
+    if (!why) { out.cancel = true; return out; }
+    showLoading('جارٍ الاستيراد...');
+    const st = invQtyStamp(why); fresh.forEach(n => Object.assign(n, withQty.has(n) ? st : { qty_manual_reason: null, qty_manual_at: null }));
+  }
   for (let i = 0; i < fresh.length; i += 20) {
     const batch = fresh.slice(i, i + 20), r = await sbFetch('POST', '/rest/v1/products', batch);
     if (!r.error) { out.added += batch.length; continue; }
@@ -9172,6 +9217,7 @@ async function _importNewProducts(rows, brOf) {
 }
 async function _importFinish(o) {
   hideLoading();
+  if (o.cancel) return;
   if (o.added && !isDemo) await loadProducts(); else if (o.added) renderAll();
   if (!o.failed) closeModal('import-modal');
   const say = [o.added ? 'انضاف ' + o.added + ' منتج' : 'ما انضاف ولا منتج'].concat(o.exist ? o.exist + ' موجود من قبل وما انلمس' : [], o.noname ? o.noname + ' سطر بلا اسم' : [], o.failed ? o.failed + ' ما انحفظ: ' + (window.GMTApiErr ? GMTApiErr.say({ message: o.why }) : o.why) : []).join(' · ');
@@ -11921,6 +11967,8 @@ function bulkBuildInventoryModal(t) {
     </div>
     <input type="hidden" id="binv-mode-val" value="set">
     <div class="form-group"><label class="form-label">الكمية</label><input id="binv-qty" type="text" inputmode="numeric" class="form-input" value="" placeholder="اكتب الكمّية" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label">السبب (إلزامي)</label><input id="binv-why" type="text" class="form-input" list="binv-why-list" maxlength="200" placeholder="ليش عم تتغيّر الكمّيات؟" autocomplete="off">
+      <datalist id="binv-why-list">${INV_REASONS.manual.map(r => `<option value="${escH(r)}">`).join('')}</datalist></div>
     <div style="font-size:11px;color:#5b6472;font-weight:700;margin:-4px 0 12px;">«تعيين» = الموجود فعلاً بالفرع · كلّ تغيير بتطلعله فاتورة تسوية بسجلّ الفرع.</div>
     <button onclick="bulkDoInventory()" style="width:100%;padding:14px;background:#c2410c;color:white;border:none;border-radius:13px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;cursor:pointer;">تطبيق على ${t.length} منتج</button>`;
 }
@@ -11947,6 +11995,8 @@ async function _bulkDoInventory() {
   if (!/^\d{1,6}$/.test(raw)) { showToast('اكتب الكمّية رقم صحيح (بلا كسور ولا أحرف)', 'warning'); return; }
   const qty=parseInt(raw,10);
   if (!qty && mode!=='set') { showToast('الكمّية صفر — ما في شي يتغيّر', 'warning'); return; }
+  const why = String(document.getElementById('binv-why')?.value || '').trim();
+  if (!why) { showToast('اكتب سبب تعديل الكمّيات (إلزامي)', 'warning'); return; }
 
   // حماية: تأكد أن العمود المستهدف ليس عمود "في الطريق" المحمي
   const targetCol = (typeof columns !== 'undefined' ? columns : []).find(c => c.key === qtyKey);
@@ -11980,17 +12030,20 @@ async function _bulkDoInventory() {
   const by = (window.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الأدمن';
   let R = null;
   try {
-    R = await GMTStock.rebuild({ branch: { key: qtyKey, name: brName }, mode: 'local', by, receivedBy: by, titleTag: 'تعديل جماعي', kind: 'فاتورة تسوية — تعديل جماعي من الجرد',
+    R = await GMTStock.rebuild({ branch: { key: qtyKey, name: brName }, mode: 'local', by, receivedBy: by, titleTag: 'تعديل جماعي', kind: 'فاتورة تسوية — تعديل جماعي من الجرد — ' + why,
       lines: todo.map(r => ({ product_id: r.p.id, name: r.p.name || '', barcode: r.p.barcode || '', image_url: (r.p.image_url && !/^data:/.test(r.p.image_url)) ? r.p.image_url : '',
         before: r.before, after: r.after, unit_cost: Number(r.p.cost_price) || 0, sale_price: Number(r.p.price) || 0 })) });
   } catch (e) { R = { error: (e && e.message) || 'تعذّر', applied: 0, failed: [], numbers: [] }; }
   /* المعروض = اللي بالقاعدة فعلاً */
+  const stamped = [];
   try {
     for (let i = 0; i < todo.length; i += 60) {
       const g = await sbFetch('GET', `/rest/v1/products?id=in.(${todo.slice(i, i + 60).map(r => encodeURIComponent(r.p.id)).join(',')})&select=id,${qtyKey}`);
-      ((g && g.data) || []).forEach(r => [allProducts, bulkAllProducts].forEach(a => { const x = (a || []).find(y => String(y.id) === String(r.id)); if (x) x[qtyKey] = Number(r[qtyKey]) || 0; }));
+      ((g && g.data) || []).forEach(r => { if (todo.some(t => String(t.p.id) === String(r.id) && t.after === (Number(r[qtyKey]) || 0))) stamped.push(r.id);
+        [allProducts, bulkAllProducts].forEach(a => { const x = (a || []).find(y => String(y.id) === String(r.id)); if (x) x[qtyKey] = Number(r[qtyKey]) || 0; }); });
     }
   } catch (_) {}
+  if (R && R.applied) await invQtyStampSaved(stamped, why);
   hideLoading();
   try { renderAll(); } catch (_) {}
   bulkUpdateStats(); bulkRenderList();
@@ -15411,7 +15464,7 @@ async function _saveStockTransferInner() {
 async function stScanCheck(id) {
   const t = allStockTransfers.find(x => String(x.id) === String(id)); if (!t) return;
   try {
-    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1565', () => !!(window.GMTScanRecv && GMTScanRecv.check));
+    await loadLibAsync('GMTScanRecv', 'gmt-scanrecv.js?v=20261215b1666', () => !!(window.GMTScanRecv && GMTScanRecv.check));
     const { data } = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`);
     const items = (Array.isArray(data) ? data : []).map(i => { const v = stView(i, t), p = allProducts.find(x => String(x.id) === String(i.product_id)) || {}; return { id: i.product_id, name: v.name, barcode: i.barcode || p.barcode || '', qty: v.moved, image_url: v.image_url || p.image_url || '' }; }).filter(i => i.qty > 0);
     if (!items.length) { showToast('ما في قطع بهالفاتورة لتنمسح', 'warning'); return; }
@@ -16847,18 +16900,18 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1655"></script>
+<script src="gmt-pwa.js?v=20261215b1666"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1502"></script>
+<script src="gmt-brain.js?v=20261215b1661"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1655"></script>
+<script src="gmt-whatsnew.js?v=20261215b1666"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>
-<script src="gmt-refresh.js?v=20261215b1551"></script>
+<script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1594"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
