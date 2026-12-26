@@ -1,14 +1,14 @@
 {
  "summary": {
-  "buttons": 1510,
-  "covered": 683,
-  "uncovered": 827,
-  "pct": 45.2
+  "buttons": 1513,
+  "covered": 682,
+  "uncovered": 831,
+  "pct": 45.1
  },
  "pages": {
   "admin_pos.html": {
    "buttons": 151,
-   "covered": 59
+   "covered": 58
   },
   "admin_site.html": {
    "buttons": 25,
@@ -135,7 +135,7 @@
    "covered": 2
   },
   "أداة_التسويات.html": {
-   "buttons": 13,
+   "buttons": 15,
    "covered": 9
   },
   "أدمن_التوظيف.html": {
@@ -151,7 +151,7 @@
    "covered": 6
   },
   "إعدادات_الأجهزة.html": {
-   "buttons": 23,
+   "buttons": 24,
    "covered": 20
   },
   "الأمان_والمستخدمون.html": {
