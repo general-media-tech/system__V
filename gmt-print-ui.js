@@ -120,11 +120,12 @@
           if (j.st === 'printing') b = B('pause', '⏸ إيقاف') + B('cancel', '✖ إلغاء', 'r');
           else if (['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) b = (can ? B('run', j.sent ? '▶ كمّل الباقي (' + (j.total - j.sent) + ')' : '▶ اطبع (' + j.total + ')', 'g') : j.img ? B('re', '🔁 أعد المحاولة', 'g') : '') + B('cancel', '✖ إلغاء') + (j.sent ? '' : B('del', '🗑 حذف', 'r'));
           else { if (j.st === 'sent') b = B('ok', '✔ طلعت عالورق', 'g') + (can ? B('bad', '✘ ما طلعت كلّها') + B('vf', '🔎 تأكّد بالمسح') : ''); if (can || j.img) b += B('re', '🔁 إعادة طباعة'); }
+          if (can) b += B('file', '📄 الأرقام (إكسل)') + B('pdf', '🏷️ الملصقات (PDF)');
           return '<div class="card" data-jid="' + esc(j.id) + '"><div class="row"><b style="flex:1;min-width:0;overflow-wrap:anywhere">' + esc(j.title) + '</b><span class="' + (STC[j.st] || '') + '">' + esc(Q.ST[j.st] || j.st) + '</span></div>' +
             '<div class="nt"><span class="tag">' + esc(KN[j.kind] || j.kind) + '</span>' + (j.reprintOf ? '<span class="tag">🔁 إعادة</span>' : '') + '<b>' + j.sent + ' / ' + j.total + '</b> ملصق · ' + esc(loc(j.at)) + (j.by ? ' · ' + esc(j.by) : '') + (j.pn ? ' · ' + esc(j.pn) : '') + (j.mn ? ' · ' + esc(j.mn) + ' مم' : '') + (j.cfg && j.cfg.tplN ? ' · 🎨 ' + esc(j.cfg.tplN) + ' (نسخة ' + j.cfg.tplV + ')' : '') + '</div>' +
-            (j.err ? '<div class="nt bad">' + esc(j.err) + '</div>' : '') + '<div class="row">' + b + '</div></div>';
+            (j.err ? '<div class="nt bad">' + esc(j.err) + '</div>' : '') + (!can && !j.img && (j.priv || j.imgAt) ? '<div class="nt">هالمهمّة بتنطبع بس من الجهاز اللي عملها (فيها صورة أو بيانات زبون).</div>' : '') + '<div class="row">' + b + '</div></div>';
         }).join('') || '<div class="nt" style="padding:14px;text-align:center">ما في مهامّ بهالفلتر. أيّ طباعة بتعملها بتتسجّل هون لحالها.</div>') + (L.length > 80 ? '<div class="nt">ظاهر آخر ٨٠ من ' + L.length + ' — ضيّق بالبحث.</div>' : '') +
-        '<div class="nt">«انبعتت» يعني وصلت للطابعة. الطابعة ما بترجّع خبر إذا طلعت عالورق، فأنت بتأكّد.</div>';
+        '<div class="nt" data-tsync>' + (Q.cloud && Q.cloud.key() ? (Q.cloud.st === 'off' ? '⚠ ما وصلنا للنت — ظاهر مهامّ هالجهاز بس، وبتتزامن لحالها لمّا يرجع.' : '🔄 نفس المهامّ على كلّ أجهزة حسابك.') : 'سجّل دخولك حتى تطلع المهامّ على كلّ أجهزتك.') + '</div><div class="nt">«انبعتت» يعني وصلت للطابعة. الطابعة ما بترجّع خبر إذا طلعت عالورق، فأنت بتأكّد.</div>';
     }
     /* (PRT-F34) أرقام متتابعة — بتقترح البداية بعد آخر رقم انطبع من هالجهاز */
     var sq = null;
@@ -143,8 +144,26 @@
         (left.length ? '' : '<div class="row"><button class="b g" data-jx="vfok">✔ كلّ الأصناف مطابقة — أكّد إنّها طلعت</button></div>') + '</div>';
     }
     function xlsLib() { if (global.XLSX) return Promise.resolve(); if (global.GMTLazyLib) return global.GMTLazyLib.need('xlsx'); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/xlsx.full.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل قارئ الإكسل')); }; doc.head.appendChild(s); }); }
+    /* (PRT-F90) كلّ ملصق صفحة بمقاسه الحقيقي — نفس الصورة اللي بتروح للطابعة */
+    async function pdfOf(j) {
+      if (!(global.jspdf && global.jspdf.jsPDF)) await new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/jspdf.umd.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل صانع الـPDF')); }; doc.head.appendChild(s); });
+      var c = Object.assign({}, j.cfg || {}, { strip: false }), pdf = null, n = 0, im = {}; if (!j.items.length) throw new Error('المهمّة بلا أصناف');
+      for (var i = 0; i < j.items.length; i++) {
+        var it = j.items[i], r = await global.GMTPhomemo.renderAny(it, c); if (!r.ok) throw new Error((it.name || it.barcode) + ': ' + r.error);
+        var w = r.canvas.width / 8, h = r.canvas.height / 8, u = r.canvas.toDataURL('image/png'), o = w > h ? 'landscape' : 'portrait';
+        for (var q = 0; q < it.qty; q++) { if (!pdf) pdf = new global.jspdf.jsPDF({ unit: 'mm', format: [w, h], orientation: o, compress: true }); else pdf.addPage([w, h], o); pdf.addImage(u, 'PNG', 0, 0, w, h, 'i' + i, 'FAST'); n++; }
+      }
+      pdf.save('ملصقات-' + j.total + '-' + loc(j.at).slice(0, 10) + '.pdf'); return n;
+    }
+    /* (PRT-F90) المهامّ من باقي أجهزة الحساب: أوّل ما ينفتح التبويب وكلّ ١٥ ثانية طول ما هو مفتوح — بلا ما نمسح شي عم ينكتب */
+    var cw = 0;
+    function watchCloud() {
+      var Q = P.queue; if (cw || !Q.cloud) return; cw = 1;
+      (function tick() { if (!root.isConnected || cur !== 'tasks') { cw = 0; return; } if (doc.hidden) return void setTimeout(tick, 15000);
+        var s0 = Q.cloud.st; Q.cloud.pull().then(function (ch) { var a = doc.activeElement; if ((ch || s0 !== Q.cloud.st) && root.isConnected && cur === 'tasks' && !(a && root.contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName))) draw(); setTimeout(tick, 15000); }); })();
+    }
     function wireTasks(bd) {
-      var Q = P.queue; if (!Q) return; var say = function (r) { st = r.ok ? { t: '✔ انبعتت ' + r.job.sent + ' من ' + r.job.total } : { t: (r.stopped === 'roll' ? '🎞️ بدّل الرول وكمّل' : r.stopped ? '⏸ وقفت' : '❌ ' + (r.error || (r.already ? 'هالمهمّة خالصة' : r.busy ? 'هالمهمّة شغّالة هلّق' : 'توقّفت'))) + (r.job ? ' — انبعت ' + r.job.sent + ' من ' + r.job.total : ''), bad: !r.stopped }; };
+      var Q = P.queue; if (!Q) return; watchCloud(); var say = function (r) { st = r.ok ? { t: '✔ انبعتت ' + r.job.sent + ' من ' + r.job.total } : { t: (r.stopped === 'roll' ? '🎞️ بدّل الرول وكمّل' : r.stopped ? '⏸ وقفت' : '❌ ' + (r.error || (r.already ? 'هالمهمّة خالصة' : r.busy ? 'هالمهمّة شغّالة هلّق' : 'توقّفت'))) + (r.job ? ' — انبعت ' + r.job.sent + ' من ' + r.job.total : ''), bad: !r.stopped }; };
       var ask = function (t) { return global.GMTAsk && global.GMTAsk.confirm ? global.GMTAsk.confirm(t, { title: '🖨️ طباعة' }) : Promise.resolve(global.confirm(t)); }, prompt_ = function (t, v) { return global.GMTAsk && global.GMTAsk.prompt ? global.GMTAsk.prompt(t, { value: v }) : Promise.resolve(global.prompt(t, v)); };
       var qi = bd.querySelector('[data-tq]'); if (qi) qi.onchange = function () { JF.q = qi.value; draw(); };
       var a = bd.querySelector('[data-jst]'); if (a) a.onchange = function () { JF.st = a.value; draw(); }; var d = bd.querySelector('[data-jd]'); if (d) d.onchange = function () { JF.days = +d.value; draw(); };
@@ -175,6 +194,8 @@
         try {
           if (k === 'run') await go(id);
           else if (k === 'pause') { Q.pause(id); st = { t: '⏸ بتوقف بعد هالملصق' }; } else if (k === 'cancel') { Q.cancel(id); } else if (k === 'del') { if (await ask('تحذف هالمهمّة؟ ما انطبع منها شي.')) Q.remove(id); }
+          else if (k === 'file') { var fu = URL.createObjectURL(new Blob([Q.fileOf(id)], { type: 'text/csv;charset=utf-8' })), fl = doc.createElement('a'); fl.href = fu; fl.download = 'ملصقات-' + j.total + '-' + loc(j.at).slice(0, 10) + '.csv'; fl.click(); setTimeout(function () { URL.revokeObjectURL(fu); }, 1500); st = { t: '✔ نزل ملفّ المهمّة — افتحه من أيّ جهاز بزرّ «اطبع من ملفّ إكسل»' }; }
+          else if (k === 'pdf') { msg('⏳ عم أجهّز الملصقات…'); await pm(); await jsb(); var np = await pdfOf(j); st = { t: '✔ نزل PDF فيه ' + np + ' ملصق، كلّ صفحة ملصق ' + (j.cfg.w || '') + '×' + (j.cfg.h || '') + ' مم' }; }
           else if (k === 'vf') vf = { id: id, r: null }; else if (k === 'ok') Q.confirm(id, true);
           else if (k === 'bad') { var f = await prompt_('من أيّ ملصق بلّش ما يطلع؟ (١ إلى ' + j.total + ')', '1'); if (f != null && f !== '') { Q.confirm(id, false, f); st = { t: 'صارت ناقصة — اضغط «كمّل الباقي» لتطبع من الملصق ' + (Q.get(id).sent + 1) }; } }
           else if (k === 're') { if (await ask('إعادة طباعة «' + j.title + '» (' + j.total + ' ملصق)؟ بتتسجّل كإعادة، ما بتنشئ شي جديد.')) {

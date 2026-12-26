@@ -10,7 +10,7 @@
      recentSame(spec)     نفس الدفعة أُرسلت خلال دقيقتين ⇒ يُسأل المستخدم قبل التكرار
      roll.*               تركيب رول · المستهلك · المتبقّي (تقديري — الطابعة بلا حسّاس)
    الحالات: queued منتظرة · printing تُرسَل · paused موقوفة · sent أُرسلت (بلا تأكيد ورق) · done تأكّدت عالورق · failed فشلت · interrupted انقطعت (تحتاج قرارك) · cancelled ملغاة
-   التخزين: على الجهاز (الطابعة موصولة بالجهاز نفسه) + سطر واحد لكلّ مهمّة منتهية بسجلّ العمليات المشترك GMTAudit. لا جدول جديد.
+   التخزين: على الجهاز + نسخة مشتركة لكلّ أجهزة نفس الحساب (PRT-F90 · gmt_settings: print_jobs_<بصمة الحساب>) + سطر واحد لكلّ مهمّة منتهية بسجلّ العمليات المشترك GMTAudit. لا جدول جديد.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
@@ -20,22 +20,76 @@
   var now = function () { return new Date().toISOString(); };
   var ST = { queued: 'منتظرة', printing: 'عم تنبعت', paused: 'موقوفة', sent: 'انبعتت للطابعة', done: 'طلعت عالورق', failed: 'فشلت', interrupted: 'انقطعت — بدها قرارك', cancelled: 'ملغاة' };
 
+  var DEV = ''; try { DEV = global.localStorage.getItem('gmt_print_dev') || ''; if (!DEV) { DEV = Math.random().toString(36).slice(2, 10); global.localStorage.setItem('gmt_print_dev', DEV); } } catch (_) { DEV = TAB; }
+
   function read(k, d) { try { return JSON.parse(global.localStorage.getItem(k) || 'null') || d; } catch (_) { return d; } }
   function write(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
   var memL = null;   /* (PRT-F42) ذاكرة الهاتف ممتلئة ⇒ الطابور بيضلّ شغّال من الذاكرة المؤقّتة بدل ما توقف الطباعة */
   function all() { return memL || read(LS, []); }
   function store(L) {
+    try { if (!global.localStorage.getItem('gmt_print_dev')) global.localStorage.setItem('gmt_print_dev', DEV); } catch (_) {}
     var im = 0; L.forEach(function (j) { if (j.img) { im++; if (im > KEEP_IMG) j.img = null; } });
     if (L.length > MAX) { var keep = 0; L = L.filter(function (j) { var open = ['queued', 'paused', 'failed', 'interrupted', 'printing'].indexOf(j.st) >= 0; if (open) return true; keep++; return keep <= MAX; }); }
     memL = null; if (!write(LS, L)) { L.forEach(function (j) { j.img = null; }); if (!write(LS, L)) memL = L; }   /* الذاكرة ممتلئة ⇒ نضحّي بالصور لا بالسجلّ */
     try { global.dispatchEvent(new CustomEvent('gmt-print-queue')); } catch (_) {}
   }
+  /* مهمّة عم تنطبع من جهاز تاني: نبضها بيوصلنا متأخّر ⇒ منستنّى أكتر قبل ما نقول «انقطعت» */
+  function stale(j) { return Date.now() - (j.beat || 0) >= (j.dev && j.dev !== DEV ? 180000 : BEAT); }
   function get(id) { return all().filter(function (j) { return j.id === id; })[0] || null; }
-  function patch(id, p) { var L = all(), j = null; L.forEach(function (x) { if (x.id === id) { Object.assign(x, p); j = x; } }); if (j) store(L); return j; }
-  function who() { try { var s = JSON.parse(global.localStorage.getItem('gmt_session') || 'null') || {}; return { by: s.display_name || s.username || global.localStorage.getItem('gmt_operator_name') || '', br: s.branch_name || s.branch_key || '' }; } catch (_) { return { by: '', br: '' }; } }
+  function patch(id, p) { var L = all(), j = null; L.forEach(function (x) { if (x.id === id) { Object.assign(x, p, { u: Date.now() }); j = x; } }); if (j) { store(L); cloud.soon(!!p.beat && p.sent != null); } return j; }
+  function who() { try { var R = global.GMTRole, an = R && R.isAdmin && R.isAdmin() ? R.name() : ''; if (an) return { by: an, br: '' }; } catch (_) {} try { var s = JSON.parse(global.localStorage.getItem('gmt_session') || 'null') || {}; return { by: s.display_name || s.username || global.localStorage.getItem('gmt_operator_name') || '', br: s.branch_name || s.branch_key || '' }; } catch (_) { return { by: '', br: '' }; } }
   function hash(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h).toString(36); }
   function flat(items) { var o = []; (items || []).forEach(function (it) { for (var k = 0; k < Math.max(0, Math.round(Number(it.qty) || 0)); k++) o.push(it); }); return o; }
   function sigOf(spec) { return hash((spec.kind || '') + '|' + (spec.items || []).map(function (i) { return [i.grp == null ? '' : i.grp, i.barcode, i.qty].concat(i.data ? [JSON.stringify(i.data)] : []).join(':'); }).join(';') + '|' + (spec.cfg ? spec.cfg.w + 'x' + spec.cfg.h + (spec.cfg.tpl ? '#' + spec.cfg.tpl + 'v' + spec.cfg.tplV : '') + (spec.cfg.lay ? '@' + JSON.stringify(spec.cfg.lay) : '') + (spec.cfg.name === false ? '-n' : '') + (spec.cfg.code === false ? '-k' : '') + (spec.cfg.two ? '-2' : '') + (spec.cfg.strip ? '-s' : '') : '')); }
+
+  /* ══ (PRT-F90 · المالك seq 2922 «الحساب كلّ أجهزته يطلع لها نفس المهمّات») نسخة مشتركة لكلّ أجهزة الحساب ══
+     كلّ مهمّة إلها u = وقت آخر تغيير ⇒ الأحدث بيغلب · المحذوفة بتنحفظ بـgone · ما منكتب إلا بعد ما نقرا وندمج.
+     ما بيطلع من الجهاز: صور الملصقات (كبيرة) · وأيّ بيانات غير السعر/الموديل/الفرع (اسم زبون أو سيريال من ملفّ إكسل) ⇒ المهمّة بتبيّن بعنوانها وحالتها بس. */
+  var PUB = { price: 1, model: 1, sku: 1, branch: 1 }, KEEP = 60, DAYS = 14, chain = Promise.resolve(), tm = 0, last = 0;
+  function acct() {
+    try { var R = global.GMTRole, n = R && R.isAdmin && R.isAdmin() ? R.name() : ''; if (n) return 'a_' + hash('adm|' + String(n).trim()); } catch (_) {}
+    try { var s = JSON.parse(global.localStorage.getItem('gmt_session') || 'null'); if (s && s.id != null) return 's_' + hash('stf|' + s.id); } catch (_) {} return '';
+  }
+  function uOf(j) { return j.u || Date.parse(j.end || j.at) || 0; }
+  function slim(j) {
+    var c = Object.assign({}, j); delete c.tab; if (c.img) { c.img = null; c.imgAt = 1; }
+    if ((c.items || []).some(function (i) { return i.data && Object.keys(i.data).some(function (k) { return i.data[k] && !PUB[k]; }); })) { c.items = []; c.priv = 1; } c.u = uOf(j); return c;
+  }
+  var OPEN = ['queued', 'paused', 'failed', 'interrupted', 'printing'];
+  function goneMap(add) { var g = read(LS + '_gone', {}), t = Date.now(); if (add) g = Object.assign(g, add); Object.keys(g).forEach(function (k) { if (t - g[k] > DAYS * 864e5) delete g[k]; }); if (add) write(LS + '_gone', g); return g; }
+  var cloud = {
+    st: '', key: function () { var a = acct(); return a ? 'print_jobs_' + a : ''; },
+    soon: function (slow) { if (!cloud.key()) return; if (slow && Date.now() - last < 10000) return; clearTimeout(tm); tm = setTimeout(function () { cloud.sync(true); }, 400); },
+    gone: function (id) { var a = {}; a[id] = Date.now(); goneMap(a); cloud.soon(); },
+    pull: function () { return cloud.sync(false); },
+    sync: function (mine) { var go = function () { return cloud.go(mine); }; return (chain = chain.then(go, go)); },
+    go: async function (mine) {
+      var D = global.GMT_DB && global.GMT_DB.MAIN, key = cloud.key(); if (!D || !D.url || !key) return false;
+      var H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
+      try {
+        var r = await global.fetch(D.url + '/rest/v1/gmt_settings?key=eq.' + key + '&select=value', { headers: H }); if (!r.ok) throw new Error('HTTP ' + r.status);
+        var v = ((await r.json())[0] || {}).value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = null; } } v = v && v.jobs ? v : { jobs: [], gone: {} };
+        if (key !== cloud.key()) return false;   /* تبدّل الحساب بالنصّ */
+        var g = goneMap(v.gone || {}), L = all(), by = {}, ch = 0; L.forEach(function (j) { by[j.id] = j; });
+        v.jobs.forEach(function (x) {
+          if (!x || !x.id || g[x.id]) return; var m = by[x.id]; if (!m) { L.push(Object.assign({}, x, { acc: key })); ch++; return; }
+          if ((x.u || 0) > uOf(m) && live[x.id] !== 1) { var img = m.img, it = m.items; Object.assign(m, x); if (img) m.img = img; if (x.priv && it && it.length) m.items = it; m.acc = key; ch++; }
+        });
+        var n0 = L.length; L = L.filter(function (j) { return !g[j.id] || live[j.id]; }); if (n0 !== L.length) ch++;
+        if (ch) { L.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); }); store(L); }
+        /* مهامّ هالجهاز القديمة (قبل المزامنة) بتنحسب للحساب اللي عملها: نفس الاسم · والتانية بتضلّ محلّية */
+        var me = nameOf(), t = Date.now(), mineL = L.filter(function (j) { return j.acc ? j.acc === key : (j.by || '') === me || (j.dev === DEV && !j.by); }), n = 0;
+        var up = mineL.filter(function (j) { if (OPEN.indexOf(j.st) >= 0) return t - uOf(j) < 90 * 864e5; return t - uOf(j) < DAYS * 864e5 && ++n <= KEEP; }).slice(0, 150).map(slim);
+        var sig = function (l) { return l.map(function (j) { return j.id + ':' + uOf(j); }).sort().join(','); }, dirty = sig(up) !== sig(v.jobs) || Object.keys(g).sort().join() !== Object.keys(v.gone || {}).sort().join();
+        if (dirty) {
+          var w = await global.fetch(D.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, H), body: JSON.stringify({ key: key, value: JSON.stringify({ v: 1, at: now(), jobs: up, gone: g }) }) });
+          if (!w.ok) throw new Error('HTTP ' + w.status); last = Date.now();
+        }
+        cloud.st = 'ok'; return !!ch;
+      } catch (e) { cloud.st = 'off'; return false; }
+    }
+  };
+  function nameOf() { try { var R = global.GMTRole; if (R && R.isAdmin && R.isAdmin() && R.name()) return R.name(); } catch (_) {} return who().by; }
 
   /* ── الإنشاء ── */
   function add(spec) {
@@ -45,7 +99,7 @@
       total: flat(items).length, sent: 0, tries: 0, err: '', pid: A.printer && A.printer.id || '', pn: A.printer && A.printer.name || '', mid: A.media && A.media.id || '', mn: A.media ? A.media.w + '×' + A.media.h : '', reprintOf: spec.reprintOf || '' };
     if (!j.total) throw new Error('لا ملصقات للطباعة');
     var L = all(); if (L.some(function (x) { return x.id === j.id; })) return get(j.id);   /* نفس المعرّف ⇒ نفس المهمّة، لا نسخة ثانية */
-    L.unshift(j); store(L); return j;
+    j.u = Date.now(); j.dev = DEV; L.unshift(j); store(L); cloud.soon(); return j;
   }
   function titleOf(items) { if (!items.length) return 'ملصقات'; var g = {}; items.forEach(function (i) { if (i.grp != null && i.grp !== '') g[i.grp] = 1; }); g = Object.keys(g); if (g.length) return g.slice(0, 2).join(' · ') + (g.length > 2 ? ' +' + (g.length - 2) : ''); return items[0].name + (items.length > 1 ? ' +' + (items.length - 1) + ' صنف' : ''); }
   function recentSame(spec) { var s = sigOf({ kind: spec.kind || 'label', items: spec.items, cfg: spec.cfg }), t = Date.now(); return all().filter(function (j) { return j.sig === s && (j.st === 'sent' || j.st === 'done') && t - Date.parse(j.end || j.at) < SAME_MS; })[0] || null; }
@@ -53,12 +107,15 @@
   /* ── التنفيذ: ملصقاً ملصقاً، وكلّ تقدّم يُحفظ فوراً ⇒ لو سكّر التطبيق منعرف وين وقفنا ── */
   async function run(id, o) {
     o = o || {}; var j = get(id); if (!j) throw new Error('المهمّة غير موجودة');
-    if (live[id] || (j.st === 'printing' && Date.now() - (j.beat || 0) < BEAT)) return { ok: false, busy: true, job: j };
+    if (live[id] || (j.st === 'printing' && !stale(j))) return { ok: false, busy: true, job: j };
     if (j.st === 'sent' || j.st === 'done') return { ok: false, already: true, job: j };   /* مكتملة ⇒ لا تُعاد إلا بـreprint صريح */
     if (!j.items || !j.items.length) throw new Error('هالمهمّة ما بتنكمّل من هون — أعد طباعتها من مكانها');
     var PM = global.GMTPhomemo; if (!PM || !PM.printItems) throw new Error('محرّك الطابعة غير محمَّل');
-    live[id] = 1; stop[id] = ''; var from = j.sent, base = from;
-    patch(id, { st: 'printing', start: j.start || now(), beat: Date.now(), tab: TAB, tries: (j.tries || 0) + 1, err: '' });
+    /* مهمّة عالأجهزة كلّها ⇒ قبل ما نبلّش منتأكّد إنو جهاز تاني ما طبعها (بسقف ثانية ونصّ — النت البطيء ما بيوقّف الطباعة) */
+    live[id] = 2; await Promise.race([cloud.pull(), new Promise(function (r) { setTimeout(r, 1500); })]).catch(function () {}); j = get(id) || j;
+    if (j.st === 'sent' || j.st === 'done' || (j.st === 'printing' && !stale(j))) { delete live[id]; return j.st === 'printing' ? { ok: false, busy: true, job: j } : { ok: false, already: true, job: j }; }
+    live[id] = 1; stop[id] = stop[id] || ''; var from = j.sent, base = from;
+    patch(id, { st: 'printing', start: j.start || now(), beat: Date.now(), tab: TAB, dev: DEV, tries: (j.tries || 0) + 1, err: '' });
     var rest = [], skip = from, grpN = {}, prevGrp = null, F = flat(j.items); F.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); grpN[g] = (grpN[g] || 0) + 1; }); if (from > 0 && F[from - 1]) prevGrp = F[from - 1].grp;
     var phys = { n: 0 };   /* كم لصقة فعليّة طلعت بهالجولة (مع لصقات العناوين) ⇐ وقفة تبديل الرول وحساب الباقي بالرول */
     F.forEach(function (it) { if (skip > 0) { skip--; return; } rest.push(Object.assign({}, it, { qty: 1 })); });
@@ -77,14 +134,14 @@
     var j = patch(id, { st: st, err: err || '', end: now(), beat: 0 }); if (!j) return;
     roll.use(j.mid, used || Math.max(0, j.sent - from), j.cfg, st === 'failed' ? 1 : 0);
     var one = (j.items || []).length === 1 ? j.items[0] : null;   /* سطر واحد بسجلّ الطباعة + سجلّ العمليات المشترك (P.log بيخفي الأرقام) */
-    P.log({ op: 'print-labels', kind: 'barcode', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err || '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
+    P.log({ op: 'print-labels', kind: 'barcode', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err ? err + (st === 'failed' && global.GMTPhomemo && global.GMTPhomemo._S.lastRaw ? ' ⟨' + String(global.GMTPhomemo._S.lastRaw).slice(0, 120) + '⟩' : '') : '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
   }
   /* آخر كم باركود انبعت وما طلع (خلص الرول) ⇒ منرجع لورا ومنكمّل من هونيك */
   function back(id, n) { var j = get(id); if (!j || live[id] || ['paused', 'failed', 'interrupted'].indexOf(j.st) < 0) return j; return patch(id, { sent: Math.max(0, j.sent - Math.max(0, Math.round(Number(n) || 0))) }); }
   function pause(id) { if (live[id]) { stop[id] = 'pause'; return true; } var j = get(id); if (j && j.st === 'queued') { patch(id, { st: 'paused' }); return true; } return false; }
   function cancel(id) { if (live[id]) { stop[id] = 'cancel'; return true; } var j = get(id); if (j && ['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) { patch(id, { st: 'cancelled', end: now() }); return true; } return false; }
   /* الحذف لغير المنفَّذ فقط: مهمّة طلع منها ولو ملصق واحد تبقى بالسجلّ */
-  function remove(id) { var j = get(id); if (!j || live[id] || j.sent > 0 || ['queued', 'paused', 'cancelled', 'failed', 'interrupted'].indexOf(j.st) < 0) return false; store(all().filter(function (x) { return x.id !== id; })); return true; }
+  function remove(id) { var j = get(id); if (!j || live[id] || j.sent > 0 || ['queued', 'paused', 'cancelled', 'failed', 'interrupted'].indexOf(j.st) < 0) return false; store(all().filter(function (x) { return x.id !== id; })); cloud.gone(id); return true; }
   /* تأكيد الورق: الطابعة ما بترجّع تأكيداً ⇒ المستخدم بيقول. ok=false مع from ⇒ ترجع ناقصة من هالملصق وتتكمّل من محلّها */
   function confirm(id, ok, from) {
     var j = get(id); if (!j || ['sent', 'done'].indexOf(j.st) < 0) return null;
@@ -104,7 +161,7 @@
     var n = Math.max(1, job.copies || 1), L = all(), id = res.id || ('pj_' + Date.now().toString(36)); if (L.some(function (x) { return x.id === id; })) return get(id);
     var j = { id: id, kind: job.kind || 'canvas', op: job.op || '', title: job.title || (job.op === 'order-slip' ? 'ملصق أوردر ' + (job.ref === 'bulk' ? '(شريط)' : '#' + job.ref) : 'ملصق'), ref: String(job.ref == null ? '' : job.ref), by: w.by, br: w.br, at: now(), end: now(), st: res.ok ? 'sent' : 'failed', items: null, img: img, w: job.labelW, h: job.labelH,
       total: n, sent: res.ok ? n : 0, tries: 1, err: res.ok ? '' : (res.error || (res.errors || []).join(' · ') || ''), pid: meta && meta.printer && meta.printer.id || '', pn: meta && meta.printer && meta.printer.name || '', mid: meta && meta.media && meta.media.id || '', mn: meta && meta.media ? meta.media.w + '×' + meta.media.h : '', reprintOf: job.reprintOf || '' };
-    L.unshift(j); store(L); if (res.ok) roll.use(j.mid, n, { h: job.labelH, strip: false }, 0); return j;
+    j.u = Date.now(); j.dev = DEV; L.unshift(j); store(L); cloud.soon(); if (res.ok) roll.use(j.mid, n, { h: job.labelH, strip: false }, 0); return j;
   }
   function list(f) {
     f = f || {}; var q = String(f.q || '').trim().toLowerCase(), t = Date.now(), days = Number(f.days) || 0;
@@ -118,7 +175,7 @@
   /* نفس الدفعة وقفت بنصّها (انقطاع/تحديث صفحة) بآخر ٢٤ ساعة ⇒ منعرض «كمّل» بدل ما تنطبع من الأوّل */
   function unfinished(spec) { recover(); var s = sigOf({ kind: spec.kind || 'label', items: spec.items, cfg: spec.cfg }), t = Date.now(); return all().filter(function (j) { return j.sig === s && j.sent > 0 && j.sent < j.total && ['printing', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0 && t - Date.parse(j.end || j.at) < 864e5; })[0] || null; }
   /* تشغيل بعد إغلاق/انقطاع: مهمّة «عم تنبعت» بلا نبض ⇒ «انقطعت» — لا تُستأنف وحدها (ممكن ملصق طلع وما عرفنا) */
-  function recover() { var L = all(), ch = 0; L.forEach(function (j) { if (j.st === 'printing' && !live[j.id] && Date.now() - (j.beat || 0) >= BEAT) { j.st = 'interrupted'; j.end = now(); j.err = 'التطبيق سكّر أو انقطع أثناء الطباعة — انبعت ' + j.sent + ' من ' + j.total; ch++; } }); if (ch) store(L); return ch; }
+  function recover() { var L = all(), ch = 0; L.forEach(function (j) { if (j.st === 'printing' && !live[j.id] && stale(j)) { j.u = Date.now(); j.st = 'interrupted'; j.end = now(); j.err = 'التطبيق سكّر أو انقطع أثناء الطباعة — انبعت ' + j.sent + ' من ' + j.total; ch++; } }); if (ch) store(L); return ch; }
 
   /* ── استهلاك الرول (تقديري) ── مقطّع: بالعدد · متّصل: بالطول */
   var roll = {
@@ -200,6 +257,14 @@
     return '\ufeff' + [['التاريخ', 'العنوان', 'النوع', 'الحالة', 'انبعت', 'الكلّ', 'الموظّف', 'الفرع', 'الطابعة', 'المقاس', 'القالب', 'نسخة القالب', 'إعادة', 'الخطأ']].concat((L || []).map(function (j) { return [j.end || j.at, j.title, j.kind, ST[j.st] || j.st, j.sent, j.total, j.by, j.br, j.pn, j.mn, j.cfg && j.cfg.tplN || '', j.cfg && j.cfg.tplV || '', j.reprintOf ? 'نعم' : '', j.err]; })).map(function (r) { return r.map(c).join(','); }).join('\r\n');
   }
 
+  /* ملفّ المهمّة: نفس أعمدة «اطبع من ملفّ إكسل» ⇒ بينفتح ويننطبع من أيّ جهاز */
+  function fileOf(id) {
+    var j = get(id); if (!j || !(j.items || []).length) return ''; var ex = []; j.items.forEach(function (i) { Object.keys(i.data || {}).forEach(function (k) { if (COLS[k] && ex.indexOf(k) < 0) ex.push(k); }); });
+    var c = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    return '\ufeff' + [['الاسم', 'الباركود', 'العدد', 'الكرتونة'].concat(ex.map(function (k) { return COLS[k][0]; }))].concat(j.items.map(function (i) { return [i.name, i.barcode, i.qty, i.grp == null ? '' : i.grp].concat(ex.map(function (k) { return (i.data || {})[k]; })); })).map(function (r) { return r.map(c).join(','); }).join('\r\n');
+  }
+
   recover();
-  P.queue = { seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, unfinished: unfinished, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  try { cloud.pull(); global.document.addEventListener('visibilitychange', function () { if (!global.document.hidden) cloud.pull(); }); } catch (_) {}
+  P.queue = { cloud: cloud, fileOf: fileOf, seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, unfinished: unfinished, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);
