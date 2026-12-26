@@ -14,6 +14,10 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   ok(await pg.evaluate(() => /أسرع من الرمز/.test(document.body.innerText)), 'جهاز بيدعم ⇒ بينعرض لحاله بعد ما يحطّ الرمز'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio.png' });
   await pg.getByText('فعّلها', { exact: true }).click(); ok(await pg.waitForSelector('[data-s-bio-off]', { timeout: 9000 }).then(() => true, () => false), 'تفعّلت');
   await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: false }); await pg.click('[data-s-lock]'); await pg.waitForSelector('[data-p-bio-go]', { timeout: 9000 }); await pg.waitForTimeout(700); ok(await locked(), 'بصمة حدا تاني ⇒ ما بيفتح');
+  ok(await pg.isVisible('[data-p-n="1"]') && !await pg.$('#gmt-pin-lock.lk-wait'), 'seq 2866: ما زبطت البصمة ⇒ الأرقام رجعت');
+  await pg.evaluate(() => { window.__gt = navigator.credentials.get; navigator.credentials.get = () => new Promise((_, no) => { window.__no = no; }); document.querySelector('[data-p-bio-go]').click(); }); await pg.waitForTimeout(300);
+  ok(!await pg.isVisible('[data-p-n="1"]') && await pg.evaluate(() => document.querySelector('.lk-sub').getBoundingClientRect().bottom < innerHeight * .5), 'وقت نافذة الجهاز ⇒ الأرقام مخفيّة وكلّ شي بالنصّ الفوقاني'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/biowait.png' });
+  await pg.evaluate(() => { navigator.credentials.get = window.__gt; window.__no(new Error('x')); }); await pg.waitForTimeout(300); ok(await pg.isVisible('[data-p-n="1"]'), 'لغاها ⇒ الأرقام رجعت');
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio2.png' });
   await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.reload(); await pg.waitForFunction(() => window.GMTPinCore && !document.documentElement.classList.contains('gmt-pin-on') && sessionStorage.getItem('gmt_pin_ok'), null, { timeout: 9000 }).catch(() => {}); await pg.waitForTimeout(900);
   ok(!await locked(), 'بصمة صاحبه ⇒ بيفتح لحاله بلا رمز وبلا أيّ كبسة');

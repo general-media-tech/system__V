@@ -67,6 +67,9 @@
   /* (HOME-F14 · المالك seq 2856 «يظهر الانترو … وخلّي فوراً تطلع البصمة») الانترو فوق القفل لحدّ ما يفتح بالبصمة. لغاها أو ما عنده بصمة وخلص الانترو أو لمس الشاشة ⇒ شاشة الرمز */
   function intro() { return doc.querySelector('#gmt-intro,#gmt-first-splash[data-boot]'); }
   function ask() { if (ov) doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
+  /* (seq 2866 «البصمة كأنّها من داخل الشاشة») نافذة البصمة بيرسمها الجهاز وما فينا نغيّرها ⇐ منجهّزلها مكانها: الأرقام بتختفي، واللوغو والترحيب بالنصّ الفوقاني،
+     فما بتغطّي شي. لغاها أو ما زبطت ⇐ الأرقام بترجع */
+  var LKB = '#gmt-pin-lock.lk-wait{align-items:flex-start!important;overflow:hidden!important}#gmt-pin-lock.lk-wait .lk-pad,#gmt-pin-lock.lk-wait .lk-dots,#gmt-pin-lock.lk-wait .lk-err,#gmt-pin-lock.lk-wait .lk-ft,#gmt-pin-lock.lk-wait [data-p-bio]{display:none!important}#gmt-pin-lock.lk-wait .lk{margin:0 auto;padding-top:8vh}';
   function lock() {
     if (ov) return; var e = C.get(); if (!e) { opened(); return; }
     var can = false, pin = '', last = 0, fast = 0, busy = false, tick = 0;
@@ -74,7 +77,7 @@
     g.GMTUI.cover(ov, 'z-index:2147483600;visibility:visible;background:#fff;color:#111418;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box');
     ov._gmtBack = function () { return true; }; ov._gmtClose = function () {};
     /* (HOME-F13 · المالك seq 2853 «مو حلوة ولأنها ضمن الهوية البصرية») أبيض · أحمر GMT · اللوغو · خطّ أحمر رفيع — الستايل كلّه هون، والمنطق ما تغيّر */
-    if (!doc.getElementById('gmt-pin-lk')) { var st = doc.createElement('style'); st.id = 'gmt-pin-lk'; st.textContent = LK; doc.head.appendChild(st); }
+    if (!doc.getElementById('gmt-pin-lk')) { var st = doc.createElement('style'); st.id = 'gmt-pin-lk'; st.textContent = LK + LKB; doc.head.appendChild(st); }
     ov.innerHTML = '<div class="lk" role="dialog" aria-label="رمز فتح التطبيق"><img class="lk-logo" src="logo.jpg" alt="General Media Tech" width="150" height="150"><div class="lk-hi">أهلاً ' + esc(C.name()) + '</div><i class="lk-line"></i><div class="lk-sub">اكتب رمز الفتح</div>' +
       '<div class="lk-dots" data-p-dots aria-live="polite"></div><div class="lk-err" data-p-err role="alert"></div>' +
       '<div class="lk-pad" dir="ltr">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" class="lk-k" data-p-n="' + n + '">' + n + '</button>'; }).join('') +
@@ -91,7 +94,8 @@
        إذا المتصفّح بدّه لمسة أوّل (آيفون أحياناً) ⇐ أيّ لمسة على الشاشة برّا الأرقام بتكفي */
     function auto() { if (ov && can && !pin && doc.visibilityState === 'visible') bio(); }
     onVis = function () { setTimeout(auto, 250); };
-    async function bio() { if (busy) return; busy = true; try { if (await bioAsk(e)) { opened(); return; } } catch (_) { /* لغى أو ما زبطت ⇐ الرمز موجود */ } busy = false; ask(); }
+    function waitUi(on) { if (!ov) return; ov.classList.toggle('lk-wait', !!on); var x = q('.lk-sub'); if (x) x.textContent = on ? 'افتح ببصمتك أو وجهك' : 'اكتب رمز الفتح'; }
+    async function bio() { if (busy) return; busy = true; waitUi(true); try { if (await bioAsk(e)) { opened(); return; } } catch (_) { /* لغى أو ما زبطت ⇐ الرمز موجود */ } busy = false; waitUi(false); ask(); }
     onKey = function (ev) {
       if (!ov) return; if (ov.contains(ev.target) && ev.target.tagName === 'INPUT') { ev.stopImmediatePropagation(); if (ev.key === 'Enter') { ev.preventDefault(); pw(); } return; }
       ev.stopImmediatePropagation(); if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.key === 'Tab') return;
@@ -118,7 +122,8 @@
     g.addEventListener('keydown', onKey, true); g.addEventListener('keypress', eat, true); g.addEventListener('keyup', eat, true); doc.addEventListener('visibilitychange', onVis);
     doc.body.appendChild(ov); try { doc.activeElement && doc.activeElement.blur(); } catch (_) {} dots(); wait();
     if (!intro()) ask(); else { doc.addEventListener('pointerdown', ask, true); if (!e.bio) setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - g.performance.now())); }
-    if (e.bio) bioCan().then(function (y) { if (!ov) return; if (!y) { ask(); return; } q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
+    if (e.bio && doc.visibilityState === 'visible') waitUi(true);   /* من أوّل لحظة، بلا ما ترفّ الأرقام */
+    if (e.bio) bioCan().then(function (y) { if (!ov) return; if (!y) { waitUi(false); ask(); return; } q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
     /* الأدمن شال الرمز أو تغيّر من جهاز تاني ⇐ بناخد الجديد */
     C.sync(true).then(function () { if (!ov) return; var n = C.get(); if (!n) opened(); else e = n; }).catch(function () {});
   }
