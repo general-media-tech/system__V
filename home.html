@@ -487,7 +487,7 @@ a.btn{text-decoration:none}
       (A() ? 'الإدارة · كل الفروع' : 'فرع ' + esc(brName()) + (pr0.center ? ' · ' + esc(pr0.center) : '')) + '</small></span></span>' +
       '<h1>الرئيسية</h1><span class="rolechip ' + (A() ? '' : 'st') + '">' + (A() ? 'أدمن' : 'موظف · فرع ' + esc(brName())) + '</span><span class="sp"></span>' +
       '<a class="mnu bell" href="مركز_الإشعارات.html" data-gmt-bell aria-label="الإشعارات" title="مركز الإشعارات">' + ic('bell', 20) + '</a>' +
-      '<label class="srch dk">' + ic('search', 17) + '<input id="q" placeholder="بحث في النظام" autocomplete="off" aria-label="بحث في النظام"></label>' +
+      '<label class="srch dk">' + ic('search', 17) + '<input id="q" data-mic-to="#gmt-tsearch [data-ts-q],#pq" placeholder="بحث في النظام" autocomplete="off" aria-label="بحث في النظام"></label>' +
       '<div id="gmt-refresh-bar" class="gmt-refresh-bar" data-keep-fab="1"></div></header>';
   }
   /* (18 ت1 · لقطتك ٦) «الزرّ الذي أشرت لك عليه لا يمكن ربطه مع شيء» — الشريط السفلي كان ثابتاً في الكود.
