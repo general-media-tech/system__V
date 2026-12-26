@@ -2794,6 +2794,8 @@ function createModals(){
                     <button type="button" onclick="GMTStoreInfo.open('delivery')"><i class="ph ph-wallet"></i><span>الدفع عند الاستلام أو عبر شام كاش</span><i class="ph ph-caret-left"></i></button>
                     <button type="button" onclick="GMTStoreInfo.open('warranty')"><i class="ph ph-shield-check"></i><span>الكفالة وشروطها</span><i class="ph ph-caret-left"></i></button>
                 </div>
+                <!-- (STO-F83 · seq 2846) حالة الأوبن بوكس — نصّ معتمد من المالك -->
+                <div id="pm-condition" hidden style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.8;color:#334155"><b style="display:block;color:#0f172a;font-size:14px">أوبن بوكس — عُرض ولم يُستهلك</b><b>ممتاز، شبه جديد.</b> أجهزة فُتحت علبتها لتُعرض في صالات العرض داخل متاجر أوروبية، ثم عادت للبيع. تحصل على جهاز بحالة قريبة جداً من الجديد بسعر أقلّ.<br>• نفحص الجهاز قبل عرضه للبيع.<br>• كفالة 90 يوماً.</div>
                 <div id="product-modal-description" class="text-sm text-gray-600 leading-relaxed mb-4 hidden whitespace-pre-line"></div>
                 <button type="button" id="pm-desc-more" class="hidden" onclick="pmDescToggle()">عرض المزيد</button>
                 <!-- (TASK-0162) جدول المواصفات — من الجرد عبر الجسر -->
@@ -3227,6 +3229,7 @@ function openProductModal(productId, opt){
     /* (seq B1316) «على الطريق» و«مخزون قليل» انشالوا من صفحة المنتج (المالك) */
     { const _o=gmtProdOffer(prod); let oe=document.getElementById('pm-oldprice'); if(!oe){ oe=document.createElement('s'); oe.id='pm-oldprice'; priceEl.insertAdjacentElement('afterend',oe); } oe.textContent=_o?`${smP(_o.old, prod.inv_id||prod.id)}`:''; oe.style.display=_o?'':'none'; }
 
+    { const cn=document.getElementById('pm-condition'); if(cn) cn.hidden=!/أوبن\s*بوكس|open\s*box/i.test(prod.name||''); }
     const descEl=document.getElementById('product-modal-description');
     const _dsc=window.GMTSpecs&&GMTSpecs.pubLines?GMTSpecs.pubLines(prod.description):String(prod.description||'').trim();   /* (STO-F91) بلا كلام داخلي («من فاتورة المورّد» · «المخزون :52») */
     if(_dsc){descEl.textContent=_dsc;descEl.classList.remove('hidden');}
