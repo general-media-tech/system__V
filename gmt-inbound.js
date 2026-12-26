@@ -1201,7 +1201,7 @@ var _gmtM_SH_D04i_12 = GMTModal.open({ bare: true, id: 'gmt-inbound' });
     if (BUSY) { if (force) say('⏳ لسّا عم إقرا الحالة من شركات الشحن — لحظة'); return; } BUSY = true;
     if (force) say('⏳ عم إقرا الحالة من شركات الشحن…');
     try { await load(); if (force) { LIVE = {}; if (DONE !== null) { DONE = null; if ((g.__inStage || 'all') === 'done') await loadDone(); } } if (w) paint(w); await liveAll(); autoGotFree(); } catch (_) {} finally { BUSY = false; }
-    if (w) paint(w); strip(doc.getElementById('inbound-strip')); try { renderCards(); } catch (_) {} try { var bi = doc.getElementById('badge-inbound'); if (bi && typeof render === 'function') render(); } catch (_) {}
+    if (w) paint(w); strip(doc.getElementById('inbound-strip')); try { renderCards(); } catch (_) {} try { var bi = doc.getElementById('badge-inbound'); if (bi && typeof render === 'function') (g.renderBg || render)(); } catch (_) {}
     if (force) { var nf = 0, er = 0; Object.keys(LIVE).forEach(function (k) { var v = LIVE[k]; if (v && v.__err) er++; }); FREE.concat(ROWS).forEach(function (x) { var l = liveOf(x); if (l && l.cls === 'nf') nf++; });
       say('✅ اتحدّثت الحالة' + (nf ? ' · ' + nf + ' رقم مو موجود عند الشركة (تأكّد من الرقم)' : '') + (er ? ' · ' + er + ' ما انقرت' : ''), nf || er ? 'warn' : 'ok'); }
   }
@@ -1220,7 +1220,7 @@ var _gmtM_SH_D04i_12 = GMTModal.open({ bare: true, id: 'gmt-inbound' });
     try { if (g.GMTSound && GMTSound.cue) GMTSound.cue('notify'); } catch (_) {}
     return fresh.length;
   }
-  async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { render(); } catch (_) {} await liveAll(); strip(el); try { render(); } catch (_) {} notifyNew(); } catch (_) {} }
+  async function boot() { var el = doc.getElementById('inbound-strip'); if (!el) return; try { await load(); strip(el); try { (g.renderBg || render)(); } catch (_) {} await liveAll(); strip(el); try { (g.renderBg || render)(); } catch (_) {} notifyNew(); } catch (_) {} }
   g.GMTInbound = { stuck: stuck, loadDone: loadDone, done: function () { return DONE; }, histSteps: histSteps, ui: UI, viewRcpt: viewRcpt, rcptPo: rcptPo, us4: function () { return US4; }, saveUs4: saveUs4, addFree: addFree, editFree: editFree, lookupSender: lookupSender, branchOfText: branchOfText, recvFree: recvFree, free: function () { return FREE; }, freeBucket: freeBucket, REASONS: REASONS, load: load, open: open, strip: strip, lines: lines, renderCards: renderCards, renderHead: renderHead, transfers: function () { return TRF; }, shipments: function () { return SHP; }, trfBucket: trfBucket, attachTrf: attachTrf, linkTrf: linkTrf, cardHTML: cardHTML, bucketOf: bucketOf, contactOffice: contactOffice, recvPurchase: recvPurchase, refresh: refresh, providerOf: providerOf, stageOf: stageOf, summary: summary, rows: function () { return ROWS; }, boot: boot, feeTrf: feeTrf, feeFree: feeFree, branchMsgText: branchMsgText, branchMessageText: branchMsgText, branchMsg: branchMsg, contactLog: contactLog, rcptLineHTML: rcptLineHTML, poStale: poStale, trStale: trStale, notifyNew: notifyNew, byTracking: byTracking, pendingShip: pendingShip, attach: attach, linkFile: linkFile, linkFromBatch: linkFromBatch, _setLive: function (k, v) { LIVE[k] = v; } };
   if (doc.readyState === 'complete') setTimeout(boot, 1500); else g.addEventListener('load', function () { setTimeout(boot, 1500); });
 })(typeof window !== 'undefined' ? window : globalThis);
