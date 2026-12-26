@@ -5,6 +5,7 @@ const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
   await H.seed();
   const { browser, pg, errs } = await H.open('home.html', { init: GUEST, w: 390, h: 800, wait: 5000 });
   const fill = async (n, p) => { const ins = await pg.$$('.gmtask-ov .gmtask-in'); await ins[0].fill(n); await ins[1].fill(p); };
+  await pg.hover('.auth-hd .logo-b'); await pg.mouse.down(); await pg.waitForSelector('[data-act="admin"]', { timeout: 6000 }); await pg.mouse.up();   /* CRIT-F15: كبسة مطوّلة */
   await pg.evaluate(() => document.querySelector('[data-act="admin"]').click()); await pg.waitForSelector('.gmtask-ov .gmtask-in');
   await fill('محمد خير', '2003'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(2500);
   if (await pg.$('.gmtask-ov')) await pg.click('.gmtask-ov .gmtask-b.pri');

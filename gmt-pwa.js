@@ -584,3 +584,20 @@
 
 /* (HOME-F14) الانترو السينمائي GMTCine صار بملفّه gmt-cine.js: الرئيسية بتحمّله أوّل شي حتى يبلّش لحظة الفتح، وباقي الصفحات من هون */
 if (!window.GMTCine && !document.querySelector('script[src^="gmt-cine.js"]')) (function () { var s = document.createElement('script'); s.src = 'gmt-cine.js?v=20261215b1594'; (document.head || document.documentElement).appendChild(s); })();
+
+/* (PRT-F95 · المالك ٢٦ ك١ «كلّ الأدوات طباعة … لازم تشتغل بدون انترنت») محرّك الطابعة بيتحمّل كسول عند أوّل ضغطة ⇒ بعد كلّ تحديث وبلا نت ما كان يتحمّل.
+   ⇒ بعد ما الصفحة تهدا منجيب ملفّاته لمخزن الجهاز، واحد ورا التاني، ومرّة وحدة لكلّ نسخة. */
+(function () {
+  var L = ['gmt-modal.js?v=20261215b1565', 'gmt-print.js?v=20261215b1814', 'gmt-print-ui.js?v=20261215b1814', 'gmt-phomemo.js?v=20261215b1814', 'gmt-print-queue.js?v=20261215b1814', 'gmt-print-tpl.js?v=20261215b399', 'gmt-print-groups.js?v=20261215b1814', 'lib/JsBarcode.all.min.js?v=20261003'], K = 'gmt_print_warm', sig = L.join();
+  if (!/\/(labels|inventory|pos|purchase|orders)(\.html)?$/.test(location.pathname) || /\/old\//.test(location.pathname)) return;
+  async function warm() {
+    try {
+      if (!navigator.onLine || !navigator.serviceWorker || !navigator.serviceWorker.controller || localStorage.getItem(K) === sig) return;
+      for (var i = 0; i < L.length; i++) { var r = await fetch(L[i], { priority: 'low' }); if (!r.ok) return; await r.arrayBuffer(); }
+      localStorage.setItem(K, sig);
+    } catch (_) {}
+  }
+  function later() { setTimeout(warm, 12000); }
+  if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  window.addEventListener('online', later);
+})();

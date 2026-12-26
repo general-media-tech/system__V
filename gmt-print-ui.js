@@ -178,7 +178,7 @@
         else if (k === 'sqgo') { sqRead(); var sr = Q.seq(sq); if (sr.error) { st = { t: '❌ ' + sr.error, bad: 1 }; draw(); return; } if (sr.again && !(await ask(sr.again + ' رقم من هدول انطبعوا قبل. تطبعهم مرّة تانية؟'))) return;
           try { await pm(); await jsb(); sq = null; root._gmtClose(); global.GMTPhomemo.open(sr.items); } catch (e) { st = { t: '❌ ' + (e && e.message || e), bad: 1 }; draw(); } }
         else if (k === 'vfx') { vf = null; draw(); } else if (k === 'vfok') { Q.confirm(vf.id, true); vf = null; st = { t: '✔ تأكّدت إنّها طلعت عالورق' }; draw(); }
-        else if (k === 'csv') { var u = URL.createObjectURL(new Blob([Q.toCsv(Q.list(JF))], { type: 'text/csv;charset=utf-8' })), l = doc.createElement('a'); l.href = u; l.download = 'gmt-print-log-' + loc(new Date().toISOString()).slice(0, 10) + '.csv'; l.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500); }
+        else if (k === 'csv') { var u = URL.createObjectURL(new Blob([Q.toCsv(Q.list(JF))], { type: 'text/csv;charset=utf-8' })), l = doc.createElement('a'); l.href = u; l.download = 'gmt-print-log-' + loc(new Date().toISOString()).slice(0, 10) + '.csv'; l.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 1500); msg('✅ نزل الملفّ: ' + l.download); }
         else if (k === 'xls') { var f = doc.createElement('input'); f.type = 'file'; f.accept = '.xlsx,.xls,.csv'; f.setAttribute('data-xf', ''); f.style.display = 'none'; root.appendChild(f); f.onchange = async function () {
           var file = f.files[0]; f.remove(); if (!file) return;
           try {
