@@ -17,7 +17,7 @@ const boxes = async () => { const r = await H.call('/rest/v1/gmt_settings?key=eq
   await pg.evaluate(() => { window.__conf = []; GMTAsk.confirm = async m => { __conf.push(m); return true; }; });
   await pg.evaluate(() => markArrived('961')); await pg.waitForSelector('#gmt-arrival-ov [data-sr-start]', { timeout: 15000 });
   if (await pg.evaluate(() => !document.querySelector('[data-sr-lens]').offsetParent)) await pg.click('[data-sr-start]');
-  ok(await pg.evaluate(() => { const x = document.querySelector('[data-arr-nonstock]').textContent; return /ما بتدخل الجرد: قارئ/.test(x) && /لمستودع الكراتين بعد الترحيل: صندوق عرض/.test(x); }), 'السطر بيفرّق: القارئ أصل · الصندوق للكراتين');
+  ok(await pg.evaluate(() => { const x = document.querySelector('[data-arr-nonstock]').textContent; return /لأغراض المحل بعد الترحيل:/.test(x) && /قارئ/.test(x) && /صندوق عرض/.test(x); }), 'اللي مو للبيع (القارئ والصندوق) بينضاف لأغراض المحل');
   ok(await pg.evaluate(() => !window.GMTLens), 'العدسة مو محمَّلة سلفاً (نفس وضع المالك)');
   await pg.click('[data-sr-lens]'); await pg.waitForSelector('#gmt-lens [data-sr-none]', { timeout: 20000 }).catch(() => {});
   ok(await pg.evaluate(() => !!document.querySelector('#gmt-lens [data-sr-none]')), 'الزرّ فتح العدسة + «ما لقيتها»');
@@ -48,8 +48,8 @@ const boxes = async () => { const r = await H.call('/rest/v1/gmt_settings?key=eq
   const D = await H.call('/__dump', undefined, 'GET'), g = i => D.products.find(p => p.id === P[i].id);
   ok(Number(g(2).china) === 1 && Number(g(1).china) === 6, 'اترحّل اللي انعدّ بس (مايك ٢)');
   let B = await boxes(), d = B.find(x => /أكريليك/.test(x.name));
-  ok(d && d.qty === 10 && d.branch && /CN-LENS-1/.test(d.src) && !B.some(x => /قارئ/.test(x.name)), 'صناديق العرض دخلت مستودع الكراتين، والقارئ لأ: ' + JSON.stringify(d));
-  ok(await pg.evaluate(() => __conf.some(m => /مستودع الكراتين/.test(m))), 'وبسؤال قبل');
+  ok(d && d.qty === 10 && d.branch && /CN-LENS-1/.test(d.src) && d.kind === 'disp' && B.some(x => /قارئ/.test(x.name) && x.kind === 'dev'), 'صناديق العرض والقارئ دخلوا أغراض المحل بأنواعهم: ' + JSON.stringify(d));
+  ok(await pg.evaluate(() => __conf.some(m => /أغراض المحل|لأغراض المحل|للمحل/.test(m))), 'وبسؤال قبل');
   const again = await pg.evaluate(async () => { const r = await GMTSpareBoxes.arrive({ inv_number: 'CN-LENS-1', items_snapshot: [{ name: 'صندوق عرض أكريليك 10سم', qty: 10, asset: true }] }, 'haleb'); return r; });
   ok(again === null && (await boxes()).filter(x => /أكريليك/.test(x.name)).reduce((a, x) => a + x.qty, 0) === 10, 'الدفعة التانية من نفس الفاتورة ما بتزيدها مرّة تانية');
   /* العدّ بحلب: كرتونة مسجّلة بدرعا */

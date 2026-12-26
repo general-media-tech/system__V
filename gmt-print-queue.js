@@ -112,8 +112,10 @@
     if (!j.items || !j.items.length) throw new Error('هالمهمّة ما بتنكمّل من هون — أعد طباعتها من مكانها');
     var PM = global.GMTPhomemo; if (!PM || !PM.printItems) throw new Error('محرّك الطابعة غير محمَّل');
     /* مهمّة عالأجهزة كلّها ⇒ قبل ما نبلّش منتأكّد إنو جهاز تاني ما طبعها (بسقف ثانية ونصّ — النت البطيء ما بيوقّف الطباعة) */
+    var other = function () { return PM._S && PM._S.own ? { ok: false, busy: true, other: true, error: PM.BUSYMSG, job: get(id) || j } : null; }; if (other()) return other();   /* (PRT-F91) مهمّتين سوا بيوقعوا التنتين */
     live[id] = 2; await Promise.race([cloud.pull(), new Promise(function (r) { setTimeout(r, 1500); })]).catch(function () {}); j = get(id) || j;
     if (j.st === 'sent' || j.st === 'done' || (j.st === 'printing' && !stale(j))) { delete live[id]; return j.st === 'printing' ? { ok: false, busy: true, job: j } : { ok: false, already: true, job: j }; }
+    if (other()) { delete live[id]; return other(); }
     live[id] = 1; stop[id] = stop[id] || ''; var from = j.sent, base = from;
     patch(id, { st: 'printing', start: j.start || now(), beat: Date.now(), tab: TAB, dev: DEV, tries: (j.tries || 0) + 1, err: '' });
     var rest = [], skip = from, grpN = {}, prevGrp = null, F = flat(j.items); F.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); grpN[g] = (grpN[g] || 0) + 1; }); if (from > 0 && F[from - 1]) prevGrp = F[from - 1].grp;
@@ -134,7 +136,7 @@
     var j = patch(id, { st: st, err: err || '', end: now(), beat: 0 }); if (!j) return;
     roll.use(j.mid, used || Math.max(0, j.sent - from), j.cfg, st === 'failed' ? 1 : 0);
     var one = (j.items || []).length === 1 ? j.items[0] : null;   /* سطر واحد بسجلّ الطباعة + سجلّ العمليات المشترك (P.log بيخفي الأرقام) */
-    P.log({ op: 'print-labels', kind: 'barcode', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err ? err + (st === 'failed' && global.GMTPhomemo && global.GMTPhomemo._S.lastRaw ? ' ⟨' + String(global.GMTPhomemo._S.lastRaw).slice(0, 120) + '⟩' : '') : '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
+    P.log({ op: 'print-labels', kind: 'barcode', link: global.GMTPhomemo && GMTPhomemo.linkInfo ? GMTPhomemo.linkInfo() : '', job: id, printerId: j.pid, mediaId: j.mid, ok: st !== 'failed', count: j.sent, ref: one ? one.barcode : '', title: (j.reprintOf ? '🔁 إعادة · ' : '') + j.title + (j.cfg && j.cfg.tplN ? ' · قالب ' + j.cfg.tplN + ' ن' + j.cfg.tplV : ''), reason: err ? err + (st === 'failed' && global.GMTPhomemo && global.GMTPhomemo._S.lastRaw ? ' ⟨' + String(global.GMTPhomemo._S.lastRaw).slice(0, 120) + '⟩' : '') : '', result: j.sent + ' من ' + j.total + ' ملصق أُرسل للطابعة' + (st === 'failed' ? ' — ما أُعيد إرسال شي تلقائياً' : '') });
   }
   /* آخر كم باركود انبعت وما طلع (خلص الرول) ⇒ منرجع لورا ومنكمّل من هونيك */
   function back(id, n) { var j = get(id); if (!j || live[id] || ['paused', 'failed', 'interrupted'].indexOf(j.st) < 0) return j; return patch(id, { sent: Math.max(0, j.sent - Math.max(0, Math.round(Number(n) || 0))) }); }
