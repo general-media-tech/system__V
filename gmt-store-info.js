@@ -87,6 +87,7 @@
     } else if (k === 'warranty') {
       b.appendChild(el('p', 'margin:0 0 8px;font-size:13.5px;line-height:1.8;color:#374151', 'يُحدَّد نوع الكفالة ومدّتها في بطاقة الكفالة، وتُطبَّق الشروط بحسب النوع:'));
       WARRANTY.forEach(function (w) { b.appendChild(el('div', 'margin:10px 0 4px;font-weight:900;font-size:14px;direction:ltr;text-align:right', w[0])); b.appendChild(list(w[1])); });
+      var rp = el('a', 'display:block;margin-top:14px;border:1.5px solid #111;border-radius:12px;padding:12px;text-align:center;text-decoration:none;font-size:14px;font-weight:800;color:#111', 'جهازك بحاجة إلى إصلاح؟ أرسل طلب صيانة'); rp.href = 'repair.html?from=store'; rp.setAttribute('data-repair', ''); b.appendChild(rp);   /* (WEB-F30 · seq 2892) */
     } else if (k === 'returns') returnsBox(b, o.returns);
     else {
       var r = el('div', 'display:flex;flex-wrap:wrap;gap:8px');

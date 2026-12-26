@@ -33,7 +33,9 @@ const run = (as, ...a) => new Promise(r => execFile('python3', [path.join(ROOT, 
   await pg.addInitScript(() => { try { sessionStorage.setItem('gmt_admin_mode', '1'); } catch (_) {} });
   await pg.goto((process.env.BASE || 'http://127.0.0.1:' + (process.env.BASE_PORT || 8765)) + '/' + encodeURIComponent('مركز_القيادة.html'));
   await pg.waitForSelector('#cc-claims [data-claim]', { timeout: 20000 });
+  await pg.evaluate(() => document.querySelectorAll('#cc-claims details').forEach(d => d.open = true));
   const t = await pg.locator('#cc-claims').innerText();
+  ok(/متزامن · آخر حركة/.test(t) && await pg.evaluate(() => document.querySelector('#cc-claims').getBoundingClientRect().top + scrollY < document.querySelector('#db-use').getBoundingClientRect().top + scrollY), '(seq 2889) سطر التزامن فوق، قبل استهلاك القاعدة');
   ok(/العدسة/.test(t) && t.includes('تسريع الكاميرا') && t.includes('فرز الخطط') && t.includes('استلمت الجرد'), '(٤) القسم · الجلسة · شو عم تعمل');
   ok(t.includes('طلب محوَّل <img') && !(await pg.evaluate(() => window.__x)), '(٤ب) المحوّل بيبيّن كنصّ — لا HTML');
   ok(/مين اشتغل قبل/.test(t), '(٤ج) سجلّ مين اشتغل قبل');

@@ -60,14 +60,14 @@
     try { var u = localStorage.getItem('inv_url'), k = localStorage.getItem('inv_key'); if (u && k) return { url: u, key: k }; } catch (_) {}
     return null;
   }
-  async function rest(method, path, body, prefer) {
+  async function rest(method, path, body, prefer, quiet) {
     var d = db();
     if (!d) throw new Error('إعدادات قاعدة البيانات غير محمّلة في هذه الصفحة');
     var h = { apikey: d.key, Authorization: 'Bearer ' + d.key };
     if (body != null) h['Content-Type'] = 'application/json';
     if (prefer) h.Prefer = prefer;
     var res;
-    try { res = await fetch(d.url + path, { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) }); }
+    try { res = await (quiet && global.__gmtRealFetch || fetch)(d.url + path, Object.assign({ method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) }, quiet && global.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {})); }
     catch (e) { throw new Error('لا اتصال بالإنترنت أو بقاعدة البيانات الآن'); }
     /* res.ok قبل res.json — جوابُ الخطأ لا يُقرأ كـ«لا نتائج» */
     if (!res.ok) {
@@ -1010,11 +1010,17 @@
     function ok() { try { return sessionStorage.getItem(OK) === who(); } catch (_) { return true; } }
     function opened() { try { sessionStorage.setItem(OK, who()); } catch (_) {} away(0); var e = get(); if (e && e.day !== today()) { e.day = today(); put(e); } touch(true); if (scr) scr.start(); }
     function need() { return !off && !pub() && !!get(); }
-    async function rpc(fn, b) { try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; throw e; } }
+    /* (seq 2894 «خطأ حرج: GMT_LOGIN · gmt_pin_mine») سؤال «شو رمزي؟» بالخلفية ودخول الجهاز انتهت مدّته ⇐ مو عطل: منشيل الدخول المنتهي بس،
+       والأدمن بيتجدّد لحاله (renewSession) والموظّف بتطلعله «كلمة سرّك مرّة وحدة». القفل بيضلّ شغّال برمز الجهاز. وفشله بينعاد لحاله ⇐ برّا إنذار «حرج» */
+    function tokNow() { try { return admName() ? sessionStorage.getItem('gmt_adm_sess') || '' : (JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()] || ''; } catch (_) { return ''; } }
+    function dead(t) { try { if (!t || tokNow() !== t) return; if (admName()) sessionStorage.removeItem('gmt_adm_sess'); else sessTokSet(sid(), null); } catch (_) {} }   /* تجدّد بين السؤال والجواب ⇐ ما منلمسه */
+    async function rpc(fn, b) { var ch = fn !== 'gmt_pin_mine', tk = ch ? '' : tokNow(); if (ch) mq = null; try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}, null, !ch); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; if (!ch && /GMT_LOGIN/.test(e.message)) dead(tk); throw e; } finally { if (ch) mq = null; } }   /* انحفظ رمز جديد ⇐ الجواب القديم ما عاد يصلح */
     function login(then) { if (admName() || !global.GMTAccount.askSession()) return false; var n = 0, t = setInterval(function () { if (document.getElementById('gmt-sess-ask') && n++ < 600) return; clearInterval(t); if (!global.GMTAccount.needsServerSession()) then(); }, 500); return true; }
     function hasTok() { try { return admName() ? !!sessionStorage.getItem('gmt_adm_sess') : !!(JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()]; } catch (_) { return false; } }
+    var mq;   /* القفل والصفحة بيسألوا سوا ⇐ سؤال واحد بيتشاركوه ثانيتين ونصّ */
+    function mine(w) { if (mq && mq.w === w && Date.now() - mq.t < 2500) return mq.p; var m = mq = { w: w, t: Date.now(), p: rpc('gmt_pin_mine') }; m.p.catch(function () { if (mq === m) mq = null; }); return m.p; }
     async function sync(force) {   /* انشال أو تغيّر من الأدمن أو من جهاز تاني — مرّة بالساعة */
-      if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5)) return; sat = Date.now(); var w = who(), r = await rpc('gmt_pin_mine'); if (who() !== w) return; var had = !!get(); take(r); if (r.set && !had) opened(); if (!r.set && global.GMTPin) global.GMTPin.cleared();
+      if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5)) return; sat = Date.now(); var w = who(), r = await mine(w); if (who() !== w) return; var had = !!get(); take(r); if (r.set && !had) opened(); if (!r.set && global.GMTPin) global.GMTPin.cleared();
       if (!ready()) ask(0);
     }
     /* (HOME-F11 · seq 2774/2778 «يطلب من كل الحسابات … والجديدة بعد انشاء الحساب وموافقته») كلّ حساب بيجهّز قفله على كلّ جهاز؛ المعلّق بينطر الموافقة. بينطلب لمّا تفضى الشاشة، مو بنصّ بيعة. */

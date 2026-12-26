@@ -3586,6 +3586,24 @@
    ],
    "at": "2026-12-26T14:28:31+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0083-P-ACC-7949f6489",
+   "plan": {
+    "code": "ACC",
+    "name": "المحاسبة والمركز المالي"
+   },
+   "items": [
+    "ACC-F03a",
+    "ACC-D09a",
+    "ACC-D11a"
+   ],
+   "baseline": "7949f6489",
+   "state": "needs_fix",
+   "note": "Needs correction — ما في تعديل فعلي",
+   "merged": [],
+   "at": "2026-12-26T14:48:15+00:00",
+   "session": ""
   }
  ]
 }

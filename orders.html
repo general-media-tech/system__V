@@ -107,7 +107,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="gmt-tools.js?v=20261215b1635"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1655"></script>
+<script src="gmt-account.js?v=20261215b1705"></script>
 <style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
 @media (max-width:640px){
   .ord-top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -185,7 +185,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b1565" defer></script><script src="gmt-poreceive.js?v=20261215b1565" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261215b1591" defer></script><script src="gmt-repairs.js?v=20261215b1635" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261215b1591" defer></script><script src="gmt-repairs.js?v=20261215b1685" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -391,12 +391,12 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <div id="appContent" class="hidden space-y-6">
         <!-- (ORD-F16 · seq B1265) 📥 مشترياتنا الجاية — «الشحنات اللي لازم نحن نستلمها» -->
         <div id="inbound-strip" style="display:none"></div>
-        <button type="button" id="repairs-btn" onclick="window.GMTRepairs&&GMTRepairs.open()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer">طلبات الصيانة</button>
         <!-- (ORD-F52 · المالك seq 2426 «بلّش بفرز الأوردرات حسب النوع · والأهمّ عندي شاشة بتعرضلي اللي طوّل وبدّو تدخّل») النوع أوّلاً، والمرحلة تحته -->
         <div id="ord-kinds" role="group" aria-label="نوع الأوردرات" class="mb-3" style="display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(80px,22%),1fr))"></div>
         <!-- تبويبات -->
         <div class="flex overflow-x-auto gap-2 pb-2 -mx-4 px-4 no-scrollbar snap-x">
             <button onclick="switchTab('all')"       id="tab-all"       class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-black bg-dark text-white shadow-md">الكل</button>
+            <button type="button" id="repairs-btn" onclick="window.GMTRepairs&&GMTRepairs.open()" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-800 border border-gray-300">طلبات الصيانة</button>   <!-- (WEB-F30) بالشريط: ظاهر بكلّ التبويبات وما بينزّل أوّل أوردر (t_ord_layout) -->
             <button onclick="switchTab('confirm')" id="tab-confirm" class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200" data-hint="🏪 أوردرات المتجر الجديدة: راسل الزبون واكسب تأكيده أوّلاً — بعد التأكيد تنتقل إلى «قيد التجهيز» ثم تُشحن.">✅ بانتظار التأكيد <span id="badge-confirm" class="inline-block bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button>
             <button onclick="switchTab('pending')"   id="tab-pending"   class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200">قيد التجهيز <span data-status="pending" id="badge-pending"   class="inline-block bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button>
             <button onclick="switchTab('prepared')"  id="tab-prepared"  class="snap-start shrink-0 px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-gray-500 border border-gray-200">محضّرة <span data-status="prepared" id="badge-prepared"  class="inline-block bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full text-xs mr-1 font-black">0</span></button>
@@ -13384,14 +13384,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1666"></script>
+<script src="gmt-pwa.js?v=20261215b1715"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1661"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1666"></script>
+<script src="gmt-whatsnew.js?v=20261215b1715"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1594"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
