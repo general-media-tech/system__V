@@ -617,7 +617,7 @@ g.GMTGuidePhoto.strip(b, h.pid, h.title); };
 if (g.GMTGuidePhoto)
 return go();
 var s = doc.createElement('script');
-s.src = "old/gmt-guidephoto.js?v=20261215b1232";
+s.src = "old/gmt-guidephoto.js?v=20261215b1821";
 s.onload = go;
 doc.head.appendChild(s);
 }

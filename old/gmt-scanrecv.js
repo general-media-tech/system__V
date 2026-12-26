@@ -76,7 +76,7 @@ if (g.GMTInvSearch)
 setTimeout(mk, 0);
 else {
 var fs = document.createElement('script');
-fs.src = "old/gmt-invsearch.js?v=20261215b1814";
+fs.src = "old/gmt-invsearch.js?v=20261215b1821";
 fs.onload = mk;
 document.head.appendChild(fs);
 }
@@ -277,7 +277,7 @@ return g.gmtLensOpen(opts);
 var l = host.querySelector('[data-sr-last]');
 l.textContent = '⏳ عم تتحمّل العدسة…';
 var sc = document.createElement('script');
-sc.src = 'gmt-lens.js?v=20261215b1741';
+sc.src = 'gmt-lens.js?v=20261215b1821';
 sc.onload = function () { l.textContent = ''; GMTLens.open(opts); };
 sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
 document.head.appendChild(sc);
@@ -482,7 +482,7 @@ m('لحظة…');
 _a.label = 1;
 case 1:
 _a.trys.push([1, 3, , 4]);
-return [4, new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = "old/gmt-guidephoto.js?v=20261215b1232"; z.onload = ok; z.onerror = bad; document.head.appendChild(z); })];
+return [4, new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = "old/gmt-guidephoto.js?v=20261215b1821"; z.onload = ok; z.onerror = bad; document.head.appendChild(z); })];
 case 2:
 _a.sent();
 return [3, 4];
