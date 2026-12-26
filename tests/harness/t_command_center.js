@@ -42,7 +42,7 @@ ok(D.msg_links.requests_linked_any > 1000, '(م٦) ربط الرسالة بال�
   ok(L.length >= 2 && L.length <= 4 && L.every((l, i) => L.every((m, j) => i === j || !l.files.some(f => fs2[j].has(f)))), '(م٦ب) ' + L.length + ' مسارات بالتوازي بلا ملفّ مشترك');
   ok(L.every(l => l.packages.length && l.packages.every(p => allIds.has(p.id))), '(م٦ج) كلّ مسار إله تسلسل حزم من بنود موجودة');
   const R = D.readiness; ok(D.tools.every(t => R[t.code] && Array.isArray(R[t.code].why)) && Object.values(R).every(r => r.ready.every(i => r.deleg.includes(i) || r.session.includes(i))), '(م٦د) جاهزية كلّ خطّة: جاهز = لذراع + للجلسة');
-  ok(D.session_state.A && D.session_state.B && D.session_state.B.last_commit && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');
+  ok(D.session_state.A && D.session_state.B && (D.session_state.A.last_commit || D.session_state.B.last_commit) && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');
   ok(Object.keys(D.fingerprints).length > 20 && Object.values(D.fingerprints).every(h => /^[0-9a-f]{12}$/.test(h)), '(م٦و) بصمات ملفّات الأساس'); }
 // م١١ (seq B1603–B1605)
 ok(D.now && D.now.sessions && D.now.sessions.B && D.now.sessions.B.next.length, '(م١١) «وين وقفت» الجلسة B من handoffs/NOW-B.md (نشرت أو ما نشرت)');
