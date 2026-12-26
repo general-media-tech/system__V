@@ -73,6 +73,7 @@ state.move = moveOf(state.rows);
 okAt = Date.now();
 a = (rows || []).filter(function (x) { return x.status === 'approved'; }).sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)) || y.id - x.id; })[0];
 state.pending = (rows || []).filter(function (x) { return x.status === 'proposed'; })[0] || null;
+state.manual = !!(a && a.source === 'manual');
 if (a && ok(a.approved)) {
 apply(Number(a.approved), 'db');
 state.at = a.decided_at;
@@ -170,6 +171,7 @@ return { dir: 0, last: r[0] ? Number(r[0].raw) : null, prev: null, pct: 0, at: r
 var a = Number(r[0].raw), b = Number(r[1].raw);
 return { dir: a > b ? 1 : a < b ? -1 : 0, last: a, prev: b, city: r[0].market || '', at: r[0].fetched_at, pct: b ? Math.round((a - b) / b * 10000) / 100 : 0 };
 }
+function autoOf(raw) { return Math.ceil(Number(raw) / 5) * 5 + 5; }
 function arrow(d) { return d > 0 ? '<b style="color:#D5001C">▲ صعود</b>' : d < 0 ? '<b style="color:#166534">▼ نزول</b>' : '<b style="color:#64748b">● استقرار</b>'; }
 function cfg() {
 return __awaiter(this, void 0, void 0, function () { var r, _2; return __generator(this, function (_a) {
@@ -437,7 +439,7 @@ return [2, '<div data-fx-panel style="direction:rtl">' +
 '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
 '<div style="' + BOX + ';background:#0f1219;color:#fff;border-bottom:3px solid #D5001C"><div style="font-size:11px;opacity:.8">المعتمد بالنظام</div><div data-fx-rate style="font-size:22px;font-weight:900">1$ = ' + esc(state.rate || '—') + '</div></div>' +
 '<div style="' + BOX + ';background:#f1f5f9;color:#0f1219"><div style="font-size:11px;color:#64748b">آخر سعر سوق حقيقي' + (mv.city ? ' · ' + esc(cityOf(mv.city)) : '') + (mv.at ? ' · ' + esc(new Date(new Date(mv.at).getTime() + 3 * 3600e3).toISOString().slice(5, 16).replace('T', ' ')) : '') + '</div><div data-fx-raw style="font-size:20px;font-weight:900">' + esc(mv.last != null ? mv.last : '—') + '</div><div style="font-size:11px">' + arrow(mv.dir) + (mv.prev != null ? ' <span dir="ltr">' + (mv.pct > 0 ? '+' : '') + mv.pct + '%</span>' : '') + '</div></div>' +
-'<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">المقترح (الآلي لأعلى لأقرب ٥ · اليدوي كما كتبته)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : 'لا شي معلّق') + '</div></div></div>' +
+'<div style="' + BOX + ';background:#fff;border:2px dashed ' + (p ? '#f59e0b' : '#cbd5e1') + '"><div style="font-size:11px;color:#64748b">الآلي (السوق لأعلى ٥ ثمّ +٥)</div><div style="font-size:20px;font-weight:900;color:' + (p ? '#b45309' : '#64748b') + '">' + esc(p ? p.proposed : mv.last != null ? autoOf(mv.last) : '—') + '</div><div style="font-size:11px;color:#64748b">' + (p ? 'بانتظار قرارك' : state.manual ? 'السعر هلّق يدوي' : 'بيتطبّق لحاله') + '</div></div></div>' +
 '<div style="font-size:11px;color:#64748b;margin-top:6px">اعتمده ' + esc(state.by || '—') + ' · ' + esc(when(state.at)) + ' · المزامنة القادمة: <b data-fx-next>' + esc(nextSync(c)) + '</b> · المصدر: SP-Today — <span data-fx-conn>' + connTxt(sync) + '</span></div>' +
 (p ? '<div data-fx-pending style="margin-top:10px;padding:10px;border:2px solid #f59e0b;background:#fffbeb;border-radius:12px">' +
 '<div style="font-weight:900">🔔 سعر جديد مقترح بانتظار قرارك</div>' +
@@ -451,6 +453,8 @@ adviceHTML(p) +
 '<button type="button" data-fx-other="' + p.id + '" style="min-height:40px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-weight:800;font-family:inherit;cursor:pointer;padding:0 10px">✏️ رقم آخر</button></div>' +
 '<div style="font-size:11px;color:#92400e;margin-top:6px">الاعتماد بيعيد تسعير المنتجات بالليرة (كلّ منتج حسب وحدة جبره) — الفواتير والقيود القديمة ما بتتغيّر. الإبقاء ما بيغيّر ولا سعر.</div></div>'
 : '') +
+(state.manual ? '<div data-fx-manual-on style="margin-top:10px;padding:10px;border:1px solid #0f1219;background:#f8fafc;border-radius:12px;font-size:13px"><b>✍️ السعر هلّق يدوي: ' + esc(state.rate) + '</b> — بيضلّ هيك لحتى ترجّعه آلي.' + (mv.last != null ? '<button type="button" data-fx-auto style="display:block;width:100%;min-height:40px;margin-top:8px;border:0;border-radius:10px;background:#0f1219;color:#fff;font-weight:900;font-family:inherit;cursor:pointer">🔄 رجّعه آلي (بيصير ' + esc(autoOf(mv.last)) + ')</button>' : '') + '</div>'
+: '<div data-fx-auto-on style="margin-top:10px;font-size:12.5px;color:#166534;font-weight:800">🔄 السعر آلي: بيتطبّق لحاله مع كلّ مزامنة وبيوصلك تنبيه بس.</div>') +
 '<button type="button" data-fx-manual style="margin-top:10px;width:100%;min-height:38px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc;font-weight:800;font-family:inherit;cursor:pointer">➕ أدخل سعر السوق يدوياً</button>' +
 '<div style="margin-top:12px;font-weight:900;font-size:13px">🏷️ أسعار المنتجات بالليرة</div>' +
 '<div data-fx-run style="font-size:12px;margin-top:3px">' + (run ? 'آخر تسعير: بسعر <b>' + esc(run.rate) + '</b> · ' + esc(when(run.finished_at)) + ' · انسعّر <b>' + esc(run.repriced) + '</b> منتج' + (run.skipped ? ' · ' + esc(run.skipped) + ' بلا سعر دولار' : '') + (run.failed ? ' · <b style="color:#D5001C">' + esc(run.failed) + ' فشل</b>' : '') + (run.status !== 'done' ? ' · <b style="color:#D5001C">' + esc(run.status) + '</b>' : '') : 'ما انعمل تسعير بعد.') + ' · وحدة الجبر الافتراضية: <b>' + esc(c.default_unit || 50) + '</b></div>' +
@@ -461,7 +465,7 @@ settingsHTML(c) +
 '<div style="overflow:auto"><table data-fx-hist style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px"><thead><tr style="background:#f0f1f4"><th style="padding:4px;text-align:right">التاريخ</th><th>الوقت</th><th>الخام</th><th>المقترح</th><th>المعتمد</th><th>الحركة</th></tr></thead><tbody>' +
 (hist.length ? hist.map(function (x, k) {
 var nx = hist[k + 1], d = nx ? (Number(x.raw) > Number(nx.raw) ? 1 : Number(x.raw) < Number(nx.raw) ? -1 : 0) : null, t = new Date(x.fetched_at), h = Number(new Date(t.getTime() + 3 * 3600e3).toISOString().slice(11, 13));
-var ap = x.status === 'approved' ? '<b>' + esc(x.approved) + '</b>' : x.status === 'kept' ? 'أُبقي' : x.status === 'proposed' ? '<span style="color:#b45309">معلّق</span>' : x.status === 'same' ? '<span style="color:#64748b">= نفس المعتمد</span>' : x.status === 'superseded' ? '<span style="color:#94a3b8">تجاوزته قراءة أحدث</span>' : '—';
+var ap = x.status === 'approved' ? '<b>' + esc(x.approved) + '</b>' : x.status === 'kept' ? 'ضلّ اليدوي' : x.status === 'proposed' ? '<span style="color:#b45309">معلّق</span>' : x.status === 'same' ? '<span style="color:#64748b">= نفس المعتمد</span>' : x.status === 'superseded' ? '<span style="color:#94a3b8">تجاوزته قراءة أحدث</span>' : '—';
 return '<tr style="border-top:1px solid #f1f5f9"><td style="padding:4px">' + esc(new Date(t.getTime() + 3 * 3600e3).toISOString().slice(0, 10)) + '</td><td style="text-align:center">' + (h < 13 ? 'صباحاً' : 'مساءً') + '</td><td style="text-align:center">' + esc(x.raw) + '</td><td style="text-align:center">' + esc(x.proposed) + '</td><td style="text-align:center">' + ap + '</td><td style="text-align:center">' + (d == null ? '—' : arrow(d)) + '</td></tr>';
 }).join('') : '<tr><td colspan="6" style="padding:6px;color:#64748b">لا قراءات بعد.</td></tr>') + '</tbody></table></div>' +
 '<div style="margin-top:12px;font-weight:900;font-size:13px">🧾 سجلّ الاعتماد</div>' +
@@ -623,9 +627,9 @@ return; var ae = doc.activeElement; if (ae && M.body.contains(ae) && /^(INPUT|SE
 return; refresh().catch(function () { }); }, 60000);
 M.body.addEventListener('click', function (e) {
 return __awaiter(this, void 0, void 0, function () {
-var t, p, v, _a, _b, raw, _c, _d, e2_1;
-return __generator(this, function (_e) {
-switch (_e.label) {
+var t, p, v, _a, _b, au, nm, _c, _d, _e, _f, e3_1, raw, _g, _h, e2_1;
+return __generator(this, function (_j) {
+switch (_j.label) {
 case 0:
 t = e.target.closest('button');
 if (!t)
@@ -636,71 +640,107 @@ if (!p)
 return [2];
 return [4, ask().confirm('اعتماد السعر ' + p.proposed + ' ل.س بدل ' + state.rate + ' وإعادة تسعير المنتجات بالليرة؟\nالفواتير القديمة ما بتتغيّر.', { title: '✅ اعتماد السعر وتحديث الأسعار' })];
 case 1:
-if (_e.sent()) {
+if (_j.sent()) {
 t.disabled = true;
 decide(p.id, 'approve');
 }
-return [3, 16];
+return [3, 25];
 case 2:
 if (!t.hasAttribute('data-fx-keep')) return [3, 3];
 decide(t.getAttribute('data-fx-keep'), 'keep');
-return [3, 16];
+return [3, 25];
 case 3:
 if (!t.hasAttribute('data-fx-other')) return [3, 5];
 _a = ok;
 _b = parseNum;
 return [4, ask().prompt('السعر اللي بدّك تعتمده (ليرة جديدة لكلّ دولار، بين ' + MIN + ' و' + MAX + '):', { title: '✏️ اعتماد رقم آخر' })];
 case 4:
-v = _a.apply(void 0, [_b.apply(void 0, [_e.sent()])]);
+v = _a.apply(void 0, [_b.apply(void 0, [_j.sent()])]);
 if (!v) {
 toast('رقم غير منطقي — بالليرة الجديدة (مثلاً 145)', 'warn');
 return [2];
 }
 decide(t.getAttribute('data-fx-other'), 'approve', v);
-return [3, 16];
+return [3, 25];
 case 5:
-if (!t.hasAttribute('data-fx-savecfg')) return [3, 6];
-saveCfg();
-return [3, 16];
+if (!t.hasAttribute('data-fx-auto')) return [3, 14];
+au = autoOf((state.move || {}).last);
+_c = who();
+if (_c) return [3, 7];
+_d = String;
+return [4, ask().prompt('اسمك (للسجلّ):', { title: '🔄 رجّعه آلي' })];
 case 6:
-if (!t.hasAttribute('data-fx-reprice')) return [3, 7];
-repriceNow(t);
-return [3, 16];
+_c = _d.apply(void 0, [(_j.sent()) || '']).trim();
+_j.label = 7;
 case 7:
-if (!t.hasAttribute('data-fx-test')) return [3, 8];
-testConn(t);
-return [3, 16];
+nm = _c;
+if (!nm)
+return [2];
+return [4, ask().confirm('السعر بيصير ' + au + ' ل.س بدل ' + state.rate + '، وبعدها بيتحدّث لحاله مع السوق.\nالفواتير القديمة ما بتتغيّر.', { title: '🔄 رجّعه آلي' })];
 case 8:
-if (!t.hasAttribute('data-fx-find')) return [3, 9];
-findProducts(M.body.querySelector('[data-fx-q]').value);
-return [3, 16];
+if (!(_j.sent()))
+return [2];
+t.disabled = true;
+_j.label = 9;
 case 9:
-if (!t.hasAttribute('data-fx-manual')) return [3, 16];
-_c = ok;
-_d = parseNum;
-return [4, ask().prompt('سعر السوق الحالي (ليرة جديدة لكلّ دولار — مثلاً 147):', { title: '➕ سعر السوق' })];
+_j.trys.push([9, 11, , 12]);
+_e = toast;
+_f = '✅ رجع آلي — السعر صار ';
+return [4, call('rpc/gmt_fx_auto', { p_actor: nm })];
 case 10:
-raw = _c.apply(void 0, [_d.apply(void 0, [_e.sent()])]);
+_e.apply(void 0, [_f + (_j.sent())]);
+return [3, 12];
+case 11:
+e3_1 = _j.sent();
+toast('تعذّر: ' + e3_1.message, 'error');
+return [3, 12];
+case 12: return [4, refresh()];
+case 13:
+_j.sent();
+return [3, 25];
+case 14:
+if (!t.hasAttribute('data-fx-savecfg')) return [3, 15];
+saveCfg();
+return [3, 25];
+case 15:
+if (!t.hasAttribute('data-fx-reprice')) return [3, 16];
+repriceNow(t);
+return [3, 25];
+case 16:
+if (!t.hasAttribute('data-fx-test')) return [3, 17];
+testConn(t);
+return [3, 25];
+case 17:
+if (!t.hasAttribute('data-fx-find')) return [3, 18];
+findProducts(M.body.querySelector('[data-fx-q]').value);
+return [3, 25];
+case 18:
+if (!t.hasAttribute('data-fx-manual')) return [3, 25];
+_g = ok;
+_h = parseNum;
+return [4, ask().prompt('سعر السوق الحالي (ليرة جديدة لكلّ دولار — مثلاً 147):', { title: '➕ سعر السوق' })];
+case 19:
+raw = _g.apply(void 0, [_h.apply(void 0, [_j.sent()])]);
 if (!raw) {
 toast('رقم غير منطقي — بالليرة الجديدة بين ' + MIN + ' و' + MAX, 'warn');
 return [2];
 }
-_e.label = 11;
-case 11:
-_e.trys.push([11, 13, , 14]);
+_j.label = 20;
+case 20:
+_j.trys.push([20, 22, , 23]);
 return [4, call('rpc/gmt_fx_propose', { p_raw: raw, p_source: 'manual', p_actor: who() || null })];
-case 12:
-_e.sent();
-return [3, 14];
-case 13:
-e2_1 = _e.sent();
+case 21:
+_j.sent();
+return [3, 23];
+case 22:
+e2_1 = _j.sent();
 toast('تعذّر: ' + e2_1.message, 'error');
-return [3, 14];
-case 14: return [4, refresh()];
-case 15:
-_e.sent();
-_e.label = 16;
-case 16: return [2];
+return [3, 23];
+case 23: return [4, refresh()];
+case 24:
+_j.sent();
+_j.label = 25;
+case 25: return [2];
 }
 });
 });
@@ -891,7 +931,7 @@ row('السوق ↔ المعتمد', '<b dir="ltr">' + (a.gap > 0 ? '+' : '') + 
 row('أعلى/أدنى أسبوع', '<b dir="ltr">' + esc(a.hi) + '</b> / <b dir="ltr">' + esc(a.lo) + '</b>') +
 (a.buy != null || a.sell != null ? row('شراء · مبيع', '<b dir="ltr">' + esc(a.buy != null ? a.buy : '—') + '</b> · <b dir="ltr">' + esc(a.sell != null ? a.sell : '—') + '</b>' + (a.buy != null && a.sell != null ? ' (الفرق ' + esc(Math.round((a.sell - a.buy) * 100) / 100) + ')' : '')) : '') +
 row('لو اعتمدت', esc(a.ifApprove)) + row('لو أبقيت', esc(a.ifKeep)) +
-'<div style="font-size:11px;color:#64748b;margin-top:4px">التوصية رأي بس — القرار إلك، وما في شي بينعتمد لحاله.</div></div>';
+'<div style="font-size:11px;color:#64748b;margin-top:4px">التوصية رأي بس — القرار إلك.</div></div>';
 }
 var CITY = { damascus: 'دمشق', aleppo: 'حلب', homs: 'حمص', hama: 'حماة', idlib: 'إدلب', latakia: 'اللاذقية', tartus: 'طرطوس', daraa: 'درعا', deir_ez_zor: 'دير الزور', raqqa: 'الرقة', hasakah: 'الحسكة', qamishli: 'القامشلي' };
 function cityOf(m) { return m ? (CITY[m] || m) : ''; }
@@ -907,7 +947,7 @@ var dirTxt = mv.prev == null ? '<span style="color:#64748b;font-weight:800">● 
 var pend = state.pending ? '<div data-fx-home-pend style="margin-top:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;color:#9a3412">🔔 سعر مقترح ' + esc(state.pending.proposed) + ' S.P بانتظار قرارك — اضغط للاعتماد' + adviceHTML(state.pending, true) + '</div>' : '';
 return '<button type="button" data-fx-home-card onclick="GMTFx.openPanel()" style="all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;background:#fff;border:1.5px solid #e5e7eb;border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)" aria-label="سعر الصرف — فتح لوحة الصرف">' +
 '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
-'<div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:800;color:#5b6472">💱 سعر الصرف المعتمد</div>' +
+'<div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:800;color:#5b6472">💱 سعر الصرف <span data-fx-home-mode>' + (state.manual ? '(يدوي)' : '(آلي)') + '</span></div>' +
 '<div style="font-size:26px;font-weight:900;color:#0f1219;line-height:1.25" dir="ltr">1$ = <span data-fx-home-rate>' + esc(Number(r).toLocaleString('en-US')) + '</span> S.P</div></div>' +
 '<div style="min-width:130px"><div style="font-size:12px;font-weight:800;color:#5b6472">السوق' + (lastRead && lastRead.market ? ' (' + esc(cityOf(lastRead.market)) + ')' : '') + (mv.last != null ? ': <b dir="ltr" style="color:#0f1219">' + esc(Number(mv.last).toLocaleString('en-US')) + '</b>' : '') + '</div>' +
 '<div data-fx-home-move style="font-size:15px">' + dirTxt + '</div>' + (when ? '<div style="font-size:11px;color:#64748b">آخر قراءة: ' + esc(when) + '</div>' : '') + '</div>' +
