@@ -462,6 +462,9 @@ ALIAS.INV_COUNT_MATCH = 'countMatch';
 ALIAS.INV_COUNT_MISMATCH = 'countMismatch';
 ALIAS.INV_LABELS_PRINT = 'labelPrint';
 ALIAS.INV_CAT_NEW = 'catNew';
+reg('cartAdd', 'ORDER', 'success', 'إضافة للسلة', 'نغمة صاعدة قصيرة', function () { arp([659, 880], { step: .07, dur: .12, gain: .12 }); });
+reg('cartDel', 'ORDER', 'info', 'حذف من السلة', 'نغمة هابطة قصيرة', function () { arp([660, 494], { step: .07, dur: .12, gain: .1 }); });
+reg('orderSent', 'ORDER', 'success', 'انبعت الطلب', 'لحن احتفالي قصير', function () { arp([523, 659, 784, 1047], { step: .1, dur: .22, gain: .13 }); });
 reg('POS_HOLD', 'POS', 'info', 'تعليق فاتورة', 'نغمتان هابطتان ثمّ نقرةٌ ثابتة — «وُضعت جانباً»', function () { arp([523, 392], { step: .08, dur: .12, type: 'triangle', gain: .12, lp: 2600 }); tone({ f: 262, dur: .08, gain: .08, at: .18, attack: .003 }); });
 reg('POS_RESUME', 'POS', 'info', 'استرجاع فاتورة معلّقة', 'نغمتان صاعدتان ثمّ نغمةٌ مفتوحة', function () { arp([392, 523, 659], { step: .07, dur: .12, type: 'triangle', gain: .12, lp: 2800 }); });
 reg('POS_ITEM_REMOVE', 'POS', 'ui', 'حذف عنصر من السلّة', 'هبوطٌ سريع خفيف', function () { tone({ f: 520, f2: 300, type: 'triangle', dur: .09, gain: .09, attack: .003, lp: 2000 }); });
@@ -646,12 +649,21 @@ curDetune = 0;
 curMul = 1;
 }
 }
-var LIB_MAP = { pop: 'interface/pluck_001', click: 'interface/click_003', tick: 'interface/tick_001', nav: 'ui51/rollover1', cash: 'casino/chips-stack-1', moneyOut: 'casino/chip-lay-1',
-success: 'interface/confirmation_001', error: 'interface/error_001', warn: 'interface/question_001', notify: 'interface/bong_001', scan: 'ui51/click4', del: 'interface/drop_001',
-back: 'interface/back_001', open: 'interface/open_001', close: 'interface/close_001', copy: 'interface/select_001', update: 'interface/confirmation_003', sync: 'interface/scroll_001',
-download: 'interface/drop_003', offline: 'interface/glitch_001', online: 'interface/confirmation_002', on: 'interface/toggle_001', toggle: 'interface/toggle_002', mute: 'interface/close_003',
-logout: 'interface/minimize_001',
-horn: 'extra/car_horn', truck: 'extra/car_engine_start', store: 'extra/doorbell', order: 'extra/purchase' };
+var TAP = ['snd/tap_01', 'snd/tap_02', 'snd/tap_03', 'snd/tap_04', 'snd/tap_05'], SWIPE = ['snd/swipe_01', 'snd/swipe_02', 'snd/swipe_03'], TYPE = ['snd/type_01', 'snd/type_02', 'snd/type_03', 'snd/type_04', 'snd/type_05'];
+var LIB_MAP = { pop: 'snd/select', click: TAP, tick: TYPE, nav: SWIPE, success: 'snd/button', error: 'snd/caution', warn: 'snd/disabled', notify: 'snd/notification', scan: 'snd/select', del: 'snd/transition_down',
+back: 'snd/swipe_04', open: 'snd/transition_up', close: 'snd/transition_down', copy: 'snd/select', update: 'snd/notification', sync: 'snd/select', download: 'snd/transition_down',
+offline: 'snd/toggle_off', online: 'snd/toggle_on', on: 'snd/toggle_on', toggle: 'snd/toggle_on', mute: 'snd/toggle_off', logout: 'snd/transition_down', customer: 'snd/button',
+UI_CHECK: 'snd/toggle_on', UI_RADIO: 'snd/select', UI_TAB: SWIPE, UI_ACCORDION: SWIPE, FORM_KEY: TYPE, cartAdd: 'snd/toggle_on', cartDel: 'snd/toggle_off', orderSent: 'snd/celebration', countMatch: 'snd/celebration', ORDER_URGENT: 'snd/notification',
+cash: 'extra/purchase', moneyOut: 'snd/transition_down', horn: 'extra/car_horn', truck: 'extra/car_engine_start', store: 'extra/doorbell', order: 'extra/purchase' };
+var LIB_SEV = { ui: TAP, info: 'snd/select', success: 'snd/button', warn: 'snd/disabled', error: 'snd/caution', critical: 'snd/caution' }, LIB_OWN = { brand: 1, warranty: 1, login: 1, ready: 1, last: 1, count: 1 };
+function libFile(name) {
+var f = LIB_MAP[name];
+if (!f && !LIB_OWN[name] && META[name])
+f = LIB_SEV[META[name].sev];
+return f && f.pop ? f[Math.floor(Math.random() * f.length)] : f;
+}
+function libWarm(L) { var a = {}; [LIB_MAP, LIB_SEV].forEach(function (m) { Object.keys(m).forEach(function (k) { [].concat(m[k]).forEach(function (f) { if (/^snd\/|purchase/.test(f))
+a[f] = 1; }); }); }); L.preload(Object.keys(a)); }
 var libLoading = false;
 function libOn() { try {
 return localStorage.getItem('gmt_snd_lib') !== 'off';
@@ -679,13 +691,17 @@ v = '?v=' + mv[1];
 var el = document.createElement('script');
 el.src = 'gmt-sound-lib.js' + v;
 el.async = true;
+el.onload = function () { try {
+libWarm(global.GMTSoundLib);
+}
+catch (_) { } };
 document.head.appendChild(el);
 }
 catch (_) { }
 }
 function libPlay(name, opt, m) {
 try {
-var f = LIB_MAP[name];
+var f = libFile(name);
 if (!f || (opt && opt.synth) || !libOn())
 return false;
 var L = global.GMTSoundLib;
@@ -914,6 +930,10 @@ if (/^\s*(⚠|❌|⛔|🔴|✗|✖)/.test(t) || ERR_T.test(ty) || /تعذّر|ت
 return 'error';
 if (WARN_T.test(ty))
 return 'warn';
+if (/(تمت الإضافة|أُضيفت الباقة).*للسلة/.test(t))
+return 'cartAdd';
+if (/تم (إرسال|استلام) طلبك/.test(t))
+return 'orderSent';
 if (/تسجيل الخروج|تمّ الخروج|تم الخروج/.test(t))
 return 'logout';
 if (/تسجيل الدخول|أهلاً بعودتك/.test(t))

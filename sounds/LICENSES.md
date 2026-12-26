@@ -15,3 +15,7 @@
 | `extra` | CC0: [Car Sound Effects Pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) · [Doorbell](https://opengameart.org/content/doorbell) · [Doorbell ring](https://opengameart.org/content/doorbell-ring) · [Pleasing Bell](https://opengameart.org/content/pleasing-bell-sound-effect) · [Purchasing Sound Effect](https://opengameart.org/content/purchasing-sound-effect) | 8 |
 
 الفهرس: `catalog.json` (يُبنى بـ`python3 tools/sound_lib_build.py`). التشغيل: `gmt-sound-lib.js` · المعاينة: `sound_library.html`.
+
+## `snd` — الطقم الأساسي للنظام (مو CC0)
+
+**SND02 "piano"** من [snd.dev](https://snd.dev) (Dentsu Inc.) — مجّاني للاستعمال الشخصي والتجاري ضمن التطبيقات. مقصوص ومضبوط الجهارة. **ممنوع** نعيد نشره أو نبيعه كملفّات أصوات لحالها، أو نسجّله علامة صوتية. لهيك مو بفهرس المكتبة `catalog.json` ولا بصفحة المعاينة.
