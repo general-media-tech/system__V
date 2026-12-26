@@ -4898,7 +4898,7 @@ return { init: Object.assign({}, init || {}, { signal: ctrl.signal }), done: fun
 }
 window.fetch = function (input, init) {
 return __awaiter(this, void 0, void 0, function () {
-var url, method, isWrite, isPur, started, sig_1, prev, rk_1, p, body, keysOf, kA, kB_1, overlap, table, money, T, res, took, _probe, rb, _11, body, _12, _aiBusy, txt, _cond, _rpc, _13, err_2, aborted, _bg, _why_1, _readRpc, B_1;
+var url, method, isWrite, isPur, started, sig_1, prev, rk_1, p, body, keysOf, kA, kB_1, overlap, table, money, T, res, k, b, _11, took, _probe, rb, _12, body, _13, _aiBusy, txt, _cond, _rpc, _14, err_2, aborted, _bg, _why_1, _readRpc, B_1;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4953,49 +4953,78 @@ checkStockAfterSale();
 T = withTimeout(init, url);
 _b.label = 1;
 case 1:
-_b.trys.push([1, 17, , 18]);
+_b.trys.push([1, 26, , 27]);
 return [4, REAL_FETCH(input, T.init)];
 case 2:
 res = _b.sent();
+k = 0;
+_b.label = 3;
+case 3:
+if (!(k < 2 && method === 'GET' && res.status >= 500 && /\/rest\/v1\/(?!rpc\/)/.test(url))) return [3, 11];
+b = '';
+_b.label = 4;
+case 4:
+_b.trys.push([4, 6, , 7]);
+return [4, res.clone().text()];
+case 5:
+b = _b.sent();
+return [3, 7];
+case 6:
+_11 = _b.sent();
+return [3, 7];
+case 7:
+if (b.indexOf('57014') < 0)
+return [3, 11];
+return [4, new Promise(function (r) { return setTimeout(r, 2000); })];
+case 8:
+_b.sent();
+return [4, REAL_FETCH(input, T.init)];
+case 9:
+res = _b.sent();
+_b.label = 10;
+case 10:
+k++;
+return [3, 3];
+case 11:
 T.done();
 took = Date.now() - started;
 if (took > 8000 && !slept(started))
 add('warn', 'بطء', "\u0627\u0644\u0637\u0644\u0628 \u0627\u0633\u062A\u063A\u0631\u0642 ".concat((took / 1000).toFixed(1), " \u062B\u0627\u0646\u064A\u0629"), method + ' ' + redact(url));
 _probe = /__probe__/.test(String((init && init.body) || ''));
-if (!(isPur && res.status >= 400 && res.status < 500)) return [3, 7];
+if (!(isPur && res.status >= 400 && res.status < 500)) return [3, 16];
 rb = '';
-_b.label = 3;
-case 3:
-_b.trys.push([3, 5, , 6]);
+_b.label = 12;
+case 12:
+_b.trys.push([12, 14, , 15]);
 return [4, res.clone().text()];
-case 4:
+case 13:
 rb = _b.sent();
-return [3, 6];
-case 5:
-_11 = _b.sent();
-return [3, 6];
-case 6:
+return [3, 15];
+case 14:
+_12 = _b.sent();
+return [3, 15];
+case 15:
 if (/GMT_(REASON_REQUIRED|DUP_INV_NUMBER|DELETE_TRANSFERRED)/.test(rb)) {
 add('warn', 'قاعدة فواتير الشراء', explainDb(rb), method + ' ' + redact(url));
 return [2, res];
 }
-_b.label = 7;
-case 7:
+_b.label = 16;
+case 16:
 if (res.status === 404 && init && init.gmtMaybeMissing)
 return [2, res];
-if (!(!res.ok && res.status !== 406 && !_probe)) return [3, 12];
+if (!(!res.ok && res.status !== 406 && !_probe)) return [3, 21];
 body = '';
-_b.label = 8;
-case 8:
-_b.trys.push([8, 10, , 11]);
+_b.label = 17;
+case 17:
+_b.trys.push([17, 19, , 20]);
 return [4, res.clone().text()];
-case 9:
+case 18:
 body = (_b.sent()).slice(0, 300);
-return [3, 11];
-case 10:
-_12 = _b.sent();
-return [3, 11];
-case 11:
+return [3, 20];
+case 19:
+_13 = _b.sent();
+return [3, 20];
+case 20:
 _aiBusy = res.status >= 500 && /\/functions\/v1\/gmt-(vision|brain|ai)/.test(url) && /busy|high demand|UNAVAILABLE|overloaded|مزدحمة/i.test(body);
 if (res.status === 401 && /\/functions\/v1\/gmt-admin/.test(url) && /"error"\s*:\s*"auth"/.test(body)) {
 add('warn', 'جلسة الإدارة انتهت', 'ادخل الإدارة من جديد (الجلسة ١٢ ساعة)', method + ' ' + redact(url));
@@ -5003,24 +5032,24 @@ return [2, res];
 }
 add(_aiBusy ? 'warn' : 'crit', _aiBusy ? 'خدمة الذكاء مزدحمة' : 'HTTP ' + res.status, _aiBusy ? 'خدمة الذكاء الخارجيّة مزدحمة مؤقّتاً — تُعاد المحاولة بعد دقيقة' : explainDb(body), method + ' ' + redact(url) + '\n' + body);
 return [2, res];
-case 12:
-if (!(isWrite && res.status === 200)) return [3, 16];
-_b.label = 13;
-case 13:
-_b.trys.push([13, 15, , 16]);
+case 21:
+if (!(isWrite && res.status === 200)) return [3, 25];
+_b.label = 22;
+case 22:
+_b.trys.push([22, 24, , 25]);
 return [4, res.clone().text()];
-case 14:
+case 23:
 txt = _b.sent();
 _cond = (url.split('?')[1] || '').split('&').some(function (kv) { var k = kv.split('=')[0]; return k && !/^(id|select|order|limit|offset|on_conflict|columns)$/.test(k) && /=(is|eq|neq|gt|gte|lt|lte|in|like|ilike|cs|not)\./.test(kv); });
 _rpc = /\/rest\/v1\/rpc\//.test(url);
 if (txt && txt.trim() === '[]' && !_cond && !_rpc)
 add('crit', 'كتابة بلا أثر', "".concat(method, " \u0646\u062C\u062D \u0644\u0643\u0646\u0647 \u0644\u0645 \u064A\u064F\u0639\u062F\u0651\u0644 \u0623\u064A \u0635\u0641 \u2014 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0644\u0645 \u062A\u062D\u062F\u062B \u0641\u0639\u0644\u064A\u0627\u064B!"), redact(url));
-return [3, 16];
-case 15:
-_13 = _b.sent();
-return [3, 16];
-case 16: return [2, res];
-case 17:
+return [3, 25];
+case 24:
+_14 = _b.sent();
+return [3, 25];
+case 25: return [2, res];
+case 26:
 err_2 = _b.sent();
 T.done();
 aborted = err_2 && (err_2.name === 'AbortError' || /abort/i.test(err_2.message || ''));
@@ -5052,7 +5081,7 @@ add('warn', 'شبكة', method + ' ' + redact(url), 'الجوال وقّف ال�
 else
 add('crit', 'شبكة', method + ' ' + redact(url), _why_1);
 throw err_2;
-case 18: return [2];
+case 27: return [2];
 }
 });
 });
@@ -5352,7 +5381,7 @@ ta.value = buildReport();
 panel.querySelector('#gmt-bug-close').onclick = function () { panel.remove(); panel = null; };
 panel.querySelector('#gmt-bug-clear').onclick = function () { errors = []; persist(); paint(); panel.remove(); panel = null; };
 panel.querySelector('#gmt-bug-copy').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var _14;
+var _15;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -5362,7 +5391,7 @@ case 1:
 _b.sent();
 return [3, 3];
 case 2:
-_14 = _b.sent();
+_15 = _b.sent();
 ta.select();
 try {
 document.execCommand('copy');

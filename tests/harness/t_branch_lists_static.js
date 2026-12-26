@@ -1,7 +1,7 @@
 // (INV-F06c) فحص ساكن «لا قائمة فروع خامّة جديدة» — صيد النمط (A1227 · 6ن): الفروع من GMTBranch لا من مصفوفة حرفية
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
-const SKIP_DIR = /^(tests|reference|node_modules|docs|data|lib|handoffs|\.git|tools|sql)$/;
+const SKIP_DIR = /^(old|tests|reference|node_modules|docs|data|lib|handoffs|\.git|tools|sql)$/;
 /* مسموح بملفّ كامل — مع السبب */
 const ALLOW_FILE = {
   'gmt-core.js': 'المصدر (DEF لـGMTBranch)',

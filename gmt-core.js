@@ -4354,7 +4354,15 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
 
     const T = withTimeout(init, url);
     try {
-      const res = await REAL_FETCH(input, T.init);
+      let res = await REAL_FETCH(input, T.init);
+      /* (CRIT-F11 · seq 2857، بإذن المالك 2858) توقّف لحظي بالقاعدة (57014 = انقطع قبل ما يخلص) ⇐ القراءة تنعاد لحالها مرّتين بعد ثانيتين،
+         والإنذار بس إذا فشلوا كلّهم. قراءة GET من الجداول بس: الكتابة ودوالّ rpc ما بتنعاد أبداً */
+      for (let k = 0; k < 2 && method === 'GET' && res.status >= 500 && /\/rest\/v1\/(?!rpc\/)/.test(url); k++) {
+        let b = ''; try { b = await res.clone().text(); } catch (_) {}
+        if (b.indexOf('57014') < 0) break;
+        await new Promise(r => setTimeout(r, 2000));
+        res = await REAL_FETCH(input, T.init);
+      }
       T.done();
       const took = Date.now() - started;
       if (took > 8000 && !slept(started)) add('warn', 'بطء', `الطلب استغرق ${(took / 1000).toFixed(1)} ثانية`, method + ' ' + redact(url));
