@@ -14,6 +14,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
     return { a4: buildRowsB(it), th: buildRowsCanon(it), st: GMTInvoiceTpl.rows([{ name: 'عدة تنظيف كاميرا', qty: 1, price: 1 }]) }; });
   for (const k of ['a4', 'th']) ok(r[k].includes('<bdi dir="ltr">Filter Set for DJI Neo (6 pcs)</bdi>') && r[k].includes('&lt;b&gt;') && !r[k].includes('<b>شي'), (k === 'a4' ? 'ورقة A4' : 'الحرارية') + ': إنجليزي ومهروب');
   ok(r.st.includes('Camera Cleaning Kit'), 'قالب المتجر/عرض السعر');
+  const tr = await pg.evaluate(async () => { let h = ''; const w = { document: { write: x => { h += x; }, open() {}, close() {} }, closed: false, focus() {}, print() {}, close() {} }; const o0 = window.open; window.open = () => w;
+    try { await GMTTransferPrint.print({ transfer_number: 'T1', id: 't1', from_branch_name: 'حلب', to_branch_name: 'درعا', items: [{ product_name: 'عدة تنظيف كاميرا', qty: 2 }] }, { fetchItems: async () => [{ product_name: 'عدة تنظيف كاميرا', qty: 2 }], products: [] }); await new Promise(r => setTimeout(r, 800)); } catch (e) { h += 'ERR ' + e.message; } window.open = o0; return h + [...document.querySelectorAll('iframe')].map(f => f.srcdoc || (f.contentDocument || {}).documentElement?.outerHTML || '').join(''); });
+  ok(tr.includes('Camera Cleaning Kit'), 'فاتورة النقل بالإنجليزي' + (tr.includes('Camera') ? '' : ': ' + tr.slice(0, 200)));
   if (process.env.SHOT) { await pg.setContent('<table dir="rtl" border=1>' + r.a4 + '</table>'); await pg.screenshot({ path: process.env.SHOT }); }
   await browser.close(); console.log(fails ? 'FAIL ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })();
