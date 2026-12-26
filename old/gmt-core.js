@@ -5075,6 +5075,19 @@ if (_wo_1 && _wo_1.__gmtWrapped)
 window.open.__gmtWrapped = true;
 }
 catch (_) { }
+var __gmtSys = function (o, k) { try {
+var f_1 = o && o[k];
+if (typeof f_1 !== 'function')
+return;
+var w = function () { __gmtAway++; window.__gmtSysUi = (window.__gmtSysUi || 0) + 1; return f_1.apply(this === undefined ? o : this, arguments); };
+o[k] = w;
+if (o[k] !== w)
+Object.defineProperty(o, k, { value: w, configurable: true, writable: true });
+}
+catch (_) { } };
+__gmtSys(navigator, 'share');
+__gmtSys(navigator.credentials, 'get');
+__gmtSys(navigator.credentials, 'create');
 document.addEventListener('visibilitychange', function () { if (document.hidden)
 __gmtAway++; });
 var __gmtScrolls = 0;

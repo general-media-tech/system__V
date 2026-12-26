@@ -306,10 +306,10 @@ S.feats.forEach(function (f) {
 if (f.id && (b.id === f.id || (b.dataset && b.dataset.feat === f.id)))
 f.tried = true;
 });
-var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway;
+var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway + (window.__gmtSysUi || 0);
 setTimeout(function () {
 var after = fingerprint();
-var changed = _dcScroll !== sc0 || _dcAway !== aw0 ||
+var changed = _dcScroll !== sc0 || _dcAway + (window.__gmtSysUi || 0) !== aw0 ||
 Math.abs(after.dom - before.dom) > 12 ||
 after.net !== before.net ||
 after.url !== before.url ||
@@ -331,6 +331,8 @@ GMTBug.log('silent', msg, { type: 'dead_click', button: label });
 var RF = (window.__gmtRealFetch || window.fetch).bind(window);
 window.__gmtRealFetch = RF;
 var INNER = window.fetch.bind(window);
+var _hidAt = document.hidden ? performance.now() : -1;
+['visibilitychange', 'freeze'].forEach(function (k) { document.addEventListener(k, function () { _hidAt = performance.now(); }, true); });
 var recentWrites = [];
 window.fetch = function (input, init) {
 return __awaiter(this, void 0, void 0, function () {
@@ -361,7 +363,7 @@ ms = Math.round(performance.now() - t0);
 if (ms > 4000) {
 S.slow.push({ t: Date.now(), ms: ms, method: method, url: url.slice(0, 160) });
 save();
-if (ms > 9000 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
+if (ms > 9000 && ms < 300000 && _hidAt < t0 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
 GMTBug.log('slow', 'طلب بطيء جداً (' + ms + 'ms) — سبب محتمل للتجميد: ' + method + ' ' + url.slice(0, 90));
 }
 }

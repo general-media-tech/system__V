@@ -2146,7 +2146,7 @@ return;
 P.settings({ must: true }); }).catch(function () { }); }
 document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending)
 setTimeout(function () { sync(true).catch(function () { }); }, 1500); });
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1565"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1584"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
@@ -2171,7 +2171,7 @@ function cover() {
 if (!document.getElementById('gmt-pin-css')) {
 var st = document.createElement('style');
 st.id = 'gmt-pin-css';
-st.textContent = 'html.gmt-pin-on{background:#0f1219}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}';
+st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}';
 (document.head || de).appendChild(st);
 }
 de.classList.add('gmt-pin-on');
