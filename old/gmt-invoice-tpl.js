@@ -44,7 +44,7 @@ fmt = fmt || function (v) { return v.toFixed(2); };
 var html = (items || []).map(function (it, i) {
 var q = Number(it.qty) || 1, p = Number(it.price) || 0;
 return '<tr><td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td><td>' + (global.GMTNameEnHTML ? global.GMTNameEnHTML(it.name || '—', esc) : esc(it.name || '—')) + '</td><td>' + q +
-'</td><td>قطعة</td><td>' + fmt(p) + '</td><td>' + fmt(p * q) + '</td><td>' + esc(it.note || '') + '</td></tr>';
+'</td><td>قطعة</td><td>' + (it.noPrice ? '—' : fmt(p)) + '</td><td>' + (it.noPrice ? '—' : fmt(p * q)) + '</td><td>' + esc(it.note || '') + '</td></tr>';
 }).join('');
 return html;
 }
@@ -111,7 +111,7 @@ var PAY = { cod: 'عند الاستلام', whatsapp: 'واتساب', shamcash: 
 function storeHTML(order, o) {
 order = order || {};
 o = o || {};
-var items = (order.items || []).map(function (x) { return { name: x.name || x.product_name || x.product || '—', qty: Number(x.qty) || 1, price: Number(x.price) || 0 }; });
+var items = (order.items || []).map(function (x) { return { name: x.name || x.product_name || x.product || '—', qty: Number(x.qty) || 1, price: Number(x.price) || 0, noPrice: !!x.noPrice }; });
 var sub = order.subtotal != null ? Number(order.subtotal) : items.reduce(function (s, x) { return s + x.price * x.qty; }, 0);
 var delivery = Number(order.delivery) || 0, disc = Number(order.discount) || 0;
 var total = order.total != null ? Number(order.total) : Math.max(0, sub + delivery - disc);
