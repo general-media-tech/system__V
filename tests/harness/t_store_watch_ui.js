@@ -1,4 +1,4 @@
-// (STO-D01e · المالك seq 685) «أعلمني عند التوفّر»: مطفي افتراضياً · الظهور · الطلب · الإلغاء · التسجيل بيكمّل لحاله · رابط الإشعار
+// (STO-D01e · المالك seq 685) «أعلمني عند التوفّر»: شغّال افتراضياً (seq 2926) · الظهور · الطلب · الإلغاء · التسجيل بيكمّل لحاله · رابط الإشعار
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const INIT = `try{ if(!sessionStorage.getItem('t')){ localStorage.clear(); sessionStorage.setItem('t','1'); } localStorage.setItem('gmt_intro_seen_build','x'); localStorage.setItem('gmt_store_gate_off','1'); localStorage.setItem('gmt_intro_vid_ts', String(Date.now())); }catch(e){}`;
@@ -14,8 +14,7 @@ const U = n => '00000000-0000-4000-8000-00000000000' + n;
   const stock = () => pg.evaluate(U => { _invMap = { [U[0]]: { q: 0 }, [U[1]]: { q: 4 }, [U[2]]: { q: 0 }, [U[3]]: { q: 0 } }; }, [U(1), U(2), U(3), U(4)]);
   const open = async id => { await stock(); await pg.evaluate(id => { openProductModal(id); pmPaintStock(); }, id); await pg.waitForTimeout(700); };
   const st = () => pg.evaluate(() => { const b = document.getElementById('pm-watch'); return { vis: b.getClientRects().length > 0, on: b.getAttribute('aria-pressed'), t: b.innerText }; });
-  await open('out'); ok(!(await st()).vis && await pg.evaluate(() => !window.GMTStoreWatch), 'مطفي افتراضياً: لا زرّ ولا تنزيل ملفّ');
-  await pg.evaluate(() => { window.GMT_STORE_WATCH_ON = true; });
+  ok(await pg.evaluate(() => window.GMT_STORE_WATCH_ON === true && !window.GMTStoreWatch), 'شغّال افتراضياً، والملفّ ما بينزل قبل ما ينفتح منتج نافد');
   await open('in'); ok(!(await st()).vis, 'منتج موجود ⇒ لا زرّ');
   await open('out'); let s = await st(); ok(s.vis && /أعلمني عند التوفّر/.test(s.t), 'منتج نافد ⇒ الزرّ ظاهر'); if (process.env.SHOT) { await pg.waitForTimeout(3500); await pg.screenshot({ path: process.env.SHOT }); }
   await pg.evaluate(() => { window.__op = 0; GMTStoreOnboard.open = () => { window.__op++; }; }); await pg.evaluate(() => document.getElementById('pm-watch').click()); await pg.waitForTimeout(300);
