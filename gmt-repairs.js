@@ -1,0 +1,97 @@
+/* ═══ gmt-repairs.js — «طلبات الصيانة» عند الموظّفين (WEB-F30 · المالك 2804–2808 · 2860) ═══
+   الزبون بيسجّل من repair.html وبيشحن بالمفتي؛ هون: القائمة · الإيصال · الحالة · تقرير الفحص · رسالة واتساب جاهزة.
+   البيانات بجدول مسكّر (gmt_repairs) وبتنقرا بجلسة الموظّف عبر gmt_repair_staff. الشحنة نفسها بتطلع كمان بـ«شحنات لازم نستلمها» بحالتها الحيّة.
+   GMTRepairs.open() · GMTRepairs.reportText({...}) — نصّ التقرير فصحى رسمية لأنّه للزبون */
+(function (g) {
+  'use strict';
+  if (g.GMTRepairs) return;
+  var doc = g.document, L = [], m = null, F = 'open';
+  var ST = { new: 'ناطر يشحن', shipped: 'بالطريق إلنا', received: 'وصل لعنّا', checking: 'عم ينفحص', report: 'ناطر موافقة الزبون', repairing: 'عم يتصلّح', ready: 'جاهز للإرجاع', returned: 'رجع للزبون', cancelled: 'ملغى' };
+  var NEXT = { new: 'received', shipped: 'received', received: 'checking', checking: 'report', report: 'repairing', repairing: 'ready', ready: 'returned' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function say(t, k) { try { g.GMTUI.toast(t, k || 'ok'); } catch (_) {} }
+  function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+  async function rpc(op, p) {
+    var D = g.GMT_DB.MAIN, r = await g.fetch(D.url + '/rest/v1/rpc/gmt_repair_staff', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_op: op, p: p || {} }) }), j = null;
+    try { j = await r.json(); } catch (_) {}
+    if (!r.ok) { var t = String((j && j.message) || 'HTTP ' + r.status); throw new Error(/GMT_LOGIN/.test(t) ? 'ادخل على حسابك من جديد، وبعدها افتح الصيانة' : t.replace(/^GMT: /, '')); }
+    return j;
+  }
+  function dot(s) { s = String(s || '').trim(); return s ? s.replace(/[.،\s]+$/, '') + '.' : ''; }
+  /* الفنّي بيكتب كلمات، والتقرير بيطلع جمل كاملة */
+  function reportText(o) {
+    var P = (o.parts || []).filter(function (p) { return p && p.name; }), away = P.filter(function (p) { return p.order; }), out = [];
+    out.push('ورد الجهاز (' + String(o.device || '').trim() + ') إلى مركز الصيانة، والشكوى المذكورة: ' + dot(o.problem));
+    if (o.found) out.push('بعد الفحص الفني تبيّن ما يلي: ' + dot(o.found));
+    if (o.cause) out.push('ويعود السبب إلى: ' + dot(o.cause));
+    if (o.fix) out.push('الإجراء المطلوب: ' + dot(o.fix));
+    if (P.length) out.push(P.length === 1 ? 'القطعة المطلوب تبديلها: ' + P[0].name + '.' : 'القطع المطلوب تبديلها: ' + P.map(function (p) { return p.name; }).join('، ') + '.');
+    if (away.length) out.push((away.length === 1 ? 'القطعة (' + away[0].name + ') غير متوفرة حالياً' : 'القطع (' + away.map(function (p) { return p.name; }).join('، ') + ') غير متوفرة حالياً') + '، ويمكن طلبها من خارج سوريا بعد موافقتكم.');
+    if (!o.fixable) out.push('نعتذر، لا يمكن إصلاح الجهاز، وتُستحق أجرة الفحص فقط.'); else out.push('لا تُستحق أجرة الفحص عند إتمام الإصلاح لدينا.');
+    return out.join('\n');
+  }
+  function wa(x) { return String(x.whatsapp || x.phone || '').replace(/\D/g, '').replace(/^0(?=9)/, '963').replace(/^9(?=\d{8}$)/, '9639'); }
+  function msg(x) {
+    var R = x.report || {}, hi = 'مرحباً ' + String(x.name || '').split(' ')[0] + '،\nمعكم مركز صيانة جنرال ميديا تيك بخصوص الطلب ' + x.code + ' (' + x.device + ').\n\n', u = '\n\nمتابعة الطلب: https://general-media-tech.github.io/system__V/repair.html?code=' + x.code;
+    var B = { new: 'تم تسجيل طلبكم. يرجى شحن الجهاز عبر شركة المفتي إلى: مجموعة ميديا تيك التجارية، حلب — السريان، ثم إرسال رقم الإيصال من صفحة الطلب.', shipped: 'وصلتنا بيانات الشحن، وسنبلغكم فور وصول الجهاز.', received: 'وصل جهازكم إلى مركزنا بسلامة، وسيبدأ الفحص قريباً.', checking: 'جهازكم قيد الفحص الآن، وسنرسل إليكم التقرير فور الانتهاء.',
+      report: 'صدر تقرير الفحص:\n\n' + (R.text || '') + (R.total != null ? '\n\nالكلفة الإجمالية: $' + R.total : '') + (R.days ? '\nالمدة المتوقعة: ' + R.days : '') + '\n\nهل توافقون على البدء بالإصلاح؟', repairing: 'بدأ إصلاح جهازكم، وسنبلغكم فور الانتهاء.', ready: 'جهازكم جاهز. يرجى تأكيد عنوان الاستلام لإعادته إليكم، وأجور الشحن على المستلم.', returned: 'أُعيد الجهاز إليكم. شكراً لثقتكم، ونسعد برأيكم.', cancelled: 'أُلغي الطلب بناءً على رغبتكم.' };
+    return hi + (B[x.status] || '') + u;
+  }
+  var BT = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;', B1 = BT + 'border:0;background:#D5001C;color:#fff', B2 = BT + 'border:1.5px solid #cbd5e1;background:#fff;color:#0f172a', IN = 'width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid #cbd5e1;border-radius:11px;padding:9px 12px;font:inherit;font-size:16px';
+  function open_(x) { return ['returned', 'cancelled'].indexOf(x.status) < 0; }
+  function card(x) {
+    var n = NEXT[x.status], d = Math.floor((Date.now() - new Date(x.updated_at)) / 864e5), rule = x.from_us || x.warranty ? (x.warranty ? 'إلو كفالة عنّا: القطع برأس المال' : 'كاتب إنه من عنّا: قطع بس، بلا أجور (تأكّد)') : '';
+    return '<div data-rp="' + x.id + '" style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="ltr">' + esc(x.code) + '</b><span style="background:#f1f5f9;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:800">' + ST[x.status] + '</span><small style="color:#5b6472;margin-inline-start:auto">' + (d < 1 ? 'اليوم' : d === 1 ? 'من مبارح' : 'من ' + d + (d <= 10 ? ' أيّام' : ' يوم')) + '</small></div>' +
+      '<div style="font-weight:800;margin-top:6px;overflow-wrap:anywhere">' + esc(x.device) + (x.serial ? ' <small dir="ltr" style="color:#5b6472">' + esc(x.serial) + '</small>' : '') + '</div><div style="font-size:14px;color:#334155;overflow-wrap:anywhere">' + esc(x.problem) + '</div>' +
+      '<div style="font-size:13px;color:#5b6472;margin-top:4px">' + esc(x.name) + ' · <span dir="ltr">' + esc(x.phone) + '</span>' + (x.province ? ' · ' + esc(x.province) : '') + (x.extras ? ' · معه: ' + esc(x.extras) : '') + (x.tracking ? ' · المفتي <span dir="ltr">' + esc(x.tracking) + '</span>' : '') + (x.fee_syp ? ' · الفحص ' + Number(x.fee_syp).toLocaleString('en-US') + ' ل.س' : '') + '</div>' + (rule ? '<div style="font-size:13px;font-weight:800;color:#166534;margin-top:4px">' + rule + '</div>' : '') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + (n ? '<button type="button" data-a="next" style="' + B1 + '">' + (n === 'report' ? 'اكتب تقرير الفحص' : n === 'repairing' ? 'الزبون وافق' : ST[n]) + '</button>' : '') + '<button type="button" data-a="wa" style="' + B2 + '">رسالة واتساب</button>' + (x.has_receipt ? '<button type="button" data-a="rc" style="' + B2 + '">الإيصال</button>' : '') + (x.report ? '<button type="button" data-a="rep" style="' + B2 + '">التقرير</button>' : '') + (open_(x) ? '<button type="button" data-a="no" style="' + B2 + '">إلغاء الطلب</button>' : '') + '</div></div>';
+  }
+  function draw() {
+    var A = L.filter(function (x) { return F === 'all' || open_(x); }), n = L.filter(open_).length;
+    m.setBody('<div style="display:flex;gap:8px;margin-bottom:12px">' + [['open', 'المفتوحة (' + n + ')'], ['all', 'الكلّ (' + L.length + ')']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (F === f[0]) + '" style="' + (F === f[0] ? BT + 'border:1.5px solid #111;background:#111;color:#fff' : B2) + '">' + f[1] + '</button>'; }).join('') + '<button type="button" data-link style="' + B2 + ';margin-inline-start:auto">انسخ رابط الزبون</button></div>' + (A.map(card).join('') || '<div style="padding:26px;text-align:center;color:#5b6472;font-weight:700">ما في طلبات صيانة هون</div>'));
+    m.body.onclick = async function (e) {
+      var b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.f) { F = b.dataset.f; draw(); return; }
+      if (b.hasAttribute('data-link')) { try { await g.navigator.clipboard.writeText('https://general-media-tech.github.io/system__V/repair.html'); say('انتسخ الرابط'); } catch (_) { say('ما انتسخ', 'warn'); } return; }
+      var h = b.closest('[data-rp]'), x = h && L.find(function (y) { return String(y.id) === h.dataset.rp; }), a = b.dataset.a; if (!x || !a) return;
+      if (a === 'wa') { g.open('https://wa.me/' + wa(x) + '?text=' + encodeURIComponent(msg(x)), '_blank', 'noopener'); return; }
+      if (a === 'rep' || (a === 'next' && NEXT[x.status] === 'report')) { form(x); return; }
+      b.disabled = true;
+      try {
+        if (a === 'rc') { var i = await rpc('receipt', { id: x.id }); if (/^data:image\//.test(i || '')) g.GMTModal.open({ title: 'إيصال ' + x.code, body: '<img src="' + i + '" alt="إيصال الشحن" style="width:100%;border-radius:10px">' }); b.disabled = false; return; }
+        if (a === 'no' && !await g.GMTAsk.confirm('تلغي طلب ' + x.code + '؟', { title: 'إلغاء الطلب', okText: 'إلغاء الطلب', cancelText: 'رجوع' })) { b.disabled = false; return; }
+        await set(x, { status: a === 'no' ? 'cancelled' : NEXT[x.status] });
+      } catch (er) { b.disabled = false; say(er.message, 'err'); }
+    };
+  }
+  async function set(x, p) { var r = await rpc('set', Object.assign({ id: x.id }, p)); Object.assign(x, r); if (m) draw(); say(x.code + ': ' + ST[x.status]); return x; }
+  function form(x) {
+    var R = x.report || {}, P = (R.parts || []).slice(), w = g.GMTModal.open({ title: 'تقرير فحص ' + x.code, size: 'md' }); if (!P.length) P.push({});
+    var f = function (k, t, v) { return '<label for="rp-' + k + '" style="display:block;font-weight:800;font-size:14px;margin:12px 0 4px">' + t + '</label><textarea id="rp-' + k + '" rows="2" style="' + IN + '">' + esc(v || '') + '</textarea>'; };
+    w.setBody('<div style="background:#f8fafc;border-radius:11px;padding:10px 12px;font-size:14px"><b>' + esc(x.device) + '</b><br>' + esc(x.problem) + '</div>' + f('found', 'شو لقيت؟', R.found) + f('cause', 'شو السبب؟', R.cause) + f('fix', 'شو بدّه؟', R.fix) +
+      '<div style="font-weight:800;font-size:14px;margin:14px 0 4px">القطع وسعرها</div><div data-ps></div><button type="button" data-add style="' + B2 + '">زيد قطعة</button>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div><label for="rp-work" style="display:block;font-weight:800;font-size:14px;margin:10px 0 4px">أجور الإصلاح $</label><input id="rp-work" type="number" min="0" step="0.5" inputmode="decimal" style="' + IN + '" value="' + esc(R.work != null ? R.work : x.from_us || x.warranty ? 0 : '') + '"></div><div><label for="rp-days" style="display:block;font-weight:800;font-size:14px;margin:10px 0 4px">قدّيش بيطوّل؟</label><input id="rp-days" style="' + IN + '" value="' + esc(R.days || '') + '" placeholder="ثلاثة أيام"></div></div>' +
+      (x.from_us || x.warranty ? '<div style="font-size:13px;font-weight:800;color:#166534;margin-top:8px">' + (x.warranty ? 'إلو كفالة عنّا (ولو منتهية): القطع برأس المال وبلا أجور' : 'من عنّا: قطع بس، بلا أجور إصلاح') + '</div>' : '') +
+      '<label style="display:flex;gap:9px;align-items:center;font-weight:800;margin-top:12px;min-height:44px"><input type="checkbox" id="rp-nofix" style="width:20px;height:20px"' + (R.fixable === false ? ' checked' : '') + '> ما بيتصلّح</label><div style="font-weight:800;font-size:14px;margin:12px 0 4px">هيك بيوصل للزبون</div><textarea id="rp-text" rows="9" style="' + IN + ';line-height:1.8"></textarea><div data-sum style="font-weight:900;margin:8px 0"></div><button type="button" data-save style="' + B1 + ';width:100%">احفظ التقرير</button>');
+    var q = function (s) { return w.body.querySelector(s); }, hand = !!R.edited, T = q('#rp-text'); if (hand) T.value = R.text || '';
+    function rows() { q('[data-ps]').innerHTML = P.map(function (p, i) { return '<div data-i="' + i + '" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><input data-k="name" aria-label="اسم القطعة" placeholder="القطعة" style="' + IN + ';flex:2 1 150px;width:auto" value="' + esc(p.name || '') + '"><input data-k="price" aria-label="سعر القطعة" type="number" min="0" step="0.5" inputmode="decimal" placeholder="$" style="' + IN + ';flex:1 1 80px;width:auto" value="' + esc(p.price != null ? p.price : '') + '"><label style="display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;min-height:44px"><input data-k="order" type="checkbox" style="width:20px;height:20px"' + (p.order ? ' checked' : '') + '>نوصّي عليها</label></div>'; }).join(''); }
+    function data() { var ps = P.filter(function (p) { return String(p.name || '').trim(); }).map(function (p) { return { name: p.name.trim(), price: r2(p.price), order: !!p.order }; }), fx = !q('#rp-nofix').checked, wk = r2(q('#rp-work').value); return { found: q('#rp-found').value.trim(), cause: q('#rp-cause').value.trim(), fix: q('#rp-fix').value.trim(), parts: fx ? ps : [], work: wk, days: q('#rp-days').value.trim(), fixable: fx, total: fx ? r2(ps.reduce(function (t, p) { return t + p.price; }, 0) + wk) : null, edited: hand }; }
+    function live() { var o = data(); if (!hand) T.value = reportText(Object.assign({ device: x.device, problem: x.problem }, o)); q('[data-sum]').textContent = o.fixable ? 'الكلفة على الزبون: $' + o.total : 'بيدفع أجرة الفحص بس'; }
+    rows(); live();
+    w.body.addEventListener('input', function (e) { var i = e.target.closest('[data-i]'), k = e.target.dataset.k; if (i && k) P[+i.dataset.i][k] = k === 'order' ? e.target.checked : e.target.value; if (e.target === T) hand = !!T.value.trim(); live(); });
+    w.body.addEventListener('click', async function (e) {
+      if (e.target.closest('[data-add]')) { P.push({}); rows(); return; }
+      var b = e.target.closest('[data-save]'); if (!b || b.disabled) return; var o = data(); if (!o.found) { say('اكتب شو لقيت بالجهاز', 'warn'); q('#rp-found').focus(); return; }
+      o.text = T.value.trim(); b.disabled = true;
+      try { await set(x, Object.assign({ report: o }, NEXT[x.status] === 'report' ? { status: 'report' } : {})); w.close(); if (await g.GMTAsk.confirm('تبعت التقرير لـ' + x.name + ' بالواتساب؟', { title: 'انحفظ التقرير', okText: 'افتح الواتساب', cancelText: 'بعدين' })) g.open('https://wa.me/' + wa(x) + '?text=' + encodeURIComponent(msg(x)), '_blank', 'noopener'); }
+      catch (er) { b.disabled = false; say(er.message, 'err'); }
+    });
+  }
+  async function open() {
+    m = g.GMTModal.open({ id: 'gmt-repairs', title: 'طلبات الصيانة', size: 'md', onClose: function () { m = null; } }); m.setBody('<div style="padding:26px;text-align:center;font-weight:700;color:#5b6472">لحظة…</div>');
+    try { L = await rpc('list'); if (m) draw(); } catch (e) { if (m) m.setBody('<div role="alert" style="padding:20px;text-align:center;font-weight:800;color:#b91c1c">' + esc(e.message) + '</div>'); }
+  }
+  g.GMTRepairs = { open: open, reportText: reportText, message: msg, wa: wa };
+  function boot() { if (/[?&]repairs=1/.test(g.location.search)) setTimeout(open, 1500); }
+  if (doc.readyState === 'complete') boot(); else g.addEventListener('load', boot);
+})(window);

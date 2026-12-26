@@ -3906,10 +3906,14 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
     const invs = await window.sb('GET', `/rest/v1/invoices?branch_key=eq.${bk}&select=*`);
     if (!Array.isArray(invs)) throw new Error('ما قدرنا نقرا الفواتير');
     if (rows.length >= 1000 || trs.length >= 1000 || invs.length >= 1000) { out.why = 'many'; return out; }   /* القاعدة بتقصّ عند ١٠٠٠ ⇐ الصندوق ممكن ينحسب ناقص */
+    /* (2728 «الفاتورة يلي بتنربط بأوردر ما إلها عمولة») حتى لو انكتبت إلها عمولة بالإيد ⇐ ما بتنزل لحالها أبداً */
+    const iq = [...new Set(due.map((c) => String(c.invoice_id)))].join(','), ords = await window.sb('GET', `/rest/v1/gmt_orders?or=(invoice_id.in.(${iq}),linked_invoice_id.in.(${iq}))&select=id,invoice_id,linked_invoice_id`);
+    if (!Array.isArray(ords)) throw new Error('ما قدرنا نتأكّد إذا الفاتورة مربوطة بأوردر');
+    const ordInv = new Set(ords.reduce((a, o) => a.concat(String(o.invoice_id || ''), String(o.linked_invoice_id || '')), []));
     const inv = new Map(invs.map((i) => [String(i.id), i])), G = {};
     due.forEach((c) => { const g = G[c.invoice_id] = G[c.invoice_id] || { rows: [], net: 0, at: '', inv: inv.get(String(c.invoice_id)) }; g.rows.push(c); g.net = r2(g.net + (Number(c.amount) || 0)); const t = String(c.approved_at || c.created_at || ''); if (!g.at || t < g.at) g.at = t; });
     const L = Object.values(G).filter((g) => Math.abs(g.net) > 0.004).sort((a, b) => a.at.localeCompare(b.at));
-    const neg = L.filter((g) => g.net < 0), pos = L.filter((g) => g.net > 0 && g.inv && !(Number(g.inv.remaining_amount) > 0.005));
+    const neg = L.filter((g) => g.net < 0), pos = L.filter((g) => g.net > 0 && g.inv && !ordInv.has(String(g.inv.id)) && !/شحن/.test(g.inv.sale_type || '') && !(Number(g.inv.remaining_amount) > 0.005));
     out.left = r2(L.reduce((t, g) => t + g.net, 0));
     if (!pos.length) { out.why = 'unpaid'; return out; }
     const batch = neg.length ? [pos.concat(neg)] : pos.map((g) => [g]);

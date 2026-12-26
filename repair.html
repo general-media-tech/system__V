@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script>/* صفحة زبون (المالك 2804–2808 «طلب صيانة من الموقع»): بلا أيّ واجهة داخلية · كلّ النصوص فصحى */
+window.GMT_PUBLIC = 1;</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طلب صيانة | General Media Tech</title>
+<meta name="description" content="أرسل كاميرتك أو معدّات التصوير إلى مركز صيانة جنرال ميديا تيك في حلب من أي محافظة: سجّل الطلب، اشحن الجهاز، وتابع حالته خطوة بخطوة.">
+<link rel="canonical" href="https://general-media-tech.github.io/system__V/repair.html">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="طلب صيانة | General Media Tech">
+<meta property="og:image" content="https://general-media-tech.github.io/system__V/gmt-icon-512.png">
+<link rel="icon" type="image/jpeg" href="logo.jpg">
+<meta name="theme-color" content="#ffffff">
+<script src="gmt-config.js?v=20261209b106"></script>
+<style>
+:root{--red:#D5001C;--ink:#111418;--mut:#56606e;--line:#dfe3e9;--bg:#f6f7f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.8 Cairo,system-ui,"Segoe UI",Tahoma,sans-serif}
+.top{background:#fff;border-top:4px solid var(--red);border-bottom:1px solid var(--line)}.in{max-width:640px;margin:auto;padding:0 16px}
+.top .in{display:flex;align-items:center;gap:12px;min-height:64px}.top img{width:48px;height:48px;object-fit:contain}.top b{flex:1;font-size:18px;font-weight:800}.top a{color:var(--mut);font-size:14px;font-weight:700;text-decoration:none;padding:12px 0}
+h1{font-size:26px;line-height:1.4;margin:26px 0 6px;font-weight:900}h2{font-size:18px;font-weight:800;margin:0 0 10px}p{margin:0 0 12px;color:var(--mut)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;font-weight:700;font-size:14.5px;margin:14px 0 4px}label small{font-weight:400;color:var(--mut)}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:50px;border:1.5px solid #c4cad3;border-radius:12px;padding:10px 14px;font:inherit;background:#fff;color:inherit}
+textarea{min-height:120px;resize:vertical}input:focus,select:focus,textarea:focus{outline:3px solid rgba(213,0,28,.18);border-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:480px){.two{grid-template-columns:1fr}}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer}.chk input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:var(--red)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;font-family:inherit;font-size:16px;font-weight:800;line-height:1.4;cursor:pointer;text-decoration:none;margin-top:14px;padding:10px 16px;text-align:center}
+.btn.alt{background:#fff;color:var(--ink);border:1.5px solid #c4cad3}.btn[disabled]{opacity:.6}
+.err{color:#b00018;font-weight:700;min-height:28px;margin-top:8px}.code{font-size:30px;font-weight:900;letter-spacing:1px;direction:ltr;text-align:center;margin:4px 0}
+dl{margin:0}dl div{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid #eef0f3}dl div:last-child{border:0}dt{color:var(--mut);flex:0 0 112px}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+ol.st{list-style:none;margin:0;padding:0}ol.st li{position:relative;padding:0 30px 16px 0;color:#7a828d}ol.st li:before{content:"";position:absolute;right:4px;top:8px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #c4cad3}
+ol.st li:not(:last-child):after{content:"";position:absolute;right:11px;top:24px;bottom:-4px;width:2px;background:#e3e6eb}ol.st li.ok{color:var(--ink)}ol.st li.ok:before{background:var(--ink);border-color:var(--ink)}ol.st li.now{color:var(--red);font-weight:800}ol.st li.now:before{background:var(--red);border-color:var(--red)}ol.st small{display:block;font-weight:400;color:var(--mut)}
+ul.t{margin:0;padding:0 20px 0 0;color:#333b46}ul.t li{margin-bottom:6px}.vh{position:absolute;width:1px;height:1px;opacity:0}.vh:focus+label{outline:3px solid rgba(213,0,28,.35)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><img src="logo.jpg" alt="General Media Tech" width="48" height="48"><b>طلب صيانة</b><a href="site.html">الموقع</a></div></header>
+<main class="in" id="app" aria-live="polite"></main>
+<noscript><p class="in">يرجى تفعيل JavaScript لإرسال طلب الصيانة.</p></noscript>
+<script>
+(function () {
+  'use strict';
+  var D = window.GMT_DB && GMT_DB.MAIN, app = document.getElementById('app'), KEY = 'gmt_repairs_mine', fee = null, img = '';
+  var WA = String(window.GMT_STORE_WHATSAPP || '').replace(/\D/g, ''), TEL = WA.replace(/^963/, '0');
+  var PROV = ['دمشق', 'ريف دمشق', 'حلب', 'حمص', 'حماة', 'اللاذقية', 'طرطوس', 'إدلب', 'درعا', 'السويداء', 'القنيطرة', 'دير الزور', 'الرقة', 'الحسكة'];
+  var ST = [['new', 'سُجّل الطلب'], ['shipped', 'الجهاز في الطريق إلينا'], ['received', 'وصل الجهاز إلى مركز الصيانة'], ['checking', 'قيد الفحص'], ['report', 'صدر تقرير الفحص'], ['repairing', 'قيد الإصلاح'], ['ready', 'الجهاز جاهز'], ['returned', 'أُعيد الجهاز إليكم']];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function $(s) { return app.querySelector(s); }
+  function mine() { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (_) { return []; } }
+  function keep(c, k) { try { localStorage.setItem(KEY, JSON.stringify([{ c: c, k: k }].concat(mine().filter(function (x) { return x.c !== c; })).slice(0, 10))); } catch (_) {} }
+  function lira(n) { return Number(n).toLocaleString('en-US') + ' ليرة سورية'; }
+  function day(t) { try { return new Date(t).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Asia/Damascus' }); } catch (_) { return ''; } }
+  async function rpc(fn, b) {
+    var r; try { r = await fetch(D.url + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }); }
+    catch (_) { throw new Error('تعذّر الاتصال. يرجى التحقّق من الإنترنت ثم إعادة المحاولة.'); }
+    var j = null; try { j = await r.json(); } catch (_) {}
+    if (!r.ok) { var m = String((j && j.message) || ''); throw new Error(/^GMT: /.test(m) ? m.slice(5) + '.' : 'تعذّر إتمام العملية. يرجى إعادة المحاولة بعد قليل.'); }
+    return j;
+  }
+  function feeText() { return fee && fee.syp ? 'ما يعادل ' + fee.usd + ' دولارات أمريكية (' + lira(fee.syp) + ' بسعر اليوم)' : 'ما يعادل 4 دولارات أمريكية بالليرة السورية بسعر يوم الطلب'; }
+  function terms() {
+    return '<div class="card"><h2>الأجور والشروط</h2><ul class="t"><li>أجرة الفحص ' + feeText() + '، وتُلغى إذا أُصلح الجهاز لدينا.</li><li>الأجهزة المشتراة من عندنا: لا أجور إصلاح عليها، وتُدفع قيمة القطع فقط.</li><li>الأجهزة التي لها كفالة من عندنا، حتى لو انتهت مدّتها: تُدفع القطع بسعر الكلفة فقط.</li><li>أجور الشحن ذهاباً وإياباً على صاحب الجهاز.</li><li>لا يبدأ أي إصلاح قبل إرسال تقرير الفحص والكلفة وموافقتكم عليهما.</li><li>يمكن دفع أجرة الفحص عبر شام كاش قبل الإرسال أو بعد وصول الجهاز.</li></ul></div>';
+  }
+  function form() {
+    var M = mine();
+    app.innerHTML = '<h1>أرسل جهازك للصيانة من أي محافظة</h1><p>سجّل الطلب، ثم اشحن الجهاز إلى مركزنا في حلب، وتابع حالته من هذه الصفحة.</p>' +
+      (M.length ? '<div class="card"><h2>طلباتك السابقة</h2>' + M.map(function (x) { return '<button type="button" class="btn alt" data-open="' + esc(x.c) + '">متابعة الطلب <span dir="ltr">&nbsp;' + esc(x.c) + '</span></button>'; }).join('') + '</div>' : '') +
+      '<form class="card" novalidate><h2>بيانات الجهاز</h2><label for="device">نوع الجهاز وطرازه</label><input id="device" maxlength="120" placeholder="مثال: Canon EOS 700D">' +
+      '<label for="serial">الرقم التسلسلي أو IMEI <small>(اختياري)</small></label><input id="serial" maxlength="40" dir="ltr" autocapitalize="characters">' +
+      '<label for="problem">وصف العطل</label><textarea id="problem" maxlength="2000" placeholder="ماذا يحدث؟ ومتى بدأت المشكلة؟"></textarea>' +
+      '<label for="extras">الملحقات المرسلة مع الجهاز <small>(اختياري)</small></label><input id="extras" maxlength="300" placeholder="بطارية، عدسة، حقيبة…">' +
+      '<label class="chk"><input type="checkbox" id="from_us"><span>اشتريت هذا الجهاز من جنرال ميديا تيك</span></label>' +
+      '<h2 style="margin-top:26px">بيانات التواصل</h2><div class="two"><div><label for="name">الاسم الكامل</label><input id="name" maxlength="80" autocomplete="name"></div><div><label for="phone">رقم الجوال</label><input id="phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="tel" placeholder="09xx xxx xxx"></div>' +
+      '<div><label for="province">المحافظة</label><select id="province"><option value="">اختر المحافظة</option>' + PROV.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select></div><div><label for="whatsapp">واتساب <small>(إن كان رقماً آخر)</small></label><input id="whatsapp" type="tel" inputmode="tel" dir="ltr" maxlength="20"></div>' +
+      '<div><label for="social">حساب تواصل اجتماعي <small>(اختياري)</small></label><input id="social" maxlength="120" dir="auto"></div><div><label for="email">البريد الإلكتروني <small>(اختياري)</small></label><input id="email" type="email" maxlength="120" dir="ltr" autocomplete="email"></div></div>' +
+      '<div class="err" role="alert"></div><button class="btn" type="submit">إرسال طلب الصيانة</button></form>' + terms() +
+      '<form class="card" id="find" novalidate><h2>متابعة طلب سابق</h2><div class="two"><div><label for="fc">رقم الطلب</label><input id="fc" dir="ltr" placeholder="R-00000" maxlength="12"></div><div><label for="fp">رقم الجوال المسجّل</label><input id="fp" type="tel" inputmode="tel" dir="ltr" maxlength="20"></div></div><div class="err" role="alert"></div><button class="btn alt" type="submit">عرض الطلب</button></form>';
+    app.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { var x = mine().find(function (y) { return y.c === b.dataset.open; }); load(x.c, x.k, b); }; });
+    var F = app.querySelector('form'), E = F.querySelector('.err');
+    F.onsubmit = async function (ev) {
+      ev.preventDefault(); var v = {}; ['device', 'serial', 'problem', 'extras', 'name', 'phone', 'province', 'whatsapp', 'social', 'email'].forEach(function (k) { v[k] = $('#' + k).value.trim(); }); v.from_us = $('#from_us').checked;
+      var bad = v.device.length < 2 ? ['device', 'يرجى كتابة نوع الجهاز.'] : v.problem.length < 5 ? ['problem', 'يرجى وصف العطل بجملة قصيرة على الأقل.'] : v.name.length < 2 ? ['name', 'يرجى كتابة الاسم.'] : v.phone.replace(/[٠-٩]/g, '0').replace(/\D/g, '').length < 9 ? ['phone', 'رقم الجوال غير مكتمل.'] : null;
+      if (bad) { E.textContent = bad[1]; $('#' + bad[0]).focus(); return; }
+      var B = F.querySelector('.btn'); B.disabled = true; B.textContent = 'جارٍ الإرسال…'; E.textContent = '';
+      try { var r = await rpc('gmt_repair_new', { p: v }); keep(r.code, r.key); show(r, r.key, true); } catch (e) { E.textContent = e.message; B.disabled = false; B.textContent = 'إرسال طلب الصيانة'; }
+    };
+    $('#find').onsubmit = function (ev) { ev.preventDefault(); var c = $('#fc').value.trim().toUpperCase().replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }); if (/^\d+$/.test(c)) c = 'R-' + ('0000' + c).slice(-5); load(c, $('#fp').value.trim(), $('#find .btn'), $('#find .err')); };
+  }
+  async function load(c, k, b, E) {
+    var t = b && b.innerHTML; if (b) { b.disabled = true; b.textContent = 'جارٍ التحميل…'; }
+    try { var r = await rpc('gmt_repair_track', { p_code: c, p_key: k }); if (!r) throw new Error('لم يُعثر على طلب بهذه البيانات. يرجى التحقّق من رقم الطلب ورقم الجوال.'); keep(r.code, k); show(r, k); }
+    catch (e) { if (b) { b.disabled = false; b.innerHTML = t; } if (E) E.textContent = e.message; else alert(e.message); }
+  }
+  function shipBox(r) {
+    return '<div class="card" id="ship"><h2>' + (r.status === 'new' ? 'الخطوة التالية: شحن الجهاز' : 'بيانات الشحن') + '</h2><p>توجّه إلى أقرب مكتب لشركة المفتي للشحن، واطلب إرسال الجهاز بالبيانات الآتية، فاسمنا معرّف لديهم:</p>' +
+      '<dl><div><dt>المستلِم</dt><dd>مجموعة ميديا تيك التجارية</dd></div><div><dt>الوجهة</dt><dd>حلب — السريان</dd></div><div><dt>الجوال</dt><dd dir="ltr">' + esc(TEL) + '</dd></div><div><dt>على الطرد</dt><dd>صيانة <span dir="ltr">' + esc(r.code) + '</span></dd></div></dl>' +
+      '<a class="btn alt" href="أماكن_الوصول.html?public=1" target="_blank" rel="noopener">مكاتب شركة المفتي في المحافظات</a><p style="margin-top:14px">غلّف الجهاز جيداً، وأزل بطاقة الذاكرة قبل الإرسال.</p>' +
+      '<form novalidate><label for="trk">رقم إيصال الشحن</label><input id="trk" dir="ltr" inputmode="numeric" maxlength="40" value="' + esc(r.tracking || '') + '"><label>صورة الإيصال ' + (r.has_receipt ? '<small>(وصلتنا، ويمكن استبدالها)</small>' : '') + '</label><input id="rc" type="file" accept="image/*" class="vh"><label for="rc" class="btn alt" id="rcb" style="margin-top:0">إرفاق صورة الإيصال</label><div class="err" role="alert"></div><button class="btn" type="submit">' + (r.status === 'new' ? 'تأكيد إرسال الجهاز' : 'تحديث بيانات الإيصال') + '</button></form></div>';
+  }
+  function report(R) {
+    if (!R) return ''; var P = (R.parts || []).filter(function (p) { return p && p.name; });
+    return '<div class="card"><h2>تقرير الفحص</h2>' + String(R.text || '').split('\n').filter(Boolean).map(function (x) { return '<p style="color:inherit">' + esc(x) + '</p>'; }).join('') + (P.length ? '<dl>' + P.map(function (p) { return '<div><dt style="flex:1">' + esc(p.name) + (p.order ? ' <small>(تُطلب من الخارج)</small>' : '') + '</dt><dd dir="ltr">$' + esc(p.price) + '</dd></div>'; }).join('') + '</dl>' : '') + (R.total != null ? '<dl><div><dt>الكلفة الإجمالية</dt><dd dir="ltr">$' + esc(R.total) + '</dd></div></dl>' : '') + (R.days ? '<p>المدة المتوقعة: ' + esc(R.days) + '</p>' : '') + '</div>';
+  }
+  function show(r, k, fresh) {
+    var i = ST.findIndex(function (s) { return s[0] === r.status; }), at = {}; (r.hist || []).forEach(function (h) { at[h.s] = h.at; });
+    app.innerHTML = '<h1>' + (fresh ? 'تم تسجيل طلبكم' : 'متابعة طلب الصيانة') + '</h1><div class="card"><p style="text-align:center;margin:0">رقم الطلب</p><div class="code">' + esc(r.code) + '</div><p style="text-align:center">احتفظ بهذا الرقم. يمكنك متابعة الطلب به مع رقم جوالك.</p><dl><div><dt>الجهاز</dt><dd>' + esc(r.device) + '</dd></div><div><dt>العطل</dt><dd>' + esc(r.problem) + '</dd></div>' + (r.fee_syp ? '<div><dt>أجرة الفحص</dt><dd>' + lira(r.fee_syp) + '، وتُلغى عند الإصلاح</dd></div>' : '') + '</dl></div>' +
+      (r.status === 'cancelled' ? '<div class="card"><h2>أُلغي هذا الطلب</h2></div>' : (r.status === 'new' ? shipBox(r) : '') + report(r.report) + '<div class="card"><h2>حالة الطلب</h2><ol class="st">' + ST.map(function (s, n) { return '<li class="' + (n < i ? 'ok' : n === i ? 'now' : '') + '"' + (n === i ? ' aria-current="step"' : '') + '>' + s[1] + (at[s[0]] ? '<small>' + day(at[s[0]]) + '</small>' : '') + '</li>'; }).join('') + '</ol></div>' + (r.status === 'shipped' ? shipBox(r) : '')) +
+      (WA ? '<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/' + WA + '?text=' + encodeURIComponent('مرحباً، أستفسر عن طلب الصيانة ' + r.code) + '">مراسلتنا على واتساب</a>' : '') + '<button type="button" class="btn alt" id="back">طلب جديد أو طلب آخر</button><div style="height:30px"></div>';
+    $('#back').onclick = function () { form(); scrollTo(0, 0); };
+    var F = $('#ship form'); if (F) {
+      img = ''; var E = F.querySelector('.err'), B = F.querySelector('.btn');
+      $('#rc').onchange = async function () { var f = this.files[0]; img = ''; if (!f) return; E.textContent = ''; try { img = await small(f); $('#rcb').textContent = 'أُرفقت الصورة. اضغط لتغييرها'; } catch (_) { E.textContent = 'تعذّرت قراءة الصورة. يرجى اختيار صورة أخرى.'; this.value = ''; } };
+      F.onsubmit = async function (ev) { ev.preventDefault(); var t = $('#trk').value.trim(); if (!t && !img) { E.textContent = 'يرجى إدخال رقم الإيصال أو إرفاق صورته.'; return; } var h = B.textContent; B.disabled = true; B.textContent = 'جارٍ الإرسال…'; E.textContent = ''; try { show(await rpc('gmt_repair_ship', { p_code: r.code, p_key: k, p_tracking: t, p_img: img }), k); scrollTo(0, 0); } catch (e) { E.textContent = e.message; B.disabled = false; B.textContent = h; } };
+    }
+    if (fresh) scrollTo(0, 0);
+  }
+  function small(f) { return new Promise(function (y, n) { var u = URL.createObjectURL(f), i = new Image(); i.onload = function () { var s = Math.min(1, 1500 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'), q = .82, o; c.width = Math.round(i.naturalWidth * s); c.height = Math.round(i.naturalHeight * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); do { o = c.toDataURL('image/jpeg', q); q -= .15; } while (o.length > 1100000 && q > .2); y(o); }; i.onerror = n; i.src = u; }); }
+  if (!D) { app.innerHTML = '<p>تعذّر تحميل الصفحة. يرجى تحديثها.</p>'; return; }
+  form(); rpc('gmt_repair_fee').then(function (f) { fee = f; var t = app.querySelector('ul.t li'); if (t) t.textContent = 'أجرة الفحص ' + feeText() + '، وتُلغى إذا أُصلح الجهاز لدينا.'; }).catch(function () {});
+  var q = new URLSearchParams(location.search).get('code'); if (q) { var x = mine().find(function (y) { return y.c === q; }); if (x) load(x.c, x.k); else { $('#fc').value = q; $('#find').scrollIntoView(); } }
+})();
+</script>
+<script src="gmt-mic.js?v=20261215b1332" defer></script>
+</body>
+</html>

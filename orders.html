@@ -185,7 +185,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b1565" defer></script><script src="gmt-poreceive.js?v=20261215b1565" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261215b1591" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261215b1591" defer></script><script src="gmt-repairs.js?v=20261215b1606" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -391,6 +391,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <div id="appContent" class="hidden space-y-6">
         <!-- (ORD-F16 · seq B1265) 📥 مشترياتنا الجاية — «الشحنات اللي لازم نحن نستلمها» -->
         <div id="inbound-strip" style="display:none"></div>
+        <button type="button" id="repairs-btn" onclick="window.GMTRepairs&&GMTRepairs.open()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer">طلبات الصيانة</button>
         <!-- (ORD-F52 · المالك seq 2426 «بلّش بفرز الأوردرات حسب النوع · والأهمّ عندي شاشة بتعرضلي اللي طوّل وبدّو تدخّل») النوع أوّلاً، والمرحلة تحته -->
         <div id="ord-kinds" role="group" aria-label="نوع الأوردرات" class="mb-3" style="display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(80px,22%),1fr))"></div>
         <!-- تبويبات -->
