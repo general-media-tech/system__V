@@ -1010,11 +1010,13 @@
     function ok() { try { return sessionStorage.getItem(OK) === who(); } catch (_) { return true; } }
     function opened() { try { sessionStorage.setItem(OK, who()); } catch (_) {} away(0); var e = get(); if (e && e.day !== today()) { e.day = today(); put(e); } touch(true); if (scr) scr.start(); }
     function need() { return !off && !pub() && !!get(); }
-    async function rpc(fn, b) { try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; throw e; } }
+    async function rpc(fn, b) { var ch = fn !== 'gmt_pin_mine'; if (ch) mq = null; try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; throw e; } finally { if (ch) mq = null; } }   /* انحفظ رمز جديد ⇐ الجواب القديم ما عاد يصلح */
     function login(then) { if (admName() || !global.GMTAccount.askSession()) return false; var n = 0, t = setInterval(function () { if (document.getElementById('gmt-sess-ask') && n++ < 600) return; clearInterval(t); if (!global.GMTAccount.needsServerSession()) then(); }, 500); return true; }
     function hasTok() { try { return admName() ? !!sessionStorage.getItem('gmt_adm_sess') : !!(JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()]; } catch (_) { return false; } }
+    var mq;   /* القفل والصفحة بيسألوا سوا ⇐ سؤال واحد بيتشاركوه ثانيتين ونصّ */
+    function mine(w) { if (mq && mq.w === w && Date.now() - mq.t < 2500) return mq.p; var m = mq = { w: w, t: Date.now(), p: rpc('gmt_pin_mine') }; m.p.catch(function () { if (mq === m) mq = null; }); return m.p; }
     async function sync(force) {   /* انشال أو تغيّر من الأدمن أو من جهاز تاني — مرّة بالساعة */
-      if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5)) return; sat = Date.now(); var w = who(), r = await rpc('gmt_pin_mine'); if (who() !== w) return; var had = !!get(); take(r); if (r.set && !had) opened(); if (!r.set && global.GMTPin) global.GMTPin.cleared();
+      if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5)) return; sat = Date.now(); var w = who(), r = await mine(w); if (who() !== w) return; var had = !!get(); take(r); if (r.set && !had) opened(); if (!r.set && global.GMTPin) global.GMTPin.cleared();
       if (!ready()) ask(0);
     }
     /* (HOME-F11 · seq 2774/2778 «يطلب من كل الحسابات … والجديدة بعد انشاء الحساب وموافقته») كلّ حساب بيجهّز قفله على كلّ جهاز؛ المعلّق بينطر الموافقة. بينطلب لمّا تفضى الشاشة، مو بنصّ بيعة. */

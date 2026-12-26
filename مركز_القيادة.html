@@ -192,8 +192,8 @@ textarea{width:100%;min-height:140px}
 
   function renderTabs() {
     var m = D.meta, k = D.kpi;
-    $('#cc-sync').innerHTML = 'آخر مزامنة: <b>' + esc(ago(m.generated_at)) + '</b> · من آخر commit <code>' + esc(m.head) + '</code> (' + esc(ago(m.head_at)) +
-      ') · الإصدار <code>' + esc(m.version) + '</code> — المركز بيقرا الملفّات نفسها اللي بتشتغل عليها الجلستين؛ بيتحدّث مع كلّ نشر (مو لحظي).';
+    $('#cc-sync').innerHTML = '🟢 شغل الجلسات: <b>مباشر</b>، بيتجدّد لحاله كلّ دقيقة · أرقام الخطط: من آخر نشرة <b>' + esc(ago(m.generated_at)) + '</b> · commit <code>' + esc(m.head) + '</code> (' + esc(ago(m.head_at)) +
+      ') · الإصدار <code>' + esc(m.version) + '</code>';
     var cnt = { plans: k.tools, msgs: k.messages_archived, tasks: k.tasks, lessons: k.lessons, journey: k.releases };
     $('#cc-tabs').innerHTML = TABS.map(function (t) {
       return '<button class="tab" role="tab" type="button" title="' + esc(TAB_HELP[t[0]] || '') + '" data-tab="' + t[0] + '">' + esc(t[1]) + (cnt[t[0]] ? '<span class="n">' + n(cnt[t[0]]) + '</span>' : '') + '</button>';
@@ -238,6 +238,7 @@ textarea{width:100%;min-height:140px}
     }
     var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>المشروع منجز ' + k.overall_progress + '%</b> <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div>' + splitHtml + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn red" href="#chat">💬 احكيلي شي</a><a class="btn" href="#ext">🤖 شغل لـClaude العادي (' + n(k.delegable) + ')</a></div></div></div>';
+    h += CLAIMS;   /* (seq 2889 «ليش ما بيظهر تزامن على مركز القيادة») كانت تحت استهلاك القاعدة وما حدا بيشوفها */
     /* (seq B1656 «تعطيني حزمة جديدة لنفس الخطّة … بس تعطيني تنبيه إنّه في خطّة جديدة خدها») — حزم نزّلتها وانضافلها بنود جديدة */
     try { if (window.CCX && CCX.planState) { var fr = D.tools.map(function (t) { var st = CCX.planState(t.code); return { t: t, n: st.fresh.length, up: st.open.length }; }).filter(function (x) { return x.n; });
       var upd = fr.filter(function (x) { return x.up; });
@@ -249,7 +250,6 @@ textarea{width:100%;min-height:140px}
       ns.slice(0, 5).map(function (r) { return msgLink(r.id) + ' ' + sc(r.session) + ' ' + esc(r.summary.slice(0, 50)); }).join(' · ') + '</div><div class="row" style="margin-top:6px"><a class="btn red" href="#clean">🕳️ شوفهم كلّهم ←</a></div></div>';
     /* (seq B1647 «مكان القاعدة ما لقيته المؤشرات … لازم يكون كتير ضروري») — أوّل شي بالصفحة */
     h += '<div class="card" style="border:2px solid #92400e"><div id="db-use" class="note">جارٍ قراءة استهلاك القاعدة…</div><div class="row" style="margin-top:6px"><a class="btn" href="#db">🗄️ القاعدة والاحتياط ←</a></div></div>';
-    h += CLAIMS;
     // ١) هلّق
     var nowRows = ['A', 'B', 'C'].filter(function (x) { return now[x] || s[x]; }).map(function (x) {
       var v = now[x];
@@ -257,7 +257,7 @@ textarea{width:100%;min-height:140px}
         (v.next.length ? '<div class="note">الجاي: ' + v.next.slice(0, 3).map(function (t, i) { return (i + 1) + ') ' + esc(t.replace(/`/g, '')); }).join(' · ') + '</div>' : '') + '</div>';
       return '<div class="li"><div class="h">' + sc(x) + ' آخر شغل ' + esc(ago(s[x].last_at)) + '</div><div class="t">' + esc(s[x].last_subject) + '</div><div class="note">ما كتبت «وين وقفت» (handoffs/NOW-' + x + '.md) لسّا</div></div>';
     }).join('');
-    h += sec('🧭', 'هلّق عم يصير', '(من ملفّات «وين وقفت» لكلّ جلسة — نشرت أو ما نشرت)', nowRows, '<a class="btn" href="#sessions">تفاصيل الجلستين ←</a>');
+    h += sec('🧭', 'هلّق عم يصير', '(من ملفّات «وين وقفت»)', '<details><summary>وين وقفت كلّ جلسة بآخر نشرة</summary>' + nowRows + '</details>', '<a class="btn" href="#sessions">تفاصيل الجلسات ←</a>');
     // ٢) انجز
     var dn = (W.done || []);
     h += sec('✅', 'انجز هالأسبوع', '(' + esc(W.from || '') + ' ⇐ ' + esc(W.to || '') + ')',
@@ -355,19 +355,23 @@ textarea{width:100%;min-height:140px}
     var inb = [], log = [];
     L.forEach(function (v) { (v.inbox || []).forEach(function (x) { if (!x.got) inb.push([v, x]); }); (v.log || []).forEach(function (x) { log.push([v, x]); }); });
     log.sort(function (a, b) { return String(b[1].to).localeCompare(String(a[1].to)); });
-    return '<h2>🔖 مين ماسك شو هلّق <span class="note">(' + act.length + ' قسم محجوز · مباشر)</span></h2>' +
-      (act.map(function (v) {
-        var old = t - Date.parse(v.seen) > 4 * 36e5;
-        return '<div class="li" data-claim="' + esc(v.code) + '"><div class="h">' + (old ? '😴' : '🟢') + ' <span class="chip">' + esc(tn(v.code)) + '</span> ' + who(v) + ' · بلّشت ' + esc(ago(v.since)) + ' · آخر بصمة ' + esc(ago(v.seen)) + (old ? ' · <b>ساكتة</b>' : '') + '</div><div class="t">' + esc(v.what) + '</div></div>';
-      }).join('') || '<div class="note">ولا قسم محجوز هلّق.</div>') +
-      (inb.length ? '<h3>📨 طلبات محوّلة ناطرة صاحبة القسم</h3>' + inb.slice(0, 10).map(function (x) { return '<div class="li"><div class="h"><span class="chip">' + esc(tn(x[0].code)) + '</span> ' + esc(ago(x[1].at)) + '</div><div class="t">' + esc(x[1].text) + '</div></div>'; }).join('') : '') +
+    var isOld = function (v) { return t - Date.parse(v.seen) > 4 * 36e5; }, live = act.filter(function (v) { return !isOld(v); }), quiet = act.filter(isOld);
+    var lastAt = L.map(function (v) { return String(v.seen || ''); }).sort().pop(), ses = {}; live.forEach(function (v) { ses[v.session] = 1; }); var ns = Object.keys(ses).length;
+    var row = function (v) {
+      var old = isOld(v);
+      return '<div class="li" data-claim="' + esc(v.code) + '"><div class="h">' + (old ? '😴' : '🟢') + ' <span class="chip">' + esc(tn(v.code)) + '</span> ' + who(v) + ' · بلّشت ' + esc(ago(v.since)) + ' · آخر بصمة ' + esc(ago(v.seen)) + (old ? ' · <b>ساكتة</b>' : '') + '</div><div class="t">' + esc(v.what) + '</div></div>';
+    };
+    return '<h2>🔖 مين ماسك شو هلّق <span class="note">(' + act.length + ' قسم محجوز · مباشر)</span></h2><div data-sync style="font-weight:800;margin-bottom:6px">🟢 متزامن · آخر حركة ' + esc(ago(lastAt)) + ' · ' + (ns === 0 ? 'ولا جلسة ماسكة قسم هلّق' : ns === 1 ? 'جلسة وحدة شغّالة' : ns === 2 ? 'جلستين شغّالين' : ns + ' جلسات شغّالة') + '</div>' +
+      (live.map(row).join('') || (quiet.length ? '' : '<div class="note">ولا قسم محجوز هلّق.</div>')) +
+      (quiet.length ? '<details style="margin-top:8px"><summary>😴 ساكتة من أكتر من ٤ ساعات (' + quiet.length + ')</summary>' + quiet.map(row).join('') + '</details>' : '') +
+      (inb.length ? '<details style="margin-top:8px"><summary>📨 طلبات محوّلة ناطرة صاحبة القسم (' + inb.length + ')</summary>' + inb.slice(0, 10).map(function (x) { return '<div class="li"><div class="h"><span class="chip">' + esc(tn(x[0].code)) + '</span> ' + esc(ago(x[1].at)) + '</div><div class="t">' + esc(x[1].text) + '</div></div>'; }).join('') + '</details>' : '') +
       (log.length ? '<details style="margin-top:8px"><summary>🕓 مين اشتغل قبل وإيمتى (' + log.length + ')</summary>' + log.slice(0, 30).map(function (x) { return '<div class="li"><div class="h"><span class="chip">' + esc(tn(x[0].code)) + '</span> ' + who(x[1]) + ' · خلصت ' + esc(ago(x[1].to)) + '</div><div class="t">' + esc(x[1].what) + '</div></div>'; }).join('') + '</details>' : '');
   }
   function claims() {
     var b = $('#cc-claims'), M = window.GMT_DB && GMT_DB.MAIN; if (!b || !M) return;
     fetch(M.url + '/rest/v1/gmt_settings?select=key,value&key=like.cc_claim:*', { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key }, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (rows) { var op = b.querySelector('details[open]'); b.innerHTML = claimHTML(rows); if (op && b.querySelector('details')) b.querySelector('details').open = true; })
+      .then(function (rows) { var key = function (x) { return x.querySelector('summary').textContent.slice(0, 6); }, op = [].map.call(b.querySelectorAll('details[open]'), key); b.innerHTML = claimHTML(rows); [].forEach.call(b.querySelectorAll('details'), function (x) { if (op.indexOf(key(x)) >= 0) x.open = true; }); })
       .catch(function (e) { if (!b.querySelector('[data-claim]')) b.innerHTML = '<h2>🔖 مين ماسك شو هلّق</h2><div class="note">⚠️ ما قدرت اقرا البصمات (' + esc(e.message) + ')</div>'; });
   }
   setInterval(function () { if (!document.hidden) claims(); }, 60000);
