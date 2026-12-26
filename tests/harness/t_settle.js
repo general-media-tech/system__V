@@ -9,6 +9,8 @@ const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
   await H.call('/rest/v1/import_log', [
     { inv_number: 'IMP-2026-0001', inv_type: 'china', supplier: 'Shenzhen', status: 'arrived', transferred: true, transfer_moved: { [all[0].id]: 10, [all[1].id]: 0 }, items_snapshot: [it(0, 10), it(1, 5)], created_at: '2026-01-01T00:00:00Z' },
     { inv_number: 'IMP-2026-0001', inv_type: 'china', supplier: 'Shenzhen 2', status: 'arrived', transferred: false, items_snapshot: [it(2, 3)], created_at: '2026-02-01T00:00:00Z' },
+    // (ADJ-F22 · seq 2916) ٤ قطع انتقلوا على بطاقة انحذفت ⇐ مو ناقص · والتاني (٣) ناقص عن جدّ
+    { id: 7799, inv_number: 'IMP-2025-0099', inv_type: 'china', supplier: 'بطاقة قديمة', inv_date: '2025-03-01', status: 'arrived', transferred: true, transfer_moved: { 'gone-1': 4 }, total_amount: 20, items_snapshot: [Object.assign(it(4, 4), { unit_price: 5 })], created_at: '2025-03-01T00:00:00Z' },
     // (seq B1031) ترحيلٌ قديم قبل التتبّع (transfer_moved فارغ) ⇒ «غير معروف» لا «لم يصل» · وبندٌ أُعيد ربطه بعد الترحيل لا يُعدّ ناقصاً
     { id: 7704, inv_number: 'IMP-2025-0090', inv_type: 'germany', supplier: 'قديمة', inv_date: '2025-01-01', status: 'arrived', transferred: true, transfer_moved: {}, total_amount: 10, items_snapshot: [Object.assign(it(6, 2), { unit_price: 5 })], created_at: '2025-01-01T00:00:00Z' },
     { id: 7705, inv_number: 'IMP-2025-0091', inv_type: 'germany', supplier: 'أُعيد ربطها', inv_date: '2025-02-01', status: 'arrived', transferred: true, transfer_moved: { [all[8].id]: 1 }, total_amount: 20, items_snapshot: [Object.assign(it(8, 1), { unit_price: 5 }), Object.assign(it(7, 3), { unit_price: 5, notes: 'أُعيد ربطه: المنتج القديم كان محذوفاً' })], created_at: '2025-02-01T00:00:00Z' },
