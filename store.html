@@ -1704,8 +1704,8 @@ function pmPaintStock(){
     const t = document.querySelector('#product-modal-add-btn span'); if (t && !_isInCart(_pmId)) t.textContent = s === 'order' ? 'اطلبه' : 'إضافة للسلة';
     _pmWatchPaint(p, s);
 }
-/* (STO-D01e · seq 685) «أعلمني عند التوفّر» — ⛔ مطفي لحدّ ما يوافق المالك على الجدول (tools/sql/sto_d01_watch.sql) */
-window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON || false;
+/* (STO-D01e · seq 685) «أعلمني عند التوفّر» — شغّال (وافق المالك seq 2926 · الجدول gmt_store_watch) */
+window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON !== false;
 function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; if (!window.GMT_STORE_WATCH_ON || s !== 'order') return; b.dataset.pid = p.id;
     _lazyJs('gmt-store-watch.js?v=20261215b1358', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) GMTStoreWatch.paint(b, p, s); }).catch(() => {}); }
 function pmWatch(){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
@@ -4934,7 +4934,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b1755"></script>
+<script src="gmt-pwa.js?v=20261215b1771"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

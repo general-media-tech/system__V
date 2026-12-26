@@ -385,4 +385,11 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 { const cm = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ms = fs.readFileSync(path.join(ROOT, 'tools/owner_media_sync.py'), 'utf8');
   ok(/C2615[^\n]*gmt_serials[^\n]*بنفس الدور/.test(cm) && /C2615/.test(ms), 'P74: صورة فيها أرقام ⇐ بتنكتب بنفس الدور (CLAUDE.md 6ق + تذكير أداة الرفع)'); }
 
+/* ── P76 (seq 2922 · 2925 «كلّ ما كان فيه هيك سبب بتصيد هذا النمط»): شغل محفوظ بجهاز واحد ⇒ ما بيطلع على باقي أجهزة الحساب.
+   أيّ نصّ «على هذا الجهاز فقط» بملفّ جديد لازم يتزامن (متل GMTPrint.queue.cloud) أو ينضاف هون مع سببه ── */
+{ const WHY = { 'gmt-print-groups.js': 'PRT-F92 بالخطّة' }; const dir = path.join(ROOT), bad = [];
+  fs.readdirSync(dir).filter(f => /^gmt-print.*\.js$|^gmt-labels\.js$|^labels\.html$/.test(f) && !WHY[f]).forEach(f => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); if (/محفوظة على هذا الجهاز فقط|تُحفظ على هذا الجهاز فقط/.test(t)) bad.push(f); });
+  const q = fs.readFileSync(path.join(ROOT, 'gmt-print-queue.js'), 'utf8');
+  ok(!bad.length && /print_jobs_/.test(q) && /cloud\.soon\(\)/.test(q), 'P76: شغل طباعة محبوس بجهاز واحد: ' + bad.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

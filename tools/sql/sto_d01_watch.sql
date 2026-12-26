@@ -1,4 +1,4 @@
--- STO-D01 «أعلمني عند التوفّر» — ⛔ مسوّدة ناطرة موافقة المالك (DDL). تجرّبت بمعاملة ملغاة بس.
+-- STO-D01 «أعلمني عند التوفّر» — ✅ مطبَّق 26 ك1 (وافق المالك seq 2926 · migration sto_d01_store_watch_seq_2926).
 -- بتضيف: جدول واحد + دالّتين + موعد كلّ ساعة. ما بتغيّر أيّ جدول أو دالّة موجودة.
 -- الهويّة: جهاز الزبون المسجّل بالإشعارات (متل gmt_cart_ping) ⇒ ما بينكتب رقم هاتف.
 create table if not exists public.gmt_store_watch (
@@ -56,4 +56,4 @@ begin
 end $f$;
 revoke all on function public.gmt_store_watch_tick() from public, anon, authenticated;
 
--- الموعد (بيتفعّل مع الموافقة): select cron.schedule('gmt_store_watch', '17 * * * *', 'select public.gmt_store_watch_tick()');
+-- الموعد (شغّال): select cron.schedule('gmt_store_watch', '17 * * * *', 'select public.gmt_store_watch_tick()');
