@@ -7,6 +7,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const r = await pg.evaluate(async () => {
     const sleep = ms => new Promise(x => setTimeout(x, ms));
     window.__posts = []; window.__html = '';
+    window.GMTReceiptPrint = { open(o) { window.__html += o.make(80); } };   /* (PRT-F56) الطباعة صارت بمعاينة */
     window.open = () => ({ document: { write(h) { window.__html += h; }, close() {} }, focus() {}, print() {} });
     window.showToast = () => {};
     if (!branch || !branch.key) branch = { key: 'alp', name: 'فرع حلب' };

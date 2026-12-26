@@ -98,7 +98,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
   /* openMissingReport */
   await pg.evaluate(async () => { await loadProducts(); openMissingReport(); }); await pg.waitForTimeout(500);
-  const rep = await pg.evaluate(() => ({ t: document.getElementById('gmt-missing').textContent.replace(/\s+/g, ' '), img: allProducts.filter(p => !p.image_url).length, grp: allProducts.filter(p => !p.group_name).length }));
+  const rep = await pg.evaluate(() => ({ t: document.getElementById('gmt-missing').textContent.replace(/\s+/g, ' '), img: allProducts.filter(p => !p.image_url && invHasStock(p)).length, grp: allProducts.filter(p => !p.group_name && invHasStock(p)).length }));
   const num = (l, n) => new RegExp(l + '\\D{0,4}' + n + '(?!\\d)|(?<!\\d)' + n + '\\D{0,4}' + l).test(rep.t);
   ok(num('بلا صورة', rep.img) && num('بلا مجموعة', rep.grp), 'openMissingReport: العدّادات = الحساب اليدوي: ' + [rep.img, rep.grp] + ' ' + rep.t.slice(0, 90)); await pg.evaluate(() => document.getElementById('gmt-missing').remove());
 
