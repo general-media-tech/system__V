@@ -1001,14 +1001,14 @@
     function put(e) { var A = all(); if (e) A[who()] = e; else delete A[who()]; lsSet(LS, JSON.stringify(A)); }
     function take(r) { var e = get(); if (!r || !r.set) { if (e) put(null); return; } if (!e || e.hash !== r.hash) put({ salt: r.salt, hash: r.hash, bio: e && e.bio, how: e && e.how, day: e && e.day, done: e && e.done }); }
     /* (HOME-F11 · المالك seq 2774 «كل ما طلع يقفل، ولا مرة واحدة يبصم في النهار، ولا بس اذا سكر التطبيق، واذا طلع منه وحافه بالخلفيه») لكلّ حساب على كلّ جهاز */
-    function how(v) { var e = get(); if (v && e) { e.how = v; if (ok()) e.day = today(); put(e); } var h = e && e.how; return h === 'day' || h === 'idle' ? h : 'out'; }   /* (seq 2862 «هاد رابط مثبّت … كلّ ما أغادر منه بدّي يتسكّر») الرابط المثبّت بيضلّ مفتوح بالخلفية ⇐ «لمّا أسكّره» ما إلها معنى: المغادرة هي التسكير، وهي الأساس */
+    function how(v) { var e = get(); if (v && e) { e.how = v; if (ok()) e.day = today(); put(e); } var h = e && e.how; return h === 'day' || h === 'idle' || h === 'leave' ? h : 'screen'; }   /* (seq 2881 «فقط إذا أقفل شاشة الهاتف أو الجهاز … ساويه تلقائياً على كلّ الأجهزة») الأساس = قفل شاشة الجهاز. «out» القديمة كانت الأساس ⇐ بتصير screen؛ اللي بدّه كلّ طلعة بيختار leave */
     function done() { var e = get(); if (e && !e.done) { e.done = 1; put(e); } }
     function today() { return new Date(Date.now() + 108e5).toISOString().slice(0, 10); }   /* يوم دمشق */
     function away(v) { try { if (v === undefined) return +sessionStorage.getItem('gmt_pin_away') || 0; if (v) sessionStorage.setItem('gmt_pin_away', String(v)); else sessionStorage.removeItem('gmt_pin_away'); } catch (_) {} return 0; }
     function idle(v) { if (v) lsSet('gmt_pin_idle', String(v)); return +lsGet('gmt_pin_idle', '15') || 15; }
     function touch(force) { var n = Date.now(); if (!force && n - lastTouch < 4000) return; if (global.top === global.self && de.classList.contains('gmt-pin-on')) return; lastTouch = n; lsSet(AT, String(n)); }
     function ok() { try { return sessionStorage.getItem(OK) === who(); } catch (_) { return true; } }
-    function opened() { try { sessionStorage.setItem(OK, who()); } catch (_) {} away(0); var e = get(); if (e && e.day !== today()) { e.day = today(); put(e); } touch(true); }
+    function opened() { try { sessionStorage.setItem(OK, who()); } catch (_) {} away(0); var e = get(); if (e && e.day !== today()) { e.day = today(); put(e); } touch(true); if (scr) scr.start(); }
     function need() { return !off && !pub() && !!get(); }
     async function rpc(fn, b) { try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; throw e; } }
     function login(then) { if (admName() || !global.GMTAccount.askSession()) return false; var n = 0, t = setInterval(function () { if (document.getElementById('gmt-sess-ask') && n++ < 600) return; clearInterval(t); if (!global.GMTAccount.needsServerSession()) then(); }, 500); return true; }
@@ -1022,7 +1022,7 @@
     var asking = 0;
     function ask(n) { clearTimeout(asking); if (ready() || pub()) return; if (document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) { if (n < 360) asking = setTimeout(function () { ask(n + 1); }, n < 5 ? 3000 : 10000); return; } load().then(function (P) { if (!ready() && !busy()) P.settings({ must: true }); }).catch(function () {}); }
     document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending) setTimeout(function () { sync(true).catch(function () {}); }, 1500); });
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1615'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1655'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1043,7 +1043,21 @@
       if (document.body && global.GMTUI && global.GMTUI.cover) go(); else document.addEventListener('DOMContentLoaded', go);
     }
     /* (seq 2847 «لما عم سكر التطبيق ما عم يرجع يطلب تحقق») هالصفحة انفتحت من جوّا التطبيق (رابط أو نافذة منه)؟ index.html بيحوّل للرئيسية ⇐ هاد فتح من برّا */
-    var boot = true;
+    var boot = true, seen = 0;
+    /* (seq 2881) شاشة الجهاز انقفلت؟ المتصفّحات اللي بتقولها (كروم/إيدج) بإذن مرّة وحدة ⇐ منها حصراً، بعد ما تثبت مرّة على هالجهاز (gmt_pin_scr).
+       الآيفون/الآيباد وغيرها ما بتقولها للمواقع ⇐ غياب أكتر من دقيقة بينحسب قفل، والطلعة القصيرة لا */
+    var scr = { on: false, hit: false,
+      state: async function () { if (!('IdleDetector' in global)) return 'none'; try { return (await navigator.permissions.query({ name: 'idle-detection' })).state; } catch (_) { return 'none'; } },
+      start: async function () {
+        if (scr.on || scr.busy || global.top !== global.self || !get() || how() !== 'screen') return; scr.busy = true;
+        try {
+          if (await scr.state() === 'granted') {
+            var d = new global.IdleDetector(); d.addEventListener('change', function () { if (d.screenState !== 'locked') return; lsSet('gmt_pin_scr', '1'); if (how() !== 'screen' || !need() || !ok()) return; scr.hit = false; lockNow(); });
+            await d.start({ threshold: 60000 }); scr.on = true;
+          }
+        } catch (_) { /* ما اشتغل ⇐ قاعدة الدقيقة */ } scr.busy = false;
+      },
+      allow: async function () { try { if (await global.IdleDetector.requestPermission() === 'granted') { await scr.start(); return true; } } catch (_) {} return false; } };
     function inApp() { try { var u = new URL(document.referrer); return u.origin === location.origin && !/(\/|\/index\.html)$/i.test(u.pathname); } catch (_) { return false; } }
     function reloaded() { try { return performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (_) { return false; } }
     function tick() {
@@ -1054,13 +1068,19 @@
       if (h === 'day') { if (get().day !== today()) { if (o ? q > 60000 && !busy() : q > 8000) lockNow(); else if (!o) opened(); } else if (!o) opened(); return; }
       /* انفتح من جديد: جلسة جديدة من برّا، أو الموبايل رجّع نفس الجلسة بعد ما تسكّر وهو بالخلفية ⇐ بيطلب، مهما كان سريع.
          الموبايل فضّى الذاكرة لحاله (wasDiscarded) أو تحديث صفحة ⇐ مو تسكير */
-      if (fresh && !reloaded() && (o ? a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
+      if (fresh && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
       if (!o) { if (q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
-      if (h === 'out') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 20000 || !busy())) lockNow(); }   /* القفل بيغطّي الشاشة وما بيضيّع شي ⇐ نافذة مفتوحة بتعطيك ٢٠ ثانية بس (كاميرا · اختيار صورة) */ return; }
+      if (h === 'screen') {
+        var slept = seen && Date.now() - seen > 90000; seen = document.visibilityState === 'visible' ? Date.now() : 0;   /* الصفحة ظاهرة والعدّاد وقف ⇐ الجهاز نام */
+        if (!seen) return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); }
+        if (scr.hit || slept || (a && q > 60000 && (document.wasDiscarded || !scr.on || lsGet('gmt_pin_scr', '') !== '1'))) { scr.hit = false; lockNow(); }
+        return;
+      }
+      if (h === 'leave') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 20000 || !busy())) lockNow(); }   /* القفل بيغطّي الشاشة وما بيضيّع شي ⇐ نافذة مفتوحة بتعطيك ٢٠ ثانية بس (كاميرا · اختيار صورة) */ return; }
       if (a && document.visibilityState === 'visible') away(0);
       if (h === 'idle' && q > lim && (!busy() || q > lim * 4)) lockNow();
     }
-    global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, stop: function () { off = true; } };
+    global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, scr: scr, stop: function () { off = true; } };
     ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (n) { global.addEventListener(n, function () { touch(); }, { passive: true, capture: true }); });
     global.GMTPinGo = function () {
       try { if (global.top !== global.self && global.top.GMTPinGo) return global.top.GMTPinGo(); } catch (_) {}
@@ -1075,7 +1095,7 @@
       try { sessionStorage.removeItem('gmt_pin_fresh'); } catch (_) {}
       sync(true).catch(function () {});   /* (HOME-F11) وهو بيطلب التجهيز إذا لسّا */
     }, 3000);
-    tick(); setInterval(tick, 20000);
+    tick(); setInterval(tick, 20000); scr.start();
     /* طلع من التطبيق فعلاً؟ التنقّل بين الصفحات (pagehide) مو طلعة */
     var going = false;
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); else if (!going && need() && ok() && !de.classList.contains('gmt-pin-on')) away(Date.now()); });

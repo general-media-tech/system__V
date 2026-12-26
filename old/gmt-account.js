@@ -2047,7 +2047,7 @@ e.how = v;
 if (ok())
 e.day = today();
 put(e);
-} var h = e && e.how; return h === 'day' || h === 'idle' ? h : 'out'; }
+} var h = e && e.how; return h === 'day' || h === 'idle' || h === 'leave' ? h : 'screen'; }
 function done() { var e = get(); if (e && !e.done) {
 e.done = 1;
 put(e);
@@ -2079,7 +2079,8 @@ sessionStorage.setItem(OK, who());
 catch (_) { } away(0); var e = get(); if (e && e.day !== today()) {
 e.day = today();
 put(e);
-} touch(true); }
+} touch(true); if (scr)
+scr.start(); }
 function need() { return !off && !pub() && !!get(); }
 function rpc(fn, b) {
 return __awaiter(this, void 0, void 0, function () { var e_8; return __generator(this, function (_a) {
@@ -2146,7 +2147,7 @@ return;
 P.settings({ must: true }); }).catch(function () { }); }
 document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending)
 setTimeout(function () { sync(true).catch(function () { }); }, 1500); });
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1615"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1655"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
@@ -2197,7 +2198,81 @@ go();
 else
 document.addEventListener('DOMContentLoaded', go);
 }
-var boot = true;
+var boot = true, seen = 0;
+var scr = { on: false, hit: false,
+state: function () {
+return __awaiter(this, void 0, void 0, function () { var _24; return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+if (!('IdleDetector' in global))
+return [2, 'none'];
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, navigator.permissions.query({ name: 'idle-detection' })];
+case 2: return [2, (_a.sent()).state];
+case 3:
+_24 = _a.sent();
+return [2, 'none'];
+case 4: return [2];
+}
+}); });
+},
+start: function () {
+return __awaiter(this, void 0, void 0, function () {
+var d, _25;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+if (scr.on || scr.busy || global.top !== global.self || !get() || how() !== 'screen')
+return [2];
+scr.busy = true;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 5, , 6]);
+return [4, scr.state()];
+case 2:
+if (!((_a.sent()) === 'granted')) return [3, 4];
+d = new global.IdleDetector();
+d.addEventListener('change', function () { if (d.screenState !== 'locked')
+return; lsSet('gmt_pin_scr', '1'); if (how() !== 'screen' || !need() || !ok())
+return; scr.hit = false; lockNow(); });
+return [4, d.start({ threshold: 60000 })];
+case 3:
+_a.sent();
+scr.on = true;
+_a.label = 4;
+case 4: return [3, 6];
+case 5:
+_25 = _a.sent();
+return [3, 6];
+case 6:
+scr.busy = false;
+return [2];
+}
+});
+});
+},
+allow: function () {
+return __awaiter(this, void 0, void 0, function () { var _26; return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+_a.trys.push([0, 4, , 5]);
+return [4, global.IdleDetector.requestPermission()];
+case 1:
+if (!((_a.sent()) === 'granted')) return [3, 3];
+return [4, scr.start()];
+case 2:
+_a.sent();
+return [2, true];
+case 3: return [3, 5];
+case 4:
+_26 = _a.sent();
+return [3, 5];
+case 5: return [2, false];
+}
+}); });
+} };
 function inApp() { try {
 var u = new URL(document.referrer);
 return u.origin === location.origin && !/(\/|\/index\.html)$/i.test(u.pathname);
@@ -2233,7 +2308,7 @@ else if (!o)
 opened();
 return;
 }
-if (fresh && !reloaded() && (o ? a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) {
+if (fresh && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) {
 lockNow();
 return;
 }
@@ -2244,7 +2319,22 @@ else
 opened();
 return;
 }
-if (h === 'out') {
+if (h === 'screen') {
+var slept = seen && Date.now() - seen > 90000;
+seen = document.visibilityState === 'visible' ? Date.now() : 0;
+if (!seen)
+return;
+if (a) {
+q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0);
+away(0);
+}
+if (scr.hit || slept || (a && q > 60000 && (document.wasDiscarded || !scr.on || lsGet('gmt_pin_scr', '') !== '1'))) {
+scr.hit = false;
+lockNow();
+}
+return;
+}
+if (h === 'leave') {
 if (document.visibilityState !== 'visible')
 return;
 if (a) {
@@ -2260,7 +2350,7 @@ away(0);
 if (h === 'idle' && q > lim && (!busy() || q > lim * 4))
 lockNow();
 }
-global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, stop: function () { off = true; } };
+global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, scr: scr, stop: function () { off = true; } };
 ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (n) { global.addEventListener(n, function () { touch(); }, { passive: true, capture: true }); });
 global.GMTPinGo = function () {
 try {
@@ -2298,6 +2388,7 @@ sync(true).catch(function () { });
 }, 3000);
 tick();
 setInterval(tick, 20000);
+scr.start();
 var going = false;
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible')
 tick();
