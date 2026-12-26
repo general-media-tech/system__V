@@ -2047,7 +2047,7 @@ e.how = v;
 if (ok())
 e.day = today();
 put(e);
-} return (e && e.how) || 'idle'; }
+} var h = e && e.how; return h === 'day' || h === 'idle' ? h : 'out'; }
 function done() { var e = get(); if (e && !e.done) {
 e.done = 1;
 put(e);
@@ -2146,7 +2146,7 @@ return;
 P.settings({ must: true }); }).catch(function () { }); }
 document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending)
 setTimeout(function () { sync(true).catch(function () { }); }, 1500); });
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1594"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1605"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
@@ -2250,7 +2250,7 @@ return;
 if (a) {
 q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0);
 away(0);
-if (q > 3000 && (q > 120000 || !busy()))
+if (q > 3000 && (q > 20000 || !busy()))
 lockNow();
 }
 return;
@@ -2305,6 +2305,8 @@ else if (!going && need() && ok() && !de.classList.contains('gmt-pin-on'))
 away(Date.now()); });
 global.addEventListener('pagehide', function () { going = true; if (document.visibilityState === 'visible')
 away(0); });
+['focus', 'resume'].forEach(function (n) { (n === 'resume' ? document : global).addEventListener(n, function () { if (document.visibilityState === 'visible' && away())
+tick(); }); });
 global.addEventListener('pageshow', function (e) { going = false; if (e.persisted)
 tick(); });
 global.addEventListener('load', function () { tick(); setTimeout(function () { sync().catch(function () { }); }, 5000); setInterval(function () { sync().catch(function () { }); }, 6e5); });

@@ -55,6 +55,7 @@ return [2, j];
 });
 });
 }
+var okAt = 0, autoBusy = false;
 function load() {
 return __awaiter(this, void 0, void 0, function () {
 var rows, a;
@@ -69,6 +70,7 @@ x.proposed = Number(x.raw);
 } });
 state.rows = rows || [];
 state.move = moveOf(state.rows);
+okAt = Date.now();
 a = (rows || []).filter(function (x) { return x.status === 'approved'; }).sort(function (x, y) { return String(y.decided_at).localeCompare(String(x.decided_at)) || y.id - x.id; })[0];
 state.pending = (rows || []).filter(function (x) { return x.status === 'proposed'; })[0] || null;
 if (a && ok(a.approved)) {
@@ -916,8 +918,16 @@ function homeCard() { return isAdmin() ? '<section data-fx-home aria-label="سع
 function paintHome() { var els = doc.querySelectorAll('[data-fx-home]'); for (var i = 0; i < els.length; i++)
 els[i].innerHTML = homeCardHTML(); }
 doc.addEventListener('gmt-fx-change', paintHome);
-setInterval(function () { if (doc.querySelector('[data-fx-home]') && doc.visibilityState === 'visible')
-load().then(paintHome).catch(function () { }); }, 600000);
+function auto(minAge) {
+if (autoBusy || doc.visibilityState !== 'visible' || g.navigator.onLine === false || Date.now() - okAt < minAge)
+return;
+autoBusy = true;
+var end = function () { autoBusy = false; };
+load().then(end, end);
+}
+setInterval(function () { auto(0); }, 600000);
+doc.addEventListener('visibilitychange', function () { auto(180000); });
+g.addEventListener('online', function () { setTimeout(function () { auto(180000); }, 1500); });
 function usdHint(inp) {
 try {
 var curSel = inp.getAttribute('data-fx-usd-hint'), curEl = curSel ? doc.querySelector(curSel) : null;
