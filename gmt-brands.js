@@ -15,7 +15,8 @@
   var OLD = /1000571728_|1000576972_|1000554967_|Logo__2__1779359037369/;
   function text(p) { var s = (Array.isArray(p.specs) ? p.specs : []).filter(function (x) { return x && /الماركة|brand/i.test(x.label || ''); }).map(function (x) { return x.value; }).join(' '); return [p.name, p.short_name, p.brand, s].join(' '); }
   function has(b, p) { return b.re.test(text(p)); }
-  function slides(products) { return L.map(function (b) { return { brand: b, n: (products || []).filter(function (p) { return p && has(b, p); }).length }; }); }
+  /* نصّ كلّ منتج بينبنى مرّة وحدة (كان ١٩ مرّة — مرّة لكلّ ماركة) */
+  function slides(products) { var X = (products || []).filter(Boolean).map(text); return L.map(function (b) { return { brand: b, n: X.filter(function (t) { return b.re.test(t); }).length }; }); }
   function old(u) { return OLD.test(String(u || '')); }
   /* كلّ زيارة بتبلّش من ماركة تانية */
   function rotate(a) { var i = a.length ? Math.floor(Math.random() * a.length) : 0; return a.slice(i).concat(a.slice(0, i)); }
