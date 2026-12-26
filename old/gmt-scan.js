@@ -3,7 +3,7 @@
 var ZX_SRC = 'lib/zxing.min.js';
 if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b1666';
+_w.src = 'gmt-wedge.js?v=20261215b1821';
 document.head.appendChild(_w);
 }
 var _listening = false;
@@ -683,6 +683,44 @@ _lw.postMessage({ id: id, bmp: bmp, n: n, zx: !!zx, track: !!track }, [bmp]);
 if (typeof document === 'undefined' && typeof global.importScripts === 'function') {
 global.onmessage = function (e) {
 var d = e.data || {}, b = d.bmp, t = '';
+if (d.deep) {
+(function () {
+return __awaiter(this, void 0, void 0, function () {
+var P, c, o, _a, _b;
+var _c;
+return __generator(this, function (_d) {
+switch (_d.label) {
+case 0:
+try {
+global.importScripts('lib/zxing.min.js?v=20261003');
+}
+catch (x) { }
+try {
+P = global.ZXing && global.ZXing.HTMLCanvasElementLuminanceSource.prototype;
+if (P)
+P.getTempCanvasElement = function () { if (!this.tempCanvasElement)
+this.tempCanvasElement = new OffscreenCanvas(this.canvas.width, this.canvas.height); return this.tempCanvasElement; };
+}
+catch (x) { }
+c = mkCanvas(b.width, b.height);
+c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0);
+try {
+b.close();
+}
+catch (_) { }
+o = Object.assign({}, d.opts, { onProgress: function (m) { global.postMessage({ p: m }); } });
+_b = (_a = global).postMessage;
+_c = {};
+return [4, deepRun(c, global.ZXing || null, o)];
+case 1:
+_b.apply(_a, [(_c.r = _d.sent(), _c)]);
+return [2];
+}
+});
+});
+})().catch(function (x) { global.postMessage({ bad: String((x && x.message) || x) }); });
+return;
+}
 try {
 if (d.zx && !global.ZXing)
 global.importScripts('lib/zxing.min.js?v=20261003');
@@ -699,9 +737,44 @@ catch (_) { }
 };
 return;
 }
+var _dwBad = false;
+function deepWorker(src, opts) {
+if (_dwBad || !SELF || !global.Worker || !global.OffscreenCanvas || !global.createImageBitmap)
+return Promise.resolve(null);
+return createImageBitmap(src).then(function (bmp) {
+return new Promise(function (ok) {
+var w, end = function (v) { clearTimeout(to); try {
+w && w.terminate();
+}
+catch (e) { } ok(v); };
+var to = setTimeout(function () { end({ r: null }); }, (opts.timeout || 20000) + 25000);
+try {
+w = new Worker(SELF);
+w.onmessage = function (e) { var d = e.data || {}; if (d.p) {
+if (opts.onProgress)
+try {
+opts.onProgress(d.p);
+}
+catch (x) { }
+return;
+} if (d.bad) {
+_dwBad = true;
+end(null);
+return;
+} end({ r: d.r || null }); };
+w.onerror = function () { _dwBad = true; end(null); };
+w.postMessage({ deep: 1, bmp: bmp, opts: { track: !!opts.track, timeout: opts.timeout } }, [bmp]);
+}
+catch (e) {
+_dwBad = true;
+end(null);
+}
+});
+}).catch(function () { return null; });
+}
 function decodeDeep(source, opts) {
 return __awaiter(this, void 0, void 0, function () {
-var src, _a, ZX, e_4, steps, t0, lim, i, c, code, sl0, rg, sl1, sl;
+var src, _a, bg, ZX, e_4;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -715,25 +788,40 @@ _a = _b.sent();
 _b.label = 3;
 case 3:
 src = _a;
-ZX = null;
-_b.label = 4;
+return [4, deepWorker(src, opts)];
 case 4:
-_b.trys.push([4, 6, , 7]);
-return [4, loadZXing()];
+bg = _b.sent();
+if (bg)
+return [2, bg.r];
+ZX = null;
+_b.label = 5;
 case 5:
-ZX = _b.sent();
-return [3, 7];
+_b.trys.push([5, 7, , 8]);
+return [4, loadZXing()];
 case 6:
-e_4 = _b.sent();
-return [3, 7];
+ZX = _b.sent();
+return [3, 8];
 case 7:
+e_4 = _b.sent();
+return [3, 8];
+case 8: return [2, deepRun(src, ZX, opts)];
+}
+});
+});
+}
+function deepRun(src, ZX, opts) {
+return __awaiter(this, void 0, void 0, function () {
+var steps, t0, lim, i, c, code, sl0, rg, sl1, sl;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
 steps = buildPlan(src), t0 = Date.now(), lim = opts.timeout || 20000;
 i = 0;
-_b.label = 8;
-case 8:
-if (!(i < steps.length)) return [3, 17];
+_a.label = 1;
+case 1:
+if (!(i < steps.length)) return [3, 10];
 if (Date.now() - t0 > lim)
-return [3, 17];
+return [3, 10];
 if (opts.onProgress) {
 try {
 opts.onProgress('أحلّل الصورة… ' + Math.round(i * 100 / steps.length) + '٪');
@@ -741,36 +829,36 @@ opts.onProgress('أحلّل الصورة… ' + Math.round(i * 100 / steps.lengt
 catch (e) { }
 }
 return [4, tick()];
-case 9:
-_b.sent();
+case 2:
+_a.sent();
 try {
 c = steps[i].fn();
 }
 catch (e) {
-return [3, 16];
+return [3, 9];
 }
 return [4, decodeCanvasOnce(c, ZX, opts)];
-case 10:
-code = _b.sent();
+case 3:
+code = _a.sent();
 if (code)
 return [2, { code: code, via: steps[i].label }];
-if (!opts.track) return [3, 14];
-if (!(i === 0)) return [3, 13];
+if (!opts.track) return [3, 7];
+if (!(i === 0)) return [3, 6];
 return [4, tick()];
-case 11:
-_b.sent();
+case 4:
+_a.sent();
 return [4, decodeCanvasOnce(rotateCanvas(fitCanvas(src, 2200), 90), ZX, opts)];
-case 12:
-code = _b.sent();
+case 5:
+code = _a.sent();
 if (code)
 return [2, { code: code, via: 'full-r90' }];
-_b.label = 13;
-case 13: return [3, 16];
-case 14:
-if (!(i === 0 && !opts.track)) return [3, 16];
+_a.label = 6;
+case 6: return [3, 9];
+case 7:
+if (!(i === 0 && !opts.track)) return [3, 9];
 return [4, tick()];
-case 15:
-_b.sent();
+case 8:
+_a.sent();
 sl0 = '';
 try {
 sl0 = scanLines(src, { ms: 3000 });
@@ -778,11 +866,11 @@ sl0 = scanLines(src, { ms: 3000 });
 catch (e) { }
 if (sl0)
 return [2, { code: sl0, via: 'scanline' }];
-_b.label = 16;
-case 16:
+_a.label = 9;
+case 9:
 i++;
-return [3, 8];
-case 17:
+return [3, 1];
+case 10:
 if (opts.track)
 return [2, null];
 try {
