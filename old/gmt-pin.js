@@ -63,15 +63,25 @@ case 4: return [2];
 }); });
 }
 function bioName() { var u = g.navigator.userAgent; return /iPhone|iPad/.test(u) || (/Macintosh/.test(u) && g.navigator.maxTouchPoints > 1) ? 'الوجه أو البصمة (Face ID / Touch ID)' : /Macintosh/.test(u) ? 'البصمة (Touch ID)' : /Windows/.test(u) ? 'الوجه أو البصمة (Windows Hello)' : 'البصمة أو الوجه'; }
+function bioKey() { var d; try {
+d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Damascus' });
+}
+catch (_) {
+d = new Date().toISOString().slice(0, 10);
+} return C.who() + '|' + d; }
+function bioLater() { try {
+g.localStorage.setItem('gmt_pin_bio_day', bioKey());
+}
+catch (_) { } }
 function bioOffer() {
 return __awaiter(this, void 0, void 0, function () {
-var e, k, no, _a, _2;
+var e, no, _a, _2;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-e = C.get(), k = 'gmt_pin_bio_no', no = false;
+e = C.get(), no = false;
 try {
-no = g.localStorage.getItem(k) === C.who();
+no = g.localStorage.getItem('gmt_pin_bio_day') === bioKey();
 }
 catch (_) { }
 _a = !e || e.bio || no || !g.GMTAsk;
@@ -83,13 +93,10 @@ _b.label = 2;
 case 2:
 if (_a)
 return [2, false];
-return [4, g.GMTAsk.confirm('بدّك تفتح التطبيق ب' + bioName() + ' بدل ما تكتب الرمز؟ الرمز بيضلّ شغّال كمان.', { title: 'أسرع من الرمز', okText: 'فعّلها', cancelText: 'لا، بالرمز' })];
+return [4, g.GMTAsk.confirm('بدّك تفتح التطبيق ب' + bioName() + ' بدل ما تكتب الرمز؟ الرمز بيضلّ شغّال كمان.', { title: 'أسرع من الرمز', okText: 'فعّلها', cancelText: 'بعدين' })];
 case 3:
 if (!(_b.sent())) {
-try {
-g.localStorage.setItem(k, C.who());
-}
-catch (_) { }
+bioLater();
 return [2, false];
 }
 _b.label = 4;
@@ -102,6 +109,7 @@ say('صارت شغّالة على هالجهاز');
 return [2, true];
 case 6:
 _2 = _b.sent();
+bioLater();
 say('ما تفعّلت. فيك تجرّب من «إعدادات الحساب»', 'warn');
 return [2, false];
 case 7: return [2];
@@ -391,7 +399,7 @@ var h = C.how();
 return '<div role="radiogroup" aria-label="إيمت بيقفل؟" style="margin-top:12px"><b style="font-size:14px">إيمت بيقفل؟</b>' + HOW.map(function (x) { return '<label style="display:flex;align-items:center;min-height:52px;padding:6px 10px;margin-top:6px;border:1px solid ' + (h === x[0] ? '#1d4ed8;background:#eff6ff' : '#cbd5e1') + ';border-radius:12px;cursor:pointer"><input type="radio" name="gmt-pin-how" data-s-how="' + x[0] + '"' + (h === x[0] ? ' checked' : '') + " style=\"width:20px;height:20px;margin:0;flex:none\"><span style=\"-webkit-margin-start:10px;margin-inline-start:10px;line-height:1.5\"><b style=\"display:block;font-size:14px\">" + x[1] + '</b><small style="font-size:12px;color:#526077">' + x[2] + '</small></span></label>'; }).join('') +
 (h === 'idle' ? '<select data-s-idle aria-label="المدّة" class="u-field" style="width:100%;font-size:16px;min-height:46px;margin-top:8px;border:1px solid #94a3b8;border-radius:12px;padding:0 10px;box-sizing:border-box">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>بعد ' + x[1] + '</option>'; }).join('') + '</select>' : '') + '<div style="font-size:12px;color:#526077;margin-top:6px">وإذا في بيعة أو جرد مفتوح بينطر شوي قبل ما يقفل.</div></div>';
 }
-var step = C.get() ? 'bio' : 'pin', can = false;
+var step = C.get() ? 'bio' : 'pin', can = false, miss = false;
 function go(st) { step = st; if (st === 'bio') {
 bioCan().then(function (y) { can = y; if (!y || (C.get() || {}).bio)
 step = 'how'; paint(); });
@@ -403,7 +411,7 @@ var h = '<div role="dialog" aria-label="رمز فتح التطبيق" style="bac
 if (ed)
 h += '<div style="' + T + '">بتفتح فيه التطبيق على جهازك بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div><label style="font-size:14px;font-weight:800">الرمز (٤ أرقام)<input data-s-a type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="u-field" style="' + F + '"></label><label style="font-size:14px;font-weight:800;display:block;margin-top:10px">أعده<input data-s-b type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="u-field" style="' + F + '"></label>' + E + '<button type="button" class="u-btn u-btn--primary" data-s-save style="' + BP + '">احفظ الرمز</button><div data-s-net></div>';
 else if (o.must && step === 'bio')
-h += '<div style="' + T + '">فيك تفتح التطبيق ب' + bioName() + ' بلا ما تكتب الرمز. الرمز بيضلّ شغّال كمان.</div>' + E + '<button type="button" class="u-btn u-btn--primary" data-s-bio-on style="' + BP + '">فعّل ' + bioName() + '</button><button type="button" class="u-btn" data-s-skip style="' + B + '">بالرمز بس</button>';
+h += '<div style="' + T + '">فيك تفتح التطبيق ب' + bioName() + ' بلا ما تكتب الرمز. الرمز بيضلّ شغّال كمان.</div>' + E + '<button type="button" class="u-btn u-btn--primary" data-s-bio-on style="' + BP + '">فعّل ' + bioName() + '</button>' + (miss ? '<button type="button" class="u-btn" data-s-skip style="' + B + '">كمّل بالرمز اليوم</button>' : '');
 else if (o.must)
 h += '<div style="' + T + '">الرمز شغّال على هالجهاز. فيك تغيّر أيّ شي بعدين من «إعدادات الحساب».</div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-done style="' + BP + '">تمام</button>';
 else
@@ -517,10 +525,7 @@ w.remove();
 return [3, 13];
 case 5:
 if (!A('data-s-skip')) return [3, 6];
-try {
-g.localStorage.setItem('gmt_pin_bio_no', C.who());
-}
-catch (_) { }
+bioLater();
 go('how');
 return [3, 13];
 case 6:
@@ -551,8 +556,14 @@ paint();
 return [3, 11];
 case 10:
 _5 = _a.sent();
+if (o.must && !miss) {
+miss = true;
+paint();
+}
+else {
 bb.disabled = false;
 bb.textContent = bt;
+}
 err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال');
 return [3, 11];
 case 11: return [3, 13];

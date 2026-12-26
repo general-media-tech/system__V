@@ -28,6 +28,7 @@ s.textContent =
 ".gmt-modal-foot{position:sticky;bottom:0;flex:0 0 auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;padding:10px 14px;padding-bottom:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e8f0}\n.gmt-modal-foot>*{margin:calc(8px / 2) calc(8px / 2)}" +
 '.gmt-modal-foot:empty{display:none}' +
 '.gmt-modal-bare .gmt-modal-box{background:transparent;box-shadow:none;border-radius:0;overflow:auto;overscroll-behavior:contain}.gmt-modal-bare .gmt-modal-body{padding:0;overflow:visible;flex:0 0 auto}' +
+":where(.gmt-modal-bare .gmt-modal-body)>:where(*){margin-right:auto;margin-left:auto}" +
 '.gmt-modal-btn{border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:10px;padding:9px 16px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;min-height:40px}' +
 '.gmt-modal-btn.primary{background:#D5001C;border-color:#D5001C;color:#fff}.gmt-modal-btn.danger{background:#b91c1c;border-color:#b91c1c;color:#fff}.gmt-modal-btn.ghost{background:transparent}';
 doc.head.appendChild(s);
@@ -237,6 +238,19 @@ ov.__down = false; });
 ov.addEventListener('click', function (e) { if (e.target === ov && ov.__down)
 back('backdrop'); });
 m._esc = function () { back('esc'); };
+ov.addEventListener('wheel', function (e) {
+if (e.ctrlKey || e.defaultPrevented || !e.deltaY || top() !== m)
+return;
+var can = function (n) { return n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY); };
+for (var n = e.target; n && n !== ov; n = n.parentElement)
+if (can(n) || n.tagName === 'IFRAME')
+return;
+var best = null;
+[].forEach.call(ov.querySelectorAll('div,section,ul,table,form,main'), function (x) { if (can(x) && (!best || x.clientHeight > best.clientHeight))
+best = x; });
+if (best)
+best.scrollTop += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * best.clientHeight : e.deltaY;
+}, { passive: true });
 ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && top() === m) {
 e.stopPropagation();
 back('esc');

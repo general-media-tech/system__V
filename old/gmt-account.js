@@ -2146,7 +2146,7 @@ return;
 P.settings({ must: true }); }).catch(function () { }); }
 document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending)
 setTimeout(function () { sync(true).catch(function () { }); }, 1500); });
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1551"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1565"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
@@ -2197,7 +2197,23 @@ go();
 else
 document.addEventListener('DOMContentLoaded', go);
 }
+var boot = true;
+function inApp() { try {
+var u = new URL(document.referrer);
+return u.origin === location.origin && !/(\/|\/index\.html)$/i.test(u.pathname);
+}
+catch (_) {
+return false;
+} }
+function reloaded() { try {
+return performance.getEntriesByType('navigation')[0].type === 'reload';
+}
+catch (_) {
+return false;
+} }
 function tick() {
+var fresh = boot;
+boot = false;
 if (de.classList.contains('gmt-pin-on')) {
 if (Date.now() - sat > 60000)
 sync(true).catch(function () { });
@@ -2215,6 +2231,10 @@ opened();
 }
 else if (!o)
 opened();
+return;
+}
+if (fresh && !reloaded() && (o ? a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) {
+lockNow();
 return;
 }
 if (!o) {
@@ -2235,6 +2255,8 @@ lockNow();
 }
 return;
 }
+if (a && document.visibilityState === 'visible')
+away(0);
 if (h === 'idle' && q > lim && (!busy() || q > lim * 4))
 lockNow();
 }
@@ -2281,7 +2303,8 @@ document.addEventListener('visibilitychange', function () { if (document.visibil
 tick();
 else if (!going && need() && ok() && !de.classList.contains('gmt-pin-on'))
 away(Date.now()); });
-global.addEventListener('pagehide', function () { going = true; away(0); });
+global.addEventListener('pagehide', function () { going = true; if (document.visibilityState === 'visible')
+away(0); });
 global.addEventListener('pageshow', function (e) { going = false; if (e.persisted)
 tick(); });
 global.addEventListener('load', function () { tick(); setTimeout(function () { sync().catch(function () { }); }, 5000); setInterval(function () { sync().catch(function () { }); }, 6e5); });

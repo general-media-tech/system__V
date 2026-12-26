@@ -652,7 +652,7 @@ var load = function () {
 if (window.GMTModal || document.querySelector("script[src*=\"old/gmt-modal.js\"],script[src*=\"old/gmt-core.js\"]"))
 return;
 var m = document.createElement('script');
-m.src = "old/gmt-modal.js?v=20261217b212";
+m.src = "old/gmt-modal.js?v=20261215b1565";
 (document.head || document.documentElement).appendChild(m);
 };
 if (document.readyState === 'loading')
