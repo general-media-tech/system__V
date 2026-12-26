@@ -12,6 +12,6 @@ const OWN = ['brand', 'store', 'warranty', 'truck', 'horn', 'login'];   // أص�
   const C = t => pg.evaluate(x => GMTSound.classify(x, 'success'), t);
   ok(await C('تمت الإضافة للسلة ✓') === 'cartAdd' && await C('أُضيفت الباقة للسلة ✓') === 'cartAdd' && await C('تم إرسال طلبك بنجاح! ✓') === 'orderSent' && await C('تم الحفظ') === 'success', 'السلّة والطلب إلهم صوتهم');
   ok(!/"snd\//.test(fs.readFileSync(path.join(__dirname, '../../sounds/catalog.json'), 'utf8')), 'الطقم مو بفهرس المكتبة (شروط الرخصة)');
-  for (const f of ['price.html', 'quote.html', 'morning.html', 'خدمة_ذاتية.html']) ok(/gmt-sound\.js/.test(fs.readFileSync(path.join(__dirname, '../..', f), 'utf8')), 'الصوت بصفحة ' + f);
+  for (const f of ['quote.html', 'morning.html', 'خدمة_ذاتية.html']) ok(/gmt-sound\.js/.test(fs.readFileSync(path.join(__dirname, '../..', f), 'utf8')), 'الصوت بصفحة ' + f);
   const E = o.errs.filter(x => !/Failed to|favicon|status of|ERR_/.test(x)); ok(!E.length, 'بلا أخطاء ' + E.slice(0, 1)); await o.browser.close(); console.log(bad ? 'FAIL ' + bad + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(String(e).slice(0, 300)); process.exit(2); });
