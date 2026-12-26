@@ -82,7 +82,7 @@ function print(t, o) {
   const _pOf = id => (o.products || []).find(x => String(x.id) === String(id));
   list.forEach(it => { if (!it.image_url) { const p = _pOf(it.product_id); if (p && p.image_url) it.image_url = p.image_url; } });
   const rows = list.map((item, idx) => {
-    const fs = (item.product_name || '').length > 38 ? '10px' : '12px';
+    const fs = String(window.GMTNameEn ? GMTNameEn(item.product_name || '') : item.product_name || '').length > 38 ? '10px' : '12px';
     const imgEl = item.image_url
       /* (2026-10-04 ن) نافذةُ الطباعة وثيقةٌ جديدة بلا gmtResolveVisibleImages — فالصورةُ بعلامة data-orig-src
          كانت تُطبع مربّعاً فارغاً. نكتب الرابط الحقيقيّ مباشرةً. */
@@ -91,7 +91,7 @@ function print(t, o) {
     return `<tr>
       <td style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:11px;vertical-align:middle;">${idx+1}</td>
       <td style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;">${imgEl}</td>
-      <td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;">${escHtml(item.product_name||'')}${SH && item.notes ? `<div style="margin-top:2px;font-size:9.5px;font-weight:700;color:#7c2d12;line-height:1.35;">📝 ${escHtml(item.notes)}</div>` : ''}</td>
+      <td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;">${window.GMTNameEnHTML ? GMTNameEnHTML(item.product_name||'', escHtml) : escHtml(item.product_name||'')/* (PRT-F61) بالإنجليزي */}${SH && item.notes ? `<div style="margin-top:2px;font-size:9.5px;font-weight:700;color:#7c2d12;line-height:1.35;">📝 ${escHtml(item.notes)}</div>` : ''}</td>
       <td style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;overflow:hidden;">${
         item.barcode
           ? `<svg class="bc-svg" data-code="${escHtml(item.barcode)}" style="width:96%;max-width:96px;height:20px;display:block;margin:0 auto"></svg>`

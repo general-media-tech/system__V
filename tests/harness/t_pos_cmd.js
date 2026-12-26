@@ -32,7 +32,7 @@ async function pos(w) {
   await pg.evaluate(() => __zx()); const sh = await pg.evaluate(() => __read(GMTPosCmd.sheet(), 718)); ok(sh.L.length === 28 && sh.L.every(x => x.got === x.want && x.in) && sh.h <= 2100, w + ': الورقة (صفحتين: أوامر + وين بلاقي) وكلّ باركوداتها بتنقرا: ' + (sh.L.filter(x => x.got !== x.want).map(x => x.want + '→' + x.got).join() || sh.h));
   await pg.evaluate(() => [...document.querySelectorAll('.gmt-modal-ov,[id="pos-cmd"]')].forEach(m => m._gmtClose ? m._gmtClose() : 0)); await nap(300);
   if (w > 700) for (const [f, W] of [['a4', 794], ['thermal', 264]]) {
-    await pg.evaluate(() => { window.__bufs = []; }); await pg.evaluate(([r, f]) => printHistoricalInvoice(r, f), [inv, f]); await nap(1500); const html = await pg.evaluate(() => window.__bufs.map(b => b.join('')).pop()); if (SHOT) fs.writeFileSync(SHOT + '/inv_' + f + '.html', html);
+    /* الحرارية صارت معاينة (_thermalShow) مو نافذة */ await pg.evaluate(() => { window.__bufs = []; _thermalShow = window._thermalShow = make => { __bufs.push([make(80)]); }; }); await pg.evaluate(([r, f]) => printHistoricalInvoice(r, f), [inv, f]); await nap(1500); const html = await pg.evaluate(() => window.__bufs.map(b => b.join('')).pop()); if (SHOT) fs.writeFileSync(SHOT + '/inv_' + f + '.html', html);
     const r = await pg.evaluate(([h, W]) => __read(h, W), [html, W]); ok(r.L.length === 1 && r.L[0].got === 'IN-M-26062026000001' && r.L[0].in, 'فاتورة ' + f + ': الباركود بينقرا من الورقة: ' + JSON.stringify(r.L));
   }
   ok(await pg.evaluate(() => GMTInvoiceTpl.barcode('52') === '' && !/gmt-c128/.test(GMTInvoiceTpl.quoteHTML({ ref: 'Q-1', items: [{ name: 'س', qty: 1, price: 5 }] }))), w + ': رقم قديم أو عرض سعر ⇒ بلا باركود');
