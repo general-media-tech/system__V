@@ -6,7 +6,9 @@ const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) process.e
   const P = await H.call('/rest/v1/products', [
     { id: 'np-a', name: 'منتج بلا مبيع بلا فاتورة', barcode: 'NPA1', price: 0, cost_price: 10, net_cost: 0, haleb: 3 },
     { id: 'np-b', name: 'منتج بلا كلفة بفاتورة', barcode: 'NPB1', price: 50, cost_price: 0, net_cost: 0, haleb: 0 },
-    { id: 'np-f', name: 'منتج بلا كلفة بفاتورة إلها مصاريف', barcode: 'NPF1', price: 50, cost_price: 0, net_cost: 0, haleb: 0 },
+    { id: 'np-f', name: 'منتج بلا كلفة بفاتورة إلها مصاريف', barcode: 'NPF1', price: 50, cost_price: 0, net_cost: 0, haleb: 1 },
+    { id: 'np-z', name: 'خلصان بفاتورة قديمة', barcode: 'NPZ1', price: 0, cost_price: 0, net_cost: 0, haleb: 0 },
+    { id: 'np-w', name: 'خلصان بس جاي بالطريق', barcode: 'NPW1', price: 0, cost_price: 0, net_cost: 0, haleb: 0 },
     { id: 'np-c', name: 'منتج سليم الأسعار', barcode: 'NPC1', price: 50, cost_price: 30, net_cost: 0, haleb: 2 },
     { id: 'np-e', name: 'منتج حدّه أعلى من مبيعه', barcode: 'NPE1', price: 50, cost_price: 30, net_cost: 90, haleb: 2 },
     { id: 'np-d', name: 'منتج فاضي بلا كمّية ولا فاتورة', barcode: 'NPD1', price: 0, cost_price: 0, net_cost: 0, haleb: 0 }
@@ -17,6 +19,7 @@ const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) process.e
   const L = (n, sup, st, d, u) => ({ inv_number: n, inv_type: 'china', supplier: sup, inv_date: d, status: st, total_amount: u, currency: 'USD', created_at: d + 'T00:00:00Z', items_snapshot: [{ id: 'np-b', name: 'منتج بلا كلفة بفاتورة', qty: 1, unit_price: u }] });
   await H.call('/rest/v1/import_log', [{ inv_number: 'PO-SH', inv_type: 'china', supplier: 'مورّد', inv_date: '2026-10-02', status: 'arrived', total_amount: 30, currency: 'USD', cost_shipping: 10, created_at: '2026-10-02T00:00:00Z', items_snapshot: [{ id: 'np-f', barcode: 'NPF1', name: 'منتج بلا كلفة بفاتورة إلها مصاريف', qty: 1, unit_price: 30 }] }]);
   await H.call('/rest/v1/import_log', [L('PO-OK', 'مورّد', 'arrived', '2026-10-01', 30), L('PO-T', 'تسوية حلب', 'arrived', '2026-11-05', 99), L('PO-W', 'مورّد', 'transit', '2026-11-06', 77)]);
+  await H.call('/rest/v1/import_log', [['PO-Z', 'arrived', 'np-z'], ['PO-W2', 'transit', 'np-w']].map(([n, st, id]) => Object.assign(L(n, 'مورّد', st, '2026-10-03', 0), { items_snapshot: [{ id, name: id, qty: 1, unit_price: 0 }] })));
   const { browser, pg } = await H.open('أداة_التسويات.html', { init: H.ADMIN_INIT, w: 430, h: 900, wait: 6000 });
   await pg.waitForFunction(() => document.querySelectorAll('.card').length >= 9, null, { timeout: 25000 });
   const r = await pg.evaluate(() => {
@@ -28,6 +31,9 @@ const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) process.e
   ok(r, 'بطاقة «منتجات أسعارها ناقصة» موجودة');
   ok(r.ids.includes('np-a') && r.ids.includes('np-f'), 'تعرض الناقص: بلا مبيع (بكمّية) · بلا كلفة (بفاتورة)');
   ok(!r.ids.includes('np-c') && !r.ids.includes('np-d'), 'لا تعرض السليم ولا المنتج بلا كمّية ولا فاتورة');
+  /* (seq 2794) الخلصان ما بينطلب سعره */
+  const lt = await pg.evaluate(() => { const d = document.querySelector('[data-np-later]'); return d && { open: d.open, ids: [...d.querySelectorAll('[data-np]')].map(e => e.dataset.np).join(), s: d.querySelector('summary').innerText }; });
+  ok(lt && !lt.open && lt.ids === 'np-z' && /1 منتج خلصان/.test(lt.s), 'الخلصان مطويّ لحاله ومو مطلوب: ' + JSON.stringify(lt)); ok(r.n === '3' && r.ids.includes('np-w'), 'العدد = الموجود والجاي بالطريق بس: ' + r.n);
   ok(r.ids.indexOf('np-a') < r.ids.indexOf('np-f'), '«بلا فاتورة» أوّلاً');
   ok(/بلا فاتورة/.test(r.txt) && /ناقص: سعر المبيع/.test(r.txt) && /ناقص: الكلفة/.test(r.txt), 'تكتب الناقص و«بلا فاتورة»');
   ok(r.edit === 'inventory.html?pid=np-a&view=edit', 'زرّ تعديل مباشر للمنتج: ' + r.edit);
