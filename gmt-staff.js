@@ -3889,6 +3889,53 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
   const boxMerge = (moves) => { const ids = new Set((moves || []).map((m) => String(m.id))); window.allTransfers = (window.allTransfers || []).filter((t) => !ids.has(String(t.id))).concat(moves || []); };
   const markPaid = (ids, sid, from) => { const S1 = new Set(ids.map(String)); (window.allComm || []).forEach((c) => { if (S1.has(String(c.id))) { c.approved = true; c.paid = true; c.settlement_id = sid; if (from) c.paid_from = from; } }); };
 
+  /* ══ (POS-F48 · المالك 2809 «عمولة الكاشير بالصندوق: حركة لحالها؟ — اي اكيد» · 2860) الموافقة على العمولة ⇐ بتنزل فوراً من صندوق النقطة حركة لحالها.
+     الفاتورة ما بتتغيّر: بيعة +١٠٠ ⇐ عمولتك −١٠ ⇐ لازم تسلّم ٩٠.
+     بتنزل بس إذا: الزبون دافع كامل · والصندوق بيكفّي · وعمولة مرتجع (بالسالب) بتنخصم من العمولة الجاية. غير هيك بتضلّ «إلو عند الإدارة»
+     وبتنزل لحالها مع أوّل موافقة جاية بيكفّي فيها الصندوق (الأقدم أوّل، والعمولة كاملة مو مقسّمة). فاتورة الأوردر ما إلها عمولة أصلاً (2728).
+     كلّ شي بيتقرا من القاعدة هلّق، والكتابة بـgmt_box_commit: كلّه أو ولا شي، ونفس العمولة ما بتنزل مرّتين ══ */
+  async function payCommBox(branchKey) {
+    const out = { paid: 0, left: 0, why: '', nos: [] }, bk = encodeURIComponent(branchKey);
+    if (!branchKey || !window.GMTCash) return out;
+    const [rows, trs] = await Promise.all([
+      window.sb('GET', `/rest/v1/invoice_commissions?branch_key=eq.${bk}&or=(paid.is.false,paid.is.null)&approved=is.true&select=*`),
+      window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${bk}&select=*`)]);
+    if (!Array.isArray(rows) || !Array.isArray(trs)) throw new Error('ما قدرنا نقرا العمولات والصندوق');
+    const due = rows.filter((c) => !c.paid && c.approved && !c.zeroed && !c.awaiting_collection && c.invoice_id);
+    if (!due.length) return out;
+    const invs = await window.sb('GET', `/rest/v1/invoices?branch_key=eq.${bk}&select=*`);
+    if (!Array.isArray(invs)) throw new Error('ما قدرنا نقرا الفواتير');
+    if (rows.length >= 1000 || trs.length >= 1000 || invs.length >= 1000) { out.why = 'many'; return out; }   /* القاعدة بتقصّ عند ١٠٠٠ ⇐ الصندوق ممكن ينحسب ناقص */
+    const inv = new Map(invs.map((i) => [String(i.id), i])), G = {};
+    due.forEach((c) => { const g = G[c.invoice_id] = G[c.invoice_id] || { rows: [], net: 0, at: '', inv: inv.get(String(c.invoice_id)) }; g.rows.push(c); g.net = r2(g.net + (Number(c.amount) || 0)); const t = String(c.approved_at || c.created_at || ''); if (!g.at || t < g.at) g.at = t; });
+    const L = Object.values(G).filter((g) => Math.abs(g.net) > 0.004).sort((a, b) => a.at.localeCompare(b.at));
+    const neg = L.filter((g) => g.net < 0), pos = L.filter((g) => g.net > 0 && g.inv && !(Number(g.inv.remaining_amount) > 0.005));
+    out.left = r2(L.reduce((t, g) => t + g.net, 0));
+    if (!pos.length) { out.why = 'unpaid'; return out; }
+    const batch = neg.length ? [pos.concat(neg)] : pos.map((g) => [g]);
+    const name = ((window.branches || []).find((x) => x.key_name === branchKey) || {}).display_name || branchKey;
+    let T = trs.slice();
+    for (const gs of batch) {
+      const pay = r2(gs.reduce((t, g) => t + g.net, 0)), x = window.GMTCash.expected(invs, T), cash = r2(x.balance != null ? x.balance : x.expected);
+      if (pay <= 0.004) { out.why = 'neg'; break; }
+      if (pay > cash + 0.004) { out.why = 'box'; break; }
+      const cr = gs.reduce((a, g) => a.concat(g.rows), []), no = gs.filter((g) => g.inv && g.net > 0).map((g) => g.inv.inv_number || '').join(' · ');
+      const one = await boxCommit({
+        op: 'comm-' + cr.map((c) => String(c.id)).sort()[0] + '-' + cr.length, branch_key: branchKey, branch_name: name, seen: boxSeen(T), allow_over: false,
+        settlement: { cashier_name: cr[0].cashier_name || null, kind: 'settlement', comm_total: pay, paid_amount: pay, withdraw_amount: 0, cash_before: cash, cash_after: r2(cash - pay), owed_after: Math.max(0, r2(out.left - pay)), invoice_count: gs.length,
+          note: 'العمولة نزلت من صندوق النقطة وقت الموافقة — فاتورة ' + no + (neg.length ? ' (بعد خصم عمولة مرتجع)' : ''), created_by: 'admin' },
+        stamp: cr.map((c) => ({ id: c.id, amount: r2(c.amount) })), paid_from: 'branch_box',
+        moves: [{ type: 'comm_box', kind: 'commission', amount: pay, note: 'عمولتك — فاتورة ' + no }] });
+      if (!one) { out.why = 'nofn'; break; }   /* الدالّة مو بالقاعدة ⇐ بتضلّ للتسوية العادية، ما منكتب نصّ شغل */
+      if (!one.dup) T = T.concat(one.moves || []);
+      cr.forEach((c) => { if (!(window.allComm || []).some((m) => String(m.id) === String(c.id))) (window.allComm = window.allComm || []).push(c); });
+      markPaid(cr.map((c) => c.id), one.settlement_id, 'branch_box'); boxMerge(one.moves);
+      out.paid = r2(out.paid + pay); out.left = r2(out.left - pay); out.nos.push(one.settlement_no);
+      if (one.dup) break;
+    }
+    return out;
+  }
+
   /* ══ الواجهة ══ */
   function open(branchKey) {
     S.branchKey = branchKey || (window.branches || [])[0]?.key_name;
@@ -5243,7 +5290,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   document.addEventListener('keydown', (e) => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-acct-open][role="button"]') && e.target; if (x) { e.preventDefault(); x.click(); } });
   document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-acct-open]'); if (!x) return; const k = x.getAttribute('data-acct-open');
     if (k && k !== 'all') return openStatement(k); const s = document.getElementById('ov-acct'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  window.GMTSettlements = { boardSection, boardData, overAsk, stepsRows, open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, cashMount, cashHtml, cashView, closeDrift, driftHtml, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  window.GMTSettlements = { payCommBox, boardSection, boardData, overAsk, stepsRows, open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, cashMount, cashHtml, cashView, closeDrift, driftHtml, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {
