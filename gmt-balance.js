@@ -65,7 +65,7 @@
       '<input type="search" data-q placeholder="بحث: اسم · باركود"><div class="chips" data-f>' +
       '<button type="button" data-k="moved" class="on">فيه حركة</button><button type="button" data-k="short">🔻 عجز</button><button type="button" data-k="over">🔺 زيادة</button><button type="button" data-k="gap">⚠️ فرق بالسجلّ</button><button type="button" data-k="all">الكلّ</button></div>' +
       '<label class="sub" title="فارغ = لهلّق · تاريخ = ورقة لحدّ هاليوم (شهريّة)">حتى <input type="date" data-to></label><button type="button" data-void hidden>🚫 إلغاء اللقطة…</button></div>' +
-      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button><button type="button" data-tab="pend">🚚 نقل معلّق <span data-np></span></button><button type="button" data-tab="arch">🗄️ الإقفالات <span data-na></span></button><button type="button" data-tab="rep">📑 تقارير السنة</button><button type="button" data-tab="boxes">📦 كراتين</button></div>' +
+      '<div class="tabs" data-t><button type="button" data-tab="sheet" class="on">📋 الورقة</button><button type="button" data-tab="cats">🗂️ الأقسام</button><button type="button" data-tab="loss">🔻 العجز وأسبابه <span data-nl></span></button><button type="button" data-tab="unsrc">❔ بلا مستند <span data-nu></span></button><button type="button" data-tab="pend">🚚 نقل معلّق <span data-np></span></button><button type="button" data-tab="arch">🗄️ الإقفالات <span data-na></span></button><button type="button" data-tab="rep">📑 تقارير السنة</button><button type="button" data-tab="boxes">📦 أغراض المحل</button></div>' +
       '<div class="msg" data-msg></div><div class="body" data-body><div class="em">⏳ جارٍ التحميل…</div></div>';
     doc.body.appendChild(root);
     var $ = function (s) { return root.querySelector(s); };
@@ -151,7 +151,7 @@
     /* (seq 2439/2445) 📦 الكراتين الفارغة لكلّ فرع — عرض وعدّ بس (gmt-spare-boxes.js)، ما بتدخل بأيّ رقم هون */
     function needBoxes() {
       if (global.GMTSpareBoxes) return Promise.resolve();
-      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b857'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
+      return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b1805'; s.onload = function () { ok(); }; s.onerror = function () { no(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; doc.head.appendChild(s); });
     }
     function boxesTab() {
       var el = doc.createElement('div'); $('[data-body]').replaceChildren(el); el.innerHTML = '<div class="em">⏳ جارٍ التحميل…</div>';
@@ -426,7 +426,7 @@
         try {
           await needBoxes(); if (global.GMTRole && GMTRole.isAdmin && !GMTRole.isAdmin()) { say('🔒 للأدمن بس'); return; }
           var R = await global.GMTSpareBoxes.balanceRows(S.b), bt = '\ufeff' + R.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n'); root._lastCsv = bt;
-          dl('الكراتين-الفارغة.csv', bt, 'text/csv;charset=utf-8'); say('⬇️ انحفظ ملف Excel (' + (R.length - 1) + ' سطر)');
+          dl('أغراض-المحل.csv', bt, 'text/csv;charset=utf-8'); say('⬇️ انحفظ ملف Excel (' + (R.length - 1) + ' سطر)');
         } catch (e) { say('⚠️ ما طلع الملف: ' + ((e && e.message) || e)); }
         return;
       }
@@ -443,7 +443,7 @@
     };
     $('[data-print]').onclick = function () {
       if (!S.snap && S.tab !== 'boxes' && S.tab !== 'rep') { say('ما في لقطة'); return; }
-      var ttl = S.tab === 'boxes' ? 'الكراتين الفارغة' : S.tab === 'rep' ? REPS.find(function (r) { return r[0] === S.rep; })[1] : S.snap.label;
+      var ttl = S.tab === 'boxes' ? 'أغراض المحل' : S.tab === 'rep' ? REPS.find(function (r) { return r[0] === S.rep; })[1] : S.snap.label;
       var body = $('[data-body]').innerHTML;
       global.GMTPrintOpen('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>الموازنة — ' + esc(ttl) + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;margin:12px;color:#111}table{border-collapse:collapse;width:100%;font-size:10.5px;margin-bottom:12px}th,td{border:1px solid #ccc;padding:3px 5px;text-align:center}td.nm{text-align:right}.cards{display:flex;gap:8px;flex-wrap:wrap}.cd{border:1px solid #ccc;border-radius:8px;padding:6px 10px}.cd small{display:block;color:#555}.m,.bad{color:#b91c1c;font-weight:800}.pl{color:#1d4ed8}.ex{font-size:11px;margin:8px 0}button,input,select{display:none}@media print{tr{page-break-inside:avoid}}</style></head><body><h2>📊 الموازنة — ' + esc(ttl) + (S.b ? ' · ' + esc(brName(S.b)) : '') + '</h2><div>' + new Date().toLocaleString('ar-SY') + '</div>' + body + '</body></html>', { say: function (m) { say('⚠️ ' + m); } });   /* (PRT-D01d) */
     };

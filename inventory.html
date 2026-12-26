@@ -2314,7 +2314,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261215b391" defer></script>
   <script src="gmt-browser.js?v=20261215b391" defer></script>
   <script src="gmt-reconcile.js?v=20261215b1292" defer></script>
-  <script src="gmt-balance.js?v=20261215b1764" defer></script>
+  <script src="gmt-balance.js?v=20261215b1805" defer></script>
   <script src="gmt-lens.js?v=20261215b1741" defer></script>
   <script src="gmt-suggest.js?v=20261215b1472"></script>
   <script src="gmt-buyfrom.js?v=20261212a94" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2347,12 +2347,12 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b1764"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b1635"></script>
+<script src="gmt-staff.js?v=20261215b1804"></script>
 <script src="gmt-prodmoves.js?v=20261215b1565"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
 <script src="gmt-trust.js?v=20261215b391"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
-<script src="gmt-spare-boxes.js?v=20261215b857" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
+<script src="gmt-spare-boxes.js?v=20261215b1805" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -2651,7 +2651,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     </button>
 
     <button class="btn btn-ghost btn-sm" onclick="openMissingReport()" title="تقرير النقص: بلا صورة · بلا باركود · بلا سعر · بلا مجموعة">🔎 النقص</button>
-    <button class="btn btn-ghost btn-sm" data-boxes-btn style="display:none" onclick="GMTSpareBoxes.open()" title="الكراتين الفارغة الاحتياطية (أدمن) — مو بضاعة وما بتنحسب بالمخزون">📦 كراتين فارغة</button>
+    <button class="btn btn-ghost btn-sm" data-boxes-btn style="display:none" onclick="GMTSpareBoxes.open()" title="كراتين فارغة · صناديق عرض · لباس · أعلام · أجهزة المحل — مو بضاعة وما بتنحسب بالمخزون">📦 أغراض المحل</button>
     <!-- (المالك seq 217 «هي الأداة ما في إلها زرّ داخل أزرار الجرد») متشابهات المتجر والجرد وفحص المنتجات — زرّان هنا وفي «المزيد» -->
     <button class="btn btn-ghost btn-sm" data-admin="متشابهات المتجر والجرد" onclick="invOpenCheck('similar')" title="تحليلٌ كامل: منتجات المتجر غير المربوطة ⇐ أقرب منتجات الجرد (النوع · الموديل · المجموعة · الصور) ثمّ اربطهما">🔗 متشابهات المتجر والجرد</button>
     <button class="btn btn-ghost btn-sm" data-admin="فحص المنتجات" onclick="invOpenCheck('one_img')" title="فحص المنتجات: صورة واحدة · بلا مجموعة/تصنيف/مواصفات/سعر/ربط">🧪 فحص المنتجات</button>
@@ -3163,7 +3163,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
       <div class="more-action-icon">🔎</div><span class="more-action-label">تقرير النقص</span>
     </button>
     <button class="more-action-btn" data-boxes-btn style="display:none" onclick="closeMoreSheet(); GMTSpareBoxes.open();">
-      <div class="more-action-icon">📦</div><span class="more-action-label">كراتين فارغة</span>
+      <div class="more-action-icon">📦</div><span class="more-action-label">أغراض المحل</span>
     </button>
     <button class="more-action-btn" data-admin="متشابهات المتجر والجرد" onclick="closeMoreSheet(); invOpenCheck('similar');">
       <div class="more-action-icon">🔗</div><span class="more-action-label">متشابهات المتجر والجرد</span>
@@ -16900,13 +16900,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1795"></script>
+<script src="gmt-pwa.js?v=20261215b1805"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1755"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1795"></script>
+<script src="gmt-whatsnew.js?v=20261215b1805"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
