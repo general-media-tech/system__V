@@ -4438,6 +4438,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   let domDirty = false;
   let __gmtAway = 0;   /* يزيد مع كل window.open أو خروج الصفحة للخلفية */
   try { const _wo = window.open; window.open = function () { __gmtAway++; return _wo.apply(window, arguments); }; if (_wo && _wo.__gmtWrapped) window.open.__gmtWrapped = true; } catch (_) {}
+  /* (seq 2852 · «ضغطت مشاركة رابطه على المتجر ولم يحدث شيء») قائمة المشاركة وشاشة البصمة نوافذ الجهاز نفسه: لا شبكة ولا DOM ولا إخفاء للصفحة ⇒ أثر حقيقي */
+  const __gmtSys = (o, k) => { try { const f = o && o[k]; if (typeof f !== 'function') return; const w = function () { __gmtAway++; window.__gmtSysUi = (window.__gmtSysUi || 0) + 1; return f.apply(this === undefined ? o : this, arguments); }; o[k] = w; if (o[k] !== w) Object.defineProperty(o, k, { value: w, configurable: true, writable: true }); } catch (_) {} };
+  __gmtSys(navigator, 'share'); __gmtSys(navigator.credentials, 'get'); __gmtSys(navigator.credentials, 'create');
   document.addEventListener('visibilitychange', () => { if (document.hidden) __gmtAway++; });
   /* (TASK-A0554 · سجلّ الأخطاء: «ضغطت «عدسات كانون/كانون/رينغ لايت/ستاندات» ولم يحدث شيء» في المتجر — وهي تقفز لقسمها فعلاً)
      أثرٌ لا يغيّر الصفحة ولا يطلب شبكة: ① التمرير (أزرار الأقسام · «للأعلى») ② بدء مغادرة الصفحة (رابطٌ عاديّ على شبكةٍ بطيئة) */
