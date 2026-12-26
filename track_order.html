@@ -755,8 +755,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             const box = document.getElementById('res-product-imgs'); if (!box) return;
             box.innerHTML = '';
             let items = []; try { items = JSON.parse(o.items_json || '[]'); } catch (_) {}
-            (Array.isArray(items) ? items : []).filter(i => i && /^https?:\/\//i.test(String(i.image_url || ''))).slice(0, 6).forEach(i => {
-                const im = document.createElement('img'); im.src = i.image_url; im.alt = String(i.name || ''); im.title = String(i.name || '');
+            (Array.isArray(items) ? items : []).filter(i => i && (i.name || i.image_url)).slice(0, 6).forEach(i => {
+                const ok = /^https?:\/\//i.test(String(i.image_url || ''));   /* (STO-F44b) بلا صورة صالحة ⇒ البديلة */
+                const im = document.createElement('img'); im.src = ok ? i.image_url : 'logo.jpg'; im.alt = String(i.name || ''); im.title = String(i.name || '');
                 im.loading = 'lazy'; im.width = 44; im.height = 44; im.style.cssText = 'width:44px;height:44px;object-fit:cover;border-radius:10px;background:#f3f4f6';
                 box.appendChild(im);
             });

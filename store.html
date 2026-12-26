@@ -765,7 +765,7 @@ function gmtCompareCandidates(prod,max){
 }
 /* (A1916 «كلّ مكان فيه منتج لازم ينعرض صورته») صورة المنتج للمقارنة: أوّل صورة من images ثمّ image_url */
 const _cmpImg=p=>{ const u=(p&&Array.isArray(p.images)&&p.images[0])||(p&&p.image_url)||''; return /^(https?:)?\//.test(String(u))||/^data:image\//.test(String(u))?String(u):''; };
-const _cmpThumb=(p,sz)=>{ const u=_cmpImg(p); return u?`<img src="${escHtml(u)}" alt="" loading="lazy" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:${Math.round(sz/5)}px;background:#f3f4f6;flex:none">`:`<span aria-hidden="true" style="width:${sz}px;height:${sz}px;border-radius:${Math.round(sz/5)}px;background:#f3f4f6;display:inline-flex;align-items:center;justify-content:center;color:#9ca3af;flex:none"><i class="ph ph-image" style="font-size:${Math.round(sz/2)}px"></i></span>`; };
+const _cmpThumb=(p,sz)=>{ const u=_cmpImg(p)||'logo.jpg'; return u?`<img src="${escHtml(u)}" alt="" loading="lazy" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:${Math.round(sz/5)}px;background:#f3f4f6;flex:none">`:`<span aria-hidden="true" style="width:${sz}px;height:${sz}px;border-radius:${Math.round(sz/5)}px;background:#f3f4f6;display:inline-flex;align-items:center;justify-content:center;color:#9ca3af;flex:none"><i class="ph ph-image" style="font-size:${Math.round(sz/2)}px"></i></span>`; };
 function _renderCompare(prod,otherId){
   const el=document.getElementById('pm-compare'); if(!el) return;
   const c=gmtCompareCandidates(prod,6); if(!c.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
@@ -1730,10 +1730,10 @@ function _buildProductCard(prod) {
         img.loading = 'lazy'; img.decoding = 'async'; img.dataset.orig = safeImg(imgUrl);
         img.src = safeImg(gmtThumb(imgUrl)); img.alt = displayName || '';
         img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
-        img.onerror = function(){ if (gmtImgRetry(this)) return; this.parentElement.innerHTML='<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><i class="ph ph-image" style="font-size:2.5rem;color:#d1d5db"></i></div>'; };
+        img.onerror = function(){ if (gmtImgRetry(this)) return; this.parentElement.innerHTML='<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;"></div>'; };
         imgWrap.appendChild(img);
     } else {
-        imgWrap.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><i class="ph ph-image" style="font-size:2.5rem;color:#d1d5db"></i></div>';
+        imgWrap.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;"></div>';
     }
 
     // [6] Cart button with view-cart behaviour
@@ -1966,7 +1966,7 @@ function renderCartItems() {
         d.className = 'flex justify-between items-center bg-light p-3 rounded-[12px]';
         d.innerHTML = `<div class="flex gap-3 items-center flex-1 min-w-0">
             <div class="w-10 h-10 bg-white rounded-[8px] flex items-center justify-center flex-shrink-0 overflow-hidden">
-                ${item.images?.[0]?`<img alt="" ${gmtThumbAttrs(item.images[0])} class="w-full h-full object-contain img-blend">`:`<i class="ph ph-image text-gray-300"></i>`}
+                ${item.images?.[0]?`<img alt="" ${gmtThumbAttrs(item.images[0])} class="w-full h-full object-contain img-blend">`:`<img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;">`}
             </div>
             <div class="flex flex-col min-w-0">
                 <span class="text-sm font-medium line-clamp-1">${escHtml(item.name)}</span>
@@ -2249,7 +2249,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
         const vs = item.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';
         return `<div style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5;">
             <div style="width:48px;height:48px;border-radius:10px;overflow:hidden;background:#f5f5f5;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
-                ${item.images?.[0]?`<img alt="" ${gmtThumbAttrs(item.images[0])} style="width:100%;height:100%;object-fit:cover;">`:'<i class="ph ph-image" style="color:#5b6472;font-size:18px;"></i>'}
+                ${item.images?.[0]?`<img alt="" ${gmtThumbAttrs(item.images[0])} style="width:100%;height:100%;object-fit:cover;">`:'<img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;">'}
             </div>
             <div style="flex:1;min-width:0;">
                 <div style="font-size:13px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(item.name)}</div>
@@ -2379,7 +2379,7 @@ function _offItemImg(it){
 function _offItemThumb(it){
     const u = _offItemImg(it);
     return u ? `<img src="${escHtml(u)}" alt="" loading="lazy" decoding="async" width="30" height="30" style="width:30px;height:30px;object-fit:cover;border-radius:7px;background:#f3f4f6;flex-shrink:0;">`
-             : `<span aria-hidden="true" style="width:30px;height:30px;border-radius:7px;background:#f3f4f6;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#9ca3af;"><i class="ph ph-image" style="font-size:14px;"></i></span>`;
+             : `<span aria-hidden="true" style="width:30px;height:30px;border-radius:7px;background:#f3f4f6;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;color:#9ca3af;"><img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;"></span>`;
 }
 function offerItemsHTML(offer, limit){
     const items = Array.isArray(offer && offer.products) ? offer.products : [];
@@ -3131,7 +3131,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
         const imgUrl=prod.images?.[0]||'', h=hits.get(prod.id), open=()=>openProductModal(prod.id,h&&h.variant?{variant:h.variant}:null);
         const card=document.createElement('div'); card.className='min-w-0 bg-white rounded-[12px] shadow-soft p-3 flex flex-col'; card.style.cursor='pointer';
         card.dataset.srId=prod.id; if(h&&h.variant)card.dataset.srVariant=h.variant;
-        card.innerHTML=`<div class="h-28 rounded-[8px] mb-3 flex items-center justify-center p-2 overflow-hidden">${imgUrl?`<img alt="" ${gmtThumbAttrs(imgUrl)} class="h-full w-auto object-contain img-blend">`:`<i class="ph ph-image text-4xl text-gray-300"></i>`}</div><h4 class="text-[13px] font-medium text-dark leading-tight mb-3 line-clamp-2 flex-1">${escHtml(prod.name)}</h4>${h&&h.variant?`<div style="font-size:11px;font-weight:800;color:#047857;margin:-8px 0 6px">🎯 ${escHtml(h.variant)}</div>`:''}<div class="flex justify-between items-center">${parseFloat(prod.price||0)>0?`<span class="text-primary font-bold text-base" dir="ltr">${smP(parseFloat(prod.price||0), prod.inv_id||prod.id)}</span>`:`<span style="font-size:12px;font-weight:800;color:#5b6472">السعر عند الطلب</span>`}<button class="sr-open w-8 h-8 rounded-[8px] bg-light flex items-center justify-center text-gray-700 hover:bg-primary hover:text-white transition-colors"><i class="ph ph-eye text-[18px]"></i></button></div>`;
+        card.innerHTML=`<div class="h-28 rounded-[8px] mb-3 flex items-center justify-center p-2 overflow-hidden">${imgUrl?`<img alt="" ${gmtThumbAttrs(imgUrl)} class="h-full w-auto object-contain img-blend">`:`<img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;">`}</div><h4 class="text-[13px] font-medium text-dark leading-tight mb-3 line-clamp-2 flex-1">${escHtml(prod.name)}</h4>${h&&h.variant?`<div style="font-size:11px;font-weight:800;color:#047857;margin:-8px 0 6px">🎯 ${escHtml(h.variant)}</div>`:''}<div class="flex justify-between items-center">${parseFloat(prod.price||0)>0?`<span class="text-primary font-bold text-base" dir="ltr">${smP(parseFloat(prod.price||0), prod.inv_id||prod.id)}</span>`:`<span style="font-size:12px;font-weight:800;color:#5b6472">السعر عند الطلب</span>`}<button class="sr-open w-8 h-8 rounded-[8px] bg-light flex items-center justify-center text-gray-700 hover:bg-primary hover:text-white transition-colors"><i class="ph ph-eye text-[18px]"></i></button></div>`;
         card.addEventListener('click',e=>{if(e.target.closest('.sr-open'))return;open();});
         card.querySelector('.sr-open').addEventListener('click',e=>{e.stopPropagation();open();});
         row.appendChild(card);
@@ -3334,7 +3334,7 @@ function _renderComplements(prod){
     _pmcSel=new Set(); w.classList.remove('hidden'); const row=w.querySelector('.pmc-row'); row.innerHTML='';
     const e=(window.GMTUtil&&GMTUtil.esc)?GMTUtil.esc:(x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     list.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='pmc'; b.dataset.id=p.id;
-        b.innerHTML=`<span class="ck">✓</span><div class="im">${(p.images||[])[0]?`<img ${gmtThumbAttrs(p.images[0])} alt="">`:''}</div><div class="tx"><div class="nm">${e(p.short_name||p.name)}</div><div class="pr">${smU(parseFloat(p.price))}</div></div>`;
+        b.innerHTML=`<span class="ck">✓</span><div class="im">${(p.images||[])[0]?`<img ${gmtThumbAttrs(p.images[0])} alt="">`:'<img src="logo.jpg" alt="" data-noimg style="opacity:.35">'}</div><div class="tx"><div class="nm">${e(p.short_name||p.name)}</div><div class="pr">${smU(parseFloat(p.price))}</div></div>`;
         b.onclick=()=>{ if(_pmcSel.has(p.id))_pmcSel.delete(p.id); else _pmcSel.add(p.id); b.classList.toggle('on',_pmcSel.has(p.id)); b.setAttribute('aria-pressed',_pmcSel.has(p.id)); _pmcBtn(); }; b.setAttribute('aria-pressed','false');
         row.appendChild(b); });
     { const pe=document.getElementById('product-modal-price'); if(pe&&!pe._pmcObs&&window.MutationObserver){ pe._pmcObs=new MutationObserver(()=>_pmcBtn()); pe._pmcObs.observe(pe,{childList:true,characterData:true,subtree:true,attributes:true}); } }   /* الخيار أو الكمّية أو العملة تبدّلوا ⇐ المجموع معهم */
@@ -3392,7 +3392,7 @@ function _renderKitOffer(prod){
         const k = gmtKitFor(prod.id); if (!k) return;
         const e = (window.GMTUtil && GMTUtil.esc) ? GMTUtil.esc : (x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
         w.innerHTML = `<div class="pk-h"><span>🎁 عرض الطقم — المنتج مع ملحقاته</span><span class="pk-save">وفّر حوالي ${_kitM(Math.round(k.save))}</span></div>
-          <div class="pk-items hide-scrollbar">${k.items.map((p, i) => `${i ? '<span class="pk-plus">+</span>' : ''}<div class="pk-it"><div class="im">${(p.images || [])[0] ? `<img ${gmtThumbAttrs(p.images[0])} alt="">` : ''}</div><div class="nm">${e(p.short_name || p.name)}</div></div>`).join('')}</div>
+          <div class="pk-items hide-scrollbar">${k.items.map((p, i) => `${i ? '<span class="pk-plus">+</span>' : ''}<div class="pk-it"><div class="im">${(p.images || [])[0] ? `<img ${gmtThumbAttrs(p.images[0])} alt="">` : '<img src="logo.jpg" alt="" data-noimg style="opacity:.35">'}</div><div class="nm">${e(p.short_name || p.name)}</div></div>`).join('')}</div>
           <div class="pk-price"><s>${_kitM(k.sum)}</s><b>بحوالي ${_kitM(k.offer)}</b></div>
           <button type="button" onclick="pmKitQuote()">💬 اطلب عرض سعر للطقم على واتساب</button>
           <small>سعرٌ تقريبي — يؤكّده فريقنا عند طلبك، ولا يُطبَّق تلقائياً على السلّة</small>`;
@@ -3435,7 +3435,7 @@ function _renderSimilarProducts(prod){
         const card = document.createElement('div');
         card.style.cssText='min-width:130px;width:130px;border-radius:14px;overflow:hidden;background:white;flex-shrink:0;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.10);';
         card.innerHTML=`<div style="height:110px;background:#f5f5f5;overflow:hidden;">
-            ${imgUrl?`<img alt="" ${gmtThumbAttrs(imgUrl)} style="width:100%;height:100%;object-fit:cover;">`:'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><i class="ph ph-image" style="color:#5b6472;font-size:28px;"></i></div>'}
+            ${imgUrl?`<img alt="" ${gmtThumbAttrs(imgUrl)} style="width:100%;height:100%;object-fit:cover;">`:'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;"><img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;"></div>'}
         </div>
         <div style="padding:8px;">
             <div style="font-size:11.5px;font-weight:600;color:#111;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${escHtml(sp.name)}</div>
@@ -3526,7 +3526,7 @@ function _pmBuildSlides(prod, imgs){
     if(prod.video_url?.trim()) allSlides.push({_type:'video',url:prod.video_url.trim()});
 
     if(!allSlides.length){
-        sc.innerHTML=`<div style="flex:0 0 100%;width:100%;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;"><i class="ph ph-image" style="font-size:48px;color:#5b6472;"></i></div>`;
+        sc.innerHTML=`<div style="flex:0 0 100%;width:100%;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;"><img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;"></div>`;
         prevB.classList.add('hidden'); nextB.classList.add('hidden');
     } else {
         allSlides.forEach((item,i)=>{
@@ -4677,7 +4677,7 @@ function openPackageDetail(id){
     const rows = p.items.map(x => {
         const sid = _pkgItemSid(x), img = _pkgItemImg(x), line = (Number(x.price) || 0) * x.qty;
         return `<div ${sid ? `onclick="_openPkgItem('${escHtml(sid)}')" role="button"` : ''} class="flex items-center gap-3 py-2.5 border-b border-gray-100" style="${sid ? 'cursor:pointer' : ''}">
-            <div class="w-14 h-14 rounded-[12px] bg-light overflow-hidden flex-shrink-0 flex items-center justify-center">${img ? `<img src="${escHtml(img)}" alt="" loading="lazy" class="w-full h-full object-contain">` : '<i class="ph ph-image text-gray-300 text-xl"></i>'}</div>
+            <div class="w-14 h-14 rounded-[12px] bg-light overflow-hidden flex-shrink-0 flex items-center justify-center">${img ? `<img src="${escHtml(img)}" alt="" loading="lazy" class="w-full h-full object-contain">` : '<img src="logo.jpg" alt="" data-noimg style="width:100%;height:100%;object-fit:contain;opacity:.35;">'}</div>
             <div class="flex-1 min-w-0"><div class="text-[13px] font-medium line-clamp-2" style="line-height:1.45">${escHtml(x.name)}</div>
                 <div class="text-[11.5px] text-gray-500 mt-0.5">${x.price > 0 ? smU(x.price, pidOfId(sid)) + (x.qty > 1 ? ' × ' + x.qty + ' = ' + smQ(x.price, x.qty, pidOfId(sid)) : '') : 'الكمية ' + x.qty}</div></div>
             ${sid ? '<span class="text-[11px] text-primary font-medium flex items-center gap-0.5 flex-shrink-0">صفحته<i class="ph ph-caret-left"></i></span>' : ''}</div>`;
