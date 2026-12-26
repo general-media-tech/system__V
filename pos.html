@@ -6206,6 +6206,19 @@ async function startRefundFromHistory(invId) {
 // ══════════════════════════════════════════════
 // INVOICE DETAIL MODAL
 // ══════════════════════════════════════════════
+/* (seq 2854) «🧾 عرض الفاتورة» من سجلّ الصندوق — حتى لو سجلّ الفواتير ما انفتح بهالجلسة */
+window.posViewInvoice = async function (id) {
+  try {
+    if (!allHistoryInvoices.some(i => String(i.id) === String(id))) {
+      const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoices?id=eq.' + encodeURIComponent(id) + '&select=*', { headers: sbHeaders() }, 10000);
+      const rows = r.ok ? await r.json() : [];
+      if (!rows.length) return showToast('ما انقرأت الفاتورة — جرّب مرّة تانية', 'err');
+      allHistoryInvoices.push(rows[0]);
+    }
+    const m = document.getElementById('inv-detail-modal'); if (m) m.style.zIndex = '2147483000';   /* فوق نافذة الكشف */
+    await openInvDetailModal(id);
+  } catch (e) { showToast('تعذّر فتح الفاتورة: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+};
 async function openInvDetailModal(invId) {
   const inv = allHistoryInvoices.find(i => String(i.id) === String(invId));
   if (!inv) return;
