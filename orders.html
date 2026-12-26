@@ -7754,7 +7754,7 @@ async function notifyWithSheet(o, html, fileName, text, sheetOpts) {
                 /* انتهت مهلة «لمسة المستخدم» أثناء تجهيز الصورة ⇒ نكمل بالمسار القديم وفيه زرّ المشاركة */
             }
         }
-        const win = openWhatsAppChat(o.phone, text);         // ④ محادثة الزبون مباشرة
+        const win = openWhatsAppChat(orderWaPhone(o), text);         // ④ محادثة الزبون مباشرة
         if (!win) { showManualNotice(o, text); return false; }
 
         if (blob) showAttachBar(o, blob, name, text, savedOk);
@@ -7763,7 +7763,7 @@ async function notifyWithSheet(o, html, fileName, text, sheetOpts) {
         return true;
     } catch (e) {
         console.warn('[GMT] تبليغ استلام الطلب:', e && e.message);
-        const win = openWhatsAppChat(o.phone, text);
+        const win = openWhatsAppChat(orderWaPhone(o), text);
         showToast('⚠️ ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ') + ' — فُتحت المحادثة بالنصّ', 'err');
         return !!win;
     } finally {
@@ -7955,7 +7955,7 @@ function showManualNotice(o, txt) {
     /* (٨ ث) كان شريطاً عائماً أسفل الشاشة بزرّين — قاعدتك: لا شيء عائم. صار نافذة السؤال الموحّدة. */
     GMTAsk.choose('📲 تبليغ ' + (o.name || 'الزبون') + ' جاهز — المتصفّح منع فتح واتساب تلقائياً.', {
         title: 'تبليغ الزبون', choices: [{ k: 'go', t: 'افتح واتساب الآن', pri: 1 }, { k: 'later', t: 'لاحقاً' }]
-    }).then(k => { if (k === 'go') openWhatsAppChat(o.phone, txt); });
+    }).then(k => { if (k === 'go') openWhatsAppChat(orderWaPhone(o), txt); });
 }
 
 /* ══ اقتراح مكاتب شركات الشحن (2026-08-26 · طلب المالك) ══
@@ -8111,7 +8111,7 @@ function officeSuggest(val, which) {
    (يلغي قرار ت٨ «احذف واتساب الزبون من البطاقات» في هذه الحالة وحدها — الأحدث يغلب.) يفتح واتساب بزنس على رقم الزبون نفسه. */
 window.contactCustomerArrival = (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const d = GMTPhone.wa(o.phone);
+    const d = GMTPhone.wa(orderWaPhone(o));
     if (!d) { showToast('لا رقم لهذا الزبون', 'err'); return; }
     const dest = String(o.address || '').trim();
     const msg = 'مرحباً' + (o.name ? ' أ. ' + o.name : '') + '،\n' +
@@ -9773,7 +9773,7 @@ window.custNotify = async (id) => {
 };
 window.contactCustomerPending = (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const d = GMTPhone.wa(o.phone);
+    const d = GMTPhone.wa(orderWaPhone(o));
     if (!d) { showToast('لا رقم لهذا الزبون', 'err'); return; }
     const msg = 'مرحباً' + (o.name ? ' أ. ' + o.name : '') + '،\nبخصوص طلبك' + (o.serial_code ? ' (' + o.serial_code + ')' : '') + ' من جنرال ميديا تيك:\n';
     const web = 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
@@ -9999,6 +9999,8 @@ window.upsertCustomerFromOrder = upsertCustomerFromOrder;
    واتساب بزنس فعلياً؛ وباقي المواضع كتبت `wa.me` خاماً فتفتح واتساب العادي.
    نُقل المنطقُ كلّه إلى `GMTWhatsApp` في gmt-core.js (مصدرٌ واحد للنظام) وبقيت
    هاتان الدالّتان غلافاً رقيقاً كي لا ينكسر أي نداءٍ قائم. */
+/* (STO-F100 · seq 2903) الزبون قال بالمتجر إنّ واتسابه على رقم تاني ⇐ المحادثة بتفتح عليه، والاتصال والشحن على رقمه الأساسي */
+function orderWaPhone(o) { const m = /واتساب الزبون:\s*(09\d{8})/.exec(String((o && o.notes) || '')); return m ? m[1] : (o && o.phone); }
 function waDigits(phone) {
     if (window.GMTWhatsApp) {
         const n = window.GMTWhatsApp.digits(phone);
@@ -10096,7 +10098,7 @@ function openAfterDeliveryMessage(o) {
     if (!o || !o.phone) return;
     const text = afterDeliveryText(o);
     try { navigator.clipboard.writeText(text).catch(() => {}); } catch (_) {}
-    openWhatsAppChat(o.phone, text);
+    openWhatsAppChat(orderWaPhone(o), text);
     /* (ORD-F04a2) */
     try { logContact(o, 'notify_thanks', (o.name || '') + ' · ' + (o.phone || ''), text); } catch (_) {}
     /* أثرٌ في القاعدة إن وُجد العمود (SQL 34) — كي لا تُرسَل مرّتين */
@@ -10230,7 +10232,7 @@ function openShipNotice(o, auto) {
     if (!waDigits(o.phone)) { showToast('لا يوجد رقم هاتف لهذا الزبون — لم يُبلَّغ بالشحن', 'err'); return; }
     const txt = buildNoticeText(o, 'shipped');
     if (auto && waClickAlive()) {
-        const w = openWhatsAppChat(o.phone, txt);
+        const w = openWhatsAppChat(orderWaPhone(o), txt);
         if (w) { markNotified(o, 'shipped', txt); return; }
     }
     GMTAsk.choose('🚚 شُحن أوردر ' + (o.name || 'الزبون') + (o.tracking_number ? ' — رقم التتبّع ' + o.tracking_number : '') + '.\nبلّغ الزبون بالشحن الآن على واتساب؟', {
@@ -10238,7 +10240,7 @@ function openShipNotice(o, auto) {
         choices: [{ k: 'go', t: 'بلّغه الآن', pri: 1 }]
     }).then(k => {
         if (k === 'go') {
-            const w = openWhatsAppChat(o.phone, txt);
+            const w = openWhatsAppChat(orderWaPhone(o), txt);
             if (w) markNotified(o, 'shipped', txt); else showToast('⚠️ المتصفّح منع فتح واتساب — اسمح بالنوافذ المنبثقة لهذا الموقع ثمّ ⋮ ← «📲 تبليغ الشحن»', 'err');
             return;
         }
@@ -10253,7 +10255,7 @@ window.shareOrder = async (id, mode) => {
     if (!o) return;
     const cur = window.GMTOrdCur && (mode || 'arrived') !== 'shipped' ? await GMTOrdCur.ask(o, 'ابعت', collectOf(o), GMTOrdCur.msgCur(o)) : 'usd'; if (!cur) return;
     const txt = buildNoticeText(o, mode || 'arrived', cur);
-    const win = openWhatsAppChat(o.phone, txt);
+    const win = openWhatsAppChat(orderWaPhone(o), txt);
     if (!win) { showManualNotice(o, txt); return; }
     markNotified(o, mode || 'arrived', txt);
 };
@@ -11711,7 +11713,7 @@ window.thawOrder = async (id) => {
 window.notifyOrderFrozen = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (!o.phone) { showToast('لا رقم لهذا الزبون', 'err'); return; }
-    openWhatsAppChat(o.phone, frozenMessage(o));
+    openWhatsAppChat(orderWaPhone(o), frozenMessage(o));
     /* (ORD-F04a2) */
     try { logContact(o, 'notify_frozen', (o.name || '') + ' · ' + (o.phone || ''), frozenMessage(o)); } catch (_) {}
     const f = Object.assign({}, freezeInfoOf(o), { notified_at: new Date().toISOString() });
@@ -11728,7 +11730,7 @@ window.notifyGoodsArrived = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (!o.phone) { showToast('لا رقم لهذا الزبون', 'err'); return; }
     if (isFrozen(o)) { showToast('الأوردر مجمَّد — فكّ التجميد قبل تبليغ وصول المنتجات', 'err'); return; }
-    openWhatsAppChat(o.phone, goodsArrivedMessage(o.name, String(o.product || '').slice(0, 120)));
+    openWhatsAppChat(orderWaPhone(o), goodsArrivedMessage(o.name, String(o.product || '').slice(0, 120)));
     /* (ORD-F04a2) */
     try { logContact(o, 'notify_goods', (o.name || '') + ' · ' + (o.phone || ''), goodsArrivedMessage(o.name, String(o.product || '').slice(0, 120))); } catch (_) {}
     const now = new Date().toISOString();
