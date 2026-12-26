@@ -2317,7 +2317,7 @@ function feedbackMessage(inv) {
   try { link = new URL(q, location.href).href; } catch (_) {}
   return 'أهلاً' + (name ? ' ' + name : '') + ' 👋 شكراً لأنّك اشتريت من GMT' + (br ? ' ' + br : '') + ' 🙏 — كيف لقيت ' +
     (prod || 'مشترياتك') + '؟ وكيف كانت الخدمة معك؟ رأيك بيهمّنا.\n\n' +
-    'وإذا حابب تشاركنا ستوري لمشترياتك مع منشن لحسابنا، منعطيك كوبون خصم على مشترياتك الجاية 🎁 — من هون:\n' + link +
+    'وإذا حابب تشاركنا ستوري لمشترياتك مع منشن لحسابنا، منعطيك كوبون خصم على مشترياتك الجاية قد يصل إلى 20 دولار 🎁 — من هون:\n' + link +
     '\n\nولأيّ سؤال أو مشكلة بالجهاز نحن هون 💙';
 }
 async function offerCustomerFeedback(invId) {
@@ -6667,7 +6667,7 @@ async function openStoreStory() {
       <div><label class="form-label">حسابنا على إنستغرام (اللي لازم يذكره)</label><input id="st-handle" class="form-input" dir="ltr" value="${escH(v('handle', STORY_HANDLE_DEFAULT))}"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div><label class="form-label">الكوبون — النوع</label><select id="st-type" class="form-input"><option value="fixed" ${v('discount_type', 'fixed') !== 'percent' ? 'selected' : ''}>$ مبلغ</option><option value="percent" ${v('discount_type') === 'percent' ? 'selected' : ''}>% نسبة</option></select></div>
-        <div><label class="form-label">القيمة</label><input id="st-val" type="number" min="0" step="0.5" class="form-input" value="${v('discount_value', '')}" placeholder="3"></div>
+        <div><label class="form-label">أعلى قيمة (بتقرّر المبلغ لكلّ زبون وقت الإعطاء)</label><input id="st-val" type="number" min="0" step="0.5" class="form-input" value="${v('discount_value', '')}" placeholder="3"></div>
         <div><label class="form-label">الحدّ الأدنى للطلب $</label><input id="st-min" type="number" min="0" step="1" class="form-input" value="${v('min_purchase', '')}" placeholder="0 = بلا حدّ"></div>
         <div><label class="form-label">صالح كم يوم</label><input id="st-days" type="number" min="1" max="180" step="1" class="form-input" value="${v('days', 14)}"></div>
         <div><label class="form-label">أقصى خصم $ (للنسبة)</label><input id="st-max" type="number" min="0" step="1" class="form-input" value="${v('max_discount', '')}" placeholder="0 = بلا حدّ"></div>
@@ -6713,7 +6713,7 @@ function _sgMoney(t, v) { return t === 'percent' ? Math.round(v) + '%' : (Math.r
 function _sgDay(d) { try { return new Date(new Date(d).getTime() + 3 * 36e5).toISOString().slice(0, 10); } catch (_) { return ''; } }
 function _sgTeach(name, cfg) {
   return 'مرحباً ' + (name || '') + '،\n' +
-    'شاركنا تجربتك واحصل على كوبون خصم بقيمة ' + _sgMoney(cfg.discount_type, Number(cfg.discount_value)) + ' في متجر GMT:\n' +
+    'شاركنا تجربتك واحصل على كوبون خصم قد يصل إلى ' + _sgMoney(cfg.discount_type, Number(cfg.discount_value)) + ' في متجر GMT:\n' +
     '١. صوِّر المنتج الذي استلمته منّا.\n٢. انشره على ستوري إنستغرام، واكتب رأيك فيه، واذكر حسابنا @' + cfg.handle + '\n' +
     '٣. أرسل لنا اسم حسابك من الرابط التالي، ويُضاف الكوبون إلى حسابك بعد المراجعة:\n' + _storyLink();
 }
@@ -6726,9 +6726,10 @@ async function openStoryForCustomer(name, phone) {
   const ready = Number(cfg.discount_value) > 0;
   document.getElementById('modal-body').innerHTML = `
     <div style="display:flex;flex-direction:column;gap:10px" data-story-grant>
-      ${ready ? `<div style="font-size:12.5px;line-height:1.8;background:#fdf2f8;border-radius:10px;padding:8px 10px">كوبون الستوري: <b>${escH(_sgMoney(cfg.discount_type, Number(cfg.discount_value)))}</b>${Number(cfg.min_purchase) > 0 ? ' · على طلب ' + escH(String(cfg.min_purchase)) + '$ وفوق' : ''} · صالح ${escH(String(cfg.days || 14))} يوم · مرّة كلّ ${escH(String(cfg.every_days || 30))} يوم للزبون
+      ${ready ? `<div style="font-size:12.5px;line-height:1.8;background:#fdf2f8;border-radius:10px;padding:8px 10px">كوبون الستوري: لحدّ <b>${escH(_sgMoney(cfg.discount_type, Number(cfg.discount_value)))}</b>${Number(cfg.min_purchase) > 0 ? ' · على طلب ' + escH(String(cfg.min_purchase)) + '$ وفوق' : ''} · صالح ${escH(String(cfg.days || 14))} يوم · مرّة كلّ ${escH(String(cfg.every_days || 30))} يوم للزبون
         <br><span style="color:var(--text3)">الكوبون بينضاف <b>لحسابه بالمتجر</b> وما بيمشي إلّا برقمه. <a href="#" onclick="event.preventDefault();openStoreStory()" style="color:var(--red);font-weight:800">⚙️ الإعداد</a></span></div>
       <div><label class="form-label">حسابه على إنستغرام (اختياري)</label><input id="sg-handle" class="form-input" dir="ltr" placeholder="username" autocomplete="off"></div>
+      <div><label class="form-label">قدّيش الكوبون؟ ${cfg.discount_type === 'percent' ? '(%)' : '($)'} — لحدّ ${escH(String(Number(cfg.discount_value)))}</label><input id="sg-value" type="number" min="0" step="0.5" max="${escH(String(Number(cfg.discount_value)))}" class="form-input" placeholder="إنت بتقرّر المبلغ" autocomplete="off"></div>
       <button class="btn btn-red" data-sg-give onclick="giveStoryCoupon(false)">✅ شارك ستوري — أعطه الكوبون</button>`
       : `<div style="font-size:13px;background:#fffbeb;border-radius:10px;padding:8px 10px">إعداد الستوري لسّا مو مضبوط — حطّ قيمة الكوبون أوّلاً. <button class="btn btn-ghost btn-sm" onclick="openStoreStory()">⚙️ إعداد الستوري</button></div>`}
       <div id="sg-res"></div>
@@ -6747,9 +6748,11 @@ async function giveStoryCoupon(force) {
   const b = document.querySelector('[data-sg-give]'), out = document.getElementById('sg-res');
   const handle = String((document.getElementById('sg-handle') || {}).value || '').trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
   if (handle && !/^[A-Za-z0-9._]{2,30}$/.test(handle)) { showToast('اسم حساب إنستغرام غلط — أحرف إنكليزية وأرقام ونقطة وشحطة سفلية بس', 'err'); return; }
+  const val = parseFloat((document.getElementById('sg-value') || {}).value), max = Number(_sg.cfg.discount_value) || 0;   /* (seq 2900) المالك بيقرّر المبلغ وقت الإعطاء */
+  if (!(val > 0) || val > max) { showToast('اكتب مبلغ الكوبون — لحدّ ' + max, 'err'); return; }
   if (b) b.disabled = true;
   let r = null;
-  try { r = await sb('POST', '/rest/v1/rpc/gmt_story_grant', { p_phone: _sg.phone, p_name: _sg.name, p_handle: handle || null, p_by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', p_force: !!force }); } catch (e) { r = null; }
+  try { r = await sb('POST', '/rest/v1/rpc/gmt_story_grant_v', { p_phone: _sg.phone, p_value: val, p_name: _sg.name, p_handle: handle || null, p_by: (window.currentUser && (currentUser.display_name || currentUser.username)) || '', p_force: !!force }); } catch (e) { r = null; }
   if (b) b.disabled = false;
   if (r && r.why === 'wait') {
     /* (ADM-X02) لا نستخدم نافذة المتصفّح إلا كمسار احتياطي عند غياب GMTAsk. */
