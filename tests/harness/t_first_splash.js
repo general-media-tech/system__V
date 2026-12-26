@@ -17,8 +17,8 @@ const PAGES = ['pos.html', 'inventory.html', 'orders.html', 'purchase.html', 'ad
     const pg = await ctx.newPage();
     pg.goto(H.BASE + '/' + encodeURI(pgName)).catch(() => {});
     await sleep(1600);
-    const st = await pg.evaluate(() => { const s = document.getElementById('gmt-first-splash'); return s ? { op: +getComputedStyle(s).opacity, txt: s.innerText.replace(/\s+/g, ' ').slice(0, 60) } : null; }).catch(() => null);
-    ok(st && st.op > 0.9 && /جارٍ تجهيز/.test(st.txt), pgName + ' ① تنزيلٌ بطيء ⇒ ' + (st ? st.txt : 'لا شاشة'));
+    const st = await pg.evaluate(() => { const s = document.getElementById('gmt-first-splash'); return s ? { op: +getComputedStyle(s).opacity, txt: s.querySelector('.gmt-cine') ? 'الانترو' : s.innerText.replace(/\s+/g, ' ').slice(0, 60) } : null; }).catch(() => null);
+    ok(st && st.op > 0.9 && (pgName === 'home.html' ? /الانترو/ : /جارٍ تجهيز/).test(st.txt), pgName + ' ① تنزيلٌ بطيء ⇒ ' + (st ? st.txt : 'لا شاشة'));
     await sleep(6500);
     const gone = await pg.evaluate(() => !document.getElementById('gmt-first-splash')).catch(() => false);
     ok(gone, pgName + ' ② اختفت حين جهزت الصفحة');

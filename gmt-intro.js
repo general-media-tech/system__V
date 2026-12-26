@@ -527,18 +527,27 @@
     return h;
   }
   /* cb عند النهاية، وfail إذا GMTCine مو موجود (صفحة بلا gmt-pwa.js أو متصفّح قديم) */
-  function vidPlay(h, onEnd, onFail) {
+  function vidPlay(h, onEnd, onFail, n) {
+    if (!global.GMTCine && (n || 0) < 15 && doc.querySelector('script[src^="gmt-cine.js"]')) { setTimeout(function () { if (h.isConnected) vidPlay(h, onEnd, onFail, (n || 0) + 1); }, 100); return; }   /* الملفّ عم ينزل */
     var c = null; try { c = global.GMTCine && global.GMTCine.play(h, { onEnd: onEnd }); } catch (_) {}
     if (!c) { setTimeout(onFail, 0); return; }
     h._cine = c;
   }
   function runVideo(why) {
     var vEnded = false, ready = false, cap;
-    host = vidHost(); doc.body.appendChild(host); try { doc.documentElement.style.overflow = 'hidden'; } catch (_) {}
+    var B = global.__gmtBootIntro; global.__gmtBootIntro = null;   /* (HOME-F14) الانترو بلّش من لحظة الفتح ⇒ منكمّله نفسه */
+    if (B && B.el.isConnected) {
+      B.taken = true; var h0 = vidHost(); while (h0.firstChild) B.el.appendChild(h0.firstChild); host = B.el; host._cine = B.cine;
+      ['data-keep-fab', 'data-gi-cine', 'role'].forEach(function (k) { host.setAttribute(k, h0.getAttribute(k)); }); host.id = 'gmt-intro'; host.style.transition = 'opacity ' + TAIL + 'ms ease'; host.style.opacity = '';
+      var sb = doc.getElementById('gmt-first-splash-sub'); if (sb) sb.remove();
+      var ld = host.querySelector('#gi-load'); if (ld) { ld.style.visibility = 'hidden'; setTimeout(function () { ld.style.visibility = ''; }, 6000); }   /* نصّ التحميل بس إذا طوّل فعلاً */
+    } else { B = null; host = vidHost(); doc.body.appendChild(host); }
+    try { doc.documentElement.style.overflow = 'hidden'; } catch (_) {}
     startedAt = Date.now();
     function tryClose() { if (closed) return; if (vEnded && ready) { clearTimeout(cap); close(); } else if (vEnded) say('جارٍ تحميل البيانات…'); }
     readiness().then(function () { ready = true; tryClose(); });
     cap = setTimeout(function () { vEnded = true; ready = true; tryClose(); }, 25000);
+    if (B) { B.onEnd = function () { vEnded = true; tryClose(); }; if (B.ended) B.onEnd(); return; }
     vidPlay(host, function () { vEnded = true; tryClose(); }, function () {
       if (closed) return; clearTimeout(cap);
       try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch (_) {}

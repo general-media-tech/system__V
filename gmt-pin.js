@@ -43,7 +43,7 @@
     e.bio = b64(c.rawId); C.put(e);
   }
   async function bioAsk(e) {
-    var r = await g.navigator.credentials.get({ publicKey: { challenge: rnd(), allowCredentials: [{ type: 'public-key', id: un64(e.bio), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+    var r = await g.navigator.credentials.get({ publicKey: { challenge: rnd(), allowCredentials: [{ type: 'public-key', id: un64(e.bio), transports: ['internal'] }], userVerification: 'required', hints: ['client-device'], timeout: 60000 } });
     return !!r && b64(r.rawId) === e.bio && (new Uint8Array(r.response.authenticatorData)[32] & 4) === 4;
   }
   /* ── شاشة القفل ── */
@@ -62,8 +62,11 @@
     '@media (min-width:700px) and (min-height:661px){#gmt-pin-lock .lk{border:1px solid #e5e7eb;border-radius:22px;padding:20px 34px 14px;box-shadow:0 18px 50px rgba(17,20,24,.10)}}';
   function tries() { try { return JSON.parse(g.localStorage.getItem('gmt_pin_try') || '{}') || {}; } catch (_) { return {}; } }
   function setTries(o) { try { g.localStorage.setItem('gmt_pin_try', JSON.stringify(o)); } catch (_) {} }
-  function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) { ov.remove(); ov = null; } C.opened(); }
+  function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on', 'gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); if (ov) { ov.remove(); ov = null; } C.opened(); }
   function eat(e) { if (ov && !ov.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }
+  /* (HOME-F14 · المالك seq 2856 «يظهر الانترو … وخلّي فوراً تطلع البصمة») الانترو فوق القفل لحدّ ما يفتح بالبصمة. لغاها أو ما عنده بصمة وخلص الانترو أو لمس الشاشة ⇒ شاشة الرمز */
+  function intro() { return doc.querySelector('#gmt-intro,#gmt-first-splash[data-boot]'); }
+  function ask() { if (ov) doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
   function lock() {
     if (ov) return; var e = C.get(); if (!e) { opened(); return; }
     var can = false, pin = '', last = 0, fast = 0, busy = false, tick = 0;
@@ -81,14 +84,14 @@
     function dots() { var d = q('[data-p-dots]'); if (d) d.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i' + (i < pin.length ? ' class="on"' : '') + '></i>'; }).join(''); }
     function err(t) { var x = q('[data-p-err]'); if (x) x.textContent = t || ''; }
     function wait() { var s = Math.ceil(((tries().until || 0) - Date.now()) / 1000); if (s > 60) { setTries({ n: 0, until: Date.now() + 60000 }); s = 60; } if (s > 0) { err('غلطت ٥ مرّات. استنّى ' + s + ' ثانية'); clearTimeout(tick); tick = setTimeout(wait, 1000); return true; } if (tick) { tick = 0; err(''); } return false; }
-    function add(n) { if (busy || wait() || pin.length >= 4) return; pin += n; err(''); dots(); if (pin.length === 4) go(); }   /* (seq 2776 «حصراً أربع أرقام») الرابع بيفتح لحاله */
+    function add(n) { ask(); if (busy || wait() || pin.length >= 4) return; pin += n; err(''); dots(); if (pin.length === 4) go(); }   /* (seq 2776 «حصراً أربع أرقام») الرابع بيفتح لحاله */
     function byPin() { opened(); setTimeout(function () { if (!C.busy()) bioOffer().catch(function () {}); }, 700); }
     function go() { if (wait() || pin.length < 4) return; if (sha(e.salt + pin) === e.hash) return byPin(); pin = ''; dots(); var t = tries(), n = (t.n || 0) + 1; if (n >= 5) { setTries({ n: 0, until: Date.now() + 60000 }); wait(); } else { setTries({ n: n }); err('الرمز غلط'); } }
     /* (المالك 25 ك1 «البصمة والوجه تلقائيين … اذا شافته لحالها بتفتح») بينطلب لحاله: أوّل ما يطلع القفل، وكلّ ما ترجع للتطبيق.
        إذا المتصفّح بدّه لمسة أوّل (آيفون أحياناً) ⇐ أيّ لمسة على الشاشة برّا الأرقام بتكفي */
     function auto() { if (ov && can && !pin && doc.visibilityState === 'visible') bio(); }
     onVis = function () { setTimeout(auto, 250); };
-    async function bio() { if (busy) return; busy = true; try { if (await bioAsk(e)) { opened(); return; } } catch (_) { /* لغى أو ما زبطت ⇐ الرمز موجود */ } busy = false; }
+    async function bio() { if (busy) return; busy = true; try { if (await bioAsk(e)) { opened(); return; } } catch (_) { /* لغى أو ما زبطت ⇐ الرمز موجود */ } busy = false; ask(); }
     onKey = function (ev) {
       if (!ov) return; if (ov.contains(ev.target) && ev.target.tagName === 'INPUT') { ev.stopImmediatePropagation(); if (ev.key === 'Enter') { ev.preventDefault(); pw(); } return; }
       ev.stopImmediatePropagation(); if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.key === 'Tab') return;
@@ -114,7 +117,8 @@
     };
     g.addEventListener('keydown', onKey, true); g.addEventListener('keypress', eat, true); g.addEventListener('keyup', eat, true); doc.addEventListener('visibilitychange', onVis);
     doc.body.appendChild(ov); try { doc.activeElement && doc.activeElement.blur(); } catch (_) {} dots(); wait();
-    if (e.bio) bioCan().then(function (y) { if (!y || !ov) return; q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
+    if (!intro()) ask(); else { doc.addEventListener('pointerdown', ask, true); if (!e.bio) setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - g.performance.now())); }
+    if (e.bio) bioCan().then(function (y) { if (!ov) return; if (!y) { ask(); return; } q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
     /* الأدمن شال الرمز أو تغيّر من جهاز تاني ⇐ بناخد الجديد */
     C.sync(true).then(function () { if (!ov) return; var n = C.get(); if (!n) opened(); else e = n; }).catch(function () {});
   }
