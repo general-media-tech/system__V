@@ -5812,7 +5812,9 @@ function _cashFeedText(t) {
     case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
     case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
     case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
-    case 'kasr': return { i: '➖', x: 'كسر ' + a, n: true };
+    /* (ACC-F21) جرد بداية السنة: الفرق = المسجَّل − المعدود، فالسالب زيادة بالصندوق */
+    case 'kasr': if (t.kind === 'opening_diff') return { i: '•', x: 'جرد بداية السنة: طلع بصندوقك ' + (Number(t.amount) < 0 ? 'زيادة ' : 'نقص ') + a + ' عن المسجّل، وصار الرصيد متل ما انعدّ', n: true };
+      return { i: '➖', x: 'كسر ' + a, n: true };
     default: return { i: '•', x: escH(note.slice(0, 80) || 'حركة') + ' ' + a };
   }
 }
@@ -14054,14 +14056,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1522"></script>
+<script src="gmt-pwa.js?v=20261215b1525"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b1502"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1522"></script>
+<script src="gmt-whatsnew.js?v=20261215b1525"></script>
 <script src="gmt-refresh.js?v=20261215b1402"></script>
 <script src="gmt-intro.js?v=20261215b785"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
