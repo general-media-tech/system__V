@@ -19,7 +19,7 @@
   var SVC = 0xff00, WR = 0xff02, NT = 0xff03, ALT_SVC = [0xffe0, 0xae30, '49535343-fe7d-4ae5-8fa9-9fafd205e455'];
   var SIZES = [[40, 30], [50, 30], [40, 20], [30, 20], [50, 25], [30, 15], [48, 30]];
   var LS = 'gmt_phomemo_v1';
-  var S = { dev: null, ch: null, busy: false };
+  var S = { dev: null, ch: null, busy: false, slow: 0 };
   function cfg() { try { return Object.assign({ w: 40, h: 30, dens: 12, name: true, code: true }, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (_) { return { w: 40, h: 30, dens: 12, name: true, code: true }; } }
   function saveCfg(c) { try { localStorage.setItem(LS, JSON.stringify(c)); } catch (_) {} }
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -177,16 +177,16 @@
       catch (e) { if (e && e.name === 'NotFoundError') { var ne = new Error('ما انختارت طابعة — شغّلها وقرّبها، وسكّر تطبيق Print Master إذا فاتح (بيمسك الطابعة)، وكبوس «اطبع» واختار M102 أو M110'); ne.noDev = true; throw ne; } throw e; }
       var dv = S.dev; S.dev.addEventListener('gattserverdisconnected', function () { if (S.dev !== dv) return; S.ch = null; var f = S.fc, w = f && f.wake; if (f) f.dead = true; if (w) { f.wake = null; w(false); } });   /* (PRT-F42) ناطرين إذن وانقطعت ⇒ منعرف فوراً */
     }
-    var gatt = null; for (var t = 0; !gatt; t++) { try { gatt = await S.dev.gatt.connect(); } catch (e) { if (t >= 2) throw e; await sleep(500 * (t + 1)); } }   /* أوّل محاولة بتفشل كتير بعد القطع ⇒ ٣ محاولات */
-    await sleep(100);
+    S.got = false; var gatt = null; for (var t = 0; !gatt; t++) { try { gatt = await S.dev.gatt.connect(); } catch (e) { if (t >= 2) throw e; await sleep(500 * (t + 1)); } }   /* أوّل محاولة بتفشل كتير بعد القطع ⇒ ٣ محاولات */
+    S.got = true; await sleep(S.slow ? 700 : 100);
     var svc = null; try { svc = await gatt.getPrimaryService(SVC); } catch (_) { for (var i = 0; i < ALT_SVC.length && !svc; i++) { try { svc = await gatt.getPrimaryService(ALT_SVC[i]); } catch (_) {} } }
-    if (!svc) throw new Error('الطابعة لا تعرض خدمة الطباعة المعروفة (0xFF00)');
+    if (!svc) { var cut = !gatt.connected, we = new Error(cut ? 'انقطع الاتّصال بالطابعة' : 'الطابعة لا تعرض خدمة الطباعة المعروفة (0xFF00)'); we.clean = true; we.raw = cut ? 'cut-before-service' : 'no-service'; throw we; }
     var ch = null; try { ch = await svc.getCharacteristic(WR); } catch (_) { var all = await svc.getCharacteristics(); ch = all.find(function (x) { return x.properties.write || x.properties.writeWithoutResponse; }); }
     if (!ch) throw new Error('لا قناة كتابة في الطابعة');
     /* (PRT-F30 · فيديو المالك 22 ك1: ملصقان ثمّ فاضية ثمّ نصّ ملصق) طابعات QUIN/Print Master بتبعت على FF03 «إذن»: 01 N = فيك تبعت N دفعات · 02 lo hi = أكبر دفعة.
        كنّا مشتركين بالقناة ومتجاهلينها ⇒ ذاكرة الطابعة تفيض بالدفعات الطويلة ⇒ بايتات بتضيع ⇒ الصورة بتنزاح والورق بيمشي فاضي. */
     var fc = S.fc = { on: false, cr: 0, grants: 0, sent: 0, mtu: 0, wake: null, stalls: 0 };
-    try { var nt = await svc.getCharacteristic(NT); if (nt.addEventListener) nt.addEventListener('characteristicvaluechanged', function (e) { if (S.fc === fc) onFlow(e.target.value); }); await nt.startNotifications(); await sleep(200); } catch (_) {}
+    if (S.slow < 2) try { var nt = await svc.getCharacteristic(NT); if (nt.addEventListener) nt.addEventListener('characteristicvaluechanged', function (e) { if (S.fc === fc) onFlow(e.target.value); }); await nt.startNotifications(); await sleep(200); } catch (_) {}
     S.ch = ch;
     try { var pe = global.GMTPrint, ap = pe && pe.active && pe.active().printer, md = pe && pe.modelFromName && pe.modelFromName(S.dev.name || ''); if (!S.find && ap && md && md !== ap.model && pe.MODELS[ap.model] && pe.MODELS[ap.model].protocol === 'phomemo' && pe.MODELS[md].protocol === 'phomemo') pe.updatePrinter(ap.id, { model: md, name: /^Phomemo M110$/.test(ap.name) ? pe.MODELS[md].name : ap.name }); } catch (_) {}   /* الاسم الحقيقي للطابعة بدل M110 الافتراضي */
     return ch;
@@ -210,16 +210,16 @@
     await permit(); if (S.fc) S.fc.sent++;
     var u = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
     /* (PRT-F42) رفض مؤقّت («مشغول») ⇒ الدفعة ما انبعتت ⇒ منعيدها هي نفسها بعد لحظة. انقطع ⇒ منوقّف فوراً بلا محاولة تانية */
-    var fast = !!(ch.properties && ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse), slow = ch.writeValue ? 'writeValue' : 'writeValueWithResponse';
+    var fast = !!(ch.properties && ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse), slow = ch.writeValue ? 'writeValue' : 'writeValueWithResponse', sure = !!ch[slow];
     for (var t = 0; ; t++) {
-      try { return await (fast && t < 5 ? ch.writeValueWithoutResponse(u) : ch[slow](u)); }
+      try { return await (fast && (!sure || (S.slow ? t % 2 === 1 : t < 5)) ? ch.writeValueWithoutResponse(u) : ch[slow](u)); }
       catch (e) { if (t >= 5 || !(S.dev && S.dev.gatt && S.dev.gatt.connected)) throw e; await sleep(15 * (t + 1)); }
     }
   }
   async function sendJob(ch, parts, onChunk) {
-    var t0 = Date.now(), mid = false;
+    var t0 = Date.now(), mid = false, i = 0;
     try {
-      for (var i = 0; i < parts.length; i++) {
+      for (; i < parts.length; i++) {
         var p = parts[i]; if (p.chunk) mid = true;
         if (p.chunk) { for (var o = 0, n; o < p.b.length; o += n) { n = chunkOf(); await write(ch, p.b.subarray(o, o + n)); await sleep(S.fc && S.fc.on ? 4 : 20); if (onChunk) onChunk(o / p.b.length); } mid = false; }
         else await write(ch, p.b);
@@ -227,14 +227,28 @@
       }
     } catch (e) {
       /* نصّ الصورة ضلّ بذاكرة الطابعة ⇒ اللصقة الجاية بتطلع مزحولة ⇒ لازم تنطفي وتشتغل قبل ما نكمّل */
-      var m = e && e.message || String(e); if (/وقّفت تستقبل/.test(m)) throw e;
+      var m = e && e.message || String(e), raw = m, clean = !mid && i < parts.length && !parts.slice(0, i + 1).some(function (p) { return p.b[0] === 0x1d && p.b[1] === 0x76; }); if (/وقّفت تستقبل/.test(m)) throw e;
       if (/GATT|disconnect/i.test(m) || !(S.dev && S.dev.gatt && S.dev.gatt.connected)) m = 'انقطع الاتّصال بالطابعة';
       try { S.dev.gatt.disconnect(); } catch (_) {} S.ch = null;
-      throw new Error(mid ? m + ' بنصّ لصقة — طفّي الطابعة وشغّلها، بعدين «كمّل الباقي»' : m);
+      var ne = new Error(mid ? m + ' بنصّ لصقة — طفّي الطابعة وشغّلها، بعدين «كمّل الباقي»' : m); ne.clean = clean; ne.raw = raw; throw ne;
     }
     /* بلا «إذن» من الطابعة: مننطر الملصق ليخلص فعلياً (≈٢٠ مم/ث من أوّل الإرسال) قبل ما نبعت اللي بعده — هيك ما بيتراكم بذاكرتها */
     if (!(S.fc && S.fc.on)) { var mm = parts.reduce(function (h, p) { return p.rows ? p.rows / DPM : h; }, 0), left = mm * 50 - (Date.now() - t0); if (left > 0) await sleep(left); }
   }
+  /* (PRT-F91 · seq 2923) كلّ إرسال من هون. على ويندوز الاتّصال بينقطع كتير بأوّل ثانية وقبل ما تنبعت الصورة ⇒ ما طلع شي عالورق ⇒ فينا نعيد لحالنا:
+     المحاولة ٢: مهلة أطول بعد الاتّصال وكتابة «بتأكيد» · المحاولة ٣: كمان بلا اشتراك بقناة الإشعار. أمّا إذا بلّشت الصورة ⇒ ما منعيد أبداً (بتطلع لصقة مكرّرة أو مزحولة) */
+  async function deliver(parts, onChunk) {
+    for (var t = 0; ; t++) {
+      var con = true; try { var ch = S.ch && S.dev && S.dev.gatt.connected ? S.ch : await connect(); con = false; if (parts) await sendJob(ch, parts, onChunk); return ch; }
+      catch (e) {
+        if (e && con && !e.noDev && S.got) e.clean = true;   /* وقع وقت الاتّصال نفسه ⇒ ما انبعت شي */
+        S.lastRaw = (e && (e.raw || e.message) || '') + ' #' + t; if (!e || !e.clean || t >= 2) { if (e && e.clean && isPC()) e.message += PCMSG; throw e; }
+        S.slow = t + 1; try { S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; await sleep(900 * (t + 1));
+      }
+    }
+  }
+  function isPC() { return !/Android|iPhone|iPad|Mobile/i.test(global.navigator && navigator.userAgent || ''); }
+  var PCMSG = ' من الكمبيوتر — اطبعها من الموبايل: المهمّة ظاهرة هونيك بنفس الحساب. ولتجرّب من الكمبيوتر: سكّر الطباعة بالموبايل، واحذف الطابعة من بلوتوث ويندوز، وطفّيها وشغّلها';
   /* يطبع قائمة: كلّ عنصرٍ بعدد نسخه — ملصقٌ ملصق (مهمّة لكلّ ملصق كما تتطلّب M110) */
   function printItems(items, c, onProgress) { return awake(function () { return printAll(items, c, onProgress); }); }
   async function printAll(items, c, onProgress) {
@@ -244,9 +258,9 @@
     if (!list.length) throw new Error('لا ملصقات للطباعة');
     var bad = list.filter(function (it) { return !String(it.barcode || '').trim(); });
     if (bad.length) throw new Error(bad.length + ' ملصقاً بلا باركود — عرّف باركود المنتج أوّلاً');
-    var ch = await connect(), cache = {}, last = c.prevGrp == null ? null : String(c.prevGrp), cnt = c.grpN || {};
+    await deliver(null); var cache = {}, last = c.prevGrp == null ? null : String(c.prevGrp), cnt = c.grpN || {};
     if (!c.grpN) list.forEach(function (x) { var g = x.grp == null ? '' : String(x.grp); cnt[g] = (cnt[g] || 0) + 1; });
-    var push = async function (cv) { if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect(); await sendJob(ch, jobOf(cv, c)); if (c.phys) c.phys.n++; };   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
+    var push = async function (cv) { await deliver(jobOf(cv, c)); if (c.phys) c.phys.n++; };   // الطابعة قد تقطع لحظةً بعد كلّ ملصق
     for (var i = 0; i < list.length;) {
       var it = list[i], nx = list[i + 1], pair = c.two && !c.tpl && nx && String(nx.grp == null ? '' : nx.grp) === String(it.grp == null ? '' : it.grp), key = pair ? '2|' + keyOf(it, c) + '||' + keyOf(nx, c) : keyOf(it, c);
       var cv = cache[key] || (cache[key] = pair ? renderPair(it, nx, c) : await renderAny(it, c)); if (!cv.ok) throw new Error(cv.error);
@@ -265,11 +279,10 @@
     c = Object.assign({}, c, { paper: 'cont' });
     var cc = Object.assign({}, c, { tight: true }), cache = {}, cvs = [], grp = [];
     for (var q = 0; q < list.length; q++) { var it = list[q], key = keyOf(it, cc), r = cache[key] || (cache[key] = await renderAny(it, cc)); if (!r.ok) throw new Error(r.error); cvs.push(r.canvas); grp.push(it.grp == null ? '' : it.grp); }
-    var strips = PE.stripsFor(cvs, { dpm: DPM, groups: grp, gapMm: c.gapMm, groupGapMm: c.ggapMm, maxMm: c.maxMm, cutMarks: c.cut !== false }), ch = await connect(), done = 0;
+    var strips = PE.stripsFor(cvs, { dpm: DPM, groups: grp, gapMm: c.gapMm, groupGapMm: c.ggapMm, maxMm: c.maxMm, cutMarks: c.cut !== false }), done = 0; await deliver(null);
     for (var i = 0; i < strips.length; i++) {
       if (c.shouldStop && c.shouldStop()) return done;
-      if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect();
-      await sendJob(ch, jobOf(strips[i].canvas, c)); done += strips[i].count; if (c.phys) c.phys.n += strips[i].count; if (onProgress) onProgress(done, list.length);
+      await deliver(jobOf(strips[i].canvas, c)); done += strips[i].count; if (c.phys) c.phys.n += strips[i].count; if (onProgress) onProgress(done, list.length);
     }
     return list.length;
   }
@@ -378,7 +391,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
     }
     (function loadEngine() {
       if (PE()) return engineReady();
-      var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b1457'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b1565'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
+      var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b1764'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b1764'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
     })();
     function numIn(q, lo, hi, d) { var v = $(q).value; return v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, +v)); }
     function readCfg() {
@@ -574,7 +587,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
     var withGroups = function (fn) {
       if (S.busy) return st('⏳ الطباعة جارية — انتظر انتهاءها', true);
       if (global.GMTPrintGroups) return fn(global.GMTPrintGroups);
-      var g = doc.createElement('script'); g.src = (opts.base || '') + 'gmt-print-groups.js?v=20261215b1565'; g.onload = function () { fn(global.GMTPrintGroups); }; g.onerror = function () { st('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(g);
+      var g = doc.createElement('script'); g.src = (opts.base || '') + 'gmt-print-groups.js?v=20261215b1764'; g.onload = function () { fn(global.GMTPrintGroups); }; g.onerror = function () { st('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(g);
     };
     $('[data-gsave]').onclick = function () { withGroups(function (G) { syncQty(); readCfg(); G.saveFrom(listSel(), { name: opts.group && opts.group.name, w: c.w, h: c.h }).then(function (r) { if (r) st(r.ok ? '💾 حُفظت «' + r.group.name + '» على هذا الجهاز' : '⛔ ' + r.error, !r.ok); root.tabIndex = -1; root.style.outline = 'none'; root.focus({ preventScroll: true }); }); }); };
     if (opts.onSheet) $('[data-a4]').onclick = function () { syncQty(); if (opts.onSheet(listSel()) === null) st('اسمح بالنوافذ المنبثقة للطباعة', true); };
@@ -620,9 +633,8 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
   }
   /* (PRT-F07 · P1) طباعة صورة جاهزة (اختبارات/معايرة/قوالب) + معلومات الجهاز المتّصل + قطع الاتّصال */
   async function printCanvas(cv, c, onChunk) {
-    c = c || cfg(); if (c.head == null) c = headOf(c); var ch = await connect();
-    if (!S.ch || !(S.dev && S.dev.gatt.connected)) ch = await connect();
-    await sendJob(ch, jobOf(cv, c), onChunk); return true;
+    c = c || cfg(); if (c.head == null) c = headOf(c);
+    await deliver(jobOf(cv, c), onChunk); return true;
   }
   function deviceInfo() { return { connected: !!(S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch), name: S.dev ? S.dev.name || '' : '', id: S.dev ? S.dev.id || '' : '', flow: S.fc ? { on: S.fc.on, grants: S.fc.grants, mtu: S.fc.mtu, stalls: S.fc.stalls } : null }; }
   /* (PRT-F51 · seq 2618) «ابحث عن الطابعة»: بيفتح قائمة الاختيار من جديد حتى لو في طابعة مربوطة · لغيتها ⇒ القديمة بتضلّ · any = كلّ أجهزة البلوتوث */

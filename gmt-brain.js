@@ -2074,10 +2074,11 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   function withBranch(body) { try { var bk = srcCtx().branchKey; if (bk && !body.branch) return Object.assign({ branch: bk }, body); } catch (_) {} return body; }
   /* (BRAIN-F34 · seq 2707) محادثة العقل ⇐ دالّة gmt-brain-chat (بتقيس الاستهلاك). مو موجودة أو تعطّلت ⇒ null والدالّة القديمة بتكمّل.
      429 بيرجع متل ما هو: ما منلفّ على الدالّة القديمة لنتجاوز الحصّة */
+  function waitSig(ms) { try { return AbortSignal.timeout(ms); } catch (_) { try { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; } catch (e) { return undefined; } } }
   async function chatPost(url, body) {
     var d = db('MAIN'), u = String(url || ''); if (!d || !/\/gmt-brain\/?$/.test(u)) return null;
     try {
-      var r = await fetch(u.replace(/\/?$/, '').replace(/gmt-brain$/, 'gmt-brain-chat'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.key }, body: JSON.stringify(body) });
+      var r = await fetch(u.replace(/\/?$/, '').replace(/gmt-brain$/, 'gmt-brain-chat'), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + d.key }, body: JSON.stringify(body), signal: waitSig(45000) });   /* (BRAIN-F37 · seq 2918) الجواب ممكن يوصل بعد ٢٠ ثانية، وحارس الشبكة كان يقطعه قبل ما يوصل ⇐ «العقل ما عم يشتغل» */
       /* الذكاء مشغول بيرجع 200 + busy (seq 2740): مو عطل بالنظام، فما لازم يطلع «خطأ حرج» للمالك */
       if (r.ok) { var bz = await r.clone().json().catch(function () { return null; }); if (bz && bz.busy) return new Response(JSON.stringify(bz), { status: 502 }); }
       return r.ok || r.status === 429 || r.status === 502 ? r : null;   /* 502 = الذكاء ما ردّ (مو الدالّة) */
@@ -2091,7 +2092,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var opt = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, r = null;
     for (var i = 0; i < 2; i++) {
       if (i) await new Promise(function (ok) { setTimeout(ok, 1500); });
-      try { r = await fetch(url, opt); } catch (_) { r = null; }
+      try { r = await fetch(url, Object.assign({}, opt, { signal: waitSig(45000) })); } catch (_) { r = null; }
       if (r && [429, 502, 503, 504].indexOf(r.status) < 0) break;
     }
     if (!r || r.status === 429 || r.status >= 500) throw busyErr(r ? r.status : 0);
@@ -2608,7 +2609,7 @@ b.type = 'button';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask, learned: learned, learn: learn, _canLearn: canLearn,
     configure: configure,
