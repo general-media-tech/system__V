@@ -546,7 +546,8 @@
       if (!(await localP)) { paint(false); st('محرّك العدسة لم يُحمَّل — اكتب ما على العلبة أو «🤖 اسأل العقل»'); return; }
       /* (seq A1006–A1007) ثلاث قراءات معاً ولا تنتظر إحداها الأخرى: الباركود · الكتابة على العلبة (OCR) · شبه الصورة.
          كانت الكتابة لا تُقرأ إطلاقاً إن تعذّرت «العين» على الهاتف ⇒ «لا منتج قريب» رغم أنّ «YM-600-SS» واضحة على العلبة. */
-      var pending = 3, done = function () {
+      /* (LNS-F64) الخلاصة (القسم · الترتيب · السجلّ) بتطلع أوّل ما تخلص الكتابة والشكل — محاولات الباركود بتكمّل بالخلفية (~١٢ث إذا ما في باركود)، وإذا لقى بيبيّن فوراً */
+      var pending = 2, done = function () {
         if (--pending !== 0 || stale()) return;
         var R = combined();
         /* (المالك seq A1019–A1020) «إذا ما عرف المنتج على الأقلّ يعرف تصنيفه وقسمه ويعرض الأكثر تشابهاً» — حين لا يكون الأوّل واثقاً
@@ -565,7 +566,7 @@
       /* (seq A1357 «إذا ما عرفوا ممكن يصوروا ويعمل له مسح مثل اللي بنعمله للاوردرات») القراءة السريعة فشلت على اللقطة/الصورة ⇒
          فكٌّ عميق للصورة نفسها (GMTScan.decodeDeep: تكبير/قصّ/تدوير + خطوط المسح) — نفس قارئ «📸 صوّر الباركود» */
       L.barcode(canvas).then(function (c) { return c || (stale() ? '' : deepBarcode(canvas)); }, function () { return stale() ? '' : deepBarcode(canvas); })
-        .then(function (c) { if (stale()) return; if (c) { S.code = c; if (bcHit()) return; paint(false); } }, function () {}).then(done);
+        .then(function (c) { if (stale()) return; if (c) { S.code = c; if (S.logP) S.logP.then(function (id) { if (id) L.logPatch(id, { barcode: c }); }); if (bcHit()) return; if (S.scope && S.scope.auto) S.scope = null; paint(false); if (!pending && !S.read) st('اختر المنتج — الأعلى هو الأقرب'); } }, function () {});
       (L.ocrPasses ? L.ocrPasses(canvas, function (w) {
         if (stale()) return true;
         S.words = w || []; paint(false);
