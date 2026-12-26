@@ -22,6 +22,10 @@ a:first-child{background:#D5001C;border-color:#D5001C;color:#fff}
 a:hover{border-color:#D5001C}
 :focus-visible{outline:3px solid rgba(213,0,28,.45);outline-offset:2px}
 </style>
+<script>
+/* (ORD-F57) رابط تتبّع قديم أو بحرف صغير (system__v) ⇒ صفحة التتبّع الصحيحة مع رقم الشحنة نفسه */
+if (/\/track_order(\.html)?\/?$/i.test(location.pathname) && location.pathname.indexOf('/system__V/track_order.html') !== 0) location.replace('https://general-media-tech.github.io/system__V/track_order.html' + location.search);
+</script>
 </head>
 <body>
 <main>

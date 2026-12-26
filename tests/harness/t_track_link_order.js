@@ -16,6 +16,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(!(await l2On()), 'قبل اللمسة: «أهلاً بك» (الانترو الثاني) لم يبدأ فوق الانترو الأوّل');
   ok(s1.inp === '7788123', 'رقم الشحنة من الرابط مكتوب في الخانة وينتظر');
   await pg.mouse.click(195, 700);
+  /* (ORD-F57 · seq 2929) بعد الانترو الرقم معبّى، والزبون هو اللي بيكبس بحث */
+  await pg.waitForFunction(() => document.getElementById('searchBtn').classList.contains('trk-ready') && !document.getElementById('gmt-launch'), null, { timeout: 20000 }).catch(() => {});
+  await sleep(1200);
+  ok(!(await l2On()) && await pg.evaluate(() => document.getElementById('searchInput').value) === '7788123', 'بعد الانترو: الرقم معبّى وما في بحث لحاله');
+  await pg.click('#searchBtn');
   let introGoneAt = 0, l2At = 0; const t0 = Date.now();
   while (Date.now() - t0 < 15000) {
     const st = await pg.evaluate(() => !!document.getElementById('gmt-launch'));
