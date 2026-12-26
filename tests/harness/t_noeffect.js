@@ -34,6 +34,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     document.body.appendChild(ov); });
   await pg.click('#blank'); await sleep(2600);
   ok(await nd('تسجيل دين جديد') === 0, '③ فراغ داخل نافذة (غلاف [onclick]) ليس «زرّاً ميّتاً» (A1178)');
+  /* (seq 2852) قائمة مشاركة الجوال نافذة الجهاز نفسه ⇒ أثر · والطلب اللي نام معه الجوال مو «بطيء» */
+  { const o3 = await H.open('center.html', { w: 390, h: 800, wait: 5000, init: H.ADMIN_INIT + ';navigator.share = () => new Promise(() => {});' }), p3 = o3.pg;
+    await p3.evaluate(() => { const b = document.createElement('button'); b.id = 'bs'; b.textContent = 'مشاركة الرابط'; b.style.cssText = 'position:fixed;top:60px;left:10px;z-index:99999'; b.onclick = () => navigator.share({ url: 'x' }); document.body.appendChild(b); });
+    await sleep(1500); await p3.click('#bs'); await sleep(2800);
+    ok(await p3.evaluate(() => window.__gmtSysUi === 1 && !GMTBug.list().some(e => String(e.msg || '').includes('مشاركة الرابط'))), '④ فتح قائمة المشاركة أثر، مو «زر بلا أثر»'); await o3.browser.close(); }
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
   process.exit(fails ? 1 : 0);

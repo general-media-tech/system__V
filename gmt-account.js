@@ -1034,7 +1034,7 @@
       } catch (_) { return false; }
     }
     function cover() {
-      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#0f1219}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}'; (document.head || de).appendChild(st); }
+      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}'; (document.head || de).appendChild(st); }
       de.classList.add('gmt-pin-on');
     }
     function lockNow() {

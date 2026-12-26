@@ -16,7 +16,7 @@ const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 60 * 1024, usedImg = ne
 function light(id, url) {
   if (url.indexOf(SITE) !== 0) return url;
   const local = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0]));
-  if (!fs.existsSync(local) || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local))) return url;
+  if (!fs.existsSync(local) || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local) && dims(url))) return url;   /* dims فاضي = webp باسم png ⇐ نسخة jpg */
   const name = safe(id) + '.jpg', out = path.join(SHARE_IMG, name); usedImg.add(name);
   if (!CHECK && (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs)) {
     fs.mkdirSync(SHARE_IMG, { recursive: true });
