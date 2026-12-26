@@ -1202,6 +1202,8 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
   #pos-split.on > #v-cart .bottom-bar{position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;width:auto!important;margin:0!important;border-radius:0!important;box-shadow:0 -10px 24px rgba(15,18,25,.06)!important;background:#fff!important;z-index:5}
 }
 .cat-pill .ci{display:none}
+  #stockcount-modal.sc-blind .sc-k, #stockcount-modal.sc-blind [data-sc-yes], #stockcount-modal.sc-blind [data-sc-where], #stockcount-modal.sc-blind #scf-diff { display:none !important; }
+  #stockcount-modal.sc-blind input[data-sc-id] { border-color:var(--border) !important; }
 </style>
 <style id="pos-face">
 
@@ -1507,7 +1509,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
 <script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="old/gmt-scan.js?v=20261215b1402" defer></script>
+<script src="old/gmt-scan.js?v=20261215b1666" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
   <script src="old/gmt-notify.js?v=20261215b1565" defer></script>
@@ -1527,7 +1529,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-staff.js?v=20261215b1635"></script>
 <script src="old/gmt-commbox.js?v=20261215b838"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="old/gmt-scanbasket.js?v=20261215b1402" defer></script>
+<script src="old/gmt-scanbasket.js?v=20261215b1666" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b785"></script>
@@ -4263,7 +4265,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1565"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1666"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -9433,6 +9435,7 @@ return [2, false];
 });
 });
 }
+var _scBlind = false;
 function openStockCount() {
 if (!(branch === null || branch === void 0 ? void 0 : branch.key)) {
 showToast('اختر الفرع أولاً', 'err');
@@ -9446,6 +9449,13 @@ _scCounts = {};
 }
 document.getElementById('sc-branch-label').textContent = "\u0641\u0631\u0639 ".concat(branch.name, " \u00B7 ").concat(Object.keys(_scCounts).length ? 'مسودة محفوظة — تابع من حيث توقفت' : 'جرد جديد');
 document.getElementById('stockcount-modal').style.display = 'block';
+_scBlind = false;
+document.getElementById('stockcount-modal').classList.remove('sc-blind');
+if (!(window.GMTRole && GMTRole.isAdmin()) && window.GMTLazyLib)
+GMTLazyLib.need('blind').then(function () { return GMTBlind.isDefault(); }).then(function (b) { if (b) {
+_scBlind = true;
+document.getElementById('stockcount-modal').classList.add('sc-blind');
+} }).catch(function () { });
 {
 var _adm = !!(window.GMTRole && GMTRole.isAdmin());
 var a = document.getElementById('sc-admin');
@@ -9537,6 +9547,8 @@ function scCountKey(e, id) {
 if (e.key !== 'Enter')
 return;
 e.preventDefault();
+if (_scBlind && e.target.value === '')
+return;
 var inp = e.target, v = (inp.value === '' ? String(Number((allProducts.find(function (x) { return String(x.id) === String(id); }) || {})[branch.key]) || 0) : inp.value);
 inp.onchange = null;
 var s = document.getElementById('sc-search');
@@ -9547,6 +9559,8 @@ s.focus();
 scSetCount(id, v);
 }
 function scYes(id) {
+if (_scBlind)
+return;
 var p = allProducts.find(function (x) { return String(x.id) === String(id); });
 if (!p)
 return;
@@ -9721,7 +9735,7 @@ diffBadge = "<span style=\"background:#dbeafe;color:#D5001C;font-size:10px;font-
 else
 diffBadge = "<span style=\"background:#fee2e2;color:#dc2626;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px;\">".concat(diff, " \u0646\u0642\u0635</span>");
 }
-return "<div style=\"display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--border);".concat(hasCount ? 'background:#fafafa;' : '', "\">\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\">").concat(escH(p.name || ''), "</div>\n        <div style=\"font-size:10px;color:var(--text3);display:flex;gap:8px;align-items:center;margin-top:2px;\">\n          <span>").concat(p.barcode ? escH(p.barcode) : 'بدون باركود', "</span>\n          <span>\u0627\u0644\u0645\u0633\u062C\u0651\u0644 \u0641\u064A \u0627\u0644\u0646\u0638\u0627\u0645: <b style=\"font-size:13px;color:#0f172a\">").concat(sys, "</b></span>\n          ").concat(diffBadge, "\n        </div>\n      </div>\n      <input type=\"number\" inputmode=\"numeric\" min=\"0\" step=\"1\" value=\"").concat(hasCount ? counted : '', "\" placeholder=\"\u0627\u0644\u0639\u062F\u062F\" data-sc-id=\"").concat(escH(String(p.id)), "\"\n        onchange=\"scSetCount('").concat(escH(String(p.id)), "', this.value)\" onkeydown=\"scCountKey(event, '").concat(escH(String(p.id)), "')\" title=\"\u0627\u0643\u062A\u0628 \u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 + Enter \u00B7 Enter \u0639\u0644\u0649 \u062E\u0627\u0646\u0629\u064D \u0641\u0627\u0631\u063A\u0629 = \u00AB\u0646\u0639\u0645\u00BB (\u0645\u0637\u0627\u0628\u0642 \u0644\u0644\u0645\u0633\u062C\u0651\u0644)\"\n        style=\"width:70px;padding:8px;border:1.5px solid ").concat(hasCount ? (diff === 0 ? '#15803d' : '#dc2626') : 'var(--border)', ";border-radius:8px;text-align:center;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;\">\n      <button type=\"button\" data-sc-where=\"").concat(escH(String(p.id)), "\" onclick=\"scWhere('").concat(escH(String(p.id)), "')\" title=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F \u2014 \u0627\u0644\u0643\u0645\u0651\u064A\u0629 \u0628\u0643\u0644\u0651 \u0641\u0631\u0639 \u0648\u0622\u062E\u0631 \u062D\u0631\u0643\u0627\u062A\u0647\" aria-label=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F\"\n        style=\"flex-shrink:0;padding:8px 7px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer\">\uD83D\uDD0E</button>\n      <button type=\"button\" data-sc-yes=\"").concat(escH(String(p.id)), "\" onclick=\"scYes('").concat(escH(String(p.id)), "')\" title=\"\u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 = \u0627\u0644\u0645\u0633\u062C\u0651\u0644 (").concat(sys, ")\"\n        style=\"flex-shrink:0;padding:8px 9px;border-radius:8px;border:1.5px solid ").concat(hasCount && diff === 0 ? '#15803d' : '#a7f3d0', ";background:").concat(hasCount && diff === 0 ? '#15803d' : '#ecfdf5', ";color:").concat(hasCount && diff === 0 ? '#fff' : '#047857', ";font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer\">\u2705 \u0646\u0639\u0645 ").concat(sys, "</button>\n    </div>");
+return "<div style=\"display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--border);".concat(hasCount ? 'background:#fafafa;' : '', "\">\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\">").concat(escH(p.name || ''), "</div>\n        <div style=\"font-size:10px;color:var(--text3);display:flex;gap:8px;align-items:center;margin-top:2px;\">\n          <span>").concat(p.barcode ? escH(p.barcode) : 'بدون باركود', "</span>\n          <span class=\"sc-k\">\u0627\u0644\u0645\u0633\u062C\u0651\u0644 \u0641\u064A \u0627\u0644\u0646\u0638\u0627\u0645: <b style=\"font-size:13px;color:#0f172a\">").concat(sys, "</b></span>\n          <span class=\"sc-k\">").concat(diffBadge, "</span>\n        </div>\n      </div>\n      <input type=\"number\" inputmode=\"numeric\" min=\"0\" step=\"1\" value=\"").concat(hasCount ? counted : '', "\" placeholder=\"\u0627\u0644\u0639\u062F\u062F\" data-sc-id=\"").concat(escH(String(p.id)), "\"\n        onchange=\"scSetCount('").concat(escH(String(p.id)), "', this.value)\" onkeydown=\"scCountKey(event, '").concat(escH(String(p.id)), "')\" title=\"\u0627\u0643\u062A\u0628 \u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 + Enter \u00B7 Enter \u0639\u0644\u0649 \u062E\u0627\u0646\u0629\u064D \u0641\u0627\u0631\u063A\u0629 = \u00AB\u0646\u0639\u0645\u00BB (\u0645\u0637\u0627\u0628\u0642 \u0644\u0644\u0645\u0633\u062C\u0651\u0644)\"\n        style=\"width:70px;padding:8px;border:1.5px solid ").concat(hasCount ? (diff === 0 ? '#15803d' : '#dc2626') : 'var(--border)', ";border-radius:8px;text-align:center;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;\">\n      <button type=\"button\" data-sc-where=\"").concat(escH(String(p.id)), "\" onclick=\"scWhere('").concat(escH(String(p.id)), "')\" title=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F \u2014 \u0627\u0644\u0643\u0645\u0651\u064A\u0629 \u0628\u0643\u0644\u0651 \u0641\u0631\u0639 \u0648\u0622\u062E\u0631 \u062D\u0631\u0643\u0627\u062A\u0647\" aria-label=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F\"\n        style=\"flex-shrink:0;padding:8px 7px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer\">\uD83D\uDD0E</button>\n      <button type=\"button\" data-sc-yes=\"").concat(escH(String(p.id)), "\" onclick=\"scYes('").concat(escH(String(p.id)), "')\" title=\"\u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 = \u0627\u0644\u0645\u0633\u062C\u0651\u0644 (").concat(sys, ")\"\n        style=\"flex-shrink:0;padding:8px 9px;border-radius:8px;border:1.5px solid ").concat(hasCount && diff === 0 ? '#15803d' : '#a7f3d0', ";background:").concat(hasCount && diff === 0 ? '#15803d' : '#ecfdf5', ";color:").concat(hasCount && diff === 0 ? '#fff' : '#047857', ";font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer\">\u2705 \u0646\u0639\u0645 ").concat(sys, "</button>\n    </div>");
 });
 var rowsEl = el.querySelector(':scope > [data-sc-rows]');
 if (!rowsEl) {
@@ -20046,7 +20060,7 @@ return [2];
 <script src="old/gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b1551"></script>
+<script src="old/gmt-refresh.js?v=20261215b1666"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {

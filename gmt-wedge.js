@@ -79,7 +79,7 @@
   }
   function blind(c) {
     var no = function () { toast('افتح الجرد أوّل: امسح «ابدأ الجرد»', 'warn'); }; if (g.GMTBlind) { if (!g.GMTBlind.cmd(c)) no(); return; } if (c !== 'COUNT') { no(); return; }
-    var s = doc.createElement('script'); s.src = 'gmt-blind.js?v=20261215b1402'; s.onload = function () { g.GMTBlind.cmd(c); }; s.onerror = function () { toast('ما فتح الجرد. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
+    var s = doc.createElement('script'); s.src = 'gmt-blind.js?v=20261215b1666'; s.onload = function () { g.GMTBlind.cmd(c); }; s.onerror = function () { toast('ما فتح الجرد. تأكّد من النت.', 'warn'); }; doc.head.appendChild(s);
   }
   var cfgs = [], cmds = (g.GMTWedgeCmdQ || []).slice();
   function deliver(code, el, inField) {   /* ⇒ true: انأخدت */
