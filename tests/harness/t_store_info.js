@@ -17,7 +17,11 @@ const INIT = `try{localStorage.setItem('gmt_intro_seen_build','x');localStorage.
   ok(!(await state(pg)), '① الإغلاق بيسكّرها');
   ok(await pg.evaluate(() => [...document.querySelectorAll('#app-sidebar a')].some(a => /التوصيل والكفالة/.test(a.textContent))), '① موجودة بقائمة المتجر');
   await pg.evaluate(() => { const c = document.querySelector('#gmt-store-info'); openSidebar(); [...document.querySelectorAll('#app-sidebar a')].find(a => /التوصيل والكفالة/.test(a.textContent)).click(); }); await pg.waitForTimeout(1200);
-  ok(!!(await state(pg)), '① والضغط عليها من القائمة بيفتحها'); await o.browser.close();
+  ok(!!(await state(pg)), '① والضغط عليها من القائمة بيفتحها');
+  ok(await pg.evaluate(() => { const a = document.querySelector('#gmt-store-info [data-repair]'); return !!a && /repair\.html\?from=store/.test(a.href); }), '(seq 2892) طلب الصيانة بقسم الكفالة');
+  await pg.evaluate(() => { document.querySelector('#gmt-store-info .gmt-modal-x').click(); openSidebar(); }); await pg.waitForTimeout(700); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/st-side.png' });
+  await Promise.all([pg.waitForURL(/repair\.html\?from=store/, { timeout: 9000 }), pg.click('#sidebar-repair-link')]); await pg.waitForTimeout(800); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/st-rep.png' });
+  ok(await pg.evaluate(() => { const b = document.getElementById('rp-back'); return b.textContent === 'المتجر' && /store\.html$/.test(b.href); }), '(seq 2892) من قائمة المتجر ⇒ صفحة الصيانة، والرجوع للمتجر'); await o.browser.close();
   // ② الإدارة بتكتب النصّ
   const a = await H.open('admin_store.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 4000 });
   await a.pg.evaluate(() => switchTab('branches')); await a.pg.waitForTimeout(900);
