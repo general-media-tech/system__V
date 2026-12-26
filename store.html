@@ -235,7 +235,7 @@ window.GMT_PUBLIC = 1;</script>
             transition: opacity 0.8s ease, visibility 0.8s ease;
         }
         #intro-screen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
-        /* (المالك seq 2232 · ٢٢ ك١) الإنترو السينمائي (GMTCine بـgmt-pwa.js) حركة على كامل الشاشة بدل شاشة الشعار — بلا فيديو ولا أزرار */
+        /* (المالك seq 2232 · ٢٢ ك١) الإنترو السينمائي (GMTCine بـgmt-cine.js) حركة على كامل الشاشة بدل شاشة الشعار — بلا فيديو ولا أزرار */
         #intro-screen.has-cine { background: #000; }
         #intro-screen.has-cine .intro-spacer, #intro-screen.has-cine .intro-main-center, #intro-screen.has-cine .intro-partners-container { visibility: hidden; }
         .intro-spacer { flex: 1; }
@@ -4916,7 +4916,8 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 </script>
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-pwa.js?v=20261215b1705"></script>
+<script src="gmt-cine.js?v=20261215b1594"></script>
+<script src="gmt-pwa.js?v=20261215b1731"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -4962,10 +4963,10 @@ window.gmtNoResultHelp=function(box,q){
  box.append(d)};
 </script>
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
-<script src="gmt-store-onboard.js?v=20261215b1594"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script src="gmt-store-onboard.js?v=20261215b1731"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-info.js?v=20261215b1695"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
-<script src="gmt-store-account.js?v=20261220a7"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
+<script src="gmt-store-account.js?v=20261215b1724"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

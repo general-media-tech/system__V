@@ -9,9 +9,9 @@ const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen
   for (const [page, init, expectRun] of [['store.html', VISITOR, false], ['guarantee.html', VISITOR, false], ['home.html', H.ADMIN_INIT + "try{localStorage.removeItem('gmt_selfcheck_last')}catch(e){}" + PAR, true]]) {
     const o = await H.open('logo.jpg', { init, w: 412, h: 860, mobile: true, wait: 0 });
     let heads = 0, maxPar = 0, cur = 0, probes = 0;
-    o.pg.on('request', r => { if (r.method() === 'HEAD') { heads++; cur++; maxPar = Math.max(maxPar, cur); } if (/gmt_orders\?select=\*&limit=1|invoices\?select=\*&limit=1/.test(r.url())) probes++; });
-    o.pg.on('requestfinished', r => { if (r.method() === 'HEAD') cur--; });
-    o.pg.on('requestfailed', r => { if (r.method() === 'HEAD') cur--; });
+    o.pg.on('request', r => { if (r.method() === 'HEAD' && !/\.(webp|png|jpe?g|svg|webmanifest)(\?|$)/i.test(r.url())) { heads++;   /* الصور: إعادة تأكّد من صورة ما فتحت، مو الفاحص الذاتي */ cur++; maxPar = Math.max(maxPar, cur); } if (/gmt_orders\?select=\*&limit=1|invoices\?select=\*&limit=1/.test(r.url())) probes++; });
+    o.pg.on('requestfinished', r => { if (r.method() === 'HEAD' && !/\.(webp|png|jpe?g|svg|webmanifest)(\?|$)/i.test(r.url())) cur--; });
+    o.pg.on('requestfailed', r => { if (r.method() === 'HEAD' && !/\.(webp|png|jpe?g|svg|webmanifest)(\?|$)/i.test(r.url())) cur--; });
     await o.pg.goto(H.BASE + page, { waitUntil: 'load' }).catch(() => {});
     await o.pg.waitForTimeout(11000);
     const ran = heads > 0 || probes > 0;

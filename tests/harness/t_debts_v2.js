@@ -28,6 +28,12 @@ const D = window.GMTDebts;
   { const h = D._docHTML(Object.assign({}, d1, { person_name: 'صفاء <i>', phone: '0999', due_date: '2026-12-30' }), ev.filter(e => e.debt_id === 'a'));
     ok(h.includes('70.00$') && h.includes('30.00$') && (h.match(/40\.00\$/g) || []).length === 2 && !h.includes('10.00$') && h.includes('صفاء &lt;i&gt;') && /مترتّب للشركة بذمّة/.test(h) && !/undefined|null|NaN/.test(h), 'سند الدين: أصل 70 · دفعة 30 · باقي 40 · بلا المعكوسة');
     ok(/مترتّب على الشركة لصالح/.test(D._docHTML(d2, [])) && /مسدَّد بالكامل/.test(D._docHTML(d3, [])), 'السند بالاتجاهين والمسدَّد'); }
+  // (ACC-F03b) كشف الشخص: نفس أرقام الشاشة · المعكوسة ما بتنطبع · فصحى · بلا ملاحظات داخلية ولا الصندوق
+  { const sale = { src: 'sale', id: 's1', direction: 'owed_to_me', person_name: 'صفاء', amount: 200, remaining: 150, _paid: 50, created_at: '2026-12-01T10:00:00Z', ref: '#77', note: '📞 0999' };
+    const X = { ds: [Object.assign({}, d1, { note: 'سرّ داخلي' }), d2, sale], p: { name: 'صفاء <i>', owedMe: 190, iOwe: 20, net: 170 }, evs: ev.map(e => ({ e, d: e.debt_id === 'a' ? d1 : d2 })) }, h = D._personHTML(X), pays = h.split('data-st="pays"')[1] || '';
+    ok(/190\.00\$/.test(h) && /20\.00\$/.test(h) && /170\.00\$<\/span> \(لصالح الشركة/.test(h) && h.includes('#77') && h.includes('150.00$') && h.includes('صفاء &lt;i&gt;') && !/undefined|null|NaN/.test(h), 'كشف الشخص: نفس الملخّص، والدين والفاتورة بجدولها');
+    ok(pays.includes('30.00$') && !pays.includes('10.00$') && !/سرّ داخلي|0999|صندوق|إلي عنده|إلو/.test(h), 'الدفعة المعكوسة والملاحظات الداخلية ما بتنطبع، واللغة رسمية');
+    ok(/50\.00\$<\/span> \(لصالح صفاء/.test(D._personHTML({ ds: [d2], p: { name: 'صفاء', owedMe: 0, iOwe: 50, net: -50 }, evs: [] })) && !/-50|−50/.test(D._personHTML({ ds: [d2], p: { name: 'صفاء', owedMe: 0, iOwe: 50, net: -50 }, evs: [] })), 'إلو عنّا ⇒ مكتوب لصالح مين، بلا سالب'); if (process.env.SHOT) require('fs').writeFileSync(process.env.SHOT + '/person.html', h); }
   // (F1ج · A1196) أوردرات الشحن بانتظار التحصيل: المشحونة/الواصلة بس · المبلغ = المراد تحصيله · بلا المحذوفة
   const ORD = [{ id: 1, status: 'shipped', price: 100, collect_amount: 87, shipping_company: 'الحضارة', serial_code: 'S-1', name: 'زبون' },
                { id: 2, status: 'delivered', price: 3000, collect_amount: null, shipping_company: '', ship_from_office: 'المفتي', transfer_state: 'asked' },

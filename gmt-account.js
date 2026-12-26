@@ -1028,7 +1028,7 @@
     var asking = 0;
     function ask(n) { clearTimeout(asking); if (ready() || pub()) return; if (document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) { if (n < 360) asking = setTimeout(function () { ask(n + 1); }, n < 5 ? 3000 : 10000); return; } load().then(function (P) { if (!ready() && !busy()) P.settings({ must: true }); }).catch(function () {}); }
     document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending) setTimeout(function () { sync(true).catch(function () {}); }, 1500); });
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1655'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1731'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1040,13 +1040,21 @@
       } catch (_) { return false; }
     }
     function cover() {
-      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}html.gmt-pin-on:not(.gmt-pin-ask) #gmt-intro,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-first-splash[data-boot]{visibility:visible!important;z-index:2147483640!important}'; (document.head || de).appendChild(st); }
+      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}html.gmt-pin-on:not(.gmt-pin-ask) #gmt-lock-cine,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-intro,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-first-splash[data-boot]{visibility:visible!important;z-index:2147483640!important}'; (document.head || de).appendChild(st); }
       de.classList.add('gmt-pin-on');
     }
+    /* (HOME-F17 · المالك seq 2899 «الانترو والبصمة فقط عندما يقفل شاشة الهاتف») الإنترو بيطلع مع القفل بس، والبصمة فوقه. الشاشة مطفية ⇐ منستنّى لتنفتح حتى ينشاف من أوّله */
+    function cine() {
+      if (document.querySelector('#gmt-lock-cine,#gmt-intro,#gmt-first-splash[data-boot]') || !global.GMTCine) return;
+      var h = document.createElement('div'); h.id = 'gmt-lock-cine'; h.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483640;background:#000'; document.body.appendChild(h);
+      h.addEventListener('pointerdown', function () { h._end(); }); h._t0 = Date.now(); h._end = function () { if (!h.isConnected) return; h.remove(); if (h._c) h._c.stop(); };
+      try { h._c = global.GMTCine.play(h, { sound: true, onEnd: function () { h._end(); } }); } catch (_) {} if (!h._c) h._end();
+    }
+    function seenGo(go) { if (document.visibilityState === 'visible') { cine(); go(); return; } load().catch(function () {}); document.addEventListener('visibilitychange', function f() { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', f); if (de.classList.contains('gmt-pin-on')) { cine(); go(); } }); }
     function lockNow() {
       if (!need()) return; try { sessionStorage.removeItem(OK); } catch (_) {} away(0); var e0 = get(); if (e0.day) { delete e0.day; put(e0); } lsSet(AT, '0'); cover();
-      var go = function () { load().then(function (P) { P.lock(); }).catch(function () { de.classList.remove('gmt-pin-on'); }); };   /* ملفّ القفل ما نزل بنوب ⇐ الشغل ما بيوقف */
-      if (document.body && global.GMTUI && global.GMTUI.cover) go(); else document.addEventListener('DOMContentLoaded', go);
+      var go = function () { load().then(function (P) { P.lock(); }).catch(function () { var h = document.getElementById('gmt-lock-cine'); if (h) h._end(); de.classList.remove('gmt-pin-on'); }); };   /* ملفّ القفل ما نزل بنوب ⇐ الشغل ما بيوقف */
+      if (document.body && global.GMTUI && global.GMTUI.cover) seenGo(go); else document.addEventListener('DOMContentLoaded', function () { seenGo(go); });
     }
     /* (seq 2847 «لما عم سكر التطبيق ما عم يرجع يطلب تحقق») هالصفحة انفتحت من جوّا التطبيق (رابط أو نافذة منه)؟ index.html بيحوّل للرئيسية ⇐ هاد فتح من برّا */
     var boot = true, seen = 0;
@@ -1074,8 +1082,9 @@
       if (h === 'day') { if (get().day !== today()) { if (o ? q > 60000 && !busy() : q > 8000) lockNow(); else if (!o) opened(); } else if (!o) opened(); return; }
       /* انفتح من جديد: جلسة جديدة من برّا، أو الموبايل رجّع نفس الجلسة بعد ما تسكّر وهو بالخلفية ⇐ بيطلب، مهما كان سريع.
          الموبايل فضّى الذاكرة لحاله (wasDiscarded) أو تحديث صفحة ⇐ مو تسكير */
-      if (fresh && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
-      if (!o) { if (q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
+      var near = h === 'screen' && q >= 0 && q <= 60000;   /* (HOME-F17 · seq 2899 «فقط عندما يقفل شاشة الهاتف») سكّر التطبيق ورجع خلال دقيقة ⇐ ما انقفلت الشاشة ⇐ بلا بصمة. انسكّر وهو مقفول ⇐ AT=0 ⇐ بيضلّ يطلب */
+      if (fresh && !near && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
+      if (!o) { if (!near && q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
       if (h === 'screen') {
         var slept = seen && Date.now() - seen > 90000; seen = document.visibilityState === 'visible' ? Date.now() : 0;   /* الصفحة ظاهرة والعدّاد وقف ⇐ الجهاز نام */
         if (!seen) return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); }

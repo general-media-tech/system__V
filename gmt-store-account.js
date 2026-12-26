@@ -103,7 +103,7 @@
     if (s.pending) st = '<small style="color:#b45309">طلبك قيد المراجعة — يصلك الكوبون بإشعار عند الموافقة.</small>';
     else if (s.next_at) st = '<small style="color:#6b7280">متاح مجدّداً بتاريخ ' + esc(day(s.next_at)) + '.</small>';
     var can = !s.pending && !s.next_at;
-    return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">صوّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا.</small>') + '</div>' +
+    return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">صوّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا.</small>') + '</div>' +
       (can ? '<button type="button" class="ac-b" data-ac="story">ابدأ</button>' : '') + '</div>';
   }
   function open() {
@@ -165,7 +165,7 @@
         if (p.err) { sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">تعذّر التحميل — أعد المحاولة.</p><button type="button" class="ac-b g w" data-ac="story">إعادة المحاولة</button>'); return; }
         if (!p.on || !p.handle) { sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">العرض غير متاح حالياً.</p><button type="button" class="ac-b g w" data-ac="close">إغلاق</button>'); return; }
         _pubHandle = String(p.handle); var h = esc(_pubHandle);
-        sheet('store-story', '<h3>شارك ستوري واحصل على ' + esc(money(p.discount_type, Number(p.discount_value))) + '</h3>' +
+        sheet('store-story', '<h3>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(money(p.discount_type, Number(p.discount_value))) + '</h3>' +
           '<p class="ac-sub">شاركنا تجربتك مع منتجاتنا على ستوري إنستغرام، ونضيف لك كوبون خصم.</p>' +
           '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير).</div></div>' +
           '<div class="ac-st" data-ac-step="post"><b class="n">2</b><div>انشره على ستوري حسابك، واكتب رأيك فيه، واذكر حسابنا <b dir="ltr">@' + h + '</b> بالإشارة (منشن).' +
@@ -188,7 +188,7 @@
         return;
       }
       var h = esc(s.handle);
-      sheet('store-story', '<h3>شارك ستوري واحصل على ' + esc(money(s.discount_type, Number(s.discount_value))) + '</h3>' +
+      sheet('store-story', '<h3>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(money(s.discount_type, Number(s.discount_value))) + '</h3>' +
         '<p class="ac-sub">شاركنا تجربتك على ستوري إنستغرام، وبعد مراجعتها يُضاف الكوبون إلى حسابك.</p>' +
         '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير)</div></div>' +
         '<div class="ac-st" data-ac-step="post"><b class="n">2</b><div>انشره على ستوري حسابك، واكتب رأيك فيه، واذكر حسابنا <b dir="ltr">@' + h + '</b><br><button type="button" class="ac-b g" data-ac="insta" style="margin-top:6px"><i class="ph ph-instagram-logo"></i> فتح إنستغرام</button>' +
@@ -250,7 +250,7 @@
   function staffDev() { try { return !!JSON.parse(ls('gmt_session') || 'null'); } catch (_) { return false; } }
   function staffStory() {
     if (global.GMTStoryStaff) return global.GMTStoryStaff.open();
-    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261220a3';
+    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261215b1724';
     sc.onload = function () { if (global.GMTStoryStaff) global.GMTStoryStaff.open(); else story(); };
     sc.onerror = function () { story(); };
     doc.head.appendChild(sc);
