@@ -70,6 +70,7 @@ video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:
     <section class="c"><div class="hd"><span class="i" data-i="volume"></span><h2>السمّاعة</h2></div><p><span class="chip" id="s-snd"></span></p><button class="btn s" type="button" id="b-snd">شغّل صوت تجربة</button></section>
   </div>
   <div class="g" style="margin-top:12px">
+    <section class="c wide" id="d-offline"><h2>العمل بلا إنترنت</h2><p>نزّل الأدوات على هالجهاز مرّة، وبتفتح بعدها حتى لو النت مقطوع. بلا إنترنت بينحفظ: <b>البيع، الأوردرات، الكفالات</b>، وبتنبعت لمّا يرجع النت. الباقي للعرض.</p><p><button class="btn" type="button" id="b-off">📥 جهّز هالجهاز</button></p><p id="l-off" aria-live="polite"></p></section>
     <section class="c wide" id="d-old"><h2>آيباد قديم</h2><p>آيباد 2 و3 ما بيقوم عليهم النظام الكامل، بس بيشتغلوا شاشة أسعار: بحث بالاسم أو مسح باركود. افتح هالعنوان بسفاري عالآيباد:</p><p><b dir="ltr" id="old-url"></b></p><p>إذا طلعلك «ما قدر يتحقّق من هويّة الموقع»: افتح بسفاري <b dir="ltr">http://x1.i.lencr.org</b> واكبس «تثبيت» مرّة وحدة، وارجع للعنوان. هي شهادة أمان رسمية ناقصة بالأجهزة القديمة.</p><a class="btn s" href="price.html" target="_blank" rel="noopener">شوف شاشة الأسعار</a></section>
     <section class="c wide"><h2>أجهزتنا المعرّفة</h2><p>طابعات وقارئات كلّ الفروع.</p><div id="list"><p>عم حمّل…</p></div></section>
     <section class="c wide"><h2>أجهزة فينا نضيفها</h2><p>مو عنّا هلّق. إذا جبت واحد منهم منوصله بالنظام.</p><div id="more"></div></section>
@@ -217,6 +218,18 @@ video{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:
 })();
 </script>
 <script>document.getElementById('old-url').textContent = new URL('price.html', location.href).href;</script>
+<script src="gmt-offline-prep.js?v=20261215b1804"></script>
+<script>(function () {
+  var b = document.getElementById('b-off'), l = document.getElementById('l-off'); if (!b) return;
+  var say = function (r) { l.textContent = r ? (r.failed.length ? '⚠️ ما نزلوا: ' + r.failed.join(' · ') : '✅ الجهاز جاهز') + ' — ' + new Date(r.at).toLocaleString('ar-SY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; };
+  say(window.GMTOfflinePrep && GMTOfflinePrep.last());
+  b.onclick = async function () {
+    b.disabled = true;
+    try { say(await GMTOfflinePrep.run(function (d, n) { l.textContent = 'عم نزّل… ' + d + ' / ' + n; })); }
+    catch (e) { l.textContent = '⚠️ ' + (e && e.message ? e.message : e); }
+    b.disabled = false;
+  };
+})();</script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-pwa.js?v=20261215b1804"></script>
 <script src="gmt-whatsnew.js?v=20261215b1804"></script>
