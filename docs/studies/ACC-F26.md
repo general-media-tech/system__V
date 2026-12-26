@@ -1,6 +1,6 @@
 # ACC-F26 — سعر الصرف الآلي بلا موافقة (seq 2863)
 
-لأعلى ٥ ثمّ +٥ (142 ⇐ 145 ⇐ 150) · بيتطبّق لحاله مع تنبيه · الرقم اليدوي ما بيتغيّر لحاله. **ما تنفّذ على القاعدة — بانتظار موافقة المالك.** مجرّب على Postgres محلّي. بعده: `gmt-fx.js` (نصوص اللوحة + زرّ «رجّعه آلي») و`mock.py` وفحوصات fx.
+لأعلى ٥ ثمّ +٥ (142 ⇐ 145 ⇐ 150) · بيتطبّق لحاله مع تنبيه · الرقم اليدوي ما بيتغيّر لحاله. **تنفّذ 26/12 بموافقة المالك (seq 2867)** — migration `fx_auto_rate_seq_2863`.
 
 ```sql
 -- ACC-F26 (seq 2863) السعر الآلي: لأعلى ٥ ثمّ +٥، بيتطبّق لحاله مع تنبيه · الرقم اليدوي ما حدا بيغيّره
@@ -37,5 +37,22 @@ begin
   values ('fx', 'admin', jsonb_build_object('t', '💵 تحديث سعر الصرف', 'b', v_b, 'u', 'home.html?fx=1'), 'fx:' || new.id, now()) on conflict do nothing;
   return new;
 exception when others then return new;
+end $function$;
+```
+
+```sql
+-- «رجّعه آلي»: يرفع الرقم اليدوي ويعتمد آخر قراءة سوق حقيقية بنفس القاعدة (لأعلى ٥ ثمّ +٥)
+create or replace function public.gmt_fx_auto(p_actor text) returns numeric language plpgsql security definer set search_path to 'public' as $function$
+declare v_id bigint; v_raw numeric; v_new numeric;
+begin
+  if coalesce(trim(p_actor),'') = '' then raise exception 'لازم اسم المعتمِد'; end if;
+  perform pg_advisory_xact_lock(hashtext('gmt_fx_propose'));
+  if (select source from gmt_fx_rates where status='approved' and pair='USD/SYP' order by decided_at desc nulls last, id desc limit 1) is distinct from 'manual' then return gmt_fx_current(); end if;
+  select id, raw into v_id, v_raw from gmt_fx_rates where source='sp-today' and raw is not null and status <> 'error' and pair='USD/SYP' order by id desc limit 1;
+  if v_id is null then raise exception 'ما في قراءة سوق لنرجع عليها'; end if;
+  v_new := ceil(v_raw / 5.0) * 5 + 5;
+  update gmt_fx_rates set status='superseded' where status='proposed' and pair='USD/SYP' and id <> v_id;
+  update gmt_fx_rates set status='proposed', proposed=v_new where id=v_id;
+  return gmt_fx_decide(v_id, 'approve', p_actor, v_new, 'رجوع للسعر الآلي');
 end $function$;
 ```

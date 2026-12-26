@@ -592,7 +592,7 @@ class H(BaseHTTPRequestHandler):
                 if fn == 'gmt_pin_show': return self.reply(200, next((x['pin'] for x in PN if x['who'] == b.get('p_who')), None))
                 if fn == 'gmt_pin_clear': PN[:] = [x for x in PN if x['who'] != b.get('p_who')]; return self.reply(200, True)
                 return self.reply(200, [])
-            if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current', 'gmt_fx_set_unit', 'gmt_fx_reprice', 'gmt_fx_reprice_current', 'gmt_fx_save_cfg'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
+            if fn in ('gmt_fx_propose', 'gmt_fx_decide', 'gmt_fx_current', 'gmt_fx_set_unit', 'gmt_fx_reprice', 'gmt_fx_reprice_current', 'gmt_fx_save_cfg', 'gmt_fx_auto'):   # (ACC-D14) سعر الصرف المركزي — كالقاعدة
                 import math, datetime
                 R, L, b = tbl('gmt_fx_rates'), tbl('gmt_fx_log'), (body or {})
                 now = datetime.datetime.utcnow().isoformat() + '+00:00'
@@ -650,14 +650,26 @@ class H(BaseHTTPRequestHandler):
                     e.update({'unit': int(u) if u is not None else None, 'usd_price': price, 'rate': rate, 'syp_price': (math.ceil(round(price * rate, 6) / uu) * uu) if price > 0 else None, 'priced_at': now})
                     L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'unit', 'old_rate': rate, 'new_rate': rate, 'detail': {'new_unit': u}})
                     return self.reply(200, e['syp_price'])
+                def _man():   # (seq 2863) الرقم اليدوي شغّال؟
+                    a = sorted([r for r in R if r.get('status') == 'approved'], key=lambda r: (str(r.get('decided_at') or ''), r.get('id') or 0))
+                    return bool(a) and a[-1].get('source') == 'manual'
+                def _apply(r, v, actor):
+                    old = _cur(); r.update({'status': 'approved', 'approved': v, 'proposed': v, 'decided_by': actor, 'decided_at': now}); rp = _reprice(v, actor, r['id'])
+                    L.append({'id': len(L) + 1, 'at': now, 'actor': actor, 'action': 'approve', 'rate_id': r['id'], 'old_rate': old, 'new_rate': v, 'detail': {'raw': r.get('raw'), 'proposed': v, 'reprice': rp}})
+                if fn == 'gmt_fx_auto':
+                    if not _man(): return self.reply(200, _cur())
+                    sp = sorted([r for r in R if r.get('source') == 'sp-today' and r.get('raw') is not None and r.get('status') != 'error'], key=lambda r: r['id'])
+                    if not sp: return self.reply(400, {'code': 'P0001', 'message': 'ما في قراءة سوق لنرجع عليها'})
+                    _apply(sp[-1], math.ceil(float(sp[-1]['raw']) / 5.0) * 5 + 5, b.get('p_actor')); return self.reply(200, _cur())
                 if fn == 'gmt_fx_propose':
                     raw = float(b.get('p_raw') or 0)
                     if raw < 50 or raw > 1000: return self.reply(400, {'code': 'P0001', 'message': 'سعر غير منطقي (%s)' % raw})
                     for r in R:
                         if r.get('status') == 'proposed': r['status'] = 'superseded'
-                    nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = raw if (b.get('p_source') or 'manual') == 'manual' else math.ceil(raw / 5.0) * 5   # seq 2110: اليدوي بلا تقريب
-                    R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'same' if pr == _cur() else 'proposed', 'fetched_at': now})
+                    nid = max([r.get('id') or 0 for r in R] + [0]) + 1; pr = raw if (b.get('p_source') or 'manual') == 'manual' else math.ceil(raw / 5.0) * 5 + 5   # seq 2110: اليدوي بلا تقريب
+                    R.append({'id': nid, 'pair': 'USD/SYP', 'source': b.get('p_source') or 'manual', 'raw': raw, 'proposed': pr, 'approved': None, 'status': 'same' if pr == _cur() else 'kept' if (b.get('p_source') or 'manual') != 'manual' and _man() else 'proposed', 'fetched_at': now})
                     L.append({'id': len(L) + 1, 'at': now, 'actor': b.get('p_actor'), 'action': 'propose', 'rate_id': nid, 'old_rate': _cur(), 'new_rate': pr})
+                    if R[-1]['source'] != 'manual' and R[-1]['status'] == 'proposed': _apply(R[-1], pr, 'آلي')
                     return self.reply(200, nid)
                 rr = [r for r in R if str(r.get('id')) == str(b.get('p_id'))]
                 if not (b.get('p_actor') or '').strip(): return self.reply(400, {'code': 'P0001', 'message': 'لازم اسم المعتمِد'})
