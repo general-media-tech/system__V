@@ -30,7 +30,10 @@ const FLT = x => !/status of (400|401|404|406|409|500|503)|Failed to load resour
   await o.pg.waitForFunction(() => /اختار العقل|اختر المنتج|لم يجب/.test(document.querySelector('#gmt-lens [data-st]').innerText) && !!document.querySelector('#gmt-lens [data-read] .rd'), null, { timeout: 20000 }); await o.pg.waitForTimeout(400);
   const idx = await o.pg.evaluate(() => [...document.querySelectorAll('#gmt-lens [data-res] .it .nm')].findIndex(x => /كشاف تصوير رأس/.test(x.innerText)));
   ok(idx >= 0, '① منتج العلبة بين الاقتراحات بعد العقل (' + idx + ')');
-  await o.pg.click(`#gmt-lens [data-pick="${Math.max(0, idx)}"]`); await o.pg.waitForTimeout(1800);
+  /* (CRIT-D08 · 26 ك1) نت بطيء وكبستين «هذا هو» ⇒ اختيار واحد: عيّنة وحدة وسطر واحد بالعدّ */
+  await o.ctx.route('**/rest/v1/gmt_lens_samples*', async r => { if (r.request().method() === 'POST') await new Promise(z => setTimeout(z, 700)); r.fallback(); });
+  await o.pg.evaluate(i => { const q = `#gmt-lens [data-pick="${i}"]`; document.querySelector(q).click(); setTimeout(() => { const b = document.querySelector(q); window.__wait = b ? b.textContent : ''; if (b) b.click(); }, 200); }, Math.max(0, idx)); await o.pg.waitForTimeout(3200);
+  ok(/لحظة/.test(await o.pg.evaluate(() => window.__wait)), '① كبسة «هذا هو» ⇒ الزرّ بيقول «لحظة»');
   let D = await H.call('/__dump', undefined, 'GET');
   const sm = (D.gmt_lens_samples || []).filter(s => String(s.product_id) === String(YM.id));
   ok(sm.length === 1 && sm[0].from_ai === true && sm[0].approved === true && /YM-600-SS/.test(sm[0].names || ''), '① عيّنة شكل من تجربة العقل + أسماؤه — معتمدة فوراً (B1249): ' + (sm[0] && sm[0].names));
