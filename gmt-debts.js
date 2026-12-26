@@ -693,16 +693,36 @@
       '<div class="sign-grid"><div class="sign-box"><span class="role">' + (mine ? 'المدين' : 'الدائن') + '</span><div class="ln">الاسم: ' + nm + '</div><div class="ln">التوقيع: ____________________</div></div><div class="sign-box"><span class="role">عن الشركة</span><div class="ln">الاسم: ________________</div><div class="ln">التوقيع والختم: ____________________</div></div></div></div>';
   }
   function printDoc(d) {
-    if (!d) return; if (!global.GMTPrintOpen) { toast('مكوّن الطباعة ما انحمّل — حدّث الصفحة', 'err'); return; }
-    var base = location.href.replace(/[^\/]*([?#].*)?$/, '');
-    global.GMTPrintOpen('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>سند دين — ' + esc(d.person_name) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><link rel="stylesheet" href="css/style.css?v=20261010b"><style>@page{size:A4;margin:8mm}@media print{.sheet{padding:6mm 4mm 14mm}}</style></head><body>' + docHTML(d, byDebt(EVENTS)[String(d.id)] || []) + '</body></html>', { say: function (m) { toast(m, 'err'); } });
+    if (d) sheetWin('سند دين — ' + d.person_name, docHTML(d, byDebt(EVENTS)[String(d.id)] || []));
   }
   function printList(list) { printWin('💳 الديون', tableOf(list)); }
-  function printPerson(X) {
-    printWin('كشف حساب — ' + X.p.name, '<p><b>إلي عنده:</b> ' + money(X.p.owedMe) + ' · <b>إلو عندي:</b> ' + money(X.p.iOwe) + ' · <b>الصافي:</b> ' + (X.p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net)) + '</p>' + tableOf(X.ds) +
-      '<h3>الحركات</h3><table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:12px"><tr><th>التاريخ</th><th>الحركة</th><th>المبلغ</th><th>ملاحظة</th></tr>' +
-      X.evs.map(function (x) { return '<tr><td>' + fmtD(x.e.at || x.e.created_at) + '</td><td>' + (KIND[x.e.kind] || x.e.kind) + '</td><td>' + (x.e.kind === 'edit' ? '' : money(x.e.amount)) + '</td><td>' + esc(x.e.note || '') + '</td></tr>'; }).join('') + '</table>');
+  /* (ACC-F03b · A1178 «فواتير الدين») كشف حساب الشخص بورقة وحدة، بنفس شكل سند الدين. ممكن ينعطى للشخص ⇐ فصحى، وبلا الملاحظات الداخلية ولا الصندوق ولا مين سجّل.
+     الأرقام من personData نفسها (نفس اللي عالشاشة)، والدفعات المعكوسة ما بتنكتب */
+  function personHTML(X) {
+    var nm = esc(X.p.name), day = function (x) { return '<span dir="ltr">' + esc(String(x || '').slice(0, 10)) + '</span>'; }, m = function (v) { return '<td dir="ltr" style="text-align:center;white-space:nowrap">' + money(v) + '</td>'; };
+    var KD = { sale: 'فاتورة مبيع', purchase: 'فاتورة شراء', order: 'طلب شحن' }, up = function (a, b) { return String(a.created_at || '').localeCompare(String(b.created_at || '')); };
+    var part = function (dir, title) {
+      var L = X.ds.filter(function (d) { return (d.direction === 'i_owe') === (dir === 'i_owe'); }).slice().sort(up); if (!L.length) return '';
+      return '<div class="c-note" style="font-size:14px;margin-top:12px"><b>' + title + '</b></div><table class="c-data c-table" data-st="' + dir + '"><thead><tr><th style="width:15%">التاريخ</th><th>البيان</th><th style="width:16%">الأصل</th><th style="width:16%">المسدَّد</th><th style="width:16%">المتبقّي</th></tr></thead><tbody>' +
+        L.map(function (d) { var src = d.src || 'manual', wo = num(d._wo); return '<tr><td>' + day(d.created_at) + '</td><td>' + (KD[src] || (src === 'manual' ? 'دين' : 'فاتورة')) + (d.ref || d.linked_invoice_number ? ' <span dir="ltr">' + esc(d.ref || '#' + d.linked_invoice_number) + '</span>' : '') + (d.due_date ? ' — موعد السداد ' + day(d.due_date) : '') + (wo > 0.005 ? ' — إعفاء ' + money(wo) : '') + '</td>' + m(d.amount) + m(d._paid || 0) + (remainOf(d) > 0.005 ? m(remainOf(d)) : '<td style="text-align:center">مسدَّد</td>') + '</tr>'; }).join('') + '</tbody></table>';
+    };
+    var und = {}; X.evs.forEach(function (x) { if (x.e.kind === 'reverse') und[String(x.e.ref_event)] = 1; });
+    var P = X.evs.filter(function (x) { return (x.e.kind === 'payment' || x.e.kind === 'writeoff') && !und[String(x.e.id)]; }).sort(function (a, b) { return String(a.e.at || a.e.created_at).localeCompare(String(b.e.at || b.e.created_at)); });
+    var row = function (k, v) { return '<tr><td class="k">' + k + '</td><td><b>' + v + '</b></td></tr>'; }, net = Math.abs(X.p.net) < 0.005 ? 'الحساب خالص' : '<span dir="ltr">' + money(Math.abs(X.p.net)) + '</span> (' + (X.p.net > 0 ? 'لصالح الشركة' : 'لصالح ' + nm) + ')';
+    return '<div class="sheet"><div class="c-head"><div class="logo">General Media Tech<small>جنرال ميديا تيك — كشف حساب</small></div><div class="meta">تاريخ الكشف: ' + day(today()) + '</div></div>' +
+      '<div class="c-title">كشف حساب<small>' + nm + '</small></div>' +
+      '<table class="c-data" data-st-sum>' + row('المستحقّ للشركة', '<span dir="ltr">' + money(X.p.owedMe) + '</span>') + row('المستحقّ على الشركة', '<span dir="ltr">' + money(X.p.iOwe) + '</span>') + row('الصافي', net) + '</table>' +
+      (part('owed_to_me', 'مبالغ مستحقّة للشركة') + part('i_owe', 'مبالغ مستحقّة على الشركة') || '<div class="c-note">لا توجد مبالغ مسجّلة.</div>') +
+      (P.length ? '<div class="c-note" style="font-size:14px;margin-top:12px"><b>الدفعات المسجّلة على الديون</b></div><table class="c-data c-table" data-st="pays"><thead><tr><th style="width:18%">التاريخ</th><th>الحركة</th><th style="width:20%">المبلغ</th></tr></thead><tbody>' + P.map(function (x) { var mine = x.d.direction !== 'i_owe'; return '<tr><td>' + day(x.e.at || x.e.created_at) + '</td><td>' + (x.e.kind === 'writeoff' ? 'إعفاء' : mine ? 'دفعة مقبوضة من ' + nm : 'دفعة مسدَّدة إلى ' + nm) + '</td>' + m(x.e.amount) + '</tr>'; }).join('') + '</tbody></table>' : '') +
+      '<div class="c-note" style="font-size:12px">يعرض هذا الكشف الديون المسجّلة والفواتير غير المسدّدة بتاريخ طباعته، ولا يشمل الفواتير المسدّدة سابقاً.</div>' +
+      '<div class="sign-grid"><div class="sign-box"><span class="role">' + nm + '</span><div class="ln">التوقيع: ____________________</div></div><div class="sign-box"><span class="role">عن الشركة</span><div class="ln">التوقيع والختم: ____________________</div></div></div></div>';
   }
+  function sheetWin(title, html) {
+    if (!global.GMTPrintOpen) { toast('مكوّن الطباعة ما انحمّل — حدّث الصفحة', 'err'); return; }
+    var base = location.href.replace(/[^\/]*([?#].*)?$/, '');
+    global.GMTPrintOpen('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><link rel="stylesheet" href="css/style.css?v=20261010b"><style>@page{size:A4;margin:8mm}@media print{.sheet{padding:6mm 4mm 14mm}thead{display:table-header-group}tr,.sign-grid{break-inside:avoid}}</style></head><body>' + html + '</body></html>', { say: function (m) { toast(m, 'err'); } });
+  }
+  function printPerson(X) { sheetWin('كشف حساب — ' + X.p.name, personHTML(X)); }
   function csvList(list) {
     var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
     var lines = [['التاريخ', 'الشخص', 'المصدر', 'الاتجاه', 'الأصل', 'المدفوع', 'المشطوب', 'الباقي', 'الموعد', 'فاتورة', 'ملاحظة'].map(q).join(',')].concat(list.map(function (d) {
@@ -752,7 +772,7 @@
              amount: due, remaining: due, _paid: 0, created_at: o.shipped_at || o.created_at, ref: ref, ref_q: o.serial_code || o.order_number || String(o.id),
              note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
   }
-  global.GMTDebts = { custodyMatch: custodyMatch, _docHTML: docHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
+  global.GMTDebts = { custodyMatch: custodyMatch, _docHTML: docHTML, _personHTML: personHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
     init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);
