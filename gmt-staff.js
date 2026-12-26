@@ -342,10 +342,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       if (f.id && (b.id === f.id || (b.dataset && b.dataset.feat === f.id))) f.tried = true;
     });
 
-    var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway;
+    var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway + (window.__gmtSysUi || 0);   /* + قائمة المشاركة والبصمة (gmt-core) */
     setTimeout(function () {
       var after = fingerprint();
-      var changed = _dcScroll !== sc0 || _dcAway !== aw0 ||
+      var changed = _dcScroll !== sc0 || _dcAway + (window.__gmtSysUi || 0) !== aw0 ||
         Math.abs(after.dom - before.dom) > 12 ||
         after.net !== before.net ||
         after.url !== before.url ||
@@ -377,6 +377,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
      ولا «تكرار» ولا «كتابة بلا أثر» من أهمّ الصفحات. الآن يغلّف السلسلة الحالية (INNER) · RF يبقى للقراءات الداخلية بلا مراقبة (التحقّق ⑤). */
   var INNER = window.fetch.bind(window);
 
+  var _hidAt = document.hidden ? performance.now() : -1; ['visibilitychange', 'freeze'].forEach(function (k) { document.addEventListener(k, function () { _hidAt = performance.now(); }, true); });
   var recentWrites = [];   // للكشف عن الكتابة المزدوجة
 
   window.fetch = async function (input, init) {
@@ -406,7 +407,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       /* (المالك seq 566 · الفحوصات) طلبات HEAD هي فحص الفاحص الذاتي لوجود الملفّات — لا عمل المستخدم: كانت تُسجَّل
          ~٣٥ «طلب بطيء جداً» دفعةً واحدة كلّ يوم على شبكةٍ ضعيفة (صفحة الأوردرات ٧ ت2) */
       /* (TASK-A0561) + فحص التحديث الخلفيّ (sw.js?vc=) — بطؤه لا يجمّد شيئاً (كان «طلب بطيء جداً» ×17) */
-      if (ms > 9000 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
+      /* (seq 2852) الجوال نام أو التبويب انخفى والطلب طاير ⇒ «9588810ms» مو بطء */
+      if (ms > 9000 && ms < 300000 && _hidAt < t0 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
         GMTBug.log('slow', 'طلب بطيء جداً (' + ms + 'ms) — سبب محتمل للتجميد: ' + method + ' ' + url.slice(0, 90));
       }
     }

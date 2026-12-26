@@ -145,6 +145,19 @@ return [2, !!r && b64(r.rawId) === e.bio && (new Uint8Array(r.response.authentic
 });
 });
 }
+var SVG_DEL = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg>';
+var SVG_BIO = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5.5 7.5A8 8 0 0 1 18.500 7.500M4 12a8 8 0 0 1 .4-2.500M20 12v2.500M8 19.500c-.7-1.800-1-4-1-6.500a5 5 0 0 1 10 0v2.500c0 1.200.1 2.200.4 3.200M12 12.500v3c0 2 .3 3.700.9 5.200"/></svg>';
+var LK = '#gmt-pin-lock{border-top:4px solid #D5001C}#gmt-pin-lock .lk{width:100%;max-width:320px;margin:auto;text-align:center;font-family:inherit;color:#111418}' +
+'#gmt-pin-lock .lk-logo{display:block;width:176px;height:176px;object-fit:contain;margin:-14px auto -4px}#gmt-pin-lock .lk-hi{font-size:21px;font-weight:900;line-height:1.4}#gmt-pin-lock .lk-line{display:block;width:44px;height:3px;border-radius:3px;background:#D5001C;margin:8px auto}' +
+'#gmt-pin-lock .lk-sub{font-size:15px;color:#4b5563}#gmt-pin-lock .lk-dots{height:46px;display:flex;align-items:center;justify-content:center}#gmt-pin-lock .lk-dots i{width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid #9ca3af;margin:0 10px;transition:transform .12s}#gmt-pin-lock .lk-dots i.on{background:#D5001C;border-color:#D5001C;transform:scale(1.15)}' +
+'#gmt-pin-lock .lk-err{min-height:24px;font-size:14px;font-weight:700;color:#b91c1c}#gmt-pin-lock .lk-pad{width:264px;margin:4px auto 0;display:flex;flex-wrap:wrap;justify-content:space-between}#gmt-pin-lock .lk-pad>*{width:72px;height:72px;margin:0 0 12px;flex:none}' +
+'#gmt-pin-lock .lk-k{padding:0;border:0;border-radius:50%;background:#f1f3f5;color:#111418;font:inherit;font-size:28px;font-weight:700;line-height:72px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,color .12s}#gmt-pin-lock .lk-k:active{background:#D5001C;color:#fff}#gmt-pin-lock .lk-del{background:none;color:#4b5563}#gmt-pin-lock .lk-del svg{vertical-align:middle}' +
+'#gmt-pin-lock .lk-b{width:100%;min-height:52px;padding:0 14px;border:0;border-radius:14px;background:#D5001C;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;margin-top:6px}#gmt-pin-lock .lk-bio{display:flex;align-items:center;justify-content:center}#gmt-pin-lock .lk-bio svg{flex:none;margin-left:10px}' +
+'#gmt-pin-lock .lk-ft{display:flex;justify-content:space-between;margin-top:8px}#gmt-pin-lock .lk-l{min-height:46px;padding:0 8px;background:none;border:0;color:#374151;font:inherit;font-size:15px;font-weight:700;cursor:pointer}#gmt-pin-lock .lk-t{font-size:14px;line-height:1.8;color:#374151}#gmt-pin-lock .lk-in{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ca3af;padding:0 12px;margin:6px 0;color:#111418;background:#fff}' +
+'#gmt-pin-lock button:focus-visible,#gmt-pin-lock input:focus-visible{outline:3px solid #111418;outline-offset:2px}' +
+'@media (max-height:780px){#gmt-pin-lock .lk-logo{width:128px;height:128px;margin:-10px auto -4px}#gmt-pin-lock .lk-pad{width:240px}#gmt-pin-lock .lk-pad>*{width:62px;height:62px;margin-bottom:10px}#gmt-pin-lock .lk-k{font-size:25px;line-height:62px}#gmt-pin-lock .lk-dots{height:38px}}' +
+'@media (max-height:660px){#gmt-pin-lock .lk-logo{width:88px;height:88px;margin:-8px auto -4px}#gmt-pin-lock .lk-hi{font-size:18px}#gmt-pin-lock .lk-line{margin:4px auto}#gmt-pin-lock .lk-dots{height:28px}#gmt-pin-lock .lk-err{min-height:20px}#gmt-pin-lock .lk-pad{width:200px}#gmt-pin-lock .lk-pad>*{width:52px;height:52px;margin-bottom:6px}#gmt-pin-lock .lk-k{font-size:22px;line-height:52px}#gmt-pin-lock .lk-b{min-height:46px}#gmt-pin-lock .lk-ft{margin-top:2px}}' +
+'@media (min-width:700px) and (min-height:661px){#gmt-pin-lock .lk{border:1px solid #e5e7eb;border-radius:22px;padding:20px 34px 14px;box-shadow:0 18px 50px rgba(17,20,24,.10)}}';
 function tries() { try {
 return JSON.parse(g.localStorage.getItem('gmt_pin_try') || '{}') || {};
 }
@@ -175,18 +188,23 @@ var can = false, pin = '', last = 0, fast = 0, busy = false, tick = 0;
 ov = doc.createElement('div');
 ov.id = 'gmt-pin-lock';
 ov.dir = 'rtl';
-g.GMTUI.cover(ov, 'z-index:2147483600;visibility:visible;background:#0f1219;color:#fff;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box');
+g.GMTUI.cover(ov, 'z-index:2147483600;visibility:visible;background:#fff;color:#111418;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box');
 ov._gmtBack = function () { return true; };
 ov._gmtClose = function () { };
-var K = 'min-height:62px;border:1px solid #333a47;border-radius:14px;background:#1b202b;color:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer', L = 'min-height:46px;background:none;border:0;color:#cbd5e1;font:inherit;font-size:14px;font-weight:700;cursor:pointer';
-ov.innerHTML = '<div role="dialog" aria-label="رمز فتح التطبيق" style="width:100%;max-width:300px;text-align:center;font-family:inherit"><div style="font-size:19px;font-weight:900">أهلاً ' + esc(C.name()) + '</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px">اكتب رمز الفتح</div>' +
-'<div data-p-dots aria-live="polite" style="height:44px;display:flex;gap:12px;align-items:center;justify-content:center"></div><div data-p-err role="alert" style="min-height:24px;font-size:14px;font-weight:700;color:#fca5a5"></div>' +
-'<div dir="ltr" style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:10px;gap:10px;margin-top:6px">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-p-n="' + n + '" style="' + K + '">' + n + '</button>'; }).join('') +
-'<button type="button" data-p-del aria-label="امسح رقم" style="' + K + ';font-size:15px">مسح</button><button type="button" data-p-n="0" style="' + K + '">0</button><span></span></div>' +
-'<div data-p-bio></div><div style="display:flex;justify-content:space-between;margin-top:10px"><button type="button" data-p-forgot style="' + L + '">نسيت الرمز</button><button type="button" data-p-other style="' + L + '">حساب آخر</button></div><div data-p-pw></div></div>';
+if (!doc.getElementById('gmt-pin-lk')) {
+var st = doc.createElement('style');
+st.id = 'gmt-pin-lk';
+st.textContent = LK;
+doc.head.appendChild(st);
+}
+ov.innerHTML = '<div class="lk" role="dialog" aria-label="رمز فتح التطبيق"><img class="lk-logo" src="logo.jpg" alt="General Media Tech" width="150" height="150"><div class="lk-hi">أهلاً ' + esc(C.name()) + '</div><i class="lk-line"></i><div class="lk-sub">اكتب رمز الفتح</div>' +
+'<div class="lk-dots" data-p-dots aria-live="polite"></div><div class="lk-err" data-p-err role="alert"></div>' +
+'<div class="lk-pad" dir="ltr">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" class="lk-k" data-p-n="' + n + '">' + n + '</button>'; }).join('') +
+'<span></span><button type="button" class="lk-k" data-p-n="0">0</button><button type="button" class="lk-k lk-del" data-p-del aria-label="امسح رقم">' + SVG_DEL + '</button></div>' +
+'<div data-p-bio></div><div class="lk-ft"><button type="button" class="lk-l" data-p-forgot>نسيت الرمز</button><button type="button" class="lk-l" data-p-other>حساب آخر</button></div><div data-p-pw></div></div>';
 var q = function (s) { return ov && ov.querySelector(s); };
 function dots() { var d = q('[data-p-dots]'); if (d)
-d.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid #94a3b8;margin:0 6px;display:inline-block' + (i < pin.length ? ';background:#fff;border-color:#fff' : '') + '"></i>'; }).join(''); }
+d.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i' + (i < pin.length ? ' class="on"' : '') + '></i>'; }).join(''); }
 function err(t) { var x = q('[data-p-err]'); if (x)
 x.textContent = t || ''; }
 function wait() { var s = Math.ceil(((tries().until || 0) - Date.now()) / 1000); if (s > 60) {
@@ -353,10 +371,10 @@ g.location.href = 'home.html';
 }
 else if (A('data-p-forgot')) {
 if (!C.id()) {
-q('[data-p-pw]').innerHTML = '<div style="font-size:14px;line-height:1.8;color:#cbd5e1">اكبس «حساب آخر» وادخل بكلمة سرّ الإدارة، وبعدها حطّ رمز جديد.</div>';
+q('[data-p-pw]').innerHTML = '<div class="lk-t">اكبس «حساب آخر» وادخل بكلمة سرّ الإدارة، وبعدها حطّ رمز جديد.</div>';
 return;
 }
-q('[data-p-pw]').innerHTML = '<div style="font-size:14px;line-height:1.8;color:#cbd5e1">اطلب رمزك من الإدارة، أو افتح بكلمة سرّ حسابك:</div><input data-p-in type="password" autocomplete="current-password" aria-label="كلمة سرّ الحساب" style="width:100%;box-sizing:border-box;min-height:46px;font-size:16px;border-radius:10px;border:1px solid #475569;padding:0 12px;margin:6px 0;color:#0f172a;background:#fff"><button type="button" data-p-pwgo style="' + K + ';width:100%;min-height:46px;font-size:15px">افتح بكلمة السرّ</button>';
+q('[data-p-pw]').innerHTML = '<div class="lk-t">اطلب رمزك من الإدارة، أو افتح بكلمة سرّ حسابك:</div><input data-p-in type="password" autocomplete="current-password" aria-label="كلمة سرّ الحساب" class="lk-in"><button type="button" class="lk-b" data-p-pwgo>افتح بكلمة السرّ</button>';
 q('[data-p-in]').focus();
 }
 };
@@ -373,7 +391,7 @@ dots();
 wait();
 if (e.bio)
 bioCan().then(function (y) { if (!y || !ov)
-return; q('[data-p-bio]').innerHTML = '<button type="button" data-p-bio-go style="' + K + ';width:100%;min-height:50px;font-size:16px;margin-top:10px">افتح ب' + bioName() + '</button>'; can = true; auto(); });
+return; q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
 C.sync(true).then(function () { if (!ov)
 return; var n = C.get(); if (!n)
 opened();

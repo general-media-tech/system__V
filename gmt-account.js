@@ -1022,7 +1022,7 @@
     var asking = 0;
     function ask(n) { clearTimeout(asking); if (ready() || pub()) return; if (document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) { if (n < 360) asking = setTimeout(function () { ask(n + 1); }, n < 5 ? 3000 : 10000); return; } load().then(function (P) { if (!ready() && !busy()) P.settings({ must: true }); }).catch(function () {}); }
     document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending) setTimeout(function () { sync(true).catch(function () {}); }, 1500); });
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1565'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1584'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1034,7 +1034,7 @@
       } catch (_) { return false; }
     }
     function cover() {
-      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#0f1219}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}'; (document.head || de).appendChild(st); }
+      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}'; (document.head || de).appendChild(st); }
       de.classList.add('gmt-pin-on');
     }
     function lockNow() {
