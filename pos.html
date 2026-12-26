@@ -1208,6 +1208,8 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
   #pos-split.on > #v-cart .bottom-bar{position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;width:auto!important;margin:0!important;border-radius:0!important;box-shadow:0 -10px 24px rgba(15,18,25,.06)!important;background:#fff!important;z-index:5}
 }
 .cat-pill .ci{display:none}
+  #stockcount-modal.sc-blind .sc-k, #stockcount-modal.sc-blind [data-sc-yes], #stockcount-modal.sc-blind [data-sc-where], #stockcount-modal.sc-blind #scf-diff { display:none !important; }
+  #stockcount-modal.sc-blind input[data-sc-id] { border-color:var(--border) !important; }
 </style>
 <style id="pos-face">
 /* ══ (POS-F29 · المالك seq 2413–2417 · 2433 «كتير معجّق … كان في بانر جانبي مو أسهل وأحلى؟»)
@@ -6760,12 +6762,16 @@ async function _scWipDone() {
   return false;
 }
 
+let _scBlind = false;
 function openStockCount() {
   if (!branch?.key) { showToast('اختر الفرع أولاً', 'err'); return; }
   // استرجاع مسودة محفوظة إن وُجدت
   try { _scCounts = JSON.parse(localStorage.getItem(_scKey()) || '{}') || {}; } catch(e) { _scCounts = {}; }
   document.getElementById('sc-branch-label').textContent = `فرع ${branch.name} · ${Object.keys(_scCounts).length ? 'مسودة محفوظة — تابع من حيث توقفت' : 'جرد جديد'}`;
   document.getElementById('stockcount-modal').style.display = 'block';
+  /* (INV-F76 · المالك «أكيد خاصّة بعد 1/1/2027») عدّ أعمى للموظّف: رقم النظام والفرق ما بينشافوا (الأدمن متل ما هو) */
+  _scBlind = false; document.getElementById('stockcount-modal').classList.remove('sc-blind');
+  if (!(window.GMTRole && GMTRole.isAdmin()) && window.GMTLazyLib) GMTLazyLib.need('blind').then(() => GMTBlind.isDefault()).then(b => { if (b) { _scBlind = true; document.getElementById('stockcount-modal').classList.add('sc-blind'); } }).catch(() => {});
   { const _adm = !!(window.GMTRole && GMTRole.isAdmin());   // (TASK-0158) أدوات «فاتورة إعادة إنشاء» للأدمن وحده
     const a = document.getElementById('sc-admin'); if (a) a.style.display = _adm ? 'flex' : 'none';
     const fl = document.getElementById('sc-filters'); if (fl) fl.style.display = _adm ? 'flex' : 'none';   // (TASK-0202)
@@ -6809,6 +6815,7 @@ async function _scRefreshLive() {
 function scCountKey(e, id) {
   if (e.key !== 'Enter') return;
   e.preventDefault();
+  if (_scBlind && e.target.value === '') return;   /* (INV-F76) عدّ أعمى: الفارغ ما بينعبّى برقم النظام */
   const inp = e.target, v = (inp.value === '' ? String(Number((allProducts.find(x => String(x.id) === String(id)) || {})[branch.key]) || 0) : inp.value);   /* (TASK-A0574) Enter على فارغ = «نعم» */
   inp.onchange = null;            /* الحقل يُزال مع إعادة الرسم ⇒ لا «change» ثانٍ أثناء إزالته */
   const s = document.getElementById('sc-search');
@@ -6817,6 +6824,7 @@ function scCountKey(e, id) {
 }
 /* (TASK-A0574 · المالك seq 972 «يا بقول له إيه يا إمّا بدخل عدد ثاني») «✅ نعم» = العدد الحقيقيّ هو المسجّل */
 function scYes(id) {
+  if (_scBlind) return;
   const p = allProducts.find(x => String(x.id) === String(id)); if (!p) return;
   scSetCount(id, String(Number(p[branch.key]) || 0));
   const s = document.getElementById('sc-search'); if (s) { s.value = ''; scRenderList(); s.focus(); }
@@ -6947,8 +6955,8 @@ function scRenderList() {
         <div style="font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escH(p.name||'')}</div>
         <div style="font-size:10px;color:var(--text3);display:flex;gap:8px;align-items:center;margin-top:2px;">
           <span>${p.barcode?escH(p.barcode):'بدون باركود'}</span>
-          <span>المسجّل في النظام: <b style="font-size:13px;color:#0f172a">${sys}</b></span>
-          ${diffBadge}
+          <span class="sc-k">المسجّل في النظام: <b style="font-size:13px;color:#0f172a">${sys}</b></span>
+          <span class="sc-k">${diffBadge}</span>
         </div>
       </div>
       <input type="number" inputmode="numeric" min="0" step="1" value="${hasCount?counted:''}" placeholder="العدد" data-sc-id="${escH(String(p.id))}"

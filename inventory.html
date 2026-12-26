@@ -7452,8 +7452,8 @@ async function saveProduct() {
     const el = document.getElementById('bf-' + col.key);
     if (!editingProductId) {
       product[col.key] = 0;                                   // منتج جديد = صفر دائماً
-    } else if (_qtyUnlocked) {
-      product[col.key] = Number(el ? el.value : 0) || 0;      // استثناء موثَّق
+    } else if (_qtyUnlocked && el) {   /* بلا خانة بالنافذة ⇒ ما منكتب صفر فوق الرقم المسجّل */
+      product[col.key] = Number(el.value) || 0;      // استثناء موثَّق
       if (_qtyWhy) Object.assign(product, invQtyStamp(_qtyWhy));
     }
     // غير ذلك: لا نُرسل العمود أصلاً ⇒ القاعدة تحتفظ بقيمتها الحقيقية
