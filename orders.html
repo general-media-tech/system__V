@@ -859,6 +859,12 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                            class="w-full p-4 bg-emerald-50 text-emerald-800 rounded-xl text-sm font-black border border-emerald-100">
                 </div>
             </div>
+            <div>
+                <label for="edit-disc" class="block text-[11px] font-black text-amber-700 mb-1">🏷️ حسم على الطلب $</label>
+                <input id="edit-disc" type="text" inputmode="decimal" data-amt autocomplete="off" placeholder="بلا حسم" oninput="ordDiscInput()"
+                       class="w-full p-3 bg-amber-50 text-amber-800 rounded-xl text-sm font-black border border-amber-100">
+                <p data-disc-hint class="text-[10px] font-bold text-gray-500 mt-1"></p>
+            </div>
             <p class="text-[10px] font-bold text-gray-400 -mt-1">قيمة الطلب تدخل كاملةً في الملخّص الشهري ولو كان المراد تحصيله ٠ (مدفوع شام كاش مثلاً) — ومجاميع «قيد التجهيز» و«بانتظار التحصيل» بالمراد تحصيله وحده. المراد تحصيله أكبر (أجور الشحن) ⇒ يُحسب هو رقماً واحداً.</p>
             <input required id="edit-branch" placeholder="فرع الشحن" list="branchesList"
                    class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold border border-transparent">
@@ -4468,7 +4474,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         shipping_company: ((document.getElementById('edit-company') || {}).value || '').trim() || null,
         status:          document.getElementById('edit-status').value,
         tracking_number: document.getElementById('edit-tracking').value.trim(),
-        notes:           [window.GMTOrdCur ? GMTOrdCur.mergeNote(document.getElementById('edit-notes').value, 'edit-price') : document.getElementById('edit-notes').value.trim(), _zg.note].filter(Boolean).join('\n'),
+        notes:           [ordDiscNote(window.GMTOrdCur ? GMTOrdCur.mergeNote(document.getElementById('edit-notes').value, 'edit-price') : document.getElementById('edit-notes').value.trim()), _zg.note].filter(Boolean).join('\n'),
     };
     /* ❄️ (TASK-0316) التجميد/فكّه من نافذة التعديل — لا يُسمح بتجميد ما شُحن، ولا بنقل المجمَّد إلى «شُحن» */
     let _frzJustOn = false;
@@ -10963,6 +10969,11 @@ function getItemsFromModal(mode) {
            ولا تُرحّله (طلب المالك: «الشي اللي مكتوب كتابة لا ينتقل»). */
         if (row.dataset.pid) it.pid = row.dataset.pid;
         if (row.dataset.bc)  it.barcode = row.dataset.bc;
+        let keep = null; try { keep = JSON.parse(row.dataset.keep || 'null'); } catch (_) {}
+        const same = !!keep && String(keep.name || '').trim() === name && (!row.dataset.pid || !(keep.pid || keep.product_id) || String(keep.pid || keep.product_id) === row.dataset.pid);
+        if (same) Object.assign(it, keep, it);
+        /* بند مؤكَّد من الجرد وبلا سعر (جديد، أو انمسح سعره بتعديل قديم) ⇐ سعر الجرد */
+        if (!(Number(it.price) > 0) && it.pid) { const pr = (_prodCatalog || []).find(x => String(x.id) === String(it.pid)); if (pr && Number(pr.price) > 0) it.price = Number(pr.price); }
         items.push(it);
     });
     return items;
@@ -11062,13 +11073,58 @@ function initEditModal(o) {
     editItemCounter = 0;
     document.getElementById('edit-items-container').innerHTML = '';
     const items = parseItemsFromOrder(o);
-    items.forEach(it => addItemRow('edit', it.name, it.qty));
+    items.forEach(it => {
+        addItemRow('edit', it.name, it.qty);
+        const row = document.getElementById('edit-items-container').lastElementChild;
+        if (row) row.dataset.keep = JSON.stringify(it);   // (seq 2909) السعر والصورة بيضلّوا مع البند
+    });
     // restore price
     const priceEl = document.getElementById('edit-price');
     if (priceEl) priceEl.value = (o.price !== undefined && o.price !== null) ? o.price : 0;
     const collEl = document.getElementById('edit-collect');           // (TASK-0152) المراد تحصيله يظهر ويُعدَّل
     if (collEl) collEl.value = collectOf(o);
     try { GMTOrdCur.open('edit-price', o); } catch (_) {}
+    ordDiscOpen(o, items);
+}
+
+/* ══ (seq 2909 «نحط حسم وينربط بالفاتورة») الحسم سطر بملاحظات الأوردر؛ قيمة الطلب = قبل الحسم − الحسم.
+   فاتورة طلب المتجر بتبيّنه، ونقطة البيع بتاخد الفرق خصماً على فاتورة البيع (posOrderDiscount). بلا عمود جديد. ══ */
+const ORD_DISC_RE = /^\s*🏷️ حسم − ([\d.]+)\$\s*$/m;
+const ordR2 = v => Math.round((Number(v) || 0) * 100) / 100;
+const ordDiscOf = o => { const m = ORD_DISC_RE.exec(String((o && o.notes) || '')); return m ? ordR2(m[1]) : 0; };
+const ordLinesSum = items => (items.length && items.every(x => Number(x.price) > 0)) ? ordR2(items.reduce((s, x) => s + Number(x.price) * (Number(x.qty) || 1), 0)) : 0;
+const ordDiscNum = id => ordR2(String((document.getElementById(id) || {}).value || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''));
+let ordDisc = { base: 0, sum: 0 };
+function ordDiscPaint() {
+    const h = document.querySelector('[data-disc-hint]'); if (!h) return;
+    const d = ordDiscNum('edit-disc');
+    h.textContent = d > 0 ? 'قبل الحسم $' + ordDisc.base + ' ⇐ بعده $' + ordR2(ordDisc.base - d) : (ordDisc.sum ? 'مجموع البنود $' + ordDisc.sum : '');
+}
+function ordDiscOpen(o, items) {
+    const el = document.getElementById('edit-disc'); if (!el) return;
+    const price = ordR2(o.price), sum = ordLinesSum(items);
+    const d = ordDiscOf(o) || (sum > price && price > 0 ? ordR2(sum - price) : 0);
+    ordDisc = { base: ordR2(price + d), sum };
+    el.value = d > 0 ? d : '';
+    const pe = document.getElementById('edit-price');
+    if (pe && !pe.dataset.discWired) { pe.dataset.discWired = '1'; pe.addEventListener('input', () => { ordDisc.base = ordR2(ordDiscNum('edit-price') + ordDiscNum('edit-disc')); ordDiscPaint(); }); }
+    ordDiscPaint();
+}
+window.ordDiscInput = () => {
+    const pe = document.getElementById('edit-price'), ce = document.getElementById('edit-collect'); if (!pe) return;
+    const before = ordDiscNum('edit-price');
+    const next = ordR2(Math.max(0, ordDisc.base - Math.min(ordDiscNum('edit-disc'), ordDisc.base)));
+    const follow = ce && (ce.value === '' || Math.abs(ordDiscNum('edit-collect') - before) < 0.005);
+    pe.value = next;
+    if (follow && ce.value !== '') ce.value = next;
+    const sy = document.querySelector('[data-ordcur="edit-price"] [data-syp]');
+    if (sy && sy.style.display !== 'none' && window.GMTOrdCur) sy.value = next ? GMTOrdCur.syp(null, next).toLocaleString('en-US') : '';
+    ordDiscPaint();
+};
+function ordDiscNote(notes) {
+    const rest = String(notes || '').split('\n').filter(l => !ORD_DISC_RE.test(l)).join('\n').trim();
+    const d = Math.min(ordDiscNum('edit-disc'), ordDisc.base);
+    return d > 0 ? (rest ? rest + '\n' : '') + '🏷️ حسم − ' + d + '$' : rest;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -12146,12 +12202,14 @@ function storeInvoiceHTML(o, opts) {
     try { items = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : (o.items_json || []); } catch (_) { items = []; }
     if (!Array.isArray(items) || !items.length) items = [{ name: o.product || '—', qty: Number(o.qty) || 1, price: Number(o.price) || 0 }];
     const total = Number(o.price) || items.reduce((s, x) => s + (Number(x.price) || 0) * (Number(x.qty) || 1), 0);
+    /* (seq 2909) الحسم بيبيّن: بنود مسعّرة ⇒ مجموعها − قيمة الأوردر · بلا أسعار ⇒ من سطر الحسم بالملاحظات */
+    const sum = ordLinesSum(items), disc = sum ? ordR2(Math.max(0, sum - total)) : ordDiscOf(o);
     /* 🔴 (ملاحظات ١٣ ت١ ١٢:٤٣م) «فاتورة المتجر حطّلها قالب نفس فاتورة المبيع» — القالب مصدرٌ واحد (gmt-invoice-tpl.js)
        تشاركه نقطة البيع. كان هنا تصميمٌ خاصّ (A5 بسيط). الأسعار كما طلبها الزبون، والإجمالي = قيمة الأوردر المسجَّلة. */
     return GMTInvoiceTpl.storeHTML({
         ref: String(ref), name: o.name, phone: o.phone, address: o.address, notes: '',
-        items: items.map(x => ({ name: x.name || x.product_name || x.product, qty: x.qty, price: x.price })),
-        total: total, created_at: o.created_at
+        items: items.map(x => ({ name: x.name || x.product_name || x.product, qty: x.qty, price: x.price, noPrice: !(Number(x.price) > 0) })),
+        subtotal: sum || ordR2(total + disc), discount: disc, total: total, created_at: o.created_at
     }, opts || { autoPrint: true });
 }
 window.storeOrderInvoice = async (id) => {
