@@ -137,7 +137,7 @@ return __awaiter(this, void 0, void 0, function () {
 var r;
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, g.navigator.credentials.get({ publicKey: { challenge: rnd(), allowCredentials: [{ type: 'public-key', id: un64(e.bio), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } })];
+case 0: return [4, g.navigator.credentials.get({ publicKey: { challenge: rnd(), allowCredentials: [{ type: 'public-key', id: un64(e.bio), transports: ['internal'] }], userVerification: 'required', hints: ['client-device'], timeout: 60000 } })];
 case 1:
 r = _a.sent();
 return [2, !!r && b64(r.rawId) === e.bio && (new Uint8Array(r.response.authenticatorData)[32] & 4) === 4];
@@ -168,7 +168,7 @@ function setTries(o) { try {
 g.localStorage.setItem('gmt_pin_try', JSON.stringify(o));
 }
 catch (_) { } }
-function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) {
+function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on', 'gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); if (ov) {
 ov.remove();
 ov = null;
 } C.opened(); }
@@ -176,6 +176,9 @@ function eat(e) { if (ov && !ov.contains(e.target)) {
 e.stopImmediatePropagation();
 e.preventDefault();
 } }
+function intro() { return doc.querySelector('#gmt-intro,#gmt-first-splash[data-boot]'); }
+function ask() { if (ov)
+doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
 function lock() {
 if (ov)
 return;
@@ -219,7 +222,7 @@ return true;
 tick = 0;
 err('');
 } return false; }
-function add(n) { if (busy || wait() || pin.length >= 4)
+function add(n) { ask(); if (busy || wait() || pin.length >= 4)
 return; pin += n; err(''); dots(); if (pin.length === 4)
 go(); }
 function byPin() { opened(); setTimeout(function () { if (!C.busy())
@@ -259,6 +262,7 @@ _3 = _a.sent();
 return [3, 4];
 case 4:
 busy = false;
+ask();
 return [2];
 }
 }); });
@@ -389,9 +393,19 @@ doc.activeElement && doc.activeElement.blur();
 catch (_) { }
 dots();
 wait();
+if (!intro())
+ask();
+else {
+doc.addEventListener('pointerdown', ask, true);
+if (!e.bio)
+setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - g.performance.now()));
+}
 if (e.bio)
-bioCan().then(function (y) { if (!y || !ov)
-return; q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
+bioCan().then(function (y) { if (!ov)
+return; if (!y) {
+ask();
+return;
+} q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
 C.sync(true).then(function () { if (!ov)
 return; var n = C.get(); if (!n)
 opened();

@@ -571,4 +571,4 @@
 })();
 
 /* (HOME-F14) الانترو السينمائي GMTCine صار بملفّه gmt-cine.js: الرئيسية بتحمّله أوّل شي حتى يبلّش لحظة الفتح، وباقي الصفحات من هون */
-if (!window.GMTCine && !document.querySelector('script[src^="gmt-cine.js"]')) (function () { var s = document.createElement('script'); s.src = 'gmt-cine.js?v=20261215h14'; (document.head || document.documentElement).appendChild(s); })();
+if (!window.GMTCine && !document.querySelector('script[src^="gmt-cine.js"]')) (function () { var s = document.createElement('script'); s.src = 'gmt-cine.js?v=20261215b1594'; (document.head || document.documentElement).appendChild(s); })();
