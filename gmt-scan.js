@@ -422,6 +422,19 @@
     if (typeof document === 'undefined' && typeof global.importScripts === 'function') {   /* نحن جوّا العامل */
         global.onmessage = function (e) {
             var d = e.data || {}, b = d.bmp, t = '';
+            if (d.deep) {   /* (LNS-F62) الفكّ العميق كلّه هون */
+                (async function () {
+                    try { global.importScripts('lib/zxing.min.js?v=20261003'); } catch (x) {}
+                    try {   /* ZXing بيلفّ الصورة بعنصر من الصفحة — ما في صفحة هون ⇐ لوحة العامل */
+                        var P = global.ZXing && global.ZXing.HTMLCanvasElementLuminanceSource.prototype;
+                        if (P) P.getTempCanvasElement = function () { if (!this.tempCanvasElement) this.tempCanvasElement = new OffscreenCanvas(this.canvas.width, this.canvas.height); return this.tempCanvasElement; };
+                    } catch (x) {}
+                    var c = mkCanvas(b.width, b.height); c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0); try { b.close(); } catch (_) {}
+                    var o = Object.assign({}, d.opts, { onProgress: function (m) { global.postMessage({ p: m }); } });
+                    global.postMessage({ r: await deepRun(c, global.ZXing || null, o) });
+                })().catch(function (x) { global.postMessage({ bad: String((x && x.message) || x) }); });
+                return;
+            }
             try {
                 if (d.zx && !global.ZXing) global.importScripts('lib/zxing.min.js?v=20261003');
                 t = liveStep(b, b.width, b.height, d.n, d.zx ? global.ZXing : null, d.track);
@@ -432,10 +445,32 @@
         return;
     }
     /* فكٌّ عميق للصورة الكاملة: يتوقّف عند أوّل نتيجة · opts.timeout (مللي) · opts.onProgress(نصّ) */
+    /* (LNS-F62 · سجلّ الأخطاء «تجمّدت الواجهة — gmt-scan.js ٤٫٧ث») كان كلّه على خيط الواجهة: صورة بلا باركود ⇐ ٣ مسحات بـ٣–٤ث الوحدة والشاشة واقفة.
+       هلّق بعامل خلفيّ لكلّ صورة (نفس الخطوات ونفس النتيجة) · ما في عامل، أو فشل ⇐ عالواجهة متل قبل */
+    var _dwBad = false;
+    function deepWorker(src, opts) {   /* ⇒ {r} نتيجة · null = العامل مو متاح */
+        if (_dwBad || !SELF || !global.Worker || !global.OffscreenCanvas || !global.createImageBitmap) return Promise.resolve(null);
+        return createImageBitmap(src).then(function (bmp) {
+            return new Promise(function (ok) {
+                var w, end = function (v) { clearTimeout(to); try { w && w.terminate(); } catch (e) {} ok(v); };
+                var to = setTimeout(function () { end({ r: null }); }, (opts.timeout || 20000) + 25000);
+                try {
+                    w = new Worker(SELF);
+                    w.onmessage = function (e) { var d = e.data || {}; if (d.p) { if (opts.onProgress) try { opts.onProgress(d.p); } catch (x) {} return; } if (d.bad) { _dwBad = true; end(null); return; } end({ r: d.r || null }); };
+                    w.onerror = function () { _dwBad = true; end(null); };
+                    w.postMessage({ deep: 1, bmp: bmp, opts: { track: !!opts.track, timeout: opts.timeout } }, [bmp]);
+                } catch (e) { _dwBad = true; end(null); }
+            });
+        }).catch(function () { return null; });
+    }
     async function decodeDeep(source, opts) {
         opts = opts || {};
         var src = (source && source.getContext) ? source : await toCanvas(source);
+        var bg = await deepWorker(src, opts); if (bg) return bg.r;
         var ZX = null; try { ZX = await loadZXing(); } catch (e) {}
+        return deepRun(src, ZX, opts);
+    }
+    async function deepRun(src, ZX, opts) {
         var steps = buildPlan(src), t0 = Date.now(), lim = opts.timeout || 20000;
         for (var i = 0; i < steps.length; i++) {
             if (Date.now() - t0 > lim) break;
