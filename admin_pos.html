@@ -497,7 +497,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
 <script src="gmt-tools.js?v=20261215b1565"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1594"></script>
+<script src="gmt-account.js?v=20261215b1605"></script>
 </head>
 <body>
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -566,7 +566,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-carrierstmt.js?v=20261215b395" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-books.js?v=20261215b1565"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
-  <script src="gmt-staff.js?v=20261215b1586"></script>
+  <script src="gmt-staff.js?v=20261215b1605"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261215b785"></script>
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
@@ -2205,6 +2205,17 @@ async function quickApproveCommission(commId, branchKey, amount) {
   try { await confirmApproveCommission(commId, branchKey, Number(amount) || 0); }
   finally { host.remove(); }
 }
+/* (POS-F48) بعد أيّ موافقة: العمولة بتنزل من صندوق النقطة حركة لحالها. فشلت ⇐ الموافقة بتضلّ، والعمولة «إلو عند الإدارة» */
+async function commToBox(branchKey) {
+  try {
+    if (!window.GMTSettlements || !GMTSettlements.payCommBox) return '';
+    const r = await GMTSettlements.payCommBox(branchKey), bn = (branches.find(b => b.key_name === branchKey) || {}).display_name || branchKey;
+    if (r.paid > 0) return `نزل ${r.paid.toFixed(2)}$ عمولة من صندوق ${bn}` + (r.left > 0.004 ? ` · ضلّ إلو ${r.left.toFixed(2)}$ عند الإدارة` : '');
+    if (r.why === 'box') return `الصندوق ما بيكفّي، فصار إلو ${r.left.toFixed(2)}$ عند الإدارة`;
+    if (r.why === 'unpaid') return 'بتنزل من الصندوق لمّا الزبون يدفع الباقي';
+    return '';
+  } catch (e) { return 'العمولة معتمدة، بس ما نزلت من الصندوق: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message); }
+}
 async function quickApproveAll() {
   const invs = (typeof filteredInvoices === 'function' ? filteredInvoices() : allInvoices) || [];
   const list = invs.map(x => invComm(x.id)).filter(c => c && !c.approved && !c.paid);
@@ -2215,7 +2226,9 @@ async function quickApproveAll() {
   window._gmtBulkApprove = true;
   try { for (const c of list) { try { await quickApproveCommission(c.id, c.branch_key, Number(c.amount) || 0); ok++; } catch (_) {} } }
   finally { window._gmtBulkApprove = false; }
-  showToast(`✓ اعتُمدت ${ok} من ${list.length}`, ok === list.length ? 'ok' : 'err');
+  const boxed = []; for (const k of [...new Set(list.map(c => c.branch_key))]) { const t = await commToBox(k); if (t) boxed.push(t); }
+  if (boxed.length) renderInvoices();
+  showToast(`✓ اعتُمدت ${ok} من ${list.length}` + (boxed.length ? ' · ' + boxed.join(' · ') : ''), ok === list.length ? 'ok' : 'err');
 }
 window.quickApproveCommission = quickApproveCommission; window.quickApproveAll = quickApproveAll;
 
@@ -2274,15 +2287,16 @@ async function confirmApproveCommission(commId, branchKey, originalAmount) {
 
     const branchName = branches.find(b => b.key_name === branchKey)?.display_name || branchKey;
     const changed    = Math.abs(newAmount - originalAmount) > 0.01;
+    const boxed      = window._gmtBulkApprove ? '' : await commToBox(branchKey);
     await sendAdminTG(
 `<b>✅ موافقة على عمولة — GMT</b>
 <b>الفرع:</b> ${branchName}
 <b>المبلغ:</b> ${newAmount.toFixed(2)} $${changed ? `\n<b>⚠️ تم تعديل المبلغ من:</b> ${originalAmount.toFixed(2)} $ → ${newAmount.toFixed(2)} $` : ''}
 ${note ? `<b>ملاحظة:</b> ${note}` : ''}
-<b>الحالة:</b> ستُحتسب في عمولاتك المستحقة
+<b>الحالة:</b> ${boxed || 'ستُحتسب في عمولاتك المستحقة'}
 <b>التوقيت:</b> ${new Date().toLocaleString('ar-SY')}`
     );
-    showToast('✅ تمت الموافقة — تم إخطار الفرع', 'ok');
+    showToast('✅ تمت الموافقة' + (boxed ? ' — ' + boxed : ' — تم إخطار الفرع'), 'ok');
     closeModal();
     renderInvoices();
     if (!window._gmtBulkApprove) { try { offerCustomerFeedback(_c0 && _c0.invoice_id); } catch (_e) { window.gmtSwallow && gmtSwallow('رأي الزبون بعد الاعتماد', _e); } }
@@ -2451,7 +2465,8 @@ async function editCommission(commId) {
         } catch (_e) { window.gmtSwallow && gmtSwallow('اعتماد العمولة (المسار الاحتياطي)', _e); }
       }
     }
-    showToast('تم تعديل العمولة ✓', 'ok');
+    const boxedE = await commToBox(_cE ? _cE.branch_key : ((allInvoices || []).find(i => String(i.id) === String((c || {}).invoice_id)) || {}).branch_key);
+    showToast('تم تعديل العمولة ✓' + (boxedE ? ' — ' + boxedE : ''), 'ok');
     closeModal();
     renderInvoices();
   } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
@@ -2503,7 +2518,8 @@ async function saveCommission(invId, branchKey) {
     }
     const newComm = Array.isArray(res) ? res[0] : res;
     if (newComm) allComm.push(newComm);
-    showToast('تم حفظ العمولة', 'ok');
+    const boxedM = await commToBox(branchKey);
+    showToast('تم حفظ العمولة' + (boxedM ? ' — ' + boxedM : ''), 'ok');
     closeModal();
     renderInvoices();
   } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
@@ -8552,14 +8568,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1601"></script>
+<script src="gmt-pwa.js?v=20261215b1605"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1502"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b1601"></script>
+<script src="gmt-whatsnew.js?v=20261215b1605"></script>
 <script src="gmt-refresh.js?v=20261215b1551"></script>
 <script src="gmt-intro.js?v=20261215b1594"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

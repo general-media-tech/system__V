@@ -1001,7 +1001,7 @@
     function put(e) { var A = all(); if (e) A[who()] = e; else delete A[who()]; lsSet(LS, JSON.stringify(A)); }
     function take(r) { var e = get(); if (!r || !r.set) { if (e) put(null); return; } if (!e || e.hash !== r.hash) put({ salt: r.salt, hash: r.hash, bio: e && e.bio, how: e && e.how, day: e && e.day, done: e && e.done }); }
     /* (HOME-F11 · المالك seq 2774 «كل ما طلع يقفل، ولا مرة واحدة يبصم في النهار، ولا بس اذا سكر التطبيق، واذا طلع منه وحافه بالخلفيه») لكلّ حساب على كلّ جهاز */
-    function how(v) { var e = get(); if (v && e) { e.how = v; if (ok()) e.day = today(); put(e); } return (e && e.how) || 'idle'; }
+    function how(v) { var e = get(); if (v && e) { e.how = v; if (ok()) e.day = today(); put(e); } var h = e && e.how; return h === 'day' || h === 'idle' ? h : 'out'; }   /* (seq 2862 «هاد رابط مثبّت … كلّ ما أغادر منه بدّي يتسكّر») الرابط المثبّت بيضلّ مفتوح بالخلفية ⇐ «لمّا أسكّره» ما إلها معنى: المغادرة هي التسكير، وهي الأساس */
     function done() { var e = get(); if (e && !e.done) { e.done = 1; put(e); } }
     function today() { return new Date(Date.now() + 108e5).toISOString().slice(0, 10); }   /* يوم دمشق */
     function away(v) { try { if (v === undefined) return +sessionStorage.getItem('gmt_pin_away') || 0; if (v) sessionStorage.setItem('gmt_pin_away', String(v)); else sessionStorage.removeItem('gmt_pin_away'); } catch (_) {} return 0; }
@@ -1022,7 +1022,7 @@
     var asking = 0;
     function ask(n) { clearTimeout(asking); if (ready() || pub()) return; if (document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) { if (n < 360) asking = setTimeout(function () { ask(n + 1); }, n < 5 ? 3000 : 10000); return; } load().then(function (P) { if (!ready() && !busy()) P.settings({ must: true }); }).catch(function () {}); }
     document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending) setTimeout(function () { sync(true).catch(function () {}); }, 1500); });
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1594'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1605'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1056,7 +1056,7 @@
          الموبايل فضّى الذاكرة لحاله (wasDiscarded) أو تحديث صفحة ⇐ مو تسكير */
       if (fresh && !reloaded() && (o ? a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
       if (!o) { if (q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
-      if (h === 'out') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 120000 || !busy())) lockNow(); } return; }
+      if (h === 'out') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 20000 || !busy())) lockNow(); }   /* القفل بيغطّي الشاشة وما بيضيّع شي ⇐ نافذة مفتوحة بتعطيك ٢٠ ثانية بس (كاميرا · اختيار صورة) */ return; }
       if (a && document.visibilityState === 'visible') away(0);
       if (h === 'idle' && q > lim && (!busy() || q > lim * 4)) lockNow();
     }
@@ -1080,6 +1080,7 @@
     var going = false;
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); else if (!going && need() && ok() && !de.classList.contains('gmt-pin-on')) away(Date.now()); });
     global.addEventListener('pagehide', function () { going = true; if (document.visibilityState === 'visible') away(0); });   /* كان مخفي قبلها ⇐ هاد تسكير مو تنقّل */
+    ['focus', 'resume'].forEach(function (n) { (n === 'resume' ? document : global).addEventListener(n, function () { if (document.visibilityState === 'visible' && away()) tick(); }); });   /* موبايلات ما بتبعت visibilitychange لمّا ترجع */
     global.addEventListener('pageshow', function (e) { going = false; if (e.persisted) tick(); });
     global.addEventListener('load', function () { tick(); setTimeout(function () { sync().catch(function () {}); }, 5000); setInterval(function () { sync().catch(function () {}); }, 6e5); });
   })();

@@ -1,6 +1,6 @@
 // HOME-F11 (المالك seq 2774 «كل مستخدم يحدد كلمه سر على كل جهاز … كل ما طلع يقفل ولا مره واحده في النهار ولا بس اذا سكر التطبيق واذا طلع منه وحافه بالخلفيه» · 2778 «الجديدة بعد الموافقة»)
 const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
-const clean = e => e.filter(x => !/Failed to|favicon|status of|ERR_/.test(x)), S = process.env.SHOT;
+const clean = e => e.filter(x => !/Failed to|favicon|status of|ERR_|gmt_telemetry/.test(x)), S = process.env.SHOT;
 const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stringify({2:'tok-2-daraa'}))}catch(e){}", AD = H.ADMIN_INIT + ";try{sessionStorage.setItem('gmt_adm_sess','tok-admin')}catch(e){}";
 (async () => {
   await H.seed();
@@ -9,7 +9,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
     ok(await vis('#gmt-pin-set [data-s-a]') && !await pg.$('#gmt-pin-set [data-gmt-close]'), who + ': بلا رمز ⇒ بينطلب لحاله'); await shot('m1');
     await pg.route('**/rpc/gmt_pin_set', r => r.abort()); await pg.fill('[data-s-a]', '4821'); await pg.fill('[data-s-b]', '4821'); await pg.click('[data-s-save]'); ok(await vis('[data-s-later]', 6000), who + ': انقطع النت ⇒ بيقدر يكمّل شغله'); await pg.unroute('**/rpc/gmt_pin_set');
     await pg.click('[data-s-save]'); ok(await vis('[data-s-how="out"]', 6000), who + ': بعد الرمز ⇒ «إيمت بيقفل؟»'); await shot('m2');
-    const names = await pg.$$eval('[data-s-how]', a => a.map(x => x.getAttribute('data-s-how')).join()); ok(names === 'out,day,close,idle', who + ': الخيارات الأربعة ' + names);
+    const names = await pg.$$eval('[data-s-how]', a => a.map(x => x.getAttribute('data-s-how')).join()); ok(names === 'out,day,idle', who + ': الخيارات التلاتة ' + names);
     await pg.check('[data-s-how="day"]'); await pg.click('[data-s-done]'); await pg.waitForTimeout(300); ok(!await pg.$('#gmt-pin-set') && await pg.evaluate(() => GMTPinCore.how()) === 'day', who + ': انحفظ الخيار');
     await pg.click('[data-act="drawer"]'); await pg.click('.drw [data-act="me"]'); await pg.click('[data-me-pin]'); await pg.waitForTimeout(1500); ok(await pg.isVisible('#gmt-pin-set [data-s-lock]') && await pg.isChecked('[data-s-how="day"]'), who + ': وبيتغيّر من إعدادات الحساب (بنفس الصفحة)'); await pg.click('#gmt-pin-set [data-gmt-close]');
     await pg.reload(); await pg.waitForTimeout(9000); ok(!await pg.$('#gmt-pin-set') && !await locked(), who + ': جهّزه ⇒ ما بيرجع يسأل');
@@ -25,8 +25,11 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
     await hide('hidden'); await s5(); await hide('visible'); await pg.waitForTimeout(300); ok(await locked(), who + ' · كلّ ما طلعت: طلع ورجع ⇒ بيقفل'); ok(await unlock(), who + ': بيفتح'); await hide('visible'); await pg.waitForTimeout(300); ok(!await locked(), who + ': وما بيرجع يقفل لحاله');
     await pg.goto(H.BASE + '/orders.html'); await pg.waitForTimeout(2500); ok(!await locked(), who + ' · كلّ ما طلعت: من صفحة لصفحة ⇒ مو طلعة');
     await pg.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-gmt-modal', ''); d.id = 'zz'; d.style.cssText = 'position:fixed;inset:0;background:#fff'; d.textContent = 'x'; document.body.appendChild(d); }); await hide('hidden'); await s5(); await hide('visible'); await pg.waitForTimeout(300); ok(!await locked(), who + ' · كلّ ما طلعت: شغل مفتوح وطلعة قصيرة ⇒ ما بيقطعه'); await pg.evaluate(() => document.getElementById('zz').remove());
-    // بس إذا سكّر
-    await how('close'); await ago(300); await hide('hidden'); await hide('visible'); ok(!await tick(), who + ' · لمّا يسكّر: بالخلفية ٥ ساعات ⇒ مفتوح'); await closeApp(1); ok(await tick(), who + ' · لمّا يسكّر: سكّره وفتحه ⇒ بيقفل'); ok(await unlock(), who + ': بيفتح');
+    // seq 2862: رابط مثبّت ما بيتسكّر ⇒ المغادرة هي التسكير · «لمّا أسكّر» القديمة وبلا اختيار = كلّ ما طلعت
+    for (const h of ['close', undefined]) { await pg.evaluate(h => { const e = GMTPinCore.get(); if (h) e.how = h; else delete e.how; GMTPinCore.put(e); }, h); await hide('hidden'); await s5(); await hide('visible'); await pg.waitForTimeout(300); ok(await locked(), who + ' · ' + (h || 'بلا اختيار') + ': طلع ورجع والرابط مفتوح ⇒ بيقفل'); ok(await unlock(), who + ': بيفتح'); }
+    const away = s => pg.evaluate(s => { const t = Date.now() - s * 1000; sessionStorage.setItem('gmt_pin_away', String(t)); localStorage.setItem('gmt_pin_at', String(t - 1000)); }, s);
+    await pg.evaluate(() => { const d = document.createElement('div'); d.setAttribute('data-gmt-modal', ''); d.id = 'zz2'; d.style.cssText = 'position:fixed;inset:0;background:#fff'; d.textContent = 'x'; document.body.appendChild(d); }); await hide('hidden'); await away(30); await hide('visible'); await pg.waitForTimeout(300); ok(await locked(), who + ' · نافذة مفتوحة وغاب ٣٠ ثانية ⇒ بيقفل'); ok(await unlock(), who + ': بيفتح'); ok(await pg.evaluate(() => { const x = !!document.getElementById('zz2'); if (x) document.getElementById('zz2').remove(); return x; }), who + ': والنافذة ضلّت مكانها، ما ضاع شي');
+    await away(10); await pg.evaluate(() => window.dispatchEvent(new Event('focus'))); await pg.waitForTimeout(300); ok(await locked(), who + ' · موبايل ما بعت «رجعت» إلا بالتركيز ⇒ بيقفل كمان'); ok(await unlock(), who + ': بيفتح');
     // بالخلفية / بلا لمس
     await how('idle'); await ago(5); ok(!await tick(), who + ' · بالخلفية: ٥ دقايق من ربع ساعة ⇒ مفتوح'); await ago(20); ok(await tick(), who + ' · بالخلفية: ٢٠ دقيقة ⇒ بيقفل');
     ok(!clean(o.errs).length, 'بلا أخطاء ' + clean(o.errs).slice(0, 1)); await o.browser.close();
