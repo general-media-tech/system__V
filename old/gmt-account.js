@@ -2083,18 +2083,27 @@ put(e);
 scr.start(); }
 function need() { return !off && !pub() && !!get(); }
 function rpc(fn, b) {
-return __awaiter(this, void 0, void 0, function () { var e_8; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var ch, e_8; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
-_a.trys.push([0, 2, , 3]);
+ch = fn !== 'gmt_pin_mine';
+if (ch)
+mq = null;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, 4, 5]);
 return [4, rest('POST', '/rest/v1/rpc/' + fn, b || {})];
-case 1: return [2, _a.sent()];
-case 2:
+case 2: return [2, _a.sent()];
+case 3:
 e_8 = _a.sent();
 if (/لا اتصال/.test(e_8.message))
 e_8.net = 1;
 throw e_8;
-case 3: return [2];
+case 4:
+if (ch)
+mq = null;
+return [7];
+case 5: return [2];
 }
 }); });
 }
@@ -2108,6 +2117,10 @@ return admName() ? !!sessionStorage.getItem('gmt_adm_sess') : !!(JSON.parse(lsGe
 catch (_) {
 return false;
 } }
+var mq;
+function mine(w) { if (mq && mq.w === w && Date.now() - mq.t < 2500)
+return mq.p; var m = mq = { w: w, t: Date.now(), p: rpc('gmt_pin_mine') }; m.p.catch(function () { if (mq === m)
+mq = null; }); return m.p; }
 function sync(force) {
 return __awaiter(this, void 0, void 0, function () {
 var w, r, had;
@@ -2118,7 +2131,7 @@ if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5))
 return [2];
 sat = Date.now();
 w = who();
-return [4, rpc('gmt_pin_mine')];
+return [4, mine(w)];
 case 1:
 r = _a.sent();
 if (who() !== w)
