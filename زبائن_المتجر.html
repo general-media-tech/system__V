@@ -94,6 +94,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
         '<div class="s">' + (c.handle && c.handle !== '-' ? '<a href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener" dir="ltr" style="color:var(--red);font-weight:800">@' + esc(c.handle) + '</a> · ' : '') + (c.note === 'من ملفّ العميل' ? 'من ملفّ العميل ' : 'طلب ') + esc(fmt(c.created_at)) +
         (c.decided_at && c.note !== 'من ملفّ العميل' ? ' · ' + esc(c.decided_by || '') + ' ' + esc(fmt(c.decided_at)) : c.decided_by ? ' · ' + esc(c.decided_by) : '') + (c.note && c.note !== 'من ملفّ العميل' ? ' · السبب: ' + esc(c.note) : '') + '</div></div>' +
         (c.status === 'pending' ? '<a class="btn" href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener">📷 افتح حسابه</a>' +
+          '<input data-st-val="' + esc(c.id) + '" inputmode="decimal" placeholder="قدّيش الكوبون؟" autocomplete="off" style="padding:7px 10px;border:1.5px solid var(--ln);border-radius:11px;font:inherit;font-size:13px;width:130px">' +
           '<button class="btn p" type="button" data-st-ok="' + esc(c.id) + '">✅ موافقة — أعطه الكوبون</button>' +
           '<input data-st-note="' + esc(c.id) + '" placeholder="سبب الرفض (اختياري)" style="padding:7px 10px;border:1.5px solid var(--ln);border-radius:11px;font:inherit;font-size:13px;min-width:150px">' +
           '<button class="btn" type="button" data-st-no="' + esc(c.id) + '">❌ رفض</button>' : '') + '</div>';
@@ -105,12 +106,17 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
     if (F === 'story') paintStory();
   }
   async function decide(id, ok, note, b) {
-    var d = db(); b.disabled = true;
-    var r = await fetch(d.url + '/rest/v1/rpc/gmt_story_decide', { method: 'POST', headers: H(), body: JSON.stringify({ p_id: Number(id), p_ok: ok, p_by: who(), p_note: note || null }) })
+    var d = db(), val = null;
+    if (ok) {   /* (seq 2900) المالك بيقرّر المبلغ وقت الموافقة */
+      var vi = document.querySelector('[data-st-val="' + String(id).replace(/\D/g, '') + '"]'); val = parseFloat((vi && vi.value) || '');
+      if (!(val > 0)) { $('msg').textContent = '⛔ اكتب مبلغ الكوبون أوّلاً'; if (vi) vi.focus(); return; }
+    }
+    b.disabled = true;
+    var r = await fetch(d.url + '/rest/v1/rpc/' + (ok ? 'gmt_story_approve_v' : 'gmt_story_decide'), { method: 'POST', headers: H(), body: JSON.stringify(ok ? { p_id: Number(id), p_value: val, p_by: who() } : { p_id: Number(id), p_ok: false, p_by: who(), p_note: note || null }) })
       .then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
     b.disabled = false;
     var c = claims.filter(function (x) { return String(x.id) === String(id); })[0] || {};
-    if (!r || !r.ok) { $('msg').textContent = '⛔ ما انحفظ القرار: ' + (r && r.why === 'staff_only' ? 'ادخل بحسابك (جلسة الموظّف) وجرّب من جديد' : r && r.why === 'no_reward' ? 'ما في قيمة كوبون بإعداد الستوري' : r && r.why === 'done' ? 'انحسم قبل' : 'تحقّق من الاتصال'); return loadStory(); }
+    if (!r || !r.ok) { $('msg').textContent = '⛔ ما انحفظ القرار: ' + (r && r.why === 'staff_only' ? 'ادخل بحسابك (جلسة الموظّف) وجرّب من جديد' : r && r.why === 'no_reward' ? 'ما في قيمة كوبون بإعداد الستوري' : r && r.why === 'value' ? 'المبلغ لحدّ ' + r.max : r && r.why === 'done' ? 'انحسم قبل' : 'تحقّق من الاتصال'); return loadStory(); }
     audit(ok ? 'story_approve' : 'story_reject', id, c.customer_name, (ok ? 'موافقة · كوبون ' + (r.code || '') : 'رفض' + (note ? ' · ' + note : '')) + ' · @' + (c.handle || ''));
     $('msg').textContent = ok ? '✅ انعطى ' + (c.customer_name || '') + ' كوبون ' + (r.code || '') + ' ووصله إشعار' : '❌ انرفض الطلب ووصله إشعار';
     await loadStory();
@@ -170,8 +176,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1565" defer></script>
-<script src="gmt-pwa.js?v=20261215b1715"></script>
-<script src="gmt-whatsnew.js?v=20261215b1715"></script>
+<script src="gmt-pwa.js?v=20261215b1724"></script>
+<script src="gmt-whatsnew.js?v=20261215b1724"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 </body>
 </html>
