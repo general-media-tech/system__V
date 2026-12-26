@@ -236,7 +236,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261215b1522"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
   <script src="gmt-euparcels.js?v=20261215b1222"></script><!-- شحناتي بأوروبا -->
-  <script src="gmt-spare-boxes.js?v=20261215b857" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
+  <script src="gmt-spare-boxes.js?v=20261215b1805" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261215b878" defer></script>
   <script src="gmt-serial-entry.js?v=20261215b833" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b785"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
@@ -406,7 +406,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button id="btn-po-aging" onclick="openPoAging()" title="📒 الآجلة: كلّ فاتورة باقي عليها للمورّد — المستحقّة أوّلاً" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-amber-700">📒 الآجلة</button>
       <button id="btn-po-suppliers" onclick="openSuppliers()" title="🏭 الموردون: ملفّ لكلّ مورّد · فواتيره · دفعاته · كشف حسابه" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-slate-700">🏭 الموردون</button>
       <button id="btn-po-reports" onclick="openPoReports()" title="📈 تقارير المشتريات: الصرف بالشهر · نسبة التكاليف · الموردون · المنتجات · ارتفاع الأسعار" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-indigo-700">📈 التقارير</button>
-      <button id="btn-po-boxes" onclick="GMTSpareBoxes&&GMTSpareBoxes.open()" title="📦 مخزون الكراتين الاحتياطي (أدمن): كراتين فارغة نستفيد منها + مكان تخزينها" data-admin-only style="display:none" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 كراتين</button>
+      <button id="btn-po-boxes" onclick="GMTSpareBoxes&&GMTSpareBoxes.open()" title="أغراض المحل (أدمن): كراتين فارغة وصناديق عرض ولباس وأعلام وأجهزة، مو للبيع" data-admin-only style="display:none" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 أغراض المحل</button>
     </div>
 
     <div id="tab-transit" class="tab-panel">
@@ -5723,7 +5723,7 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
         <button type="button" id="arr-apply-all" class="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">طبّق على الكل</button>
       </div>
       ${(()=>{ const n=(s.items_snapshot||[]).filter(_purNonStock); if(!n.length) return ''; const _dn=(window.GMTSpareBoxes&&GMTSpareBoxes._lines?GMTSpareBoxes._lines(s):[]).map(x=>x.name), _bx=i=>_purNonStock(i)==='box'||_dn.indexOf(String(i.name||'').trim().slice(0,80))>=0, L=k=>n.filter(i=>(k==='box')===_bx(i)).map(i=>eh(i.name||'')+' ×'+(Number(i.qty)||0)).join(' · '), a=L('asset'), b=L('box');
-        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 مو للبيع، بتنضاف لمستودع الكراتين بعد الترحيل: ${b}</div>`:''}</div>`; })()}
+        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 مو للبيع، بتنضاف لأغراض المحل بعد الترحيل: ${b}</div>`:''}</div>`; })()}
       <div class="overflow-auto border rounded-xl">
       <table class="w-full text-right">
         <thead class="bg-gray-100 text-[11px] font-black">
@@ -8272,13 +8272,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1804"></script>
+<script src="gmt-pwa.js?v=20261215b1805"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1755"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1804"></script>
+<script src="gmt-whatsnew.js?v=20261215b1805"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

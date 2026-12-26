@@ -12,7 +12,7 @@ const press = (pg, sel) => pg.evaluate(async sel => {
 }, sel);
 const PAGES = [
   ['inventory.html', [
-    ['click', '📦 كراتين فارغة', '[onclick*="GMTSpareBoxes.open"]', /مخزون الكراتين/],
+    ['click', '📦 أغراض المحل', '[onclick*="GMTSpareBoxes.open"]', /أغراض المحل/],
     ['click', '🧮 مخزون ≠ مستندات', '#sproof-more', /مستند|مطابق|ما في/],
     ['click', '📥 ملف جهاز الجرد', '#st-basket-btn', /استقبال جرد الجهاز/]]],
   ['orders.html', [['click', '💸 حوالات الشركات', '#btn-carrier-remits', /حوالات شركات الشحن/]]],

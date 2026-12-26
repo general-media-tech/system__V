@@ -7152,7 +7152,7 @@ async function posCountBoxes() {
   if (!branch || !branch.key) return false;
   const bk = branch.key, t0 = new Date(Date.now() - 2000).toISOString(), had = window.sb, R = window.GMTRole, nm0 = R && R.name;
   try {
-    if (!window.GMTSpareBoxes) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b857'; s.onload = res; s.onerror = () => rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); document.head.appendChild(s); });
+    if (!window.GMTSpareBoxes) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b1805'; s.onload = res; s.onerror = () => rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); document.head.appendChild(s); });
     /* الشاشة بتحكي مع القاعدة عن طريق sb(طريقة، مسار، بيانات) — sbFetch هون إلها شكل تاني ⇒ وصلة لحدّ ما تتسكّر */
     window.sb = async (m, path, body, h) => {
       const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + path, { method: m, headers: Object.assign({}, sbHeaders(), { 'Content-Type': 'application/json' }, h || {}), body: body ? JSON.stringify(body) : undefined }, 12000), x = await r.text();
@@ -14077,14 +14077,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1804"></script>
+<script src="gmt-pwa.js?v=20261215b1805"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b1755"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1804"></script>
+<script src="gmt-whatsnew.js?v=20261215b1805"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

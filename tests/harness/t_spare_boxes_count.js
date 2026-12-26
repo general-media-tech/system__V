@@ -11,7 +11,7 @@ const E = errs => errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test
   /* ١) بلا لقطة: التبويب شغّال */
   await pg.evaluate(() => openBalance()); await t(900); await pg.click('#gmt-bal [data-tab="boxes"]'); await t(900);
   let s = await pg.evaluate(() => { const x = k => (document.querySelector('[data-sb-bb="' + k + '"]') || {}).innerText || ''; return { h: x('haleb'), d: x('daraa'), n: x('') }; });
-  ok(/6 كرتونة/.test(s.h) && /ما انعدّت لسّا/.test(s.h), 'الموازنة: حلب ٦ وما انعدّت'); ok(/0 كرتونة/.test(s.d), 'فرع بلا كراتين ظاهر كمان'); ok(/3 كرتونة/.test(s.n) && /700D/.test(s.n), 'بلا فرع ظاهرين لحالهم'); await shot('bal');
+  ok(/6 قطعة/.test(s.h) && /ما انعدّت لسّا/.test(s.h), 'الموازنة: حلب ٦ وما انعدّت'); ok(/0 قطعة/.test(s.d), 'فرع بلا كراتين ظاهر كمان'); ok(/3 قطعة/.test(s.n) && /700D/.test(s.n), 'بلا فرع ظاهرين لحالهم'); await shot('bal');
   /* ٢) عدّ حلب من التبويب: واحد متغيّر · واحد متروك · كرتونة جديدة */
   await pg.click('[data-sb-go="haleb"]'); await pg.waitForSelector('[data-sb-csave]');
   ok(await pg.evaluate(() => document.querySelectorAll('[data-sb-crow]').length === 2 && /700D ×3/.test((document.querySelector('[data-sb-lost]') || {}).textContent || '')), 'كراتين حلب بس + تنبيه المسجّلة بلا فرع');
@@ -23,7 +23,7 @@ const E = errs => errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test
   let L = await get('spare_boxes'), C = await get('spare_box_counts'); const q = (n, b) => (L.find(x => x.name === n && (x.branch || '') === b) || {}).qty;
   ok(q('كرتونة R6', 'haleb') === 1 && q('كرتونة فلاش', 'haleb') === 4 && q('كرتونة دورن', 'haleb') === 5 && q('كرتونة R6', 'homs') === 7 && q('كرتونة 700D', '') === 3, 'انحفظ لحلب بس، والمتروك وباقي الفروع ما تغيّروا');
   ok(C && C.length === 1 && C[0].branch === 'haleb' && C[0].skipped === 1 && C[0].lines.some(x => x.before === 2 && x.after === 1), 'سجلّ العدّ: قبل ٢ ⇐ بعد ١ · نوع ما انعدّ: ' + JSON.stringify(C));
-  ok(await pg.evaluate(() => !document.getElementById('gmt-spare-boxes') && /10 كرتونة/.test(document.querySelector('[data-sb-bb="haleb"]').innerText) && /آخر عدّ/.test(document.querySelector('[data-sb-bb="haleb"]').innerText)), 'التبويب تحدّث لحاله بعد الحفظ');
+  ok(await pg.evaluate(() => !document.getElementById('gmt-spare-boxes') && /10 قطعة/.test(document.querySelector('[data-sb-bb="haleb"]').innerText) && /آخر عدّ/.test(document.querySelector('[data-sb-bb="haleb"]').innerText)), 'التبويب تحدّث لحاله بعد الحفظ');
   await pg.click('#gmt-bal [data-csv]'); await t(700); ok(await pg.evaluate(() => /كرتونة دورن,5/.test(document.getElementById('gmt-bal')._lastCsv || '')), 'Excel تبويب الكراتين');
   /* ٣) القائمة: تحديد الفرع · نفس الاسم بنفس الفرع ⇐ بينجمعوا */
   await pg.evaluate(() => { document.getElementById('gmt-bal')._gmtClose(); return GMTSpareBoxes.open(); }); await pg.waitForSelector('[data-sb-br="a"]');
