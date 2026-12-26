@@ -200,6 +200,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             animation: smoothDisappear 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         }
         .smooth-disappear.quick { animation-duration: .28s; }
+      /* (ORD-F57) الرقم جاهز ⇒ زرّ البحث ينبض ليدلّ الزبون */
+        @keyframes trkReady{50%{box-shadow:0 0 0 8px rgba(213,0,28,.22)}}.trk-ready{animation:trkReady 1.2s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.trk-ready{animation:none;box-shadow:0 0 0 4px rgba(213,0,28,.3)}}
     </style><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
@@ -265,7 +267,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <div class="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 border border-white relative">
         <label for="searchInput" class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">أدخل رقم الشحنة أو الجوال</label>
         <div class="flex gap-2">
-            <input type="text" id="searchInput" enterkeyhint="search" style="min-width:0" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur();searchOrder()}" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
+            <input type="text" id="searchInput" autocomplete="off" enterkeyhint="search" style="min-width:0" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur();searchOrder()}" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
             <button onclick="searchOrder()" id="searchBtn" type="button" aria-label="بحث عن الشحنة" class="bg-gmt-gradient text-white w-16 rounded-2xl flex items-center justify-center hover:shadow-lg hover:shadow-red-500/30 active:scale-95 transition-all shrink-0">
                 <i data-lucide="search" class="w-6 h-6"></i>
             </button>
@@ -523,7 +525,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 l1Logo.style.opacity = '0';
                 GMTVan.stop(vw);
             }, 5400);
-            setTimeout(() => { layer1.style.display = 'none'; }, 6900);
+            setTimeout(() => { layer1.style.display = 'none'; trkIntroEnd(); }, 6900);   /* (ORD-F57 · seq 2911) كانت الشاحنة البديلة تخلص بلا ما تبلّغ */
             }
         });
 
@@ -791,11 +793,16 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 
         /* رابط «تابع طلبك من هون» من المتجر يحمل ?o=رقم الطلب ⇒ بحث تلقائي */
         document.addEventListener('DOMContentLoaded', function () {
+            /* (ORD-F57 · المالك seq 2928–2929) «يشاهد فيديو الشاحنة ويكبس، ولمّا يخلص يكون الرقم معبّى، بس يكبس بحث» ⇒ ما منبحث لحالنا.
+               الرقم بينكتب من أوّل فتح الصفحة، وبينكتب مرّة تانية بعد الانترو إذا المتصفّح فضّى الخانة (استرجاع قيم الصفحة القديمة) */
             try {
-                const q = new URLSearchParams(location.search).get('o');
-                const inp = document.getElementById('searchInput');   /* الاسم الفعلي — تحقّقتُ منه */
-                /* (seq 886) الرقم يُكتب الآن، والبحث (الانترو الثاني «أهلاً بك» وصوته) بعد انتهاء الانترو الأوّل — حتى ٩٠ث احتياطاً إن عُلّق */
-                if (q && inp) { inp.value = q; Promise.race([window.__trkIntroP, new Promise(z => setTimeout(z, 90000))]).then(function () { setTimeout(function () { if (typeof searchOrder === 'function') searchOrder(); }, 350); }); }
+                const q = String(new URLSearchParams(location.search).get('o') || '').trim().slice(0, 60);
+                const inp = document.getElementById('searchInput'), btn = document.getElementById('searchBtn');
+                if (!q || !inp) return;
+                let typed = false; inp.addEventListener('input', e => { if (e.isTrusted) typed = true; });
+                const fill = () => { if (!typed && !inp.value) inp.value = q; };
+                fill(); window.addEventListener('load', fill); window.addEventListener('pageshow', () => setTimeout(fill, 60));
+                window.__trkIntroP.then(() => { fill(); if (btn) { btn.classList.add('trk-ready'); btn.addEventListener('click', () => btn.classList.remove('trk-ready'), { once: true }); } });
             } catch (_) {}
         });
 
