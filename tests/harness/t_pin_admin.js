@@ -8,7 +8,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   const pinRow = async () => (await H.call('/rest/v1/gmt_pins?select=*', undefined, 'GET')) || [];
   const o = await H.open('pos.html', { init: ST, w: 390, h: 844, mobile: true, wait: 4000 }), pg = o.pg;
   const locked = () => pg.evaluate(() => !!document.getElementById('gmt-pin-lock')), tap = async (p, s) => { for (const d of s) await p.click('[data-p-n="' + d + '"]'); };
-  await pg.evaluate(async () => { GMTPinCore.take(await GMTPinCore.rpc('gmt_pin_set', { p_pin: '4821' })); GMTPinCore.done(); GMTPinCore.opened(); const w = document.getElementById('gmt-pin-set'); if (w) w.remove(); });
+  await pg.evaluate(async () => { GMTPinCore.take(await GMTPinCore.rpc('gmt_pin_set', { p_pin: '4821' })); GMTPinCore.done(); GMTPinCore.how('idle'); /* (seq 2862) الأساس صار «كلّ ما طلعت» */ GMTPinCore.opened(); const w = document.getElementById('gmt-pin-set'); if (w) w.remove(); });
   // نقطة البيع: سلّة مفتوحة
   await pg.evaluate(() => { cart.x1 = { id: 'x1', name: 'فلاش', qty: 1, price: 5 }; localStorage.setItem('gmt_pin_at', String(Date.now() - 20 * 60000)); GMTPinCore.tick(); }); await pg.waitForTimeout(500); ok(!await locked(), 'بنصّ بيعة ⇒ ما بيقفل بعد ربع ساعة');
   await pg.evaluate(() => { localStorage.setItem('gmt_pin_at', String(Date.now() - 70 * 60000)); GMTPinCore.tick(); }); await pg.waitForSelector('#gmt-pin-lock', { timeout: 9000 }); await pg.waitForTimeout(300); await tap(pg, '4821'); await pg.waitForTimeout(300);
