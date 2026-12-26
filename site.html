@@ -130,21 +130,18 @@ img{display:block;max-width:100%}
 .sh p{margin:0;color:var(--mu);font-size:14px}
 .rev{opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}.rev.in{opacity:1;transform:none}
 
-/* بطاقات الخدمات */
-.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:14px}
-.sv{display:flex;flex-direction:column;gap:12px;padding:18px 16px;border:1px solid var(--ln);border-radius:var(--r2);background:var(--sf);box-shadow:var(--sh);transition:.25s var(--ease);position:relative;min-height:128px}
-a.sv:hover{transform:translateY(-4px);border-color:rgba(213,0,28,.35);box-shadow:0 18px 40px rgba(15,18,25,.1)}
+/* خدماتنا (WEB-D05: دُمجت معها «روابط سريعة») */
+.svc{display:flex;flex-wrap:wrap;gap:12px}
+.svc>.sk,.sv{flex:1 1 300px;min-width:0}.svc>.sk{min-height:80px}
+.sv{display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid var(--ln);border-radius:var(--r2);background:var(--sf);box-shadow:var(--sh);transition:.25s var(--ease)}
+a.sv:hover{transform:translateY(-3px);border-color:rgba(213,0,28,.35);box-shadow:0 18px 40px rgba(15,18,25,.1)}
 .ico{width:46px;height:46px;border-radius:14px;background:var(--rs);color:var(--red);display:grid;place-items:center;flex:none}
 .ico svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.sv b{font-size:15px;line-height:1.45}
+.sv .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.sv b{display:block;font-size:15.5px;line-height:1.5}.sv small,.sv em{display:block;color:var(--mu);font-size:12.5px;line-height:1.6}.sv em{font-style:normal;font-weight:700}
 .sv.key{background:linear-gradient(160deg,#e5001f,#b30018);color:#fff;border-color:transparent}.sv.key .ico{background:rgba(255,255,255,.18);color:#fff}
-.sv .go{position:absolute;top:16px;inset-inline-end:14px;color:#b6bcc6}.sv.key .go{color:rgba(255,255,255,.7)}
-
-/* روابط سريعة */
-.ql{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.qc{display:flex;align-items:center;gap:13px;padding:14px 16px;border:1px solid var(--ln);border-radius:var(--r2);background:var(--sf);transition:.25s var(--ease)}
-a.qc:hover{border-color:rgba(213,0,28,.35);transform:translateY(-2px);box-shadow:var(--sh)}
-.qc b{display:block;font-size:15px;line-height:1.4}.qc small{display:block;color:var(--mu);font-size:12.5px;line-height:1.5}
+.sv.key small,.sv.key em{color:rgba(255,255,255,.88)}
+.sv .go{flex:none;color:#b6bcc6}.sv.key .go{color:rgba(255,255,255,.7)}
 
 /* لماذا نحن */
 .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
@@ -223,13 +220,10 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   .hs-btns .btn{flex:1 1 140px}
   .h-ar{display:none}
   .sec{padding-top:34px}
-  .svc{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .sv{flex-direction:row;align-items:center;gap:12px;padding:12px 14px;min-height:0}
-  .sv .go{display:none}.sv b{font-size:14.5px}
-  .svc>:last-child:nth-child(odd){grid-column:1/-1}
+  .svc{flex-direction:column;gap:9px}
+  .svc>.sk,.sv{flex:none}
+  .sv{gap:12px;padding:12px 14px}
   .ico{width:42px;height:42px}
-  .ql{grid-template-columns:1fr 1fr;gap:10px}
-  .qc{flex-direction:column;align-items:flex-start;gap:8px;padding:13px}
   .why{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.why>:last-child:nth-child(odd){grid-column:1/-1}
   .wc{padding:18px 12px}
   .about{grid-template-columns:1fr;gap:12px}.card{padding:20px 18px}.about .card p{font-size:15px;line-height:2}
@@ -342,12 +336,6 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   </section>
 
   <div class="bn rev" id="banner-top" style="display:none"><div class="bn-d" id="bnr-top-dots"></div></div>
-
-  <!-- روابط سريعة -->
-  <section class="sec rev" id="ql-sec">
-    <div class="sh"><h2 id="ql-title">روابط سريعة</h2></div>
-    <div class="ql" id="ql-grid"><div class="sk" style="min-height:70px"></div><div class="sk" style="min-height:70px"></div><div class="sk" style="min-height:70px"></div><div class="sk" style="min-height:70px"></div></div>
-  </section>
 
   <!-- لماذا نحن -->
   <section class="sec rev" id="why-sec">
@@ -516,7 +504,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     s = Object.assign({}, FB.settings, s || {});
     s.copyright_ar = String(s.copyright_ar || '').replace(/(©\s*)20\d\d/, '$1' + new Date().getFullYear());   /* السنة ما بتعتق */
     if (s.topbar_highlight_ar) { var t = $('tb-text'); if (t) t.textContent = 'وكيل ' + s.topbar_highlight_ar + ' الرسمي في سوريا'; }
-    var m = { 'ft-copy': s.copyright_ar, 'nl-title': s.newsletter_title_ar, 'nl-sub': s.newsletter_sub_ar, 'ql-title': s.quicklinks_title_ar, 'why-title': s.why_section_title_ar, 'news-title': s.news_section_title_ar, 'nl-btn': s.newsletter_btn_ar };
+    var m = { 'ft-copy': s.copyright_ar, 'nl-title': s.newsletter_title_ar, 'nl-sub': s.newsletter_sub_ar, 'why-title': s.why_section_title_ar, 'news-title': s.news_section_title_ar, 'nl-btn': s.newsletter_btn_ar };
     Object.keys(m).forEach(function (id) { var e = $(id); if (e && m[id]) e.textContent = m[id]; });
     if (s.contact_btn_ar) { var c = document.querySelector('#tb-contact-btn span'); if (c) c.textContent = s.contact_btn_ar; }
     var ni = $('nl-input'); if (ni && s.newsletter_placeholder_ar) ni.placeholder = s.newsletter_placeholder_ar;
@@ -587,26 +575,53 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
 
   /* ── الخدمات ── */
   var KEY_SVC = ['المتجر الإلكتروني', 'تتبع طلباتك', 'تتبّع طلباتك'];
-  function renderSvc(cards) {
-    $('svc-grid').innerHTML = cards.map(function (c) {
-      var key = KEY_SVC.indexOf(String(c.label_ar || '').trim()) >= 0;
-      var a = linkAttrs(c.url, c.open_new_tab);
-      var contact = !a && c.contact;
-      var inner = '<span class="ico">' + (c.icon_svg || ico(c.icon_name)) + '</span><b>' + esc(c.label_ar) + '</b>' + (a || contact ? '<svg class="ic go"><use href="#ui-left"/></svg>' : '');
-      if (contact) return '<a class="sv' + (key ? ' key' : '') + '" data-gmt-contact="whatsapp" data-gmt-contact-text="مرحباً، أحتاج دعماً فنياً" target="_blank" rel="noopener" style="display:none">' + inner + '</a>';
-      return a ? '<a class="sv' + (key ? ' key' : '') + '" ' + a + '>' + inner + '</a>' : '<div class="sv nolink">' + inner + '</div>';
+  /* (WEB-D05) قسم واحد من جدولَي service_cards و quick_links: كلّ وجهة مرّة وحدة، والعنوان المختلف لنفس الوجهة بيظهر تحتها «ويشمل» (ما بيضيع بند من الإدارة) */
+  function arNorm(t) { return String(t || '').replace(/[\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
+  function destKey(it) {
+    var u = String(it.url == null ? '' : it.url).trim();
+    if (u.charAt(0) === '/' && u.charAt(1) !== '/' && LEGACY[u.replace(/[?#].*$/, '').replace(/\/+$/, '')] === 'WA') return 'wa';
+    var s = safeUrl(u); if (!s) return it.contact ? 'wa' : '';
+    var w = s.match(/^https?:\/\/(?:wa\.me\/|api\.whatsapp\.com\/send\?phone=)\+?(\d+)/i);
+    if (w) return w[1] === contactNum() ? 'wa' : 'wa:' + w[1];
+    return s.replace(/^https?:\/\/general-media-tech\.github\.io\/system__v\//i, '').replace(/^(\.\/|\/(?!\/))/, '').replace(/^site\.html(?=#)/, '');
+  }
+  function mergeServices(cards, links) {
+    var out = [], by = Object.create(null);
+    /* الروابط السريعة أوّلاً: ترتيبها يبدأ بالمتجر وإلها وصف · بعدها ما انفردت فيه بطاقات الخدمات */
+    (links || []).map(function (l) { return { row: l, title: l.title_ar }; }).concat((cards || []).map(function (c) { return { row: c, title: c.label_ar }; })).forEach(function (x) {
+      var k = destKey(x.row) || 't:' + arNorm(x.title);
+      if (!by[k]) out.push(by[k] = []);
+      by[k].push(x);
+    });
+    return out.map(function (g) {
+      var first = function (f) { for (var i = 0; i < g.length; i++) if (f(g[i])) return g[i]; return null; };
+      var main = first(function (x) { return String(x.title || '').trim(); }) || g[0];
+      var d = first(function (x) { return String(x.row.description_ar || '').trim(); });
+      var link = first(function (x) { return safeUrl(x.row.url); });
+      var desc = d ? d.row.description_ar : '', seen = arNorm(main.title + ' ' + desc), also = [];
+      g.forEach(function (x) {
+        /* عنوان كلّ كلماته ظاهرة أصلاً (مثل «الدعم الفني» مع «دعم فني مباشر») ما بينعاد */
+        var words = arNorm(x.title).split(' ').map(function (w) { return w.replace(/^و(?=.{3})/, '').replace(/^ال(?=.{2})/, '').replace(/[هك]$/, ''); }).filter(function (w) { return w && w !== 'مباشر' && w !== 'تصفح'; });
+        if (words.every(function (w) { return seen.indexOf(w) >= 0; })) return;
+        also.push(String(x.title).trim()); seen += ' ' + arNorm(x.title);
+      });
+      return { title: main.title, desc: desc, also: also, icon: main.row.icon_svg || ico(main.row.icon_name),
+        url: link ? link.row.url : '', newTab: !!(link && link.row.open_new_tab), contact: !!first(function (x) { return x.row.contact; }),
+        key: !!first(function (x) { return KEY_SVC.indexOf(String(x.title || '').trim()) >= 0; }) };
+    });
+  }
+  function renderSvc(cards, links) {
+    $('svc-grid').innerHTML = mergeServices(cards, links).map(function (c) {
+      var a = linkAttrs(c.url, c.newTab), contact = !a && c.contact, cls = 'sv' + (c.key ? ' key' : '');
+      var inner = '<span class="ico">' + c.icon + '</span><span class="tx"><b>' + esc(c.title) + '</b>' + (c.desc ? '<small>' + esc(c.desc) + '</small>' : '') +
+        (c.also.length ? '<em>ويشمل: ' + esc(c.also.join('، ')) + '</em>' : '') + '</span>' + (a || contact ? '<svg class="ic go"><use href="#ui-left"/></svg>' : '');
+      if (contact) return '<a class="' + cls + '" data-gmt-contact="whatsapp" data-gmt-contact-text="مرحباً، أحتاج دعماً فنياً" target="_blank" rel="noopener" style="display:none">' + inner + '</a>';
+      return a ? '<a class="' + cls + '" ' + a + '>' + inner + '</a>' : '<div class="' + cls + ' nolink">' + inner + '</div>';
     }).join('');
     applyContact();
   }
 
-  /* ── روابط سريعة · لماذا نحن ── */
-  function renderQL(links) {
-    $('ql-grid').innerHTML = links.map(function (l) {
-      var a = linkAttrs(l.url, l.open_new_tab);
-      var inner = '<span class="ico">' + (l.icon_svg || ico(l.icon_name)) + '</span><span><b>' + esc(l.title_ar) + '</b><small>' + esc(l.description_ar || '') + '</small></span>';
-      return a ? '<a class="qc" ' + a + '>' + inner + '</a>' : '<div class="qc nolink">' + inner + '</div>';
-    }).join('');
-  }
+  /* ── لماذا نحن ── */
   function renderWhy(items) {
     $('why-grid').innerHTML = items.map(function (w) {
       return '<div class="wc"><span class="ico">' + (w.icon_svg || ico(w.icon_name || 'check-circle')) + '</span><b>' + esc(w.title_ar) + '</b><small>' + esc(w.description_ar || '') + '</small></div>';
@@ -630,6 +645,8 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     var imgs = banners.map(function (b, i) {
       var im = document.createElement('img'); im.src = b.image_url || ''; im.alt = b.alt_text || ''; im.loading = i ? 'lazy' : 'eager'; if (i) im.className = 'hide';
       var s = safeUrl(b.link_url); if (s) { im.style.cursor = 'pointer'; im.onclick = function () { window.open(s, '_blank', 'noopener'); }; }
+      /* (WEB-F01) رابط صورة معطوب = بانر بلا صورة: بينشال بدل ما يضلّ صندوق فاضي أو مكسور */
+      im.onerror = function () { if (im.parentNode === wrap) renderBanner(slot, banners.filter(function (x) { return x !== b; })); };
       wrap.insertBefore(im, dots); return im;
     });
     /* (B1992 · لقطة الموقع الحيّ: نصّ البانر مقصوص) نسبة الصندوق = أنحف صورة (أطولها) فلا شي بينقصّ؛ الأوسع بتنعرض بشريط داكن فوق/تحت */
@@ -739,9 +756,8 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
     try { var rows = await sbFetch('site_settings', { select: 'key,value', active: false }); window._gmtSet = Object.fromEntries(rows.map(function (r) { return [r.key, r.value]; })); renderSettings(window._gmtSet); } catch (_) { renderSettings({}); }
     renderNav(await nonEmpty('nav_items', {}, FB.nav));
     renderHero(await nonEmpty('hero_slides', {}, FB.hero));
-    renderSvc(await nonEmpty('service_cards', {}, FB.svc));
+    renderSvc(await nonEmpty('service_cards', {}, FB.svc), await nonEmpty('quick_links', {}, FB.ql));
     try { renderBanner('top', await sbFetch('banners', { eq: ['slot', 'top'] })); } catch (_) { renderBanner('top', []); }
-    renderQL(await nonEmpty('quick_links', {}, FB.ql));
     renderWhy(await nonEmpty('why_us_features', {}, FB.why));
     try { renderBanner('bottom', await sbFetch('banners', { eq: ['slot', 'bottom'] })); } catch (_) { renderBanner('bottom', []); }
     try { renderNews(await sbFetch('news_cards', { order: 'sort_order.asc' })); } catch (_) { renderNews([]); }
