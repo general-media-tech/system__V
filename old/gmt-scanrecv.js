@@ -76,7 +76,7 @@ if (g.GMTInvSearch)
 setTimeout(mk, 0);
 else {
 var fs = document.createElement('script');
-fs.src = "old/gmt-invsearch.js?v=20261215b1764";
+fs.src = "old/gmt-invsearch.js?v=20261215b1814";
 fs.onload = mk;
 document.head.appendChild(fs);
 }
