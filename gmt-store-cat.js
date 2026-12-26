@@ -94,7 +94,7 @@
     var h = location.hash, m = /^#cat=([^&]+)/.exec(h), from = !m && /^#(product|package)=/.test(h) && history.state && history.state.base; if (from) m = /^#cat=([^&]+)/.exec(from);
     if (m) {
       var id; try { id = decodeURIComponent(m[1]); } catch (_) { id = m[1]; }
-      if (cur !== id) { if (cat(id)) show(id, false); else if ((store.categories || []).length && !from) { history.replaceState(null, '', path()); hide(0); showToast('هذا القسم غير متوفّر حالياً', 'error'); } }
+      if (cur !== id) { if (cat(id)) show(id, false); /* (STO-F100) النسخة المرسومة خفيفة/محفوظة ⇒ القسم ممكن يكون جديد وما وصل بعد: منستنّى الكاملة، ما منمسح الرابط */ else if ((store.categories || []).length && !from && !store.__light && !g.__gmtCatWait) { history.replaceState(null, '', path()); hide(0); showToast('هذا القسم غير متوفّر حالياً', 'error'); } }
       return !from;
     }
     if (cur && !h) hide(homeY);

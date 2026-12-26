@@ -36,7 +36,8 @@ ul.t{margin:0;padding:0 20px 0 0;color:#333b46}ul.t li{margin-bottom:6px}.vh{pos
 </style>
 </head>
 <body>
-<header class="top"><div class="in"><img src="logo.jpg" alt="General Media Tech" width="48" height="48"><b>طلب صيانة</b><a href="site.html">الموقع</a></div></header>
+<header class="top"><div class="in"><img src="logo.jpg" alt="General Media Tech" width="48" height="48"><b>طلب صيانة</b><a href="site.html" id="rp-back">الموقع</a></div></header>
+<script>if (/[?&]from=store/.test(location.search)) { var rb = document.getElementById('rp-back'); rb.href = 'store.html'; rb.textContent = 'المتجر'; }</script>
 <main class="in" id="app" aria-live="polite"></main>
 <noscript><p class="in">يرجى تفعيل JavaScript لإرسال طلب الصيانة.</p></noscript>
 <script>

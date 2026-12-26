@@ -126,7 +126,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await fireAndSee('تعديل منتج', 'invEdit', () => ev(async id => { openProductModal(id); await new Promise(r => setTimeout(r, 400)); await saveProduct(); }, prods[3].id));
   await fireAndSee('حذف منتج', 'invDel', () => ev(async id => { deletingProductId = id; if (window.GMTIntegrity) GMTIntegrity.guardDelete = async () => true; await confirmDelete(); }, prods[2].id));
   await fireAndSee('إضافة كمية (تسوية)', 'invQty', () => ev(async id => {
-    GMTAsk.form = async (m, o) => ({ result: Object.assign({}, ...o.fields.map(f => ({ [f.k]: f.value })), { haleb: '20' }) });
+    GMTAsk.form = async (m, o) => ({ result: Object.assign({}, ...o.fields.map(f => ({ [f.k]: f.value })), { haleb: '20', __why: 'فحص' }) });
     GMTAsk.confirm = async () => true; GMTAsk.alert = async () => {}; if (window.GMTAuth) GMTAuth.ask = async () => true;
     await invQtyAdjust(id);
   }, prods[0].id));

@@ -214,6 +214,8 @@
   function openStore(p, all, o) {
     return open(p, all, { store: true, price: o.price, show: o.show, onClose: o.onClose });
   }
+  /* تجهيز منتج وحدة (بيتخزّن) — ليتوزّع الشغل على دفعات قبل count */
+  function warm(p) { MEMO = MEMO || new WeakMap(); ent(p); }
   function count(p, all) { MEMO = MEMO || new WeakMap(); var R = relateStore(p, all); return R.acc.length + R.host.length + R.same.length + R.alt.length; }
 
   function open(p, all, o) {
@@ -248,6 +250,6 @@
     return out.sort(function (x, y) { return (y.sure - x.sure) || (/اصلي|أصلي|original|orgenal/i.test(y.p.name) - /اصلي|أصلي|original|orgenal/i.test(x.p.name)); });
   }
 
-  g.GMTRelNet = { generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
+  g.GMTRelNet = { warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);

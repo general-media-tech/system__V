@@ -69,6 +69,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await st2.pg.reload(); await sleep(5000);
   await st2.pg.fill('[data-q="code"]', BC[1]); await st2.pg.press('[data-q="code"]', 'Enter'); await sleep(300);
   ok(await st2.pg.locator('[data-act="card"]').count() === 0, 'الموظّف العاديّ ما يرى «بطاقة المنتج» (للأدمن فقط)');
+  /* (LNS-F55) العدّ الأعمى الافتراضي (من ٢٠٢٧) ⇒ رسالة الإرسال للموظّف بلا عدد النواقص والزيادة */
+  const sendMsg = async (iso) => st2.pg.evaluate(async (iso) => {
+    window.GMTClock = { now: () => new Date(iso) }; GMTAsk.confirm = async (m, o) => !/الكراتين/.test(m);
+    const sel = document.querySelector('[data-q="purpose"]'); sel.value = 'count'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const br = document.querySelector('[data-q="branch"]'); br.value = 'daraa'; br.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('[data-act="submit"]').click(); await new Promise(r => setTimeout(r, 2200));
+    return document.querySelector('[data-q="msg"]').textContent;
+  }, iso);
+  const add = async () => { await st2.pg.evaluate(c => { const s = document.querySelector('[data-q="purpose"]'); s.value = 'count'; s.dispatchEvent(new Event('change', { bubbles: true })); GMTBasket.setMeta({ purpose: 'count' }); const i = document.querySelector('[data-q="code"]'); i.value = c; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, BC[1]); await sleep(400); };
+  await add(); const m1 = await sendMsg('2026-12-30T10:00:00');
+  await add(); const m2 = await sendMsg('2027-01-05T10:00:00');
+  ok(/أُرسل للمراجعة/.test(m1) && /مطابق/.test(m1), 'قبل ٢٠٢٧: الرسالة متل ما هي: ' + m1);
+  ok(/أُرسل للمراجعة/.test(m2) && !/مطابق|نقص|زيادة/.test(m2), 'من ٢٠٢٧: الموظّف ما بيشوف النواقص والزيادة: ' + m2);
   ok(!errs.concat(st2.errs).filter(e => !/favicon|net::|Failed to load resource/.test(e)).length, 'بلا أخطاء JS: ' + JSON.stringify(errs.concat(st2.errs).slice(0, 3)));
   await browser.close(); await st2.browser.close();
   console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -288,7 +288,10 @@
             sources: [{ label: (SH ? 'عجز بالجرد السريع «' : 'جرد سريع «') + (m.name || 'بلا اسم') + '» — ' + branchName(b) + ' — ' + (who || '—') }] } }], { Prefer: 'return=representation' });
         var id = ins && ins[0] && ins[0].id;
         try { if (g.GMTAudit && g.GMTAudit.log) g.GMTAudit.log({ action: 'device_count_submit', entity: 'stock_counts', entityId: id, entityName: 'جرد سريع ' + branchName(b), reason: rows.length + ' صنف · نقص ' + sh + ' · زيادة ' + sp + (unknown.length ? ' · غير معروف ' + unknown.length : ''), meta: { branch: b, basket: m.id } }); } catch (_) {}
-        say('أُرسل للمراجعة' + (id ? ' #' + id : '') + ' — مطابق ' + (rows.length - sh - sp) + (sh ? ' · نقص ' + sh : '') + (sp ? ' · زيادة ' + sp : '') + '. المخزون لم يتغيّر بعد.', '');
+        /* العدّ الأعمى الافتراضي (GMTBlind.isDefault) ⇒ الموظّف ما بيشوف كم صنف طلع ناقص/زايد */
+        var hide = false;
+        if (!isAdm()) { try { if (!g.GMTBlind && g.GMTLazyLib) await g.GMTLazyLib.need('blind'); hide = !!(g.GMTBlind && g.GMTBlind.isDefault && await g.GMTBlind.isDefault()); } catch (_) {} }
+        say('أُرسل للمراجعة' + (id ? ' #' + id : '') + (hide ? ' — ' + rows.length + ' صنف' : ' — مطابق ' + (rows.length - sh - sp) + (sh ? ' · نقص ' + sh : '') + (sp ? ' · زيادة ' + sp : '')) + '. المخزون لم يتغيّر بعد.', '');
         cue('scan'); B.clear(); syncMeta(); render();
         /* (seq 2476 «بعد ما يسجل كل شيء عنده يسجل كل الكراتين اللي عنده») */
         if (!SH) setTimeout(async function () { if (await ask().confirm('خلص جرد البضاعة. ضلّ الكراتين الفارغة وصناديق العرض بفرع «' + branchName(b) + '» — نعدّها هلّق؟', { title: '📦 الكراتين' })) countBoxes(); }, 400);

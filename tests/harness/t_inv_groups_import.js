@@ -72,6 +72,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   ok(!(await row(A)).category && (await row(D)).category === 'تصنيف شاهد' && await count() === n0, 'gmCatDelete: التصنيف راح والمنتجات باقية');
 
   /* importJsonData */
+  await pg.evaluate(() => { GMTAsk.prompt = async () => 'رصيد افتتاحي — اختبار'; });   /* استيراد بكمّيات ⇒ سبب إلزامي */
   const file = [{ name: 'استيراد ١', price: 5, barcode: 'IMP1', group: 'مستورد', branches: { haleb: 3 } }, { name: 'استيراد ٢', barcode: 'IMP2' }, { name: 'استيراد ٣' }];
   const imp = async txt => { await pg.evaluate(() => { __m.length = 0; pendingImportData = null; openImportModal(); }); await pg.setInputFiles('#f-json-file', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(txt) }); await pg.waitForTimeout(300); await pg.evaluate(() => importJsonData()); await pg.waitForTimeout(500); return pg.evaluate(() => __m.join(' | ')); };
   down = true; m = await imp(JSON.stringify(file)); down = false; ok(await count() === n0 && /3 ما انحفظ/.test(m) && !/✅/.test(m), 'importJsonData: القاعدة رفضت ⇐ بيقول ما انحفظ: ' + m);

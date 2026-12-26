@@ -180,6 +180,22 @@ function intro() { return doc.querySelector('#gmt-intro,#gmt-first-splash[data-b
 function ask() { if (ov)
 doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
 var LKB = '#gmt-pin-lock.lk-wait{align-items:flex-start!important;overflow:hidden!important}#gmt-pin-lock.lk-wait .lk-pad,#gmt-pin-lock.lk-wait .lk-dots,#gmt-pin-lock.lk-wait .lk-err,#gmt-pin-lock.lk-wait .lk-ft,#gmt-pin-lock.lk-wait [data-p-bio]{display:none!important}#gmt-pin-lock.lk-wait .lk{margin:0 auto;padding-top:8vh}';
+function scrOffer() {
+var K = 'gmt_pin_scr_ask';
+try {
+if (g.localStorage.getItem(K))
+return;
+}
+catch (_) {
+return;
+}
+if (C.how() !== 'screen' || C.busy() || doc.getElementById('gmt-pin-set'))
+return;
+if (!(C.get() || {}).done)
+return;
+Promise.all([C.scr.state(), bioCan()]).then(function (r) { if (r[0] !== 'prompt' || (r[1] && !(C.get() || {}).bio) || ov || C.busy())
+return; g.localStorage.setItem(K, '1'); settings(); });
+}
 function lock() {
 if (ov)
 return;
@@ -226,7 +242,7 @@ err('');
 function add(n) { ask(); if (busy || wait() || pin.length >= 4)
 return; pin += n; err(''); dots(); if (pin.length === 4)
 go(); }
-function byPin() { opened(); setTimeout(function () { if (!C.busy())
+function byPin() { setTimeout(scrOffer, 2500); opened(); setTimeout(function () { if (!C.busy())
 bioOffer().catch(function () { }); }, 700); }
 function go() { if (wait() || pin.length < 4)
 return; if (sha(e.salt + pin) === e.hash)
@@ -259,6 +275,7 @@ return [4, bioAsk(e)];
 case 2:
 if (_a.sent()) {
 opened();
+setTimeout(scrOffer, 1500);
 return [2];
 }
 return [3, 4];
@@ -434,11 +451,11 @@ w._gmtBack = function () { return true; };
 w._gmtClose = function () { };
 }
 var F = 'width:100%;box-sizing:border-box;font-size:20px;min-height:48px;letter-spacing:6px;text-align:center;border:1px solid #94a3b8;border-radius:12px;margin-top:4px', B0 = 'width:100%;min-height:48px;margin-top:8px;border-radius:12px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;', B = B0 + 'background:#fff;color:#0f172a;border:1px solid #cbd5e1', BP = B0 + 'background:#b91c1c;color:#fff;border:1px solid #b91c1c', busy = false;
-var HOW = [['out', 'كلّ ما طلعت من التطبيق أو سكّرته', 'كلّ ما رجعت له بيطلب البصمة أو الرمز'], ['day', 'مرّة وحدة بالنهار', 'أوّل ما تفتحه كلّ يوم'], ['idle', 'إذا انترك بالخلفية أو بلا لمس', 'بعد المدّة اللي بتختارها']];
+var HOW = [['screen', 'لمّا تنقفل شاشة الجهاز', 'موبايل أو لابتوب أو آيباد'], ['leave', 'كلّ ما طلعت من التطبيق أو سكّرته', 'كلّ ما رجعت له بيطلب البصمة أو الرمز'], ['day', 'مرّة وحدة بالنهار', 'أوّل ما تفتحه كلّ يوم'], ['idle', 'إذا انترك بالخلفية أو بلا لمس', 'بعد المدّة اللي بتختارها']];
 function hows() {
 var h = C.how();
 return '<div role="radiogroup" aria-label="إيمت بيقفل؟" style="margin-top:12px"><b style="font-size:14px">إيمت بيقفل؟</b>' + HOW.map(function (x) { return '<label style="display:flex;align-items:center;min-height:52px;padding:6px 10px;margin-top:6px;border:1px solid ' + (h === x[0] ? '#1d4ed8;background:#eff6ff' : '#cbd5e1') + ';border-radius:12px;cursor:pointer"><input type="radio" name="gmt-pin-how" data-s-how="' + x[0] + '"' + (h === x[0] ? ' checked' : '') + " style=\"width:20px;height:20px;margin:0;flex:none\"><span style=\"-webkit-margin-start:10px;margin-inline-start:10px;line-height:1.5\"><b style=\"display:block;font-size:14px\">" + x[1] + '</b><small style="font-size:12px;color:#526077">' + x[2] + '</small></span></label>'; }).join('') +
-(h === 'idle' ? '<select data-s-idle aria-label="المدّة" class="u-field" style="width:100%;font-size:16px;min-height:46px;margin-top:8px;border:1px solid #94a3b8;border-radius:12px;padding:0 10px;box-sizing:border-box">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>بعد ' + x[1] + '</option>'; }).join('') + '</select>' : '') + '<div style="font-size:12px;color:#526077;margin-top:6px">وإذا في بيعة أو جرد مفتوح بينطر شوي قبل ما يقفل.</div></div>';
+(h === 'idle' ? '<select data-s-idle aria-label="المدّة" class="u-field" style="width:100%;font-size:16px;min-height:46px;margin-top:8px;border:1px solid #94a3b8;border-radius:12px;padding:0 10px;box-sizing:border-box">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>بعد ' + x[1] + '</option>'; }).join('') + '</select>' : '') + (h === 'screen' ? '<div data-s-scr></div>' : '') + '<div style="font-size:12px;color:#526077;margin-top:6px">' + (h === 'screen' ? 'القفل بيغطّي الشاشة بس، والشغل المفتوح بيضلّ مكانه.' : 'وإذا في بيعة أو جرد مفتوح بينطر شوي قبل ما يقفل.') + '</div></div>';
 }
 var step = C.get() ? 'bio' : 'pin', can = false, miss = false;
 function go(st) { step = st; if (st === 'bio') {
@@ -466,6 +483,11 @@ C.done();
 say('انحفظ');
 } paint(); var c = w.querySelector('[data-s-how]:checked'); if (c)
 c.focus(); }; });
+var sc = w.querySelector('[data-s-scr]');
+if (sc)
+C.scr.state().then(function (x) {
+sc.innerHTML = x === 'granted' ? '' : '<div style="font-size:13px;line-height:1.7;color:#334155;margin-top:8px">' + (x === 'prompt' ? 'حتى يعرف إيمت انقفلت شاشتك بالظبط، وافق على السؤال اللي بيطلعلك.' : 'هالجهاز ما بيخبّر التطبيق إيمت انقفلت شاشته، فبيقفل إذا غبت عنه أكتر من دقيقة.') + '</div>' + (x === 'prompt' ? '<button type="button" class="u-btn" data-s-scr-on style="' + B + '">اسمحله</button>' : '');
+});
 if (ed)
 setTimeout(function () { var a = w.querySelector('[data-s-a]'); if (a)
 a.focus(); }, 60);
@@ -538,16 +560,16 @@ return [2];
 A = function (k) { return t.hasAttribute(k); };
 if (!A('data-gmt-close')) return [3, 1];
 w.remove();
-return [3, 13];
+return [3, 15];
 case 1:
 if (!A('data-s-edit')) return [3, 2];
 paint(true);
-return [3, 13];
+return [3, 15];
 case 2:
 if (!A('data-s-lock')) return [3, 3];
 w.remove();
 C.lockNow();
-return [3, 13];
+return [3, 15];
 case 3:
 if (!A('data-s-save')) return [3, 4];
 a = w.querySelector('[data-s-a]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }), b = w.querySelector('[data-s-b]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; });
@@ -559,43 +581,58 @@ else if (/^(\d)\1+$/.test(a) || '0123456789'.indexOf(a) >= 0)
 err('سهل كتير، اختار غيره');
 else
 save(a);
-return [3, 13];
+return [3, 15];
 case 4:
-if (!A('data-s-later')) return [3, 5];
-w.remove();
-return [3, 13];
+if (!A('data-s-scr-on')) return [3, 6];
+return [4, C.scr.allow()];
 case 5:
-if (!A('data-s-skip')) return [3, 6];
+if (_a.sent())
+say('تمام. بيقفل لمّا تنقفل شاشة الجهاز');
+paint();
+return [3, 15];
+case 6:
+if (!A('data-s-later')) return [3, 7];
+w.remove();
+return [3, 15];
+case 7:
+if (!A('data-s-skip')) return [3, 8];
 bioLater();
 go('how');
-return [3, 13];
-case 6:
-if (!A('data-s-done')) return [3, 7];
+return [3, 15];
+case 8:
+if (!A('data-s-done')) return [3, 9];
+if (C.how() === 'screen') {
+try {
+g.localStorage.setItem('gmt_pin_scr_ask', '1');
+}
+catch (_) { }
+C.scr.allow();
+}
 C.done();
 w.remove();
 say('تمام. قفل التطبيق جاهز على هالجهاز');
-return [3, 13];
-case 7:
-if (!A('data-s-bio-on')) return [3, 12];
+return [3, 15];
+case 9:
+if (!A('data-s-bio-on')) return [3, 14];
 bb = w.querySelector('[data-s-bio-on]'), bt = bb.textContent;
 if (bb.disabled)
 return [2];
 bb.disabled = true;
 bb.textContent = 'عم نستنّى جهازك…';
-_a.label = 8;
-case 8:
-_a.trys.push([8, 10, , 11]);
+_a.label = 10;
+case 10:
+_a.trys.push([10, 12, , 13]);
 e = C.get();
 return [4, bioAdd(e)];
-case 9:
+case 11:
 _a.sent();
 say('صارت شغّالة على هالجهاز');
 if (o.must)
 go('how');
 else
 paint();
-return [3, 11];
-case 10:
+return [3, 13];
+case 12:
 _5 = _a.sent();
 if (o.must && !miss) {
 miss = true;
@@ -606,17 +643,17 @@ bb.disabled = false;
 bb.textContent = bt;
 }
 err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال');
-return [3, 11];
-case 11: return [3, 13];
-case 12:
+return [3, 13];
+case 13: return [3, 15];
+case 14:
 if (A('data-s-bio-off')) {
 x = C.get();
 delete x.bio;
 C.put(x);
 paint();
 }
-_a.label = 13;
-case 13: return [2];
+_a.label = 15;
+case 15: return [2];
 }
 });
 });

@@ -41,7 +41,7 @@ async function seed() {
   ok(m.nav.includes('الأخبار') && m.nav.includes('الفروع والوكلاء') && m.nav.includes('المنتجات'), 'القائمة: عناصر القاعدة + «الأخبار» + «الفروع والوكلاء»: ' + m.nav.join(' | '));
   ok(m.slides === 3 && m.dots === 3, 'الهيرو ٣ شرائح بنقاط');
   ok(await pg.evaluate(() => document.getElementById('ft-copy').textContent.includes('© ' + new Date().getFullYear()) && !/عتيق/.test(document.getElementById('news-scroll').textContent)), '(WEB-F21) الخبر القديم مخفي وسنة الحقوق حالية');
-  ok(m.svc === 7 && m.svcKey === 2 && m.ql === 8 && m.why === 5 && m.news === 2, 'الخدمات ٧ (المتجر والتتبّع بارزان) · روابط ٨ · لماذا ٥ · أخبار ٢');
+  ok(m.svc === 8 && m.svcKey === 2 && m.ql === 0 && m.why === 5 && m.news === 2, '(WEB-D05) «خدماتنا» قسم واحد ٨ بطاقات (وجهة مرّة وحدة · المتجر والتتبّع بارزان) · لماذا ٥ · أخبار ٢');
   ok(/wa\.me\/963939773715/.test(m.contactHref || '') && m.contactVis, '«تواصل معنا» يفتح واتساب الرقم المضبوط: ' + m.contactHref);
   ok(m.nl === 'block' || m.nl === 'grid', 'قسم الاشتراك ظاهر (كان مخفياً دائماً)');
   ok(m.tabs.length === 2 && m.branches === 2, 'الفروع والوكلاء: تبويبان، فرعان: ' + m.tabs.join(' | '));

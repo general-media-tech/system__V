@@ -30,6 +30,20 @@
     if (!o.fixable) out.push('نعتذر، لا يمكن إصلاح الجهاز، وتُستحق أجرة الفحص فقط.'); else out.push('لا تُستحق أجرة الفحص عند إتمام الإصلاح لدينا.');
     return out.join('\n');
   }
+  /* (seq 2807 «نحن فقط نكتب شو لقينا وشو بده … العقل لحاله يصير تقرير كامل … بلغة احترافية») صياغة بس: بلا اسم الزبون ورقمه والأسعار،
+     وأيّ رقم مو مكتوب من الفنّي ⇐ بينرفض والقالب بيضلّ */
+  var SYS = 'أنت كاتب تقارير فنية في مركز صيانة معدات تصوير. حوّل ملاحظات الفني المختصرة إلى تقرير فحص موجّه للزبون بالعربية الفصحى الرسمية، من ثلاث إلى ست جمل قصيرة بترتيب: الشكوى، نتيجة الفحص، السبب وأثره، الإجراء المطلوب، القطع المطلوب تبديلها. التزم بالملاحظات حرفياً في المعنى: لا تضف عطلاً أو قطعة أو سبباً أو وعداً أو مدة أو سعراً أو رقماً غير مذكور. إذا كانت معلومة ناقصة فتجاهلها ولا تخمّن. بلا تحية ولا توقيع ولا رموز تعبيرية ولا عناوين. أجب بصيغة JSON فقط: {"text":"..."}';
+  function digits(t) { return String(t || '').replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }).match(/\d+/g) || []; }
+  function okText(t, src) { var have = digits(src); return t.length > 40 && t.length < 2500 && !/[<>$]|دولار|ليرة/.test(t) && digits(t).every(function (d) { return have.indexOf(d) >= 0; }); }
+  async function aiText(o) {
+    var P = o.parts.map(function (p) { return p.name + (p.order ? ' (غير متوفرة، تُطلب من الخارج بعد موافقة الزبون)' : ''); });
+    var src = 'الجهاز: ' + o.device + '\nشكوى الزبون: ' + o.problem + '\nما وجده الفني: ' + o.found + (o.cause ? '\nالسبب: ' + o.cause : '') + (o.fix ? '\nالمطلوب: ' + o.fix : '') + (P.length ? '\nالقطع: ' + P.join('، ') : '') + (o.fixable ? '' : '\nالنتيجة: لا يمكن إصلاح الجهاز');
+    var D = g.GMT_DB.MAIN, r = await g.fetch(D.url + '/functions/v1/gmt-brain-chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + D.key }, body: JSON.stringify({ mode: 'json', system: SYS, question: src }) }), j = await r.json().catch(function () { return {}; });
+    if (!j.answer) throw new Error('العقل مشغول هلّق. التقرير الجاهز تحت بيمشي، أو جرّب بعد شوي');
+    var t = ''; try { t = String(JSON.parse(String(j.answer).replace(/^```(json)?|```$/g, '').trim()).text || '').trim(); } catch (_) {}
+    if (!okText(t, src)) throw new Error('صياغة العقل ما كانت مضبوطة، فتركنا التقرير الجاهز');
+    return t + '\n' + (o.fixable ? 'لا تُستحق أجرة الفحص عند إتمام الإصلاح لدينا.' : 'نعتذر، لا يمكن إصلاح الجهاز، وتُستحق أجرة الفحص فقط.');
+  }
   function wa(x) { return String(x.whatsapp || x.phone || '').replace(/\D/g, '').replace(/^0(?=9)/, '963').replace(/^9(?=\d{8}$)/, '9639'); }
   function msg(x) {
     var R = x.report || {}, hi = 'مرحباً ' + String(x.name || '').split(' ')[0] + '،\nمعكم مركز صيانة جنرال ميديا تيك بخصوص الطلب ' + x.code + ' (' + x.device + ').\n\n', u = '\n\nمتابعة الطلب: https://general-media-tech.github.io/system__V/repair.html?code=' + x.code;
@@ -72,7 +86,7 @@
       '<div style="font-weight:800;font-size:14px;margin:14px 0 4px">القطع وسعرها</div><div data-ps></div><button type="button" data-add style="' + B2 + '">زيد قطعة</button>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px"><div><label for="rp-work" style="display:block;font-weight:800;font-size:14px;margin:10px 0 4px">أجور الإصلاح $</label><input id="rp-work" type="number" min="0" step="0.5" inputmode="decimal" style="' + IN + '" value="' + esc(R.work != null ? R.work : x.from_us || x.warranty ? 0 : '') + '"></div><div><label for="rp-days" style="display:block;font-weight:800;font-size:14px;margin:10px 0 4px">قدّيش بيطوّل؟</label><input id="rp-days" style="' + IN + '" value="' + esc(R.days || '') + '" placeholder="ثلاثة أيام"></div></div>' +
       (x.from_us || x.warranty ? '<div style="font-size:13px;font-weight:800;color:#166534;margin-top:8px">' + (x.warranty ? 'إلو كفالة عنّا (ولو منتهية): القطع برأس المال وبلا أجور' : 'من عنّا: قطع بس، بلا أجور إصلاح') + '</div>' : '') +
-      '<label style="display:flex;gap:9px;align-items:center;font-weight:800;margin-top:12px;min-height:44px"><input type="checkbox" id="rp-nofix" style="width:20px;height:20px"' + (R.fixable === false ? ' checked' : '') + '> ما بيتصلّح</label><div style="font-weight:800;font-size:14px;margin:12px 0 4px">هيك بيوصل للزبون</div><textarea id="rp-text" rows="9" style="' + IN + ';line-height:1.8"></textarea><div data-sum style="font-weight:900;margin:8px 0"></div><button type="button" data-save style="' + B1 + ';width:100%">احفظ التقرير</button>');
+      '<label style="display:flex;gap:9px;align-items:center;font-weight:800;margin-top:12px;min-height:44px"><input type="checkbox" id="rp-nofix" style="width:20px;height:20px"' + (R.fixable === false ? ' checked' : '') + '> ما بيتصلّح</label><div style="font-weight:800;font-size:14px;margin:12px 0 4px">هيك بيوصل للزبون</div><button type="button" data-ai style="' + B2 + ';width:100%;margin-bottom:8px">خلّي العقل يصيغه</button><textarea id="rp-text" rows="9" style="' + IN + ';line-height:1.8"></textarea><div data-sum style="font-weight:900;margin:8px 0"></div><button type="button" data-save style="' + B1 + ';width:100%">احفظ التقرير</button>');
     var q = function (s) { return w.body.querySelector(s); }, hand = !!R.edited, T = q('#rp-text'); if (hand) T.value = R.text || '';
     function rows() { q('[data-ps]').innerHTML = P.map(function (p, i) { return '<div data-i="' + i + '" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><input data-k="name" aria-label="اسم القطعة" placeholder="القطعة" style="' + IN + ';flex:2 1 150px;width:auto" value="' + esc(p.name || '') + '"><input data-k="price" aria-label="سعر القطعة" type="number" min="0" step="0.5" inputmode="decimal" placeholder="$" style="' + IN + ';flex:1 1 80px;width:auto" value="' + esc(p.price != null ? p.price : '') + '"><label style="display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;min-height:44px"><input data-k="order" type="checkbox" style="width:20px;height:20px"' + (p.order ? ' checked' : '') + '>نوصّي عليها</label></div>'; }).join(''); }
     function data() { var ps = P.filter(function (p) { return String(p.name || '').trim(); }).map(function (p) { return { name: p.name.trim(), price: r2(p.price), order: !!p.order }; }), fx = !q('#rp-nofix').checked, wk = r2(q('#rp-work').value); return { found: q('#rp-found').value.trim(), cause: q('#rp-cause').value.trim(), fix: q('#rp-fix').value.trim(), parts: fx ? ps : [], work: wk, days: q('#rp-days').value.trim(), fixable: fx, total: fx ? r2(ps.reduce(function (t, p) { return t + p.price; }, 0) + wk) : null, edited: hand }; }
@@ -81,6 +95,14 @@
     w.body.addEventListener('input', function (e) { var i = e.target.closest('[data-i]'), k = e.target.dataset.k; if (i && k) P[+i.dataset.i][k] = k === 'order' ? e.target.checked : e.target.value; if (e.target === T) hand = !!T.value.trim(); live(); });
     w.body.addEventListener('click', async function (e) {
       if (e.target.closest('[data-add]')) { P.push({}); rows(); return; }
+      var ai = e.target.closest('[data-ai]');
+      if (ai) {
+        if (ai.disabled) return; var d = Object.assign({ device: x.device, problem: x.problem }, data()); if (!d.found) { say('اكتب شو لقيت بالجهاز', 'warn'); q('#rp-found').focus(); return; }
+        if (hand && T.value.trim() && !(await g.GMTAsk.confirm('العقل رح يكتب بدل النصّ اللي عدّلته. نكمّل؟', { title: 'صياغة جديدة', okText: 'صيغه', cancelText: 'اترك نصّي' }))) return;
+        var was = T.value; ai.disabled = true; ai.textContent = 'العقل عم يكتب…';
+        try { var t = await aiText(d); if (T.value === was) { T.value = t; hand = true; say('جاهز. اقراه قبل ما تحفظ'); } } catch (er) { say(er.message, 'warn'); }
+        ai.disabled = false; ai.textContent = 'خلّي العقل يصيغه'; return;
+      }
       var b = e.target.closest('[data-save]'); if (!b || b.disabled) return; var o = data(); if (!o.found) { say('اكتب شو لقيت بالجهاز', 'warn'); q('#rp-found').focus(); return; }
       o.text = T.value.trim(); b.disabled = true;
       try { await set(x, Object.assign({ report: o }, NEXT[x.status] === 'report' ? { status: 'report' } : {})); w.close(); if (await g.GMTAsk.confirm('تبعت التقرير لـ' + x.name + ' بالواتساب؟', { title: 'انحفظ التقرير', okText: 'افتح الواتساب', cancelText: 'بعدين' })) g.open('https://wa.me/' + wa(x) + '?text=' + encodeURIComponent(msg(x)), '_blank', 'noopener'); }
