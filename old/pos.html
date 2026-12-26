@@ -7718,7 +7718,10 @@ case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دف
 case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
 case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
 case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
-case 'kasr': return { i: '➖', x: 'كسر ' + a, n: true };
+case 'kasr':
+if (t.kind === 'opening_diff')
+return { i: '•', x: 'جرد بداية السنة: طلع بصندوقك ' + (Number(t.amount) < 0 ? 'زيادة ' : 'نقص ') + a + ' عن المسجّل، وصار الرصيد متل ما انعدّ', n: true };
+return { i: '➖', x: 'كسر ' + a, n: true };
 default: return { i: '•', x: escH(note.slice(0, 80) || 'حركة') + ' ' + a };
 }
 }
