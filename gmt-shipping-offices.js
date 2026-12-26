@@ -381,7 +381,14 @@
   };
 
   /* تطبيع البحث: يتجاهل التشكيل وأشكال الألف والهاء/التاء المربوطة والمسافات الزائدة */
+  /* (seq 2850) نفس الأسماء (شركات ومدن) كانت تتنضّف آلاف المرّات بكلّ رسم للأوردرات ⇒ النتيجة بتنحفظ (الدالّة ثابتة: نفس النصّ ⇐ نفس الناتج) */
+  var NORM = new Map();
   function norm(s) {
+    s = String(s || ''); if (s.length > 60) return norm0(s);
+    var v = NORM.get(s); if (v === undefined) { if (NORM.size > 4000) NORM.clear(); v = norm0(s); NORM.set(s, v); }
+    return v;
+  }
+  function norm0(s) {
     return String(s || '')
       .replace(/[\u064B-\u0652\u0640]/g, '')
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')

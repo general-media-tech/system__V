@@ -2242,8 +2242,12 @@ function render() {
     /* (TASK-0231 · المالك seq 160) «النظام بلش يعلق … خاصه نظام الاوردرات … كثير تعليق ودروبات»: كان كل رسمٍ يبني **كل** البطاقات دفعةً واحدة
        (٣٠٠ أوردر ≈ ١٠٦ آلاف عنصر) فتتجمّد الصفحة حتى ثانية مع كل حرفٍ في البحث. الآن أوّل CARD_CHUNK بطاقة فوراً والباقي يُضاف
        وحده كلّما اقتربتَ منه بالتمرير — نفس البطاقات ونفس الترتيب والفلاتر، لا شيء يُحذف. */
-    const seq = ++_renderSeq;
-    ['confirm','pending','frozen','prepared','shipped','arrived','got','delivered','returned','completed'].forEach(st => {
+    /* (seq 2850 · تعليق فتح الأوردرات) رسم من الخلفية (شحنات جاية · حجوزات · فحص التحصيل) والأوردرات والتبويب والفلاتر نفسها ⇒ البطاقات بتضلّ محلّها، وبيتحدّث الباقي بس */
+    const _cSig = [currentTab, custOnly, q, fCompany, fBranch, fSend, fTransfer, window.__inSub || '', window.__inStage || '', orders.length].join('|');
+    const _keep = _bgRender && _cardsOf === orders && _cardsSig === _cSig;
+    if (!_keep) { _cardsOf = orders; _cardsSig = _cSig; }
+    const seq = _keep ? _renderSeq : ++_renderSeq;
+    if (!_keep) ['confirm','pending','frozen','prepared','shipped','arrived','got','delivered','returned','completed'].forEach(st => {
         const sec = document.getElementById('section-' + st);
         if (!sec) return;
         /* (المالك seq 884 · 892 «فراغات … الأوردرات بعيدة عن بعضها») في «الكل» القسم الفارغ لا يُعرض — كانت كتلة «لا توجد طلبات» لكلّ قسمٍ فارغ تدفع الأوردرات للأسفل */
@@ -2254,7 +2258,7 @@ function render() {
             ['notify', 'wait'].forEach(k => { const a = groups.arrived.filter(o => arrivalStageOf(o) === k); const sm = a.reduce((t, o) => t + collectOf(o), 0); tot += sm;
                 setText('badge-arr-' + k, a.length); setText('sum-arr-' + k, a.length ? '· 💵 $' + sm.toLocaleString() : '');
                 renderCardsChunked(document.getElementById('list-arr-' + k), a, seq, currentTab === 'all' ? 12 : CARD_CHUNK); });
-            setText('arr-sum', 'مجموع الحوالات التي ستحصّلها شركة الشحن من هذه الأوردرات: $' + tot.toLocaleString() + ' · ' + carrierLastLine());
+            _arrSum = 'مجموع الحوالات التي ستحصّلها شركة الشحن من هذه الأوردرات: $' + tot.toLocaleString() + ' · '; setText('arr-sum', _arrSum + carrierLastLine());
             return;
         }
         if (show && st === 'got') {
@@ -2287,7 +2291,9 @@ function render() {
     updateFollowUpBadge();
 }
 const CARD_CHUNK = 40;
-let _renderSeq = 0, _renderSoonT = null;
+let _renderSeq = 0, _renderSoonT = null, _bgRender = false, _cardsOf = null, _cardsSig = '', _arrSum = '';
+function renderBg() { _bgRender = true; try { render(); } finally { _bgRender = false; } }
+window.renderBg = renderBg;
 function renderCardsChunked(list, arr, seq, chunk) {
     if (!list) return;
     chunk = chunk || CARD_CHUNK;
@@ -6705,11 +6711,12 @@ function stuckReservations(now) {
             '<h4 class="font-black text-gray-800 text-sm">' + escH(x.name || x.customer_name || '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(x.item || x.product_name || '') + '</p><button type="button" onclick="openReservationsPanel()" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">🔖 افتح الحجوزات</button></div>' }; }).filter(Boolean).sort((a, b) => b.days - a.days);
 }
 function paintKinds(groups, late, now) {
-    if (!_resLoaded) { _resLoaded = true; setTimeout(() => sbGetReservations().then(r => { reservations = r || []; renderSoon(); }).catch(() => {}), 1500); }
+    if (!_resLoaded) { _resLoaded = true; setTimeout(() => sbGetReservations().then(r => { reservations = r || []; renderBg(); }).catch(() => {}), 1500); }
     const I = window.GMTInbound, inb = k => { try { return I ? (k === 'po' ? I.rows() : k === 'trf' ? I.transfers() : I.free()).length : 0; } catch (_) { return 0; } };
     const isRet = x => x.o.status === 'returned' || returnActive(x.o), L = (late || []).slice().sort((a, b) => b.days - a.days);
     let S = []; try { S = I && I.stuck ? I.stuck(now) : []; } catch (_) {}
-    const card = x => cardHTML(x.o), by = k => S.filter(x => x.k === k).sort((a, b) => b.days - a.days).map(x => x.html(lateStripHTML));
+    /* (seq 2850) البطاقات بتنبنى بس والشاشة مفتوحة — كانت تنبنى كلّها مع كلّ رسم لنعدّها للزرّ بس */
+    const stuckOn = currentTab === 'stuck', card = x => stuckOn ? cardHTML(x.o) : '', by = k => S.filter(x => x.k === k).sort((a, b) => b.days - a.days).map(x => x.html(lateStripHTML));
     const custL = L.filter(x => !isRet(x)), G = [['coll', '💰 تحصيل ما دخل الصندوق', collMissCards()], ['cust', '👥 أوردرات الزبائن', custL.map(card)], ['ret', '↩️ مرتجعات', L.filter(isRet).map(card)], ['res', '🔖 حجوزات', stuckReservations(now).map(x => x.html)],
         ['trf', '🔁 نقل بين الفروع', by('trf')], ['in', '📨 جاي من أشخاص', by('in')], ['po', '📦 مشترياتنا الجاية', by('po')]].filter(g => g[2].length);
     const nStuck = G.reduce((t, g) => t + g[2].length, 0), kind = kindNow();
@@ -7396,7 +7403,7 @@ async function collMissLoad() {
         if (!r.ok) return;
         const has = new Set((await r.json()).map(x => String(x.order_id))), was = _collMiss.length;
         _collMiss = L.filter(o => !has.has(String(o.id))).map(o => o.id);
-        if (_collMiss.length || was) render();
+        if (_collMiss.length || was) renderBg();
     } catch (_) {}
 }
 function collMissCards() {
@@ -9516,7 +9523,7 @@ function paintActionBadges(groups) {
     if (bar) { bar.classList.toggle('hidden', !parts.length); bar.innerHTML = parts.length ? '<p class="text-[11px] font-black text-red-800 mb-1.5">🔔 المطلوب منك الآن</p><div class="flex flex-wrap gap-1.5">' + parts.join('') + '</div>' : ''; }
 }
 let _carrierLast = null;   // آخر دورة فحص (gmt_carrier_log)
-function carrierLastPaint() { document.querySelectorAll('[data-carrier-last]').forEach(e => { e.textContent = _carrierLast ? '· ' + carrierLastLine().replace('آخر فحص لشركة الشحن: ', '') : ''; }); }
+function carrierLastPaint() { if (_arrSum) setText('arr-sum', _arrSum + carrierLastLine()); document.querySelectorAll('[data-carrier-last]').forEach(e => { e.textContent = _carrierLast ? '· ' + carrierLastLine().replace('آخر فحص لشركة الشحن: ', '') : ''; }); }
 function carrierLastLine() {
     if (!_carrierLast) return 'آخر فحص: —';
     const m = Math.round((Date.now() - new Date(_carrierLast.at).getTime()) / 60000);
@@ -9599,7 +9606,7 @@ async function carrierApply(list, res) {
     try { await fetch(M.url + '/rest/v1/gmt_carrier_log', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, (GMT_DB.headers ? GMT_DB.headers(M) : { apikey: M.key, Authorization: 'Bearer ' + M.key })),
           body: JSON.stringify({ at: new Date().toISOString(), source: 'page', checked, changed, errors: errs, arrived_unnotified: arr }) }); } catch (_) {}
     _carrierLast = { at: new Date().toISOString(), source: 'page' };
-    try { render(); } catch (_) {}
+    try { changed ? render() : renderBg(); } catch (_) {}
     return { changed, errs };
 }
 window.carrierApply = carrierApply;
@@ -9611,7 +9618,7 @@ async function carrierCheckNow(force) {
         const M = window.GMT_DB && GMT_DB.MAIN, H = M ? { apikey: M.key, Authorization: 'Bearer ' + M.key } : null;
         try { const r = await fetch(M.url + '/rest/v1/gmt_carrier_log?select=at,source&order=at.desc&limit=1', { headers: (GMT_DB.headers ? GMT_DB.headers(M) : H) }); if (r.ok) _carrierLast = (await r.json())[0] || null; } catch (_) {}
         const fresh = _carrierLast && (Date.now() - new Date(_carrierLast.at).getTime()) < 15 * 60000;   /* (seq 895) البوت كلّ ربع ساعة */
-        if (fresh && !force) { render(); return; }
+        if (fresh && !force) { renderBg(); return; }   /* ما تغيّر ولا أوردر: سطر «آخر فحص» بس */
         const list = orders.filter(o => (o.status === 'shipped' || o.status === 'delivered') && carrierProvider(o) && carrierNum(o));
         let changed = 0, errs = 0; const res = {};
         for (const pv of ['mufti', 'sat', 'babel']) {
