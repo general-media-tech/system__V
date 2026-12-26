@@ -22,7 +22,12 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   await cdp.send('WebAuthn.setUserVerified', { authenticatorId: id, isUserVerified: true }); await pg.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pg.waitForTimeout(1200); ok(w && !await locked(), 'رجع للتطبيق ⇒ بينطلب الوش/البصمة لحاله وبيفتح');
   // HOME-F11: التجهيز الإجباري على جهاز فيه وش/بصمة ⇒ رمز ⇐ بصمة ⇐ إيمت بيقفل
   await pg.evaluate(async () => { await GMTPinCore.rpc('gmt_pin_set', { p_pin: null }); localStorage.removeItem('gmt_pin_v1'); }); await pg.reload(); await pg.waitForSelector('#gmt-pin-set [data-s-a]', { timeout: 15000 }); await pg.fill('[data-s-a]', '4821'); await pg.fill('[data-s-b]', '4821'); await pg.click('[data-s-save]');
-  await pg.waitForSelector('[data-s-skip]', { timeout: 9000 }); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio3.png' }); await pg.click('[data-s-bio-on]'); ok(await pg.waitForSelector('[data-s-how]', { timeout: 9000 }).then(() => true, () => false) && await pg.evaluate(() => !!GMTPinCore.get().bio), 'التجهيز: رمز ⇒ بصمة ⇒ «إيمت بيقفل؟»'); await pg.click('[data-s-done]'); ok(await pg.evaluate(() => !!GMTPinCore.get().done && !document.getElementById('gmt-pin-set')), 'وخلص التجهيز');
+  await pg.waitForSelector('[data-s-skip]', { timeout: 9000 }); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/bio3.png' }); 
+  /* (CRIT-F10) رفض ⇒ الزرّ بيقول «عم نستنّى» وبعدها بيرجع زيّ ما كان وفيك تعيد */
+  const bt0 = await pg.textContent('[data-s-bio-on]'); await pg.evaluate(() => { const c = navigator.credentials; window.__cr = c.create; c.create = () => new Promise((_, no) => setTimeout(() => no(new Error('x')), 600)); });
+  await pg.click('[data-s-bio-on]'); const mid = await pg.$eval('[data-s-bio-on]', b => b.disabled + b.textContent); await pg.waitForTimeout(1000); const aft = await pg.$eval('[data-s-bio-on]', b => b.disabled + b.textContent); await pg.evaluate(() => { navigator.credentials.create = window.__cr; });
+  ok(/^trueعم نستنّى/.test(mid) && aft === 'false' + bt0, 'زرّ البصمة بيبيّن إنه عم يستنّى، وإذا ما زبطت بيرجع: ' + mid + ' ⇐ ' + aft);
+  await pg.click('[data-s-bio-on]'); ok(await pg.waitForSelector('[data-s-how]', { timeout: 9000 }).then(() => true, () => false) && await pg.evaluate(() => !!GMTPinCore.get().bio), 'التجهيز: رمز ⇒ بصمة ⇒ «إيمت بيقفل؟»'); await pg.click('[data-s-done]'); ok(await pg.evaluate(() => !!GMTPinCore.get().done && !document.getElementById('gmt-pin-set')), 'وخلص التجهيز');
   ok(!clean(o.errs).length, 'بلا أخطاء ' + clean(o.errs).slice(0, 1));
   await o.browser.close(); console.log(bad ? 'FAIL ' + bad + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(bad ? 1 : 0);
 })();
