@@ -65,8 +65,9 @@
   function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on', 'gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); if (ov) { ov.remove(); ov = null; } C.opened(); }
   function eat(e) { if (ov && !ov.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } }
   /* (HOME-F14 · المالك seq 2856 «يظهر الانترو … وخلّي فوراً تطلع البصمة») الانترو فوق القفل لحدّ ما يفتح بالبصمة. لغاها أو ما عنده بصمة وخلص الانترو أو لمس الشاشة ⇒ شاشة الرمز */
-  function intro() { return doc.querySelector('#gmt-intro,#gmt-first-splash[data-boot]'); }
-  function ask() { if (ov) doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
+  function intro() { return doc.querySelector('#gmt-lock-cine,#gmt-intro,#gmt-first-splash[data-boot]'); }
+  function cineEnd() { var h = doc.getElementById('gmt-lock-cine'); if (h) h._end(); }   /* (HOME-F17) بدّه الرمز أو لمس الشاشة ⇐ الإنترو بيروح فوراً · بصمة صحيحة ⇐ بيكمّل للآخر (اللمس بيسكّره) */
+  function ask() { cineEnd(); if (ov) doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
   /* (seq 2866 «البصمة كأنّها من داخل الشاشة») نافذة البصمة بيرسمها الجهاز وما فينا نغيّرها ⇐ منجهّزلها مكانها: الأرقام بتختفي، واللوغو والترحيب بالنصّ الفوقاني،
      فما بتغطّي شي. لغاها أو ما زبطت ⇐ الأرقام بترجع */
   var LKB = '#gmt-pin-lock.lk-wait{align-items:flex-start!important;overflow:hidden!important}#gmt-pin-lock.lk-wait .lk-pad,#gmt-pin-lock.lk-wait .lk-dots,#gmt-pin-lock.lk-wait .lk-err,#gmt-pin-lock.lk-wait .lk-ft,#gmt-pin-lock.lk-wait [data-p-bio]{display:none!important}#gmt-pin-lock.lk-wait .lk{margin:0 auto;padding-top:8vh}';
@@ -128,7 +129,7 @@
     };
     g.addEventListener('keydown', onKey, true); g.addEventListener('keypress', eat, true); g.addEventListener('keyup', eat, true); doc.addEventListener('visibilitychange', onVis);
     doc.body.appendChild(ov); try { doc.activeElement && doc.activeElement.blur(); } catch (_) {} dots(); wait();
-    if (!intro()) ask(); else { doc.addEventListener('pointerdown', ask, true); if (!e.bio) setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - g.performance.now())); }
+    if (!intro()) ask(); else { doc.addEventListener('pointerdown', ask, true); if (!e.bio) setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - (intro()._t0 ? Date.now() - intro()._t0 : g.performance.now()))); }
     if (e.bio && doc.visibilityState === 'visible') waitUi(true);   /* من أوّل لحظة، بلا ما ترفّ الأرقام */
     if (e.bio) bioCan().then(function (y) { if (!ov) return; if (!y) { waitUi(false); ask(); return; } q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
     /* الأدمن شال الرمز أو تغيّر من جهاز تاني ⇐ بناخد الجديد */

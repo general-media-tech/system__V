@@ -245,6 +245,7 @@
   function updVideo(o) {
     try {
       sessionStorage.removeItem('gmt_upd_vid');
+      if (!window.GMT_UPD_CINE) return;   /* (HOME-F17 · seq 2899 «الانترو فقط لمّا تنقفل شاشة الهاتف») التحديث بكرت اللوغو والشريط */
       var top = o.firstElementChild;
       _cine = window.GMTCine && window.GMTCine.play(o, { cy: .44,
         onLight: function () { o.classList.remove('gu-dark'); },
@@ -367,8 +368,7 @@
           var I = window.GMTIntro, seenVid = sessionStorage.getItem('gmt_upd_vid') === '1';
           if (I && !PUBLIC && topFrame()) {
             if ((I.running && I.running()) || (I.why && I.why())) return;
-            if (!seenVid && !window.GMT_INTRO_MANUAL && I.playVideo) { I.playVideo().then(function () { if (I.markSeen) I.markSeen(); }); return; }
-            if (seenVid) { sessionStorage.removeItem('gmt_upd_vid'); if (I.markSeen) I.markSeen(); }
+            if (seenVid) sessionStorage.removeItem('gmt_upd_vid'); if (I.markSeen) I.markSeen();   /* (HOME-F17 · seq 2899) بلا إنترو بعد التحديث */
           }
         } catch (_) {}
         var d = document.createElement('div'); d.id = 'gmt-upd-done'; d.setAttribute('data-gmt-modal', 'static'); d._gmtClose = function () { d.remove(); return true; };
