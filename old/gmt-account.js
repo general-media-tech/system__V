@@ -72,7 +72,7 @@ return { url: u, key: k };
 catch (_) { }
 return null;
 }
-function rest(method, path, body, prefer) {
+function rest(method, path, body, prefer, quiet) {
 return __awaiter(this, void 0, void 0, function () {
 var d, h, res, e_1, why, _1, t;
 return __generator(this, function (_a) {
@@ -89,7 +89,7 @@ h.Prefer = prefer;
 _a.label = 1;
 case 1:
 _a.trys.push([1, 3, , 4]);
-return [4, fetch(d.url + path, { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) })];
+return [4, (quiet && global.__gmtRealFetch || fetch)(d.url + path, Object.assign({ method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) }, quiet && global.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}))];
 case 2:
 res = _a.sent();
 return [3, 4];
@@ -2082,22 +2082,39 @@ put(e);
 } touch(true); if (scr)
 scr.start(); }
 function need() { return !off && !pub() && !!get(); }
+function tokNow() { try {
+return admName() ? sessionStorage.getItem('gmt_adm_sess') || '' : (JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()] || '';
+}
+catch (_) {
+return '';
+} }
+function dead(t) { try {
+if (!t || tokNow() !== t)
+return;
+if (admName())
+sessionStorage.removeItem('gmt_adm_sess');
+else
+sessTokSet(sid(), null);
+}
+catch (_) { } }
 function rpc(fn, b) {
-return __awaiter(this, void 0, void 0, function () { var ch, e_8; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var ch, tk, e_8; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
-ch = fn !== 'gmt_pin_mine';
+ch = fn !== 'gmt_pin_mine', tk = ch ? '' : tokNow();
 if (ch)
 mq = null;
 _a.label = 1;
 case 1:
 _a.trys.push([1, 3, 4, 5]);
-return [4, rest('POST', '/rest/v1/rpc/' + fn, b || {})];
+return [4, rest('POST', '/rest/v1/rpc/' + fn, b || {}, null, !ch)];
 case 2: return [2, _a.sent()];
 case 3:
 e_8 = _a.sent();
 if (/لا اتصال/.test(e_8.message))
 e_8.net = 1;
+if (!ch && /GMT_LOGIN/.test(e_8.message))
+dead(tk);
 throw e_8;
 case 4:
 if (ch)
