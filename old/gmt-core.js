@@ -5057,7 +5057,7 @@ _bg = /sw\.js\?vc=/.test(url) || (/\/functions\/v1\/notify-inbox/.test(url) && /
 if (_bg || navigator.onLine === false)
 throw err_2;
 _why_1 = aborted ? "\u0627\u0646\u0642\u0637\u0639 \u0627\u0644\u0637\u0644\u0628 \u0628\u0639\u062F ".concat((isAsset(url) ? 60000 : REQ_TIMEOUT) / 1000, " \u062B\u0627\u0646\u064A\u0629 (\u0645\u0647\u0644\u0629) \u2014 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0644\u0645 \u064A\u0631\u062F\u0651. \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0645 \u062A\u062A\u062C\u0645\u0651\u062F.") : ((err_2 && err_2.message) || 'فشل الاتصال');
-_readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
+_readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_pin_mine|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
 if (!isWrite || _readRpc) {
 if (window.__gmtLeaving || document.hidden)
 throw err_2;

@@ -4416,7 +4416,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
          الموبايل وقّف التبويب أو النت فصل) ⇐ كلّ طلب قراءة كان سطر لحاله. القراءة بتنعاد ولا بيضيع شي ⇒
          ① أثناء مغادرة الصفحة أو والتبويب بالخلفية ⇐ ما بينسجّل · ② الباقي ⇐ سطر واحد لكلّ دفعة (٤ ث) بعدد الطلبات. الكتابة بتضلّ حرجة ولحالها. */
       /* (seq 2477) دوالّ القاعدة بتنطلب POST بس في منها بتقرا وبس (STABLE بالقاعدة) ⇒ متل GET: انقطاع النت فيها تحذير، مو «خطأ حرج» عالهاتف */
-      const _readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
+      const _readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_pin_mine|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
       if (!isWrite || _readRpc) {
         if (window.__gmtLeaving || document.hidden) throw err;
         const B = window.__gmtNetBurst || (window.__gmtNetBurst = { list: [], t: 0 });
