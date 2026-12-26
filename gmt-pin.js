@@ -141,7 +141,7 @@
       else if (A('data-s-save')) { var a = w.querySelector('[data-s-a]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }), b = w.querySelector('[data-s-b]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }); if (!/^[0-9]{4}$/.test(a)) err('الرمز ٤ أرقام بالتمام'); else if (a !== b) err('الرمزين مو متل بعض'); else if (/^(\d)\1+$/.test(a) || '0123456789'.indexOf(a) >= 0) err('سهل كتير، اختار غيره'); else save(a); }
       else if (A('data-s-later')) w.remove(); else if (A('data-s-skip')) { bioLater(); go('how'); }
       else if (A('data-s-done')) { C.done(); w.remove(); say('تمام. قفل التطبيق جاهز على هالجهاز'); }
-      else if (A('data-s-bio-on')) { try { var e = C.get(); await bioAdd(e); say('صارت شغّالة على هالجهاز'); if (o.must) go('how'); else paint(); } catch (_) { if (o.must && !miss) { miss = true; paint(); } err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال'); } } else if (A('data-s-bio-off')) { var x = C.get(); delete x.bio; C.put(x); paint(); }
+      else if (A('data-s-bio-on')) { var bb = w.querySelector('[data-s-bio-on]'), bt = bb.textContent; if (bb.disabled) return; bb.disabled = true; bb.textContent = 'عم نستنّى جهازك…'; try { var e = C.get(); await bioAdd(e); say('صارت شغّالة على هالجهاز'); if (o.must) go('how'); else paint(); } catch (_) { if (o.must && !miss) { miss = true; paint(); } else { bb.disabled = false; bb.textContent = bt; } err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال'); } } else if (A('data-s-bio-off')) { var x = C.get(); delete x.bio; C.put(x); paint(); }
     };
     doc.body.appendChild(w); if (o.must && step === 'bio') go('bio'); else paint();
   }

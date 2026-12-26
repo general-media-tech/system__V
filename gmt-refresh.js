@@ -28,6 +28,19 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
+  /* (CRIT-F10 · سجلّ الأخطاء) قائمة المشاركة بتفتح من الجهاز نفسه وما بتغيّر الصفحة ⇒ كانت تنكتب «زر بلا أثر» كذب. علامة على الصفحة طول ما القائمة مفتوحة */
+  try {
+    if (navigator.share && !navigator.share.__gmtMark) {
+      var realShare = navigator.share.bind(navigator), root = document.documentElement;
+      navigator.share = function (d) {
+        root.setAttribute('data-gmt-sharing', '1');
+        var end = function () { root.removeAttribute('data-gmt-sharing'); }, p;
+        try { p = realShare(d); } catch (e) { end(); throw e; }
+        Promise.resolve(p).then(end, end); return p;
+      };
+      navigator.share.__gmtMark = true;
+    }
+  } catch (_) {}
   var doc = global.document;
   if (!doc) return;
   /* ═══ (2026-10-06 · دراسة الرئيسيّة ٦) «الأزرار العلويّة مثل التحديث واللي جنبها كثير سيّء تصميمها».

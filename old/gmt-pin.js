@@ -479,7 +479,7 @@ case 4: return [2];
 }
 w.onclick = function (ev) {
 return __awaiter(this, void 0, void 0, function () {
-var t, A, a, b, e, _5, x;
+var t, A, a, b, bb, bt, e, _5, x;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -531,6 +531,11 @@ say('تمام. قفل التطبيق جاهز على هالجهاز');
 return [3, 13];
 case 7:
 if (!A('data-s-bio-on')) return [3, 12];
+bb = w.querySelector('[data-s-bio-on]'), bt = bb.textContent;
+if (bb.disabled)
+return [2];
+bb.disabled = true;
+bb.textContent = 'عم نستنّى جهازك…';
 _a.label = 8;
 case 8:
 _a.trys.push([8, 10, , 11]);
@@ -546,6 +551,8 @@ paint();
 return [3, 11];
 case 10:
 _5 = _a.sent();
+bb.disabled = false;
+bb.textContent = bt;
 err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال');
 return [3, 11];
 case 11: return [3, 13];

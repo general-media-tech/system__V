@@ -1,5 +1,25 @@
 (function (global) {
 'use strict';
+try {
+if (navigator.share && !navigator.share.__gmtMark) {
+var realShare = navigator.share.bind(navigator), root = document.documentElement;
+navigator.share = function (d) {
+root.setAttribute('data-gmt-sharing', '1');
+var end = function () { root.removeAttribute('data-gmt-sharing'); }, p;
+try {
+p = realShare(d);
+}
+catch (e) {
+end();
+throw e;
+}
+Promise.resolve(p).then(end, end);
+return p;
+};
+navigator.share.__gmtMark = true;
+}
+}
+catch (_) { }
 var doc = global.document;
 if (!doc)
 return;

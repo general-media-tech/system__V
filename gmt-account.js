@@ -1022,7 +1022,7 @@
     var asking = 0;
     function ask(n) { clearTimeout(asking); if (ready() || pub()) return; if (document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) { if (n < 360) asking = setTimeout(function () { ask(n + 1); }, n < 5 ? 3000 : 10000); return; } load().then(function (P) { if (!ready() && !busy()) P.settings({ must: true }); }).catch(function () {}); }
     document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending) setTimeout(function () { sync(true).catch(function () {}); }, 1500); });
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1502'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1551'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1042,13 +1042,22 @@
       var go = function () { load().then(function (P) { P.lock(); }).catch(function () { de.classList.remove('gmt-pin-on'); }); };   /* ملفّ القفل ما نزل بنوب ⇐ الشغل ما بيوقف */
       if (document.body && global.GMTUI && global.GMTUI.cover) go(); else document.addEventListener('DOMContentLoaded', go);
     }
+    /* (seq 2847 «لما عم سكر التطبيق ما عم يرجع يطلب تحقق») هالصفحة انفتحت من جوّا التطبيق (رابط أو نافذة منه)؟ index.html بيحوّل للرئيسية ⇐ هاد فتح من برّا */
+    var boot = true;
+    function inApp() { try { var u = new URL(document.referrer); return u.origin === location.origin && !/(\/|\/index\.html)$/i.test(u.pathname); } catch (_) { return false; } }
+    function reloaded() { try { return performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (_) { return false; } }
     function tick() {
+      var fresh = boot; boot = false;
       if (de.classList.contains('gmt-pin-on')) { if (Date.now() - sat > 60000) sync(true).catch(function () {}); return; }   /* مقفول: الإدارة شالت الرمز ⇐ بيفتح خلال دقيقة */
       if (!need()) return;
       var q = Date.now() - (+lsGet(AT, '0') || 0), h = how(), o = ok(), a = away(), lim = idle() * 60000;
       if (h === 'day') { if (get().day !== today()) { if (o ? q > 60000 && !busy() : q > 8000) lockNow(); else if (!o) opened(); } else if (!o) opened(); return; }
+      /* انفتح من جديد: جلسة جديدة من برّا، أو الموبايل رجّع نفس الجلسة بعد ما تسكّر وهو بالخلفية ⇐ بيطلب، مهما كان سريع.
+         الموبايل فضّى الذاكرة لحاله (wasDiscarded) أو تحديث صفحة ⇐ مو تسكير */
+      if (fresh && !reloaded() && (o ? a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
       if (!o) { if (q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
       if (h === 'out') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 120000 || !busy())) lockNow(); } return; }
+      if (a && document.visibilityState === 'visible') away(0);
       if (h === 'idle' && q > lim && (!busy() || q > lim * 4)) lockNow();
     }
     global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, stop: function () { off = true; } };
@@ -1070,7 +1079,7 @@
     /* طلع من التطبيق فعلاً؟ التنقّل بين الصفحات (pagehide) مو طلعة */
     var going = false;
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); else if (!going && need() && ok() && !de.classList.contains('gmt-pin-on')) away(Date.now()); });
-    global.addEventListener('pagehide', function () { going = true; away(0); });
+    global.addEventListener('pagehide', function () { going = true; if (document.visibilityState === 'visible') away(0); });   /* كان مخفي قبلها ⇐ هاد تسكير مو تنقّل */
     global.addEventListener('pageshow', function (e) { going = false; if (e.persisted) tick(); });
     global.addEventListener('load', function () { tick(); setTimeout(function () { sync().catch(function () {}); }, 5000); setInterval(function () { sync().catch(function () {}); }, 6e5); });
   })();
