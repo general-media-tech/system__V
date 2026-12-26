@@ -185,7 +185,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b1565" defer></script><script src="gmt-poreceive.js?v=20261215b1565" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
-<script src="gmt-inbound.js?v=20261215b1591" defer></script><script src="gmt-repairs.js?v=20261215b1685" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
+<script src="gmt-inbound.js?v=20261215b1591" defer></script><script src="gmt-repairs.js?v=20261215b1755" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
@@ -194,7 +194,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
 <script src="gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد: الناقص يُحفظ والمختلف يُسأل عنه -->
-<script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-names-en.js?v=20261215b1534" defer></script><script src="gmt-invoice-tpl.js?v=20261215b1534" defer></script>
+<script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-names-en.js?v=20261215b1534" defer></script><script src="gmt-invoice-tpl.js?v=20261215b1746" defer></script>
 <script src="gmt-suggest.js?v=20261215b1472"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
@@ -858,6 +858,12 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                     <input id="edit-collect" type="text" inputmode="decimal" data-amt autocomplete="off" placeholder="نفس قيمة الطلب" value=""
                            class="w-full p-4 bg-emerald-50 text-emerald-800 rounded-xl text-sm font-black border border-emerald-100">
                 </div>
+            </div>
+            <div>
+                <label for="edit-disc" class="block text-[11px] font-black text-amber-700 mb-1">🏷️ حسم على الطلب $</label>
+                <input id="edit-disc" type="text" inputmode="decimal" data-amt autocomplete="off" placeholder="بلا حسم" oninput="ordDiscInput()"
+                       class="w-full p-3 bg-amber-50 text-amber-800 rounded-xl text-sm font-black border border-amber-100">
+                <p data-disc-hint class="text-[10px] font-bold text-gray-500 mt-1"></p>
             </div>
             <p class="text-[10px] font-bold text-gray-400 -mt-1">قيمة الطلب تدخل كاملةً في الملخّص الشهري ولو كان المراد تحصيله ٠ (مدفوع شام كاش مثلاً) — ومجاميع «قيد التجهيز» و«بانتظار التحصيل» بالمراد تحصيله وحده. المراد تحصيله أكبر (أجور الشحن) ⇒ يُحسب هو رقماً واحداً.</p>
             <input required id="edit-branch" placeholder="فرع الشحن" list="branchesList"
@@ -4468,7 +4474,7 @@ document.getElementById('formEdit').onsubmit = async (e) => {
         shipping_company: ((document.getElementById('edit-company') || {}).value || '').trim() || null,
         status:          document.getElementById('edit-status').value,
         tracking_number: document.getElementById('edit-tracking').value.trim(),
-        notes:           [window.GMTOrdCur ? GMTOrdCur.mergeNote(document.getElementById('edit-notes').value, 'edit-price') : document.getElementById('edit-notes').value.trim(), _zg.note].filter(Boolean).join('\n'),
+        notes:           [ordDiscNote(window.GMTOrdCur ? GMTOrdCur.mergeNote(document.getElementById('edit-notes').value, 'edit-price') : document.getElementById('edit-notes').value.trim()), _zg.note].filter(Boolean).join('\n'),
     };
     /* ❄️ (TASK-0316) التجميد/فكّه من نافذة التعديل — لا يُسمح بتجميد ما شُحن، ولا بنقل المجمَّد إلى «شُحن» */
     let _frzJustOn = false;
@@ -7754,7 +7760,7 @@ async function notifyWithSheet(o, html, fileName, text, sheetOpts) {
                 /* انتهت مهلة «لمسة المستخدم» أثناء تجهيز الصورة ⇒ نكمل بالمسار القديم وفيه زرّ المشاركة */
             }
         }
-        const win = openWhatsAppChat(o.phone, text);         // ④ محادثة الزبون مباشرة
+        const win = openWhatsAppChat(orderWaPhone(o), text);         // ④ محادثة الزبون مباشرة
         if (!win) { showManualNotice(o, text); return false; }
 
         if (blob) showAttachBar(o, blob, name, text, savedOk);
@@ -7763,7 +7769,7 @@ async function notifyWithSheet(o, html, fileName, text, sheetOpts) {
         return true;
     } catch (e) {
         console.warn('[GMT] تبليغ استلام الطلب:', e && e.message);
-        const win = openWhatsAppChat(o.phone, text);
+        const win = openWhatsAppChat(orderWaPhone(o), text);
         showToast('⚠️ ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ') + ' — فُتحت المحادثة بالنصّ', 'err');
         return !!win;
     } finally {
@@ -7955,7 +7961,7 @@ function showManualNotice(o, txt) {
     /* (٨ ث) كان شريطاً عائماً أسفل الشاشة بزرّين — قاعدتك: لا شيء عائم. صار نافذة السؤال الموحّدة. */
     GMTAsk.choose('📲 تبليغ ' + (o.name || 'الزبون') + ' جاهز — المتصفّح منع فتح واتساب تلقائياً.', {
         title: 'تبليغ الزبون', choices: [{ k: 'go', t: 'افتح واتساب الآن', pri: 1 }, { k: 'later', t: 'لاحقاً' }]
-    }).then(k => { if (k === 'go') openWhatsAppChat(o.phone, txt); });
+    }).then(k => { if (k === 'go') openWhatsAppChat(orderWaPhone(o), txt); });
 }
 
 /* ══ اقتراح مكاتب شركات الشحن (2026-08-26 · طلب المالك) ══
@@ -8111,7 +8117,7 @@ function officeSuggest(val, which) {
    (يلغي قرار ت٨ «احذف واتساب الزبون من البطاقات» في هذه الحالة وحدها — الأحدث يغلب.) يفتح واتساب بزنس على رقم الزبون نفسه. */
 window.contactCustomerArrival = (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const d = GMTPhone.wa(o.phone);
+    const d = GMTPhone.wa(orderWaPhone(o));
     if (!d) { showToast('لا رقم لهذا الزبون', 'err'); return; }
     const dest = String(o.address || '').trim();
     const msg = 'مرحباً' + (o.name ? ' أ. ' + o.name : '') + '،\n' +
@@ -9195,7 +9201,7 @@ function pickProd(btn, jsonName) {
 window.prodSuggest = prodSuggest; window.hideProdSug = hideProdSug; window.pickProd = pickProd;
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1666'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1741'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 async function orderRowLens(btn) {
     const row = btn.closest('.item-row'), inp = row && row.querySelector('[data-field="name"]'); if (!inp) return;
@@ -9773,7 +9779,7 @@ window.custNotify = async (id) => {
 };
 window.contactCustomerPending = (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const d = GMTPhone.wa(o.phone);
+    const d = GMTPhone.wa(orderWaPhone(o));
     if (!d) { showToast('لا رقم لهذا الزبون', 'err'); return; }
     const msg = 'مرحباً' + (o.name ? ' أ. ' + o.name : '') + '،\nبخصوص طلبك' + (o.serial_code ? ' (' + o.serial_code + ')' : '') + ' من جنرال ميديا تيك:\n';
     const web = 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
@@ -9999,6 +10005,8 @@ window.upsertCustomerFromOrder = upsertCustomerFromOrder;
    واتساب بزنس فعلياً؛ وباقي المواضع كتبت `wa.me` خاماً فتفتح واتساب العادي.
    نُقل المنطقُ كلّه إلى `GMTWhatsApp` في gmt-core.js (مصدرٌ واحد للنظام) وبقيت
    هاتان الدالّتان غلافاً رقيقاً كي لا ينكسر أي نداءٍ قائم. */
+/* (STO-F100 · seq 2903) الزبون قال بالمتجر إنّ واتسابه على رقم تاني ⇐ المحادثة بتفتح عليه، والاتصال والشحن على رقمه الأساسي */
+function orderWaPhone(o) { const m = /واتساب الزبون:\s*(09\d{8})/.exec(String((o && o.notes) || '')); return m ? m[1] : (o && o.phone); }
 function waDigits(phone) {
     if (window.GMTWhatsApp) {
         const n = window.GMTWhatsApp.digits(phone);
@@ -10096,7 +10104,7 @@ function openAfterDeliveryMessage(o) {
     if (!o || !o.phone) return;
     const text = afterDeliveryText(o);
     try { navigator.clipboard.writeText(text).catch(() => {}); } catch (_) {}
-    openWhatsAppChat(o.phone, text);
+    openWhatsAppChat(orderWaPhone(o), text);
     /* (ORD-F04a2) */
     try { logContact(o, 'notify_thanks', (o.name || '') + ' · ' + (o.phone || ''), text); } catch (_) {}
     /* أثرٌ في القاعدة إن وُجد العمود (SQL 34) — كي لا تُرسَل مرّتين */
@@ -10230,7 +10238,7 @@ function openShipNotice(o, auto) {
     if (!waDigits(o.phone)) { showToast('لا يوجد رقم هاتف لهذا الزبون — لم يُبلَّغ بالشحن', 'err'); return; }
     const txt = buildNoticeText(o, 'shipped');
     if (auto && waClickAlive()) {
-        const w = openWhatsAppChat(o.phone, txt);
+        const w = openWhatsAppChat(orderWaPhone(o), txt);
         if (w) { markNotified(o, 'shipped', txt); return; }
     }
     GMTAsk.choose('🚚 شُحن أوردر ' + (o.name || 'الزبون') + (o.tracking_number ? ' — رقم التتبّع ' + o.tracking_number : '') + '.\nبلّغ الزبون بالشحن الآن على واتساب؟', {
@@ -10238,7 +10246,7 @@ function openShipNotice(o, auto) {
         choices: [{ k: 'go', t: 'بلّغه الآن', pri: 1 }]
     }).then(k => {
         if (k === 'go') {
-            const w = openWhatsAppChat(o.phone, txt);
+            const w = openWhatsAppChat(orderWaPhone(o), txt);
             if (w) markNotified(o, 'shipped', txt); else showToast('⚠️ المتصفّح منع فتح واتساب — اسمح بالنوافذ المنبثقة لهذا الموقع ثمّ ⋮ ← «📲 تبليغ الشحن»', 'err');
             return;
         }
@@ -10253,7 +10261,7 @@ window.shareOrder = async (id, mode) => {
     if (!o) return;
     const cur = window.GMTOrdCur && (mode || 'arrived') !== 'shipped' ? await GMTOrdCur.ask(o, 'ابعت', collectOf(o), GMTOrdCur.msgCur(o)) : 'usd'; if (!cur) return;
     const txt = buildNoticeText(o, mode || 'arrived', cur);
-    const win = openWhatsAppChat(o.phone, txt);
+    const win = openWhatsAppChat(orderWaPhone(o), txt);
     if (!win) { showManualNotice(o, txt); return; }
     markNotified(o, mode || 'arrived', txt);
 };
@@ -10963,6 +10971,11 @@ function getItemsFromModal(mode) {
            ولا تُرحّله (طلب المالك: «الشي اللي مكتوب كتابة لا ينتقل»). */
         if (row.dataset.pid) it.pid = row.dataset.pid;
         if (row.dataset.bc)  it.barcode = row.dataset.bc;
+        let keep = null; try { keep = JSON.parse(row.dataset.keep || 'null'); } catch (_) {}
+        const same = !!keep && String(keep.name || '').trim() === name && (!row.dataset.pid || !(keep.pid || keep.product_id) || String(keep.pid || keep.product_id) === row.dataset.pid);
+        if (same) Object.assign(it, keep, it);
+        /* بند مؤكَّد من الجرد وبلا سعر (جديد، أو انمسح سعره بتعديل قديم) ⇐ سعر الجرد */
+        if (!(Number(it.price) > 0) && it.pid) { const pr = (_prodCatalog || []).find(x => String(x.id) === String(it.pid)); if (pr && Number(pr.price) > 0) it.price = Number(pr.price); }
         items.push(it);
     });
     return items;
@@ -11062,13 +11075,58 @@ function initEditModal(o) {
     editItemCounter = 0;
     document.getElementById('edit-items-container').innerHTML = '';
     const items = parseItemsFromOrder(o);
-    items.forEach(it => addItemRow('edit', it.name, it.qty));
+    items.forEach(it => {
+        addItemRow('edit', it.name, it.qty);
+        const row = document.getElementById('edit-items-container').lastElementChild;
+        if (row) row.dataset.keep = JSON.stringify(it);   // (seq 2909) السعر والصورة بيضلّوا مع البند
+    });
     // restore price
     const priceEl = document.getElementById('edit-price');
     if (priceEl) priceEl.value = (o.price !== undefined && o.price !== null) ? o.price : 0;
     const collEl = document.getElementById('edit-collect');           // (TASK-0152) المراد تحصيله يظهر ويُعدَّل
     if (collEl) collEl.value = collectOf(o);
     try { GMTOrdCur.open('edit-price', o); } catch (_) {}
+    ordDiscOpen(o, items);
+}
+
+/* ══ (seq 2909 «نحط حسم وينربط بالفاتورة») الحسم سطر بملاحظات الأوردر؛ قيمة الطلب = قبل الحسم − الحسم.
+   فاتورة طلب المتجر بتبيّنه، ونقطة البيع بتاخد الفرق خصماً على فاتورة البيع (posOrderDiscount). بلا عمود جديد. ══ */
+const ORD_DISC_RE = /^\s*🏷️ حسم − ([\d.]+)\$\s*$/m;
+const ordR2 = v => Math.round((Number(v) || 0) * 100) / 100;
+const ordDiscOf = o => { const m = ORD_DISC_RE.exec(String((o && o.notes) || '')); return m ? ordR2(m[1]) : 0; };
+const ordLinesSum = items => (items.length && items.every(x => Number(x.price) > 0)) ? ordR2(items.reduce((s, x) => s + Number(x.price) * (Number(x.qty) || 1), 0)) : 0;
+const ordDiscNum = id => ordR2(String((document.getElementById(id) || {}).value || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''));
+let ordDisc = { base: 0, sum: 0 };
+function ordDiscPaint() {
+    const h = document.querySelector('[data-disc-hint]'); if (!h) return;
+    const d = ordDiscNum('edit-disc');
+    h.textContent = d > 0 ? 'قبل الحسم $' + ordDisc.base + ' ⇐ بعده $' + ordR2(ordDisc.base - d) : (ordDisc.sum ? 'مجموع البنود $' + ordDisc.sum : '');
+}
+function ordDiscOpen(o, items) {
+    const el = document.getElementById('edit-disc'); if (!el) return;
+    const price = ordR2(o.price), sum = ordLinesSum(items);
+    const d = ordDiscOf(o) || (sum > price && price > 0 ? ordR2(sum - price) : 0);
+    ordDisc = { base: ordR2(price + d), sum };
+    el.value = d > 0 ? d : '';
+    const pe = document.getElementById('edit-price');
+    if (pe && !pe.dataset.discWired) { pe.dataset.discWired = '1'; pe.addEventListener('input', () => { ordDisc.base = ordR2(ordDiscNum('edit-price') + ordDiscNum('edit-disc')); ordDiscPaint(); }); }
+    ordDiscPaint();
+}
+window.ordDiscInput = () => {
+    const pe = document.getElementById('edit-price'), ce = document.getElementById('edit-collect'); if (!pe) return;
+    const before = ordDiscNum('edit-price');
+    const next = ordR2(Math.max(0, ordDisc.base - Math.min(ordDiscNum('edit-disc'), ordDisc.base)));
+    const follow = ce && (ce.value === '' || Math.abs(ordDiscNum('edit-collect') - before) < 0.005);
+    pe.value = next;
+    if (follow && ce.value !== '') ce.value = next;
+    const sy = document.querySelector('[data-ordcur="edit-price"] [data-syp]');
+    if (sy && sy.style.display !== 'none' && window.GMTOrdCur) sy.value = next ? GMTOrdCur.syp(null, next).toLocaleString('en-US') : '';
+    ordDiscPaint();
+};
+function ordDiscNote(notes) {
+    const rest = String(notes || '').split('\n').filter(l => !ORD_DISC_RE.test(l)).join('\n').trim();
+    const d = Math.min(ordDiscNum('edit-disc'), ordDisc.base);
+    return d > 0 ? (rest ? rest + '\n' : '') + '🏷️ حسم − ' + d + '$' : rest;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -11711,7 +11769,7 @@ window.thawOrder = async (id) => {
 window.notifyOrderFrozen = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (!o.phone) { showToast('لا رقم لهذا الزبون', 'err'); return; }
-    openWhatsAppChat(o.phone, frozenMessage(o));
+    openWhatsAppChat(orderWaPhone(o), frozenMessage(o));
     /* (ORD-F04a2) */
     try { logContact(o, 'notify_frozen', (o.name || '') + ' · ' + (o.phone || ''), frozenMessage(o)); } catch (_) {}
     const f = Object.assign({}, freezeInfoOf(o), { notified_at: new Date().toISOString() });
@@ -11728,7 +11786,7 @@ window.notifyGoodsArrived = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (!o.phone) { showToast('لا رقم لهذا الزبون', 'err'); return; }
     if (isFrozen(o)) { showToast('الأوردر مجمَّد — فكّ التجميد قبل تبليغ وصول المنتجات', 'err'); return; }
-    openWhatsAppChat(o.phone, goodsArrivedMessage(o.name, String(o.product || '').slice(0, 120)));
+    openWhatsAppChat(orderWaPhone(o), goodsArrivedMessage(o.name, String(o.product || '').slice(0, 120)));
     /* (ORD-F04a2) */
     try { logContact(o, 'notify_goods', (o.name || '') + ' · ' + (o.phone || ''), goodsArrivedMessage(o.name, String(o.product || '').slice(0, 120))); } catch (_) {}
     const now = new Date().toISOString();
@@ -12146,12 +12204,14 @@ function storeInvoiceHTML(o, opts) {
     try { items = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : (o.items_json || []); } catch (_) { items = []; }
     if (!Array.isArray(items) || !items.length) items = [{ name: o.product || '—', qty: Number(o.qty) || 1, price: Number(o.price) || 0 }];
     const total = Number(o.price) || items.reduce((s, x) => s + (Number(x.price) || 0) * (Number(x.qty) || 1), 0);
+    /* (seq 2909) الحسم بيبيّن: بنود مسعّرة ⇒ مجموعها − قيمة الأوردر · بلا أسعار ⇒ من سطر الحسم بالملاحظات */
+    const sum = ordLinesSum(items), disc = sum ? ordR2(Math.max(0, sum - total)) : ordDiscOf(o);
     /* 🔴 (ملاحظات ١٣ ت١ ١٢:٤٣م) «فاتورة المتجر حطّلها قالب نفس فاتورة المبيع» — القالب مصدرٌ واحد (gmt-invoice-tpl.js)
        تشاركه نقطة البيع. كان هنا تصميمٌ خاصّ (A5 بسيط). الأسعار كما طلبها الزبون، والإجمالي = قيمة الأوردر المسجَّلة. */
     return GMTInvoiceTpl.storeHTML({
         ref: String(ref), name: o.name, phone: o.phone, address: o.address, notes: '',
-        items: items.map(x => ({ name: x.name || x.product_name || x.product, qty: x.qty, price: x.price })),
-        total: total, created_at: o.created_at
+        items: items.map(x => ({ name: x.name || x.product_name || x.product, qty: x.qty, price: x.price, noPrice: !(Number(x.price) > 0) })),
+        subtotal: sum || ordR2(total + disc), discount: disc, total: total, created_at: o.created_at
     }, opts || { autoPrint: true });
 }
 window.storeOrderInvoice = async (id) => {
@@ -13384,14 +13444,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1731"></script>
+<script src="gmt-pwa.js?v=20261215b1755"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1661"></script>
+<script src="gmt-brain.js?v=20261215b1755"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1731"></script>
+<script src="gmt-whatsnew.js?v=20261215b1755"></script>
 <script src="gmt-refresh.js?v=20261215b1666"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

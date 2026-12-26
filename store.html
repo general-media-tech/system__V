@@ -448,7 +448,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
   <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
-  <script src="gmt-names-en.js?v=20261215b1534"></script><script src="gmt-invoice-tpl.js?v=20261215b1534"></script>
+  <script src="gmt-names-en.js?v=20261215b1534"></script><script src="gmt-invoice-tpl.js?v=20261215b1746"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -2182,7 +2182,8 @@ async function submitOrder(name, phone, address, notes, payment) {
         store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
-        setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),600);
+        const waConfirm='مرحباً، أؤكّد طلبي رقم '+orderId+' باسم '+name+'، والإجمالي '+total.toFixed(2)+' '+CONFIG.CURRENCY+'.';
+        setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
     } else {
         // واتساب/شام كاش: رسالة واتساب هي القناة الفعلية للتاجر، فلا يضيع الطلب حتى لو تعذّر حفظه بالقاعدة.
         const [tgOk, supaRes] = await Promise.all([_within(sendTG(msg), 3000, false), _within(insertOrderToSupabase(orderData), window.__ORDER_MS, 'fail')]);
@@ -2206,7 +2207,7 @@ async function submitOrder(name, phone, address, notes, payment) {
 // ══════════════════════════════════════════════
 // INVOICE SYSTEM
 // ══════════════════════════════════════════════
-function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,total}){
+function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,total,waConfirm}){
     const overlay = document.getElementById('invoice-overlay');
     if(!overlay) return;
     const sheet = document.getElementById('invoice-sheet');
@@ -2226,6 +2227,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
             <div id="invoice-frame-wrap" style="overflow:hidden;background:#f1f5f9;border-radius:20px 20px 0 0;">
                 <iframe id="invoice-frame" title="الفاتورة" style="width:794px;height:1123px;border:0;background:#fff;transform-origin:top right;display:block;margin:0 auto;"></iframe>
             </div>
+            ${waConfirm?`<div style="padding:16px 16px 0"><a id="inv-wa-confirm" href="https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waConfirm)}" target="_blank" rel="noopener" style="background:#15803d;color:#fff;border-radius:10px;min-height:48px;padding:10px 14px;font-size:15px;font-weight:800;font-family:'Tajawal',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none"><i class="ph ph-whatsapp-logo" style="font-size:20px"></i> أكّد طلبك عبر واتساب</a><div style="font-size:12.5px;color:#4b5563;text-align:center;margin-top:6px">خطوة أخيرة ليبدأ تجهيز طلبك بسرعة.</div></div>`:''}
             <div style="padding:16px;padding-bottom:32px;display:flex;gap:10px;border-top:1px solid #f0f0f0;">
                 <button onclick="downloadInvoice()" style="flex:1;background:#D5001C;color:white;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Tajawal',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;">
                     <i class="ph ph-download-simple"></i> تحميل الفاتورة
@@ -2626,6 +2628,15 @@ function createModals(){
             <div id="co-form">
             <input type="text" id="cust-name" placeholder="الاسم الكامل *" class="w-full bg-light border border-transparent focus:border-primary rounded-[10px] p-3 text-sm mb-2 outline-none font-sans transition-colors">
             <input type="tel" id="cust-phone" placeholder="رقم الهاتف *" dir="ltr" class="w-full bg-light border border-transparent focus:border-primary rounded-[10px] p-3 text-sm mb-2 outline-none font-sans transition-colors text-right">
+            <!-- (STO-F100 · seq 2903) واتساب ما بيكشف إذا الرقم مسجّل عنده ⇐ منسأل الزبون، وبعد الطلب بيأكّد برسالة منه -->
+            <div id="cust-wa" role="radiogroup" aria-label="هل يتوفّر واتساب على هذا الرقم؟" class="mb-2">
+                <div class="text-[13px] font-bold text-gray-700 mb-1">هل يتوفّر واتساب على هذا الرقم؟ *</div>
+                <div class="flex gap-2">
+                    <label class="flex-1 flex items-center justify-center gap-2 bg-light rounded-[10px] px-3 text-sm font-bold cursor-pointer" style="min-height:44px"><input type="radio" name="cust-wa" value="yes" onchange="custWaPick()" style="width:18px;height:18px"> نعم</label>
+                    <label class="flex-1 flex items-center justify-center gap-2 bg-light rounded-[10px] px-3 text-sm font-bold cursor-pointer" style="min-height:44px"><input type="radio" name="cust-wa" value="no" onchange="custWaPick()" style="width:18px;height:18px"> لا</label>
+                </div>
+                <input type="tel" id="cust-wa-alt" hidden placeholder="رقم آخر عليه واتساب (اختياري)" aria-label="رقم آخر عليه واتساب" dir="ltr" class="w-full bg-light border border-transparent focus:border-primary rounded-[10px] p-3 text-sm mt-2 outline-none font-sans transition-colors text-right">
+            </div>
             <!-- Province selector -->
             <div class="relative mb-2">
                 <select id="cust-gov" onchange="onGovChange(this.value)" class="w-full bg-light border border-transparent focus:border-primary rounded-[10px] p-3 text-sm outline-none font-sans appearance-none text-gray-700">
@@ -2993,6 +3004,7 @@ window.selectPayment=function(method,el){
     el.querySelector('input').checked=true;
 };
 
+window.custWaPick=function(){ const no=document.querySelector('input[name="cust-wa"]:checked')?.value==='no', a=document.getElementById('cust-wa-alt'); if(a){ a.hidden=!no; if(!no) a.value=''; } };
 window.processCheckout=function(){
     const name=document.getElementById('cust-name')?.value?.trim();
     const phone=document.getElementById('cust-phone')?.value?.trim();
@@ -3002,10 +3014,15 @@ window.processCheckout=function(){
     const payment=document.querySelector('input[name="payment"]:checked')?.value||'cod';
     if(!name) return showToast('يرجى إدخال الاسم الكامل','error');
     if(!phone) return showToast('يرجى إدخال رقم الهاتف','error');
+    const waAns=document.querySelector('input[name="cust-wa"]:checked')?.value, waRaw=waAns==='no'?(document.getElementById('cust-wa-alt')?.value||'').trim():'', waAlt=waRaw?gmtNormSyPhone(waRaw):'';
+    if(!waAns){ document.getElementById('cust-wa')?.scrollIntoView({block:'center',behavior:'smooth'}); return showToast('يرجى تحديد ما إذا كان واتساب متوفّراً على رقمك','error'); }
+    if(waRaw&&!waAlt) return showToast('رقم واتساب غير صحيح — مثال: 0933000000','error');
     if(!gov) return showToast('يرجى اختيار المحافظة','error');
     // If address is empty → default to "الفرع الرئيسي" or "توصيل للمنزل"
     const address = addressInput || 'الفرع الرئيسي';
-    submitOrder(name,phone,gov+' - '+address,notes,payment);
+    /* الأوردرات بتقرا «واتساب الزبون: 09…» (orderWaPhone) وبتفتح المحادثة عليه */
+    const waNote=waAns==='yes'?'':waAlt?'واتساب الزبون: '+waAlt:'لا يتوفّر واتساب على رقم الهاتف — يرجى الاتصال';
+    submitOrder(name,phone,gov+' - '+address,[notes,waNote].filter(Boolean).join('\n'),payment);
 };
 
 window.removeFromCart=removeFromCart;
@@ -4917,7 +4934,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b1731"></script>
+<script src="gmt-pwa.js?v=20261215b1755"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

@@ -45,7 +45,7 @@ const st = {
       };
     }, ids);
     ok(d.exists && d.active, `${w}px: نافذة السلّة والإتمام موجودة وفعّالة`);
-    ok(d.formChildren === 9 && d.sumChildren === 7, `${w}px: تقسيم محتوى النموذج/الملخّص يحافظ على 9 + 7 عناصر مباشرة (${d.formChildren}+${d.sumChildren})`);
+    ok(d.formChildren === 10 && d.sumChildren === 7, `${w}px: تقسيم محتوى النموذج/الملخّص يحافظ على 10 + 7 عناصر مباشرة (${d.formChildren}+${d.sumChildren})`);
     ok(d.idCounts.every(n => n === 1), `${w}px: كلّ المعرّفات الأصلية الـ15 موجودة مرّة واحدة فقط`);
     if (w >= 1024) {
       ok(d.display === 'grid', `${w}px: تخطيط الكمبيوتر Grid فعلي (${d.display})`);

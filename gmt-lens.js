@@ -383,7 +383,13 @@
       }).join('') + (!live && ctx.learn && (S.read || modelWords(S.words, null).length) ? '<label class="lrn"><input type="checkbox" data-learn' + (S.read ? ' checked' : '') + '> أضف ما على العلبة (' + esc((S.read ? [S.read.name_on_box, S.read.model] : modelWords(S.words)).filter(Boolean).join(' · ').slice(0, 80)) + ') إلى أسمائه البديلة</label>' : '');
       /* (TASK-A0580 · المالك seq A1139 «لما بيعرض لي المنتجات في قائمة الخيارات … فيني ادخل على المنتج اتصفّح صوره الأخرى») */
       root.querySelectorAll('[data-gal]').forEach(function (g) { g.onclick = function () { gallery(R[+g.getAttribute('data-gal')].item, +g.getAttribute('data-gal')); }; g.onkeydown = function (e) { if (e.key === 'Enter') g.onclick(); }; });
+      /* (CRIT-D08 · 26 ك1) حفظ التعلّم بينطر النت، واللي بيكبس «هذا هو» مرّتين كان بينحسب اختياره مرّتين (عيّنتين · وonPick مرّتين = قطعتين بالعدّ) ⇐ كبسة وحدة، والزرّ بيقول «لحظة» */
       async function finishPick(p, rank, ob) {
+          if (S.picking) return; S.picking = true;
+          root.querySelectorAll('[data-pick],[data-ob]').forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-pick') === rank - 1 && b.hasAttribute('data-pick')) b.textContent = '⏳ لحظة'; });
+          try { await savePick(p, rank, ob); } finally { S.picking = false; }
+      }
+      async function savePick(p, rank, ob) {
           var learned = false, sampled = false;
           var lr = $('[data-learn]');
           if (ctx.learn && lr && lr.checked) {

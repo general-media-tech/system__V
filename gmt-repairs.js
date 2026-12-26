@@ -38,7 +38,7 @@
   async function aiText(o) {
     var P = o.parts.map(function (p) { return p.name + (p.order ? ' (غير متوفرة، تُطلب من الخارج بعد موافقة الزبون)' : ''); });
     var src = 'الجهاز: ' + o.device + '\nشكوى الزبون: ' + o.problem + '\nما وجده الفني: ' + o.found + (o.cause ? '\nالسبب: ' + o.cause : '') + (o.fix ? '\nالمطلوب: ' + o.fix : '') + (P.length ? '\nالقطع: ' + P.join('، ') : '') + (o.fixable ? '' : '\nالنتيجة: لا يمكن إصلاح الجهاز');
-    var D = g.GMT_DB.MAIN, r = await g.fetch(D.url + '/functions/v1/gmt-brain-chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + D.key }, body: JSON.stringify({ mode: 'json', system: SYS, question: src }) }), j = await r.json().catch(function () { return {}; });
+    var D = g.GMT_DB.MAIN, r = await g.fetch(D.url + '/functions/v1/gmt-brain-chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + D.key }, body: JSON.stringify({ mode: 'json', system: SYS, question: src }), signal: g.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined }), j = await r.json().catch(function () { return {}; });
     if (!j.answer) throw new Error('العقل مشغول هلّق. التقرير الجاهز تحت بيمشي، أو جرّب بعد شوي');
     var t = ''; try { t = String(JSON.parse(String(j.answer).replace(/^```(json)?|```$/g, '').trim()).text || '').trim(); } catch (_) {}
     if (!okText(t, src)) throw new Error('صياغة العقل ما كانت مضبوطة، فتركنا التقرير الجاهز');
