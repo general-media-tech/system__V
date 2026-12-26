@@ -4692,6 +4692,111 @@ c.settlement_id = sid;
 if (from)
 c.paid_from = from;
 } }); };
+function payCommBox(branchKey) {
+return __awaiter(this, void 0, void 0, function () {
+var out, bk, _b, rows, trs, due, invs, inv, G, L, neg, pos, batch, name, T, batch_1, batch_1_1, gs, pay, x, cash, cr, no, one, e_31_1;
+var e_31, _c;
+return __generator(this, function (_e) {
+switch (_e.label) {
+case 0:
+out = { paid: 0, left: 0, why: '', nos: [] }, bk = encodeURIComponent(branchKey);
+if (!branchKey || !window.GMTCash)
+return [2, out];
+return [4, Promise.all([
+window.sb('GET', "/rest/v1/invoice_commissions?branch_key=eq.".concat(bk, "&or=(paid.is.false,paid.is.null)&approved=is.true&select=*")),
+window.sb('GET', "/rest/v1/branch_transfers?branch_key=eq.".concat(bk, "&select=*"))
+])];
+case 1:
+_b = __read.apply(void 0, [_e.sent(), 2]), rows = _b[0], trs = _b[1];
+if (!Array.isArray(rows) || !Array.isArray(trs))
+throw new Error('ما قدرنا نقرا العمولات والصندوق');
+due = rows.filter(function (c) { return !c.paid && c.approved && !c.zeroed && !c.awaiting_collection && c.invoice_id; });
+if (!due.length)
+return [2, out];
+return [4, window.sb('GET', "/rest/v1/invoices?branch_key=eq.".concat(bk, "&select=*"))];
+case 2:
+invs = _e.sent();
+if (!Array.isArray(invs))
+throw new Error('ما قدرنا نقرا الفواتير');
+if (rows.length >= 1000 || trs.length >= 1000 || invs.length >= 1000) {
+out.why = 'many';
+return [2, out];
+}
+inv = new Map(invs.map(function (i) { return [String(i.id), i]; })), G = {};
+due.forEach(function (c) { var g = G[c.invoice_id] = G[c.invoice_id] || { rows: [], net: 0, at: '', inv: inv.get(String(c.invoice_id)) }; g.rows.push(c); g.net = r2(g.net + (Number(c.amount) || 0)); var t = String(c.approved_at || c.created_at || ''); if (!g.at || t < g.at)
+g.at = t; });
+L = Object.values(G).filter(function (g) { return Math.abs(g.net) > 0.004; }).sort(function (a, b) { return a.at.localeCompare(b.at); });
+neg = L.filter(function (g) { return g.net < 0; }), pos = L.filter(function (g) { return g.net > 0 && g.inv && !(Number(g.inv.remaining_amount) > 0.005); });
+out.left = r2(L.reduce(function (t, g) { return t + g.net; }, 0));
+if (!pos.length) {
+out.why = 'unpaid';
+return [2, out];
+}
+batch = neg.length ? [pos.concat(neg)] : pos.map(function (g) { return [g]; });
+name = ((window.branches || []).find(function (x) { return x.key_name === branchKey; }) || {}).display_name || branchKey;
+T = trs.slice();
+_e.label = 3;
+case 3:
+_e.trys.push([3, 8, 9, 10]);
+batch_1 = __values(batch), batch_1_1 = batch_1.next();
+_e.label = 4;
+case 4:
+if (!!batch_1_1.done) return [3, 7];
+gs = batch_1_1.value;
+pay = r2(gs.reduce(function (t, g) { return t + g.net; }, 0)), x = window.GMTCash.expected(invs, T), cash = r2(x.balance != null ? x.balance : x.expected);
+if (pay <= 0.004) {
+out.why = 'neg';
+return [3, 7];
+}
+if (pay > cash + 0.004) {
+out.why = 'box';
+return [3, 7];
+}
+cr = gs.reduce(function (a, g) { return a.concat(g.rows); }, []), no = gs.filter(function (g) { return g.inv && g.net > 0; }).map(function (g) { return g.inv.inv_number || ''; }).join(' · ');
+return [4, boxCommit({
+op: 'comm-' + cr.map(function (c) { return String(c.id); }).sort()[0] + '-' + cr.length, branch_key: branchKey, branch_name: name, seen: boxSeen(T), allow_over: false,
+settlement: { cashier_name: cr[0].cashier_name || null, kind: 'settlement', comm_total: pay, paid_amount: pay, withdraw_amount: 0, cash_before: cash, cash_after: r2(cash - pay), owed_after: Math.max(0, r2(out.left - pay)), invoice_count: gs.length,
+note: 'العمولة نزلت من صندوق النقطة وقت الموافقة — فاتورة ' + no + (neg.length ? ' (بعد خصم عمولة مرتجع)' : ''), created_by: 'admin' },
+stamp: cr.map(function (c) { return ({ id: c.id, amount: r2(c.amount) }); }), paid_from: 'branch_box',
+moves: [{ type: 'comm_box', kind: 'commission', amount: pay, note: 'عمولتك — فاتورة ' + no }]
+})];
+case 5:
+one = _e.sent();
+if (!one) {
+out.why = 'nofn';
+return [3, 7];
+}
+if (!one.dup)
+T = T.concat(one.moves || []);
+cr.forEach(function (c) { if (!(window.allComm || []).some(function (m) { return String(m.id) === String(c.id); }))
+(window.allComm = window.allComm || []).push(c); });
+markPaid(cr.map(function (c) { return c.id; }), one.settlement_id, 'branch_box');
+boxMerge(one.moves);
+out.paid = r2(out.paid + pay);
+out.left = r2(out.left - pay);
+out.nos.push(one.settlement_no);
+if (one.dup)
+return [3, 7];
+_e.label = 6;
+case 6:
+batch_1_1 = batch_1.next();
+return [3, 4];
+case 7: return [3, 10];
+case 8:
+e_31_1 = _e.sent();
+e_31 = { error: e_31_1 };
+return [3, 10];
+case 9:
+try {
+if (batch_1_1 && !batch_1_1.done && (_c = batch_1.return)) _c.call(batch_1);
+}
+finally { if (e_31) throw e_31.error; }
+return [7];
+case 10: return [2, out];
+}
+});
+});
+}
 function open(branchKey) {
 var _b;
 S.branchKey = branchKey || ((_b = (window.branches || [])[0]) === null || _b === void 0 ? void 0 : _b.key_name);
@@ -4741,7 +4846,7 @@ loadHistory();
 }
 function loadHistory() {
 return __awaiter(this, void 0, void 0, function () {
-var el, rows, _13, e_31;
+var el, rows, _13, e_32;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4780,9 +4885,9 @@ return '';
 }).join('') : '<div style="padding:14px;text-align:center;color:#5b6472;font-size:12px;">لا سجلات بعد</div>';
 return [3, 8];
 case 7:
-e_31 = _b.sent();
+e_32 = _b.sent();
 if (el)
-el.innerHTML = "<div style=\"padding:14px;color:#dc2626;font-size:11px;font-weight:700;\">\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0633\u062C\u0644: ".concat(esc(e_31.message), " \u2014 \u0647\u0644 \u0634\u063A\u0651\u0644\u062A GMT_SETTLEMENTS.txt\u061F</div>");
+el.innerHTML = "<div style=\"padding:14px;color:#dc2626;font-size:11px;font-weight:700;\">\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0633\u062C\u0644: ".concat(esc(e_32.message), " \u2014 \u0647\u0644 \u0634\u063A\u0651\u0644\u062A GMT_SETTLEMENTS.txt\u061F</div>");
 return [3, 8];
 case 8: return [2];
 }
@@ -4804,8 +4909,8 @@ dialog(html);
 SRC = null;
 document.querySelectorAll('.st-src').forEach(function (x) { x.onclick = function () { SRC = x.dataset.stSrc; document.querySelectorAll('.st-src').forEach(function (y) { var on = y === x; y.style.background = on ? '#1a1a1a' : '#fff'; y.style.color = on ? '#fff' : '#111'; y.style.border = on ? '2px solid #1a1a1a' : '1.5px solid #e5e7eb'; }); }; });
 document.getElementById('st-go').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var btn, OP, raw, pay_1, note, allIds, fresh, fm, _b, _c, c, f, plan, stampedCount, doneSettle, nowTr, amt_1, one, _e, o, rec_1, e_32, m, t, r0, restRow, o, ins, cut, cutRows, stampIds_1, ap, e_33;
-var e_34, _f;
+var btn, OP, raw, pay_1, note, allIds, fresh, fm, _b, _c, c, f, plan, stampedCount, doneSettle, nowTr, amt_1, one, _e, o, rec_1, e_33, m, t, r0, restRow, o, ins, cut, cutRows, stampIds_1, ap, e_34;
+var e_35, _f;
 var _this = this;
 return __generator(this, function (_g) {
 switch (_g.label) {
@@ -4846,12 +4951,12 @@ if (!f || f.paid || Math.abs(Number(f.amount) - Number(c.amount)) > 0.004)
 throw new Error('تغيّرت العمولات منذ فتح الشاشة (دُفع بعضها أو عُدّل) — أغلق الشاشة وافتحها من جديد');
 }
 }
-catch (e_34_1) { e_34 = { error: e_34_1 }; }
+catch (e_35_1) { e_35 = { error: e_35_1 }; }
 finally {
 try {
 if (_c && !_c.done && (_f = _b.return)) _f.call(_b);
 }
-finally { if (e_34) throw e_34.error; }
+finally { if (e_35) throw e_35.error; }
 }
 plan = planPay(d.periodComms, pay_1);
 stampedCount = plan.stamp.length + (plan.split ? 1 : 0);
@@ -4929,8 +5034,8 @@ case 13:
 _g.sent();
 return [3, 15];
 case 14:
-e_32 = _g.sent();
-m = 'التسوية ' + rec_1.settlement_no + ' انحفظت، بس «الصندوق بعدها» ما تحدّث — السبب: ' + (window.GMTApiErr ? GMTApiErr.say(e_32) : (e_32 && e_32.message || e_32));
+e_33 = _g.sent();
+m = 'التسوية ' + rec_1.settlement_no + ' انحفظت، بس «الصندوق بعدها» ما تحدّث — السبب: ' + (window.GMTApiErr ? GMTApiErr.say(e_33) : (e_33 && e_33.message || e_33));
 try {
 if (window.GMTBug && GMTBug.log)
 GMTBug.log('error', m, { type: 'money_write' });
@@ -4994,8 +5099,8 @@ case 24:
 _g.sent();
 return [3, 28];
 case 25:
-e_33 = _g.sent();
-return [4, say('تعذّرت التسوية: ' + e_33.message)];
+e_34 = _g.sent();
+return [4, say('تعذّرت التسوية: ' + e_34.message)];
 case 26:
 _g.sent();
 return [3, 28];
@@ -5045,7 +5150,7 @@ doWithdraw({ fromSent: t }); }; });
 root.querySelectorAll('[data-sent-no]').forEach(function (b) { b.onclick = function () { return rejectSent(b.dataset.sentNo); }; });
 root.querySelectorAll('[data-sent-doc]').forEach(function (b) {
 b.onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var t, win, path, u, e_35;
+var t, win, path, u, e_36;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -5076,12 +5181,12 @@ else
 window.location.assign(u);
 return [3, 4];
 case 3:
-e_35 = _b.sent();
+e_36 = _b.sent();
 try {
 win && win.close();
 }
 catch (_) { }
-say('تعذّر فتح الإيصال: ' + ((e_35 && e_35.message) || e_35));
+say('تعذّر فتح الإيصال: ' + ((e_36 && e_36.message) || e_36));
 return [3, 4];
 case 4: return [2];
 }
@@ -5091,7 +5196,7 @@ case 4: return [2];
 }
 function rejectSent(id) {
 return __awaiter(this, void 0, void 0, function () {
-var t, ask, why, _b, res, e_36;
+var t, ask, why, _b, res, e_37;
 return __generator(this, function (_c) {
 switch (_c.label) {
 case 0:
@@ -5127,8 +5232,8 @@ _c.sent();
 render();
 return [3, 8];
 case 5:
-e_36 = _c.sent();
-return [4, say('تعذّر الرفض: ' + ((e_36 && e_36.message) || e_36))];
+e_37 = _c.sent();
+return [4, say('تعذّر الرفض: ' + ((e_37 && e_37.message) || e_37))];
 case 6:
 _c.sent();
 return [3, 8];
@@ -5165,7 +5270,7 @@ return "<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:6px;padd
 }
 function reverseMove(id) {
 return __awaiter(this, void 0, void 0, function () {
-var t, ask, why, _b, fresh, r, r0, stamped, first, row, c, c0, e_37;
+var t, ask, why, _b, fresh, r, r0, stamped, first, row, c, c0, e_38;
 return __generator(this, function (_c) {
 switch (_c.label) {
 case 0:
@@ -5224,8 +5329,8 @@ _c.sent();
 render();
 return [3, 11];
 case 8:
-e_37 = _c.sent();
-return [4, say('تعذّر العكس: ' + ((e_37 && e_37.message) || e_37))];
+e_38 = _c.sent();
+return [4, say('تعذّر العكس: ' + ((e_38 && e_38.message) || e_38))];
 case 9:
 _c.sent();
 return [3, 11];
@@ -5384,7 +5489,7 @@ case 8: return [2];
 });
 }); };
 $('cp-go').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var btn, kd, locks, cp, rec, e_38;
+var btn, kd, locks, cp, rec, e_39;
 var _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -5431,8 +5536,8 @@ _c.sent();
 render();
 return [3, 10];
 case 8:
-e_38 = _c.sent();
-$('cp-err').textContent = (e_38 && e_38.message) || String(e_38);
+e_39 = _c.sent();
+$('cp-err').textContent = (e_39 && e_39.message) || String(e_39);
 btn.disabled = false;
 return [3, 10];
 case 9:
@@ -5533,8 +5638,8 @@ $('wd-rec').value = r2(Math.max(0, box.balance)).toFixed(2);
 el.oninput = el.onchange = upd; });
 upd();
 $('wd-go').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var btn, OP, done, fresh, f0, now, method_1, note_1, tag_1, KN_1, box1, rank_1, doneWd, aprNow, stampNow, one, _b, rec_2, aprIds_1, ids, res, got_1, posted_1, sentUsed_1, put, _c, _e, x, e_39, m, e_40_1, _f, _g, x, e_41_1, _j, _k, x, e_42_1, e_43;
-var e_40, _l, e_41, _m, e_42, _o;
+var btn, OP, done, fresh, f0, now, method_1, note_1, tag_1, KN_1, box1, rank_1, doneWd, aprNow, stampNow, one, _b, rec_2, aprIds_1, ids, res, got_1, posted_1, sentUsed_1, put, _c, _e, x, e_40, m, e_41_1, _f, _g, x, e_42_1, _j, _k, x, e_43_1, e_44;
+var e_41, _l, e_42, _m, e_43, _o;
 var _this = this;
 var _p, _q, _r;
 return __generator(this, function (_s) {
@@ -5719,8 +5824,8 @@ case 20:
 _s.sent();
 return [3, 22];
 case 21:
-e_39 = _s.sent();
-m = 'العمولة انصرفت، بس ما انكتب إنها من صندوق النقطة — السبب: ' + (window.GMTApiErr ? GMTApiErr.say(e_39) : (e_39 && e_39.message || e_39));
+e_40 = _s.sent();
+m = 'العمولة انصرفت، بس ما انكتب إنها من صندوق النقطة — السبب: ' + (window.GMTApiErr ? GMTApiErr.say(e_40) : (e_40 && e_40.message || e_40));
 try {
 if (window.GMTBug && GMTBug.log)
 GMTBug.log('error', m, { type: 'money_write' });
@@ -5741,14 +5846,14 @@ _e = _c.next();
 return [3, 16];
 case 24: return [3, 27];
 case 25:
-e_40_1 = _s.sent();
-e_40 = { error: e_40_1 };
+e_41_1 = _s.sent();
+e_41 = { error: e_41_1 };
 return [3, 27];
 case 26:
 try {
 if (_e && !_e.done && (_l = _c.return)) _l.call(_c);
 }
-finally { if (e_40) throw e_40.error; }
+finally { if (e_41) throw e_41.error; }
 return [7];
 case 27:
 _s.trys.push([27, 32, 33, 34]);
@@ -5766,14 +5871,14 @@ _g = _f.next();
 return [3, 28];
 case 31: return [3, 34];
 case 32:
-e_41_1 = _s.sent();
-e_41 = { error: e_41_1 };
+e_42_1 = _s.sent();
+e_42 = { error: e_42_1 };
 return [3, 34];
 case 33:
 try {
 if (_g && !_g.done && (_m = _f.return)) _m.call(_f);
 }
-finally { if (e_41) throw e_41.error; }
+finally { if (e_42) throw e_42.error; }
 return [7];
 case 34:
 _s.trys.push([34, 39, 40, 41]);
@@ -5791,14 +5896,14 @@ _k = _j.next();
 return [3, 35];
 case 38: return [3, 41];
 case 39:
-e_42_1 = _s.sent();
-e_42 = { error: e_42_1 };
+e_43_1 = _s.sent();
+e_43 = { error: e_43_1 };
 return [3, 41];
 case 40:
 try {
 if (_k && !_k.done && (_o = _j.return)) _o.call(_j);
 }
-finally { if (e_42) throw e_42.error; }
+finally { if (e_43) throw e_43.error; }
 return [7];
 case 41:
 if (!(SENT && !sentUsed_1)) return [3, 43];
@@ -5812,8 +5917,8 @@ case 44:
 _s.sent();
 return [3, 48];
 case 45:
-e_43 = _s.sent();
-return [4, say('تعذّر تكملة السحب' + (done.length ? ' (التسوية ' + done.join(' · ') + ' انسجّلت — راجعها قبل ما تعيد)' : '') + ':\n' + ((e_43 && e_43.message) || e_43))];
+e_44 = _s.sent();
+return [4, say('تعذّر تكملة السحب' + (done.length ? ' (التسوية ' + done.join(' · ') + ' انسجّلت — راجعها قبل ما تعيد)' : '') + ':\n' + ((e_44 && e_44.message) || e_44))];
 case 46:
 _s.sent();
 btn.disabled = false;
@@ -5832,7 +5937,7 @@ return [2];
 }
 function paySingle(commId) {
 return __awaiter(this, void 0, void 0, function () {
-var c, d, rec, e_44;
+var c, d, rec, e_45;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -5871,8 +5976,8 @@ _b.sent();
 render();
 return [3, 9];
 case 6:
-e_44 = _b.sent();
-return [4, say('تعذّر الدفع: ' + e_44.message)];
+e_45 = _b.sent();
+return [4, say('تعذّر الدفع: ' + e_45.message)];
 case 7:
 _b.sent();
 return [3, 9];
@@ -6610,7 +6715,7 @@ var s = document.getElementById('ov-acct');
 if (s)
 s.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-window.GMTSettlements = { boardSection: boardSection, boardData: boardData, overAsk: overAsk, stepsRows: stepsRows, open: open, statement: statement, statementRows: statementRows, acctOf: acctOf, acctSection: acctSection, openStatement: openStatement, lockState: lockState, statementCore: statementCore, statementMonth: statementMonth, weekOf: weekOf, statementHtml: statementHtml, statementMount: statementMount, statementPrint: statementPrint, monthName: monthName, cashMount: cashMount, cashHtml: cashHtml, cashView: cashView, closeDrift: closeDrift, driftHtml: driftHtml, doSettle: doSettle, doWithdraw: doWithdraw, paySingle: paySingle, compute: compute, stampPay: stampPay, rejectSent: rejectSent, sentRows: sentRows, reverseMove: reverseMove, closePeriod: closePeriod, periodSummary: periodSummary, loadLocks: loadLocks };
+window.GMTSettlements = { payCommBox: payCommBox, boardSection: boardSection, boardData: boardData, overAsk: overAsk, stepsRows: stepsRows, open: open, statement: statement, statementRows: statementRows, acctOf: acctOf, acctSection: acctSection, openStatement: openStatement, lockState: lockState, statementCore: statementCore, statementMonth: statementMonth, weekOf: weekOf, statementHtml: statementHtml, statementMount: statementMount, statementPrint: statementPrint, monthName: monthName, cashMount: cashMount, cashHtml: cashHtml, cashView: cashView, closeDrift: closeDrift, driftHtml: driftHtml, doSettle: doSettle, doWithdraw: doWithdraw, paySingle: paySingle, compute: compute, stampPay: stampPay, rejectSent: rejectSent, sentRows: sentRows, reverseMove: reverseMove, closePeriod: closePeriod, periodSummary: periodSummary, loadLocks: loadLocks };
 function mount() {
 if (document.getElementById('settl-btn'))
 return;
@@ -6883,7 +6988,7 @@ dd.classList.remove('open');
 return;
 }
 h = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-var enc, rows, e_45;
+var enc, rows, e_46;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -6899,8 +7004,8 @@ dd.classList.add('open');
 dd.querySelectorAll('.it[data-p]').forEach(function (el) { return el.addEventListener('click', function () { onPick(JSON.parse(el.dataset.p)); dd.classList.remove('open'); inp.value = ''; }); });
 return [3, 3];
 case 2:
-e_45 = _b.sent();
-toast('بحث المنتجات فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e_45) : e_45.message), true);
+e_46 = _b.sent();
+toast('بحث المنتجات فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e_46) : e_46.message), true);
 return [3, 3];
 case 3: return [2];
 }
@@ -6912,7 +7017,7 @@ dd.classList.remove('open'); });
 }
 function save() {
 return __awaiter(this, void 0, void 0, function () {
-var q, type, name, description, endsDate, ends_at, offer_price, original_price, product_id, products, s, targets, doTG, row, st, setSt, saved, report, e_46, e_47, b, e_48, e_49;
+var q, type, name, description, endsDate, ends_at, offer_price, original_price, product_id, products, s, targets, doTG, row, st, setSt, saved, report, e_47, e_48, b, e_49, e_50;
 var _b, _c;
 return __generator(this, function (_e) {
 switch (_e.label) {
@@ -6997,8 +7102,8 @@ saved = _e.sent();
 report.push(targets.store ? 'المتجر ✓' : 'المتجر —');
 return [3, 9];
 case 8:
-e_46 = _e.sent();
-report.push('المتجر ✗ (' + e_46.message.slice(0, 60) + ')');
+e_47 = _e.sent();
+report.push('المتجر ✗ (' + e_47.message.slice(0, 60) + ')');
 return [3, 9];
 case 9:
 setSt('نشر على الموقع الرئيسي...');
@@ -7011,8 +7116,8 @@ saved = _e.sent();
 report.push(targets.site ? 'الموقع ✓' : 'الموقع —');
 return [3, 13];
 case 12:
-e_47 = _e.sent();
-report.push('الموقع ✗ (' + e_47.message.slice(0, 60) + ')');
+e_48 = _e.sent();
+report.push('الموقع ✗ (' + e_48.message.slice(0, 60) + ')');
 return [3, 13];
 case 13:
 if (!doTG) return [3, 17];
@@ -7026,8 +7131,8 @@ b = _e.sent();
 report.push(b && b.auto ? 'تيليغرام: النشر التلقائي ⏳' : 'تيليغرام ⏳ (سجلّ الحملات)');
 return [3, 17];
 case 16:
-e_48 = _e.sent();
-report.push('تيليغرام ✗ (' + e_48.message.slice(0, 60) + ')');
+e_49 = _e.sent();
+report.push('تيليغرام ✗ (' + e_49.message.slice(0, 60) + ')');
 return [3, 17];
 case 17:
 closeForm();
@@ -7037,9 +7142,9 @@ _e.sent();
 toast('💾 ' + report.join(' · '), report.some(function (r) { return r.includes('✗'); }));
 return [3, 20];
 case 19:
-e_49 = _e.sent();
+e_50 = _e.sent();
 setSt('');
-toast('فشل الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e_49) : e_49.message), true);
+toast('فشل الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e_50) : e_50.message), true);
 return [3, 20];
 case 20: return [2];
 }
@@ -7263,7 +7368,7 @@ return [2];
 }
 function toggle(id) {
 return __awaiter(this, void 0, void 0, function () {
-var o, to, saved, t, _17, _18, e_50;
+var o, to, saved, t, _17, _18, e_51;
 var _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -7304,8 +7409,8 @@ _c.sent();
 toast(to ? '▶ فُعّل العرض ونُشر' : '⏸ أُوقف العرض وسُحب من الأسطح');
 return [3, 12];
 case 11:
-e_50 = _c.sent();
-toast('فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e_50) : e_50.message), true);
+e_51 = _c.sent();
+toast('فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e_51) : e_51.message), true);
 return [3, 12];
 case 12: return [2];
 }
@@ -7314,7 +7419,7 @@ case 12: return [2];
 }
 function del(id) {
 return __awaiter(this, void 0, void 0, function () {
-var o, _19, _20, e_51;
+var o, _19, _20, e_52;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7356,8 +7461,8 @@ _b.sent();
 toast('🗑 حُذف العرض من كل الأسطح');
 return [3, 13];
 case 12:
-e_51 = _b.sent();
-toast('فشل الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e_51) : e_51.message), true);
+e_52 = _b.sent();
+toast('فشل الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e_52) : e_52.message), true);
 return [3, 13];
 case 13: return [2];
 }
@@ -7365,7 +7470,7 @@ case 13: return [2];
 });
 }
 function refresh() {
-return __awaiter(this, void 0, void 0, function () { var e_52; return __generator(this, function (_b) {
+return __awaiter(this, void 0, void 0, function () { var e_53; return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 _b.trys.push([0, 2, , 3]);
@@ -7375,8 +7480,8 @@ _b.sent();
 renderList();
 return [3, 3];
 case 2:
-e_52 = _b.sent();
-toast('تحميل العروض فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e_52) : e_52.message), true);
+e_53 = _b.sent();
+toast('تحميل العروض فشل: ' + (window.GMTApiErr ? GMTApiErr.say(e_53) : e_53.message), true);
 return [3, 3];
 case 3: return [2];
 }
@@ -7408,7 +7513,7 @@ _edit: function (id) { var o = _offers.find(function (x) { return String(x.id) =
 openForm(o); },
 _del: del,
 _toggle: toggle,
-_tg: function (id) { return __awaiter(_this, void 0, void 0, function () { var o, e_53; return __generator(this, function (_b) {
+_tg: function (id) { return __awaiter(_this, void 0, void 0, function () { var o, e_54; return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 o = _offers.find(function (x) { return String(x.id) === String(id); });
@@ -7423,8 +7528,8 @@ _b.sent();
 toast('📣 أُرسل لحملات تيليغرام — يُنشر خلال دقيقة (إدارة الإشعارات ⇐ الحملات)');
 return [3, 4];
 case 3:
-e_53 = _b.sent();
-toast('تيليغرام: ' + (window.GMTApiErr ? GMTApiErr.say(e_53) : e_53.message), true);
+e_54 = _b.sent();
+toast('تيليغرام: ' + (window.GMTApiErr ? GMTApiErr.say(e_54) : e_54.message), true);
 return [3, 4];
 case 4: return [2];
 }
@@ -7452,8 +7557,8 @@ document.body.appendChild(inp);
 }
 inp.value = '';
 inp.onchange = function () { return __awaiter(_this, void 0, void 0, function () {
-var files, files_1, files_1_1, f, _b, _c, e_54, e_55_1;
-var e_55, _e;
+var files, files_1, files_1_1, f, _b, _c, e_55, e_56_1;
+var e_56, _e;
 return __generator(this, function (_f) {
 switch (_f.label) {
 case 0:
@@ -7479,22 +7584,22 @@ _c.apply(_b, [_f.sent()]);
 renderThumbs();
 return [3, 6];
 case 5:
-e_54 = _f.sent();
-toast(e_54.message, true);
+e_55 = _f.sent();
+toast(e_55.message, true);
 return [3, 6];
 case 6:
 files_1_1 = files_1.next();
 return [3, 2];
 case 7: return [3, 10];
 case 8:
-e_55_1 = _f.sent();
-e_55 = { error: e_55_1 };
+e_56_1 = _f.sent();
+e_56 = { error: e_56_1 };
 return [3, 10];
 case 9:
 try {
 if (files_1_1 && !files_1_1.done && (_e = files_1.return)) _e.call(files_1);
 }
-finally { if (e_55) throw e_55.error; }
+finally { if (e_56) throw e_56.error; }
 return [7];
 case 10:
 toast('اكتمل الرفع ✓');
@@ -8740,7 +8845,7 @@ catch (_) { }
 return init;
 }
 function blockedBy(url) {
-var e_56, _b;
+var e_57, _b;
 var u = String(url || '');
 try {
 for (var BLOCKED_1 = __values(BLOCKED), BLOCKED_1_1 = BLOCKED_1.next(); !BLOCKED_1_1.done; BLOCKED_1_1 = BLOCKED_1.next()) {
@@ -8749,12 +8854,12 @@ if (b.re.test(u))
 return b;
 }
 }
-catch (e_56_1) { e_56 = { error: e_56_1 }; }
+catch (e_57_1) { e_57 = { error: e_57_1 }; }
 finally {
 try {
 if (BLOCKED_1_1 && !BLOCKED_1_1.done && (_b = BLOCKED_1.return)) _b.call(BLOCKED_1);
 }
-finally { if (e_56) throw e_56.error; }
+finally { if (e_57) throw e_57.error; }
 }
 return null;
 }
@@ -8832,7 +8937,7 @@ return { ands: f, ors: ors };
 }
 var same = function (a, b) { return String(a) === String(b); };
 function rowMatches(row, F) {
-var e_57, _b, e_58, _c;
+var e_58, _b, e_59, _c;
 var _loop_1 = function (c) {
 if (c.op === 'eq' && !same(row[c.col], c.val))
 return { value: false };
@@ -8847,12 +8952,12 @@ if (typeof state_1 === "object")
 return state_1.value;
 }
 }
-catch (e_57_1) { e_57 = { error: e_57_1 }; }
+catch (e_58_1) { e_58 = { error: e_58_1 }; }
 finally {
 try {
 if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
 }
-finally { if (e_57) throw e_57.error; }
+finally { if (e_58) throw e_58.error; }
 }
 try {
 for (var _g = __values(F.ors), _j = _g.next(); !_j.done; _j = _g.next()) {
@@ -8861,12 +8966,12 @@ if (!g.some(function (c) { return same(row[c.col], c.val); }))
 return false;
 }
 }
-catch (e_58_1) { e_58 = { error: e_58_1 }; }
+catch (e_59_1) { e_59 = { error: e_59_1 }; }
 finally {
 try {
 if (_j && !_j.done && (_c = _g.return)) _c.call(_g);
 }
-finally { if (e_58) throw e_58.error; }
+finally { if (e_59) throw e_59.error; }
 }
 return true;
 }
