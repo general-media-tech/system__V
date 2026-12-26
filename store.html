@@ -1946,7 +1946,7 @@ function _refreshAllCartBtns() {
     });
 }
 
-function removeFromCart(id) { store.cart = store.cart.filter(i=>(i._cartId||i.id)!==id); updateCartBadge(); renderCartItems(); }
+function removeFromCart(id) { store.cart = store.cart.filter(i=>(i._cartId||i.id)!==id); updateCartBadge(); renderCartItems(); try { window.GMTSound && GMTSound.cue('cartDel'); } catch (_) {} }
 
 function renderCartItems() {
     const c   = document.getElementById('cart-items');

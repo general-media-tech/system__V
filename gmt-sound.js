@@ -478,6 +478,10 @@
   ALIAS.INV_COUNT_START = 'countStart'; ALIAS.INV_COUNT_MATCH = 'countMatch'; ALIAS.INV_COUNT_MISMATCH = 'countMismatch'; ALIAS.INV_LABELS_PRINT = 'labelPrint'; ALIAS.INV_CAT_NEW = 'catNew';
 
   /* ── (ل) الكاشير — OWN-12#11: عائلةٌ معدنيّة/صندوقيّة قصيرة تميّز السلّة عن المخزون والنقرات ── */
+  /* (SH-F71) سلّة المتجر والطلب */
+  reg('cartAdd', 'ORDER', 'success', 'إضافة للسلة', 'نغمة صاعدة قصيرة', function () { arp([659, 880], { step: .07, dur: .12, gain: .12 }); });
+  reg('cartDel', 'ORDER', 'info', 'حذف من السلة', 'نغمة هابطة قصيرة', function () { arp([660, 494], { step: .07, dur: .12, gain: .1 }); });
+  reg('orderSent', 'ORDER', 'success', 'انبعت الطلب', 'لحن احتفالي قصير', function () { arp([523, 659, 784, 1047], { step: .1, dur: .22, gain: .13 }); });
   reg('POS_HOLD', 'POS', 'info', 'تعليق فاتورة', 'نغمتان هابطتان ثمّ نقرةٌ ثابتة — «وُضعت جانباً»', function () { arp([523, 392], { step: .08, dur: .12, type: 'triangle', gain: .12, lp: 2600 }); tone({ f: 262, dur: .08, gain: .08, at: .18, attack: .003 }); });
   reg('POS_RESUME', 'POS', 'info', 'استرجاع فاتورة معلّقة', 'نغمتان صاعدتان ثمّ نغمةٌ مفتوحة', function () { arp([392, 523, 659], { step: .07, dur: .12, type: 'triangle', gain: .12, lp: 2800 }); });
   reg('POS_ITEM_REMOVE', 'POS', 'ui', 'حذف عنصر من السلّة', 'هبوطٌ سريع خفيف', function () { tone({ f: 520, f2: 300, type: 'triangle', dur: .09, gain: .09, attack: .003, lp: 2000 }); });
@@ -629,12 +633,21 @@
   /* ═══ (A1859 · «ركّبها على كل مكان بالنظام حتى الزبون») مكتبة الأصوات الجاهزة CC0 (sounds/ · gmt-sound-lib.js) ═══
      الأصوات العامّة (نقر · فتح · إغلاق · نجاح · خطأ · تنبيه …) تُشغَّل من المكتبة؛ **أصوات الهويّة تبقى مولَّدة** (brand · store · warranty · truck · horn · login · ready · last · order · customer).
      لو الملفّ لسّا ما انحمّل ⇒ المولَّد هالمرّة (بلا تأخير ولا صمت). إيقافها: localStorage gmt_snd_lib = 'off'. */
-  var LIB_MAP = { pop: 'interface/pluck_001', click: 'interface/click_003', tick: 'interface/tick_001', nav: 'ui51/rollover1', cash: 'casino/chips-stack-1', moneyOut: 'casino/chip-lay-1',
-    success: 'interface/confirmation_001', error: 'interface/error_001', warn: 'interface/question_001', notify: 'interface/bong_001', scan: 'ui51/click4', del: 'interface/drop_001',
-    back: 'interface/back_001', open: 'interface/open_001', close: 'interface/close_001', copy: 'interface/select_001', update: 'interface/confirmation_003', sync: 'interface/scroll_001',
-    download: 'interface/drop_003', offline: 'interface/glitch_001', online: 'interface/confirmation_002', on: 'interface/toggle_001', toggle: 'interface/toggle_002', mute: 'interface/close_003',
-    logout: 'interface/minimize_001',
-    horn: 'extra/car_horn', truck: 'extra/car_engine_start', store: 'extra/doorbell', order: 'extra/purchase' };
+  /* (SH-F71 · المالك seq 2802 · 2804 «بدي كل الأصوات … منظومة جيدة … متل أمازون وتيمو») طقم واحد متناسق (بيانو) بدل خليط ٩ حزم فيها رقائق كازينو:
+     SND02 "piano" — snd.dev (الشروط بـsounds/LICENSES.md). أكتر من ملفّ ⇒ بيدوّر بينهم حتى ما تنعاد نفس النقرة.
+     كلّ صوت مولَّد ما إله ملفّ هون ⇐ بياخد صوت فئته (LIB_SEV). هويّة الشركة والبوق والشاحنة والمصاري بيضلّوا بأصواتهم. */
+  var TAP = ['snd/tap_01', 'snd/tap_02', 'snd/tap_03', 'snd/tap_04', 'snd/tap_05'], SWIPE = ['snd/swipe_01', 'snd/swipe_02', 'snd/swipe_03'], TYPE = ['snd/type_01', 'snd/type_02', 'snd/type_03', 'snd/type_04', 'snd/type_05'];
+  var LIB_MAP = { pop: 'snd/select', click: TAP, tick: TYPE, nav: SWIPE, success: 'snd/button', error: 'snd/caution', warn: 'snd/disabled', notify: 'snd/notification', scan: 'snd/select', del: 'snd/transition_down',
+    back: 'snd/swipe_04', open: 'snd/transition_up', close: 'snd/transition_down', copy: 'snd/select', update: 'snd/notification', sync: 'snd/select', download: 'snd/transition_down',
+    offline: 'snd/toggle_off', online: 'snd/toggle_on', on: 'snd/toggle_on', toggle: 'snd/toggle_on', mute: 'snd/toggle_off', logout: 'snd/transition_down', customer: 'snd/button',
+    UI_CHECK: 'snd/toggle_on', UI_RADIO: 'snd/select', UI_TAB: SWIPE, UI_ACCORDION: SWIPE, FORM_KEY: TYPE, cartAdd: 'snd/toggle_on', cartDel: 'snd/toggle_off', orderSent: 'snd/celebration', countMatch: 'snd/celebration', ORDER_URGENT: 'snd/notification',
+    cash: 'extra/purchase', moneyOut: 'snd/transition_down', horn: 'extra/car_horn', truck: 'extra/car_engine_start', store: 'extra/doorbell', order: 'extra/purchase' };
+  var LIB_SEV = { ui: TAP, info: 'snd/select', success: 'snd/button', warn: 'snd/disabled', error: 'snd/caution', critical: 'snd/caution' }, LIB_OWN = { brand: 1, warranty: 1, login: 1, ready: 1, last: 1, count: 1 };
+  function libFile(name) {
+    var f = LIB_MAP[name]; if (!f && !LIB_OWN[name] && META[name]) f = LIB_SEV[META[name].sev];
+    return f && f.pop ? f[Math.floor(Math.random() * f.length)] : f;
+  }
+  function libWarm(L) { var a = {}; [LIB_MAP, LIB_SEV].forEach(function (m) { Object.keys(m).forEach(function (k) { [].concat(m[k]).forEach(function (f) { if (/^snd\/|purchase/.test(f)) a[f] = 1; }); }); }); L.preload(Object.keys(a)); }
   var libLoading = false;
   function libOn() { try { return localStorage.getItem('gmt_snd_lib') !== 'off'; } catch (_) { return true; } }
   function libEnsure() {
@@ -644,13 +657,13 @@
       var cs = document.currentScript, v = '';
       if (!cs) { var ss = document.getElementsByTagName('script'); for (var i = 0; i < ss.length; i++) if (/gmt-sound\.js/.test(ss[i].src || '')) { cs = ss[i]; break; } }
       var mv = cs && /[?&]v=([\w]+)/.exec(cs.src || ''); if (mv) v = '?v=' + mv[1];
-      var el = document.createElement('script'); el.src = 'gmt-sound-lib.js' + v; el.async = true;
+      var el = document.createElement('script'); el.src = 'gmt-sound-lib.js' + v; el.async = true; el.onload = function () { try { libWarm(global.GMTSoundLib); } catch (_) {} };   /* الطقم كلّه (~200 ك.ب) بينزل بعد أوّل لمسة ⇒ أوّل صوت ما بيطلع بالمولَّد */
       document.head.appendChild(el);
     } catch (_) {}
   }
   function libPlay(name, opt, m) {
     try {
-      var f = LIB_MAP[name]; if (!f || (opt && opt.synth) || !libOn()) return false;
+      var f = libFile(name); if (!f || (opt && opt.synth) || !libOn()) return false;
       var L = global.GMTSoundLib; if (!L) { libEnsure(); return false; }
       if (!L.ready(f)) { L.preload([f]); return false; }
       L.play(f, { force: true, volume: (curMul > 0 ? Math.min(1, .85 * curMul) : .85), rate: curDetune ? Math.pow(2, curDetune / 1200) : 1 });
@@ -806,6 +819,8 @@
     if (/عجز|زيادة في الصندوق/.test(t)) return 'CASH_MISMATCH';                         /* (OWN-09#32) قبل «خطأ» كي لا يبتلعه ⚠ */
     if (/^\s*(⚠|❌|⛔|🔴|✗|✖)/.test(t) || ERR_T.test(ty) || /تعذّر|تعذر|فشل|خطأ|غير صحيح|لم يُحفظ|لم تُحفظ|مرفوض/.test(t)) return 'error';
     if (WARN_T.test(ty)) return 'warn';
+    if (/(تمت الإضافة|أُضيفت الباقة).*للسلة/.test(t)) return 'cartAdd';                 /* (SH-F71) المتجر */
+    if (/تم (إرسال|استلام) طلبك/.test(t)) return 'orderSent';
     if (/تسجيل الخروج|تمّ الخروج|تم الخروج/.test(t)) return 'logout';
     if (/تسجيل الدخول|أهلاً بعودتك/.test(t)) return 'login';
     /* (OWN-09#32 · #35) أنماطٌ مالية ونظامية قبل نمط cash */
