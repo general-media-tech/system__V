@@ -4694,7 +4694,7 @@ c.paid_from = from;
 } }); };
 function payCommBox(branchKey) {
 return __awaiter(this, void 0, void 0, function () {
-var out, bk, _b, rows, trs, due, invs, inv, G, L, neg, pos, batch, name, T, batch_1, batch_1_1, gs, pay, x, cash, cr, no, one, e_31_1;
+var out, bk, _b, rows, trs, due, invs, iq, ords, ordInv, inv, G, L, neg, pos, batch, name, T, batch_1, batch_1_1, gs, pay, x, cash, cr, no, one, e_31_1;
 var e_31, _c;
 return __generator(this, function (_e) {
 switch (_e.label) {
@@ -4722,11 +4722,18 @@ if (rows.length >= 1000 || trs.length >= 1000 || invs.length >= 1000) {
 out.why = 'many';
 return [2, out];
 }
+iq = __spreadArray([], __read(new Set(due.map(function (c) { return String(c.invoice_id); }))), false).join(',');
+return [4, window.sb('GET', "/rest/v1/gmt_orders?or=(invoice_id.in.(".concat(iq, "),linked_invoice_id.in.(").concat(iq, "))&select=id,invoice_id,linked_invoice_id"))];
+case 3:
+ords = _e.sent();
+if (!Array.isArray(ords))
+throw new Error('ما قدرنا نتأكّد إذا الفاتورة مربوطة بأوردر');
+ordInv = new Set(ords.reduce(function (a, o) { return a.concat(String(o.invoice_id || ''), String(o.linked_invoice_id || '')); }, []));
 inv = new Map(invs.map(function (i) { return [String(i.id), i]; })), G = {};
 due.forEach(function (c) { var g = G[c.invoice_id] = G[c.invoice_id] || { rows: [], net: 0, at: '', inv: inv.get(String(c.invoice_id)) }; g.rows.push(c); g.net = r2(g.net + (Number(c.amount) || 0)); var t = String(c.approved_at || c.created_at || ''); if (!g.at || t < g.at)
 g.at = t; });
 L = Object.values(G).filter(function (g) { return Math.abs(g.net) > 0.004; }).sort(function (a, b) { return a.at.localeCompare(b.at); });
-neg = L.filter(function (g) { return g.net < 0; }), pos = L.filter(function (g) { return g.net > 0 && g.inv && !(Number(g.inv.remaining_amount) > 0.005); });
+neg = L.filter(function (g) { return g.net < 0; }), pos = L.filter(function (g) { return g.net > 0 && g.inv && !ordInv.has(String(g.inv.id)) && !/شحن/.test(g.inv.sale_type || '') && !(Number(g.inv.remaining_amount) > 0.005); });
 out.left = r2(L.reduce(function (t, g) { return t + g.net; }, 0));
 if (!pos.length) {
 out.why = 'unpaid';
@@ -4735,22 +4742,22 @@ return [2, out];
 batch = neg.length ? [pos.concat(neg)] : pos.map(function (g) { return [g]; });
 name = ((window.branches || []).find(function (x) { return x.key_name === branchKey; }) || {}).display_name || branchKey;
 T = trs.slice();
-_e.label = 3;
-case 3:
-_e.trys.push([3, 8, 9, 10]);
-batch_1 = __values(batch), batch_1_1 = batch_1.next();
 _e.label = 4;
 case 4:
-if (!!batch_1_1.done) return [3, 7];
+_e.trys.push([4, 9, 10, 11]);
+batch_1 = __values(batch), batch_1_1 = batch_1.next();
+_e.label = 5;
+case 5:
+if (!!batch_1_1.done) return [3, 8];
 gs = batch_1_1.value;
 pay = r2(gs.reduce(function (t, g) { return t + g.net; }, 0)), x = window.GMTCash.expected(invs, T), cash = r2(x.balance != null ? x.balance : x.expected);
 if (pay <= 0.004) {
 out.why = 'neg';
-return [3, 7];
+return [3, 8];
 }
 if (pay > cash + 0.004) {
 out.why = 'box';
-return [3, 7];
+return [3, 8];
 }
 cr = gs.reduce(function (a, g) { return a.concat(g.rows); }, []), no = gs.filter(function (g) { return g.inv && g.net > 0; }).map(function (g) { return g.inv.inv_number || ''; }).join(' · ');
 return [4, boxCommit({
@@ -4760,11 +4767,11 @@ note: 'العمولة نزلت من صندوق النقطة وقت المواف�
 stamp: cr.map(function (c) { return ({ id: c.id, amount: r2(c.amount) }); }), paid_from: 'branch_box',
 moves: [{ type: 'comm_box', kind: 'commission', amount: pay, note: 'عمولتك — فاتورة ' + no }]
 })];
-case 5:
+case 6:
 one = _e.sent();
 if (!one) {
 out.why = 'nofn';
-return [3, 7];
+return [3, 8];
 }
 if (!one.dup)
 T = T.concat(one.moves || []);
@@ -4776,23 +4783,23 @@ out.paid = r2(out.paid + pay);
 out.left = r2(out.left - pay);
 out.nos.push(one.settlement_no);
 if (one.dup)
-return [3, 7];
-_e.label = 6;
-case 6:
+return [3, 8];
+_e.label = 7;
+case 7:
 batch_1_1 = batch_1.next();
-return [3, 4];
-case 7: return [3, 10];
-case 8:
+return [3, 5];
+case 8: return [3, 11];
+case 9:
 e_31_1 = _e.sent();
 e_31 = { error: e_31_1 };
-return [3, 10];
-case 9:
+return [3, 11];
+case 10:
 try {
 if (batch_1_1 && !batch_1_1.done && (_c = batch_1.return)) _c.call(batch_1);
 }
 finally { if (e_31) throw e_31.error; }
 return [7];
-case 10: return [2, out];
+case 11: return [2, out];
 }
 });
 });

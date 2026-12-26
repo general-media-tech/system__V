@@ -53,8 +53,8 @@ begin
   if coalesce(p_img, '') <> '' and (length(p_img) > 1200000 or p_img !~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$') then raise exception 'GMT: الصورة غير صالحة أو حجمها كبير'; end if;
   sid := r.shipment_id;
   if t <> '' then   -- نفس طبقة «شحنة جاية إلي» بالأوردرات: الحالة الحيّة والتنبيه لمّا توصل. بلا اسم الزبون ورقمه
-    if sid is null then insert into gmt_shipments (ref_type, ref_no, shipping_company, tracking_number, sender_name, reason, dest_branch, link_ref, phone4, created_by, voided)
-      values ('inbound', r.code, 'المفتي', t, 'صيانة ' || r.code, 'repair', 'haleb', r.code, '3715', 'الموقع', false) returning id into sid;
+    if sid is null then insert into gmt_shipments (ref_type, ref_id, ref_no, shipping_company, tracking_number, sender_name, reason, dest_branch, link_ref, phone4, created_by, voided)
+      values ('inbound', 'repair:' || r.id, r.code, 'المفتي', t, 'صيانة ' || r.code, 'repair', 'haleb', r.code, '3715', 'الموقع', false) returning id into sid;
     else update gmt_shipments set tracking_number = t, updated_at = now() where id = sid; end if;
   end if;
   update gmt_repairs set status = 'shipped', carrier = 'المفتي', tracking = coalesce(nullif(t, ''), tracking), receipt_img = coalesce(nullif(p_img, ''), receipt_img), shipment_id = sid, updated_at = now(),
