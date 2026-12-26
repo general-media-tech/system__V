@@ -28,7 +28,7 @@ const waText = u => { const m = /[?&]text=([^&#;]*)/.exec(u); return m ? decodeU
   let { browser, pg, errs } = await H.open('admin_pos.html?tab=coupons', { init: H.ADMIN_INIT, wait: 5500 });
   await pg.evaluate(CAP);
   await pg.evaluate(() => openStoryForCustomer('سامر', '0944111222')); await pg.waitForTimeout(800);
-  ok(await pg.evaluate(() => /كوبون الستوري: 3\$/.test(document.getElementById('modal-body').innerText) && /مرّة كلّ 30 يوم/.test(document.getElementById('modal-body').innerText) && !!document.querySelector('[data-sg-give]')),
+  ok(await pg.evaluate(() => /كوبون الستوري: لحدّ 3\$/.test(document.getElementById('modal-body').innerText) && /مرّة كلّ 30 يوم/.test(document.getElementById('modal-body').innerText) && !!document.querySelector('[data-sg-give]')),
     'النافذة: قيمة الكوبون وشروطه من إعداد الستوري نفسه (3$ · مرّة كلّ ٣٠ يوم)');
   await pg.click('[data-sg-link]'); await pg.waitForTimeout(300);
   let wa = await pg.evaluate(() => window.__wa.slice());
@@ -37,15 +37,17 @@ const waText = u => { const m = /[?&]text=([^&#;]*)/.exec(u); return m ? decodeU
     '«الرابط بس» ⇐ واتساب لرقمه بالفصحى: صوّر اللي استلمته + رأيك + منشن + الرابط (بلا إيموجي)');
   let db = await H.call('/__dump');
   ok(!(db.gmt_coupons || []).some(c => c.kind === 'story'), 'الرابط بس ⇐ ما انعطى كوبون');
-  await pg.fill('#sg-handle', 'سامر'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(600);
+  for (const v of ['', '9']) { await pg.fill('#sg-value', v); await pg.click('[data-sg-give]'); await pg.waitForTimeout(400); }
+  ok(!((await H.call('/rest/v1/gmt_story_claims?select=id', undefined, 'GET')) || []).length, '(2900) بلا مبلغ أو فوق الحدّ ⇐ ما بينعطى كوبون');
+  await pg.fill('#sg-value', '2'); await pg.fill('#sg-handle', 'سامر'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(600);
   db = await H.call('/__dump');
   ok(!(db.gmt_coupons || []).some(c => c.kind === 'story'), 'اسم حساب بالعربي ⇐ مرفوض قبل الإعطاء');
   await pg.fill('#sg-handle', 'https://instagram.com/Samer.Photo'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(1000);
   db = await H.call('/__dump');
   let sc = (db.gmt_coupons || []).filter(c => c.kind === 'story');
   let cl = db.gmt_story_claims || [];
-  ok(sc.length === 1 && /^S-/.test(sc[0].code) && sc[0].phone_key === key('944111222') && sc[0].discount_value === 3 && sc[0].min_purchase === 20,
-    'انعطى كوبون ستوري ' + (sc[0] || {}).code + ' مربوط برقمه المشفّر (3$ · على 20$ وفوق)');
+  ok(sc.length === 1 && /^S-/.test(sc[0].code) && sc[0].phone_key === key('944111222') && sc[0].discount_value === 2 && sc[0].min_purchase === 20,
+    'انعطى كوبون ستوري ' + (sc[0] || {}).code + ' مربوط برقمه المشفّر (2$ اللي حدّدها المالك من أصل 3$ · على 20$ وفوق)');
   ok(cl.length === 1 && cl[0].status === 'approved' && cl[0].note === 'من ملفّ العميل' && cl[0].handle === 'samer.photo' && cl[0].coupon_code === sc[0].code, 'سطر «موافق — من ملفّ العميل» بسجلّ الستوري (لتنحسب المدّة)');
   ok((db.gmt_mk_camps || []).some(m => m.source === 'story' && JSON.stringify(m.target_keys) === JSON.stringify([key('944111222')])) && (db.gmt_audit || []).some(a => a.action === 'story_grant'), 'إشعار شخصي لحسابه + سجلّ التدقيق');
   ok(await pg.evaluate(() => /انضاف لحسابه بالمتجر ووصله إشعار/.test((document.querySelector('[data-sg-done]') || {}).innerText || '') && document.querySelector('[data-sg-give]').style.display === 'none'), 'النتيجة: «انضاف لحسابه بالمتجر ووصله إشعار»');
@@ -60,26 +62,26 @@ const waText = u => { const m = /[?&]text=([^&#;]*)/.exec(u); return m ? decodeU
   /* (ADM-X02) التأكيد صار GMTAsk.confirm (نافذة بالصفحة) — المتصفّح احتياط بس ⇐ نلتقط الاتنين ونجاوب «لا» */
   pg.once('dialog', d => { dlg.push(d.message()); d.dismiss(); });
   await pg.evaluate(() => { window.__cm = []; if (window.GMTAsk) GMTAsk.confirm = async m => { window.__cm.push(String(m)); return false; }; });
-  await pg.click('[data-sg-give]'); await pg.waitForTimeout(900);
+  await pg.fill('#sg-value', '2'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(900);
   dlg = dlg.concat(await pg.evaluate(() => window.__cm || []));
   db = await H.call('/__dump');
   ok(dlg.length === 1 && /مرّة كلّ 30 يوم/.test(dlg[0]) && db.gmt_coupons.filter(c => c.kind === 'story').length === 1, 'تاني مرّة قبل ٣٠ يوم ⇐ سؤال تأكيد · «لا» ⇐ ما انعطى');
   pg.once('dialog', d => { d.accept(); });
   await pg.evaluate(() => { if (window.GMTAsk) GMTAsk.confirm = async () => true; });
-  await pg.click('[data-sg-give]'); await pg.waitForTimeout(1200);
+  await pg.fill('#sg-value', '2'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(1200);
   db = await H.call('/__dump');
   ok(db.gmt_coupons.filter(c => c.kind === 'story' && c.phone_key === key('944111222')).length === 2 && (db.gmt_audit || []).some(a => a.action === 'story_grant' && /قبل المدّة/.test(a.reason || '')), '«إي» ⇐ انعطى كوبون تاني (مسجّل «قبل المدّة»)');
 
   // غير مسجّل بالمتجر
   await pg.evaluate(() => openStoryForCustomer('وسيم', '0966000777')); await pg.waitForTimeout(700);
-  await pg.click('[data-sg-give]'); await pg.waitForTimeout(1000);
+  await pg.fill('#sg-value', '2'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(1000);
   db = await H.call('/__dump');
   ok(db.gmt_coupons.some(c => c.kind === 'story' && c.phone_key === key('966000777')) && await pg.evaluate(() => /لسّا ما سجّل بالمتجر/.test(document.querySelector('[data-sg-done]').innerText)), 'زبون مو مسجّل بالمتجر ⇐ الكوبون محفوظ برقمه + «بيلاقيه أوّل ما يسجّل»');
 
   // طلب بالانتظار ⇐ بينقفل بنفس الكوبون
   await H.call('/rest/v1/rpc/gmt_story_claim', { p_endpoint: 'ep-R', p_handle: 'rana_x' });
   await pg.evaluate(() => openStoryForCustomer('رنا', '0955222333')); await pg.waitForTimeout(700);
-  await pg.click('[data-sg-give]'); await pg.waitForTimeout(1000);
+  await pg.fill('#sg-value', '2'); await pg.click('[data-sg-give]'); await pg.waitForTimeout(1000);
   db = await H.call('/__dump');
   const rc = db.gmt_story_claims.filter(c => c.phone_key === key('955222333'));
   ok(rc.length === 1 && rc[0].status === 'approved' && rc[0].handle === 'rana_x' && db.gmt_coupons.filter(c => c.kind === 'story' && c.phone_key === key('955222333')).length === 1 && await pg.evaluate(() => /انقفل بنفس الكوبون/.test(document.querySelector('[data-sg-done]').innerText)),

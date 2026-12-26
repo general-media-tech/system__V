@@ -61,7 +61,7 @@ const fut = d => new Date(Date.now() + d * 864e5).toISOString();
   await pg.click('[data-action="account"]'); await pg.waitForTimeout(1200);
   const acc = await pg.evaluate(() => ({ cps: [...document.querySelectorAll('[data-ac-coupon]')].map(x => x.getAttribute('data-ac-coupon')), txt: document.getElementById('gmt-acc').innerText }));
   ok(acc.cps.length === 2 && acc.cps.includes('GIFT7') && acc.cps.includes('W-AAA111') && !acc.cps.includes('W-OLD'), 'كوبوناته: الهديّة منّا + الترحيب (المستعمل ما بيطلع): ' + acc.cps.join('، '));
-  ok(/هديّة من GMT/.test(acc.txt) && /هديّة الترحيب/.test(acc.txt) && /على الإكسسوارات/.test(acc.txt) && /استعملت 1 كوبوناً/.test(acc.txt) && /شارك ستوري واحصل على 3\$/.test(acc.txt), 'نوع كلّ كوبون وشروطه · «استعملت 1» · «شارك ستوري واحصل على 3$»');
+  ok(/هديّة من GMT/.test(acc.txt) && /هديّة الترحيب/.test(acc.txt) && /على الإكسسوارات/.test(acc.txt) && /استعملت 1 كوبوناً/.test(acc.txt) && /شارك ستوري واحصل على كوبون قد يصل إلى 3\$/.test(acc.txt), 'نوع كلّ كوبون وشروطه · «استعملت 1» · «شارك ستوري واحصل على 3$»');
   await pg.click('[data-ac="use"][data-code="GIFT7"]'); await pg.waitForTimeout(900);
   ok(await pg.evaluate(() => document.getElementById('cart-modal').classList.contains('active') && document.getElementById('store-coupon-code').value === 'GIFT7' && !document.getElementById('gmt-acc')), '«استعمله» ⇐ السلّة مفتوحة والكود مكتوب');
   await pg.evaluate(() => closeModal('cart-modal'));
@@ -88,13 +88,13 @@ const fut = d => new Date(Date.now() + d * 864e5).toISOString();
 
   ({ browser, pg, errs } = await H.open('زبائن_المتجر.html#story', { init: H.ADMIN_INIT, wait: 4500 }));
   ok(await pg.evaluate(() => document.querySelectorAll('[data-st-row]').length === 2 && /\(2\)/.test(document.getElementById('st-n').textContent) && /samer\.photo/.test(document.getElementById('list').innerText)), 'زبائن المتجر ⇐ «📸 طلبات الستوري (2)» مع رابط حساب كلّ واحد');
-  await pg.click('[data-st-ok="1"]'); await pg.waitForTimeout(1000);
+  await pg.click('[data-st-ok="1"]'); await pg.waitForTimeout(300); ok(/اكتب مبلغ الكوبون/.test(await pg.textContent('#msg')), '(2900) موافقة بلا مبلغ ⇐ مرفوضة'); await pg.fill('[data-st-val="1"]', '2.5'); await pg.click('[data-st-ok="1"]'); await pg.waitForTimeout(1000);
   await pg.fill('[data-st-note="2"]', 'الستوري ما فيه ذكر لحسابنا'); await pg.click('[data-st-no="2"]'); await pg.waitForTimeout(1000);
   db = await H.call('/__dump');
   cl = db.gmt_story_claims;
   const sc = (db.gmt_coupons || []).find(c => c.kind === 'story') || {};
-  ok(cl[0].status === 'approved' && /^S-[0-9A-F]{6}$/.test(sc.code) && sc.phone_key === key('944111222') && Number(sc.discount_value) === 3 && cl[0].coupon_code === sc.code && cl[0].decided_by,
-    '✅ موافقة ⇐ كوبون ' + sc.code + ' (3$) بحساب سامر · مين وافق');
+  ok(cl[0].status === 'approved' && /^S-[0-9A-F]{6}$/.test(sc.code) && sc.phone_key === key('944111222') && Number(sc.discount_value) === 2.5 && cl[0].coupon_code === sc.code && cl[0].decided_by,
+    '✅ موافقة ⇐ كوبون ' + sc.code + ' (2.5$) بحساب سامر · مين وافق');
   ok(cl[1].status === 'rejected' && cl[1].note === 'الستوري ما فيه ذكر لحسابنا' && (db.gmt_mk_camps || []).filter(c => c.source === 'story').length === 2, '❌ رفض بسبب ⇐ إشعار للزبونة · وإشعار «كوبونك جاهز» لسامر');
   ok(['story_approve', 'story_reject'].every(a => (db.gmt_audit || []).some(x => x.action === a)), 'القرارين بسجلّ التدقيق');
   ok(!errs.filter(real).length, 'بلا أخطاء صفحة: ' + errs.slice(0, 2).join(' | '));

@@ -9,7 +9,7 @@
   /* ══ (seq 2098) نفس رابط الستوري من جهاز الأدمن/الموظّف ⇐ «أعطه كوبون الستوري» — المالك: «نفس الرابط ولكن من جهاز
      الادمن او جهاز الموظف يفتح وينشا له الكوبون بعد ما الشخص يشاركنا ستوري … ندخل على محادثته وندخل من نفس الرابط».
      · الرابط بالرسالة: store.html?story=1&o=<رقم الأوردر> (من الأوردرات) أو &inv=<رقم الفاتورة> (من نقطة البيع) ⇐ بيعبّي الاسم والرقم.
-     · الكوبون من gmt_story_grant نفسها (نفس قيمة وشروط إعداد الستوري · «مرّة كلّ N يوم» بتنسأل) — الخادم بيرفض بلا جلسة موظّف.
+     · الكوبون من gmt_story_grant نفسها (شروط إعداد الستوري · والمبلغ بيحدّده الموظّف وقتها لحدّ قيمة الإعداد — seq 2900 · «مرّة كلّ N يوم» بتنسأل) — الخادم بيرفض بلا جلسة موظّف.
      · الزبون ما بيشوف هالورقة أبداً: جهاز بلا جلسة موظّف ⇐ مسار الزبون العادي. ══ */
   function staffBy() { try { var s = JSON.parse(ls('gmt_session') || 'null') || {}; return String(s.display_name || s.name || s.username || ''); } catch (_) { return ''; } }
   function rest(path) {
@@ -31,11 +31,14 @@
     sheet('store-story-staff', '<h3>📸 كوبون ستوري</h3><p class="ac-sub">جارٍ التحميل…</p>');
     whoFromLink(q).then(function (w) {
       _sg = w || {};
+      return rpc('gmt_story_public', {}).then(function (p) { _sg.max = Number((p || {}).discount_value) || 0; _sg.type = (p || {}).discount_type || 'fixed'; }, function () {});
+    }).then(function () {
       sheet('store-story-staff', '<h3>📸 كوبون ستوري — من جهاز الموظّف</h3>' +
         '<p class="ac-sub">الزبون شارك الستوري؟ عبّي/تأكّد من بياناته واكبس «أعطه الكوبون» — بينضاف لحسابه بالمتجر وبيمشي برقمه بس.' + (_sg.ref ? '<br><b>' + esc(_sg.ref) + '</b>' : '') + '</p>' +
         '<label style="font-size:12px;font-weight:700">الاسم</label><input class="ac-in" style="direction:rtl;font-family:Tajawal,Cairo,sans-serif" data-sg-name value="' + esc(_sg.name || '') + '">' +
         '<label style="font-size:12px;font-weight:700">رقم الموبايل</label><input class="ac-in" inputmode="tel" data-sg-phone value="' + esc(_sg.phone || '') + '">' +
         '<label style="font-size:12px;font-weight:700">حسابه على إنستغرام (اختياري)</label><input class="ac-in" data-sg-handle placeholder="username" autocomplete="off">' +
+        '<label style="font-size:12px;font-weight:700">قدّيش الكوبون؟ ' + (_sg.type === 'percent' ? '(%)' : '($)') + (_sg.max ? ' — لحدّ ' + _sg.max : '') + '</label><input class="ac-in" inputmode="decimal" data-sg-value placeholder="إنت بتقرّر المبلغ" autocomplete="off">' +
         '<button type="button" class="ac-b w" data-ac="sg-give"><i class="ph ph-gift"></i> شارك ستوري — أعطه الكوبون</button>' +
         '<div data-sg-res style="margin-top:10px"></div>' +
         '<button type="button" class="ac-b g w" style="margin-top:8px" data-ac="sg-cust">شوف الصفحة متل الزبون</button>');
@@ -47,6 +50,8 @@
     var name = g('name'), phone = g('phone').replace(/[^\d+]/g, ''), handle = g('handle').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '');
     if (phone.replace(/\D/g, '').length < 9) { toast('اكتب رقم موبايل الزبون صحيح', 'error'); return; }
     if (handle && !/^[A-Za-z0-9._]{2,30}$/.test(handle)) { toast('اسم حساب إنستغرام غلط — أحرف إنكليزية وأرقام ونقطة وشحطة سفلية بس', 'error'); return; }
+    var val = Number(g('value').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[,٫]/g, '.'));
+    if (!(val > 0) || (_sg.max && val > _sg.max)) { toast('اكتب مبلغ الكوبون' + (_sg.max ? ' — لحدّ ' + _sg.max : ''), 'error'); return; }
     if (!regOk) {
       var bb = box() && box().querySelector('[data-ac="sg-give"]'); if (bb) bb.disabled = true;
       rpc('gmt_story_registered', { p_phone: phone }).then(function (c) {
@@ -57,7 +62,7 @@
       return;
     }
     var b = box() && box().querySelector('[data-ac="sg-give"]'); if (b) b.disabled = true;
-    rpc('gmt_story_grant', { p_phone: phone, p_name: name, p_handle: handle || null, p_by: staffBy(), p_force: !!force }).then(function (r) {
+    rpc('gmt_story_grant_v', { p_phone: phone, p_value: val, p_name: name, p_handle: handle || null, p_by: staffBy(), p_force: !!force }).then(function (r) {
       if (b) b.disabled = false;
       var out = box() && box().querySelector('[data-sg-res]');
       if (r && r.why === 'wait') {
@@ -66,7 +71,7 @@
       }
       if (!r || !r.ok || !r.code) {
         var w = r && r.why;
-        toast(w === 'staff_only' ? 'لازم تكون داخل بحساب موظّف على هالجهاز' : w === 'no_reward' ? 'إعداد الستوري لسّا بلا قيمة كوبون — من إدارة نقطة البيع ⇐ 📸 ستوري وخذ كوبون' : w === 'phone' ? 'رقم الموبايل غلط' : 'تعذّر إنشاء الكوبون — جرّب مرّة تانية', 'error');
+        toast(w === 'staff_only' ? 'لازم تكون داخل بحساب موظّف على هالجهاز' : w === 'no_reward' ? 'إعداد الستوري لسّا بلا قيمة كوبون — من إدارة نقطة البيع ⇐ 📸 ستوري وخذ كوبون' : w === 'phone' ? 'رقم الموبايل غلط' : w === 'value' ? 'المبلغ لازم يكون أكبر من صفر ولحدّ ' + r.max : 'تعذّر إنشاء الكوبون — جرّب مرّة تانية', 'error');
         return;
       }
       _sg.code = r.code; _sg.phone = phone; _sg.name = name;
