@@ -1413,7 +1413,16 @@ function _patchCards(before) {
 const HOME_SYNC = 3, HOME_KIDS = 3, HOME_ROW = 12; const _homeOpen = new Set();
 function _homeRow(row, cat, prods) {
     const cut = prods.length > HOME_ROW + 2 ? HOME_ROW : prods.length;
-    prods.slice(0, cut).forEach(p => row.appendChild(_buildProductCard(_cur(p))));
+    _homeCards(row, prods, 0, cut); _homeAll(row, cat, prods, cut);
+}
+function _homeCards(row, prods, a, z) { for (let i = a; i < z; i++) row.appendChild(_buildProductCard(_cur(prods[i]))); }
+/* (CRIT-F14) الصفّ المؤجَّل: كلّ ٣ بطاقات بدفعة (كان الصفّ كلّه دفعة وحدة) — نفس الترتيب ونفس النتيجة */
+function _homeRowLazy(row, cat, prods) {
+    const cut = prods.length > HOME_ROW + 2 ? HOME_ROW : prods.length;
+    for (let a = 0; a < cut; a += 3) _slice(() => _homeCards(row, prods, a, Math.min(cut, a + 3)), 'row');
+    _slice(() => _homeAll(row, cat, prods, cut), 'row');
+}
+function _homeAll(row, cat, prods, cut) {
     if (cut < prods.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'row-all'; b.innerHTML = `<b>+${prods.length - cut}</b><span>عرض الكل</span>`; b.setAttribute('aria-label', 'عرض كل منتجات ' + cat.name); b.onclick = () => GMTCat.go(cat.id); row.appendChild(b); }
 }
 function renderProducts() {
@@ -1495,7 +1504,7 @@ function renderProducts() {
                 frag.appendChild(L.btn); }
             section.hidden = true; L.list.push({ sec: section, row, cat, prods });
             L.btn.textContent = `عرض باقي أقسام ${L.name} (${L.list.length})`;
-        } else if (_nRow++ < HOME_SYNC) _homeRow(row, cat, prods); else _slice(() => _homeRow(row, cat, prods), 'row');
+        } else if (_nRow++ < HOME_SYNC) _homeRow(row, cat, prods); else _homeRowLazy(row, cat, prods);
         frag.appendChild(section);
         _blocks.push({ cat: cat, prods: prods });
         prods.forEach(function (x) { _shown.add(x.id); });
@@ -3317,7 +3326,10 @@ function openProductModal(productId, opt){
    لا خصم ولا سعر جديد: يُضاف المختار مع المنتج للسلّة بأسعاره. */
 /* (المالك seq B677) «لما يشتري كاميرا تعطيه الحقيبة · لوح إضاءة بال 26 · كفر الها · حقيبة الكتف · بطاريات إضافية» — «درون: حماية شفرات … الحقيبة»
    العنصر الثالث (اختياري) في كلّ زوج = نمط الاسم المطلوب داخل ذلك القسم */
-function _catPath(id){ const c=(store.categories||[]).find(x=>String(x.id)===String(id)); if(!c) return ['','']; const t=c.parent_id?(store.categories||[]).find(x=>String(x.id)===String(c.parent_id)):null; return t?[t.name,c.name]:[c.name,'']; }
+/* (CRIT-F14) فهرس بدل البحث بكلّ الأقسام مع كلّ منتج — كان ياخد ~نصّ ثانية من فتح المتجر على الموبايل الضعيف */
+let _cpL=null,_cpN=0,_cpM=null;
+function _catPath(id){ const L=store.categories||[]; if(_cpL!==L||_cpN!==L.length){ _cpL=L; _cpN=L.length; _cpM=new Map(); L.forEach(c=>{ const k=String(c.id); if(!_cpM.has(k)) _cpM.set(k,c); }); }
+  const c=_cpM.get(String(id)); if(!c) return ['','']; const t=c.parent_id?_cpM.get(String(c.parent_id)):null; return t?[t.name,c.name]:[c.name,'']; }
 /* (TASK-A0509 · المالك seq 753–754 «الطقم يتصرّف بغباء … درون نيو عم تروح غراض لغير شي · ميني 3 عم ياخد RC موشن») المنطق كلّه في gmt-kit.js:
    المتوفّر فقط · ملحق الدرون باسم موديله بالضبط · بطارية/شاحن الكاميرا وهود/غطاء العدسة من دليل التوافقيات · لا ريموتات · لا مطابقة بالاحتواء.
    tools/kit_audit.js يفحص اقتراحات **كلّ** منتجات المتجر الحيّ ويفشل عند أيّ مخالفة — يُشغَّل قبل أيّ تعديل على الربط. */
