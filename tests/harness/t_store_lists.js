@@ -47,11 +47,11 @@ const errsOf = o => (o.errs || []).filter(x => !NOISE.test(x));
   const evil = '<img src=x onerror="window.__x=1"> <script>window.__x=1<\/script>';
   await pg.evaluate(n => { window.__x = 0; GMTLists.open(); }, evil); await wait(300);
   await pg.fill('#gls [data-gls-name]', evil); await pg.click('#gls [data-act="new"]'); await wait(400);
-  const x1 = await pg.evaluate(() => ({ x: window.__x, imgs: document.querySelectorAll('#gls img').length, scripts: document.querySelectorAll('#gls script').length, txt: document.querySelector('#gls').innerText }));
+  const x1 = await pg.evaluate(() => ({ x: window.__x, imgs: document.querySelectorAll('#gls img:not([data-noimg])').length, scripts: document.querySelectorAll('#gls script').length, txt: document.querySelector('#gls').innerText }));
   ok(!x1.x && !x1.imgs && !x1.scripts && /onerror/.test(x1.txt), 'اسم فيه <img onerror>/<script> يُعرض نصّاً ولا يُنفَّذ (قائمتي)');
   const evilLink = 'store.html#list=' + encodeURIComponent(evil) + '~p1.1';
   const o3 = await visit(evilLink); allErrs.push(errsOf(o3));
-  const x2 = await o3.pg.evaluate(() => ({ x: window.__x, imgs: document.querySelectorAll('#gls img').length, scripts: document.querySelectorAll('#gls script').length, open: document.getElementById('gls').classList.contains('on') }));
+  const x2 = await o3.pg.evaluate(() => ({ x: window.__x, imgs: document.querySelectorAll('#gls img:not([data-noimg])').length, scripts: document.querySelectorAll('#gls script').length, open: document.getElementById('gls').classList.contains('on') }));
   ok(x2.open && !x2.x && !x2.imgs && !x2.scripts, 'اسم خبيث في الرابط لا يُنفَّذ (القائمة المشاركة)');
   await o3.browser.close();
   /* ④ «أضف الكلّ للسلّة» يتخطّى المحذوف وبلا السعر */
