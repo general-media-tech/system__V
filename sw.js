@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261215b1591';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261215b1594';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -100,7 +100,7 @@ const CORE = [
   './gmt-theme.css', './lib/tailwind.css',
   './gmt-config.js', './gmt-core.js', './gmt-staff.js', './gmt-sync.js',
   './gmt-image-guard.js', './gmt-warmup.js', './gmt-hints.js',
-  './gmt-brand.js', './gmt-auth.js', './gmt-pwa.js', './gmt-updater.js',
+  './gmt-brand.js', './gmt-auth.js', './gmt-pwa.js', './gmt-cine.js', './gmt-updater.js',
   './manifest.json',
   /* (2026-10-04 ي) الواجهةُ الرئيسيّة الجديدة تحتاجها لتفتح بلا إنترنت */
   './gmt-ui.css', './gmt-tools.js', './gmt-account.js', './gmt-icons.js', './gmt-home.js', './gmt-ask.js',
