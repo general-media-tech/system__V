@@ -179,6 +179,7 @@ e.preventDefault();
 function intro() { return doc.querySelector('#gmt-intro,#gmt-first-splash[data-boot]'); }
 function ask() { if (ov)
 doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
+var LKB = '#gmt-pin-lock.lk-wait{align-items:flex-start!important;overflow:hidden!important}#gmt-pin-lock.lk-wait .lk-pad,#gmt-pin-lock.lk-wait .lk-dots,#gmt-pin-lock.lk-wait .lk-err,#gmt-pin-lock.lk-wait .lk-ft,#gmt-pin-lock.lk-wait [data-p-bio]{display:none!important}#gmt-pin-lock.lk-wait .lk{margin:0 auto;padding-top:8vh}';
 function lock() {
 if (ov)
 return;
@@ -197,7 +198,7 @@ ov._gmtClose = function () { };
 if (!doc.getElementById('gmt-pin-lk')) {
 var st = doc.createElement('style');
 st.id = 'gmt-pin-lk';
-st.textContent = LK;
+st.textContent = LK + LKB;
 doc.head.appendChild(st);
 }
 ov.innerHTML = '<div class="lk" role="dialog" aria-label="رمز فتح التطبيق"><img class="lk-logo" src="logo.jpg" alt="General Media Tech" width="150" height="150"><div class="lk-hi">أهلاً ' + esc(C.name()) + '</div><i class="lk-line"></i><div class="lk-sub">اكتب رمز الفتح</div>' +
@@ -240,6 +241,9 @@ err('الرمز غلط');
 function auto() { if (ov && can && !pin && doc.visibilityState === 'visible')
 bio(); }
 onVis = function () { setTimeout(auto, 250); };
+function waitUi(on) { if (!ov)
+return; ov.classList.toggle('lk-wait', !!on); var x = q('.lk-sub'); if (x)
+x.textContent = on ? 'افتح ببصمتك أو وجهك' : 'اكتب رمز الفتح'; }
 function bio() {
 return __awaiter(this, void 0, void 0, function () { var _3; return __generator(this, function (_a) {
 switch (_a.label) {
@@ -247,6 +251,7 @@ case 0:
 if (busy)
 return [2];
 busy = true;
+waitUi(true);
 _a.label = 1;
 case 1:
 _a.trys.push([1, 3, , 4]);
@@ -262,6 +267,7 @@ _3 = _a.sent();
 return [3, 4];
 case 4:
 busy = false;
+waitUi(false);
 ask();
 return [2];
 }
@@ -400,9 +406,12 @@ doc.addEventListener('pointerdown', ask, true);
 if (!e.bio)
 setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - g.performance.now()));
 }
+if (e.bio && doc.visibilityState === 'visible')
+waitUi(true);
 if (e.bio)
 bioCan().then(function (y) { if (!ov)
 return; if (!y) {
+waitUi(false);
 ask();
 return;
 } q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
