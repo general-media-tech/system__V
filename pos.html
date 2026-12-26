@@ -1471,7 +1471,7 @@ window.GMT_FEATURES = [
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261215b1373" defer></script>
 <script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-invoice-tpl.js?v=20261215b1517"></script><script src="gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-names-en.js?v=20261215b1517"></script><script src="gmt-invoice-tpl.js?v=20261215b1517"></script><script src="gmt-poscmd.js?v=20261215b1292"></script>
 <script src="gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261221a1" defer></script>
@@ -4544,6 +4544,8 @@ function _posRowCur(cur) {
   var unit = function (it) { if (!cur) return posSypUnit(it); try { if (window.GMTFx && GMTFx.sypOf) return GMTFx.sypOf(Number(it.price) || 0, it.prod && it.prod.id, rate); } catch (_) {} return Math.round((Number(it.price) || 0) * rate); };
   return { price: function (it) { return syp ? unit(it).toLocaleString('en-US') : it.price.toFixed(2); }, line: function (it) { return syp ? (unit(it) * it.qty).toLocaleString('en-US') : (it.price * it.qty).toFixed(2); } };
 }
+/* (PRT-F61 · seq 2792) اسم المنتج على الفاتورة بالإنجليزي (gmt-names-en.js) — ما إلو ترجمة ⇒ اسمه كما هو */
+function _invName(n) { return window.GMTNameEnHTML ? GMTNameEnHTML(n, escH) : escH(n); }
 function buildRowsB(items, cur) {
   /* الليرة: سعر الوحدة مقرَّب ثم × الكمية = إجمالي السطر، ومجموع الأسطر = إجمالي الفاتورة (Y2) */
   var _c = _posRowCur(cur), _p = _c.price, _line = _c.line;
@@ -4554,7 +4556,7 @@ function buildRowsB(items, cur) {
     if (_comps) {
       return '<tr style="background:#fff7f7">'
         + '<td style="font-size:11px;text-align:center;color:#555;">' + (i+1) + '</td>'
-        + '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(item.prod.name) + '</td>'
+        + '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + _invName(item.prod.name) + '</td>'
         + '<td>' + item.qty + '</td>'
         + '<td>باقة</td>'
         + '<td>' + _p(item) + '</td>'
@@ -4564,7 +4566,7 @@ function buildRowsB(items, cur) {
         + _comps.map(function (c) {
           return '<tr class="pkg-sub">'
             + '<td></td>'
-            + '<td style="padding-inline-start:18px;font-size:12px;color:#333">↳ ' + escH(c.prod.name) + '</td>'
+            + '<td style="padding-inline-start:18px;font-size:12px;color:#333">↳ ' + _invName(c.prod.name) + '</td>'
             + '<td style="font-size:12px">' + c.qty + '</td>'
             + '<td style="font-size:12px">قطعة</td>'
             + '<td></td><td></td>'
@@ -4574,7 +4576,7 @@ function buildRowsB(items, cur) {
     }
     return '<tr>'
       + '<td style="font-size:11px;text-align:center;color:#555;">' + (i+1) + '</td>'
-      + '<td>' + escH(item.prod.name) + posSerialLine(item) + '</td>'
+      + '<td>' + _invName(item.prod.name) + posSerialLine(item) + '</td>'
       + '<td>' + item.qty + '</td>'
       + '<td>قطعة</td>'
       + '<td>' + _p(item) + '</td>'
@@ -4591,7 +4593,7 @@ function buildRowsCanon(items, cur) {
   return items.map(function(item, i) {
     return '<tr>'
       + '<td class="col-no">' + (i+1) + '</td>'
-      + '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>' /* (WAR-D01a) */
+      + '<td class="col-desc">' + _invName(item.prod.name) + posSerialLine(item) + '</td>' /* (WAR-D01a) */
       + '<td class="col-qty">' + item.qty + '</td>'
       + td('col-price', _c.price(item))
       + td('col-total', _c.line(item))

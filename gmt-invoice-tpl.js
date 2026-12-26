@@ -65,7 +65,7 @@
     fmt = fmt || function (v) { return v.toFixed(2); };
     var html = (items || []).map(function (it, i) {
       var q = Number(it.qty) || 1, p = Number(it.price) || 0;
-      return '<tr><td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td><td>' + esc(it.name || '—') + '</td><td>' + q +
+      return '<tr><td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td><td>' + (global.GMTNameEnHTML ? global.GMTNameEnHTML(it.name || '—', esc) : esc(it.name || '—')) + '</td><td>' + q +
              '</td><td>قطعة</td><td>' + fmt(p) + '</td><td>' + fmt(p * q) + '</td><td>' + esc(it.note || '') + '</td></tr>';
     }).join('');
     /* (المالك seq B678) لا صفوف فارغة: عدد الأسطر = عدد المنتجات */
