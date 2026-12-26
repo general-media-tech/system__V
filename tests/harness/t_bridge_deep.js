@@ -30,7 +30,7 @@ const png = (r, g, b, pat) => { const z = require('zlib'), w = 16, h = 16, rows 
       const body = /cover/.test(n) ? png(220, 20, 20, 'diag') : n === 'cam.png' ? png(20, 20, 20, 'anti') : n === 'other1.png' ? png(30, 200, 30, 'check') : png(20, 20, 200, 'stripes');
       r.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body }); });
     let brainQ = '', brainAns = '{"pick":2,"confidence":92,"why":"R6 مارك 2 = EOS R6 Mark II"}';
-    await ctx.route(BRAIN_URL, r => { const b = JSON.parse(r.request().postData() || '{}'); brainQ = b.question || '';
+    await ctx.route(BRAIN_URL + '-chat', r => { const b = JSON.parse(r.request().postData() || '{}'); brainQ = b.question || '';
       const k = (brainQ.split('\n').find(l => /Mark II/.test(l)) || '').match(/^\[(\d+)\]/); if (/"pick":2/.test(brainAns) && k) brainAns = brainAns.replace('"pick":2', '"pick":' + k[1]);
       r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ answer: brainAns }) }); });
     await pg.evaluate(u => { try { localStorage.setItem('gmt_brain_endpoint', u); } catch (_) {} if (window.GMTEndpoint && GMTEndpoint.set) try { GMTEndpoint.set('brain', u); } catch (_) {} }, BRAIN_URL);
