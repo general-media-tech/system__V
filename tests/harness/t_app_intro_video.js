@@ -5,7 +5,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   const { browser, pg, errs } = await H.open('home.html', { w: 390, h: 844, wait: 800 });
   const r = await pg.evaluate(() => { try { localStorage.setItem('gmt_intro_seen_app', '1'); localStorage.setItem('gmt_intro_seen', 'old-build'); localStorage.removeItem('gmt_intro_vid_ts'); } catch (_) {} return { has: !!window.GMTIntro, pv: !!(window.GMTIntro && GMTIntro.playVideo), why: window.GMTIntro && GMTIntro.why && GMTIntro.why() }; });
   ok(r.has && r.pv, 'GMTIntro.playVideo موجودة');
-  ok(r.why === 'تحديثٌ جديد' || r.why === 'أوّل تشغيلٍ على هذا الجهاز', 'نسخة جديدة ⇒ السبب «تحديث»: ' + r.why);
+  ok(!r.why || r.why === 'أوّل تشغيلٍ على هذا الجهاز', 'نسخة جديدة ⇒ بلا إنترو (seq 2899): ' + r.why);
   const thr = await pg.evaluate(() => { localStorage.setItem('gmt_intro_vid_ts', String(Date.now() - 3600e3)); return GMTIntro.why(); });
   ok(!thr || thr === 'طلبٌ صريح بالرابط', 'خلال ٦ ساعات من آخر انترو ⇒ لا تكرار: ' + thr);
   await pg.evaluate(() => { const p = GMTIntro.playVideo(); window.__pv = p; });

@@ -290,13 +290,14 @@ a.btn{text-decoration:none}
   var S = document.getElementById('gmt-first-splash'), B = null;
   try {
     var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-    var cam = +localStorage.getItem('gmt_cam_at') || 0, want = app && sessionStorage.getItem('gmt_intro_sess') !== '1' && sessionStorage.getItem('gmt_upd_vid') !== '1' && !(cam && Math.abs(Date.now() - cam) < 600000);
+    var cam = +localStorage.getItem('gmt_cam_at') || 0, want = app && localStorage.getItem('gmt_intro_seen_app') !== '1' && sessionStorage.getItem('gmt_intro_sess') !== '1' && sessionStorage.getItem('gmt_upd_vid') !== '1' && !(cam && Math.abs(Date.now() - cam) < 600000);
     var start = function (sound) {
       if (!S.isConnected || B || !window.GMTCine) return; var sub = document.getElementById('gmt-first-splash-sub'); sub.style.cssText += ';position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:16px;right:16px;margin:auto;visibility:hidden'; setTimeout(function () { sub.style.visibility = ''; }, 6000);
       var c = GMTCine.play(S, { sound: sound, onEnd: function () { B.ended = true; if (B.onEnd) B.onEnd(); } }); if (c) { B = { el: S, cine: c, ended: false }; [].forEach.call(S.children, function (x) { if (x !== c.root && x !== sub && x.tagName !== 'STYLE') x.style.visibility = 'hidden'; }); }
     };
     if (want) { start(true); if (B) { S.setAttribute('data-boot', '1'); S.style.animation = 'none'; S.style.opacity = '1'; window.__gmtBootIntro = B; } }
-    else setTimeout(function () { start(false); }, 600);
+    /* (HOME-F17 · seq 2899 «الانترو فقط لمّا تنقفل الشاشة») فتحة عادية وتأخّرت ⇒ اللوغو ثابت، لا إنترو ولا دوّارة */
+    else setTimeout(function () { if (!S.isConnected) return; var sub = document.getElementById('gmt-first-splash-sub'); [].forEach.call(S.children, function (x) { if (x !== sub && x.tagName !== 'STYLE') x.style.display = 'none'; }); sub.style.visibility = 'hidden'; setTimeout(function () { sub.style.visibility = ''; }, 6000); var im = document.createElement('img'); im.src = 'logo.jpg'; im.alt = 'General Media Tech'; im.width = im.height = 150; S.style.background = '#fff'; S.insertBefore(im, S.firstChild); }, 600);
   } catch (_) {}
   function gone() {
     if (!S.isConnected || (B && B.taken)) return;
