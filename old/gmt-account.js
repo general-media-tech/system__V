@@ -2177,7 +2177,7 @@ return;
 P.settings({ must: true }); }).catch(function () { }); }
 document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending)
 setTimeout(function () { sync(true).catch(function () { }); }, 1500); });
-function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1655"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = "old/gmt-pin.js?v=20261215b1731"; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
 function busy() {
 try {
 if (typeof cart !== 'undefined' && cart && Object.keys(cart).length)
@@ -2202,11 +2202,39 @@ function cover() {
 if (!document.getElementById('gmt-pin-css')) {
 var st = document.createElement('style');
 st.id = 'gmt-pin-css';
-st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}html.gmt-pin-on:not(.gmt-pin-ask) #gmt-intro,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-first-splash[data-boot]{visibility:visible!important;z-index:2147483640!important}';
+st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}html.gmt-pin-on:not(.gmt-pin-ask) #gmt-lock-cine,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-intro,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-first-splash[data-boot]{visibility:visible!important;z-index:2147483640!important}';
 (document.head || de).appendChild(st);
 }
 de.classList.add('gmt-pin-on');
 }
+function cine() {
+if (document.querySelector('#gmt-lock-cine,#gmt-intro,#gmt-first-splash[data-boot]') || !global.GMTCine)
+return;
+var h = document.createElement('div');
+h.id = 'gmt-lock-cine';
+h.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483640;background:#000';
+document.body.appendChild(h);
+h.addEventListener('pointerdown', function () { h._end(); });
+h._t0 = Date.now();
+h._end = function () { if (!h.isConnected)
+return; h.remove(); if (h._c)
+h._c.stop(); };
+try {
+h._c = global.GMTCine.play(h, { sound: true, onEnd: function () { h._end(); } });
+}
+catch (_) { }
+if (!h._c)
+h._end();
+}
+function seenGo(go) { if (document.visibilityState === 'visible') {
+cine();
+go();
+return;
+} load().catch(function () { }); document.addEventListener('visibilitychange', function f() { if (document.visibilityState !== 'visible')
+return; document.removeEventListener('visibilitychange', f); if (de.classList.contains('gmt-pin-on')) {
+cine();
+go();
+} }); }
 function lockNow() {
 if (!need())
 return;
@@ -2222,11 +2250,12 @@ put(e0);
 }
 lsSet(AT, '0');
 cover();
-var go = function () { load().then(function (P) { P.lock(); }).catch(function () { de.classList.remove('gmt-pin-on'); }); };
+var go = function () { load().then(function (P) { P.lock(); }).catch(function () { var h = document.getElementById('gmt-lock-cine'); if (h)
+h._end(); de.classList.remove('gmt-pin-on'); }); };
 if (document.body && global.GMTUI && global.GMTUI.cover)
-go();
+seenGo(go);
 else
-document.addEventListener('DOMContentLoaded', go);
+document.addEventListener('DOMContentLoaded', function () { seenGo(go); });
 }
 var boot = true, seen = 0;
 var scr = { on: false, hit: false,
@@ -2338,12 +2367,13 @@ else if (!o)
 opened();
 return;
 }
-if (fresh && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) {
+var near = h === 'screen' && q >= 0 && q <= 60000;
+if (fresh && !near && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) {
 lockNow();
 return;
 }
 if (!o) {
-if (q > (h === 'idle' ? GRACE : 8000))
+if (!near && q > (h === 'idle' ? GRACE : 8000))
 lockNow();
 else
 opened();
