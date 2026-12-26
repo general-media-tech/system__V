@@ -3,9 +3,10 @@ let fails = 0, pass = 0;
 const ok = (condition, message) => { console.log((condition ? '  ✔ ' : '  ✘ ') + message); if (condition) pass++; else fails++; };
 (async () => {
   await H.seed();
-  const [A, B] = await H.call('/rest/v1/products', [
+  const [A, B, Z] = await H.call('/rest/v1/products', [
     { name: 'X02 منتج مع صورة', barcode: 'X02-A', cost_price: 0, min_stock: 0, price: 0, haleb: 3, image_url: 'https://example.invalid/x02-a.jpg' },
-    { name: 'X02 منتج بلا صورة', barcode: 'X02-B', cost_price: 0, min_stock: 0, price: 0, haleb: 0 }
+    { name: 'X02 منتج بلا صورة', barcode: 'X02-B', cost_price: 0, min_stock: 0, price: 0, haleb: 1 },
+    { name: 'X02 منتج ما إله عدد', barcode: 'X02-Z', cost_price: 0, min_stock: 0, price: 0, haleb: 0 }
   ]);
   const { browser, pg, errs } = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6500 });
   await pg.waitForFunction(() => Array.isArray(allProducts) && allProducts.some(p => p.name === 'X02 منتج مع صورة'), null, { timeout: 10000 });
@@ -16,6 +17,8 @@ const ok = (condition, message) => { console.log((condition ? '  ✔ ' : '  ✘ 
   await pg.click('#gmt-missing [data-g="cost"]');
   const image = await pg.locator('#gmt-missing img').first().evaluate(el => ({ w: el.getAttribute('width'), h: el.getAttribute('height'), lazy: el.loading, decoding: el.decoding }));
   ok(image.w === '40' && image.h === '40' && image.lazy === 'lazy' && image.decoding === 'async', 'كل صف في تقرير النقص يتضمن صورة مصغّرة 40×40 بتحميل كسول');
+  const sep = await pg.evaluate(id => { const has = () => !!document.querySelector('#gmt-missing [data-fill="' + id + '"]'), a = has(), n = Number(document.querySelector('#gmt-missing [data-g="cost"] [data-n]').textContent), rows = document.querySelectorAll('#gmt-missing [data-fill]').length; document.querySelector('#gmt-missing [data-zero]').click(); const b = has(); document.querySelector('#gmt-missing [data-zero]').click(); return { a, b, c: has(), eq: n === rows }; }, String(Z.id));
+  ok(!sep.a && sep.b && !sep.c && sep.eq, 'اللي ما إله عدد برّا القائمة والعدّاد، وبيطلع لحاله بزرّ «لبعدين»: ' + JSON.stringify(sep));
   const before = await pg.locator('#gmt-missing [data-go]').count();
   await pg.click('#gmt-missing [data-table="cost"]');
   const state = await pg.evaluate(() => ({ closed: !document.getElementById('gmt-missing'), filter: window.invMissF, visible: filteredProducts.length }));

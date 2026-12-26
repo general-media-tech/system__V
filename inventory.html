@@ -2549,6 +2549,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
     <div class="filter-chip" data-miss="cost" onclick="invSetMiss('cost')">بلا كلفة <span class="badge" id="inv-miss-count-cost">0</span></div>
     <div class="filter-chip" data-miss="min" onclick="invSetMiss('min')">بلا حدّ أدنى <span class="badge" id="inv-miss-count-min">0</span></div>
     <div class="filter-chip" data-miss="price" onclick="invSetMiss('price')">بلا سعر <span class="badge" id="inv-miss-count-price">0</span></div>
+    <div class="filter-chip" id="inv-miss-zero" style="display:none" onclick="invMissToggleZero()" title="منتجات ناقصة بس ما إلها عدد هلّق — كمّلها وقت ما بدك">ما إلها عدد — لبعدين <span class="badge">0</span></div>
     <!-- (TASK-B0513 · تقرير الواجهة) على الهاتف كانت خمسة صفوف فلاتر قبل أوّل منتج ⇒ الفرع والمواصفات/المتجر خلف هذا الزرّ
          (ويُفتحان وحدهما إن كان فيهما فلترٌ نشِط). على الكمبيوتر كما كانا. -->
     <button type="button" id="inv-more-flt" class="filter-chip" onclick="invMoreFilters()" aria-expanded="false">⚙︎ فلاتر أخرى<span id="inv-more-flt-n" class="badge" style="display:none"></span></button>
@@ -4896,7 +4897,8 @@ function openMissingReport() {
   const old = document.getElementById('gmt-missing'); if (old) old.remove();
   const w = document.createElement('div'); w.id = 'gmt-missing'; w.setAttribute('data-keep-fab', '1');
   GMTUI.cover(w,'z-index:9500;background:rgba(15,18,25,.45);display:grid;place-items:center;padding:14px;direction:rtl;font-family:inherit');
-  let cur = 'img', buy = {};
+  let cur = 'img', buy = {}, zeroOn = false;
+  const need = g => P.filter(p => g.f(p) && invHasStock(p));
   const canFill = () => !!INV_MISS_FILL[cur] && invIsAdminForMissing();
   const fillHTML = p => {
     const F = INV_MISS_FILL[cur], b = cur === 'cost' ? buy[String(p.id)] : null;
@@ -4922,32 +4924,34 @@ function openMissingReport() {
     try { if (window.GMTAudit) GMTAudit.log({ action: 'missing_fill', entity: 'products', entityId: id, entityName: p.name, field: F.col, oldValue: old, newValue: v, reason: 'تقرير النقص', sovereign: false }); } catch (_) {}
     showToast('✅ ' + F.t + ' «' + p.name + '»: ' + v, 'success');
     const host = row.closest('[data-miss-row]'), nx = host && host.nextElementSibling; if (host) host.remove();
-    const cnt = w.querySelector(`[data-g="${k}"] [data-n]`), g = groups.find(x => x.k === k); if (cnt && g) cnt.textContent = P.filter(g.f).length;
+    const cnt = w.querySelector(`[data-g="${k}"] [data-n]`), g = groups.find(x => x.k === k); if (cnt && g) cnt.textContent = need(g).length;
     const ni = nx && nx.querySelector('[data-fv]'); if (ni) ni.focus();
     try { applyFilters(); } catch (_) {}
   };
   const paint = () => {
     const g = groups.find(x => x.k === cur) || groups[0];
-    const all = P.filter(g.f);
-    const stocked = all.filter(p => getTotal(p) > 0).sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'ar'));
-    const zero = all.filter(p => getTotal(p) <= 0).sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'ar'));
-    const ordered = stocked.concat(zero), list = ordered.slice(0, 300);
+    const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar');
+    const zero = P.filter(p => g.f(p) && !invHasStock(p)).sort(byName);
+    if (!zero.length) zeroOn = false;
+    const ordered = zeroOn ? zero : need(g).sort(byName), list = ordered.slice(0, 300);
     w.innerHTML = `<div style="width:100%;max-width:720px;max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:16px">
       <div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:17px">🔎 تقرير النقص</b><button data-x style="border:0;background:#f1f5f9;border-radius:10px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer">إغلاق</button></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0">${groups.map(x => `<button data-g="${x.k}" style="border:1px solid ${x.k === cur ? '#D5001C' : '#e5e7eb'};background:${x.k === cur ? '#D5001C' : '#fff'};color:${x.k === cur ? '#fff' : '#334155'};border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${x.t} (<span data-n>${P.filter(x.f).length}</span>)</button>`).join('')}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0">${groups.map(x => `<button data-g="${x.k}" style="border:1px solid ${x.k === cur ? '#D5001C' : '#e5e7eb'};background:${x.k === cur ? '#D5001C' : '#fff'};color:${x.k === cur ? '#fff' : '#334155'};border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer">${x.t} (<span data-n>${need(x).length}</span>)</button>`).join('')}
       ${g.table ? `<button type="button" data-table="${g.table}" style="border:1px solid #e5e7eb;background:#f8fafc;color:#475569;border-radius:8px;padding:4px 8px;font:inherit;font-size:11px;font-weight:800;cursor:pointer">افتح بالجدول</button>` : ''}</div>
       ${list.length ? list.map(p => `<div data-miss-row style="display:flex;flex-wrap:${canFill() ? 'wrap' : 'nowrap'};align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #f1f5f9;min-width:0">
           <img src="${escHtml(p.image_url || IMG_PLACEHOLDER)}" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;object-fit:cover;border-radius:6px;flex:none" alt="">
           <span style="flex:1;min-width:0;font-size:13.5px;font-weight:700;overflow-wrap:anywhere">${escHtml(p.name)}<small style="display:block;color:#5b6472;font-weight:600">${escHtml(p.barcode || '—')} · ${escHtml(p.group_name || '—')}</small></span>
           ${cur === 'img' ? `<label style="border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">📷 رفع صورة<input type="file" accept="image/*" data-up="${escHtml(String(p.id))}" hidden></label>` : ''}
           <button data-go="${escHtml(String(p.id))}" style="border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap">مكان النقص ←</button>${canFill() ? fillHTML(p) : ''}
-        </div>`).join('') : '<div style="color:#15803d;font-weight:800;padding:14px">✓ لا نقص في هذا البند.</div>'}
+        </div>`).join('') : '<div style="color:#15803d;font-weight:800;padding:14px">✓ كلّ اللي إله عدد كامل بهالبند.</div>'}
+      ${zero.length ? `<button type="button" data-zero style="width:100%;margin-top:10px;border:1px solid #e5e7eb;background:#f8fafc;color:#334155;border-radius:12px;padding:10px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">${zeroOn ? '→ ارجع للي إلها عدد' : 'ما إلها عدد — لبعدين (' + zero.length + ')'}</button>` : ''}
       ${ordered.length > 300 ? `<div style="color:#5b6472;font-size:12px;padding:8px">عرضنا ٣٠٠ من ${ordered.length}</div>` : ''}</div>`;
   };
   paint(); document.body.appendChild(w);
   w.addEventListener('click', e => {
     if (e.target === w || e.target.closest('[data-x]')) { w.remove(); return; }
-    const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; paint();
+    if (e.target.closest('[data-zero]')) { zeroOn = !zeroOn; paint(); (w.firstElementChild || w).scrollTop = 0; return; }
+    const g = e.target.closest('[data-g]'); if (g) { cur = g.dataset.g; zeroOn = false; paint();
       if (cur === 'cost' && canFill()) invMissCostMap().then(m => { buy = m; if (cur !== 'cost' || !w.isConnected) return;   /* الاقتراح بينضاف للسطر بلا ما يمسح اللي عم ينكتب */
         w.querySelectorAll('[data-fill]').forEach(el => { const p = P.find(x => String(x.id) === el.dataset.fill), typed = el.querySelector('[data-fv]'); if (p && m[String(p.id)] && !typed.value && document.activeElement !== typed) el.outerHTML = fillHTML(p); }); }).catch(() => {});
       return; }
@@ -5918,6 +5922,12 @@ function invIsMissing(p, k) {
   if (k === 'minp') return !(Number(p && p.net_cost) > 0);
   return false;
 }
+/* (INV-F75 · المالك seq 2794) «منتجات ما الها عدد … ما في داعي تطلب مني اكملها اسعارها، حطها لحالها ممكن اكملها بعدين»:
+   الناقص بينحسب للي إله عدد (بالفروع أو بالطريق) بس · والباقي بقائمة لحاله ما بتدخل بأيّ عدّاد */
+function invHasStock(p) { return getTotal(p) > 0; }
+window.invMissZero = false;
+function invMissToggleZero() { window.invMissZero = !window.invMissZero; currentPage = 1; renderAll(); }
+window.invHasStock = invHasStock; window.invMissToggleZero = invMissToggleZero;
 function invIsAdminForMissing() {
   try { return !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; }
 }
@@ -5930,13 +5940,20 @@ function invMissSync() {
       chip.classList.toggle('active', window.invMissF === k);
       if (k === 'cost') chip.style.display = admin ? '' : 'none';
     }
-    if (count) count.textContent = (allProducts || []).filter(p => invIsMissing(p, k)).length;
+    if (count) count.textContent = (allProducts || []).filter(p => invIsMissing(p, k) && invHasStock(p)).length;
   });
+  const z = document.getElementById('inv-miss-zero');
+  if (z) {
+    const k = window.invMissF, n = k ? (allProducts || []).filter(p => invIsMissing(p, k) && !invHasStock(p)).length : 0;
+    z.style.display = k && (n || window.invMissZero) ? '' : 'none';
+    z.classList.toggle('active', !!window.invMissZero);
+    z.querySelector('.badge').textContent = n;
+  }
 }
 function invSetMiss(k) {
   if (k === 'cost' && !invIsAdminForMissing()) return;
   const next = ['cost', 'min', 'price'].includes(k) ? (window.invMissF === k ? '' : k) : '';
-  window.invMissF = next;
+  window.invMissF = next; window.invMissZero = false;
   currentPage = 1;
   if (next) {
     const si = document.getElementById('search-input');
@@ -5989,7 +6006,7 @@ function applyFilters() {
     items = items.filter(p => (Number(p[currentBranchFilter]) || 0) > 0);
   }
 
-  if (window.invMissF) items = items.filter(p => invIsMissing(p, window.invMissF));
+  if (window.invMissF) items = items.filter(p => invIsMissing(p, window.invMissF) && invHasStock(p) !== !!window.invMissZero);
 
   // (TASK-0292) الشجرة الموحّدة — الرئيسي ثمّ الفرعي (والتصنيفات الإضافية extra_cats)
   if (window._invTree && _invTree.main) items = items.filter(p => p.cat_main === _invTree.main || (Array.isArray(p.extra_cats) && p.extra_cats.some(x => x && x.main === _invTree.main && (!_invTree.sub || x.sub === _invTree.sub))));
@@ -6030,7 +6047,6 @@ function applyFilters() {
     const first = {}; items.forEach((p, i) => { const g = p.cat_group || ''; if (!(g in first)) first[g] = i; });
     items = items.map((p, i) => [p, i]).sort((a, b) => (first[a[0].cat_group || ''] - first[b[0].cat_group || '']) || (a[1] - b[1])).map(x => x[0]);
   }
-  if (window.invMissF) items = items.filter(p => getTotal(p) > 0).concat(items.filter(p => getTotal(p) <= 0));
   filteredProducts = items;
   document.getElementById('result-count').textContent = `${items.length} منتج`;
   document.getElementById('filter-count-all').textContent = allProducts.length;
@@ -8582,9 +8598,15 @@ const REVIEW_WHY = [
   ['group', '🗂️ بلا مجموعة', p => !String(p.group_name || '').trim()],
   ['brand', '™️ بلا ماركة', p => !String(p.brand || '').trim()],
   ['alt', '🔤 بلا أسماء بديلة', p => !String(p.alt_names || '').trim()],
-  ['price', '💲 بلا سعر بيع', p => !(Number(p.price) > 0)],   /* (CAT-D01) منتج جديد من فاتورة بينعمل بسعر 0 */
-  ['cost', '🧾 بلا كلفة', p => _invIsAdmin() && !(Number(p.cost_price) > 0)],   /* للأدمن بس */
+  ['price', '💲 بلا سعر بيع', p => invHasStock(p) && !(Number(p.price) > 0)],   /* (CAT-D01) منتج جديد من فاتورة بينعمل بسعر 0 · (INV-F75) اللي ما إله عدد ⇐ «لبعدين» */
+  ['cost', '🧾 بلا كلفة', p => _invIsAdmin() && invHasStock(p) && !(Number(p.cost_price) > 0)],   /* للأدمن بس */
 ];
+/* (INV-F75) بلا سعر/كلفة وما إله عدد: ما بينطلب تكميله ولا بيدخل بالعدّاد — قائمة لحاله */
+function reviewLater() {
+  return (allProducts || []).filter(p => p && !p._is_offer && !invHasStock(p) && (invIsMissing(p, 'price') || (_invIsAdmin() && invIsMissing(p, 'cost'))))
+    .map(p => ({ p, buy: '', why: ['price', 'cost'].filter(k => invIsMissing(p, k) && (k === 'price' || _invIsAdmin())) }))
+    .sort((a, b) => String(a.p.name || '').localeCompare(String(b.p.name || ''), 'ar'));
+}
 function _rvSpecs(p) { const s = p && p.specs; if (!s) return {}; if (typeof s === 'string') { try { return JSON.parse(s) || {}; } catch (_) { return {}; } } return s; }
 function reviewReasons(p) { return REVIEW_WHY.filter(w => { try { return w[2](p); } catch (_) { return false; } }).map(w => w[0]); }
 let _rvBuy = null, _rvBuyAt = 0;   // منتجات فواتير الشراء الأخيرة: id/باركود/اسم ⇒ رقم الفاتورة
@@ -8773,8 +8795,8 @@ var _gmtM_SH_D04t_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-r
   /* GMTModal supplies the overlay wrapper. */
   
   const paint = () => {
-    const all = reviewList(m), list = _rvFilter === 'buy' ? all.filter(x => x.buy) : _rvFilter ? all.filter(x => x.why.indexOf(_rvFilter) !== -1) : all;
-    const cnt = k => k === 'buy' ? all.filter(x => x.buy).length : all.filter(x => x.why.indexOf(k) !== -1).length;
+    const all = reviewList(m), later = reviewLater(), list = _rvFilter === 'later' ? later : _rvFilter === 'buy' ? all.filter(x => x.buy) : _rvFilter ? all.filter(x => x.why.indexOf(_rvFilter) !== -1) : all;
+    const cnt = k => k === 'later' ? later.length : k === 'buy' ? all.filter(x => x.buy).length : all.filter(x => x.why.indexOf(k) !== -1).length;
     const chip = (k, t) => '<button type="button" data-rvf="' + k + '" style="border:1.5px solid ' + (_rvFilter === k ? '#c2410c' : '#e5e7eb') + ';background:' + (_rvFilter === k ? '#fff7ed' : '#fff') + ';border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">' + t + ' <b>' + (k ? cnt(k) : all.length) + '</b></button>';
     const lbl = k => (REVIEW_WHY.find(w => w[0] === k) || [k, k])[1];
     _gmtM_SH_D04t_5.body.innerHTML = '<div style="width:100%;max-width:760px;max-height:92vh;display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.3)">' +
@@ -8783,7 +8805,7 @@ var _gmtM_SH_D04t_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-r
         '<button type="button" data-rv-x aria-label="إغلاق" style="border:0;background:#f1f5f9;border-radius:10px;padding:8px 12px;font:inherit;font-weight:900;cursor:pointer">✕</button></div>' +
         '<div style="font-size:12px;color:#64748b;margin:6px 0">يبقى المنتج هنا حتى تكتمل بياناته · 🆕 = من فاتورة شراء في آخر ٦٠ يوماً (تظهر أوّلاً)</div>' +
         (m.err ? '<div data-rv-err style="font-size:12.5px;color:#b91c1c;font-weight:800;margin-bottom:6px">⚠️ ما قدرنا نقرا فواتير الشراء هلّق — علامة 🆕 ناقصة. سكّر وافتح القائمة مرّة تانية.</div>' : '') +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('', 'الكل') + chip('buy', '🆕 فواتير الشراء') + REVIEW_WHY.map(w => chip(w[0], w[1])).join('') + '</div></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chip('', 'الكل') + chip('buy', '🆕 فواتير الشراء') + REVIEW_WHY.map(w => chip(w[0], w[1])).join('') + (later.length || _rvFilter === 'later' ? chip('later', 'أسعار ما إلها عدد — لبعدين') : '') + '</div></div>' +
       '<div style="overflow:auto;padding:8px 12px">' + (list.length ? list.slice(0, 300).map(x => '<div data-rv-id="' + escH(String(x.p.id)) + '" style="display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #f8fafc">' +
           (x.p.image_url ? '<img src="' + escH(x.p.image_url) + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:8px;flex-shrink:0">' : '<div style="width:44px;height:44px;border-radius:8px;background:#f1f5f9;flex-shrink:0"></div>') +
           '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13.5px">' + (x.buy ? '<span style="color:#c2410c">🆕 ' + escH(x.buy) + '</span> · ' : '') + escH(x.p.name || '') + '</div>' +
