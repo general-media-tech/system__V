@@ -2102,7 +2102,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var d = db('MAIN'); if (!d) return;
     var by = ''; try { by = (global.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) {}
     var txt = String(ans == null ? '' : ans).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    if (src === 'llm' && /ما لقيت|ما عندي معلوم|لا أعرف|ما بعرف|لا تتوفّر|غير متوفّرة بالسياق/.test(txt)) src = 'nf';
+    if (src === 'llm' && NF_TXT.test(txt)) src = 'nf';
     try { fetch(d.url + '/rest/v1/gmt_brain_log', { method: 'POST', headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ page: (location.pathname.split('/').pop() || '').slice(0, 80), by_name: by || null, q: String(question).replace(/^__LLM__/, '').slice(0, 1000), src: src, answer: txt.slice(0, 1200) }) }).catch(function () {}); } catch (_) {}
   }
@@ -2110,7 +2110,47 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   var FORCE_AI = /^\s*(?:[*!✨]+\s*|(?:بالذكاء|دقّ?ق)(?:\s*[:،,\-]\s*|\s+))/;   /* الكلمة بدها فراغ بعدها — «دققلي الفاتورة» كانت تصير «لي الفاتورة» */
   function forceAI(q) { q = String(q || ''); var m = FORCE_AI.exec(q); return m && q.slice(m[0].length).trim() ? '__LLM__' + q.slice(m[0].length).trim() : q; }
   var NUM_INTENT = { stock: 1, inbound: 1, price: 1, average: 1, source: 1, sales: 1, order: 1, shortage: 1 };
+  /* ══ (BRAIN-F02 · BRAIN-D05) «ابحث» لحالها بعد «ما لقيت» = دوّر على آخر سؤال ما انجاوب. بحث بالنظام بس، بلا رصيد ══ */
+  var UNANS = null;   /* آخر سؤال إذا ما انجاوب: {q, hist} · انجاوب ⇒ null */
+  var NF_TXT = /ما لقيت|ما عندي معلوم|لا أعرف|ما بعرف|لا تتوفّر|غير متوفّرة بالسياق/;
+  function isSearchAgain(q) { return /^(?:ابحث|ابحثلي|ابحث لي|دور|دورلي|دور لي|طيب شوف)$/.test(kbNorm(String(q || '').replace(/^__LLM__/, '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[^\u0600-\u06FFa-z0-9]+/gi, ' '))); }
+  function plainTxt(a) { return String(a == null ? '' : a).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function unanswered(a, src) {
+    var t = plainTxt(a); if (/نصّ تعليمات/.test(t) && src !== 'llm') return false; if (!t || src === 'nf') return true;
+    if (src === 'llm') return NF_TXT.test(t);
+    return /^[^\u0600-\u06FFa-z0-9]*(?:ما لقيت|ما في منتج بهالاسم|دوّرت ب.{0,160}وما لقيت شي)/i.test(t) && !/أقرب شي|بقائمة توافقه/.test(t);
+  }
+  async function searchAgain(u) {
+    var out = function (html, found) { var o = new String(html); o.__html = true; o.__q = u ? u.q : ''; LAST_SRC = found ? 'route' : 'nf'; return o; };
+    if (!u) { var o0 = out('🔎 ما في سؤال معلّق. شو بدّك دوّر عليه؟ اكتب اسم المنتج أو الباركود أو اسم الزبون.', true); LAST_SRC = 'local'; return o0; }
+    var head = '<div style="font-size:12px;color:#475569;margin-bottom:4px">🔎 رجعت دوّرت على: «' + h(String(u.q).slice(0, 160)) + '»</div>', RT = null, S = null, r = null, s = null;
+    var done = function (html, slots) { UNANS = null; histAdd(u.q, html, slots || null); return out(head + html, true); };
+    try { RT = await ensureRouter(); S = global.GMTBrainSources; } catch (_) {}
+    /* ① السؤال نفسه من البيانات الحيّة (ممكن أوّل مرّة كان النت مقطوع) */
+    if (RT) try { s = RT.rules(u.q, u.hist); if (!s.hint) { r = await RT.resolve(u.q, u.hist, false); if (r && r.html && !r.empty && !unanswered(r.html, r.src)) return done(r.html, r.slots); } } catch (_) {}
+    try { var loc = await localAnswer(normQ(u.q)); if (loc && !unanswered(loc, 'local')) return done(loc, s); } catch (_) {}
+    /* ② بحث بالمنتجات: الاسم · الأسماء البديلة · التقريبي · بعدين كلمات الموديل لحالها */
+    var byOther = s && /^(?:order|warranty|errors|post|sales|shortage)$/.test(s.intent) || /تتبع|تتبّع|زبون|كفال|موظف|فاتور/.test(u.q);
+    var W = byOther || !S ? [] : ((s && s.terms && s.terms.length ? s.terms : S.words(u.q)) || []).slice(0, 8), kind = s && s.kind || (S ? S.kindOf(u.q) : null);
+    var tryT = async function (terms, k) { var sl = { intent: 'stock', product: terms.join(' '), terms: terms, kind: k || null, status: 'any' }, a = await S.answer(sl, srcCtx()); return a && a.html && !a.empty ? { html: a.html, slots: sl } : null; };
+    var strong = W.filter(function (w) { return /[a-z]{3,}|\d{3,}|[a-z]\d|\d[a-z]/i.test(w); });
+    /* كلام عربي بلا موديل ⇐ بس إذا كلّ الكلمات طابقت منتج: التقريبي هون بيطلّع أشياء ما إلها علاقة */
+    if (!strong.length && W.length) try { var ex = await S.searchProducts({ terms: W, kind: kind }, srcCtx()), h1 = ex && ex.length ? await tryT(W, kind) : null; if (h1) return done(h1.html, h1.slots); } catch (_) {}
+    if (strong.length) try {
+      var hit = await tryT(W, kind) || (kind ? await tryT(W) : null); if (hit) return done(hit.html, hit.slots);
+      for (var i = 0, L = strong.slice().sort(function (a, b) { return /\d/.test(b) - /\d/.test(a) || b.length - a.length; }); i < L.length && i < 4; i++) if (W.length > 1 && (hit = await tryT([L[i]])))
+        return done('ما في منتج اسمه «' + h(W.join(' ')) + '»، أقرب شي:<br>' + hit.html, hit.slots);
+    } catch (_) {}
+    UNANS = u;   /* لسّا ما انجاوب */
+    return out(head + '❌ دوّرت ' + (byOther ? 'بالنظام' : 'بالمنتجات والبضاعة اللي بالطريق') + ' وما لقيت. اكتب الاسم أقصر أو الباركود' + (byOther ? ' أو الرقم' : '') + ' وبدوّر عليه.', false);
+  }
   async function ask(question) {
+    if (isSearchAgain(question)) return searchAgain(UNANS);
+    var sys = /^\s*(?:__LLM__)?\s*(?:تقرير فحص|هاي المشاكل المرصودة)/.test(String(question || '')), u = { q: forceAI(question).replace(/^__LLM__/, ''), hist: HIST.slice() };   /* نصّ من النظام نفسه مو سؤال */
+    try { var a = await askCore(question); if (!sys) UNANS = unanswered(a, LAST_SRC) ? u : null; return a; }
+    catch (e) { if (!sys) UNANS = u; throw e; }
+  }
+  async function askCore(question) {
     question = forceAI(question);
     var RT = null, slots = null, rr = null, cc = null, byAI = /^__LLM__/.test(question), raw = question.replace(/^__LLM__/, '');   /* raw: «طيب و…» بتفيد المتابعة */
     if (/^\s*(?:تقرير فحص|هاي المشاكل المرصودة)/.test(question)) question = '__LLM__' + question;   /* نصّ من النظام نفسه (تقرير الصحّة · الفاحص) مو سؤال عن منتج ⇐ للذكاء دغري */
@@ -2396,9 +2436,10 @@ b.type = 'button';
       try {
         LAST_SRC = '';
         var a = await ask(q);
+        if (a && a.__q != null) lastQ = a.__q;   /* (BRAIN-F02) «ابحث» ⇐ زرّ الذكاء والسجلّ على السؤال الأصلي مو على الكلمة */
         t.querySelector('div').innerHTML = (a && a.__html) ? String(a) : fmt(a);
-        if (LAST_SRC && LAST_SRC !== 'llm') t.querySelector('div').insertAdjacentHTML('beforeend', '<div style="margin-top:6px"><button type="button" data-ga-act="llm" data-q="' + esc(lastQ).replace(/"/g, '&quot;') + '" style="border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✨ جاوب بالذكاء (بيستهلك رصيد)</button></div>');
-        brainLog(q, LAST_SRC || 'local', a);
+        if (LAST_SRC && LAST_SRC !== 'llm' && lastQ) t.querySelector('div').insertAdjacentHTML('beforeend', '<div style="margin-top:6px"><button type="button" data-ga-act="llm" data-q="' + esc(lastQ).replace(/"/g, '&quot;') + '" style="border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✨ جاوب بالذكاء (بيستهلك رصيد)</button></div>');
+        brainLog(a && a.__q || q, LAST_SRC || 'local', a);
       } catch (e) {
         brainLog(q, 'err', e && e.message);
         if (String(e.message) === 'not-configured') {
