@@ -16,7 +16,9 @@
 var ST = /[?&]app=store/.test(location.search), SHARE = /[?&]share=1/.test(location.search), BIP = null;
 document.write('<link rel="manifest" href="' + (ST ? 'store.webmanifest' : 'manifest.json') + '">');
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); BIP = e; if (window.paint) paint(); });
-window.addEventListener('appinstalled', function () { window.DONE = 1; if (window.paint) paint(); });
+/* (seq 3030 «تستنّى لحتى يتثبّت وبعدين تعطيه زرّ الفتح ويطلع له إشعار إنه تثبّت») «تم» بس لمّا النظام يقول إنه خلص */
+window.addEventListener('appinstalled', function () { window.DONE = 1; window.WAIT = 0; if (window.paint) paint();
+  try { if (window.Notification && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(function (r) { r.showNotification('تم تثبيت التطبيق', { body: 'افتحه من أيقونته على الشاشة الرئيسية.', icon: 'gmt-icon-192.png' }); }); } catch (_) {} });
 </script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#f3f4f6;color:#111418;line-height:1.7}
@@ -46,6 +48,7 @@ ol li i{flex:none;font-style:normal;width:30px;height:30px;line-height:30px;text
     if (SHARE) return;
     var h = LOGO + '<h1>' + NAME + '</h1>';
     if (window.DONE || alone()) h += '<div class="ok">تم تثبيت التطبيق على جهازك</div><p>افتحه من أيقونته على الشاشة الرئيسية.</p><a class="b" href="' + HOME + '">افتح التطبيق</a>';
+    else if (window.WAIT) h += '<p><b>جارٍ تثبيت التطبيق…</b></p><p>انتظر حتى تظهر رسالة «تم التثبيت».' + (window.WAIT === 2 ? ' إذا ظهرت أيقونته على الشاشة الرئيسية فافتحه من هناك.' : '') + '</p>';
     else if (BIP) h += '<p>اضغط الزر ثم وافق، ويُثبَّت التطبيق كاملاً على جهازك.</p><button type="button" class="b" data-i>ثبّت التطبيق</button>';
     else if (IOS && (INAPP || IOSALT)) h += '<p>التثبيت على الآيفون والآيباد يتم من متصفح Safari.</p>' + steps([['انسخ الرابط'], ['افتح Safari والصق الرابط فيه']]) + '<button type="button" class="b" data-c>انسخ الرابط</button>';
     else if (IOS) h += '<p>خطوتان فقط على الآيفون والآيباد:</p>' + steps([['اضغط زر المشاركة', SH], ['اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»', PL]]);
@@ -53,7 +56,7 @@ ol li i{flex:none;font-style:normal;width:30px;height:30px;line-height:30px;text
     else if (!late) h += '<p>جارٍ تجهيز التثبيت…</p>';
     else h += '<p>إذا كان التطبيق مثبتاً من قبل فافتحه من أيقونته. وإلا:</p>' + steps(AND ? [['اضغط قائمة المتصفح', DT], ['اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', PL]] : [['افتح هذه الصفحة في Chrome أو Edge'], ['من قائمة المتصفح اختر «تثبيت الصفحة كتطبيق»', DT]]);
     if (note) h += '<div class="ok" style="margin-top:10px">' + note + '</div>';
-    if (!window.DONE && !alone()) h += '<a class="b s" href="' + HOME + '">المتابعة من المتصفح دون تثبيت</a>';
+    if (!window.DONE && !window.WAIT && !alone()) h += '<a class="b s" href="' + HOME + '">المتابعة من المتصفح دون تثبيت</a>';
     v.innerHTML = h;
   };
   function copy(t, done) {
@@ -70,7 +73,7 @@ ol li i{flex:none;font-style:normal;width:30px;height:30px;line-height:30px;text
   }
   v.onclick = function (e) {
     var t = e.target.closest ? e.target.closest('button') : e.target; if (!t || t.tagName !== 'BUTTON') return;
-    if (t.hasAttribute('data-i') && BIP) { var p = BIP; BIP = null; p.prompt(); p.userChoice.then(function (r) { if (r && r.outcome === 'accepted') window.DONE = 1; else { late = true; note = 'لم يكتمل التثبيت. حدّث الصفحة وأعد المحاولة.'; } paint(); }); }
+    if (t.hasAttribute('data-i') && BIP) { var p = BIP; BIP = null; p.prompt(); p.userChoice.then(function (r) { if (r && r.outcome === 'accepted') { if (!window.DONE) { window.WAIT = 1; setTimeout(function () { if (window.WAIT) { window.WAIT = 2; paint(); } }, 60000); } } else { late = true; note = 'لم يكتمل التثبيت. حدّث الصفحة وأعد المحاولة.'; } paint(); }); }
     else if (t.hasAttribute('data-c')) copy(url(), function (y) { t.textContent = y ? 'نُسخ الرابط' : 'انسخه من الأعلى يدوياً'; });
     else if (t.hasAttribute('data-k')) { pick = +t.getAttribute('data-k'); share(); }
     else if (t.hasAttribute('data-s')) { var o = { title: pick ? 'متجر General Media Tech' : 'نظام General Media Tech', text: 'اضغط الرابط ثم «ثبّت التطبيق»:', url: url() }; if (navigator.share) navigator.share(o).catch(function () {}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(o.text + '\n' + o.url); }
