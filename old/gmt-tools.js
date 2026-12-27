@@ -187,7 +187,7 @@ k: 'معاينة واجهة جديدة انترو رئيسية هيدر تصمي
 k: 'معاينة شاشات تصميم' },
 { f: 'store.html', t: 'المتجر الإلكتروني', d: 'التسوّق والطلب', ic: 'bag', g: 'public', a: 'public',
 k: 'متجر تسوق سلة store' },
-{ f: 'site.html', t: 'الموقع الرسمي', d: 'وكيل Canon الرسمي في سوريا', ic: 'globe', g: 'public', a: 'public',
+{ f: 'site.html', t: 'الموقع الرسمي', d: 'موزّع Canon الرسمي في سوريا', ic: 'globe', g: 'public', a: 'public',
 k: 'موقع رسمي' },
 { f: 'repair.html', t: 'طلب صيانة', d: 'الزبون بيسجّل جهازه وبيشحنه لعنّا وبيتابع حالته', ic: 'wrench', g: 'public', a: 'public' },
 { f: 'track_order.html', t: 'تتبع الشحنة', d: 'حالة الطلب ورقم التتبع', ic: 'truck', g: 'public', a: 'public',
