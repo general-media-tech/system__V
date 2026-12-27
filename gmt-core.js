@@ -1271,6 +1271,13 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
      ═══════════════════════════════════════════════════════════════════════ */
   var ETA_BASE_MIN = 24, ETA_BASE_MAX = 32;   /* الأساس كما كان — لم يُمَسّ */
   var ETA_EXTRA_H  = 9;
+  /* (المالك seq 3000 · وافق على تعديل الملفّ seq 3023) مدد بالأيام بدل الساعات — نفس أرقام أماكن الوصول (gmt-shipping-offices.js SPEED) */
+  var ETA_DAYS = { 'سات': [3, 5], 'القدموس': [3, 5], 'الرافدين': [4, 7], 'هافال': [4, 7] };
+  function etaDays(company) {
+    var c = _norm(company), k; if (!c) return null;
+    for (k in ETA_DAYS) if (k === 'سات' ? /(^|\s)سات(\s|$)|(^|[^a-z])sat([^a-z]|$)/i.test(c) : c.indexOf(_norm(k)) !== -1) return ETA_DAYS[k];
+    return null;
+  }
 
   /* شركاتٌ تُضاف لها ٩ ساعات في كل أفرعها */
   var ETA_SLOW_COMPANIES = ['القدموس', 'الفاتح', 'الرافدين', 'هافال'];
@@ -1366,6 +1373,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* ساعاتُ الإضافة لهذا الطلب — 0 أو 9 (لا تُجمَع مرّتين) */
     extraFor: function (o) {
       o = o || {};
+      if (etaDays(o.shipping_company)) return 0;
       if (window.GMTEta.isSlowCompany(o.shipping_company)) return ETA_EXTRA_H;
       if (window.GMTEta.isSlowArea(o.address)) return ETA_EXTRA_H;
       return 0;
@@ -1373,6 +1381,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* النافذة النهائية {min,max,extra,why} */
     windowFor: function (o) {
       o = o || {};
+      var dd = etaDays(o.shipping_company);
+      if (dd) return { min: dd[0] * 24, max: dd[1] * 24, extra: 0, why: '', days: dd.slice() };
       var byCompany = window.GMTEta.isSlowCompany(o.shipping_company);
       var byArea    = !byCompany && window.GMTEta.isSlowArea(o.address);
       var extra     = (byCompany || byArea) ? ETA_EXTRA_H : 0;
@@ -1387,7 +1397,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     /* نصٌّ جاهزٌ للعرض: «٢٤–٣٢ ساعة» أو «٣٣–٤١ ساعة» */
     text: function (o) {
       var w = window.GMTEta.windowFor(o);
-      return w.min + '–' + w.max + ' ساعة';
+      return w.days ? w.days[0] + '–' + w.days[1] + ' أيام' : w.min + '–' + w.max + ' ساعة';
     }
   };
 
@@ -4315,7 +4325,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     if (!/gmt_telemetry/.test(url)) sniff(url, init);
 
     if (isWrite && !/gmt_telemetry/.test(url)) {
-      const sig = method + ' ' + url.split('?')[0] + ' ' + String((init && init.body) || '').slice(0, 80);
+      /* (المالك seq 3023) البصمة = الصفّ نفسه والمحتوى كامل (بلا الأوقات) — كانت أوّل ٨٠ حرف وبلا رقم الصفّ ⇒ منتجين مختلفين بنفس السعر يطلعوا «خطر ازدواج» */
+      const sig = method + ' ' + url.replace(/([?&])updated_at=[^&]*/g, '$1') + ' ' + (init && typeof init.body === 'string' ? init.body : '').replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?/g, '');
       const prev = recentWrites.get(sig);
       /* (TASK-A0544) قراءاتٌ تُرسَل POST (عدّ/قائمة الإشعارات) ليست كتابة — لا «خطر ازدواج» */
       /* (B1988) + rpc/gmt_cc_deliveries_status (مركز القيادة «شو وصل للجلسات») قراءة بـPOST مو كتابة — كانت ١٥ «تكرار» كاذبة بسجلّ الأخطاء */
