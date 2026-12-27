@@ -265,6 +265,9 @@ a.btn{text-decoration:none}
 .phone .used{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.phone .used::-webkit-scrollbar{display:none}
 .uchip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--sf);text-decoration:none;color:var(--tx);font-size:13px;font-weight:700;white-space:nowrap;flex:0 0 auto}
 .uchip svg{color:var(--red)}.uchip:hover{border-color:var(--red)}
+.today{padding:14px 16px;margin:14px 0}.today .th{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}.today .ts{flex:1 1 150px;text-decoration:none;color:inherit;display:block}.today .ts .num{display:block;font-size:34px;line-height:1.3;text-align:right}
+.today .tb{display:flex;align-items:flex-end;gap:5px;flex:0 1 300px;min-width:0}.today .tb i{flex:1 1 0;min-width:12px;font-style:normal;text-align:center}.today .tb s{display:block;border-radius:5px 5px 2px 2px;background:#f3b6bf}.today .tb .on s{background:var(--red)}.today .tb .nx s{background:#e8ebef}.today .tb u{display:block;text-decoration:none;font-size:10.5px;font-weight:700;color:#64748b;margin-top:3px}
+.today .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.today .tg a{background:#f6f7f9;border-radius:12px;padding:9px 6px;text-align:center;text-decoration:none;color:inherit}.today .tg b{display:block;font-size:17px;font-weight:900}.today .tg span{font-size:12px;font-weight:700;color:#5b6472}.today .tr{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:13px;font-weight:700;color:#334155}
 .allp details.grp{border-top:1px solid var(--ln)}
 .allp details.grp>summary.gt{margin:0;padding:12px 2px;cursor:pointer;font-size:13.5px;color:var(--tx)}
 .allp .chev svg{transform:rotate(-90deg)}.allp details.grp[open]>summary.gt .chev{transform:rotate(180deg)}
@@ -322,7 +325,7 @@ a.btn{text-decoration:none}
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-core.js?v=20261215b1644"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
-<script src="gmt-fx.js?v=20261215b1611"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
 <script src="gmt-eurusd.js?v=20261215b1522"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b1428"></script>
@@ -333,13 +336,13 @@ a.btn{text-decoration:none}
 <script src="gmt-ask.js?v=20261215b1472"></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <script src="gmt-share.js?v=20261206a49" defer></script>
-<script src="gmt-notify.js?v=20261215b1834" defer></script>
+<script src="gmt-notify.js?v=20261215b1954" defer></script>
 <script src="gmt-push.js?v=20261215b1915" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
 <script src="gmt-inbox.js?v=20261215b1402" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1522"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
-<script src="gmt-home.js?v=20261007z5"></script>
+<script src="gmt-home.js?v=20261215b1964"></script>
 <script>
 /* ═══ (١٨ ت١ · وثيقة الطلبات ٩) «المستخدم العادي اول ما يفتح التطبيق مباشره … بيفتح له هو لحاله نقطه تبيعه اللي هو اختارها» ═══
    فتحُ التطبيق (تبويبٌ جديد / تشغيلُ التطبيق المثبَّت) على الرئيسية والجهازُ فيه موظّفٌ داخل ⇒ ننتقل إلى نقطة بيعه مباشرةً
@@ -568,7 +571,24 @@ a.btn{text-decoration:none}
       '<div class="mu">منها أونلاين <bdi dir="ltr">$' + fm(top.online) + '</bdi> · ' + top.n + ' فاتورة · ' + tail + '</div></div>' +
       '<div style="width:150px" class="hsp">' + area(d.hours, 150, 60) + '</div></div>' + hm + '</div>';
   }
+  /* (HOME-F21 · seq 2910 «المستخدم العادي نعمل له واجهة … لوحة وصول سريعة») بطاقة وحدة: مبيعات نقطته + أعمدة الساعات + فواتير/أونلاين/أوردرات + سعر الصرف للقراءة. بلا أيّ ربح */
+  function todayCard() {
+    var d = st.data, p = d && d.prev, bad = !!st.err;
+    var big = bad ? '<span class="mu">تعذّرت القراءة</span>' : !d ? '<div class="sk" style="height:38px;width:150px"></div>' : '<span class="num" dir="ltr">$' + fm(d.sales) + '</span>';
+    var y = (d && !bad && p && p.sales != null) ? '<span class="y">أمس <bdi dir="ltr">$' + fm(p.sales) + '</bdi> ' + (d.sales > p.sales ? '<span class="up">▲</span>' : d.sales < p.sales ? '<span class="dn">▼</span>' : '') + '</span>' : '';
+    var H = d && !bad && d.byHour || [], bars = '';
+    if (H.some(function (v) { return v > 0; })) {
+      var a = Math.min(H.findIndex(function (v) { return v > 0; }), Math.max(0, d.nowH - 7)), z = Math.max(d.nowH, a + 7), mx = Math.max.apply(null, H);
+      z = Math.min(23, z); for (var h = a; h <= z; h++) bars += '<i class="' + (h === d.nowH ? 'on' : '') + (h > d.nowH ? ' nx' : '') + '" title="' + h + ':00 — $' + fm(H[h]) + '"><s style="height:' + (H[h] > 0 ? Math.max(6, Math.round(H[h] / mx * 52)) : 2) + 'px"></s><u>' + h + '</u></i>';
+      bars = '<div class="tb" role="img" aria-label="مبيعات اليوم بالساعة">' + bars + '</div>';
+    } else if (d && !bad) bars = '<div class="mu tb0">أوّل فاتورة بترسم اليوم هون.</div>';
+    var B = [['فواتيرك', d && fm(d.count), 'sales_log.html'], ['أونلاين / آجل', d && '$' + fm(d.online), 'sales_log.html'], ['أوردرات الشحن', d && fm(d.orders), 'orders.html']];
+    return '<section class="card today" id="today-card"><div class="th"><a class="ts" href="sales_log.html"><span class="mu">مبيعات نقطتك اليوم</span>' + big + y + '</a>' + bars + '</div><div class="tg">' +
+      B.map(function (b) { return '<a href="' + b[2] + '"><b dir="ltr">' + (bad || b[1] == null ? '—' : b[1]) + '</b><span>' + b[0] + '</span></a>'; }).join('') + '</div>' +
+      (window.GMTFx && GMTFx.staffLine ? '<div class="tr">' + ic('wallet', 15) + GMTFx.staffLine() + '</div>' : '') + '</section>';
+  }
   function kpis() {
+    if (st.role === 'staff') return todayCard();
     var d = st.data, p = d && d.prev, f = !!st.err;
     var K = A() ? [['مبيعات اليوم', d && d.sales, p && p.sales, 1, 'sales_log.html'], ['فواتير اليوم', d && d.count, p && p.count, 0, 'sales_log.html'],
                    ['منها أونلاين / آجل', d && d.online, p && p.online, 1, 'sales_log.html'], ['أوردرات الشحن اليوم', d && d.orders, null, 0, 'orders.html']]
@@ -899,7 +919,7 @@ a.btn{text-decoration:none}
       var slot = $('pend-slot'); if (!slot) return;
       var d = document.createElement('div'); d.id = 'sess-note';
       d.style.cssText = 'display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:11px 14px;border:1px solid #fde68a;background:#fffbeb;border-radius:14px;font-size:13px;line-height:1.6';
-      d.innerHTML = '<span style="font-size:18px">🔐</span><span style="flex:1;min-width:0"><b>خطوة أمان:</b> اكتب كلمة سرّك مرّة وحدة — بلا خروج من حسابك.</span><button type="button" class="u-btn u-btn--primary u-btn--sm" data-sess-go>اكتبها</button>';
+      d.innerHTML = '<span style="font-size:18px">🔐</span><span style="flex:1;min-width:0"><b>خطوة أمان:</b> اكتب كلمة سرّك مرّة وحدة — بلا خروج من حسابك.</span><button type="button" class="btn p sm" data-sess-go>اكتبها</button>';
       d.querySelector('[data-sess-go]').onclick = function () { GMTAccount.askSession(); };
       slot.parentNode.insertBefore(d, slot);
     } catch (_) {}
@@ -1578,17 +1598,17 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b1950"></script>
+<script src="gmt-pwa.js?v=20261215b1970"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1935"></script>
-<script src="gmt-scanbasket.js?v=20261215b1935"></script>
+<script src="gmt-brain.js?v=20261215b1970"></script>
+<script src="gmt-scanbasket.js?v=20261215b1970"></script>
 <script src="gmt-basketbar.js?v=20261215b1357"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b1950"></script>
+<script src="gmt-whatsnew.js?v=20261215b1970"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>
-<script src="gmt-refresh.js?v=20261215b1935"></script>
+<script src="gmt-refresh.js?v=20261215b1970"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- (١٨ ت1) روابط «تتبّع» من الرئيسيّة تنتقل بانطلاق الشاحنة (gmt-launch.js) كما في الموقع -->
 <script src="gmt-road.js?v=20261110c" defer></script><script src="gmt-launch.js?v=20261119f" defer></script>
