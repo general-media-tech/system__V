@@ -52,6 +52,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-F42a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `store.html` · `tests/harness/t_store_sanitize.js` (جديد)
 - للقراءة: `GMTUtil.esc` بـ`gmt-core.js` (للقراءة فقط — ممنوع تعديله) · `tests/harness/h.js`
 - الحجم: ص · للجلسة: لا
@@ -61,6 +62,7 @@
 - المزالق: لا تهرّب مرّتين (`escHtml(escHtml(x))` بيطلع `&amp;lt;`) — تأكّد إنّ الموضع ما كان مهرَّباً من فوق.
 
 ### STO-F42b
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `store.html` · `tests/harness/t_store_sanitize.js` (نفس الملفّ) · للقراءة: `docs/studies/STO-F42.md` §②
 - الحجم: ص · للجلسة: لا
 - الخطوات: ① دالّة `safeImg(u, fb)` بجانب `gmtThumb` (`:1422`): ترجّع `u` إذا نسبي (`^(?!\w+:)` بلا `//`) أو `https:` ونطاقه `general-media-tech.github.io` أو ينتهي بـ`.supabase.co` وإلّا `fb` (افتراضي: لوغو المتجر الموجود `logo.jpg`) ② طبّقها على: `offer.images?.[0]||offer.image` ×٢ · `lv.poster` · `img` · `gmtThumb(u)` (داخل `gmtThumbAttrs`) ③ `gmtThumbAttrs`: `data-orig="${escHtml(safeImg(u))}"` ④ `gmtImgRetry`: إذا `o` مو آمن ⇐ لا تعيّنه ⑤ اختبار: روابط `javascript:alert(1)` · `data:text/html,…` · `http://evil.test/x.jpg` · `https://evil.test/x.jpg` ⇐ كلّها بديلة · `img/p/a.jpg` · `https://x.supabase.co/storage/v1/object/public/a.jpg` · `https://general-media-tech.github.io/system__V/img/p/a.jpg` ⇐ مقبولة.

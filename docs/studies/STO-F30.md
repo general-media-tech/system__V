@@ -47,6 +47,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-F30a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `gmt-store-onboard.js` · `tests/harness/t_store_install_ua.js` (جديد) · للقراءة: `tests/harness/t_store_onboard.js` · `docs/studies/STO-F30.md` §②/§④
 - الحجم: ص · للجلسة: لا
 - الخطوات: ① عدّل `inApp()` (`:28`) لتشمل: `WhatsApp` · `Telegram` · `Messenger|FB_IAB` (موجود) · `GSA/` (تطبيق جوجل) · `GmailApp` · أندرويد WebView: `/Android.*; wv\)/` أو `/Android.*Version\/\d+\.\d+.*Chrome/` — **بدون** أن تطابق Chrome/Samsung/Edge العاديين ② اختبار نقيّ (node): حمّل الوحدة بـ`navigator.userAgent` مزوَّر (أو اكشف الدالّة بتصدير `_inApp` اختبارياً **بدون تغيير سلوك**) لقائمة UA: واتساب أندرويد · واتساب iOS · Instagram · Chrome أندرويد · Chrome iOS · Safari iOS · Samsung Internet · Edge · Firefox ⇒ `inapp` للأربعة الأولى فقط.

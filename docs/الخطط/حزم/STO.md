@@ -77,6 +77,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 الترتيب: F42a ثمّ F42b (نفس الاختبار) · F43a (بعد F40 أو بـquery مستقلّة) · F32a · F44a · F30a مستقلّة · D17b بعد D17a.
 
 ### STO-F42a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - كلام المالك: «استخدم textContent بدلاً من innerHTML … منع روابط javascript: وdata: … صورة بديلة عند فشل التحميل» (س1729)
 - الملفّات: `store.html` · `tests/harness/t_store_sanitize.js` (جديد)
 - للقراءة: `GMTUtil.esc` بـ`gmt-core.js` (للقراءة فقط — ممنوع تعديله) · `tests/harness/h.js`
@@ -87,6 +88,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: لا تهرّب مرّتين (`escHtml(escHtml(x))` بيطلع `&amp;lt;`) — تأكّد إنّ الموضع ما كان مهرَّباً من فوق.
 
 ### STO-F42b
+- منجز: ✅ b1954 (جرد 27 ك1)
 - كلام المالك: نفس الطلب س1729 (الجزء الثاني: منع روابط javascript:/data: + صورة بديلة)
 - الملفّات: `store.html` · `tests/harness/t_store_sanitize.js` (نفس الملفّ) · للقراءة: `docs/studies/STO-F42.md` §②
 - الحجم: ص · للجلسة: لا
@@ -96,6 +98,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: صور `home.json` فيها أحياناً روابط بـ`?` — لا تقصّها · `gmtThumb` بيبدّل المسار قبل الفحص ⇐ افحص **بعد** التبديل.
 
 ### STO-F43a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - كلام المالك: «ظهور نموذج إتمام الطلب بعمودين» (س1728)
 - الملفّات: `store.html` · `tests/harness/t_store_checkout_2col.js` (جديد) · للقراءة: `docs/studies/STO-F43.md` §② · `tests/harness/h.js` · `tests/harness/t_store_*` (النمط)
 - الحجم: ص · للجلسة: لا · يعتمد: STO-F40 (نفس media query — إذا F40 لسّا ما انتشرت، أضف query مستقلّة `@media (min-width:1024px)` خاصة بـ`#cart-modal`)
@@ -108,6 +111,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: `max-height:55vh` inline على الحاوية — لا تحذفه (الموبايل بيحتاجه)، عطّله بـCSS ≥١٠٢٤ فقط · لا تستعمل `nth-child` (الأبناء بيتغيّروا) — استعمل الـwrappers · `#cart-modal` بيتحرّك بـ`translateX` ⇐ تأكّد إنّ الـ`active` على ١٣٦٦ بيعرض مركزياً بلا انزلاق جانبي ملحوظ.
 
 ### STO-F32a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - كلام المالك: «شوف هون البحث شو مزعج ليين ما وصلت للنتيجة تقريبا تلت صفحات الزبون بيفكر انو مافي» (A1367) — الميزة شغّالة اليوم؛ هالبند حارس يمنع رجوع العطل.
 - الملفّات: `tests/harness/t_store_search_first.js` (جديد) · للقراءة: `store.html` · `tests/harness/t_store_search_filters.js` (نمط الزرع) · `h.js`
 - الحجم: ص · للجلسة: لا
@@ -121,6 +125,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: `performSearch` بيعمل `scrollTo` smooth ⇒ القياس بعد ٥٠٠ms · الأسعار تظهر `$29.99` (إعادة تقريب العرض — مو خطأ).
 
 ### STO-F44a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - كلام المالك: «لازم يعرض المنتجات فيها صورها وفي كلّ مكان … كلّ مكان فيه منتج لازم ينعرض صورته» (المالك ١٦ ك١) — حارس سلوكي.
 - الملفّات: `tests/harness/t_store_product_images.js` (جديد) · للقراءة: `store.html` · `tests/harness/t_store_compare.js` · `t_store_offer_item_images.js` · `t_track_product_imgs.js` (النمط) · `h.js`
 - الحجم: و · للجلسة: لا
@@ -133,6 +138,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: بعض السطوح بتنبني بعد حدث (فتح نافذة المنتج) — انتظر العنصر بـ`waitForSelector` · الصور كسولة (`loading=lazy`) — افحص الوسم مو التحميل · لا تعدّ أيقونات الـ`ph-` كصور.
 
 ### STO-F30a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - كلام المالك: «لازم ما يطلب منه لازم خلاص ياخذوا فورا من الخطوات للتثبيت» (A1351) — هالبند الجزء الصغير: كشف المتصفّح الداخلي لتظهر «افتح بكروم».
 - الملفّات: `gmt-store-onboard.js` · `tests/harness/t_store_install_ua.js` (جديد) · للقراءة: `tests/harness/t_store_onboard.js` · `docs/studies/STO-F30.md` §②/§④
 - الحجم: ص · للجلسة: لا
@@ -142,6 +148,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: UA واتساب iOS ما فيه كلمة واضحة أحياناً (`AppleWebKit` بلا `Safari/`) — اعتمد على غياب `Safari/` مع iOS + `Mobile/` · لا تعتبر Chrome iOS (`CriOS`) in-app.
 
 ### STO-D17a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - العنوان: رابط قسم بالمتجر `store.html#cat=<id>` — يفتح المتجر على القسم والزبون بيكمّل تصفّح كلّ المتجر
 - كلام المالك: طلب المالك B1470 (النصّ الحرفي بأرشيف المالك): رابط `store.html#cat=<القسم>` يفتح المتجر على القسم مباشرة والزبون يكمّل تصفّح كلّ المتجر.
 - الملفّات: `store.html` · `tests/harness/t_store_cat_link.js` (جديد) · للقراءة: `tests/harness/t_store_search_filters.js` (نمط الزرع) · `h.js`
@@ -157,6 +164,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - المزالق: الأقسام بتنبني بعد وصول `gmt_store` (الصفحة بتستعمل كاش أوّلاً ثمّ تحديث) — `_applyDeepLink` بتتنادى ٣ مرّات بمواضع مختلفة (`:3778 :3796 :3827` ≈) فلازم `_gotoCategory` تتحمّل التكرار بلا قفز مزدوج مزعج (علّم `window._catLinkDone=id` بعد أوّل قفزة ناجحة) · الـid ممكن يكون رقم أو نصّ — قارنه كنصّ · `section` المكرَّرة بالـendless ما بتحمل `data-category-section` (انظر تعليق `:1327` ≈) فما بتتلخبط.
 
 ### STO-D17b
+- منجز: ✅ b1954 (جرد 27 ك1)
 - العنوان: زرّ «🔗 انسخ رابط القسم» بجانب كلّ قسم بإدارة المتجر
 - كلام المالك: نفس الطلب B1470: زرّ «انسخ رابط القسم» بجانب كلّ قسم بإدارة المتجر.
 - الملفّات: `admin_store.html` · `tests/harness/t_store_cat_link.js` (نفس ملفّ D17a) · للقراءة: `docs/studies/STO-D17a` أعلاه · `gmt-product-edit.js` (`storePageUrl` ≈`:96` — نفس نمط بناء الرابط)
