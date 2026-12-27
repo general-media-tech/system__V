@@ -6,7 +6,7 @@
 (function (g) {
   'use strict';
   var L = [
-    ['canon', 'Canon', /canon|كانون/i], ['dji', 'DJI', /\bdji\b|دي جي ?آ?اي/i], ['godox', 'Godox', /godox|جودوكس|غودوكس/i], ['sigma', 'SIGMA', /sigma|سيغما|سيجما/i],
+    ['canon', 'Canon', /canon|كانون/i], ['dji', 'DJI', /\bdji\b|دي جي ?آ?اي/i], ['godox', 'Godox', /godox|جودوكس|غودوكس/i], ['sigma', 'SIGMA', /sigma|سيغما|سيجما/i], ['tamron', 'TAMRON', /tamron|تامرون|تمرون/i],
     ['neewer', 'NEEWER', /neewer|نيوير/i], ['yongnuo', 'YONGNUO', /yongnuo|yonu?gnuo|\byongo\b|يونغ/i], ['lensgo', 'LENSGO', /lensgo/i], ['mamen', 'MAMEN', /mamen/i],
     ['ulanzi', 'Ulanzi', /ulanzi|يولانزي/i], ['hollyland', 'Hollyland', /hollyland|هوليلاند/i], ['telesin', 'Telesin', /telesin/i], ['sandisk', 'SanDisk', /sandisk|سان ?ديسك/i],
     ['yuanman', 'YUANMAN', /yuanman|\bym[- ]?s?\d{2,4}|وايمن/i], ['plokama', 'PLOKAMA', /plokama|بلوكاما/i], ['tokqi', 'TOKQI', /tokqi/i], ['zsyb', 'ZSYB', /zsyb/i], ['amaran', 'amaran', /amaran|أماران|امران/i], ['kf', 'K&F CONCEPT', /k ?& ?f\b/i], ['triopo', 'TRIOPO', /triopo/i]
