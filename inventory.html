@@ -2330,6 +2330,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-oplog.js?v=20261215b337" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
+  <script src="gmt-offline-ops.js?v=20261215b1846" defer></script><!-- (INV-F79) تعديل الكمّيات بلا إنترنت -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b1834" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1522"></script>
@@ -7309,6 +7310,32 @@ async function invQtyReason(what) {
   return why;
 }
 function invQtyStamp(why) { return { qty_manual_reason: why, qty_manual_at: new Date().toISOString() }; }
+/* (INV-F79 · seq 2963) بلا إنترنت: تعديل الكمّية بينحفظ **فرقاً** (مو رقم نهائي) ⇒ ما بيدوس على بيع صار بالأثناء */
+async function invOfflineNow(pid) {
+  if (!window.GMTOfflineOps) return false;
+  if (navigator.onLine === false) return true;
+  const r = await sbFetch('GET', `/rest/v1/products?id=eq.${encodeURIComponent(pid)}&select=id`);
+  return !!(r && r.error && GMTOfflineOps.isNet(r.error));
+}
+async function invQtyQueue(pid, deltas, why, name) {
+  const text = Object.keys(deltas).map(k => ((columns.find(c => c.key === k) || {}).displayName || k) + ' ' + (deltas[k] > 0 ? '+' : '−') + Math.abs(deltas[k])).join(' · ');
+  await GMTOfflineOps.add({ type: 'qty', pid: String(pid), name, deltas, why, by: (window.GMTRole && GMTRole.name && GMTRole.name()) || '', label: name + ' · ' + text });
+  const p = allProducts.find(x => String(x.id) === String(pid));
+  if (p && window.GMTCache) GMTCache.bulkPut('inv_products', [p]).catch(() => {});
+  showToast('⏳ انحفظ تعديل الكمّية على الجهاز (' + text + ') — بينبعت لمّا يرجع النت', 'success');
+}
+/* في تعديل محفوظ لهالمنتج ولسّا ما انبعت ⇒ منبعته أوّلاً، وإلّا الكتابة المباشرة بتدوس عليه */
+async function invPendingQty(pid) {
+  if (!window.GMTOfflineOps || !(await GMTOfflineOps.list()).some(o => o.type === 'qty' && o.pid === String(pid))) return false;
+  await GMTOfflineOps.sync();
+  showToast('كان في تعديل كمّية محفوظ لهالمنتج — انبعت. حدّث الصفحة وعدّل من جديد.', 'warning');
+  return true;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  if (!window.GMTOfflineOps) return;
+  GMTOfflineOps.init({ url: SUPABASE_URL, headers: () => ({ apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }), toast: (m, t) => showToast(m, t === 'ok' ? 'success' : 'warning'),
+    fetch: (u, o, t) => { const c = new AbortController(); setTimeout(() => c.abort(), t || 12000); return fetch(u, Object.assign({ signal: c.signal }, o)); } });
+});
 /* بعد فاتورة التسوية: السبب بينكتب على المنتج كمان (الكمّية ما بتنلمس) */
 async function invQtyStampSaved(ids, why) {
   const st = invQtyStamp(why);
@@ -7407,6 +7434,19 @@ async function saveProduct() {
     const exQ = allProducts.find(p => String(p.id) === String(editingProductId)) || {};
     const changed = columns.filter(c => !c.fixed && c.includeInTotal).some(c => { const el = document.getElementById('bf-' + c.key); return el && (Number(el.value) || 0) !== (Number(exQ[c.key]) || 0); });
     if (changed && !(_qtyWhy = await invQtyReason('«' + name + '»'))) return;
+  }
+  if (_qtyWhy) {   /* (INV-F79) */
+    const exO = allProducts.find(p => String(p.id) === String(editingProductId));
+    if (exO && await invOfflineNow(editingProductId)) {
+      const deltas = {};
+      columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => { const el = document.getElementById('bf-' + col.key); if (!el) return; const d = (Number(el.value) || 0) - (Number(exO[col.key]) || 0); if (d) deltas[col.key] = d; });
+      const other = [['f-name', 'name'], ['f-price', 'price'], ['f-wholesale-price', 'wholesale_price'], ['f-barcode', 'barcode']].some(([id, k]) => { const el = document.getElementById(id); return el && (el.type === 'number' ? (Number(el.value) || 0) !== (Number(exO[k]) || 0) : el.value.trim() !== String(exO[k] || '').trim()); });
+      Object.keys(deltas).forEach(k => { exO[k] = (Number(exO[k]) || 0) + deltas[k]; });
+      await invQtyQueue(editingProductId, deltas, _qtyWhy, name);
+      if (other) showToast('ℹ️ باقي تعديلات المنتج ما بتنحفظ بلا إنترنت — الكمّية بس', 'warning');
+      closeModal('product-modal'); renderAll(); return;
+    }
+    if (await invPendingQty(editingProductId)) { closeModal('product-modal'); return; }
   }
 
   showLoading('جارٍ الحفظ...');
@@ -8293,6 +8333,10 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
     updateStats();
 
     if (!isDemo) {
+      if (_isBranchQty) {   /* (INV-F79) */
+        if (await invOfflineNow(productId)) { await invQtyQueue(productId, { [colKey]: newVal - (Number(currentVal) || 0) }, _why, (p && p.name) || ''); return; }
+        if (await invPendingQty(productId)) { if (p) p[colKey] = currentVal; el.textContent = currentVal; updateStats(); return; }
+      }
       const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, Object.assign({ [colKey]: newVal }, _why ? invQtyStamp(_why) : {}));
       if (error) {
         showToast('❌ فشل الحفظ: ' + error, 'error');
