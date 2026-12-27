@@ -11,8 +11,8 @@ const H = require('./h.js'); let bad = 0; const ok = (c, m) => { console.log((c 
       try { await pg.waitForFunction(() => { try { return allProducts.some(p => p.barcode === 'WS90'); } catch (_) { return false; } }, null, { timeout: 20000 });
         const g = await pg.evaluate(id => { openProductDetail(id); const c = document.querySelector('#pd-content'), b = c.querySelector('[data-px-btn]'), t = () => c.innerText; const a = t(); b.click(); const o = t(); b.click(); return { a: /41\.|37\./.test(a), o: /41/.test(o) && /37/.test(o), z: /41\.|37\./.test(t()) }; }, P.id);
         ok(!g.a && g.o && !g.z, 'الجملة والأدنى مخفيين سوا، وزرّ واحد بيظهرهم وبيخبّيهم ' + JSON.stringify(g));
-        const k = await pg.evaluate(id => { closeProductDetail(); const p = allProducts.find(x => x.id === id); cart[id] = { prod: p, qty: 1, price: 50, _seq: 1 }; goTo('v-cart'); renderCart(); const R = document.querySelector('#cartPriceRows'), a = R.innerText; posPx(true); const o = R.innerText; posPx(false); return { a, o }; }, P.id);
-        ok(!/41\.|37\.|عمولتك/.test(k.a) && /41/.test(k.o) && /37/.test(k.o), 'والسلّة نفس الشي'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-cart.png' });
+        const k = await pg.evaluate(id => { closeProductDetail(); const p = allProducts.find(x => x.id === id); cart[id] = { prod: p, qty: 1, price: 50, _seq: 1 }; goTo('v-cart'); renderCart(); return document.querySelector('#cartPriceRows').innerText; }, P.id);
+        ok(/41/.test(k) && /37/.test(k), 'السلّة متل ما كانت (seq 3009)'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-cart.png' });
         await pg.evaluate(id => { delete cart[id]; openProductDetail(id); posPx(true); openProductDetail(id); }, P.id); await pg.waitForTimeout(400);
         ok(!/41\.|37\./.test(await pg.innerText('#pd-content')), 'فتح منتج جديد ⇒ بيرجعوا مخفيين');
         if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-pos.png' });

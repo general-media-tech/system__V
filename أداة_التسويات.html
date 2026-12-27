@@ -16,11 +16,11 @@
 <script src="gmt-tools.js?v=20261215b1934"></script>
   <script src="gmt-wedge.js?v=20261215b1990" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1731"></script>
+<script src="gmt-account.js?v=20261215b2010"></script>
 <script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-stock.js?v=20261215b785" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
-<script src="gmt-pricewalk.js?v=20261215b1825"></script><!-- (ADJ-F22) ترتيب الأسعار تصنيف ⇐ مجموعة -->
+<script src="gmt-pricewalk.js?v=20261215b2010"></script><!-- (ADJ-F23) ترتيب الأسعار تصنيف ⇐ مجموعة -->
 <script src="gmt-store-sync.js?v=20261215b1348"></script><!-- سعر الجرد ⇐ المتجر فوراً -->
 <script src="gmt-ask.js?v=20261215b1472"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
@@ -59,7 +59,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   .ls img.th,.ls span.th{width:52px;height:52px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;object-fit:contain;vertical-align:middle;margin-inline-end:8px;display:inline-block}
   .ls span.th{font-size:10px;color:#94a3b8;text-align:center;line-height:52px}
   .ls .ms input{width:120px}
-  /* (ADJ-F21 · ADJ-F22 seq 2985) جدول الأسعار: تصنيف ⇐ مجموعة ⇐ سطر لكلّ منتج · والموبايل: الاسم فوق والأسعار الخمسة تحته بعمدانها */
+  /* (ADJ-F21 · ADJ-F23 seq 2985) جدول الأسعار: تصنيف ⇐ مجموعة ⇐ سطر لكلّ منتج · والموبايل: الاسم فوق والأسعار الخمسة تحته بعمدانها */
   .card[data-card=np],.card[data-card=mp]{grid-column:1/-1}.card[data-card=np]>.ls,.card[data-card=mp]>.ls{max-height:78vh;padding-top:0;scroll-margin-top:64px}
   .npt{width:100%;border-collapse:collapse;font-size:13px}.npt th{position:sticky;top:0;background:#e2e8f0;padding:8px 5px;font-weight:900;z-index:1}.npt .nm{text-align:start}.npt td{padding:6px 5px;text-align:center;font-weight:800;line-height:1.5;border-top:1px solid #e2e8f0}
   .npt tr.ct td{background:#1e293b;color:#fff;text-align:start;font-size:13.5px}.npt tr.gr td{background:#f1f5f9;text-align:start;font-weight:900}.npt .nm>span:not(.th),.npt .gr td,.npt .ct td{overflow-wrap:anywhere}
@@ -167,7 +167,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       var goods = it.filter(function (x) { return x && Number(x.qty || 0) > 0 && x.id && !/أصل للمحل|سجلّ الأصول|استخدام شخصي/.test(String(x.notes || '')); });
       if (!Object.keys(mv).length) { if (goods.length) legacy.push(v); return; }
       var miss = goods.filter(function (x) { return Number(mv[x.id] || 0) < Number(x.qty || 0) && !REL.test(String(x.notes || '')); });
-      /* (ADJ-F22 · seq 2916) بطاقة اندمجت أو انحذفت بعد الترحيل ⇒ «ما نُقل» مكتوب على معرّفها القديم والفاتورة صارت على الجديد.
+      /* (ADJ-F23 · seq 2916) بطاقة اندمجت أو انحذفت بعد الترحيل ⇒ «ما نُقل» مكتوب على معرّفها القديم والفاتورة صارت على الجديد.
          نفس الكميّة بالضبط على معرّف ما عاد بالفاتورة ⇐ السطر داخل المخزون غالباً، ما بينعدّ ناقص (كلّ معرّف قديم بيغطّي سطر واحد) */
       var ids = {}; it.forEach(function (x) { if (x && x.id) ids[String(x.id)] = 1; });
       var old = Object.keys(mv).filter(function (k) { return !ids[k] && num(mv[k]) > 0; }).map(function (k) { return num(mv[k]); });
@@ -314,7 +314,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
      الشرط بالرابط (القيمة القديمة) ⇐ إذا تغيّر الرقم من جهاز تاني ما منكتب فوقه. علامات <!--e--> بتشيل الخانات من «نسخ التقرير». */
   var COLS = { price: 'سعر المبيع $', wholesale_price: 'سعر الجملة $', cost_price: 'الكلفة $', net_cost: 'الحدّ الأدنى للبيع $' };
   function isAdm() { try { return !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
-  /* (ADJ-F22 · seq 2985 «يعرض لي كل الأسعار … جدول … وشوفيه نقص») سطر واحد لكلّ منتج: عدد · مبيع · جملة · أدنى · كلفة.
+  /* (ADJ-F23 · seq 2985 «يعرض لي كل الأسعار … جدول … وشوفيه نقص») سطر واحد لكلّ منتج: عدد · مبيع · جملة · أدنى · كلفة.
      الترتيب (تصنيف ⇐ مجموعة ⇐ اسم) وفحص الأرقام الغلط من gmt-pricewalk نفسه. الكلفة بتنكتب بس إذا فاضية — تغييرها من «تعديل».
      drafts: اللي كتبته وما حفظته، لحتى ما يروح لمّا يرجع الجدول ينرسم. */
   var drafts = {}, allOn = false, allMiss = false;
