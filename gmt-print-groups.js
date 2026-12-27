@@ -2,7 +2,7 @@
    gmt-print-groups.js — مجموعات ملصقات محفوظة + طابور طباعة (PRT-F11)
    «كراتين فاتورة» تُحفظ بالاسم من نافذة الملصقات ⇒ تُفتح/تُسمّى/تُحذف/تُطبع · والطابور يطبع مجموعة ورا مجموعة ويتوقّف بينها، ويكمل بعد أيّ انقطاع.
    GMTPrintGroups.saveFrom(items, {name,w,h}) · .open() · .list() · .queue()
-   • الحفظ على هذا الجهاز فقط (localStorage: gmt_print_groups_v1) — مكتوب صراحةً بالنافذة.
+   • (PRT-F92) المجموعات على كلّ أجهزة الحساب (gmt_settings · print_groups_<الحساب>)؛ بلا حساب ⇒ هالجهاز بس. الطابور و«ما طُبع» محلّيين: كلّ جهاز طابعته.
    • «ما طُبع» = نفس ذاكرة الوحدات بنافذة الملصقات (GMTPhomemo.units · gmt_print_units_v1) — لا ذاكرة ثانية.
    • الكفالة ممنوعة هنا نهائياً (المالك seq 2241): لا حفظ ولا طابور ولا طباعة جماعية.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -17,8 +17,47 @@
   var PM = function () { return global.GMTPhomemo; };
 
   /* ── التخزين ── */
-  function load() { var d; try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (_) {} d = d && typeof d === 'object' ? d : {}; return { g: Array.isArray(d.g) ? d.g : [], q: Array.isArray(d.q) ? d.q : [] }; }
-  function store(d) { try { localStorage.setItem(LS, JSON.stringify(d)); return true; } catch (_) { return false; } }
+  function raw() { var d; try { d = JSON.parse(localStorage.getItem(LS) || 'null'); } catch (_) {} d = d && typeof d === 'object' ? d : {}; return { g: Array.isArray(d.g) ? d.g : [], q: Array.isArray(d.q) ? d.q : [] }; }
+  function put(d) { try { localStorage.setItem(LS, JSON.stringify(d)); return true; } catch (_) { return false; } }
+  /* ══ (PRT-F92 · seq 2925 «كل ما كان فيه هيك سبب بتصيد هذا النمط») نفس فكرة مهامّ الطباعة (PRT-F90): الأحدث (u) بيغلب · المحذوف بيتسجّل بـgone · منقرا وندمج قبل ما نكتب ══ */
+  var DAYS = 14, chain = Promise.resolve(), tm = 0;
+  function key() { try { var k = global.GMTPrint.queue.cloud.key(); return k ? k.replace('print_jobs_', 'print_groups_') : ''; } catch (_) { return ''; } }
+  function mine(g, k) { return !k || !g.acc || g.acc === k; }
+  function uOf(g) { return g.u || Date.parse(g.at) || 0; }
+  function goneMap(add) { var g = {}, t = Date.now(); try { g = JSON.parse(localStorage.getItem(LS + '_gone') || '{}') || {}; } catch (_) {} Object.assign(g, add || {}); Object.keys(g).forEach(function (k) { if (t - g[k] > DAYS * 864e5) delete g[k]; }); if (add) try { localStorage.setItem(LS + '_gone', JSON.stringify(g)); } catch (_) {} return g; }
+  var body = function (g) { return JSON.stringify([g.name, g.w, g.h, g.items]); };
+  function load() { var d = raw(), k = key(); return { g: d.g.filter(function (g) { return mine(g, k); }), q: d.q }; }
+  /* كلّ حفظ/تسمية/حذف بيمرّ من هون: منعرف شو تغيّر لحالنا، والطابور لحاله ما بيزامن */
+  function store(d) {
+    var k = key(), o = raw(), by = {}, now = Date.now(), del = {}, ch = 0; o.g.forEach(function (g) { by[g.id] = g; });
+    d.g.forEach(function (g) { var p = by[g.id]; if (!p || body(p) !== body(g)) { g.u = now; if (k) g.acc = k; ch++; } delete by[g.id]; });
+    var hid = Object.keys(by).map(function (i) { return by[i]; }).filter(function (g) { if (!mine(g, k)) return true; del[g.id] = now; ch++; return false; });
+    if (!put({ g: d.g.concat(hid), q: d.q })) return false;
+    if (Object.keys(del).length) goneMap(del);
+    if (ch && k) { clearTimeout(tm); tm = setTimeout(sync, 400); }
+    return true;
+  }
+  var cst = '';
+  function sync() { return (chain = chain.then(go, go)); }
+  async function go() {
+    var D = global.GMT_DB && global.GMT_DB.MAIN, k = key(); if (!D || !D.url || !k) return false;
+    var H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
+    try {
+      var r = await global.fetch(D.url + '/rest/v1/gmt_settings?key=eq.' + k + '&select=value', { headers: H }); if (!r.ok) throw new Error('HTTP ' + r.status);
+      var v = ((await r.json())[0] || {}).value; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = null; } } v = v && Array.isArray(v.g) ? v : { g: [], gone: {} };
+      if (k !== key()) return false;   /* تبدّل الحساب بالنصّ */
+      var dead = goneMap(v.gone || {}), d = raw(), by = {}, sig = function (l) { return l.map(function (g) { return g.id + ':' + uOf(g); }).sort().join(); };
+      var loc = d.g.filter(function (g) { return mine(g, k); }), hid = d.g.filter(function (g) { return !mine(g, k); });
+      v.g.concat(loc).forEach(function (g) { if (!g || !g.id || dead[g.id]) return; if (!by[g.id] || uOf(g) > uOf(by[g.id])) by[g.id] = g; });
+      var all = Object.keys(by).map(function (i) { return Object.assign({}, by[i], { u: uOf(by[i]), acc: k }); }).sort(function (a, b) { return b.u - a.u; }), top = all.slice(0, MAX), ch = sig(top) !== sig(loc);
+      if (ch || loc.some(function (g) { return !g.acc; })) { var live = {}; top.concat(hid).forEach(function (g) { live[g.id] = 1; }); put({ g: top.concat(hid), q: d.q.filter(function (i) { return live[i]; }) }); }
+      if (sig(all) !== sig(v.g) || Object.keys(dead).sort().join() !== Object.keys(v.gone || {}).sort().join()) {
+        var w = await global.fetch(D.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, H), body: JSON.stringify({ key: k, value: JSON.stringify({ v: 1, at: new Date().toISOString(), g: all.slice(0, 150), gone: dead }) }) });
+        if (!w.ok) throw new Error('HTTP ' + w.status);
+      }
+      cst = 'ok'; return ch;
+    } catch (e) { cst = 'off'; return false; }
+  }
   function get(id) { return load().g.filter(function (g) { return g.id === id; })[0] || null; }
   function total(items) { return items.reduce(function (n, x) { return n + x.qty; }, 0); }
   function norm(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 60); }
@@ -44,7 +83,7 @@
     if (!items.length) return { ok: false, error: 'لا ملصقات محدَّدة لحفظها' };
     if (isWarranty(items)) return { ok: false, error: W_MSG };
     try { await ensure(); } catch (e) { return { ok: false, error: e.message }; }
-    var name = await global.GMTAsk.prompt('اسم المجموعة (' + total(items) + ' ملصق). تُحفظ على هذا الجهاز فقط.', { title: '💾 حفظ مجموعة ملصقات', value: o.name || '', placeholder: 'مثلاً: كراتين فاتورة EU-0010', okText: 'حفظ' });
+    var name = await global.GMTAsk.prompt('اسم المجموعة (' + total(items) + ' ملصق). ' + (key() ? 'بتبيّن على كلّ أجهزة حسابك.' : 'تُحفظ على هذا الجهاز فقط.'), { title: '💾 حفظ مجموعة ملصقات', value: o.name || '', placeholder: 'مثلاً: كراتين فاتورة EU-0010', okText: 'حفظ' });
     if (name == null) return null;
     name = norm(name); if (!name) return { ok: false, error: 'اكتب اسماً للمجموعة' };
     if (isWarranty(null, name)) return { ok: false, error: W_MSG };
@@ -105,7 +144,7 @@
     try { await ensure(); } catch (e) { if (global.GMTAsk) global.GMTAsk.alert('❌ ' + e.message); return null; }
     var old = doc.getElementById('gmt-pg'); if (old && old._gmtClose) old._gmtClose();
     global.GMTPrint.ensureDefaults();
-    var M = global.GMTModal.open({ id: 'gmt-pg', title: '🗂️ مجموعات الملصقات والطابور', body: '<style>' + CSS + '</style><div class="pg-s" style="margin:0 0 6px">📱 محفوظة على هذا الجهاز فقط — لا تظهر على جهاز آخر، ومسح بيانات المتصفّح يمسحها.</div><div data-m role="status"></div><div data-b></div>',
+    var M = global.GMTModal.open({ id: 'gmt-pg', title: '🗂️ مجموعات الملصقات والطابور', body: '<style>' + CSS + '</style><div class="pg-s" style="margin:0 0 6px">' + (key() ? '☁️ المجموعات على كلّ أجهزة حسابك · الطابور لهالجهاز بس' : '📱 محفوظة على هذا الجهاز فقط — لا تظهر على جهاز آخر، ومسح بيانات المتصفّح يمسحها.') + '<span data-cst></span></div><div data-m role="status"></div><div data-b></div>',
       onClose: function () { R.stop = true; } });   /* إغلاق أثناء الطباعة ⇒ تنتهي الوحدة الحاليّة وتتوقّف، والباقي يُستأنف */
     var el = M.el; el.setAttribute('data-gmt-modal', ''); el.setAttribute('dir', 'rtl'); el.tabIndex = -1;
     var $ = function (s) { return el.querySelector(s); };
@@ -158,16 +197,17 @@
           else { d.g.forEach(function (x) { if (x.id === id) x.name = nm; }); say(store(d) ? '✔ صار اسمها «' + nm + '»' : '⛔ ذاكرة المتصفّح ممتلئة'); } }
       }
       else if (a === 'del') {
-        if (await global.GMTAsk.confirm('حذف مجموعة «' + g.name + '» من هذا الجهاز؟' + (load().q.indexOf(id) >= 0 ? ' وستخرج من الطابور.' : '') + ' المنتجات والفواتير لا تتأثّر.', { title: 'حذف مجموعة', danger: true, okText: 'حذف', cancelText: 'رجوع' })) {
-          d = load(); d.g = d.g.filter(function (x) { return x.id !== id; }); d.q = d.q.filter(function (x) { return x !== id; }); store(d); say('حُذفت «' + g.name + '» من هذا الجهاز'); }
+        if (await global.GMTAsk.confirm('حذف مجموعة «' + g.name + '» ' + (key() ? 'من كلّ أجهزتك' : 'من هذا الجهاز') + '؟' + (load().q.indexOf(id) >= 0 ? ' وستخرج من الطابور.' : '') + ' المنتجات والفواتير لا تتأثّر.', { title: 'حذف مجموعة', danger: true, okText: 'حذف', cancelText: 'رجوع' })) {
+          d = load(); d.g = d.g.filter(function (x) { return x.id !== id; }); d.q = d.q.filter(function (x) { return x !== id; }); store(d); say('حُذفت «' + g.name + '»'); }
       }
       else if (a === 'qup' || a === 'qdel') { d = load(); var i = d.q.indexOf(id); if (i >= 0) { d.q.splice(i, 1); if (a === 'qup') d.q.splice(Math.max(0, i - 1), 0, id); store(d); } }
       else if (a === 'qclear') { d = load(); d.q = []; store(d); say('فُرّغ الطابور — المجموعات باقية محفوظة'); }
       draw();
     });
-    draw(); var nx0 = nextInQueue(); if (nx0 && queueGroups().some(function (g) { return progress(g).done; })) say('⏸ في طابور ما اكتمل — اضغط «' + (progress(nx0).done ? 'أكمل' : 'اطبع') + '» لتتابع');
+    draw(); sync().then(function (ch) { if (!el.isConnected) return; var c = el.querySelector('[data-cst]'); if (c && cst === 'off') c.textContent = ' · ⚠️ المزامنة ما نجحت هلّق، محفوظة على هالجهاز'; if (ch && !R.busy) draw(); });
+    var nx0 = nextInQueue(); if (nx0 && queueGroups().some(function (g) { return progress(g).done; })) say('⏸ في طابور ما اكتمل — اضغط «' + (progress(nx0).done ? 'أكمل' : 'اطبع') + '» لتتابع');
     return el;
   }
 
-  global.GMTPrintGroups = { open: open, saveFrom: saveFrom, list: function () { return load().g; }, queue: queueGroups, isWarranty: isWarranty, KEY: LS };
+  global.GMTPrintGroups = { open: open, saveFrom: saveFrom, list: function () { return load().g; }, queue: queueGroups, sync: sync, isWarranty: isWarranty, KEY: LS };
 })(window);

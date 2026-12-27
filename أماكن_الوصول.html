@@ -77,6 +77,8 @@ if (/[?&]public=1/.test(location.search)) window.GMT_PUBLIC = 1;</script>
 <body>
 <div class="wrap">
   <a class="back" href="orders.html">→ رجوع للأوردرات</a>
+  <script>/* (POS-F54) جاي من نقطة البيع ⇒ الرجوع إلها: بيسكّر هالتبويب والسلّة بتبويبها متل ما هي */
+    if (/[?&]from=pos/.test(location.search)) (function (b) { b.textContent = '→ رجوع لنقطة البيع'; b.href = 'pos.html'; b.addEventListener('click', function (e) { e.preventDefault(); window.close(); setTimeout(function () { location.href = 'pos.html'; }, 250); }); })(document.querySelector('.back'));</script>
 
   <header>
     <img src="logo.png" alt="مجموعة ميديا تيك"

@@ -1703,7 +1703,8 @@ window.GMT_FEATURES = [
             👥 زبائني
           </button>
           <!-- (POS-D09f) زبائن فرع الجلسة فقط، بما في ذلك وضع الأدمن داخل النقطة. -->
-          <a class="hdr-more-item" id="pos-quotes-link" href="العروض_والتسعير.html" target="_blank" rel="noopener" onclick="closeHdrMoreMenu()" data-hint="اعمل عرض سعر لزبون، وبعدين حوّله لفاتورة من «من عرض سعر»."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> عرض سعر</a>
+          <a class="hdr-more-item" id="pos-offices-link" href="أماكن_الوصول.html?from=pos" target="_blank" rel="noopener" onclick="closeHdrMoreMenu()" data-hint="مكاتب شركات الشحن بكلّ مدينة: عنوان ورقم واتصال وواتساب."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> أماكن الوصول</a>
+          <a class="hdr-more-item" id="pos-quotes-link" href="quote.html" target="_blank" rel="noopener" onclick="closeHdrMoreMenu();return posQuoteInside()" data-hint="اعمل عرض سعر جوّا نقطة البيع وسلّتك بتضلّ متل ما هي، وبكبسة «تحويل لفاتورة» بتنزل بنوده بالسلّة."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> عرض سعر</a>
           <button class="hdr-more-item" id="pos-wanted-link" onclick="closeHdrMoreMenu();posUnmet()" data-hint="زبون طلب شي مو عنّا؟ سجّله هون لتشوفه الإدارة وتشتريه."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg> زبون طلب شي ما عنّا</button>
           <button class="hdr-more-item" id="gmt-invoice-profile-menu" data-hint="عدّل اسم المركز والبائع وسطرَي الرأس والتذييل اللذين يظهران على فواتيرك." onclick="closeHdrMoreMenu();openInvoiceProfile()">🧾 ملف الفاتورة</button>
           <button class="hdr-more-item" data-hint="اطبع باركود لمنتجات فرعك." onclick="closeHdrMoreMenu();openBarcodeModal()">
@@ -10609,6 +10610,24 @@ var _gmtM_SH_D04w_3 = GMTModal.open({ bare: true, dismissible: false, id: 'pos-q
     w.querySelectorAll('[data-qref]').forEach(d => { d.style.display = !t || d.textContent.toLowerCase().indexOf(t) >= 0 ? '' : 'none'; }); });
 }
 window.posImportQuote = posImportQuote;
+/* (POS-F54 · seq 2910 «عرض السعر ضيفه على نقطة البيع») عرض السعر جوّا نقطة البيع: السلّة ما بتنلمس، و«تحويل لفاتورة» بيبعت **رقم العرض بس**
+   ونقطة البيع بتقراه من القاعدة وبتعبّيه بنفس posFillFromQuote (بلا تحميل الصفحة من جديد). */
+let _posQuoteWin = null;
+function posQuoteInside() {
+  if (!window.GMTModal) return true;                       /* بلا المكوّن ⇒ الرابط العادي */
+  const fr = document.createElement('iframe'); fr.src = 'quote.html?embed=1'; fr.title = 'عرض سعر'; fr.id = 'pos-quote-frame';
+  fr.style.cssText = 'display:block;width:100%;height:calc(100dvh - 96px);min-height:320px;border:0;border-radius:12px;background:#fff';
+  _posQuoteWin = GMTModal.open({ id: 'pos-quote-in', title: 'عرض سعر', size: 'full', body: fr });
+  return false;
+}
+window.posQuoteInside = posQuoteInside;
+window.addEventListener('message', async e => {
+  const fr = document.getElementById('pos-quote-frame');
+  if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow || !e.data || e.data.gmt !== 'quote-to-cart' || !e.data.ref) return;
+  const ref = String(e.data.ref); try { _posQuoteWin.close(); } catch (_) {}
+  try { const q = await GMTQuotes.get(ref); if (!q) { showToast('⚠️ عرض السعر ' + ref + ' مو موجود', 'err'); return; } posFillFromQuote(q); }
+  catch (er) { showToast('⚠️ تعذّر فتح عرض السعر: ' + (window.GMTApiErr ? GMTApiErr.say(er) : er.message), 'err'); }
+});
 /* pos.html?quote=REF — يُحفظ الرقم لحتى يمرّ اختيار الفرع ثمّ يُعبّأ لمّا تتحمّل منتجات الفرع */
 (function () {
   let ref = null; try { ref = new URLSearchParams(location.search).get('quote'); } catch (_) {}
