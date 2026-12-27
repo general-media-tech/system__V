@@ -457,7 +457,10 @@ textarea{width:100%;min-height:140px}
     var L = D.plans_2027 || []; if (!L.length) return '';
     return '<details class="card" id="p2027"><summary><b>🗓️ خطط 2027</b> <span class="note">' + L.length + ' خطط · ما بتنحسب بالنسبة</span></summary>' +
       '<div class="note" style="margin:8px 0">بتبلّش بعد ما تخلص الخطط الحالية 100%، وما يبقى ولا خطأ، ونفحص كلّ أزرار النظام.</div>' +
-      L.map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span><span class="meta">' + esc(x.src) + '</span></div>'; }).join('') + '</details>';
+      [['❓ ناطر جوابك', /جوابك/, '#a33'], ['🖐️ بدّه إيدك', /إيدك/, '#d98a00'], ['🗓️ شغل السنة الجديدة', /^(?!.*(جوابك|إيدك))/, '#2b6fd6']].map(function (g) {   /* (seq 3046) */
+        var R = L.filter(function (x) { return g[1].test(x.status_txt || ''); }); if (!R.length) return '';
+        return '<div data-g27 style="font-weight:900;margin:14px 0 4px;color:' + g[2] + '">' + g[0] + ' (' + R.length + ')</div>' + R.map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span></div>'; }).join('');
+      }).join('') + '</details>';
   }
   function vPlans(el, open) {
     var f = lsGet('cc_plan_f', { q: '', s: '', st: '' });
