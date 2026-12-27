@@ -12211,7 +12211,8 @@ function storeInvoiceHTML(o, opts) {
     return GMTInvoiceTpl.storeHTML({
         ref: String(ref), name: o.name, phone: o.phone, address: o.address, notes: '',
         items: items.map(x => ({ name: x.name_en || x.name || x.product_name || x.product, qty: x.qty, price: x.price, noPrice: !(Number(x.price) > 0) })),
-        subtotal: sum || ordR2(total + disc), discount: disc, total: total, created_at: o.created_at
+        subtotal: sum || ordR2(total + disc), discount: disc, total: total, created_at: o.created_at,
+        currency: (opts && opts.cur) || 'usd', rate: window.GMTOrdCur ? (GMTOrdCur.noteRate(o) || GMTOrdCur.rate()) : 0
     }, opts || { autoPrint: true });
 }
 /* (ORD-F61 · المالك ٢٧ ك١ «لازم الأصناف إلها أسعار … وكله بالإنجليزي») ما بتطلع فاتورة وفيها صنف بلا سعر أو باسم عربي:
@@ -12248,10 +12249,12 @@ async function ordInvReady(o) {
 }
 window.storeOrderInvoice = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    if (!(await ordInvReady(o))) return;
     if (!window.GMTInvoiceTpl) { showToast('قالب الفاتورة لم يُحمَّل — حدّث الصفحة', 'err'); return; }
+    if (!(await ordInvReady(o))) return;
+    /* (ORD-F62) «عم غير العملة عم تضل بالدولار»: القالب كان دولار ثابت */
+    const cur = window.GMTOrdCur ? await GMTOrdCur.ask(o, 'اطبع', Number(o.price) || 0, GMTOrdCur.msgCur(o)) : 'usd'; if (!cur) return;
     const w = window.open('', '_blank'); if (!w) { showToast('اسمح بالنوافذ المنبثقة', 'err'); return; }
-    w.document.write(storeInvoiceHTML(o, { autoPrint: true })); w.document.close();
+    w.document.write(storeInvoiceHTML(o, { autoPrint: true, cur })); w.document.close();
 };
 
 /* ══ (TASK-B0416 · المالك seq 727) خطوة «التأكيد» قبل «قيد التجهيز» لأوردر المتجر:
@@ -12280,7 +12283,7 @@ function confirmText(o) {
     let items = []; try { items = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : (o.items_json || []); } catch (_) {}
     const lines = (Array.isArray(items) && items.length ? items : [{ name: o.product, qty: o.qty }]).map(x => '• ' + (x.name || x.product_name || '') + (Number(x.qty) > 1 ? ' × ' + x.qty : '')).join('\n');
     return 'مرحباً أستاذ ' + (o.name || '') + ' 🌿\nبخصوص أوردرك من متجر General Media Tech' + (storeRef(o) ? ' (' + storeRef(o) + ')' : '') + ':\n' + lines +
-        '\nالإجمالي: $' + (Number(o.price) || 0) + '\n\nأرفقنا لك فاتورة الطلب 🧾 — هل تؤكّد الطلب ليبدأ التجهيز والشحن؟ يرجى الرد بـ «تأكيد» ✅';
+        '\nالإجمالي: ' + (window.GMTOrdCur ? GMTOrdCur.txt(o, Number(o.price) || 0, GMTOrdCur.msgCur(o)) : '$' + (Number(o.price) || 0)) + '\n\nأرفقنا لك فاتورة الطلب 🧾 — هل تؤكّد الطلب ليبدأ التجهيز والشحن؟ يرجى الرد بـ «تأكيد» ✅';
 }
 async function _confirmPatch(o, conf) {
     const r = await orderPatchChecked(o.id, { confirmation: conf });
@@ -12292,7 +12295,7 @@ window.confirmContact = async (id) => {
     if (!window.GMTInvoiceTpl) { showToast('قالب الفاتورة لم يُحمَّل — حدّث الصفحة', 'err'); return; }
     const by = (typeof getOperatorName === 'function' && getOperatorName()) || '';
     if (!(await ordInvReady(o))) return;
-    const html = storeInvoiceHTML(o, { autoPrint: false });
+    const html = storeInvoiceHTML(o, { autoPrint: false, cur: window.GMTOrdCur ? GMTOrdCur.msgCur(o) : 'usd' });
     const fresh = Object.assign({}, o, { notified_new_at: null, notified_ship_at: null, notified_arrival_at: null, notified_goods_at: null });   // الصورة تُرفَق دائماً مع رسالة التأكيد
     const sent = await notifyWithSheet(fresh, html, 'invoice-' + (storeRef(o) || o.id), confirmText(o), { width: 794, scale: 1.6 });
     if (sent) { await _confirmPatch(o, Object.assign({}, o.confirmation || {}, { asked_at: new Date().toISOString(), asked_by: by })); render(); }

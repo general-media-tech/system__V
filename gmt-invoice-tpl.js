@@ -126,7 +126,11 @@
     var total = order.total != null ? Number(order.total) : Math.max(0, sub + delivery - disc);
     var d = order.created_at ? new Date(order.created_at) : new Date(), pad = function (n) { return n < 10 ? '0' + n : String(n); };
     var dateStr = pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(), timeStr = pad(d.getHours()) + ':' + pad(d.getMinutes());
-    var usd = function (v) { return Math.abs(v).toFixed(2) + ' $'; };
+    /* (ORD-F62) العملة اللي اختارها المستخدم: الحساب بالدولار، والعرض بالليرة على سعر الأوردر */
+    var syp = order.currency === 'syp' && Number(order.rate) > 0, rate = Number(order.rate) || 0;
+    var cv = function (v) { if (!syp) return v; var x = Math.round(v * rate), n = Math.round(x / 5) * 5; return Math.abs(x - n) <= 1 ? n : x; };
+    var num = function (v) { return syp ? cv(v).toLocaleString('en-US') : v.toFixed(2); };
+    var usd = function (v) { return num(Math.abs(v)) + (syp ? ' S.P' : ' $'); };
     var base = publicBase();
     var qty = items.reduce(function (s, x) { return s + x.qty; }, 0);
     var notes = [];
@@ -136,7 +140,7 @@
     var data = {
       invoice_date: dateStr, invoice_time: timeStr,
       invoice_number: String(order.ref || '—'),
-      currency: 'دولار أمريكي $',
+      currency: syp ? 'ليرة سورية S.P' : 'دولار أمريكي $',
       branch_name: 'المتجر الإلكتروني', center_name: ' ',
       invoice_type: 'طلب من المتجر الإلكتروني',
       customer_name: order.name || '—', customer_phone: order.phone || '—', customer_address: order.address || '',
@@ -151,7 +155,7 @@
       ITEMS_ROWS: ''
     };
     plain(data);
-    var tpl = B.replace('{{ITEMS_ROWS}}', rows(items))
+    var tpl = B.replace('{{ITEMS_ROWS}}', rows(items, num))
                .replace('<title>فاتورة مبيع - خيار B</title>', '<title>فاتورة طلب متجر ' + esc(order.ref || '') + '</title>')
                .replace('<div class="t">فاتورة مبيع</div><div class="s">مبيع : ', '<div class="t">فاتورة طلب</div><div class="s">المصدر : ');
     var html = fill(tpl, data);

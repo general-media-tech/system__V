@@ -48,7 +48,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.click('[data-eu-save]'); await sleep(800);
   let d = await H.call('/__dump', undefined, 'GET'); let P = (d.gmt_eu_parcels || [])[0];
   ok(P && P.eur_total === 118.94 && P.carrier === 'hermes' && P.invoice_id === 981 && P.stage_dates && P.stage_dates.bought, 'انحفظت بالقاعدة: ' + JSON.stringify(P && [P.eur_total, P.carrier, P.invoice_id]));
-ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]'); return !!c && /عدسة كاميرا/.test(c.innerText) && /تتبّع/.test(c.innerText) && /118\.94€/.test(c.innerText) && /DE-TEST-1/.test(c.innerText); }), 'البطاقة: تتبّع + 118.94€ + الفاتورة');
+ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]'); return !!c && /عدسة كاميرا/.test(c.innerText) && /تتبّع/.test(c.innerText) && /118\.94€/.test(c.innerText) && /أوروبا · 1\/12\/2026/.test(c.innerText); }), 'البطاقة: تتبّع + 118.94€ + الفاتورة');
   ok(await pg.evaluate(() => { const a = document.querySelector('a[data-eu-track]'); return !!a && a.target === '_blank' && /myhermes/.test(a.href); }), '(B1487) «تتبّع» رابط عادي target=_blank — مو window.open (كان popup_blocked)');
   ok(await pg.evaluate(() => { const L = []; const b = window.GMTBug && GMTBug.log; if (!b) return true; GMTBug.log = function () { L.push([].slice.call(arguments)); }; try { window.open('about:blank#x', '_blank', 'noopener'); } catch (_) {} GMTBug.log = b; return !L.some(x => x[2] && x[2].type === 'popup_blocked'); }), '(B1487) window.open مع noopener ⇒ لا بلاغ «popup_blocked» كاذب');
   /* ثانية لاختبار الترتيب والبحث */
