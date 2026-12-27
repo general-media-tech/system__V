@@ -20,13 +20,13 @@ const press = async (pg, re) => { await pg.waitForSelector('.gmtask-b'); await p
   const row = async c => (await dump()).gmt_serials.find(x => x.code === c) || {};
   // ① قطعتين من نفس الفاتورة ⇐ كبسة وحدة
   await add(['SN43000011', 'SN43000022']); let q = await T(pg, '.gmtask-bx');
-  ok(/هالـ2 قطع/.test(q) && /EU-T-1/.test(q) && !/EU-T-2/.test(q) && !/EU-T-3/.test(q), 'بيعرض بس الواصلة اللي بتساع القطعتين (T-2 فيها وحدة · T-3 بالطريق): ' + q.slice(0, 150)); await pg.screenshot({ path: OUT + '/serpur_ask.png' });
-  await press(pg, /EU-T-1/); await sleep(900); const a = await row('SN43000011'), b = await row('SN43000022');
+  ok(/هالـ2 قطع/.test(q) && /1\/10\/2026/.test(q) && !/1\/11\/2026/.test(q) && !/1\/12\/2026/.test(q), 'بيعرض بس الواصلة اللي بتساع القطعتين (T-2 فيها وحدة · T-3 بالطريق): ' + q.slice(0, 150)); await pg.screenshot({ path: OUT + '/serpur_ask.png' });
+  await press(pg, /1\/10\/2026/); await sleep(900); const a = await row('SN43000011'), b = await row('SN43000022');
   ok([a, b].every(x => x.purchase_ref === 'EU-T-1' && String(x.purchase_invoice_id) === '901' && Number(x.purchase_cost) === 40 && String(x.purchased_at).slice(0, 10) === '2026-10-01'), 'كبسة وحدة ⇐ القطعتين انربطوا: الفاتورة والكلفة والتاريخ');
   // ② قطعتين كلّ وحدة من فاتورة
   await add(['SN43000033', 'SN43000044']); q = await T(pg, '.gmtask-bx');
-  ok(/SN43000033/.test(q) && /1 من 2/.test(q) && /مربوط 2\/3/.test(q) && /EU-T-2/.test(q), 'ما في فاتورة بتساعهم سوا ⇐ بيسأل قطعة قطعة وبيبيّن كم انربط'); await press(pg, /EU-T-2/); await sleep(900);
-  q = await T(pg, '.gmtask-bx'); ok(/SN43000044/.test(q) && !/EU-T-2/.test(q), 'الفاتورة اللي خلصت كمّيتها ما بتنعرض للقطعة التانية'); await press(pg, /EU-T-1/); await sleep(1200);
+  ok(/SN43000033/.test(q) && /1 من 2/.test(q) && /مربوط 2\/3/.test(q) && /1\/11\/2026/.test(q), 'ما في فاتورة بتساعهم سوا ⇐ بيسأل قطعة قطعة وبيبيّن كم انربط'); await press(pg, /1\/11\/2026/); await sleep(900);
+  q = await T(pg, '.gmtask-bx'); ok(/SN43000044/.test(q) && !/1\/11\/2026/.test(q), 'الفاتورة اللي خلصت كمّيتها ما بتنعرض للقطعة التانية'); await press(pg, /1\/10\/2026/); await sleep(1200);
   ok((await row('SN43000033')).purchase_ref === 'EU-T-2' && Number((await row('SN43000033')).purchase_cost) === 55 && (await row('SN43000044')).purchase_ref === 'EU-T-1', 'كلّ سيريال راح لفاتورته وسعرها');
   // ③ خلص المكان ⇐ ما في سؤال، والرقم محفوظ بلا فاتورة مخترعة
   await add(['SN43000055']); ok(!(await pg.$('.gmtask-bx')) && (await row('SN43000055')).status === 'in_stock' && (await row('SN43000055')).purchase_invoice_id == null, 'ما ضلّ مكان بأيّ فاتورة ⇐ محفوظ بلا ربط ولا سؤال');
