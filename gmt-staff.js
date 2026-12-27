@@ -464,13 +464,19 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
 
           /* إعادة القراءة بمرشّح id وحده: الكتابة المشروطة (…&updated_at=eq.القديم) تغيّر الحقل نفسه ⇒ المرشّح القديم لا يجد الصف */
           var idm = url.match(/[?&](id=eq\.[^&]+)/);
-          var vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',');
+          var vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',') + (empty ? ',updated_at' : '');
           /* (بلاغ A/E على الأوردر 320) شرط التزامن ما انطبق ⇒ رجع بلا صفوف والمستدعي بيعيد لحاله — مو كتابة صامتة */
-          if (empty) { rec.verified = 'skip'; rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد'; save(); return; }
           var vr = await RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' });
           if (!vr.ok) { rec.verified = 'skip'; save(); return; }
           var arr = await vr.json();
           var row = Array.isArray(arr) ? arr[0] : arr;
+          /* بس إذا النسخة لسّا هي نفسها اللي طلبناها ⇒ الشرط كان منطبق والقاعدة رفضت بصمت (RLS بيرجّع [] كمان) ⇒ منكمّل المقارنة ومنبلّغ */
+          if (empty) {
+            var um = url.match(/[?&]updated_at=(eq\.|is\.null)([^&]*)/), uq = (url.split('?')[1] || '').split('&');
+            var hit = row && um && uq.every(function (p) { return /^(id|updated_at|select)=/.test(p); }) &&
+              (um[1] === 'is.null' ? row.updated_at === null : String(row.updated_at) === decodeURIComponent(um[2]));
+            if (!hit) { rec.verified = 'skip'; rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد'; save(); return; }
+          }
           if (!row) { rec.verified = false; rec.note = 'الصف غير موجود بعد الكتابة'; save(); return; }
 
           /* (٨ ج) إنذارٌ كاذب موثَّق: PostgREST يُرجع timestamptz بصيغة «…+00:00» وأرقام numeric بذيل «.00» بينما الحمولة «…Z» و«65» —
