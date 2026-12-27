@@ -366,18 +366,22 @@
     /* ── تحميل الفروع والمنتجات ── */
     async function load() {
       say('جارٍ تحميل المنتجات…', 'warn');
-      var cols = await rest('GET', 'inv_columns?select=key_name,display_name,is_branch,include_in_total&order=sort_order.asc');
+      /* (INV-F78) الفروع والمنتجات بتنحفظ عالجهاز ⇒ المسح بيمشي بلا إنترنت (الإرسال بدّه نت لأنه بيقارن برصيد اللحظة) */
+      var LK = 'gmt_qc_cache_v1', kept = null, cols;
+      try { cols = await rest('GET', 'inv_columns?select=key_name,display_name,is_branch,include_in_total&order=sort_order.asc'); }
+      catch (e) { try { kept = JSON.parse(localStorage.getItem(LK) || 'null'); } catch (_) {} if (!kept) throw e; cols = kept.cols; }
       S.branches = (cols || []).filter(function (c) { return c.is_branch && !(g.GMTTransit && g.GMTTransit.is && g.GMTTransit.is(c.key_name)) && !/^(germany|china)$/i.test(c.key_name); }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; });
       selB.innerHTML = '<option value="">— الفرع —</option>' + S.branches.map(function (b) { return '<option value="' + esc(b.key) + '">' + esc(b.name) + '</option>'; }).join('');
       var keys = S.branches.map(function (b) { return b.key; });
-      S.products = await pageAll('products?select=' + ['id', 'name', 'barcode', 'in_transit'].concat(keys).map(encodeURIComponent).join(',') + '&order=id.asc');
+      S.products = kept ? kept.products : await pageAll('products?select=' + ['id', 'name', 'barcode', 'in_transit'].concat(keys).map(encodeURIComponent).join(',') + '&order=id.asc');
+      if (!kept) { try { localStorage.setItem(LK, JSON.stringify({ cols: cols, products: S.products })); } catch (_) {} }
       S.products.forEach(function (p) { S.byId[String(p.id)] = p; });
       B.setProducts(S.products.map(function (p) { return { id: p.id, name: p.name, barcode: p.barcode }; }));
       var m = B.meta(); if (!m.branch && !S.branch) { try { var lb = localStorage.getItem('gmt_qc_branch'); if (lb && keys.indexOf(lb) >= 0) S.branch = lb; } catch (_) {} }
       if (m.branch && keys.indexOf(m.branch) >= 0) S.branch = m.branch;
       selB.value = S.branch || ''; if (S.branch) B.setMeta({ branch: S.branch });
       selB.addEventListener('change', function () { try { localStorage.setItem('gmt_qc_branch', this.value); } catch (_) {} });
-      syncMeta(); render(); say(S.products.length + ' منتج جاهز للمسح', '');
+      syncMeta(); render(); say(S.products.length + ' منتج جاهز للمسح' + (kept ? ' — من الجهاز (بلا إنترنت): الإرسال والمقارنة لمّا يرجع النت' : ''), kept ? 'warn' : '');
       B.listen({ onScan: function (r, code) { /* ضربة سكانر خارج الحقول ⇒ نفس المسار */ if (r && r.unknown) B.addUnknown(code, 1); S.last = code; showLast(r && r.unknown ? B.addUnknown(code, 0) && { ok: true, unknown: true, qty: 1 } : r, code); cue(r && r.ok ? 'scan' : 'error'); render(); } });
       try { $('code').focus(); } catch (_) {}
     }

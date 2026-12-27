@@ -601,7 +601,7 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
 })();
 
-/* (PUR-F95 · المالك ٢٧ ك١ «أرقام الفاتورات هيك ما عم بعرفهم») اسم فاتورة الشراء = المورّد · تاريخ الفاتورة · رقم الورقة.
+/* (PUR-F96 · المالك ٢٧ ك١ «أرقام الفاتورات هيك ما عم بعرفهم») اسم فاتورة الشراء = المورّد · تاريخ الفاتورة · رقم الورقة.
    رقم النظام (PO-/CN-/EU-) ما تغيّر بالقاعدة لأنّ الدفعات والسيريالات مربوطة فيه — بيبيّن صغير جنب الاسم بس. */
 (function (g) {
   function sup(r) {

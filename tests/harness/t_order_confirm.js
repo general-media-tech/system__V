@@ -17,7 +17,10 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   await pg.evaluate(() => switchTab('confirm')); await sleep(400);
   const ui = await pg.evaluate(id => ({ badge: document.getElementById('badge-confirm').textContent, card: !!document.querySelector('#list-confirm #card-' + id), btns: [...document.querySelectorAll('#list-confirm #card-' + id + ' button')].map(b => b.textContent.trim()).join('|'), inPending: !!document.querySelector('#list-pending #card-' + id) }), s1.id);
   ok(ui.badge === '1' && ui.card && !ui.inPending && /راسل الزبون للتأكيد/.test(ui.btns) && /أكّد الزبون/.test(ui.btns) && !/إرسال للشحن/.test(ui.btns), 'التبويب: بطاقة بزرّي المراسلة والتأكيد، ولا زرّ شحن: ' + ui.btns);
-  await pg.evaluate(id => confirmContact(id), s1.id); await sleep(2500);
+  await pg.evaluate(id => { confirmContact(id); }, s1.id);
+  if (await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 6000 }).catch(() => null)) {   /* ORD-F61: اسم عربي أو سعر ناقص ⇒ بيسأل قبل الفاتورة */
+    for (const x of await pg.$$('.gmtask-ov .gmtask-in')) if (!(await x.inputValue())) await x.fill(await x.getAttribute('type') === 'number' ? '30' : 'Item'); await pg.click('.gmtask-ov .gmtask-b.pri'); }
+  await sleep(2500);
   const wa = await pg.evaluate(() => window.__wa);
   ok(wa.length === 1 && /مرحباً أستاذ زبون المتجر/.test(wa[0][1]) && /تأكيد/.test(wa[0][1]) && /منتج أ × 2/.test(wa[0][1]), 'رسالة واتساب: «مرحباً أستاذ …» + البنود + طلب التأكيد');
   let d = await dump(); let r1 = d.gmt_orders.find(x => x.id === s1.id);
