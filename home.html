@@ -495,6 +495,7 @@ a.btn{text-decoration:none}
       '<div class="row wr" style="margin-top:9px">' + '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'إعدادات الحساب</button>' + (A() || !admDev() ? '' : '<button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
       (A() ? '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل النقاط</button>' : '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل الإدارة</button>') +
       '<button class="btn sm" type="button" data-act="accts">' + ic('swap', 15) + 'حساب آخر</button>' +
+      '<a class="btn sm" href="install.html?share=1">' + ic('plus', 15) + 'أرسل التطبيق</a>' +   /* (SH-F74) */
       '<button class="btn sm" type="button" data-act="logout">' + ic('logout', 15) + 'خروج</button></div></div></aside>';
   }
   function topbar() {
