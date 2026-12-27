@@ -57,26 +57,29 @@
       L.map(card).join('') + '</div>';
   }
   async function guard(k, fn) { if (busy) return; busy = k; try { await fn(); } catch (e) { CTX.toast('ما انحفظ: ' + ((e && e.message) || e), 'err'); } finally { busy = ''; } }
-  async function approve(k) {
+  /* (SH-F08) الاعتماد وتراجعه كلّ واحد عكس التاني كامل (سطر الفرق أو رصيد الصندوق المركزي) ⇒ فوراً + «↶ تراجع» · again/back = جاي من شريط التراجع */
+  function undoU() { return G.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null; }
+  function offer(label, fn) { undoU().offer('boxcount', { label: label, undo: async function () { if (busy) throw new Error('لسّا في عملية ماشية — جرّب كمان مرّة'); busy = 'undo'; try { if (!(await fn())) throw new Error('الصندوق تغيّر بالأثناء — ما غيّرت شي'); } finally { busy = ''; } } }); }
+  async function approve(k, again) {
     var B = CTX.boxes().find(function (x) { return x.key === k; }); if (!B || !openNow()) return;
     var here = D.boxes[k] || {}; await Q; await CTX.refresh(); D = await load();   /* أحدث أرقام من القاعدة قبل الكتابة */
     if (!(D.boxes[k] || {}).done && counted(here) !== counted(D.boxes[k])) { paint(); throw new Error('العدّ بالقاعدة غير اللي قدّامك (يمكن من جهاز تاني) — راجع الرقم واعتمد من جديد'); }
     var x = D.boxes[k] || {}; if (x.done) { CTX.toast('هالصندوق انعتمد من قبل', 'info'); return paint(); }
     B = CTX.boxes().find(function (y) { return y.key === k; });
     var c = counted(x), reg = r2(B.reg()), d = r2(c - reg), at = CTX.now ? CTX.now() : today(); if (c == null) return paint();
-    var ok = await G.GMTAsk.confirm(B.name + '\nالمعدود: ' + usd(c) + '\nالمسجَّل: ' + (reg < 0 ? 'ناقص ' : '') + usd(reg) + '\n' + (Math.abs(d) < 0.005 ? 'ما في فرق.' : 'بينكتب «فرق افتتاحي»: ' + (d > 0 ? 'زيادة ' : 'نقص ') + usd(d)) + '\n\nبيصير ' + usd(c) + ' رصيد البداية.', { title: 'اعتماد رصيد البداية', okText: 'اعتمد', cancelText: 'لسّا' }); if (!ok) return;
+    var U = undoU(), ok = again || U ? true : await G.GMTAsk.confirm(B.name + '\nالمعدود: ' + usd(c) + '\nالمسجَّل: ' + (reg < 0 ? 'ناقص ' : '') + usd(reg) + '\n' + (Math.abs(d) < 0.005 ? 'ما في فرق.' : 'بينكتب «فرق افتتاحي»: ' + (d > 0 ? 'زيادة ' : 'نقص ') + usd(d)) + '\n\nبيصير ' + usd(c) + ' رصيد البداية.', { title: 'اعتماد رصيد البداية', okText: 'اعتمد', cancelText: 'لسّا' }); if (!ok) return;
     var note = 'فرق افتتاحي — جرد ' + at + ': معدود ' + usd(c) + ' (' + num(x.usd) + '$ + ' + num(x.syp) + (x.old ? ' ليرة قديمة' : ' ليرة') + ' بسعر ' + (num(x.rate) || CTX.rate()) + ') · مسجَّل ' + (reg < 0 ? '−' : '') + usd(reg), done = { at: at, reg: reg, counted: c, diff: d };
     if (B.mg) { done.prev = await CTX.setMain(at, c); }
     else if (Math.abs(d) >= 0.005) { var no = 'OPEN-' + at.replace(/-/g, '') + '-' + idOf(k) + '-' + (x.n || 0);   /* رقم فريد بالقاعدة ⇒ الاعتماد مرّتين مستحيل */
       done.no = no; await CTX.post({ branch_key: k, branch_name: B.name, transfer_number: no, type: 'kasr', kind: 'opening_diff', status: 'received', amount: r2(-d), note: note, created_by: 'admin · جرد الصناديق', created_at: new Date().toISOString() }); }
-    await save(k, { done: done }); CTX.audit('box_count_ok', k, note); await CTX.refresh(); CTX.toast('انعتمد: ' + B.name + ' ' + usd(c), 'ok'); paint();
+    await save(k, { done: done }); CTX.audit('box_count_ok', k, note); await CTX.refresh(); if (U && !again) offer('انعتمد ' + B.name + ' ' + usd(c) + (Math.abs(d) < 0.005 ? ' (ما في فرق)' : ' — ' + (d > 0 ? 'زيادة ' : 'نقص ') + usd(d)), function () { return undo(k, true); }); else if (!U) CTX.toast('انعتمد: ' + B.name + ' ' + usd(c), 'ok'); paint(); return true;
   }
-  async function undo(k) {
+  async function undo(k, again) {
     await Q; D = await load(); var x = D.boxes[k] || {}, dn = x.done, B = CTX.boxes().find(function (y) { return y.key === k; }); if (!dn) return paint();
-    if (!await G.GMTAsk.confirm('تراجع عن اعتماد «' + B.name + '»؟\nسطر الفرق بينلغى (ما بينمسح)، والرصيد بيرجع متل ما كان مسجَّل.', { title: 'تراجع', okText: 'تراجع' })) return;
+    var U = undoU(); if (!again && !U && !await G.GMTAsk.confirm('تراجع عن اعتماد «' + B.name + '»؟\nسطر الفرق بينلغى (ما بينمسح)، والرصيد بيرجع متل ما كان مسجَّل.', { title: 'تراجع', okText: 'تراجع' })) return;
     if (B.mg) await CTX.restoreMain(dn.prev);
     else if (dn.no) await CTX.sb('PATCH', '/rest/v1/branch_transfers?transfer_number=eq.' + encodeURIComponent(dn.no), { status: 'cancelled' }, { Prefer: 'return=minimal' });
-    await save(k, { done: null, n: (x.n || 0) + 1 }); CTX.audit('box_count_undo', k, dn.no || 'main'); await CTX.refresh(); CTX.toast('رجع متل ما كان', 'ok'); paint();
+    await save(k, { done: null, n: (x.n || 0) + 1 }); CTX.audit('box_count_undo', k, dn.no || 'main'); await CTX.refresh(); if (U && !again) offer('انلغى اعتماد ' + B.name, function () { return approve(k, true); }); else if (!U) CTX.toast('رجع متل ما كان', 'ok'); paint(); return true;
   }
   async function open(ctx) {
     CTX = ctx; if (M) try { M.close(); } catch (_) {}

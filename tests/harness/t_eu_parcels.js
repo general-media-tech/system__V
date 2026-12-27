@@ -125,7 +125,10 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(!!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => /مطبّق على الفاتورة/.test(document.querySelector('[data-eu-card="sp-1"]').innerText) && !!document.querySelector('[data-eu-card="sp-1"] [data-eu-undo]')), 'تطبيق على الفاتورة: split_applied_at + شارة ✅');
   await pg.click(card('sp-1') + ' [data-eu-undo]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET');
-  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 2), 'تراجع: انمسح + رجع زرّ التطبيق (مع GMTAsk.confirm)');
+  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 0 && !!document.querySelector('[data-gmt-undo-bar] [data-u]')), 'تراجع: انمسح + رجع زرّ التطبيق (بلا سؤال + شريط «↶ تراجع» · SH-F08)');
+  const split = async () => !!(await H.call('/__dump', undefined, 'GET')).gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at;
+  await pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(900); ok(await split(), 'شريط التراجع بعد الرجوع ⇒ انطبّق التفكيك من جديد');
+  await pg.click(card('sp-1') + ' [data-eu-undo]'); await sleep(700); ok(!(await split()), 'وبيرجع كمان من زرّه');
   /* صور الوصول */
   await pg.click(card('sp-1') + ' [data-eu-photos]'); await sleep(200);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-ph-box] [data-ph-target] option').length === 3 && document.querySelector('[data-ph-prod]').checked && document.querySelectorAll('[data-ph-kind] option').length === 4), 'صناديق الصور: هدف (كلّها + قطعتين) · 4 أنواع · خيار المنتج مفعّل');

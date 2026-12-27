@@ -13277,9 +13277,15 @@ async function stAddAllSuggested(){
       (Number(p[from])||0) > 0 && (Number(p[to])||0) === 0 && !stState.items[p.id]
     ).sort((a,b)=>(Number(b[from])||0)-(Number(a[from])||0)).slice(0,12);
   if(!missing.length) return;
-  if(!await GMTAsk.confirm('إضافة ' + missing.length + ' منتج غير موجود في الفرع الوجهة؟ (كمية 1 لكلٍّ — عدّلها بعد الإضافة)')) return;
+  const U = window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, st = stState;   /* (SH-F08) لسّا ما انحفظ شي ⇒ فوراً + تراجع */
+  if(!U && !await GMTAsk.confirm('إضافة ' + missing.length + ' منتج غير موجود في الفرع الوجهة؟ (كمية 1 لكلٍّ — عدّلها بعد الإضافة)')) return;
   missing.forEach(p=>{ try{ stAddProduct(p.id); }catch(e){} });
-  showToast('💡 أُضيف ' + missing.length + ' منتج مقترح','ok');
+  if(!U){ showToast('💡 أُضيف ' + missing.length + ' منتج مقترح','ok'); return; }
+  const ids = missing.map(p=>p.id).filter(id=>stState.items[id]);
+  U.offer('inv-st-suggest',{ label:'انضاف ' + ids.length + ' منتج للفاتورة (كمّية 1 لكلّ واحد)', undo:()=>{
+    if(stState !== st) throw new Error('فاتورة النقل تبدّلت بالأثناء');
+    ids.forEach(id=>{ if(stState.items[id]) stRemoveProduct(id); });
+  }});
 }
 
 /* ═══════════════════════════════════════════════════════════════════════

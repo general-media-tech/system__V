@@ -19,14 +19,14 @@
     '#gmt-dsg .lay{display:flex;gap:4px;align-items:center;padding:3px 5px;border:1px solid #e5e7eb;border-radius:7px;margin:2px 0;font-size:11px;cursor:pointer}#gmt-dsg .lay.sel{background:#fee2e2;border-color:#D5001C}';
   var TYPES = { text: 'نصّ', barcode: 'باركود', qr: 'QR', image: 'صورة/شعار', line: 'خطّ', rect: 'مستطيل' };
 
-  function openDesigner(id) {
+  function openDesigner(id, back) {   /* back = تصميم رجع من «↶ تراجع» الإغلاق (SH-F08) */
     var old = doc.getElementById('gmt-dsg'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
     var M = global.GMTModal.open({ bare: true, id: 'gmt-dsg', size: 'full' }), root = M.el; root.id = 'gmt-dsg'; root.setAttribute('dir', 'rtl'); root.setAttribute('data-gmt-modal', '');
     var PE = global.GMTPrint && global.GMTPrint.stripsFor ? global.GMTPrint : null;
-    var cur = T.clone(T.get(id) || T.defaultFor('product')), selIds = [], zoom = 1, ppm = 10, undo = [], redo = [], dirty = false, mode = 'edit', msg = '', rep = { warnings: [], errors: [] }, gridOn = true, rid = 0, dTimer = 0, sample = T.sampleData();
+    if (!(back && back.els)) back = null; var cur = T.clone(back || T.get(id) || T.defaultFor('product')), selIds = [], zoom = 1, ppm = 10, undo = [], redo = [], dirty = false, mode = 'edit', msg = '', rep = { warnings: [], errors: [] }, gridOn = true, rid = 0, dTimer = 0, sample = T.sampleData();
     cur.els = cur.els || [];
     if (cur.sys) { var c0 = T.clone(cur); c0.id = T.uid('t'); c0.sys = false; c0.name = cur.name + ' (نسخة)'; c0.history = []; c0.status = 'draft'; c0.els.forEach(function (e) { e.id = T.uid(); }); cur = c0; dirty = true; }
-    var dr = T.getDraft(cur.id); if (dr && dr.tpl && (!cur.updatedAt || dr.at > cur.updatedAt) && global.confirm('فيه مسوّدة غير محفوظة لهذا القالب (' + dr.at.slice(0, 16).replace('T', ' ') + '). استعادتها؟')) { cur = dr.tpl; dirty = true; }
+    var dr = T.getDraft(cur.id); if (back) dirty = true; else if (dr && dr.tpl && (!cur.updatedAt || dr.at > cur.updatedAt) && global.confirm('فيه مسوّدة غير محفوظة لهذا القالب (' + dr.at.slice(0, 16).replace('T', ' ') + '). استعادتها؟')) { cur = dr.tpl; dirty = true; }
     M.body.innerHTML = '<style>' + CSS + '</style><div data-box style="background:#fff;width:100%;height:100%;max-height:100vh;max-height:100dvh;display:flex;flex-direction:column;min-width:0"><div data-top style="padding:8px 10px;border-bottom:1px solid #e5e7eb"></div>' +
       '<div style="display:flex;flex:1 1 auto;min-height:0;flex-wrap:wrap"><div data-tools style="flex:0 0 auto;padding:6px;display:flex;flex-direction:column;gap:5px;border-inline-end:1px solid #e5e7eb;overflow-y:auto;max-height:100%"></div><div data-main style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column"></div><div data-side style="flex:0 0 250px;max-width:100%;padding:8px;overflow-y:auto;border-inline-start:1px solid #e5e7eb;max-height:100%"></div></div>' +
       '<div data-warn style="padding:6px 10px;border-top:1px solid #e5e7eb;max-height:84px;overflow-y:auto;background:#fffbeb"></div></div>';
@@ -35,7 +35,10 @@
     function changed() { dirty = true; clearTimeout(dTimer); dTimer = setTimeout(function () { T.saveDraft(cur); }, 400); refresh(); }
     function round(v, st) { return Math.round(v / st) * st; }
     function close() { if (dirty) T.saveDraft(cur); if (root.parentNode) M.close(); }
-    root._gmtClose = function () { if (!dirty || global.confirm('عندك تعديلات غير محفوظة (ستبقى كمسوّدة تُستعاد لاحقاً). إغلاق؟')) close(); };
+    root._gmtClose = function () {
+      var U = global.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;
+      if (dirty && U) { var keep = T.clone(cur); close(); U.offer('print-designer', { label: 'تسكّر المحرّر — تعديلاتك محفوظة مسوّدة', undo: function () { openDesigner(keep.id, keep); } }); return; }
+      if (!dirty || global.confirm('عندك تعديلات غير محفوظة (ستبقى كمسوّدة تُستعاد لاحقاً). إغلاق؟')) close(); };
 
     /* ── الشريط العلوي ── */
     function topBar() {

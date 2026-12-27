@@ -76,9 +76,9 @@
   }
   /* rows: [{id?,name,qty}] — العدد المكتوب هو الحقيقة. اللي ما انعدّ ما بيتغيّر. «قبل» من النسخة الأحدث وقت الحفظ */
   async function saveCount(branch, rows, skipped, moves) {
-    var lines = [], at = new Date().toISOString(), by = who();
+    var lines = [], at = new Date().toISOString(), by = who(), pre = {};
     var list = await mutate(function (l) {
-      lines = [];
+      lines = []; pre = {}; l.forEach(function (x) { pre[x.id] = JSON.parse(JSON.stringify(x)); });
       /* نفسها انتقلت لهون ⇐ بتنقص من مكانها القديم */
       (moves || []).forEach(function (m) { var f = l.filter(function (y) { return y.id === m.id; })[0]; if (!f) return; var b0 = f.qty; f.qty = Math.max(0, f.qty - m.qty); f.at = at; f.by = by; lines.push({ name: f.name + ' (' + brName(f.branch) + ')', before: b0, after: f.qty }); });
       rows.forEach(function (r) {
@@ -92,7 +92,19 @@
     var p = Q.then(async function () { var c = await loadCounts(); c.push(rec); await api()('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: LOG, value: JSON.stringify(c.slice(-300)) }, { Prefer: 'resolution=merge-duplicates,return=minimal' }); });
     Q = p.catch(function () {}); try { await p; } catch (e) { logErr = (global.GMTApiErr ? GMTApiErr.say(e) : (e && e.message)) || 'خطأ'; }
     try { if (global.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'spare_box_count', entity: 'gmt_settings', entityId: LOG, entityName: 'عدّ أغراض المحل ' + brName(branch), reason: lines.length + ' نوع' }); } catch (_) {}
-    return { list: list, rec: rec, logErr: logErr };
+    /* (SH-F08) تراجع العدّ: كلّ غرض لمسه هالعدّ بيرجع لنسخته قبل (الجديد بينشال)، وسطر العدّ بينشال من السجلّ. انلمس غرض منهم بعدها ⇒ ما منرجّع شي */
+    var ids = list.filter(function (x) { return x.at === at; }).map(function (x) { return x.id; });
+    var undo = async function () {
+      var l2 = await mutate(function (l) {
+        if (ids.some(function (id) { return !l.some(function (x) { return x.id === id && x.at === at; }); })) throw new Error('العدد تغيّر بعد هالعدّ — ما غيّرت شي');
+        return l.map(function (x) { return ids.indexOf(x.id) < 0 ? x : pre[x.id] || null; }).filter(Boolean);
+      });
+      var p2 = Q.then(async function () { var c = (await loadCounts()).filter(function (x) { return !(x && x.at === at && x.branch === branch); }); await api()('POST', '/rest/v1/gmt_settings?on_conflict=key', { key: LOG, value: JSON.stringify(c) }, { Prefer: 'resolution=merge-duplicates,return=minimal' }); });
+      Q = p2.catch(function () {}); await p2;
+      try { if (global.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'spare_box_count_undo', entity: 'gmt_settings', entityId: LOG, entityName: 'تراجع عن عدّ أغراض المحل ' + brName(branch), reason: ids.length + ' نوع' }); } catch (_) {}
+      return l2;
+    };
+    return { list: list, rec: rec, logErr: logErr, undo: undo };
   }
   /* كلّ تعديل: اقرأ الأحدث ⇐ طبّق التغيير ⇐ احفظ — بالدور، فجهاز تاني أو ضغطات سريعة ما بيمسحوا بعض */
   var Q = Promise.resolve();
@@ -212,9 +224,12 @@
         var ans = await AA.choose('«' + rows[i].name + '» ×' + rows[i].qty + ' بتشبه غرض مسجّل من قبل. شو الوضع؟', { title: 'لا تنحسب مرّتين', cancelText: 'رجوع أراجعها', choices: cand.slice(0, 5).map(function (b) { return { k: b.id, t: 'هي نفسها «' + b.name + '» ×' + b.qty + ' من ' + brName(b.branch), pri: 1 }; }).concat([{ k: 'new', t: 'لا، غيرها' }]) });
         if (!ans) return; if (ans !== 'new') moves.push({ id: ans, qty: rows[i].qty }); }
       var diff = rows.filter(function (r) { return r.qty !== r.before; });
-      var y = await conf('عدّ أغراض ' + brName(cb) + ': ' + rows.length + ' نوع' + (diff.length ? '\n• ' + diff.map(function (r) { return r.name + ': ' + r.before + ' ⇐ ' + r.qty; }).join('\n• ') : ' — كلّه مطابق') + (skipped ? '\n\n' + skipped + ' نوع ما انعدّ وبيضلّ متل ما هو.' : '') + '\n\nأحفظ؟'); if (!y) return;
+      var U = opt.staff ? null : undoU();   /* (SH-F08) فوراً + تراجع. شاشة الموظّف (opt.staff): اتصالها مؤقّت لحدّ ما تتسكّر، والعدّ شرط لإغلاق الجرد ⇒ التأكيد بيضلّ */
+      var y = U ? true : await conf('عدّ أغراض ' + brName(cb) + ': ' + rows.length + ' نوع' + (diff.length ? '\n• ' + diff.map(function (r) { return r.name + ': ' + r.before + ' ⇐ ' + r.qty; }).join('\n• ') : ' — كلّه مطابق') + (skipped ? '\n\n' + skipped + ' نوع ما انعدّ وبيضلّ متل ما هو.' : '') + '\n\nأحفظ؟'); if (!y) return;
       saving = true;
-      try { var R = await saveCount(cb, rows.map(function (r) { return { id: r.id, name: r.name, qty: r.qty, kind: r.kind }; }), skipped, moves); list = R.list; cin = {}; extra = []; if (R.logErr) toast('العدد انحفظ، بس سجلّ العدّ لأ: ' + R.logErr, 'err'); else toast('انحفظ عدّ أغراض ' + brName(cb), 'ok'); saving = false; if (opt.count) { done(); return; } view = 'list'; }
+      try { var R = await saveCount(cb, rows.map(function (r) { return { id: r.id, name: r.name, qty: r.qty, kind: r.kind }; }), skipped, moves); list = R.list; cin = {}; extra = []; if (R.logErr) toast('العدد انحفظ، بس سجلّ العدّ لأ: ' + R.logErr, 'err'); else if (!U) toast('انحفظ عدّ أغراض ' + brName(cb), 'ok');
+        if (U) U.offer('spare-boxes', { label: 'انحفظ عدّ أغراض ' + brName(cb) + ': ' + rows.length + ' نوع' + (diff.length ? ' · تغيّر ' + diff.length : ' — كلّه مطابق') + (skipped ? ' · ' + skipped + ' ما انعدّ' : ''), undo: async function () { list = await R.undo(); if (doc.body.contains(w)) paint(); else if (typeof opt.onClose === 'function') try { opt.onClose(); } catch (_) {} } });
+        saving = false; if (opt.count) { done(); return; } view = 'list'; }
       catch (e) { toast('ما انحفظ العدّ: ' + (global.GMTApiErr ? GMTApiErr.say(e) : (e && e.message || e)) + ' — اللي كتبته لسّا موجود', 'err'); }
       saving = false; paint();
     }
@@ -242,7 +257,8 @@
         '<div style="padding:10px 12px;border-top:1px solid #f1f5f9;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button data-sb-add style="border:0;background:#D5001C;color:#fff;border-radius:12px;padding:11px;font-size:12.5px;font-weight:900">➕ إضافة غرض</button><button data-sb-imp style="border:0;background:#f1f5f9;border-radius:12px;padding:11px;font-size:12.5px;font-weight:900">كراتين من الفواتير</button></div></div>';
       doc.body.contains(w) || doc.body.appendChild(w);
     }
-    async function commit(fn, msg) { try { list = await mutate(fn); if (msg) toast(msg, 'ok'); } catch (e) { toast('ما انحفظ: ' + (e && e.message || e), 'err'); } paint(); }
+    function undoU() { return global.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null; }
+    async function commit(fn, msg) { var good = false; try { list = await mutate(fn); good = true; if (msg) toast(msg, 'ok'); } catch (e) { toast('ما انحفظ: ' + (e && e.message || e), 'err'); } paint(); return good; }
     function on(id, f) { return function (l) { var x = l.filter(function (y) { return y.id === id; })[0]; if (!x) throw new Error('هالغرض انحذف من جهاز تاني'); f(x); x.at = new Date().toISOString(); x.by = who(); }; }
     function qtyOf(v) { v = String(v).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).trim(); return /^\d{1,6}$/.test(v) ? Number(v) : null; }
     function A() { try { return typeof GMTAsk !== 'undefined' ? GMTAsk : global.GMTAsk; } catch (_) { return global.GMTAsk; } }
@@ -272,8 +288,12 @@
         commit(function (l) { if (l.some(function (x) { return x.name === n && !x.branch; })) throw new Error('«' + n + '» مسجّلة من قبل بلا فرع — عدّل عددها أو حدّد فرعها'); l.push({ id: 'b' + Date.now().toString(36), name: n, qty: q, place: String(p || '').trim(), note: '', at: new Date().toISOString(), by: who() }); }, 'انضافت'); })(); return; }
       if (t.hasAttribute('data-sb-imp')) { (async function () {
         var sug = (await fromInvoices()).filter(function (s) { return !list.some(function (x) { return x.name === s.name; }); }); if (!sug.length) { toast('ما في كراتين جديدة بالفواتير', 'ok'); return; }
-        var y = await conf('بنضيف ' + sug.length + ' نوع من الفواتير:\n• ' + sug.map(function (s) { return s.name + ' ×' + s.qty; }).join('\n• ') + '\n\n(بتحدّد المكان بعدين)'); if (!y) return;
-        commit(function (l) { sug.forEach(function (s) { if (!l.some(function (x) { return x.name === s.name; })) l.push({ id: 'b' + Math.random().toString(36).slice(2, 8), name: s.name, qty: s.qty, branch: s.branch, src: s.src, place: '', note: s.note, at: new Date().toISOString(), by: who() }); }); }, 'انضافت ' + sug.length); })(); }
+        var U = undoU(), ids = [], y = U ? true : await conf('بنضيف ' + sug.length + ' نوع من الفواتير:\n• ' + sug.map(function (s) { return s.name + ' ×' + s.qty; }).join('\n• ') + '\n\n(بتحدّد المكان بعدين)'); if (!y) return;
+        var at = new Date().toISOString(), good = await commit(function (l) { ids = []; sug.forEach(function (s) { if (!l.some(function (x) { return x.name === s.name; })) { var nid = 'b' + Math.random().toString(36).slice(2, 8); ids.push(nid); l.push({ id: nid, name: s.name, qty: s.qty, branch: s.branch, src: s.src, place: '', note: s.note, at: at, by: who() }); } }); }, U ? '' : 'انضافت ' + sug.length);
+        if (U && good && ids.length) U.offer('spare-boxes', { label: 'انضاف ' + ids.length + ' نوع كراتين من الفواتير (حدّد مكانها)', undo: async function () {
+          list = await mutate(function (l) { if (ids.some(function (id) { return !l.some(function (x) { return x.id === id && x.at === at; }); })) throw new Error('تعدّلت بالأثناء — احذفها من القائمة'); return l.filter(function (x) { return ids.indexOf(x.id) < 0; }); });
+          if (doc.body.contains(w)) paint();
+        } }); })(); }
     }
     w.addEventListener('click', ev); paint();
   }

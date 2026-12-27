@@ -4941,11 +4941,18 @@ async function setCustomerSource(id) {
   const choices = GMTCustSrc.LIST.map(x => ({ k: x.k, t: x.ic + ' ' + x.t, pri: x.k === c.source ? 1 : 0 }));
   const k = await GMTAsk.choose('مصدر إضافة «' + (c.name || c.phone || '') + '»:', { title: 'تعيين مصدر العميل', choices });
   if (!k || !GMTCustSrc.isKnown(k) || k === c.source) return;
-  if (c.source === 'store_signup') {
+  const from = c.source, U = window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;   /* (SH-F08) فوراً + تراجع؛ بلا المكوّن ⇒ التأكيد القديم */
+  if (from === 'store_signup' && !U) {
     const yes = await GMTAsk.confirm('هذا العميل مصدره «تسجيل المتجر». هل تؤكد تغيير المصدر المحفوظ؟', { title: 'تأكيد تغيير مصدر تسجيل المتجر', okText: 'تأكيد التغيير', danger: true });
     if (!yes) return;
   }
   await _saveCustField(c, { source: k });
+  if (from === 'store_signup' && U && c.source === k) U.offer('admin', { label: 'تغيّر مصدر «' + (c.name || c.phone || '') + '»', undo: async () => {
+    const n = allCustomers.find(x => String(x.id) === String(id)) || c;
+    if (n.source !== k) throw new Error('المصدر تغيّر بالأثناء — ما غيّرت شي');
+    await _saveCustField(n, { source: from });
+    if (n.source !== from) throw new Error('ما انحفظ');
+  } });
 }
 async function editCustomerNote(id) {
   const c = allCustomers.find(x => String(x.id) === String(id)); if (!c) return;
@@ -5075,10 +5082,21 @@ async function deleteCustomerSovereign(id, name) {
   try {
     if (window.GMTAuth && GMTAuth.ask) { if (!(await GMTAuth.ask('sovereign', '🗑 حذف بيانات الزبون «' + (name || '') + '»'))) return; }
     else if (window.GMTRole && GMTRole.requireAdmin) { if (!(await GMTRole.requireAdmin('حذف بيانات زبون'))) return; }
-    if (!(await GMTAsk.confirm('حذف سجلّ «' + (name || '') + '»؟ فواتيره تبقى كما هي، ونسخته تُحفظ في سلّة المحذوفات.', { title: 'حذف زبون', okText: 'حذف', danger: true }))) return;
+    /* (SH-F08) كلمة السرّ بتضلّ؛ نافذة التأكيد بس بدالها تراجع (نفس نسخة السلّة). ما قدرنا نقرا السجلّ كامل ⇒ التأكيد القديم */
+    const U = window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null; let snap = null;
+    if (U) { try { const g = await sb('GET', '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(id) + '&select=*'); snap = (Array.isArray(g) && g[0]) || null; } catch (_) {} }
+    if (!snap && !(await GMTAsk.confirm('حذف سجلّ «' + (name || '') + '»؟ فواتيره تبقى كما هي، ونسخته تُحفظ في سلّة المحذوفات.', { title: 'حذف زبون', okText: 'حذف', danger: true }))) return;
     await sb('DELETE', '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(id), null, { Prefer: 'return=minimal' });
+    const was = allCustomers.find(c => String(c.id) === String(id));
     allCustomers = allCustomers.filter(c => String(c.id) !== String(id));
-    renderCustomers(); showToast('🗑 حُذف سجلّ الزبون — ونسخته في سلّة المحذوفات', 'ok');
+    renderCustomers();
+    if (!snap) { showToast('🗑 حُذف سجلّ الزبون — ونسخته في سلّة المحذوفات', 'ok'); return; }
+    U.offer('admin', { label: 'انحذف الزبون «' + (name || '') + '» (نسخته بالسلّة)', undo: async () => {
+      await sb('POST', '/rest/v1/gmt_customers', snap, { Prefer: 'return=minimal' });
+      if (!allCustomers.some(c => String(c.id) === String(id))) allCustomers.unshift(was || snap);
+      renderCustomers();
+      try { await sb('PATCH', '/rest/v1/gmt_trash?tbl=eq.gmt_customers&row_id=eq.' + encodeURIComponent(id) + '&restored_at=is.null', { restored_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); } catch (_) {}
+    } });
   } catch (e) { showToast('تعذّر الحذف: ' + (window.GMTApiErr ? GMTApiErr.say(e) : ((window.GMTApiErr ? GMTApiErr.say(e) : e.message) || e)), 'err'); }
 }
 window.deleteCustomerSovereign = deleteCustomerSovereign;

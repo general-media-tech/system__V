@@ -304,13 +304,14 @@
     async function doShortBuy(btn) {
       if (S.busy) return; var items = B.items().filter(function (i) { return !i.unknown; });
       if (!items.length) { say('ما في أصناف معروفة بالسلّة', 'warn'); return; }
-      if (!(await ask().confirm('إضافة ' + items.length + ' صنف لخطّة الشراء «نواقص الجرد السريع»؟\n(المخزون ما بيتغيّر — بس قائمة شراء)', { title: 'لازم نشتريها' }))) return;
+      var U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, snap = B.snapshot(), newIds = [], more = [], newPlan = null;   /* (SH-F08) فوراً + تراجع */
+      if (!U && !(await ask().confirm('إضافة ' + items.length + ' صنف لخطّة الشراء «نواقص الجرد السريع»؟\n(المخزون ما بيتغيّر — بس قائمة شراء)', { title: 'لازم نشتريها' }))) return;
       S.busy = true; var old = btn.textContent; btn.disabled = true; btn.textContent = '…';
       try {
         var who = (opts.who && opts.who()) || '', NAME = 'نواقص الجرد السريع';
         var pl = await rest('GET', 'gmt_buy_plans?name=eq.' + encodeURIComponent(NAME) + '&voided=eq.false&select=id&limit=1');
         var pid = pl && pl[0] && pl[0].id;
-        if (!pid) { var np = await rest('POST', 'gmt_buy_plans?select=id', [{ name: NAME, origin: 'other', note: 'بنود من «جرد سريع — نواقص» (الكمّية = اللازم شراؤه)', created_by: who || null }], { Prefer: 'return=representation' }); pid = np && np[0] && np[0].id; }
+        if (!pid) { var np = await rest('POST', 'gmt_buy_plans?select=id', [{ name: NAME, origin: 'other', note: 'بنود من «جرد سريع — نواقص» (الكمّية = اللازم شراؤه)', created_by: who || null }], { Prefer: 'return=representation' }); pid = newPlan = np && np[0] && np[0].id; }
         if (!pid) throw new Error('تعذّر إنشاء الخطّة');
         var ids = items.map(function (i) { return i.pid; }), ex = {};
         for (var k = 0; k < ids.length; k += 60) {
@@ -320,11 +321,23 @@
         var added = 0, merged = 0;
         for (var j = 0; j < items.length; j++) {
           var it = items[j], e = ex[String(it.pid)], nm = (S.byId[String(it.pid)] || {}).name || it.name || '';
-          if (e) { await rest('PATCH', 'gmt_buy_plan_items?id=eq.' + e.id, { qty: (Number(e.qty) || 0) + (Number(it.qty) || 0), updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); merged++; }
-          else { await rest('POST', 'gmt_buy_plan_items', [{ plan_id: pid, product_id: it.pid, name: nm, qty: Number(it.qty) || 1, note: it.note || null, status: 'want', batch: 1, src: 'quickcount', created_by: who || null }], { Prefer: 'return=minimal' }); added++; }
+          if (e) { await rest('PATCH', 'gmt_buy_plan_items?id=eq.' + e.id, { qty: (Number(e.qty) || 0) + (Number(it.qty) || 0), updated_at: new Date().toISOString() }, { Prefer: 'return=minimal' }); merged++; more.push({ id: e.id, by: Number(it.qty) || 0 }); }
+          else { var nr = await rest('POST', 'gmt_buy_plan_items?select=id', [{ plan_id: pid, product_id: it.pid, name: nm, qty: Number(it.qty) || 1, note: it.note || null, status: 'want', batch: 1, src: 'quickcount', created_by: who || null }], { Prefer: 'return=representation' }); if (nr && nr[0]) newIds.push(nr[0].id); added++; }
         }
         say('انضافت لخطّة «' + NAME + '» — ' + added + ' جديد' + (merged ? ' · ' + merged + ' زيدت كمّيتهم' : '') + '. (من «خطط الشراء»)', '');
         cue('scan'); B.clear(); syncMeta(); render();
+        if (U) U.offer('quickcount', { label: 'انضاف ' + (added + merged) + ' صنف لخطّة «' + NAME + '»', undo: async function () {
+          var now = function () { return new Date().toISOString(); }, min = { Prefer: 'return=minimal' };
+          while (newIds.length) { await rest('PATCH', 'gmt_buy_plan_items?id=eq.' + newIds[0], { voided: true, updated_at: now() }, min); newIds.shift(); }
+          while (more.length) {   /* منطرح اللي زدناه بس — إذا حدا غيّر الكمّية بالأثناء تعديله بيضلّ */
+            var q0 = await rest('GET', 'gmt_buy_plan_items?id=eq.' + more[0].id + '&select=qty');
+            if (q0 && q0[0]) await rest('PATCH', 'gmt_buy_plan_items?id=eq.' + more[0].id, { qty: Math.max(0, (Number(q0[0].qty) || 0) - more[0].by), updated_at: now() }, min);
+            more.shift();
+          }
+          if (newPlan) { var left = await rest('GET', 'gmt_buy_plan_items?plan_id=eq.' + newPlan + '&voided=eq.false&select=id&limit=1'); if (!(left || []).length) await rest('PATCH', 'gmt_buy_plans?id=eq.' + newPlan, { voided: true, voided_at: now(), voided_by: who || null }, min); }
+          if (!B.items().length) B.restore(snap);
+          if (selP.isConnected) { syncMeta(); render(); say('رجعت السلّة متل ما كانت.', ''); }
+        } });
       } catch (e) { say('لم تنضف: ' + esc(e.message) + ' — العدّ محفوظ على الجهاز.', 'bad'); }
       finally { S.busy = false; btn.disabled = false; btn.textContent = old; }
     }

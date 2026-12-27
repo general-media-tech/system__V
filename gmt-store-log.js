@@ -67,10 +67,10 @@
   function canBack(r) { var m = r.meta || {}; return !!(H && r.action === 'store_edit' && !m.cut && (m.items || []).some(function (i) { return i.kind === 'edit'; })); }
   async function back(r) {
     var field = r.field, its = r.meta.items.filter(function (i) { return i.kind === 'edit'; }), cur0 = await H.get(field), cur = JSON.parse(JSON.stringify(cur0));
-    var list = asList(field, cur), later = [], gone = 0, hit = 0;
+    var list = asList(field, cur), later = [], gone = 0, hit = 0, rev = [], U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;
     its.forEach(function (it) {
       var x = list.find(function (y) { return String(y.id) === String(it.id); }); if (!x) { gone++; return; }
-      hit++;
+      hit++; rev.push({ kind: 'edit', id: it.id, name: it.name, before: Object.keys(it.after).reduce(function (o, k) { o[k] = x[k] === undefined ? null : x[k]; return o; }, {}), after: it.before });
       Object.keys(it.after).forEach(function (k) {
         if (j(x[k] === undefined ? null : x[k]) !== j(it.after[k])) later.push((it.name || KIND[field] || '') + ' (' + (F[k] || k) + ')');
         if (it.before[k] === null) delete x[k]; else x[k] = it.before[k];
@@ -79,9 +79,12 @@
     if (!hit) { await GMTAsk.alert('ما عاد موجود بالمتجر — شوف سلّة المحذوفات.'); return false; }
     var q = 'رجّع ' + (its.length === 1 ? '«' + (its[0].name || KIND[field]) + '»' : hit + ' ' + (KIND[field] || '')) + ' متل ما كان؟' + (its.length === 1 ? '\n' + side(its[0].after) + '\n⇐ ' + side(its[0].before) : '') +
       (later.length ? '\n⚠️ تغيّر بعدها كمان: ' + later.slice(0, 5).join('، ') + ' — الرجوع بيلغي هالتعديل الأحدث.' : '') + (gone ? '\n' + gone + ' انحذف وما بيرجع من هون.' : '');
-    if (!await GMTAsk.confirm(q, { title: 'رجوع عن تعديل', okText: 'رجّع' })) return false;
+    /* (SH-F08) فوراً + تراجع بنفس الدالّة (القيم معكوسة)؛ في تعديل أحدث أو شي انحذف ⇒ التحذير بيضلّ */
+    if ((!U || later.length || gone) && !await GMTAsk.confirm(q, { title: 'رجوع عن تعديل', okText: 'رجّع' })) return false;
     var v = list; if (ONE[field]) { v = Object.assign({}, list[0]); delete v.id; }
-    snap(field, cur0); await H.set(field, v); return true;
+    snap(field, cur0); await H.set(field, v);
+    if (U && !r.undo) U.offer('store-admin', { label: 'رجع ' + (its.length === 1 ? '«' + (its[0].name || KIND[field]) + '»' : hit + ' ' + (KIND[field] || '')) + ' متل ما كان', undo: async function () { if (!(await back({ field: field, undo: 1, meta: { items: rev } }))) throw new Error('ما تغيّر شي'); } });
+    return true;
   }
 
   function coupon(v) { v = String(v || ''); function p(k) { var m = v.match(new RegExp('"' + k + '":"?([^",}]*)')); return m ? m[1] : ''; } return { code: p('code'), amt: p('discount_value'), pct: /percent/.test(p('discount_type')), used: p('is_used') }; }
