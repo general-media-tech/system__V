@@ -270,7 +270,7 @@
     if (regd()) gift = '';
     var keep = {}; try { var q = box.querySelector('[data-ob-name]'), p = box.querySelector('[data-ob-phone]'), c = box.querySelector('[data-ob-city]'); if (q) keep.n = q.value; if (p) keep.p = p.value; if (c) keep.c = c.value; } catch (_) {}
     box.innerHTML = '<div class="ob-s" role="dialog" aria-modal="true" aria-label="مرحباً بك">' +
-      '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الوكيل الرسمي لـ Canon</small></div></div>' +
+      '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الموزّع الرسمي لـ Canon</small></div></div>' +
       '<h3>' + (all ? 'تمّ الإعداد بنجاح' : (regd() ? 'مرحباً ' + esc(regd().name) : (w && w.on ? 'سجّل واحصل على كوبون خصم' : 'مرحباً بك'))) + '</h3>' +
       '<div class="ob-sub">' + (all ? 'ستصلك العروض والمستجدّات مباشرةً على جهازك.' : 'سجّل مرّة واحدة لتصلك العروض الحصرية والمنتجات الجديدة أولاً بأول.') + '</div>' + gift +
       (iosFirst ? installRow(1) + regRow(2, w) : regRow(1, w) + installRow(2)) +
