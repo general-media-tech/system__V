@@ -890,14 +890,16 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                     const _w = (window.GMTEta ? GMTEta.windowFor(o) : { min: 24, max: 32, extra: 0, why: '' });
                     const pct = Math.min(100, Math.round(hoursSinceShipped / _w.max * 100));
                     const bar = document.getElementById('res-eta-bar'); if (bar) bar.style.width = pct + '%';
+                    /* (seq 3000) شركة مدّتها بالأيام ⇒ الباقي بالأيام كمان، وآخر يوم بالساعات */
+                    const _tx = (a, b) => { const d = _w.days && b > 24, x = Math.ceil(a / (d ? 24 : 1)), y = Math.ceil(b / (d ? 24 : 1)); return (a > 0 && x !== y ? x + '–' : '') + y + (d ? (y === 2 && !(a > 0 && x !== y) ? ' (يومان)' : ' أيام') : ' ساعة'); };
                     let left;
-                    if (hoursSinceShipped < _w.min)      left = 'متبقٍّ ' + Math.ceil(_w.min - hoursSinceShipped) + '–' + Math.ceil(_w.max - hoursSinceShipped) + ' ساعة';
-                    else if (hoursSinceShipped < _w.max) left = 'خلال ' + Math.ceil(_w.max - hoursSinceShipped) + ' ساعة كحدّ أقصى';
+                    if (hoursSinceShipped < _w.min)      left = 'متبقٍّ ' + _tx(_w.min - hoursSinceShipped, _w.max - hoursSinceShipped);
+                    else if (hoursSinceShipped < _w.max) left = 'خلال ' + _tx(0, _w.max - hoursSinceShipped) + ' كحدّ أقصى';
                     else                                 left = 'قريباً جداً — تواصل معنا إن تأخّرت';
                     setT('res-eta-left', left);
                     /* الترويسة تُعلن النافذة الصحيحة، وسببَ الإضافة إن وُجد */
                     const _hd = document.getElementById('res-eta-title');
-                    if (_hd) _hd.textContent = '⏱️ الوصول المتوقّع خلال ' + _w.min + '–' + _w.max + ' ساعة' +
+                    if (_hd) _hd.textContent = '⏱️ الوصول المتوقّع خلال ' + (window.GMTEta ? GMTEta.text(o) : _w.min + '–' + _w.max + ' ساعة') +
                                                (_w.extra ? ' (+' + _w.extra + ' لـ' + _w.why + ')' : '');
                 }
                 /* طلبك ١٠٠ — الرسالةُ الجاهزة ومتى يظهر الزرّ */

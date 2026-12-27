@@ -473,6 +473,8 @@ def status_of(cell):
         return 'partial'
     if '❓' in head:
         return 'owner'
+    if '♾' in head:   # (seq 3024) بند دايم (صندوق أخطاء يومي) — ما بيخلص ⇒ ما بينعدّ بالنسبة
+        return 'cancelled'
     if '⛔' in head or '🚫' in head or 'ملغ' in c[:12]:
         return 'cancelled'
     if '🔬' in head:
@@ -633,7 +635,10 @@ def parse_tasks():
         stv = st.group(1) if st else ''
         if not stv:   # الحالة مكتوبة بالعنوان: «— ✅ gmt-v…» / «⏳»
             t0 = m.group(2)
-            stv = 'COMPLETED' if '✅' in t0 else 'IN_PROGRESS' if ('⏳' in t0 or '🟡' in t0) else 'UNMARKED'
+            tm = re.search(r'⇐\s*`([A-Z_]+)`', b.split('\n')[0])   # (seq 3024) «⇐ `COMPLETED`» بالعنوان
+            if tm:
+                t0 = ''
+            stv = tm.group(1) if tm else 'COMPLETED' if '✅' in t0 else 'IN_PROGRESS' if ('⏳' in t0 or '🟡' in t0) else 'UNMARKED'
         out.append({'id': m.group(1), 'title': clean(m.group(2), 200), 'status': stv,
                      'session': sess_of(ow.group(1) if ow else '') or (m.group(1)[5] if re.match(r'TASK-[ABC]', m.group(1)) else ''),
                      'version': ver.group(1) if ver else ''})
@@ -1268,6 +1273,7 @@ def triage(msgs, tools):
             r['src'] = 'sonnet'
             r['batch'] = os.path.basename(f)
             son[r['id']] = r
+    st_of = {it['id']: it['status'] for t in tools for it in t['items']}
     ids = {it['id'] for t in tools for it in t['items']}
     item_toks = {it['id']: (t['code'], toks(it['title'])) for t in tools for it in t['items'] if it['status'] != 'cancelled'}
     req = [m for m in msgs if m['kind'] in ('request', 'note', '') and m['len'] >= 25]
@@ -1280,6 +1286,13 @@ def triage(msgs, tools):
             r['items'] = [[x[0], 0.9] for x in m.get('items', []) if x[0] not in have] + r['items']   # الربط الموثّق من «المصدر» أوثق
         else:
             r = quick_triage(m, tools, item_toks)
+        # (seq 3024) الرسالة مربوطة ببنود خطّة وكلّها خلصت ⇒ الرسالة منفَّذة (كانت تضلّ «مفتوحة» لحدّ ما حدا يكتبها بالإيد)
+        lk = [x[0] for x in (r.get('items') or []) if x[1] >= 0.85]
+        doc = [x[0] for x in (m.get('items') or [])]   # ربط موثّق من عمود «المصدر» بالخطّة
+        if r.get('done') in ('partial', 'no'):
+            lk = lk if doc and all(st_of.get(i) in ('done', 'cancelled') for i in doc) and len(doc) == len(lk) else []
+        if r.get('done') in ('unknown', 'partial', 'no') and lk and all(st_of.get(i) in ('done', 'cancelled') for i in lk):
+            r['done'], r['evidence'] = 'yes', 'البند خلص: ' + ' · '.join(lk[:3])
         m['tri'] = {k: r.get(k) for k in ('type', 'tool', 'items', 'done', 'evidence', 'new_item', 'summary', 'src')}
     T = [m for m in req if m.get('tri')]
     open_ = sorted((m for m in T if m['tri']['type'] in ('request', 'bug') and m['tri']['done'] in ('no', 'partial', 'unknown')),
