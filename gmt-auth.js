@@ -141,8 +141,10 @@
     function setToken(t) { try { if (t) sessionStorage.setItem(TOK, t); else sessionStorage.removeItem(TOK); } catch (e) {} }
     async function srv(body) {
         var d = db(); if (!d) throw new Error('إعدادات القاعدة غير متاحة');
-        var r = await fetch(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
-            headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        var r;
+        try { r = await fetch(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
+            headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+        catch (e) { throw new Error('الإنترنت ضعيف أو مقطوع — جرّب مرّة تانية'); }   /* (HOME-F22) كانت «Failed to fetch» بالإنكليزي */
         var j = null; try { j = await r.json(); } catch (e) {}
         if (r.status === 401 || (j && j.error === 'auth')) { setToken(''); setSess(''); throw new Error('انتهت جلسة الإدارة — ادخل الإدارة من جديد'); }   /* (B1245) الرمز المنتهي بينمسح ⇐ الطلب الجاي بيطلب الدخول بدل ما يرجع يفشل */
         if (r.status === 402) throw new Error('القاعدة متوقّفة مؤقّتاً من مزوّد الخدمة (تجاوز حدّ الاستخدام) — الإدارة عم تحلّها');   /* (seq B1634) */
@@ -326,7 +328,7 @@
         pw = String(pw == null ? '' : pw); if (!pw) return { error: 'اكتب كلمة السرّ' };
         var wait = lockLeft(); if (wait) return { error: 'محاولات كثيرة — انتظر ' + wait + ' ثانية ثمّ أعد المحاولة', field: 'pw' };
         var r;
-        try { r = await srv({ a: 'login', name: String(name).trim(), pw: pw, bootstrap: !!bootstrap }); } catch (e) { return { error: (e && e.message) || 'تعذّر الاتصال بالقاعدة' }; }
+        try { r = await srv({ a: 'login', name: String(name).trim(), pw: pw, bootstrap: !!bootstrap }); } catch (e) { return { net: true, error: (e && e.message) || 'تعذّر الاتصال بالقاعدة' }; }
         if (r.none && !bootstrap) return { ok: false, none: true };
         if (!r.valid) {
             failed();
