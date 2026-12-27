@@ -47,7 +47,7 @@
   function hdr(M) { return g.GMT_DB && GMT_DB.headers ? GMT_DB.headers(M) : { apikey: M.key, Authorization: 'Bearer ' + M.key }; }
   async function load() {
     var M = db();
-    var r = await fetch(M.url + '/rest/v1/import_log?status=eq.transit&inv_type=eq.instant&select=id,inv_number,inv_type,supplier,inv_date,eta_date,total_amount,cash_payment,currency,shipping_company,tracking_number,dest_branch,items_count,total_qty,items_snapshot,shipping_notes,ship_fee_usd,carrier_live,carrier_hist,created_at,phone4&order=inv_date.desc&limit=200', { headers: hdr(M), cache: 'no-store' });
+    var r = await fetch(M.url + '/rest/v1/import_log?status=eq.transit&inv_type=eq.instant&select=id,inv_number,inv_type,supplier,supplier_inv,inv_date,eta_date,total_amount,cash_payment,currency,shipping_company,tracking_number,dest_branch,items_count,total_qty,items_snapshot,shipping_notes,ship_fee_usd,carrier_live,carrier_hist,created_at,phone4&order=inv_date.desc&limit=200', { headers: hdr(M), cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ROWS = (await r.json()) || [];
     /* (ORD-F19 · seq B1270) النقل بين الفروع اللي لسّا ما انستلم — عرض بس (الاستلام بنقطة البيع) · التسويات (rebuild) والعجز مو شحنات */
@@ -182,7 +182,7 @@
   function kindOptsHTML(cur) {
     var P = ROWS.filter(function (x) { return x.inv_type === 'instant' || !x.inv_type; }), T = TRF;
     var h = '<optgroup label="بلا فاتورة">' + Object.keys(REASONS).map(function (k) { return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(REASONS[k]) + '</option>'; }).join('') + '</optgroup>';
-    if (P.length) h += '<optgroup label="📦 فاتورة شراء فوريّة جاية (لسّا ما انستلمت)">' + P.map(function (x) { var v = 'po:' + x.id; return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>📦 ' + esc((x.inv_number || '#' + x.id) + ' · ' + (x.supplier || '') + ' · ' + String(x.inv_date || '').slice(0, 10) + (x.tracking_number ? ' · فيها رقم ' + x.tracking_number : '')) + '</option>'; }).join('') + '</optgroup>';
+    if (P.length) h += '<optgroup label="📦 فاتورة شراء فوريّة جاية (لسّا ما انستلمت)">' + P.map(function (x) { var v = 'po:' + x.id; return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>📦 ' + esc((globalThis.GMTPoName?GMTPoName.of(x):(x.inv_number||'#'+x.id)) + (x.tracking_number ? ' · فيها رقم ' + x.tracking_number : '')) + '</option>'; }).join('') + '</optgroup>';
     if (T.length) h += '<optgroup label="🔁 نقل بين الفروع جاي">' + T.map(function (x) { var v = 'trf:' + x.id, sh = SHP[String(x.id)]; return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>🔁 ' + esc((x.transfer_number || '') + ' · ' + brName(x.from_branch, x.from_branch_name) + ' ⇐ ' + brName(x.to_branch, x.to_branch_name) + (sh && sh.tracking_number ? ' · فيه رقم ' + sh.tracking_number : '')) + '</option>'; }).join('') + '</optgroup>';
     return h;
   }

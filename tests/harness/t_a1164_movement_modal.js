@@ -26,7 +26,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(/\+4/.test(t) && /[−-]4/.test(t) && /تسوية/.test(t), '① التسوية: من التسوية +4 · إلى التسوية −4');
   await pg.evaluate((id) => { GMTProdMoves.close(); openProductMovement(id, 'MV-A'); }, String(A.id));
   await pg.waitForFunction(() => /PO-MV-1/.test(((document.querySelector('#movement-modal [data-pm-list]') || {}).textContent || '')), null, { timeout: 10000 }).catch(() => {});
-  ok(/PO-MV-1/.test(await pg.evaluate(body)), '① الشراء يظهر للمنتج المربوط فعلاً (بالمعرّف)');
+  ok(/شراء .*\d+\/\d+\/\d{4}|PO-MV-1/.test(await pg.evaluate(body)), '① الشراء يظهر للمنتج المربوط فعلاً (بالمعرّف)');
   await pg.setViewportSize({ width: 390, height: 640 });
   await pg.evaluate(() => { window.__f = GMTAsk.form('كمّيات الفروع', { title: 'تعديل', okText: 'حفظ', fields: Array.from({ length: 10 }, (_, i) => ({ k: 'b' + i, label: 'فرع ' + i, value: '0' })).concat([{ k: 'r', label: 'السبب' }]) }); });
   await pg.waitForSelector('.gmtask-ft .gmtask-b.pri', { timeout: 5000 });

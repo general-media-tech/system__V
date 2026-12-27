@@ -13,7 +13,7 @@
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b1428"></script>
-<script src="gmt-tools.js?v=20261215b1635"></script>
+<script src="gmt-tools.js?v=20261215b1874"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b1731"></script>
 <script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
@@ -250,14 +250,14 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     /* الأصل من فواتير الشراء: الأقدم = أوّل دخول، الأحدث = آخر كلفة */
     S.org = {}; S.orgOk = true; $('note').innerHTML = '';
     try {
-      var inv = await getAll('/rest/v1/import_log?select=inv_number,inv_type,inv_date,supplier,status,items_snapshot,created_at&order=created_at.asc', 100);
+      var inv = await getAll('/rest/v1/import_log?select=inv_number,inv_type,inv_date,supplier,supplier_inv,status,items_snapshot,created_at&order=created_at.asc', 100);
       inv.forEach(function (v) {
         if (/cancel/i.test(v.status || '')) return;
         var items = v.items_snapshot; if (typeof items === 'string') { try { items = JSON.parse(items); } catch (_) { items = []; } }
         (items || []).forEach(function (it) {
           var bc = String(it.barcode || '').trim().toLowerCase(); if (!bc) return;
-          var rec = S.org[bc] || (S.org[bc] = { first: { type: v.inv_type, supplier: v.supplier, no: v.inv_number, date: v.inv_date || (v.created_at || '').slice(0, 10) } });
-          rec.last = { type: v.inv_type, supplier: v.supplier, no: v.inv_number, date: v.inv_date || (v.created_at || '').slice(0, 10), cost: it.orig_unit_price != null ? it.orig_unit_price : it.unit_price };
+          var rec = S.org[bc] || (S.org[bc] = { first: { type: v.inv_type, supplier: v.supplier, no: (window.GMTPoName?GMTPoName.of(v):(v.inv_number||'—')), date: v.inv_date || (v.created_at || '').slice(0, 10) } });
+          rec.last = { type: v.inv_type, supplier: v.supplier, no: (window.GMTPoName?GMTPoName.of(v):(v.inv_number||'—')), date: v.inv_date || (v.created_at || '').slice(0, 10), cost: it.orig_unit_price != null ? it.orig_unit_price : it.unit_price };
         });
       });
     } catch (e) { S.orgOk = false; $('note').innerHTML = '<div class="warn">تعذّرت قراءة فواتير الشراء (' + esc(e.message) + ') — يبقى كل منتجٍ «غير مصنّف» الأصل. باقي الأداة تعمل.</div>'; }
@@ -537,8 +537,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1834" defer></script>
-<script src="gmt-pwa.js?v=20261215b1856"></script>
-<script src="gmt-whatsnew.js?v=20261215b1856"></script>
-<script src="gmt-refresh.js?v=20261215b1855"></script>
+<script src="gmt-pwa.js?v=20261215b1880"></script>
+<script src="gmt-whatsnew.js?v=20261215b1880"></script>
+<script src="gmt-refresh.js?v=20261215b1880"></script>
 </body>
 </html>

@@ -207,7 +207,7 @@
   var INT_P = null;
   function loadIntel() {
     if (global.GMTIntel) return Promise.resolve(global.GMTIntel);
-    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b1855'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b1880'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
     return INT_P;
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
@@ -1495,10 +1495,10 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
   /* «شو وصل اليوم» ⇐ فواتير الشراء المستلَمة + طرود أوروبا اللي انكتب عليها «وصلت» (بلا كلفة ولا مورّد للموظّف) */
   async function arrivedAnswer(n, adm) {
     var P = periodOf(n) || { t: 'اليوم', a: new Date(new Date().setHours(0, 0, 0, 0)), b: null }, a = P.a.toISOString(), inR = function (d) { d = new Date(d); return d >= P.a && (!P.b || d < P.b); };
-    var R = await Promise.all([q('MAIN', 'import_log?select=inv_number,supplier,items_count,total_qty,arrived_at&arrived_at=gte.' + encodeURIComponent(a) + '&order=arrived_at.desc&limit=200'), q('MAIN', 'gmt_eu_parcels?select=title,stage_dates,updated_at&status=eq.arrived&updated_at=gte.' + encodeURIComponent(a) + '&limit=300')]);
+    var R = await Promise.all([q('MAIN', 'import_log?select=inv_number,inv_type,supplier,supplier_inv,inv_date,items_count,total_qty,arrived_at&arrived_at=gte.' + encodeURIComponent(a) + '&order=arrived_at.desc&limit=200'), q('MAIN', 'gmt_eu_parcels?select=title,stage_dates,updated_at&status=eq.arrived&updated_at=gte.' + encodeURIComponent(a) + '&limit=300')]);
     if (!Array.isArray(R[0]) || !Array.isArray(R[1])) return null;
     var I = R[0].filter(function (x) { return inR(x.arrived_at); }), E = R[1].filter(function (x) { var s = x.stage_dates; try { if (typeof s === 'string') s = JSON.parse(s); } catch (_) {} return s && s.arrived && inR(s.arrived); });
-    var L = I.map(function (x) { return '• شحنة' + (adm ? ' ' + h(x.inv_number || '') + ' — ' + h(x.supplier || '') : '') + ' · ' + (Number(x.total_qty) || 0) + ' قطعة'; }).concat(E.map(function (x) { return '• ' + h(x.title) + ' (أوروبا)'; }));
+    var L = I.map(function (x) { return '• شحنة' + (adm ? ' ' + h((globalThis.GMTPoName?GMTPoName.of(x):(x.inv_number||'—'))) : '') + ' · ' + (Number(x.total_qty) || 0) + ' قطعة'; }).concat(E.map(function (x) { return '• ' + h(x.title) + ' (أوروبا)'; }));
     return (L.length ? '📬 وصل ' + h(P.t) + ':<br>' + L.slice(0, 10).join('<br>') + (L.length > 10 ? '<br>… و' + (L.length - 10) + ' كمان' : '') : '📬 ما في شحنة مسجّلة إنها وصلت ' + h(P.t) + '.') + '<br><span style="font-size:11px;color:#526077">⚡ من المشتريات و«شحناتي بأوروبا» — بلا استهلاك رصيد</span>';
   }
   /* ═══ (BRAIN-F31 · seq 2629) أسئلة شغل يوميّة كانت بلا جواب محلّي (٧٥ سؤال على بيانات المحلّ، قراءة بس) ═══ */
@@ -1562,15 +1562,15 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     /* ⑤ آخر فاتورة شراء */
     if (/^(شو |ايش )?(كانت |هي )?(اخر|احدث) (فاتوره|فاتورة|عمليه|طلبيه) (شراء|شرا|مشتريات|اشتريناها)$|^(شو )?اخر شي اشتريناه?$/.test(n)) {
       if (!adm) return '🔒 فواتير الشراء للإدارة.';
-      var P7 = await q('MAIN', 'import_log?select=inv_number,supplier,inv_date,created_at,total_qty,total_amount,currency,status&order=created_at.desc&limit=3'); if (!Array.isArray(P7) || !P7.length) return null;
-      return '🛒 آخر فواتير الشراء:' + P7.map(function (x) { return '<br>• <b>' + h(x.inv_number || '—') + '</b> — ' + h(x.supplier || 'بلا مورّد') + ' · ' + dmy(x.inv_date || x.created_at) + ' · ' + (Number(x.total_qty) || 0) + ' قطعة · ' + (x.status === 'arrived' ? 'وصلت' : 'عالطريق'); }).join('') + '<br><a href="purchase.html" style="font-weight:900">فتح المشتريات</a>' + FT('من فواتير الشراء مباشرةً');
+      var P7 = await q('MAIN', 'import_log?select=inv_number,inv_type,supplier,supplier_inv,inv_date,created_at,total_qty,total_amount,currency,status&order=created_at.desc&limit=3'); if (!Array.isArray(P7) || !P7.length) return null;
+      return '🛒 آخر فواتير الشراء:' + P7.map(function (x) { return '<br>• <b>' + h((globalThis.GMTPoName?GMTPoName.of(x):(x.inv_number||'—'))) + '</b>' + ' · ' + (Number(x.total_qty) || 0) + ' قطعة · ' + (x.status === 'arrived' ? 'وصلت' : 'عالطريق'); }).join('') + '<br><a href="purchase.html" style="font-weight:900">فتح المشتريات</a>' + FT('من فواتير الشراء مباشرةً');
     }
     /* ⑥ «إيمتى بتوصل شحنة الصين» · «وين صارت بضاعة أوروبا» ⇐ الفواتير المفتوحة وتاريخ الوصول المتوقّع */
     if (/(شحنه|شحنات|بضاعه|طلبيه)/.test(n) && (m = /(صين|المانيا|اوروبا|اوربا)/.exec(n)) && /^(وين|ايمتي|ايمت|امتي|متي|شو صار|شو وضع|شو حاله|وصلت|كم يوم)/.test(n) && !/\d{5,}/.test(n)) {
-      var cn = m[1] === 'صين', I8 = await q('MAIN', 'import_log?select=inv_number,inv_date,eta_date,total_qty,shipping_company&status=eq.transit&inv_type=eq.' + (cn ? 'china' : 'germany') + '&order=inv_date.asc&limit=30'); if (!Array.isArray(I8)) return null;
+      var cn = m[1] === 'صين', I8 = await q('MAIN', 'import_log?select=inv_number,inv_type,supplier,supplier_inv,inv_date,eta_date,total_qty,shipping_company&status=eq.transit&inv_type=eq.' + (cn ? 'china' : 'germany') + '&order=inv_date.asc&limit=30'); if (!Array.isArray(I8)) return null;
       var td = new Date(new Date().setHours(0, 0, 0, 0)), W8 = cn ? 'الصين' : 'أوروبا';
       return I8.length ? '🚚 شحنات ' + W8 + ' اللي لسّا ما وصلت: <b>' + I8.length + '</b>' + I8.map(function (x) { var e = x.eta_date ? new Date(String(x.eta_date).slice(0, 10) + 'T00:00:00') : null, dd = e ? Math.round((e - td) / 864e5) : 0;
-        return '<br>• ' + (adm ? '<b>' + h(x.inv_number || '') + '</b> · ' : '') + (Number(x.total_qty) || 0) + ' قطعة · ' + (e ? 'الوصول المتوقّع <b>' + dmy(x.eta_date) + '</b>' + (dd > 0 ? ' (بعد ' + dd + ' يوم)' : dd < 0 ? ' (تأخّرت ' + -dd + ' يوم)' : ' (اليوم)') : 'ما انكتب تاريخ وصول') + (x.shipping_company ? ' · ' + h(x.shipping_company) : ''); }).join('') + (adm ? '<br><a href="purchase.html" style="font-weight:900">فتح المشتريات</a>' : '') + FT('من فواتير الشراء المفتوحة') : '🚚 ما في شحنة مفتوحة من ' + W8 + ' هلّق.' + FT('من فواتير الشراء المفتوحة');
+        return '<br>• ' + (adm ? '<b>' + h((globalThis.GMTPoName?GMTPoName.of(x):(x.inv_number||'—'))) + '</b> · ' : '') + (Number(x.total_qty) || 0) + ' قطعة · ' + (e ? 'الوصول المتوقّع <b>' + dmy(x.eta_date) + '</b>' + (dd > 0 ? ' (بعد ' + dd + ' يوم)' : dd < 0 ? ' (تأخّرت ' + -dd + ' يوم)' : ' (اليوم)') : 'ما انكتب تاريخ وصول') + (x.shipping_company ? ' · ' + h(x.shipping_company) : ''); }).join('') + (adm ? '<br><a href="purchase.html" style="font-weight:900">فتح المشتريات</a>' : '') + FT('من فواتير الشراء المفتوحة') : '🚚 ما في شحنة مفتوحة من ' + W8 + ' هلّق.' + FT('من فواتير الشراء المفتوحة');
     }
     if (adm && /^(كم|قديش|شو) (ال)?(طرد|طرود)( .*)?(لسا|لسه|باقي|بالطريق|عالطريق|المانيا|اوروبا)/.test(n) && !/\d{3,}/.test(n)) {
       var E9 = await q('MAIN', 'gmt_eu_parcels?select=title,status&status=not.in.(arrived,cancelled)&order=bought_at.desc&limit=400'); if (!Array.isArray(E9)) return null;

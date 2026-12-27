@@ -30,7 +30,10 @@ const CAP = ' window.__bufs=[]; window.open=function(){ var b=[]; var w={closed:
   await o.pg.evaluate(() => { const ord = orders.find(x => x.name === 'زبون المتجر'); window.__sid = ord && ord.id; });
   const sid = await o.pg.evaluate(() => window.__sid);
   if (sid) {
-    await o.pg.evaluate((id) => storeOrderInvoice(id), sid); await o.pg.waitForTimeout(600);
+    await o.pg.evaluate((id) => { storeOrderInvoice(id); }, sid);
+    const en = await o.pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 6000 }).catch(() => null);   /* ORD-F61: اسم بلا ترجمة ⇒ بيسأل */
+    if (en) { for (const x of await o.pg.$$('.gmtask-ov .gmtask-in')) if (!(await x.inputValue())) await x.fill('Battery'); await o.pg.click('.gmtask-ov .gmtask-b.pri'); }
+    await o.pg.click('.gmtask-ov button:has-text("بالدولار")', { timeout: 8000 }); await o.pg.waitForTimeout(600);   /* ORD-F62: العملة */
     const h2 = await o.pg.evaluate(() => (window.__bufs || []).map(b => b.join('')).join(''));
     ok(/فاتورة طلب/.test(h2) && /ST-77/.test(h2) && /50mm Lens/.test(h2) && /240\.00/.test(h2), 'أوردر المتجر: فاتورته بنفس قالب المبيع (الرقم ST-77 · البنود · 240.00)');
     ok(/__gmtPrintReady\(function\(\)\{window\.print\(\)\}\)/.test(h2), 'تُطبَع تلقائياً — بعد اكتمال الصور والخطوط (TASK-A0535)');

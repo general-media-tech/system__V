@@ -144,9 +144,9 @@
       });
     } },
     purchase: { n: 'فواتير الشراء', when: function (x) { return /^[A-Z]{2,4}-\d{4}-\d{3,5}$/i.test(x.code); }, find: async function (x) {
-      return (await get('import_log?select=id,inv_number,inv_type,status,supplier,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')).map(function (s) {
+      return (await get('import_log?select=id,inv_number,inv_type,status,supplier,supplier_inv,inv_date,created_at,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')).map(function (s) {
         var all = can('purchase.html'), got = s.status === 'arrived';
-        return { t: 'فاتورة شراء', title: s.inv_number + (all && s.supplier ? ' · ' + s.supplier : ''), tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
+        return { t: 'فاتورة شراء', title: all ? (globalThis.GMTPoName?GMTPoName.of(s):(s.inv_number||'#'+s.id)) : s.inv_number, tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
       });
     } },
     cargo: { n: 'شحنات المشتريات', when: function (x) { return can('purchase.html') && /[A-Z]/i.test(x.code) && /\d/.test(x.code); }, find: async function (x) {
@@ -198,7 +198,7 @@
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }
-    if ((b = t('data-sc-rel'))) { var ri = b.getAttribute('data-sc-rel'); later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b1855').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); }); return; }   /* (CAT-F21) */
+    if ((b = t('data-sc-rel'))) { var ri = b.getAttribute('data-sc-rel'); later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b1880').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); }); return; }   /* (CAT-F21) */
     if ((b = t('data-sc-find'))) { var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') }; later(function () { lib('GMTScan', 'gmt-scan.js').then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); }); return; }
     if (t('data-sc-talk')) { var h0 = HITS[+t('data-sc-talk').getAttribute('data-sc-talk')], pr = h0.row && h0.row.pid; later(function () { g.GMTTalkGo({ ref: { type: pr ? 'product' : 'general', id: pr || HITS.code, label: (h0.t + ': ' + h0.title).slice(0, 150) } }); }); return; }   /* (LNS-F57) */
     if ((b = t('data-sc-print'))) { var bc = b.getAttribute('data-sc-print'), nm = b.getAttribute('data-nm'); lib('GMTAsk', 'gmt-ask.js').then(function (A) { return A.prompt('كم ملصق بدّك من «' + nm + '»؟', { title: 'اطبع باركوده', value: '1', okText: 'اطبع' }); }).then(function (v) { if (v == null) return; v = String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).trim(); if (!/^\d{1,3}$/.test(v) || !+v) { tell('اكتب عدد من ١ لـ٩٩٩'); return; } return print([{ name: nm, barcode: bc, qty: +v }]); }).catch(function (x) { tell(x.message); }); return; }

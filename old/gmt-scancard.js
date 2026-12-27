@@ -419,10 +419,10 @@ purchase: { n: 'فواتير الشراء', when: function (x) { return /^[A-Z]{
 return __awaiter(this, void 0, void 0, function () {
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, get('import_log?select=id,inv_number,inv_type,status,supplier,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')];
+case 0: return [4, get('import_log?select=id,inv_number,inv_type,status,supplier,supplier_inv,inv_date,created_at,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')];
 case 1: return [2, (_a.sent()).map(function (s) {
 var all = can('purchase.html'), got = s.status === 'arrived';
-return { t: 'فاتورة شراء', title: s.inv_number + (all && s.supplier ? ' · ' + s.supplier : ''), tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
+return { t: 'فاتورة شراء', title: all ? (globalThis.GMTPoName ? GMTPoName.of(s) : (s.inv_number || '#' + s.id)) : s.inv_number, tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
 })];
 }
 });
@@ -540,7 +540,7 @@ return;
 }
 if ((b = t('data-sc-rel'))) {
 var ri = b.getAttribute('data-sc-rel');
-later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b1855').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
+later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b1880').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
 return;
 }
 if ((b = t('data-sc-find'))) {

@@ -13,8 +13,8 @@
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b1428"></script>
-<script src="gmt-tools.js?v=20261215b1635"></script>
-  <script src="gmt-wedge.js?v=20261215b1855" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
+<script src="gmt-tools.js?v=20261215b1874"></script>
+  <script src="gmt-wedge.js?v=20261215b1880" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b1731"></script>
 <script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
@@ -134,7 +134,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var inv = null;
   async function invoices() {
     if (inv) return inv;
-    inv = await get('import_log?select=id,inv_number,inv_type,supplier,inv_date,status,transferred,transfer_moved,items_snapshot,total_amount,created_at,currency,cost_transport,cost_shipping,cost_customs,cost_local&order=created_at.asc', 100);
+    inv = await get('import_log?select=id,inv_number,inv_type,supplier,supplier_inv,inv_date,status,transferred,transfer_moved,items_snapshot,total_amount,created_at,currency,cost_transport,cost_shipping,cost_customs,cost_local&order=created_at.asc', 100);
     return inv;
   }
   async function sealed() {
@@ -167,7 +167,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       return (cols || []).filter(function (c) { return c.include_in_total; }).reduce(function (t, c) { return t + (Number(p[c.key_name]) || 0); }, 0); };
     r.count = bad.length;
     r.lines = bad.slice(0, 12).map(function (b) { var v = b.v;
-      return '<b>' + esc(v.inv_number) + '</b> — ' + esc(v.supplier || '') + ' · ' + b.miss.length + ' بند لم يُرحَّل كاملاً: ' +
+      return '<b>' + esc((window.GMTPoName?GMTPoName.of(v):(v.inv_number||'#'+v.id))) + '</b>' + ' · ' + b.miss.length + ' بند لم يُرحَّل كاملاً: ' +
         esc(b.miss.slice(0, 6).map(function (x) { var s = stockOf(x.id); return x.name + ' (مطلوب ' + x.qty + ' · نُقل ' + Number(b.mv[x.id] || 0) + (s != null ? ' · بالجرد الآن ' + s : '') + ')'; }).join(' · ')) + (b.miss.length > 6 ? ' …' : '') +
         ' <a href="purchase.html?open=' + encodeURIComponent(v.id) + '" style="font-weight:900;color:#D5001C;white-space:nowrap">فتح ←</a>'; });
     r.shown = Math.min(12, bad.length);
@@ -668,8 +668,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b1834" defer></script>
-<script src="gmt-pwa.js?v=20261215b1856"></script>
-<script src="gmt-whatsnew.js?v=20261215b1856"></script>
-<script src="gmt-refresh.js?v=20261215b1855"></script>
+<script src="gmt-pwa.js?v=20261215b1880"></script>
+<script src="gmt-whatsnew.js?v=20261215b1880"></script>
+<script src="gmt-refresh.js?v=20261215b1880"></script>
 </body>
 </html>

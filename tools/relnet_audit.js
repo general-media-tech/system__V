@@ -12,7 +12,7 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
   for (const p of all) {
     const r = N.relate(p, all), e = N._ent(p), n = r.acc.length + r.host.length + r.same.length + r.alt.length; edges += r.acc.length; (by[e.t] = by[e.t] || [0, 0])[0]++; if (!n) { by[e.t][1]++; none.push(p); }
     if (e.t === 'cam') r.acc.forEach(x => { if (x.t === 'lens' && !N._cams(x.p.compat).includes(e.key)) bad.push([p.name, x.p.name]); });
-    if (e.t === 'drone') r.acc.forEach(x => { if (x.t === 'dacc' && !N._ent(x.p).on.includes(e.key)) bad.push([p.name, x.p.name]); });
+    if (e.t === 'drone') r.acc.forEach(x => { if (x.t === 'dacc' && !/لأيّ درون/.test(x.why) && !N._ent(x.p).on.includes(e.key)) bad.push([p.name, x.p.name]); });
     if (show && p.name.includes(show)) { console.log('■ ' + p.name + ' [' + e.t + ' ' + (e.key || (e.L && JSON.stringify(e.L)) || '') + ']'); for (const g of ['acc', 'host', 'same', 'alt']) if (r[g].length) console.log('   ' + g + ' (' + r[g].length + '): ' + r[g].slice(0, 40).map(x => x.p.name.slice(0, 34) + ' ‹' + x.why + '›').join(' | ')); }
   }
   /* (seq 2614) R50 كان مكتوب عليها LP-E12 ⇐ كلّ حقيقة ثابتة بالجرد لازم تطابق الدليل: بطارية الكاميرا · قطر العدسة · هودها */

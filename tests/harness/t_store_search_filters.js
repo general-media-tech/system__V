@@ -10,6 +10,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     { id: 'c', name: 'إضاءة ليد للدرون C', price: 10, stock: 2, images: [], category_id: 'c2', specs: [{ label: 'الماركة', value: 'Godox' }] }] }]);
   for (const W of [390, 1366]) {
     const { browser, pg, errs } = await H.open('store.html', { w: W, h: 844, mobile: W < 500, wait: 6000 });
+    { /* (STO-F102) الزبون بيكتب بالعامية والاسم بالإملاء الصحيح */
+      const sp = await pg.evaluate(() => ['ريمونت', 'اضائة', 'إضاءه', 'كمرا', 'الكمرا', 'شنتاية', 'شاحن دبل', 'كاميرا', 'قشاط'].map(_srSpell).join('|')); ok(sp === 'ريموت|إضاءة|إضاءة|كاميرا|الكاميرا|حقيبة|شاحن مزدوج|كاميرا|قشاط', W + ': الكتابة العامية بتتصحّح بالبحث ' + sp);
+      const n = await pg.evaluate(() => ['إضاءة', 'اضائة'].map(q => { window._srF = null; performSearch(q); return document.querySelectorAll('#search-results-section [data-sr-id]').length; }).join()); ok(n === '3,3', W + ': «اضائة» بتجيب نفس نتايج «إضاءة» ' + n);
+    }
     await pg.evaluate(() => { window._srF = null; performSearch('إضاءة'); }); await sleep(300);
     const cnt = () => pg.evaluate(() => [...document.querySelectorAll('#search-results-section [data-sr-id]')].map(x => x.dataset.srId).join(','));
     ok((await cnt()) === 'a,c,b' && await pg.evaluate(() => !!document.getElementById('sr-filters')), W + ': ٣ نتائج وفوقها الفلاتر (B1525: نفس القرب ⇐ المتوفّر أوّلاً)');

@@ -235,7 +235,7 @@
       var cell = function (k, v, c) { return '<div style="flex:1;min-width:92px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:6px 9px"><div style="font-size:10.5px;color:#64748b;font-weight:800">' + k + '</div><div style="font-weight:900;font-size:14px;' + (c ? 'color:' + c : '') + '" dir="ltr">' + v + '</div></div>'; };
       MOD.body.innerHTML = '<div style="background:#f8fafc;border-radius:18px;width:100%;max-width:760px;overflow:hidden">' +
         '<div data-popay-bar style="position:sticky;top:0;background:#f8fafc;padding:12px 14px;border-bottom:1px solid #e5e7eb;z-index:1">' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:15px">💳 الدفعات — ' + esc(p.inv_number || '#' + p.id) + (p.supplier ? '<div style="font-size:12px;font-weight:700;color:#64748b">' + esc(g.GMTSuppliers && GMTSuppliers.canon ? GMTSuppliers.canon(p) : p.supplier) + '</div>' : '') + '</b><span style="border-radius:99px;padding:3px 10px;font-size:12px;font-weight:900;background:' + t[1] + ';color:' + t[2] + '">' + t[0] + '</span><button type="button" data-popay-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1;font-size:15px">💳 الدفعات — ' + esc((globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id))) + (p.supplier ? '<div style="font-size:12px;font-weight:700;color:#64748b">' + esc(g.GMTSuppliers && GMTSuppliers.canon ? GMTSuppliers.canon(p) : p.supplier) + '</div>' : '') + '</b><span style="border-radius:99px;padding:3px 10px;font-size:12px;font-weight:900;background:' + t[1] + ';color:' + t[2] + '">' + t[0] + '</span><button type="button" data-popay-x style="border:1.5px solid #e5e7eb;background:#fff;border-radius:9px;padding:5px 10px;font:inherit;font-weight:800;cursor:pointer">✕</button></div>' +
         /* (TASK-0378 · المالك C1121) الصينية: ① باقي بالصين (قبل ما تنشحن) ② باقي عند الوصول (شحن لسوريا · جمارك) ③ باقي ككلّ */
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
           cell(s.china ? 'المطلوب بالصين' : 'قيمة الفاتورة', s.value.toFixed(2) + '$' + (s.china && s.chinaParts.length > 1 ? '<div style="font-size:10px;font-weight:700;color:#64748b">' + esc(s.chinaParts.map(function (x) { return x[0] + ' ' + x[1].toFixed(2); }).join(' + ')) + '</div>' : '')) +
@@ -307,7 +307,7 @@
           }
           /* (ACC-D14 · seq 2075 «يوم الفاتورة») سعر اليورو بيتجمّد يوم الفاتورة: دفعة باليورو بلا سعر ⇐ سعر فاتورتها (eur_rate = $ لكلّ €) */
           var _invFx = Number(p.eur_rate) > 0 ? Math.round(1 / Number(p.eur_rate) * 1e6) / 1e6 : 0;
-          var v = await GMTAsk.form('دفعة للمورّد على ' + (p.inv_number || '') + ' — الباقي ' + s.remaining.toFixed(2) + '$', { title: '💳 دفعة جديدة', okText: 'سجّل الدفعة',
+          var v = await GMTAsk.form('دفعة للمورّد على ' + (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)) + ' — الباقي ' + s.remaining.toFixed(2) + '$', { title: '💳 دفعة جديدة', okText: 'سجّل الدفعة',
             fields: [{ k: 'amount', label: 'المبلغ', type: 'number', value: s.remaining > 0 ? s.remaining : '' },
               { k: 'currency', label: 'العملة', options: [{ v: 'USD', t: 'دولار $' }, { v: 'EUR', t: 'يورو €' }, { v: 'CNY', t: 'يوان ¥' }, { v: 'SYP', t: 'ليرة سورية' }] },
               { k: 'fx_rate', label: 'سعر الصرف (كم وحدة = ١$) — لغير الدولار' + (_invFx ? ' · لليورو فاضي = سعر يوم الفاتورة (1€ = ' + Number(p.eur_rate) + '$)' : ''), type: 'number', placeholder: 'مثلاً 0.92 لليورو · 7.2 لليوان' },
@@ -363,7 +363,7 @@
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">' + Object.keys(a.bySupplier).sort(function (x, y) { return a.bySupplier[y] - a.bySupplier[x]; }).map(function (k) { return '<span style="background:#f1f5f9;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800">' + esc(k) + ': ' + a.bySupplier[k].toFixed(2) + '$</span>'; }).join('') + '</div>' +
       (a.rows.length ? a.rows.map(function (x) { var p = x.p, s = x.s;
         return '<div data-ag-row="' + esc(p.id) + '" style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 11px;margin-top:6px;font-size:12.5px;font-weight:700;cursor:pointer;' + (s.overdue ? 'background:#fef2f2;border-color:#fecaca' : '') + '">' +
-          '<b>' + esc(p.inv_number || '#' + p.id) + '</b> · ' + esc(p.supplier || '—') + ' · قيمة ' + s.value.toFixed(2) + '$ · مدفوع ' + s.paid.toFixed(2) + '$ · <b style="color:#b91c1c">باقي ' + s.remaining.toFixed(2) + '$</b>' +
+          '<b>' + esc((globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id))) + '</b> · <span dir="ltr">' + esc(p.inv_number || '') + '</span>' + ' · قيمة ' + s.value.toFixed(2) + '$ · مدفوع ' + s.paid.toFixed(2) + '$ · <b style="color:#b91c1c">باقي ' + s.remaining.toFixed(2) + '$</b>' +
           (s.nextDue ? ' · 📅 ' + esc(s.nextDue) + (s.overdue ? ' <b style="color:#b91c1c">⏰ مستحقّة</b>' : '') : '') + '</div>'; }).join('')
         : '<div style="text-align:center;color:#64748b;padding:18px">ما في شي باقي للمورّدين ✅</div>') + '</div>';
     w.addEventListener('click', function (e) {
