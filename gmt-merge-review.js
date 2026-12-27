@@ -294,20 +294,15 @@
   /* ── متجر ⇐ جرد ── */
   const STORE_PAGE = () => (global.GMT_LINKS && GMT_LINKS.store ? GMT_LINKS.store : 'https://general-media-tech.github.io/system__V/store.html').replace(/[#?].*$/, '');
   /* (المالك seq 291 «اللي انشأتهم من المتجر للجرد ليش مالهن كود؟») الربط يكتب باركود منتج الجرد في القائمة إن لم يكن لها كود */
+  /* (INV-F84) الكتابة بدور gmt-store-sync: رفعة ورا رفعة · ٦٠ث · بشرط updated_at */
   async function storeSetInvId(sid, invId, barcode) {
-    const S = global.GMT_DB && GMT_DB.STORE; const SH = { apikey: S.key, Authorization: 'Bearer ' + S.key };
-    for (let i = 0; i < 3; i++) {
-      const g = await fetch(S.url + '/rest/v1/gmt_store?id=eq.1&select=id,updated_at,products', { headers: SH }); const rec = ((await g.json()) || [])[0];
-      if (!rec) throw new Error('تعذّرت قراءة المتجر');
-      const prods0 = Array.isArray(rec.products) ? rec.products : []; if (!prods0.some(x => String(x.id) === String(sid))) throw new Error('منتج المتجر لم يعد موجوداً');
-      const next = prods0.map(x => String(x.id) === String(sid) ? Object.assign({}, x, { inv_id: String(invId) }, (barcode && !x.barcode) ? { barcode: String(barcode) } : {}) : x);
-      let url = S.url + '/rest/v1/gmt_store?id=eq.1&select=id'; const body = { products: next };
-      if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-      const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, SH), body: JSON.stringify(body) });
-      if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-      const rows = await w.json().catch(() => null); if (Array.isArray(rows) && rows.length) { store = null; return; }
-    }
-    throw new Error('المتجر يتغيّر من جهةٍ أخرى — أعد المحاولة');
+    if (!(global.GMTStoreSync && GMTStoreSync.write)) throw new Error('أداة حفظ المتجر ما تحمّلت — حدّث الصفحة');
+    const mine = x => x && String(x.id) === String(sid);
+    await GMTStoreSync.write(prods => {
+      if (!prods.some(mine)) throw new Error('منتج المتجر لم يعد موجوداً');
+      return { products: prods.map(x => mine(x) ? Object.assign({}, x, { inv_id: String(invId) }, (barcode && !x.barcode) ? { barcode: String(barcode) } : {}) : x) };
+    }, { read: () => 'تعذّرت قراءة المتجر', none: 'تعذّرت قراءة المتجر' });
+    store = null;
   }
   async function doSLink(r, c) {
     const sc = (r.cands || []).find(x => x && x.store_id) || {};

@@ -207,7 +207,7 @@ return out;
 }
 function pushToStore(p, o) {
 return __awaiter(this, void 0, void 0, function () {
-var D, rq, row, _a, _1, sp0, out, myDesc, i, r, rec, prods, sp, op, part, nx, u2, b2, w2, rr, next, oc, upd, desc, url, body, w, rows2;
+var D, rq, row, _a, _1, sp0, out, myDesc, step, msg, done;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -240,89 +240,91 @@ _1 = _b.sent();
 return [3, 7];
 case 7:
 sp0 = o.specs != null ? o.specs : p.specs, out = forStore(sp0), myDesc = meta(sp0).desc;
-i = 0;
-_b.label = 8;
-case 8:
-if (!(i < 3)) return [3, 17];
-return [4, fetch(D.store.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: hdr(D.store) })];
-case 9:
-r = _b.sent();
-if (!r.ok)
-throw new Error('المتجر HTTP ' + r.status);
-return [4, r.json()];
-case 10:
-rec = (_b.sent())[0];
-if (!rec)
-throw new Error('سجلّ المتجر غير موجود');
-prods = Array.isArray(rec.products) ? rec.products : [], sp = findStore(prods, p), op = optOf(sp, p);
+step = function (prods) {
+var sp = findStore(prods, p), op = optOf(sp, p);
 if (!sp)
-return [2, null];
-if (!o.only) return [3, 13];
-part = o.only(sp, op);
+return null;
+if (o.only) {
+var part = o.only(sp, op);
 if (part === 'same')
-return [2, { id: sp.id, same: true }];
+return { ret: { id: sp.id, same: true } };
 if (!part)
-return [2, null];
-nx = prods.map(function (x) { if (x !== sp)
+return null;
+return { ret: { id: sp.id, added: true }, products: prods.map(function (x) { if (x !== sp)
 return x; var main = {}, k; for (k in part)
 if (k !== '__opt')
-main[k] = part[k]; var y = Object.assign({}, x, main); return part.__opt && op ? withOpt(y, op, part.__opt) : y; }), u2 = D.store.url + '/rest/v1/gmt_store?id=eq.1&select=id', b2 = { products: nx };
-if ('updated_at' in rec) {
-u2 += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null';
-b2.updated_at = new Date().toISOString();
+main[k] = part[k]; var y = Object.assign({}, x, main); return part.__opt && op ? withOpt(y, op, part.__opt) : y; }) };
 }
-return [4, fetch(u2, { method: 'PATCH', headers: hdr(D.store, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(b2) })];
-case 11:
-w2 = _b.sent();
-if (!w2.ok)
-throw new Error('حفظ المتجر HTTP ' + w2.status);
-return [4, w2.json().catch(function () { return null; })];
-case 12:
-rr = _b.sent();
-if (Array.isArray(rr) && rr.length) {
-try {
-localStorage.removeItem('sbc_store');
-}
-catch (_) { }
-return [2, { id: sp.id, added: true }];
-}
-return [3, 16];
-case 13:
+var next;
 if (op) {
-oc = o.compat || p.compat || op.v.compat || '';
+var oc = o.compat || p.compat || op.v.compat || '';
 next = prods.map(function (x) { return x === sp ? withOpt(x, op, oc ? { specs: out, compat: oc } : { specs: out }) : x; });
 }
 else {
-upd = { specs: out, compat: o.compat || p.compat || sp.compat || '' }, desc = mergeDesc(myDesc, o.storeDesc == null ? sp.description : o.storeDesc);
+var upd = { specs: out, compat: o.compat || p.compat || sp.compat || '' }, desc = mergeDesc(myDesc, o.storeDesc == null ? sp.description : o.storeDesc);
 if (desc || o.storeDesc != null)
 upd.description = desc;
 next = prods.map(function (x) { return x === sp ? Object.assign({}, x, upd) : x; });
 }
-url = D.store.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: next };
+return { products: next, ret: { id: sp.id, specs: out.length, option: op ? op.v.name : undefined } };
+};
+msg = { read: function (s) { return 'المتجر HTTP ' + s; }, none: 'سجلّ المتجر غير موجود', conflict: 'الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة' };
+return [4, (global.GMTStoreSync && GMTStoreSync.write ? GMTStoreSync.write(step, msg) : direct(D.store, step, msg))];
+case 8:
+done = _b.sent();
+return [2, done ? done.ret : null];
+}
+});
+});
+}
+function direct(S, step, msg) {
+return __awaiter(this, void 0, void 0, function () {
+var i, r, rec, x, url, body, w, rows;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+i = 0;
+_a.label = 1;
+case 1:
+if (!(i < 3)) return [3, 7];
+return [4, fetch(S.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: hdr(S) })];
+case 2:
+r = _a.sent();
+if (!r.ok)
+throw new Error(msg.read(r.status));
+return [4, r.json()];
+case 3:
+rec = (_a.sent())[0];
+if (!rec)
+throw new Error(msg.none);
+x = step(Array.isArray(rec.products) ? rec.products : []);
+if (!x || !x.products)
+return [2, x];
+url = S.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: x.products };
 if ('updated_at' in rec) {
 url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null';
 body.updated_at = new Date().toISOString();
 }
-return [4, fetch(url, { method: 'PATCH', headers: hdr(D.store, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) })];
-case 14:
-w = _b.sent();
+return [4, fetch(url, { method: 'PATCH', headers: hdr(S, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) })];
+case 4:
+w = _a.sent();
 if (!w.ok)
 throw new Error('حفظ المتجر HTTP ' + w.status);
 return [4, w.json().catch(function () { return null; })];
-case 15:
-rows2 = _b.sent();
-if (Array.isArray(rows2) && rows2.length) {
+case 5:
+rows = _a.sent();
+if (Array.isArray(rows) && rows.length) {
 try {
 localStorage.removeItem('sbc_store');
 }
 catch (_) { }
-return [2, { id: sp.id, specs: out.length, option: op ? op.v.name : undefined }];
+return [2, x];
 }
-_b.label = 16;
-case 16:
+_a.label = 6;
+case 6:
 i++;
-return [3, 8];
-case 17: throw new Error('الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة');
+return [3, 1];
+case 7: throw new Error(msg.conflict);
 }
 });
 });

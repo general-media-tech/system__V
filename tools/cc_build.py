@@ -473,6 +473,8 @@ def status_of(cell):
         return 'partial'
     if '❓' in head:
         return 'owner'
+    if c.startswith('🗓️ انتقل لخطط 2027'):   # (seq 3046) ناطر المالك ⇒ خطّة السنة الجاية، ما بينعدّ بنسبة 2026
+        return 'cancelled'
     if '♾' in head:   # (seq 3024) بند دايم (صندوق أخطاء يومي) — ما بيخلص ⇒ ما بينعدّ بالنسبة
         return 'cancelled'
     if '⛔' in head or '🚫' in head or 'ملغ' in c[:12]:
@@ -556,7 +558,7 @@ def parse_plans(text=None):
             for sid in sorted(k for k in specs if re.match(re.escape(it['id']) + r'[a-z]$', k) and k not in have):
                 sp = specs[sid]
                 out.append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': 'docs/studies/' + it['id'] + '.md', 'size': sp.get('size') if sp.get('size') in SIZE_W else 'ص',
-                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
+                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'cancelled' if it['status'] == 'cancelled' else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
                             'line': it['line'], 'stage': True, 'parent': it['id']})
         t['items'] = out
     # (A1846 «رفاع وحدث») تذاكر docs/الخطط/حزم/*.md اللي مو بجداول الخطّة ⇐ بنود جاهزة للتنفيذ الخارجي تحت أداتها
@@ -1409,7 +1411,7 @@ def hygiene(msgs, tools):
                                  'later': row(m, 'رسالة أحدث فيها إلغاء/تبديل'), 'earlier': [row(e, '') for e in L[:j]][-3:]})
                 break
     # ٤) ما بدنا: بنود ملغاة + رسائل إلغاء صريحة
-    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded')]
+    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded') and '2027' not in (i.get('status_txt') or '')[:40]]
     return {'stale_open': stale[:200], 'forgotten': sorted(forgot, key=lambda r: r['date'])[:300], 'conflicts': conflict[:150], 'unwanted': unwanted,
             'counts': {'stale_open': len(stale), 'forgotten': len(forgot), 'conflicts': len(conflict), 'unwanted': len(unwanted)},
             'method': 'مرشّحات آلية من فرز Sonnet + الخطط — كلّ سطر بدّه تأكيد جلسة (ما في إغلاق تلقائي)'}
