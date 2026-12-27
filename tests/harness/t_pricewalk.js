@@ -11,7 +11,9 @@ const H = require('./h.js'); let bad = 0; const ok = (c, m) => { console.log((c 
   const { browser, pg, errs } = await H.open('inventory.html', { init: H.ADMIN_INIT, w: +process.env.W || 390, h: 844, mobile: !process.env.W, wait: 6000 });
   try {
     await pg.waitForFunction(() => { try { return allProducts.length > 3 && window.GMTPriceWalk; } catch (_) { return false; } }, null, { timeout: 15000 });
-    await pg.evaluate(() => { window.__c = []; window.__y = true; GMTAsk.confirm = async m => { window.__c.push(m); return window.__y; }; GMTAsk.alert = async m => { window.__a = m; }; GMTPriceWalk.open(); });
+    await pg.evaluate(() => { window.__c = []; window.__y = true; GMTAsk.confirm = async m => { window.__c.push(m); return window.__y; }; GMTAsk.alert = async m => { window.__a = m; }; });
+    /* كبسة الزرّ الحقيقي «💲 الأسعار تصنيف تصنيف» (ديسكتوب: بشريط الأدوات · موبايل: بقائمة «المزيد») */
+    await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /الأسعار تصنيف تصنيف/.test(x.textContent) && /GMTPriceWalk\.open/.test(x.getAttribute('onclick') || '')) || document.querySelector('[data-pricewalk-btn]'); b.click(); });
     const cat = c => `#gmt-pricewalk [data-cat="${c}"]`, F = (p, f) => `#gmt-pricewalk [data-pw="${p.id}"] [data-f="${f}"]`;
     ok(/ناقص 1/.test(await pg.textContent(cat('فحص › إضاءة'))) && /\(1\)/.test(await pg.textContent(cat('فحص › صوت'))), 'التصنيفات بعددها والناقص، والخلصان مخفي');
     await pg.click(cat('فحص › إضاءة'));

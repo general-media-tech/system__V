@@ -16,6 +16,7 @@
 "gmt-image-guard.js",
 "gmt-updater.js",
 "gmt-core.js",
+"gmt-promo.js",
 "gmt-dbmove.js",
 "gmt-invnote.js",
 "gmt-invraise.js",
@@ -3696,6 +3697,7 @@
 "gmt-ask.js",
 "gmt-share.js",
 "gmt-notify.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -4012,6 +4014,7 @@
 "gmt-share.js",
 "gmt-notify.js",
 "gmt-auth.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-guide-sovereign.js",
 "gmt-pwa.js",
@@ -4228,6 +4231,7 @@
 "gmt-share.js",
 "gmt-notify.js",
 "gmt-auth.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-store-sync.js",
 "gmt-logpanel.js",
@@ -5654,6 +5658,7 @@
 "gmt-share.js",
 "gmt-notify.js",
 "gmt-auth.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-guide-backup.js",
 "gmt-pwa.js",
@@ -5750,6 +5755,7 @@
 "gmt-match.js",
 "gmt-enrich.js",
 "gmt-specs.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-guide-bridge.js",
 "gmt-pwa.js",
@@ -6492,6 +6498,7 @@
 "gmt-share.js",
 "gmt-notify.js",
 "gmt-endpoint.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -6535,6 +6542,7 @@
 "gmt-ask.js",
 "gmt-share.js",
 "gmt-notify.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -6608,6 +6616,7 @@
 "gmt-notify.js",
 "gmt-endpoint.js",
 "gmt-auth.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -6656,6 +6665,7 @@
 "gmt-share.js",
 "gmt-notify.js",
 "gmt-endpoint.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "js/app.js",
 "js/contracts/receipt.js",
@@ -6768,6 +6778,7 @@
 "gmt-custsync.js",
 "gmt-notify.js",
 "gmt-endpoint.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-serial.js",
 "gmt-scan.js",
@@ -7191,6 +7202,7 @@
 "gmt-notify.js",
 "gmt-endpoint.js",
 "gmt-auth.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -7453,6 +7465,7 @@
 "gmt-ask.js",
 "gmt-share.js",
 "gmt-notify.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -7630,7 +7643,9 @@
 "t_home_custom.js",
 "t_home_daily_actions.js",
 "t_home_dist_card.js",
+"t_home_inside.js",
 "t_home_light.js",
+"t_home_staff_today.js",
 "t_home_stock_matches_inventory.js",
 "t_home_tools_retry.js",
 "t_home_wait_items.js",
@@ -7680,6 +7695,7 @@
 "t_public_no_selfcheck.js",
 "t_public_no_update_bar.js",
 "t_purchase_fast.js",
+"t_push_dead_branch.js",
 "t_push_sw.js",
 "t_push_test_limit.js",
 "t_pw_secure.js",
@@ -7750,6 +7766,7 @@
 "gmt-updater.js",
 "gmt-sync.js",
 "gmt-core.js",
+"gmt-promo.js",
 "gmt-dbmove.js",
 "gmt-mic.js",
 "gmt-fx.js",
@@ -7877,6 +7894,7 @@
 "t_groups.js",
 "t_groups2.js",
 "t_home_dist_card.js",
+"t_home_inside.js",
 "t_img_distribute.js",
 "t_img_shrink.js",
 "t_img_trim.js",
@@ -13073,6 +13091,7 @@
 "gmt-ask.js",
 "gmt-share.js",
 "gmt-notify.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-guide-labels.js",
 "gmt-pwa.js",
@@ -13445,6 +13464,7 @@
 "gmt-suggest.js",
 "gmt-oldcodes.js",
 "gmt-warmup.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-guide-orders.js",
 "gmt-hints.js",
@@ -13594,6 +13614,7 @@
 "t_order_fee.js",
 "t_order_pick.js",
 "t_order_prepaid.js",
+"t_order_prepaid_dup.js",
 "t_order_print_fields.js",
 "t_order_render.js",
 "t_order_sheet_cur.js",
@@ -15631,7 +15652,8 @@
 "money": false,
 "stock": false,
 "tests_fn": [
-"t_invoice_tpl.js"
+"t_invoice_tpl.js",
+"t_ord_store_disc.js"
 ],
 "status": "covered"
 },
@@ -16331,6 +16353,7 @@
 "t_inbound_trf.js",
 "t_inbox_center.js",
 "t_inbox_popup_a11y.js",
+"t_invoice_tpl.js",
 "t_layers.js",
 "t_lens_everywhere.js",
 "t_lens_review.js",
@@ -16353,7 +16376,9 @@
 "t_ord_f45_visual.js",
 "t_ord_kinds.js",
 "t_ord_layout.js",
+"t_ord_store_disc.js",
 "t_ord_year_end.js",
+"t_order_confirm.js",
 "t_order_currency.js",
 "t_order_debt.js",
 "t_order_pick.js",
@@ -17412,6 +17437,7 @@
 "gmt-warmup.js",
 "gmt-lens.js",
 "gmt-labels.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-commbox.js",
 "gmt-lazylib.js",
@@ -17669,6 +17695,7 @@
 "t_pos_plan_items.js",
 "t_pos_preview_commission.js",
 "t_pos_print_transfer.js",
+"t_pos_quote_inside.js",
 "t_pos_rebuild.js",
 "t_pos_receive.js",
 "t_pos_refund_entry.js",
@@ -17705,6 +17732,7 @@
 "t_recv_check.js",
 "t_refund_device_mismatch.js",
 "t_refund_order_commission.js",
+"t_relnet_everywhere.js",
 "t_sale_stock_detector.js",
 "t_save_truth.js",
 "t_scan_anywhere.js",
@@ -17998,7 +18026,7 @@
 "خروج للإدارة",
 "✕"
 ],
-"uses": 41,
+"uses": 42,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -19043,7 +19071,8 @@
 "stock": false,
 "tests_fn": [
 "t_fx_cur.js",
-"t_pos_held.js"
+"t_pos_held.js",
+"t_pos_quote_inside.js"
 ],
 "status": "covered"
 },
@@ -19066,7 +19095,8 @@
 "stock": false,
 "tests_fn": [
 "t_fx_cur.js",
-"t_pos_held.js"
+"t_pos_held.js",
+"t_pos_quote_inside.js"
 ],
 "status": "covered"
 },
@@ -21000,6 +21030,7 @@
 "t_pos_offer_specs.js",
 "t_pos_owner_flow.js",
 "t_pos_plan_items.js",
+"t_relnet_everywhere.js",
 "t_scan_photo_fallback.js",
 "t_specs_approx.js",
 "t_store_link.js",
@@ -21359,6 +21390,26 @@
 },
 {
 "id": "pos#148",
+"fn": "posRelNet",
+"event": "click",
+"tag": "button",
+"ids": [],
+"labels": [
+"شبكة العلاقات — شو بيركب عليه وشو بدائله"
+],
+"uses": 1,
+"defined": true,
+"reads": [],
+"writes": [],
+"rpc": [],
+"edge": [],
+"money": false,
+"stock": false,
+"tests_fn": [],
+"status": "page-tested"
+},
+{
+"id": "pos#149",
 "fn": "dcFromParts",
 "event": "input",
 "tag": "input",
@@ -21381,7 +21432,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#149",
+"id": "pos#150",
 "fn": "dcUpdateVariance",
 "event": "input",
 "tag": "input",
@@ -21405,7 +21456,7 @@
 "status": "covered"
 },
 {
-"id": "pos#150",
+"id": "pos#151",
 "fn": "saveDailyClose",
 "event": "click",
 "tag": "button",
@@ -21433,7 +21484,7 @@
 "status": "covered"
 },
 {
-"id": "pos#151",
+"id": "pos#152",
 "fn": "posCountBoxes",
 "event": "click",
 "tag": "button",
@@ -21455,7 +21506,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#152",
+"id": "pos#153",
 "fn": "GMTOpenExt",
 "event": "click",
 "tag": "button",
@@ -21475,7 +21526,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#153",
+"id": "pos#154",
 "fn": "setSalesFilter",
 "event": "click",
 "tag": "button",
@@ -21503,7 +21554,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#154",
+"id": "pos#155",
 "fn": "closeSalesReport",
 "event": "click",
 "tag": "button",
@@ -21523,7 +21574,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#155",
+"id": "pos#156",
 "fn": "selectNewCust",
 "event": "click",
 "tag": "div",
@@ -21541,7 +21592,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#156",
+"id": "pos#157",
 "fn": "pickCust",
 "event": "click",
 "tag": "div",
@@ -21644,6 +21695,7 @@
 "gmt-warmup.js",
 "gmt-packing.js",
 "gmt-labels.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-store-sync.js",
 "gmt-training.js",
@@ -21740,6 +21792,8 @@
 "t_pc_tabs.js",
 "t_po_empty_save.js",
 "t_po_extra.js",
+"t_po_import.js",
+"t_po_name.js",
 "t_po_nonsale.js",
 "t_po_proforma_b1874.js",
 "t_po_restore_stock.js",
@@ -21901,6 +21955,7 @@
 "stock": false,
 "tests_fn": [
 "t_a1195_instant_receive.js",
+"t_po_name.js",
 "t_podocs.js",
 "t_poship.js",
 "t_poship_stages.js",
@@ -22434,8 +22489,10 @@
 "edge": [],
 "money": false,
 "stock": false,
-"tests_fn": [],
-"status": "page-tested"
+"tests_fn": [
+"t_po_import.js"
+],
+"status": "covered"
 },
 {
 "id": "purchase#027",
@@ -22462,6 +22519,7 @@
 "t_eximg2.js",
 "t_exlink.js",
 "t_invoice_names.js",
+"t_po_import.js",
 "t_pur_f35_jump.js",
 "t_pur_f35_newbar.js",
 "t_pur_supplier_pi.js",
@@ -24670,6 +24728,7 @@
 "gmt-ask.js",
 "gmt-share.js",
 "gmt-endpoint.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-pwa.js",
 "gmt-hints.js",
@@ -24796,6 +24855,7 @@
 "t_site_legacy_links.js",
 "t_site_seo.js",
 "t_site_services.js",
+"t_site_social.js",
 "t_site_store.js",
 "t_site_tidy.js",
 "t_store_branches.js",
@@ -25007,6 +25067,7 @@
 "t_store_complete.js",
 "t_store_concurrent.js",
 "t_store_cover_opts.js",
+"t_store_cur_invoice.js",
 "t_store_customer.js",
 "t_store_desktop.js",
 "t_store_direct.js",
@@ -25116,6 +25177,28 @@
 },
 {
 "id": "store#002",
+"fn": "openDroneFinder",
+"event": "click",
+"tag": "button",
+"ids": [
+"dronefinder-btn"
+],
+"labels": [
+"🛸 اختر طائرتك — لعرض الملحقات المتوافقة "
+],
+"uses": 2,
+"defined": true,
+"reads": [],
+"writes": [],
+"rpc": [],
+"edge": [],
+"money": false,
+"stock": false,
+"tests_fn": [],
+"status": "page-tested"
+},
+{
+"id": "store#003",
 "fn": "_srType",
 "event": "input",
 "tag": "input",
@@ -25137,7 +25220,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#003",
+"id": "store#004",
 "fn": "storeVoiceSearch",
 "event": "click",
 "tag": "button",
@@ -25159,7 +25242,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#004",
+"id": "store#005",
 "fn": "closeSearch",
 "event": "click",
 "tag": "button",
@@ -25183,7 +25266,7 @@
 "status": "covered"
 },
 {
-"id": "store#005",
+"id": "store#006",
 "fn": "closeInvoice",
 "event": "click",
 "tag": "div",
@@ -25203,7 +25286,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#006",
+"id": "store#007",
 "fn": "closeModal",
 "event": "click",
 "tag": "button",
@@ -25245,7 +25328,7 @@
 "status": "covered"
 },
 {
-"id": "store#007",
+"id": "store#008",
 "fn": "requestNotifPermission",
 "event": "click",
 "tag": "button",
@@ -25265,7 +25348,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#008",
+"id": "store#009",
 "fn": "dismissNotifPrompt",
 "event": "click",
 "tag": "button",
@@ -25285,7 +25368,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#009",
+"id": "store#010",
 "fn": "removeFromCart",
 "event": "click",
 "tag": "button",
@@ -25305,7 +25388,7 @@
 "status": "covered"
 },
 {
-"id": "store#010",
+"id": "store#011",
 "fn": "downloadInvoice",
 "event": "click",
 "tag": "button",
@@ -25325,7 +25408,7 @@
 "status": "covered"
 },
 {
-"id": "store#011",
+"id": "store#012",
 "fn": "_offerGoTo",
 "event": "click",
 "tag": "div",
@@ -25343,7 +25426,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#012",
+"id": "store#013",
 "fn": "custWaPick",
 "event": "change",
 "tag": "input",
@@ -25366,7 +25449,7 @@
 "status": "covered"
 },
 {
-"id": "store#013",
+"id": "store#014",
 "fn": "onGovChange",
 "event": "change",
 "tag": "select",
@@ -25389,7 +25472,7 @@
 "status": "covered"
 },
 {
-"id": "store#014",
+"id": "store#015",
 "fn": "onBranchSelect",
 "event": "change",
 "tag": "select",
@@ -25412,7 +25495,7 @@
 "status": "covered"
 },
 {
-"id": "store#015",
+"id": "store#016",
 "fn": "selectPayment",
 "event": "click",
 "tag": "label",
@@ -25430,7 +25513,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#016",
+"id": "store#017",
 "fn": "validateStoreCoupon",
 "event": "click",
 "tag": "button",
@@ -25457,7 +25540,7 @@
 "status": "covered"
 },
 {
-"id": "store#017",
+"id": "store#018",
 "fn": "processCheckout",
 "event": "click",
 "tag": "button",
@@ -25481,7 +25564,7 @@
 "status": "covered"
 },
 {
-"id": "store#018",
+"id": "store#019",
 "fn": "setCommRating",
 "event": "click",
 "tag": "button",
@@ -25501,7 +25584,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#019",
+"id": "store#020",
 "fn": "submitNewComment",
 "event": "click",
 "tag": "button",
@@ -25523,7 +25606,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#020",
+"id": "store#021",
 "fn": "shareProduct",
 "event": "click",
 "tag": "button",
@@ -25545,7 +25628,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#021",
+"id": "store#022",
 "fn": "productModalSlide",
 "event": "click",
 "tag": "button",
@@ -25572,7 +25655,7 @@
 "status": "covered"
 },
 {
-"id": "store#022",
+"id": "store#023",
 "fn": "productModalChangeQty",
 "event": "click",
 "tag": "button",
@@ -25596,7 +25679,7 @@
 "status": "covered"
 },
 {
-"id": "store#023",
+"id": "store#024",
 "fn": "pmWatch",
 "event": "click",
 "tag": "button",
@@ -25616,7 +25699,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#024",
+"id": "store#025",
 "fn": "pmDescToggle",
 "event": "click",
 "tag": "button",
@@ -25638,7 +25721,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#025",
+"id": "store#026",
 "fn": "copyProductCode",
 "event": "click",
 "tag": "button",
@@ -25660,7 +25743,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#026",
+"id": "store#027",
 "fn": "pmCompleteAdd",
 "event": "click",
 "tag": "button",
@@ -25682,7 +25765,7 @@
 "status": "covered"
 },
 {
-"id": "store#027",
+"id": "store#028",
 "fn": "openRelNet",
 "event": "click",
 "tag": "button",
@@ -25702,7 +25785,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#028",
+"id": "store#029",
 "fn": "pmAskAI",
 "event": "click",
 "tag": "button",
@@ -25724,7 +25807,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#029",
+"id": "store#030",
 "fn": "productModalAddToCart",
 "event": "click",
 "tag": "button",
@@ -25750,7 +25833,7 @@
 "status": "covered"
 },
 {
-"id": "store#030",
+"id": "store#031",
 "fn": "closeSidebar",
 "event": "click",
 "tag": "div",
@@ -25762,7 +25845,7 @@
 "labels": [
 "إغلاق"
 ],
-"uses": 17,
+"uses": 18,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -25776,7 +25859,7 @@
 "status": "covered"
 },
 {
-"id": "store#031",
+"id": "store#032",
 "fn": "closeBranchesModal",
 "event": "click",
 "tag": "button",
@@ -25796,7 +25879,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#032",
+"id": "store#033",
 "fn": "pmKitQuote",
 "event": "click",
 "tag": "button",
@@ -25816,7 +25899,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#033",
+"id": "store#034",
 "fn": "closeStoreMedia",
 "event": "click",
 "tag": "button",
@@ -25838,7 +25921,7 @@
 "status": "covered"
 },
 {
-"id": "store#034",
+"id": "store#035",
 "fn": "pmZoomClose",
 "event": "click",
 "tag": "button",
@@ -25860,7 +25943,7 @@
 "status": "covered"
 },
 {
-"id": "store#035",
+"id": "store#036",
 "fn": "pmZoomStep",
 "event": "click",
 "tag": "button",
@@ -25884,7 +25967,7 @@
 "status": "covered"
 },
 {
-"id": "store#036",
+"id": "store#037",
 "fn": "sharePackage",
 "event": "click",
 "tag": "button",
@@ -25908,7 +25991,7 @@
 "status": "covered"
 },
 {
-"id": "store#037",
+"id": "store#038",
 "fn": "_pkgZoom",
 "event": "click",
 "tag": "img",
@@ -25928,7 +26011,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#038",
+"id": "store#039",
 "fn": "_pkgSlide",
 "event": "click",
 "tag": "button",
@@ -25946,7 +26029,7 @@
 "status": "page-tested"
 },
 {
-"id": "store#039",
+"id": "store#040",
 "fn": "addPackageToCart",
 "event": "click",
 "tag": "button",
@@ -25987,6 +26070,7 @@
 "gmt-notify.js",
 "gmt-endpoint.js",
 "gmt-warmup.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-deep-inspector.js",
 "gmt-home.js",
@@ -26081,6 +26165,7 @@
 "gmt-endpoint.js",
 "gmt-shipping-offices.js",
 "gmt-mufti-live.js",
+"gmt-promo.js",
 "gmt-staff.js",
 "gmt-cust-push.js",
 "gmt-pwa.js",
@@ -26415,6 +26500,7 @@
 "gmt-stock.js",
 "gmt-fields.js",
 "gmt-ask.js",
+"gmt-modal.js",
 "gmt-oplog.js",
 "gmt-print-open.js",
 "gmt-balance.js",
@@ -26493,7 +26579,8 @@
 "t_assets_versions.js",
 "t_btn_morning_u.js",
 "t_customer_staff_split.js",
-"t_offline_prep.js"
+"t_offline_prep.js",
+"t_pos_quote_inside.js"
 ],
 "elements": []
 },

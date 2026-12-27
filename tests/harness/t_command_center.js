@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 
 cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_build.py')], { stdio: 'inherit' });
-const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'command_center.json'), 'utf8'));
+const D = require('./cc_fixture.js').data();
 const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'command_center_messages.json'), 'utf8')).messages;
 ok(D.tools.length >= 20 && D.tools.every(t => t.code && t.items.length), '(١) كلّ أداة من «حسب الأداة» إلها بنود: ' + D.tools.length);
 ok(D.tools.every(t => t.session === 'A' || t.session === 'B'), '(١ب) كلّ أداة إلها جلسة من جدول التقسيم');
@@ -64,7 +64,7 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
   for (const w of [390, 1366]) {
     console.log('— ' + w);
     await H.seed();
-    const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w, h: 860, mobile: w < 800, wait: 3000 });
+    const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w, h: 860, mobile: w < 800, wait: 3000 });
     for (const tab of ['home', 'chat', 'ext', 'clean', 'ready', 'intake', 'errors', 'rel', 'week', 'plans', 'msgs', 'sessions', 'journey', 'tasks', 'lessons', 'add', 'export']) {
       await pg.evaluate(t => { location.hash = '#' + t; }, tab); await pg.waitForTimeout(tab === 'msgs' || tab === 'errors' ? 2500 : 500);
       const r = await pg.evaluate(() => ({ len: document.querySelector('#cc-main').innerText.length, hs: document.documentElement.scrollWidth > innerWidth + 2,
@@ -180,7 +180,7 @@ print(json.dumps({'miss':miss,'file':f,'pkg':man['package'],'n':len(N),'wl':wl})
     await browser.close();
   }
   // (٤) فشل التحميل
-  const { browser, pg } = await H.open('مركز_القيادة.html', { w: 390, h: 800, wait: 200 });
+  const { browser, pg } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 800, wait: 200 });
   await pg.route('**/data/command_center.json*', r => r.fulfill({ status: 500, body: 'x' }));
   await pg.reload(); await pg.waitForTimeout(2500);
   ok(await pg.evaluate(() => !document.querySelector('#cc-err').classList.contains('hide') && !!document.querySelector('#cc-retry')), '(٤) فشل التحميل ⇒ رسالة واضحة + إعادة المحاولة');

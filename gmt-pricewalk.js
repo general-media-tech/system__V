@@ -30,7 +30,7 @@
   }
   function css() {
     if (doc.getElementById('gpw-css')) return; var s = doc.createElement('style'); s.id = 'gpw-css';
-    s.textContent = '#gmt-pricewalk{position:fixed;inset:0;z-index:9500;background:#f7f8fa;display:flex;flex-direction:column;direction:rtl;font-family:inherit;color:#0f1219}#gmt-pricewalk .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid #e2e8f0}#gmt-pricewalk .h b{flex:1;min-width:140px;font-size:16px}' +
+    s.textContent = '#gmt-pricewalk-ov{z-index:9500}#gmt-pricewalk-ov .gmt-modal-box{width:100%;overflow:hidden}#gmt-pricewalk{height:100dvh;width:100%;background:#f7f8fa;display:flex;flex-direction:column;direction:rtl;font-family:inherit;color:#0f1219}#gmt-pricewalk .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#fff;border-bottom:1px solid #e2e8f0}#gmt-pricewalk .h b{flex:1;min-width:140px;font-size:16px}' +
       '#gmt-pricewalk button{font:inherit;font-weight:800;cursor:pointer;border-radius:11px;min-height:40px;padding:0 14px;border:1.5px solid #cbd5e1;background:#fff;color:#0f1219}#gmt-pricewalk button.p{background:#D5001C;border-color:#D5001C;color:#fff}#gmt-pricewalk button:disabled{opacity:.45;cursor:default}#gmt-pricewalk .m{flex:1;overflow:auto;padding:12px 14px}#gmt-pricewalk .w{max-width:1100px;margin:0 auto}' +
       '#gmt-pricewalk .cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}#gmt-pricewalk .cs button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:54px;text-align:start;font-size:13px}#gmt-pricewalk .cs small{color:#b91c1c;white-space:nowrap}#gmt-pricewalk .cs small.k{color:#166534}' +
       '#gmt-pricewalk table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}#gmt-pricewalk th{position:sticky;top:-12px;background:#e2e8f0;padding:8px 5px;z-index:1}#gmt-pricewalk th:first-child{text-align:start}#gmt-pricewalk td{padding:6px 4px;border-top:1px solid #e2e8f0;text-align:center;font-weight:800}#gmt-pricewalk td.n{text-align:start;overflow-wrap:anywhere}#gmt-pricewalk td.n img{width:44px;height:44px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;vertical-align:middle;margin-inline-end:8px}' +
@@ -58,15 +58,16 @@
   function open() {
     if (!adm()) { say('للأدمن بس', 'warning'); return; }
     var P; try { P = allProducts; } catch (_) { P = null; } if (!P || !P.length) { say('المنتجات لسّا عم تتحمّل — جرّب بعد لحظة', 'warning'); return; }
-    css(); var o = doc.getElementById('gmt-pricewalk'); if (o) o.remove();
-    var w = doc.createElement('div'); w.id = 'gmt-pricewalk'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'الأسعار تصنيف تصنيف');
+    css();
+    var m = g.GMTModal.open({ bare: true, size: 'full', id: 'gmt-pricewalk-ov', onBack: function () { leave(cur == null ? close : function () { cur = null; paint(); }); } });
+    m.el.setAttribute('data-gmt-modal', '');
+    var w = doc.createElement('div'); w.id = 'gmt-pricewalk'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'الأسعار تصنيف تصنيف');
     var cur = null, all = false, onlyMiss = false, busy = false, prog = '', T = [], ch = {};
     function inStock(p) { return getTotal(p) > 0 || num(p.china) > 0 || num(p.germany) > 0; }
     function build() { T = tree(P.filter(function (p) { return p && p.id && (all || inStock(p)); })); }
     function dirtyN() { return Object.keys(ch).length; }
     async function leave(fn) { if (busy) return; if (dirtyN() && !(await GMTAsk.confirm('في ' + dirtyN() + ' منتج غيّرت أسعاره وما انحفظوا. تطلع بلا حفظ؟', { title: 'ما انحفظ', okText: 'اطلع بلا حفظ' }))) return; ch = {}; fn(); }
-    function close() { w.remove(); try { applyFilters(); } catch (_) {} }
-    w._gmtClose = function () { leave(cur == null ? close : function () { cur = null; paint(); }); };
+    function close() { m.close(); try { applyFilters(); } catch (_) {} }
     function rowH(p) {
       return '<tr data-pw="' + esc(p.id) + '"><td class="n">' + (p.image_url ? '<img src="' + esc(p.image_url) + '" alt="" loading="lazy">' : '') + esc(p.name) + '</td><td>' + getTotal(p) + '</td>' + F.map(function (f) {
         var c = ch[p.id] && ch[p.id][f[0]], v = c != null ? c : (num(p[f[0]]) || ''); return '<td><input data-f="' + f[0] + '" inputmode="decimal" autocomplete="off" aria-label="' + f[1] + ' ' + esc(p.name) + '" value="' + esc(v) + '" class="' + (c != null ? 'd' : v === '' ? 'z' : '') + '"></td>'; }).join('') + '<td>' + (num(p.cost_price) > 0 ? num(p.cost_price).toFixed(2) + '$' : '—') + '</td></tr>';
@@ -106,13 +107,13 @@
     w.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || busy) return;
       if (b.dataset.cat != null) { cur = b.dataset.cat; onlyMiss = false; paint(); return; }
-      if (b.hasAttribute('data-back')) { w._gmtClose(); return; }
+      if (b.hasAttribute('data-back')) { m.el._gmtClose(); return; }
       if (b.hasAttribute('data-all')) { all = !all; paint(); return; }
       if (b.hasAttribute('data-miss')) { onlyMiss = !onlyMiss; paint(); return; }
       if (b.hasAttribute('data-save')) { save(); return; }
       if (b.hasAttribute('data-next')) leave(function () { var i = T.findIndex(function (t) { return t.cat === cur; }); cur = T[(i + 1) % T.length].cat; paint(); });
     });
-    doc.body.appendChild(w); paint();
+    m.body.appendChild(w); paint();
   }
   g.GMTPriceWalk = { open: open, _tree: tree, _odd: odd, _missing: missing };
 })(window);
