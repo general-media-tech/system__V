@@ -104,6 +104,16 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
     }
     return null;
   }
+  /* (سجلّ الأخطاء 11071) القاعدة ساكتة، بس الحقّ على مين؟ منسأل موقعنا نفسه (استضافة تانية، بلا كاش): ردّ مرّتين بسرعة ⇒ نت الجهاز
+     منيح والقاعدة هي المشكلة · ما ردّ أو بطيء ⇒ نت الجهاز ضعيف وما منتّهم القاعدة */
+  async function netGood() {
+    var f = global.__gmtRealFetch || global.fetch;
+    for (var a = 0; a < 2; a++) {
+      var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 4000);
+      try { await f('favicon.ico?net=' + Date.now() + a, { method: 'HEAD', cache: 'no-store', signal: c.signal }); } catch (e) { return false; } finally { clearTimeout(t); }
+    }
+    return true;
+  }
   /* «لا تردّ» تُثبَت في فحصين منفصلين: أوّل مرّة تنبيهٌ ويُعاد الفحص خلال ساعة، والثانية (خلال ٣ أيام) مشكلةٌ مؤكّدة */
   var GONE_KEY = 'gmt_selfcheck_gone';
   function goneBefore() { try { var g = JSON.parse(localStorage.getItem(GONE_KEY) || 'null'); return g && Date.now() - g.at < 3 * 86400000 ? g.dbs || [] : []; } catch (_) { return []; } }
@@ -122,23 +132,35 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
       STORE:    ['products'],
       WARRANTY: [],
     };
-    for (var k in dbs) {
-      var d = dbs[k]; if (!d || !d.url || !d.key) continue;
+    async function checkOne(k) {   /* true = القاعدة ردّت */
+      var d = dbs[k];
       var tables = probes[k] || [];
       for (var i = 0; i < tables.length; i++) {
         var r = await probe(d.url + '/rest/v1/' + tables[i] + '?select=*&limit=1', d.key);
-        if (!r) { gone.push(k); break; }
+        if (!r) return false;
         if (r.status === 404 || r.status === 400) out.push(k + '.' + tables[i] + ' مفقود');
         else if (!r.ok) out.push(k + '.' + tables[i] + ' (' + r.status + ')');
       }
+      return true;
     }
+    for (var k in dbs) { if (dbs[k] && dbs[k].url && dbs[k].key && !(await checkOne(k))) gone.push(k); }
     /* (TASK-0132) لا ردّ إطلاقاً (خطأ شبكة — لا رمز HTTP) وغيرها يردّ ⇒ المشروع نفسه غير موجود (حُذف أو أُوقف: عنوانه لم يعد له DNS)،
        لا «جداول مفقودة». كانت الرسالة «SITE تعذّر الاتصال» تتكرّر في كل تقرير بلا سبب ولا حلّ. */
     var anyUp = Object.keys(probes).some(function (k) { return gone.indexOf(k) < 0 && probes[k].length && dbs[k] && dbs[k].url && dbs[k].key; });
     /* (TASK-0033) غيابٌ أوّل ⇒ تنبيه + إعادة الفحص خلال ساعة؛ لا يصير «متوقّفة» إلا إن تكرّر في فحصٍ منفصل */
     if (gone.length && !anyUp) return warn('لا اتصال بالقواعد الآن', gone.join(' · ') + ' تعذّر الاتصال (لا إنترنت؟) — يُعاد الفحص لاحقاً');
+    var weak = false;
+    if (gone.length) {   /* محاولة أخيرة، وبعدها منتأكّد من نت الجهاز قبل ما نقول «القاعدة متوقّفة» */
+      var still = []; for (var gi = 0; gi < gone.length; gi++) if (!(await checkOne(gone[gi]))) still.push(gone[gi]);
+      gone = still;
+      if (gone.length && !(await netGood())) {
+        try { localStorage.setItem(KEY, String(Date.now() - 86400000 + 3600000)); global.__gmtScRecheck = true; } catch (_) {}
+        if (!out.length) return info('إنترنت هالجهاز ضعيف — تأجّل فحص القواعد', gone.join(' · ') + ' ما ردّت، وموقعنا نفسه كمان بطيء من هون ⇒ مو دليل إنّ القاعدة متوقّفة؛ بينعاد الفحص خلال ساعة');
+        gone = []; weak = true;
+      }
+    }
     var prev = goneBefore();
-    rememberGone(anyUp ? gone : []);
+    if (!weak) rememberGone(anyUp ? gone : []);
     var fresh = anyUp ? gone.filter(function (k) { return prev.indexOf(k) < 0; }) : [];
     if (fresh.length) {
       try { localStorage.setItem(KEY, String(Date.now() - 86400000 + 3600000)); global.__gmtScRecheck = true; } catch (_) {}
@@ -366,6 +388,7 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
         : { t: ks.map(dbAr).join(' · ') + ' متوقّفة', d: 'لا تردّ إطلاقاً (محذوفة أو موقوفة في حساب القواعد). ' + (ks.indexOf('SITE') !== -1 ? 'الموقع الإلكتروني يعمل بالنسخة الاحتياطية. ' : '') + 'القرار عندك: استرجاعها أو نقل بياناتها إلى القاعدة الرئيسية.' };
     }
     if ((m = t.match(/^قاعدةٌ لم تردّ الآن: (.+)$/))) return { t: m[1].split(/\s*·\s*/).map(dbAr).join(' · ') + ' لم تردّ الآن', d: 'قد تكون الشبكة — يُعاد الفحص تلقائياً خلال ساعة، ولا تُعدّ مشكلةً إلا إن تكرّرت.' };
+    if (/^إنترنت هالجهاز ضعيف/.test(t)) return { t: t, d: 'بينعاد الفحص لحاله خلال ساعة.' };
     if (/^لا اتصال بالقواعد الآن/.test(t) || /^لا اتصال بالإنترنت الآن/.test(t)) return { t: 'لا اتصال بالقواعد الآن', d: 'تأكّد من الإنترنت — يُعاد الفحص لاحقاً.' };
     if ((m = t.match(/^تعذّر التحقّق من (\d+) ملفّ/))) return { t: 'تعذّر التحقّق من ' + m[1] + ' ملفّ', d: 'الشبكة لم تردّ — ليست ملفّاتٍ ناقصة.' };
     if ((m = t.match(/^جداول مفقودة أو غير متاحة: (\d+)/))) {
