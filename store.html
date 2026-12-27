@@ -380,7 +380,7 @@ window.GMT_PUBLIC = 1;</script>
       #dh-search #search-bar>div:first-child:focus-within{border-color:#111;background:#fff}
       #dh-search #search-input{font-size:16px}
       #dh-search #search-input:placeholder-shown~button[onclick^="closeSearch"]{display:none}
-      #dh-search #camfinder-btn,#dh-search #studio-btn{display:none!important}
+      #dh-search #camfinder-btn,#dh-search #dronefinder-btn,#dh-search #studio-btn{display:none!important}
       .dh-acts{display:flex;align-items:center;gap:4px;flex:none}
       .dh-acts>button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;height:56px;padding:0 6px;background:none;border:0;border-radius:10px;font:500 12px/1 Tajawal,Cairo,sans-serif;color:#333;cursor:pointer}
       #dh-app{display:flex;gap:6px}#dh-app>i:not([hidden]){display:grid;place-items:center;width:44px;height:48px}
@@ -613,7 +613,7 @@ window.GMT_PUBLIC = 1;</script>
         <div class="relative w-full h-44 bg-light rounded-[15px] overflow-hidden" id="main-banner-slider">
             <div id="main-banner-dots" class="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex gap-1.5 z-20"></div>
         </div>
-        <div id="desk-tools"><button type="button" onclick="window.GMTCamFinder&&GMTCamFinder.open()"><i class="ph ph-camera"></i><b>اعثر على إكسسوارات كاميرتك</b><span>اختر الكاميرا وشاهد ما يناسبها</span></button><button type="button" onclick="window.GMTStudio&&GMTStudio.open()"><i class="ph ph-film-slate"></i><b>جهّز استوديوك</b><span>تجهيزات مقترحة حسب نوع التصوير</span></button></div>
+        <div id="desk-tools"><button type="button" onclick="window.GMTCamFinder&&GMTCamFinder.open()"><i class="ph ph-camera"></i><b>اعثر على إكسسوارات كاميرتك</b><span>اختر الكاميرا وشاهد ما يناسبها</span></button><button type="button" onclick="openDroneFinder()"><i class="ph ph-drone"></i><b>اختر طائرتك</b><span>شاهد الملحقات المتوافقة مع طائرتك</span></button><button type="button" onclick="window.GMTStudio&&GMTStudio.open()"><i class="ph ph-film-slate"></i><b>جهّز استوديوك</b><span>تجهيزات مقترحة حسب نوع التصوير</span></button></div>
     </section>
 
     <!-- [2] Category Cards -->
@@ -695,6 +695,7 @@ window.GMT_PUBLIC = 1;</script>
     </div>
     <!-- (TASK-A0518 · المالك seq 744) اعثر على إكسسوارات كاميرتك -->
     <button type="button" id="camfinder-btn" onclick="window.GMTCamFinder&&GMTCamFinder.open()" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎯 إكسسوارات كاميرتك — اختر كاميرتك لعرض الملحقات المتوافقة معها</button>
+    <button type="button" id="dronefinder-btn" onclick="openDroneFinder()" style="margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #e5e7eb;background:#fff;color:#111;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🛸 اختر طائرتك — لعرض الملحقات المتوافقة معها</button>
     <button type="button" id="studio-btn" onclick="window.GMTStudio&&GMTStudio.open()" style="margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #e5e7eb;background:#fff;color:#111;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎬 جهّز استوديوك — بودكاست · تصوير منتجات · أشخاص · موبايل</button>
 </div>
 
@@ -2820,7 +2821,7 @@ function createModals(){
                 <div id="product-modal-description" class="text-sm text-gray-600 leading-relaxed mb-4 hidden whitespace-pre-line"></div>
                 <button type="button" id="pm-desc-more" class="hidden" onclick="pmDescToggle()">عرض المزيد</button>
                 <!-- (TASK-0162) جدول المواصفات — من الجرد عبر الجسر -->
-                <div id="product-modal-specs" class="mb-4 hidden"><div class="font-bold text-sm mb-2">المواصفات</div><div data-specs-body></div></div><div id="pm-compare" class="mb-4 hidden"></div>
+                <div id="product-modal-specs" class="mb-4 hidden"><div class="font-bold text-sm mb-2">المواصفات</div><div data-specs-body></div></div><div id="pm-net" class="mb-4 hidden"></div><div id="pm-compare" class="mb-4 hidden"></div>
                 <div id="product-modal-video-wrap" class="hidden mt-3"></div>
                 <div id="product-modal-ig-wrap"    class="hidden mt-2 mb-1"></div>
                 <!-- كود المنتج (الباركود) — للبحث عنه في نظام الجرد ولو اختلف الاسم -->
@@ -2883,6 +2884,7 @@ function createModals(){
             <a href="repair.html?from=store" id="sidebar-repair-link" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-wrench" style="font-size:20px;color:#D5001C;"></i><span>طلب صيانة</span></a>   <!-- (WEB-F30 · seq 2892) -->
             <a href="ابق_على_اطلاع.html" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-bell-ringing" style="font-size:20px;color:#D5001C;"></i><span>ابقَ على اطلاع (العروض والجديد)</span></a>
             <a href="#" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTCamFinder&&GMTCamFinder.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-camera" style="font-size:20px;color:#D5001C;"></i><span>إكسسوارات كاميرتك</span></a>
+            <a href="#" onclick="event.preventDefault();closeSidebar();setTimeout(openDroneFinder,250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;"><i class="ph ph-drone" style="font-size:20px;color:#D5001C;"></i><span>اختر طائرتك</span></a>
             <a href="#" id="sidebar-studio-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTStudio&&GMTStudio.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-film-slate" style="font-size:20px;color:#D5001C;"></i><span>جهّز استوديوك</span></a>
             <a href="#" id="sidebar-lists-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTLists&&GMTLists.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><span style="font-size:20px;width:20px;text-align:center;line-height:1">📋</span><span>قوائمي</span></a>
             <a href="#" id="sidebar-fav-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTFav&&GMTFav.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500"><i class="ph ph-heart" style="font-size:20px"></i> المفضّلة وما شاهدته</a>   <!-- (STO-F70) -->
@@ -2956,6 +2958,7 @@ function _applyDeepLink() {
     { const qm = hash.match(/^#q=([^&]+)/); if (qm) { let q = ''; try { q = decodeURIComponent(qm[1]); } catch (_) {} const inp = document.getElementById('search-input'); if (q) { if (inp) inp.value = q; performSearch(q); } history.replaceState(null, '', location.pathname + location.search); return; } }
     const sm = hash.match(/^#studio=([a-z]+)(?:&t=([a-z]+))?/);
     if (sm) { setTimeout(() => { try { window.GMTStudio && GMTStudio.open({ type: sm[1], tier: sm[2] || 'mid' }); } catch (_) {} }, 400); return; }
+    if (hash === '#drone') { setTimeout(openDroneFinder, 400); return; }
     const cm = hash.match(/^#cam=([^&]+)(?:&k=([a-z]+))?/);
     if (cm) { setTimeout(() => { try { window.GMTCamFinder && GMTCamFinder.open({ cam: decodeURIComponent(cm[1]), kind: cm[2] || 'all' }); } catch (_) {} }, 400); return; }
     /* store.html#list=<اسم>~<id>.<qty>,… ⇒ قائمة مشتريات مشاركة (للقراءة) مع «احفظها عندي» و«أضف الكلّ للسلّة» */
@@ -3342,10 +3345,26 @@ function gmtComplements(prod){
 let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
 function _renderRelNet(prod){
-    const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); if(!window.GMTKit||!prod) return; const id=String(prod.id);
+    const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); const net=document.getElementById('pm-net'); if(net){ net.classList.add('hidden'); net.innerHTML=''; } if(!window.GMTKit||!prod) return; const id=String(prod.id);
     const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1855',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
-        const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); }).catch(()=>{});
+        const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); _drawRelNet(net,me,L);
+        if(/[?&]net=1(&|$)/.test(location.search)&&!_rnShared){ _rnShared=true; openRelNet(); } }).catch(()=>{});
     window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
+}
+/* (المالك) الشبكة ظاهرة بالصفحة نفسها تحت المواصفات — كبسة على قطعة بتفتح منتجها */
+let _rnShared=false;
+const _rnPrice=p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.id)===String(p.id))||{}).inv_id||p.id):'السعر عند الطلب';
+function _rnLink(p){ return location.origin+location.pathname+'?direct=1&net=1#product='+encodeURIComponent(p.id); }
+function _drawRelNet(net,me,L){
+    if(!net||!GMTRelNet.view) return; const map=GMTRelNet.view(me,L,{store:true,mapOnly:true,price:_rnPrice}); if(!map) return;
+    net.innerHTML='<div class="font-bold text-sm mb-1">المنتجات المرتبطة</div>'+map+'<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-net-all style="flex:1;min-height:44px;border:0;border-radius:12px;background:#D5001C;color:#fff;font:800 13px Cairo,sans-serif;cursor:pointer">عرض القائمة كاملة</button><button type="button" data-net-share style="min-height:44px;padding:0 16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;font:800 13px Cairo,sans-serif;cursor:pointer">مشاركة</button></div>';
+    net.classList.remove('hidden');
+    net.onclick=e=>{ const x=e.target.closest('[data-rn]'); if(x){ openProductModal(x.getAttribute('data-rn')); return; } if(e.target.closest('[data-net-all]')) openRelNet(); else if(e.target.closest('[data-net-share]')) GMTRelNet.share(me,L,{store:true,price:_rnPrice,link:_rnLink}); };
+}
+/* (المالك) «اختر طائرتك» — متل «اختر كاميرتك» · رابطه store.html#drone */
+function openDroneFinder(){
+    _lazyJs('gmt-relnet.js?v=20261215b1855',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(_rnWarm).then(()=>{ GMTRelNet.chooseDrone(_rnAll(),{ store:true, price:_rnPrice, link:_rnLink, show:x=>{ const m=document.querySelector('#gmt-drones [data-gmt-modal-x]'); if(m) m.click(); openProductModal(x); } }); })
+      .catch(()=>{ if(window.showToast) showToast('تعذّر فتح قائمة الطائرات. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 /* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
 async function _rnWarm(){ if(_rnOf===store.products&&_rnRows) return; const src=store.products, P=(src||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)), out=[]; let t=performance.now();
@@ -3354,7 +3373,7 @@ async function _rnWarm(){ if(_rnOf===store.products&&_rnRows) return; const src=
 function openRelNet(){
     const id=String(_pmId); if(!window.GMTRelNet) return;
     _lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal).then(()=>{ const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
-        GMTRelNet.openStore(me,L,{ price:p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.id)===String(p.id))||{}).inv_id||p.id):'السعر عند الطلب', show:x=>openProductModal(x) }); })
+        GMTRelNet.openStore(me,L,{ price:_rnPrice, link:_rnLink, show:x=>openProductModal(x) }); })
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح المنتجات المرتبطة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 let _pmcSel=new Set();

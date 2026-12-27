@@ -29,7 +29,7 @@ const prods = [Pr('cam', 'Canon EOS R50 body only', 620, 'a1', { compat: 'بطا
   await pg.click('#pm-relnet'); await pg.waitForSelector('[data-relnet="cam"] [data-rn-map]', { timeout: 9000 }); await pg.waitForTimeout(500);
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '_map.png' });
   const t = await pg.evaluate(() => document.querySelector('[data-relnet]').closest('[data-gmt-modal],.gmt-modal,[role=dialog]').innerText);
-  ok(/المنتجات المرتبطة/.test(t) && /ملحقات متوافقة معه/.test(t) && /بدائل مشابهة/.test(t), 'عناوين فصحى');
+  ok(/المنتجات المرتبطة/.test(t) && /ملحقات متوافقة معه/.test(t) && /بدائل عنه/.test(t), 'عناوين فصحى');
   ok(!/بيركب|بتركب|متوفّر \d|مو متوفّر|بلا سعر|لهال|بيشحن|اللي/.test(t), 'لا عامية ولا كمّيات');
   ok(/\$1(90|89\.99)/.test(t), 'سعر المتجر ظاهر');
   await pg.click('.rn-r[data-rn="bat"]'); await pg.waitForSelector('[data-relnet="bat"]'); await pg.waitForTimeout(300);

@@ -15,6 +15,18 @@ const RAW = [cam('Canon EOS 70D', 'LP-E6'), Object.assign(cam('Canon EOS 70D أ�
   acc('كفر سيليكون 700D', 'كفرات سيليكون', 'Canon EOS 700D'), acc('كفر M50', 'كفرات سيليكون', 'Canon EOS M50'), acc('هود EW-73B', 'هودات العدسات', 'Canon EF-S 18-135mm f/3.5-5.6'), acc('فلتر UV قطر 67mm', 'فلاتر العدسات', 'عدسات بقطر 67مم'), acc('فلتر UV قطر 58mm', 'فلاتر العدسات', 'عدسات بقطر 58مم'),
   dr('DJI Avata 360 كومبو', 'درونات', 'تطبيق DJI Fly', { specs: { 'التخزين': 'بطاقة microSD' } }), dr('DJI Avata 2 كومبو', 'درونات', 'تطبيق DJI Fly'), dr('مراوح DJI Avata 360', 'ملحقات الدرون', 'DJI Avata 360'), dr('بطارية أفاتا', 'ملحقات الدرون', 'DJI Avata (الجيل الأول) — لا تناسب DJI Avata 2'), dr('مراوح DJI Avata 2', 'ملحقات الدرون', 'DJI Avata 2'),
   fl('Yongnuo YN560 II فلاش', HS, { 'أوضاع التشغيل': 'يدوي · تابع ضوئي' }), fl('Yongnuo YN560 III فلاش', HS, { 'اللاسلكي': 'مستقبل 2.4GHz مدمج' }), fl('تريغر فلاش يونغو', ''), fl('Canon Speedlite 430EX II فلاش', 'كاميرات كانون EOS — E-TTL')];
+/* (seq المهبط/ستاند المايك) قواعد ما بدها تنكسر */
+{
+  const M = (name, cat_main, cat_sub, compat, specs) => ({ id: name, name, cat_main, cat_sub, compat: compat || '', specs: specs || {}, price: 10 });
+  const drone = M('DJI Avata 360 — كومبو', 'الدرونات', 'درونات'), cm = M('Canon EOS R6', 'الكاميرات', 'كاميرات كانون جديدة');
+  const A = [drone, cm, M('ستاند مايك Microphone Stand', 'الصوت', 'كروت صوت وستاندات مايك'), M('منصة هبوط درون 50*50', 'الدرونات', 'ملحقات الدرون', 'طائرات الدرون الصغيرة'),
+    M('نظام إسقاط (Airdrop) للدرون Mavic', 'الدرونات', 'ملحقات الدرون', 'DJI Mavic'), M('حامل علوي عام (Strap Mount) للدرون', 'الدرونات', 'ملحقات الدرون', 'درونات DJI (تركيب عام)'),
+    M('حقيبة كتف لارج', 'إكسسوارات الكاميرا', 'حقائب الكاميرا', 'كاميرا DSLR أو ميرورلس')];
+  const has = (p, n) => N.relate(p, A).acc.some(x => x.p.name.includes(n));
+  ok(!has(drone, 'ستاند مايك') && !has(cm, 'ستاند مايك'), 'ستاند المايك مو بطاقة ذاكرة');
+  ok(has(drone, 'منصة هبوط') && has(drone, 'إسقاط') && has(drone, 'حامل علوي'), 'المهبط والإسقاط والحامل العلوي لكلّ الدرونات');
+  ok(has(cm, 'حقيبة كتف'), 'حقيبة الكاميرا عامّة للكاميرات');
+}
 (async () => {
   const L = RAW.map((p, i) => Object.assign({ id: 'x' + i, price: 10 + i }, p)), P = n => L.find(p => p.name === n), r = n => N.relate(P(n), L), nm = a => a.map(x => x.p.name).join(' | '), has = (a, n) => a.some(x => x.p.name === n);
   let R = r('Canon EOS 70D');
