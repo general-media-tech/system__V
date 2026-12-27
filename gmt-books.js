@@ -45,14 +45,14 @@
       if (!x || x.voided) return; hasPays[String(x.purchase_id)] = 1;
       var at = x.paid_at || x.created_at; if (!inR(at, range)) return;
       var p = PO[String(x.purchase_id)] || {};
-      out.push({ at: at, kind: 'supplier', title: 'دفعة لمورّد ' + (p.supplier || '') + ' · فاتورة ' + (p.inv_number || '#' + x.purchase_id) + (x.kind === 'opening' ? ' (دفعة قديمة)' : ''), ref: p.inv_number || x.purchase_id, amount: -r2(num(x.usd != null ? x.usd : usdOf(x))), branch: '', by: x.paid_by || '' });
+      out.push({ at: at, kind: 'supplier', title: 'دفعة لمورّد ' + (p.supplier || '') + ' · فاتورة ' + (p.id != null ? (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)) : '#' + x.purchase_id) + (x.kind === 'opening' ? ' (دفعة قديمة)' : ''), ref: p.inv_number || x.purchase_id, amount: -r2(num(x.usd != null ? x.usd : usdOf(x))), branch: '', by: x.paid_by || '' });
     });
     (Lg && Lg.ledgerRows ? Lg.ledgerRows(ctx.expenses || [], null) : []).forEach(function (e) {
       var t = Lg.poInfo(e); if (!t || !e.approved && e.approved !== undefined) return;
       if (!inR(e.created_at, range)) return;
       if (t.part === 'g' && hasPays[String(t.pid)]) return;   /* الدفعات الحقيقية مسجّلة فوق */
       var p = PO[String(t.pid)] || {};
-      out.push({ at: e.created_at, kind: t.part === 'c' ? 'costs' : 'supplier', title: (t.part === 'c' ? 'شحن وجمارك · فاتورة ' : 'دفعة لمورّد ' + (p.supplier || '') + ' · فاتورة ') + (p.inv_number || '#' + t.pid) + (num(e.amount) < 0 ? ' (تصحيح)' : ''),
+      out.push({ at: e.created_at, kind: t.part === 'c' ? 'costs' : 'supplier', title: (t.part === 'c' ? 'شحن وجمارك · فاتورة ' : 'دفعة لمورّد ' + (p.supplier || '') + ' · فاتورة ') + (p.id != null ? (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)) : '#' + t.pid) + (num(e.amount) < 0 ? ' (تصحيح)' : ''),
         ref: p.inv_number || t.pid, amount: -r2(Lg.usd(e)), branch: e.branch_key || '', by: (/دفعها:\s*([^·\]]+)/.exec(String(e.note || '')) || [])[1] || '' });
     });
     (ctx.expenses || []).forEach(function (e) {
@@ -120,10 +120,10 @@
       if (!p || /cancel/i.test(String(p.status || '')) || (Lg && Lg.isArchival(p))) return;
       var S = g.GMTPoPay && GMTPoPay.summary ? GMTPoPay.summary(p, pays[String(p.id)] || []) : { remaining: Math.max(0, (Lg ? Lg.supplierDue(p) : num(p.total_amount)) - (Lg ? Lg.paidGoods(p) : num(p.cash_payment))), costsDue: p.costs_paid ? 0 : (Lg ? Lg.costsTotal(p) : 0) };
       /* (ACC-F27 · seq 2917) فاتورة لسّا ما استلمناها ⇒ مو دين — بتنحسب مع «بعد الاستلام» برّا المجموع */
-      if (S.remaining > 0.005 && String(p.status || '') === 'transit') arrival.push({ id: p.id, inv: p.inv_number || '#' + p.id, amount: r2(S.remaining), goods: true });
-      else if (S.remaining > 0.005) sup.push({ id: p.id, inv: p.inv_number || '#' + p.id, supplier: p.supplier || '', amount: r2(S.remaining), due: S.nextDue || '' });
+      if (S.remaining > 0.005 && String(p.status || '') === 'transit') arrival.push({ id: p.id, inv: (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)), amount: r2(S.remaining), goods: true });
+      else if (S.remaining > 0.005) sup.push({ id: p.id, inv: (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)), supplier: p.supplier || '', amount: r2(S.remaining), due: S.nextDue || '' });
       /* (seq A1236) فاتورة بالطريق: تكاليف الوصول بتندفع عند الوصول ⇐ مو «علينا» هلّق — سطر لحاله برّا المجموع */
-      if (S.costsDue > 0.005) (String(p.status || '') === 'transit' ? arrival : costsDue).push({ id: p.id, inv: p.inv_number || '#' + p.id, amount: r2(S.costsDue) });
+      if (S.costsDue > 0.005) (String(p.status || '') === 'transit' ? arrival : costsDue).push({ id: p.id, inv: (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)), amount: r2(S.costsDue) });
     });
     var commDue = (ctx.comm || []).filter(function (c) { return c && !c.paid && !c.zeroed && c.approved !== false; });
     /* (F2) الباقي من سجلّ الدفعات (GMTDebts.enrich ⇒ d.remaining) — الدفعة الجزئية بتنقص الذمّة */

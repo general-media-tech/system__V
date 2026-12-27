@@ -392,4 +392,16 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   const q = fs.readFileSync(path.join(ROOT, 'gmt-print-queue.js'), 'utf8');
   ok(!bad.length && /print_jobs_/.test(q) && /cloud\.soon\(\)/.test(q), 'P76: شغل طباعة محبوس بجهاز واحد: ' + bad.join(' · ')); }
 
+/* ── P77 (المالك ٢٧ ك١ «عم غير العملة عم تضل بالدولار … صيد هذا النمط بكل مكان لما نحول العملات حتى بالمتجر»):
+   نصّ بيوصل للزبون (فاتورة · واتساب · إشعار سعر) وفيه رمز الدولار ثابت ⇐ لازم يمرّ على دالّة العملة */
+{ const st = read('store.html'), or = read('orders.html'), tp = read('gmt-invoice-tpl.js'), bad = [];
+  st.split('\n').forEach((l, i) => { if (!/CONFIG\.CURRENCY|\) \+ '\$'/.test(l) || /^\s*(\/\/|\/\*|\*)/.test(l)) return;
+    if (/storeCur\(\)|_syp \?/.test(l) || /return \(pid \? centShow/.test(l) || /\bmsg ?\+=/.test(l)) return;   /* msg = تيليغرام الموظّفين بالدولار */
+    bad.push('store.html:' + (i + 1)); });
+  const sh = tp.slice(tp.indexOf('function storeHTML('), tp.indexOf('function quoteHTML('));
+  if (/currency: 'دولار/.test(sh)) bad.push('قالب فاتورة المتجر: عملة ثابتة');
+  if (!/autoPrint: true, cur \}/.test(or) || !/autoPrint: false, cur:/.test(or)) bad.push('orders.html: فاتورة طلب المتجر بلا عملة');
+  if (!/syp: syp,/.test(st)) bad.push('store.html: الفاتورة بلا أرقام الليرة');
+  ok(!bad.length, 'P77: رمز دولار ثابت بنصّ للزبون رغم تبديل العملة: ' + bad.join(' · ')); }
+
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -66,7 +66,7 @@
       soft('stock_moves?select=created_at&order=created_at.asc&limit=1'),
       soft('invoice_items?product_id=eq.' + pid + '&select=invoice_id,qty,unit_price,created_at,branch_key&order=created_at.desc&limit=300'),
       soft('stock_transfer_items?product_id=eq.' + pid + '&select=transfer_id,qty,created_at&order=created_at.desc&limit=300'),
-      soft('import_log?or=(' + encodeURIComponent(imOr.join(',')) + ')&select=id,inv_number,supplier,status,created_at,items_snapshot&order=created_at.desc&limit=100')
+      soft('import_log?or=(' + encodeURIComponent(imOr.join(',')) + ')&select=id,inv_number,inv_type,supplier,supplier_inv,inv_date,status,created_at,items_snapshot&order=created_at.desc&limit=100')
     ]);
     var p = (R[0] && R[0][0]) || {}, cols = R[1] || [], moves = R[2] || [];
     var brLbl = {}; cols.forEach(function (c) { brLbl[c.key_name] = c.display_name || c.key_name; });
@@ -95,7 +95,7 @@
       if (!before(lg.created_at) || /cancel/i.test(lg.status || '')) return;
       var snap = lg.items_snapshot; if (typeof snap === 'string') { try { snap = JSON.parse(snap); } catch (_) { snap = []; } }
       var hit = (Array.isArray(snap) ? snap : []).find(function (s) { return s && (s.id ? String(s.id) === String(id) : (bc && String(s.barcode || '').toLowerCase() === bc.toLowerCase())); });
-      if (hit) legacy.push({ at: lg.created_at, k: 'purchase', d: n(hit.qty), br: '', doc: { t: 'purchase', id: lg.id, num: lg.inv_number }, note: 'شراء ' + (lg.inv_number || '') + (lg.supplier ? ' · ' + lg.supplier : '') });
+      if (hit) legacy.push({ at: lg.created_at, k: 'purchase', d: n(hit.qty), br: '', doc: { t: 'purchase', id: lg.id, num: lg.inv_number }, note: 'شراء ' + (globalThis.GMTPoName?GMTPoName.of(lg):(lg.inv_number||'#'+lg.id)) });
     });
     legacy.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
     /* (SH-F52 · seq 2671 «كل فاتورة الها اسم المشتري ويمكن البحث والها رقم فريد») رقم الفاتورة واسم الزبون بسطر المبيع بدل المعرّف */
@@ -213,10 +213,10 @@
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="pm-doc" data-pm-view target="_blank" rel="noopener" style="text-decoration:none" href="pos.html?view=' + encodeURIComponent(iv.id) + (iv.inv_number ? '&inv=' + encodeURIComponent(iv.inv_number) : '') + '">عرض الفاتورة ←</a>' +
           (iv.customer_name ? '<button type="button" class="pm-doc" data-pm-cust="' + esc(iv.customer_name) + '">👤 كلّ فواتير الزبون</button>' : '') + '</div>';
       } else if (d.t === 'purchase') {
-        var lg = (await rest('import_log?id=eq.' + encodeURIComponent(d.id) + '&select=id,inv_number,supplier,status,created_at,items_snapshot&limit=1'))[0];
+        var lg = (await rest('import_log?id=eq.' + encodeURIComponent(d.id) + '&select=id,inv_number,inv_type,supplier,supplier_inv,inv_date,status,created_at,items_snapshot&limit=1'))[0];
         if (!lg) throw new Error('الفاتورة مو موجودة');
         var sn = lg.items_snapshot; if (typeof sn === 'string') { try { sn = JSON.parse(sn); } catch (_) { sn = []; } }
-        c.innerHTML = '<div class="pm-dh"><b>فاتورة شراء ' + esc(lg.inv_number || '') + '</b><div class="pm-s">' + esc(lg.supplier || '') + ' · ' + esc(stName(lg.status)) + ' · ' + esc(dt(lg.created_at)) + '</div></div>' +
+        c.innerHTML = '<div class="pm-dh"><b>فاتورة شراء ' + esc((globalThis.GMTPoName?GMTPoName.of(lg):(lg.inv_number||'—'))) + '</b><div class="pm-s">' + esc(lg.supplier || '') + ' · ' + esc(stName(lg.status)) + ' · ' + esc(dt(lg.created_at)) + '</div></div>' +
           '<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th></tr>' + (Array.isArray(sn) ? sn : []).map(function (x) { return '<tr' + (String(x.id || '') === S.id ? ' class="me"' : '') + '><td>' + esc(x.name || x.barcode || '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td></tr>'; }).join('') + '</table>' +
           '<a class="pm-doc" style="display:inline-block;margin-top:8px;text-decoration:none" href="purchase.html?open=' + encodeURIComponent(lg.id) + '">فتحها بالمشتريات ←</a>';
       }

@@ -64,12 +64,12 @@
         var k = it.id != null && it.id !== '' ? 'p:' + it.id : 'n:' + String(it.name || '').trim().toLowerCase(); if (k === 'n:') return;
         var p = P[k] || (P[k] = { id: it.id != null ? it.id : null, name: it.name || '', qty: 0, spend: 0, n: 0, buys: [] });
         p.qty += q; p.spend += u * q; p.n++; if (it.name) p.name = it.name;
-        if (u > 0 && !_ph) p.buys.push({ at: d, u: u, inv: inv.inv_number || '#' + inv.id, sup: canonSup(inv) });
+        if (u > 0 && !_ph) p.buys.push({ at: d, u: u, inv: (globalThis.GMTPoName?GMTPoName.of(inv):(inv.inv_number||'#'+inv.id)), sup: canonSup(inv) });
         /* (PUR-D01 · seq 1176 «قارن سعر الشراء بسوريا والصين وأوروبا … وقارن التكلفة») آخر شراء من كلّ مصدر: السعر + الكلفة الواصلة
            (= السعر × (1 + تكاليف الفاتورة ÷ بضاعتها) — بسوريا التكاليف محلّية بس، بلا جمارك) */
         if (u > 0 && !_ph) { var _src = inv.inv_type === 'instant' ? 'sy' : inv.inv_type === 'china' ? 'cn' : inv.inv_type === 'germany' ? 'eu' : '';
           if (_src) { p.src = p.src || {}; var _v = valueOf(inv), _r = _v > 0 ? costsOf(inv) / _v : 0, _o = p.src[_src];
-            if (!_o || d >= _o.at) p.src[_src] = { at: d, u: r2(u), landed: r2(u * (1 + _r)), inv: inv.inv_number || '#' + inv.id }; } }
+            if (!_o || d >= _o.at) p.src[_src] = { at: d, u: r2(u), landed: r2(u * (1 + _r)), inv: (globalThis.GMTPoName?GMTPoName.of(inv):(inv.inv_number||'#'+inv.id)) }; } }
         else if (_ph) kpi.skipped = (kpi.skipped || 0) + 1;
       });
     });

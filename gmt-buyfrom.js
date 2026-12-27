@@ -12,7 +12,7 @@
     _p = (async function () {
       var M = g.GMT_DB && g.GMT_DB.MAIN;
       if (!M || !M.url) throw new Error('no db');
-      var r = await fetch(M.url + '/rest/v1/import_log?select=inv_number,inv_type,supplier,inv_date,status,items_snapshot&order=inv_date.asc&limit=2000',
+      var r = await fetch(M.url + '/rest/v1/import_log?select=inv_number,inv_type,supplier,supplier_inv,inv_date,status,items_snapshot&order=inv_date.asc&limit=2000',
         { headers: { apikey: M.key, Authorization: 'Bearer ' + M.key }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var rows = await r.json(), buys = {};
@@ -22,7 +22,7 @@
           var L = buys[pid] || (buys[pid] = []), same = null;
           for (var i = 0; i < L.length; i++) if (L[i].inv === inv.inv_number) { same = L[i]; break; }
           if (same) { same.qty += Number(it.qty) || 0; same.lines++; }
-          else L.push({ inv: inv.inv_number, inv_number: inv.inv_number, supplier: inv.supplier || '', date: inv.inv_date || '', status: inv.status || '', qty: Number(it.qty) || 0, lines: 1 });
+          else L.push({ name: globalThis.GMTPoName ? GMTPoName.of(inv) : '', inv: inv.inv_number, inv_number: inv.inv_number, supplier: inv.supplier || '', date: inv.inv_date || '', status: inv.status || '', qty: Number(it.qty) || 0, lines: 1 });
         });
       });
       return buys;
@@ -41,7 +41,7 @@
   function text(list) {
     if (!list || !list.length) return '🧾 ما لقينا فاتورة شراء';
     var s = list.slice(0, 2).map(function (b) {
-      return [b.inv, b.supplier, b.date, b.qty > 0 ? '×' + b.qty : ''].filter(Boolean).join(' · ');
+      return (b.name ? [b.name, b.qty > 0 ? '×' + b.qty : ''] : [b.inv, b.supplier, b.date, b.qty > 0 ? '×' + b.qty : '']).filter(Boolean).join(' · ');
     }).join(' ، ');
     return '🧾 ' + s + (list.length > 2 ? ' · +' + (list.length - 2) : '');
   }

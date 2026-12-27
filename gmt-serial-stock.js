@@ -341,7 +341,7 @@
     if (r) { r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch'; [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; }); }
     return p;
   }
-  function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+  function invTxt(x) { return (globalThis.GMTPoName?GMTPoName.of(x.inv):(x.inv.inv_number||'#'+x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
   async function linkTo(s, x) {
     var R = g.GMTSerialReceive, line = Object.assign({}, x.line); await R.boughtDates([line]);
     var p = { purchase_invoice_id: x.inv.id, purchase_ref: x.inv.inv_number || null, purchased_at: R.dayOf(x.inv, line) }; if (x.cost) p.purchase_cost = x.cost;

@@ -944,7 +944,7 @@ r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch';
 }
 return p;
 }
-function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+function invTxt(x) { return (globalThis.GMTPoName ? GMTPoName.of(x.inv) : (x.inv.inv_number || '#' + x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
 function linkTo(s, x) {
 return __awaiter(this, void 0, void 0, function () {
 var R, line, p, ev;

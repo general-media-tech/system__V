@@ -14,7 +14,7 @@ const H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0, n = 0; const 
     await pg.evaluate(id => GMTProdCard.open(id), A.id);
     await pg.click('#gmt-prodcard [data-pcd-chain]', { timeout: 12000 }); await pg.waitForSelector('#gmt-prodcard [data-chn] h4', { timeout: 12000 });
     const t = await pg.innerText('#gmt-prodcard [data-chn]');
-    ok(/مورّد التجربة/.test(t) && /IMP-CH-1/.test(t) && /SHP-CH-9/.test(t) && /\$?210 USD|210/.test(t), w + ': المورّد والفاتورة والشحنة والسعر');
+    ok(/مورّد التجربة/.test(t) && /مورّد التجربة · \d+\/\d+\/\d{4}/.test(t) && /SHP-CH-9/.test(t) && /\$?210 USD|210/.test(t), w + ': المورّد والفاتورة والشحنة والسعر');
     ok(/بائع التجربة/.test(t) && /زبون التجربة/.test(t) && /حلب/.test(t), w + ': الفرع والبائع والزبون');
     ok(/ما في أرقام قطع مسجّلة/.test(t), w + ': بيقول بصراحة إنّو ما في أرقام قطع');
     ok(await pg.evaluate(() => { const m = document.querySelector('#gmt-prodcard .gmt-modal-body'); return m.scrollWidth - m.clientWidth <= 0; }), w + ': بلا زحلقة عرضية');

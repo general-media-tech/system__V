@@ -600,3 +600,20 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
 })();
+
+/* (PUR-F96 · المالك ٢٧ ك١ «أرقام الفاتورات هيك ما عم بعرفهم») اسم فاتورة الشراء = المورّد · تاريخ الفاتورة · رقم الورقة.
+   رقم النظام (PO-/CN-/EU-) ما تغيّر بالقاعدة لأنّ الدفعات والسيريالات مربوطة فيه — بيبيّن صغير جنب الاسم بس. */
+(function (g) {
+  function sup(r) {
+    var s = String(r.supplier || '').replace(/\([^)]*\)/g, ' ').replace(/\s+لتجارة.*$/, '').replace(/^\s*(شركة|صالة|مؤسسة|محل)\s+/, '')
+      .replace(/,?\s*(Co\.?,?\s*)?Ltd\.?/i, '').replace(/\b(Trading|Photographic|Equipment)\b/gi, '').replace(/^\s*Shenzhen\s+/i, '').replace(/[\s,]+/g, ' ').trim();
+    if (r.inv_type === 'germany') return !s || /^europe/i.test(s) ? 'أوروبا' : 'أوروبا ' + s;
+    if (r.inv_type === 'china') return s ? 'الصين ' + s : 'الصين';
+    return s || 'مورّد مو مكتوب';
+  }
+  function day(r) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(r.inv_date || r.date || r.created_at || '')); return m ? +m[3] + '/' + +m[2] + '/' + m[1] : ''; }
+  function paper(r) { var m = /^(?:[^\d]*\d*\/)?\s*0*(\d{2,6})$/.exec(String(r.supplier_inv || '').trim()); return m ? 'ورقة ' + m[1] : ''; }
+  function of(r) { if (!r) return ''; if (!r.supplier && !r.inv_date) return String(r.inv_number || (r.id != null ? '#' + r.id : '')); return [sup(r), day(r), paper(r)].filter(Boolean).join(' · '); }
+  function short(r) { return [day(r), paper(r)].filter(Boolean).join(' · ') || String((r && r.inv_number) || ''); }   /* داخل حساب المورّد نفسه: بلا اسمه */
+  g.GMTPoName = { of: of, short: short, sup: sup, day: day };
+})(window);

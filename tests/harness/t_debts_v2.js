@@ -68,7 +68,7 @@ const D = window.GMTDebts;
     ok(srcs === 'manual,manual,purchase,sale', W + ': (A1197) فواتير البيع والشراء بالدين بنفس التبويب: ' + srcs);
     await pg.selectOption('[data-gd-src]', 'purchase'); await pg.waitForTimeout(250);
     const fp = await pg.evaluate(() => [...document.querySelectorAll('[data-debt-row]')].map(r => r.innerText.replace(/\s+/g, ' ')));
-    ok(fp.length === 1 && /مورّد بالدين/.test(fp[0]) && /PO-2026-9301/.test(fp[0]) && /دفعة للمورّد/.test(fp[0]), W + ': فلتر «فواتير شراء» ⇐ الفاتورة بزرّ دفعة للمورّد');
+    ok(fp.length === 1 && /مورّد بالدين/.test(fp[0]) && / \d+\/\d+\/\d{4}/.test(fp[0]) && !/PO-2026-9301/.test(fp[0]) && /دفعة للمورّد/.test(fp[0]), W + ': فلتر «فواتير شراء» ⇐ الفاتورة بزرّ دفعة للمورّد');
     await pg.click('[data-debt-src="purchase"] [data-gd-inv]'); await pg.waitForTimeout(500);
     ok(await pg.evaluate(() => !!document.getElementById('gmt-popay')), W + ': زرّ الدفعة بيفتح نافذة دفعات الفاتورة نفسها (GMTPoPay)');
     await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); });
