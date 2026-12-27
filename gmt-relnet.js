@@ -131,7 +131,7 @@
       return a.t === 'msd' && (/micro ?sd/i.test(b.spt) || /^(flip|mini4k|litox1)$/.test(b.key)) ? 'بطاقة microSD' : '';
     }
     if (b.t === 'flash') {
-      if (a.t === 'fmod' && b.round && !/ستاند|stand/i.test(a.n)) return '';
+      if (a.t === 'fmod' && b.round && !/ستاند|stand|diffus|دفيوز|ديفيوز|سوفت ?بوكس|soft ?box/i.test(a.n)) return '';   /* المالك: الدفيوزرات بتركب على كلّ الفلاشات، حتى الرأس المدوّر */
       if (a.t === 'fmod') return /ستاند|stand/i.test(a.n) ? 'ستاند فلاش' : 'بيركب عراس الفلاش';
       if (a.t === 'trig') return a.brand && a.brand === b.brand && (a.brand !== 'yongnuo' && !/\bia\d{2}|\bi?m30\b/i.test(b.n) || /2[.,]4|مستقبل/.test(b.spt + ' ' + b.cp)) ? 'تريغر نفس الماركة' : '';   /* YN560 II بلا مستقبل مدمج ⇒ التريغر ما بيشغّله لحاله */
       return '';
