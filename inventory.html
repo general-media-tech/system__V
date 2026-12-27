@@ -2245,7 +2245,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
 <script src="gmt-tools.js?v=20261215b1934"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2021"></script>
+<script src="gmt-account.js?v=20261215b2024"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») البطاقات والصفوف خارج الشاشة لا تُرسم حتى تقترب */
 #cards-grid > *{content-visibility:auto;contain-intrinsic-size:auto 260px}
@@ -2314,7 +2314,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-packages.js?v=20261215b391" defer></script>
   <script src="gmt-browser.js?v=20261215b391" defer></script>
   <script src="gmt-reconcile.js?v=20261215b1292" defer></script>
-  <script src="gmt-balance.js?v=20261215b2021" defer></script>
+  <script src="gmt-balance.js?v=20261215b2024" defer></script>
   <script src="gmt-lens.js?v=20261215b2020" defer></script>
   <script src="gmt-suggest.js?v=20261215b1472"></script>
   <script src="gmt-buyfrom.js?v=20261215b1874" defer></script><!-- (INV-F33 · A1735) من وين اشتريناه -->
@@ -2348,13 +2348,13 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b2021"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b1804"></script>
+<script src="gmt-staff.js?v=20261215b2024"></script>
 <script src="gmt-prodmoves.js?v=20261215b1874"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
 <script src="gmt-trust.js?v=20261215b391"></script><!-- (INV-D06 ⑧②) ثقة الرقم + العدّ الدوّار -->
-<script src="gmt-pricewalk.js?v=20261215b1825" defer></script><!-- الأسعار تصنيف تصنيف (أدمن) -->
-<script src="gmt-spare-boxes.js?v=20261215b1805" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
+<script src="gmt-pricewalk.js?v=20261215b2024" defer></script><!-- الأسعار تصنيف تصنيف (أدمن) -->
+<script src="gmt-spare-boxes.js?v=20261215b2024" defer></script><!-- مخزون الكراتين الفارغة (أدمن) -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -7653,46 +7653,13 @@ const STORE_SB_URL   = 'https://tupldwylzrkjzqtaiscv.supabase.co';
 const STORE_SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1cGxkd3lsenJranpxdGFpc2N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTEzNTQsImV4cCI6MjA5MTA2NzM1NH0.RKsdAg4v7TcuMhBepztJtRdTtsR-f8cMcoDXKmnZXO0';
 const STORE_SB_TABLE = 'gmt_store';
 
-async function syncPriceToStore(invProd) {
-  try {
-    // جلب سجل المتجر
-    const r = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=products`, {
-      headers: { 'apikey': STORE_SB_KEY, 'Authorization': 'Bearer ' + STORE_SB_KEY }
-    });
-    if (!r.ok) return;
-    const rows = await r.json();
-    const storeProducts = rows[0]?.products;
-    if (!Array.isArray(storeProducts)) return;
-
-    // البحث بالباركود
-    let changed = false;
-    const updated = storeProducts.map(sp => {
-      if (sp.barcode && sp.barcode === invProd.barcode) {
-        if (Math.abs((sp.price || 0) - (invProd.price || 0)) > 0.01) {
-          changed = true;
-          return { ...sp, price: invProd.price };
-        }
-      }
-      return sp;
-    });
-
-    if (!changed) return;
-
-    // حفظ التحديث
-    const w = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1`, {
-      method: 'PATCH',
-      headers: {
-        'apikey': STORE_SB_KEY, 'Authorization': 'Bearer ' + STORE_SB_KEY,
-        'Content-Type': 'application/json', 'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify({ products: updated })
-    });
-
-    if (!w.ok) { showToast('⚠️ انحفظ السعر بالجرد، بس ما وصل للمتجر — جرّب احفظ المنتج مرّة تانية', 'warning'); return; }
-    showToast('🔄 تم تحديث السعر في المتجر تلقائياً', 'success');
-  } catch(e) {
-    console.warn('[syncPriceToStore] failed silently:', e.message);
-  }
+/* (INV-F82 · seq 2987/2989) الكتابة لحالها بتنلقط بـgmt-store-sync وبتنبعت للمتجر دفعة وحدة بشرط updated_at. هون بس منستعجلها.
+   كان هون ينزّل المتجر كلّه ويرفعه لكلّ منتج بلا شرط ⇒ بطء كبير، وممكن يمسح تعديل جهاز تاني */
+async function syncPriceToStore() {
+  if (!(window.GMTStoreSync && GMTStoreSync.flushPrices)) return;
+  const r = await GMTStoreSync.flushPrices();
+  if (r && r.error) showToast('⚠️ انحفظ السعر بالجرد، والمتجر بيتحدّث لحاله بعد شوي', 'warning');
+  else if (r && r.changed) showToast('🔄 تم تحديث السعر في المتجر تلقائياً', 'success');
 }
 
 // ============================================
@@ -11996,7 +11963,7 @@ async function bulkDoPrice() {
     const linked = targets.filter(p=>p.store_url&&p.barcode);
     if(ok&&linked.length){
       showToast(`🔄 جارٍ مزامنة ${linked.length} منتج مع المتجر...`,'info');
-      for(const p of linked) await syncPriceToStore(p).catch(()=>{});
+      await syncPriceToStore().catch(()=>{});
     }
   }
 }
@@ -16956,13 +16923,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2021"></script>
+<script src="gmt-pwa.js?v=20261215b2024"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2020"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2021"></script>
+<script src="gmt-whatsnew.js?v=20261215b2024"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>

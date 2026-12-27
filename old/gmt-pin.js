@@ -455,6 +455,8 @@ w._gmtClose = function () { };
 var F = 'width:100%;box-sizing:border-box;font-size:20px;min-height:48px;letter-spacing:6px;text-align:center;border:1px solid #94a3b8;border-radius:12px;margin-top:4px', B0 = 'width:100%;min-height:48px;margin-top:8px;border-radius:12px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;', B = B0 + 'background:#fff;color:#0f172a;border:1px solid #cbd5e1', BP = B0 + 'background:#b91c1c;color:#fff;border:1px solid #b91c1c', busy = false;
 var HOW = [['screen', 'لمّا تنقفل شاشة الجهاز', 'موبايل أو لابتوب أو آيباد'], ['leave', 'كلّ ما طلعت من التطبيق أو سكّرته', 'كلّ ما رجعت له بيطلب البصمة أو الرمز'], ['day', 'مرّة وحدة بالنهار', 'أوّل ما تفتحه كلّ يوم'], ['idle', 'إذا انترك بالخلفية أو بلا لمس', 'بعد المدّة اللي بتختارها']];
 function hows() {
+if (C.noLock && C.noLock())
+return '';
 var h = C.how();
 return '<div role="radiogroup" aria-label="إيمت بيقفل؟" style="margin-top:12px"><b style="font-size:14px">إيمت بيقفل؟</b>' + HOW.map(function (x) { return '<label style="display:flex;align-items:center;min-height:52px;padding:6px 10px;margin-top:6px;border:1px solid ' + (h === x[0] ? '#1d4ed8;background:#eff6ff' : '#cbd5e1') + ';border-radius:12px;cursor:pointer"><input type="radio" name="gmt-pin-how" data-s-how="' + x[0] + '"' + (h === x[0] ? ' checked' : '') + " style=\"width:20px;height:20px;margin:0;flex:none\"><span style=\"-webkit-margin-start:10px;margin-inline-start:10px;line-height:1.5\"><b style=\"display:block;font-size:14px\">" + x[1] + '</b><small style="font-size:12px;color:#526077">' + x[2] + '</small></span></label>'; }).join('') +
 (h === 'idle' ? '<select data-s-idle aria-label="المدّة" class="u-field" style="width:100%;font-size:16px;min-height:46px;margin-top:8px;border:1px solid #94a3b8;border-radius:12px;padding:0 10px;box-sizing:border-box">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>بعد ' + x[1] + '</option>'; }).join('') + '</select>' : '') + (h === 'screen' ? '<div data-s-scr></div>' : '') + '<div style="font-size:12px;color:#526077;margin-top:6px">' + (h === 'screen' ? 'القفل بيغطّي الشاشة بس، والشغل المفتوح بيضلّ مكانه.' : 'وإذا في بيعة أو جرد مفتوح بينطر شوي قبل ما يقفل.') + '</div></div>';
@@ -475,7 +477,9 @@ h += '<div style="' + T + '">فيك تفتح التطبيق ب' + bioName() + ' 
 else if (o.must)
 h += '<div style="' + T + '">الرمز شغّال على هالجهاز. فيك تغيّر أيّ شي بعدين من «إعدادات الحساب».</div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-done style="' + BP + '">تمام</button>';
 else
-h += '<div style="' + T + '">بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div><div style="background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px">الرمز شغّال على هالجهاز</div><div data-s-bio></div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-lock style="' + BP + '">اقفل هلّق</button><button type="button" class="u-btn" data-s-edit style="' + B + '">غيّر الرمز</button>' + E;
+h += C.noLock && C.noLock() ? '<div style="background:#fff7ed;color:#7c2d12;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px;margin-top:8px">القفل موقّف على هالجهاز</div>' : '<div style="' + T + '">بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div><div style="background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px">الرمز شغّال على هالجهاز</div><div data-s-bio></div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-lock style="' + BP + '">اقفل هلّق</button><button type="button" class="u-btn" data-s-edit style="' + B + '">غيّر الرمز</button>' + E;
+if (C.canNoLock && C.canNoLock() && (!ed || o.must))
+h += '<button type="button" class="u-btn" data-s-nolock style="' + B + '">' + (C.noLock() ? 'رجّع القفل' : 'بلا قفل على هالجهاز') + '</button><div style="font-size:12px;line-height:1.7;color:#526077;margin-top:4px">' + (C.noLock() ? 'القفل موقّف: مين ما مسك الجهاز بيفتح النقطة.' : 'بيفتح فوراً بلا بصمة ولا رمز. مين ما مسك الجهاز بيفتح النقطة. فيك ترجّعه وقت ما بدّك.') + '</div>';
 w.innerHTML = h + '</div>';
 var s = w.querySelector('[data-s-idle]');
 if (s)
@@ -518,6 +522,8 @@ return [4, C.rpc('gmt_pin_set', { p_pin: p })];
 case 2:
 r = _a.sent();
 busy = false;
+if (C.noLock)
+C.noLock(false);
 C.take(r);
 C.opened();
 say('انحفظ الرمز');
@@ -552,7 +558,7 @@ case 4: return [2];
 }
 w.onclick = function (ev) {
 return __awaiter(this, void 0, void 0, function () {
-var t, A, a, b, bb, bt, e, _5, x;
+var t, A, nl, a, b, bb, bt, e, _5, x;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -562,18 +568,34 @@ return [2];
 A = function (k) { return t.hasAttribute(k); };
 if (!A('data-gmt-close')) return [3, 1];
 w.remove();
-return [3, 15];
+return [3, 16];
 case 1:
-if (!A('data-s-edit')) return [3, 2];
-paint(true);
-return [3, 15];
+if (!A('data-s-nolock')) return [3, 2];
+nl = !C.noLock();
+C.noLock(nl);
+say(nl ? 'صار يفتح بلا قفل على هالجهاز' : 'رجع القفل');
+if (nl && o.must) {
+w.remove();
+return [2];
+}
+if (!nl && !C.get()) {
+w.remove();
+settings({ must: true });
+return [2];
+}
+paint();
+return [3, 16];
 case 2:
-if (!A('data-s-lock')) return [3, 3];
+if (!A('data-s-edit')) return [3, 3];
+paint(true);
+return [3, 16];
+case 3:
+if (!A('data-s-lock')) return [3, 4];
 w.remove();
 C.lockNow();
-return [3, 15];
-case 3:
-if (!A('data-s-save')) return [3, 4];
+return [3, 16];
+case 4:
+if (!A('data-s-save')) return [3, 5];
 a = w.querySelector('[data-s-a]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }), b = w.querySelector('[data-s-b]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; });
 if (!/^[0-9]{4}$/.test(a))
 err('الرمز ٤ أرقام بالتمام');
@@ -583,26 +605,26 @@ else if (/^(\d)\1+$/.test(a) || '0123456789'.indexOf(a) >= 0)
 err('سهل كتير، اختار غيره');
 else
 save(a);
-return [3, 15];
-case 4:
-if (!A('data-s-scr-on')) return [3, 6];
-return [4, C.scr.allow()];
+return [3, 16];
 case 5:
+if (!A('data-s-scr-on')) return [3, 7];
+return [4, C.scr.allow()];
+case 6:
 if (_a.sent())
 say('تمام. بيقفل لمّا تنقفل شاشة الجهاز');
 paint();
-return [3, 15];
-case 6:
-if (!A('data-s-later')) return [3, 7];
-w.remove();
-return [3, 15];
+return [3, 16];
 case 7:
-if (!A('data-s-skip')) return [3, 8];
+if (!A('data-s-later')) return [3, 8];
+w.remove();
+return [3, 16];
+case 8:
+if (!A('data-s-skip')) return [3, 9];
 bioLater();
 go('how');
-return [3, 15];
-case 8:
-if (!A('data-s-done')) return [3, 9];
+return [3, 16];
+case 9:
+if (!A('data-s-done')) return [3, 10];
 if (C.how() === 'screen') {
 try {
 g.localStorage.setItem('gmt_pin_scr_ask', '1');
@@ -613,28 +635,28 @@ C.scr.allow();
 C.done();
 w.remove();
 say('تمام. قفل التطبيق جاهز على هالجهاز');
-return [3, 15];
-case 9:
-if (!A('data-s-bio-on')) return [3, 14];
+return [3, 16];
+case 10:
+if (!A('data-s-bio-on')) return [3, 15];
 bb = w.querySelector('[data-s-bio-on]'), bt = bb.textContent;
 if (bb.disabled)
 return [2];
 bb.disabled = true;
 bb.textContent = 'عم نستنّى جهازك…';
-_a.label = 10;
-case 10:
-_a.trys.push([10, 12, , 13]);
+_a.label = 11;
+case 11:
+_a.trys.push([11, 13, , 14]);
 e = C.get();
 return [4, bioAdd(e)];
-case 11:
+case 12:
 _a.sent();
 say('صارت شغّالة على هالجهاز');
 if (o.must)
 go('how');
 else
 paint();
-return [3, 13];
-case 12:
+return [3, 14];
+case 13:
 _5 = _a.sent();
 if (o.must && !miss) {
 miss = true;
@@ -645,17 +667,17 @@ bb.disabled = false;
 bb.textContent = bt;
 }
 err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال');
-return [3, 13];
-case 13: return [3, 15];
-case 14:
+return [3, 14];
+case 14: return [3, 16];
+case 15:
 if (A('data-s-bio-off')) {
 x = C.get();
 delete x.bio;
 C.put(x);
 paint();
 }
-_a.label = 15;
-case 15: return [2];
+_a.label = 16;
+case 16: return [2];
 }
 });
 });

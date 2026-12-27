@@ -1130,6 +1130,8 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
 #invoice-a4-scaler { transform-origin: top right; }
 
 
+.px-btn{display:block;width:100%;min-height:44px;margin:0 0 10px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+body:not(.pos-px) [data-px]{display:none!important}
 .pt-mini{display:none}
 .pt-foot{grid-column:1/-1}.pt-sum{font-size:13px;font-weight:700;color:#334155}.pt-sum:empty{display:none}.pr2 .pt-sum b{color:#0f172a;font-weight:900}
 .pr2 .pt-qs .num-input{-moz-appearance:textfield}.pr2 .pt-qs .num-input::-webkit-inner-spin-button{display:none}
@@ -1454,7 +1456,7 @@ body.pos-side-open{overflow:hidden}
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="old/gmt-tools.js?v=20261215b1934"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="old/gmt-account.js?v=20261215b2021"></script>
+<script src="old/gmt-account.js?v=20261215b2024"></script>
 <style id="gmt-cv-grid">
 
 
@@ -1526,7 +1528,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
       <script src="old/gmt-labels.js?v=20261215b2021"></script>
-<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b1804"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2024"></script>
 <script src="old/gmt-commbox.js?v=20261215b838"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="old/gmt-scanbasket.js?v=20261215b2020" defer></script>
@@ -1759,6 +1761,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
             📤 بعت للإدارة
           </button>
           <div class="hdr-more-sec">الإشعارات والمساعدة</div>
+          <button class="hdr-more-item" id="gmt-posset-menu" data-hint="القفل والبصمة · قارئ الباركود · الطابعة · الإشعارات · الأغراض اللي مو للبيع عندك." onclick="closeHdrMoreMenu();posSettings()"><i data-icon="settings" aria-hidden="true"></i> إعدادات نقطتي</button>
           <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();posDevices()"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
           <button class="hdr-more-item" id="gmt-addprinter-menu" data-hint="أيّ طابعة: بلوتوث أو سلك أو طابعة الجهاز. بتنعرّف مرّة وبتضلّ." onclick="closeHdrMoreMenu();posDevices('print')"><i data-icon="print" data-icon-size="16"></i> أضف طابعة</button>
           <button class="hdr-more-item" id="gmt-talk-menu" data-hint="اكتب للإدارة أو شوف جوابها. من تفاصيل أيّ فاتورة كمان فيك تحكي عنها." onclick="closeHdrMoreMenu();window.GMTTalkGo&&GMTTalkGo('list')"><i data-icon="bell" data-icon-size="16"></i> رسائل الإدارة</button>
@@ -1932,7 +1935,7 @@ catch (e) { }
           <div style="text-align:center;">الكمية</div>
           <div style="text-align:center;">سعر البيع ($)</div>
           <div style="text-align:center;">الجملة</div>
-          <div style="text-align:center;">الكلفة</div>
+          <div style="text-align:center;">الأدنى</div>
           <div></div>
         </div>
         <div id="cartPriceRows"></div>
@@ -2087,12 +2090,13 @@ catch (e) { }
                   style="width:100%;padding:9px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;background:#fff;outline:none;margin-bottom:6px;color:#374151;">
                   <option value="">🚚 شركة الشحن (اختياري)</option>
                   <option value="المفتي">المفتي</option>
-                  <option value="القدموس">القدموس</option>
+                  <option value="بابل">بابل</option>
                   <option value="مسارات">مسارات</option>
+                  <option value="سات">سات</option>
+                  <option value="القدموس">القدموس</option>
+                  <option value="الأهلية">الأهلية</option>
                   <option value="الرافدين">الرافدين</option>
                   <option value="هافال">هافال</option>
-                  <option value="الأهلية">الأهلية</option>
-                  <option value="سات">سات</option>
                 </select>
                 <textarea id="order-new-notes" placeholder="ملاحظات الشحن (اختياري)" rows="2"
                   style="width:100%;padding:9px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;background:#fff;outline:none;resize:none;"></textarea>
@@ -10240,7 +10244,7 @@ _b.label = 1;
 case 1:
 _b.trys.push([1, 6, 7, 8]);
 if (!!window.GMTSpareBoxes) return [3, 3];
-return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b1805'; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b2024'; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
 case 2:
 _b.sent();
 _b.label = 3;
@@ -12999,7 +13003,7 @@ return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\"\n        style=
 }
 return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\" style=\"").concat(cardStyle, ";position:relative;\"\n      onclick=\"openProductDetail('").concat(p.id, "')\">\n      <div class=\"prod-check\"><svg viewBox=\"0 0 24 24\"><polyline points=\"20 6 9 17 4 12\"/></svg></div>\n      ").concat(badge, "\n      ").concat(imgSrc(p)
 ? "<div class=\"prod-icon\"><img src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>'\"></div>")
-: "<div class=\"prod-icon-ph\"><span class=\"ph-cam\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-2h6l2 2h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>", "\n      <div class=\"prod-name\">").concat(escH(p.name), "</div>").concat(heldTag, "\n      <div class=\"prod-price\">\n        ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>', "\n      </div>\n      ").concat(wholesale > 0 ? "<div class=\"prod-ws-tag\">\u062C\u0645\u0644\u0629: ".concat(posPriceTxt(wholesale, p.id).replace(/<[^>]+>/g, ''), "</div>") : '', "\n      ").concat(addBtn, "\n    </div>");
+: "<div class=\"prod-icon-ph\"><span class=\"ph-cam\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-2h6l2 2h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>", "\n      <div class=\"prod-name\">").concat(escH(p.name), "</div>").concat(heldTag, "\n      <div class=\"prod-price\">\n        ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>', "\n      </div>\n      ").concat(addBtn, "\n    </div>");
 });
 var FIRST = 90, STEP = 240;
 var _ids = list.map(function (p) { return String(p.id); });
@@ -13592,7 +13596,7 @@ var comm = noCommissionMode() ? 0 : (margin > 0 ? margin * commissionRate() : 0)
 var inputCls = blockedByNetCost ? 'price-error' : warnNoCommission ? 'price-warn' : '';
 return "<div class=\"ptable-row pr2\" style=\"grid-template-columns:1fr 70px 110px 70px 70px 36px;\">\n      <div class=\"pt-product\">\n        <div class=\"pt-icon\">\n          ".concat(imgSrc(item.prod)
 ? "<img src=\"".concat(escH(imgSrc(item.prod)), "\" style=\"width:100%;height:100%;object-fit:cover;\" onerror=\"this.outerHTML='<span class=pt-noimg></span>'\">")
-: '<span class="pt-noimg"></span>', "\n        </div>\n        <div class=\"pt-name\">").concat(escH(item.prod.name)).concat(posSerialChip(item), "</div>\n      </div>\n      <div class=\"pt-q\">\n        <span class=\"pt-mini\">\u0627\u0644\u0643\u0645\u064A\u0629</span>\n        <div class=\"pt-step pt-qs\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0646\u0642\u0651\u0635 \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input\" type=\"number\" min=\"1\" max=\"").concat(posAvailMax(item.prod), "\" value=\"").concat(item.qty, "\" id=\"cart-qinput-").concat(item.prod.id, "\" aria-label=\"\u0627\u0644\u0643\u0645\u064A\u0629\"\n          onfocus=\"this.select()\" oninput=\"updQtyCart('").concat(item.prod.id, "',this.value)\" onchange=\"cartQtyShow('").concat(item.prod.id, "')\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0632\u064A\u062F \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n      </div>\n      <div class=\"pt-p\">\n        <span class=\"pt-mini pt-plbl\">\u0633\u0639\u0631 \u0627\u0644\u0642\u0637\u0639\u0629 $</span>\n        <div class=\"pt-step\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u062E\u0641\u0636 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input ").concat(inputCls, "\" type=\"number\" min=\"0.01\" step=\"0.01\" value=\"").concat(price, "\"\n          id=\"cart-pinput-").concat(item.prod.id, "\"\n          onfocus=\"this.select()\"\n          oninput=\"updPriceCart('").concat(item.prod.id, "',this.value)\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0631\u0641\u0639 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n        <span class=\"pt-mini ws\">\u062C\u0645\u0644\u0629 ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "</span>\n        <span class=\"pt-mini cost\">\u0643\u0644\u0641\u0629 ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "</span>\n      </div>\n      <div class=\"pt-total pt-ws\" style=\"font-size:11px;color:").concat(wholesale > 0 ? '#1D4ED8' : 'var(--text3)', ";\">\n        ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-total pt-cost\" style=\"font-size:11px;color:").concat(netCost > 0 ? 'var(--danger)' : 'var(--text3)', ";\">\n        ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-del\">\n        <button title=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" aria-label=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" class=\"del-btn\" onclick=\"removeProd('").concat(item.prod.id, "')\">\n          <svg width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg>\n        </button>\n      </div>\n      <div class=\"pt-foot\"><div class=\"pt-sum\" id=\"cart-ptotal-").concat(item.prod.id, "\">").concat(_cartSum(item), "</div>\n      <div id=\"cart-hint-").concat(item.prod.id, "\" style=\"grid-column:1/-1;\">\n      ").concat(blockedByNetCost ? "\n        <div class=\"pt-ws-hint\" style=\"background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;\">\n          \u0627\u0644\u0628\u064A\u0639 \u0645\u0645\u0646\u0648\u0639 \u2014 \u0627\u0644\u0633\u0639\u0631 ($".concat(price.toFixed(2), ") \u0623\u0642\u0644 \u0645\u0646 \u0623\u0648 \u064A\u0633\u0627\u0648\u064A \u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0644\u0628\u064A\u0639 ($").concat(netCost.toFixed(2), ")\n        </div>") : '', "\n      ").concat(warnNoCommission ? "\n        <div class=\"pt-ws-hint warn\" style=\"background:#fff7ed;border-color:#f97316;color:#9a3412;\">\n          \u0623\u0646\u062A \u062A\u0628\u064A\u0639 \u0628\u062F\u0648\u0646 \u062A\u062D\u0642\u064A\u0642 \u0639\u0645\u0648\u0644\u0629 \u2014 \u0627\u0644\u0633\u0639\u0631 \u0623\u0642\u0644 \u0645\u0646 \u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629 ($".concat(wholesale.toFixed(2), ")<br>\n          <span style=\"font-size:11px;font-weight:700;line-height:1.5;\">\n            \u2022 \u0644\u0646 \u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0639\u0645\u0648\u0644\u0629 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629<br>\n            \u2022 \u0627\u0644\u0625\u062F\u0627\u0631\u0629 \u0642\u062F \u0644\u0627 \u062A\u062A\u062D\u0645\u0644 \u0641\u0631\u0642 \u0627\u0644\u0633\u0639\u0631<br>\n            \u2022 \u0642\u062F \u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0641\u0631\u0648\u0642\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F\u0643\n          </span>\n        </div>") : '', "\n      ").concat(!blockedByNetCost && !warnNoCommission && comm > 0 ? "\n        <div class=\"pt-ws-hint ".concat(margin >= 5 ? 'profit-good' : 'profit-weak', "\">\u0639\u0645\u0648\u0644\u062A\u0643: $").concat((comm * item.qty).toFixed(2), "</div>") : '', "\n      </div></div>\n    </div>");
+: '<span class="pt-noimg"></span>', "\n        </div>\n        <div class=\"pt-name\">").concat(escH(item.prod.name)).concat(posSerialChip(item), "</div>\n      </div>\n      <div class=\"pt-q\">\n        <span class=\"pt-mini\">\u0627\u0644\u0643\u0645\u064A\u0629</span>\n        <div class=\"pt-step pt-qs\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0646\u0642\u0651\u0635 \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input\" type=\"number\" min=\"1\" max=\"").concat(posAvailMax(item.prod), "\" value=\"").concat(item.qty, "\" id=\"cart-qinput-").concat(item.prod.id, "\" aria-label=\"\u0627\u0644\u0643\u0645\u064A\u0629\"\n          onfocus=\"this.select()\" oninput=\"updQtyCart('").concat(item.prod.id, "',this.value)\" onchange=\"cartQtyShow('").concat(item.prod.id, "')\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0632\u064A\u062F \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n      </div>\n      <div class=\"pt-p\">\n        <span class=\"pt-mini pt-plbl\">\u0633\u0639\u0631 \u0627\u0644\u0642\u0637\u0639\u0629 $</span>\n        <div class=\"pt-step\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u062E\u0641\u0636 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input ").concat(inputCls, "\" type=\"number\" min=\"0.01\" step=\"0.01\" value=\"").concat(price, "\"\n          id=\"cart-pinput-").concat(item.prod.id, "\"\n          onfocus=\"this.select()\"\n          oninput=\"updPriceCart('").concat(item.prod.id, "',this.value)\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0631\u0641\u0639 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n        <span class=\"pt-mini ws\">\u062C\u0645\u0644\u0629 ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "</span>\n        <span class=\"pt-mini cost\">\u0627\u0644\u0623\u062F\u0646\u0649 ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "</span>\n      </div>\n      <div class=\"pt-total pt-ws\" style=\"font-size:11px;color:").concat(wholesale > 0 ? '#1D4ED8' : 'var(--text3)', ";\">\n        ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-total pt-cost\" style=\"font-size:11px;color:").concat(netCost > 0 ? 'var(--danger)' : 'var(--text3)', ";\">\n        ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-del\">\n        <button title=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" aria-label=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" class=\"del-btn\" onclick=\"removeProd('").concat(item.prod.id, "')\">\n          <svg width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg>\n        </button>\n      </div>\n      <div class=\"pt-foot\"><div class=\"pt-sum\" id=\"cart-ptotal-").concat(item.prod.id, "\">").concat(_cartSum(item), "</div>\n      <div id=\"cart-hint-").concat(item.prod.id, "\" style=\"grid-column:1/-1;\">\n      ").concat(blockedByNetCost ? "\n        <div class=\"pt-ws-hint\" style=\"background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;\">\n          \u0627\u0644\u0628\u064A\u0639 \u0645\u0645\u0646\u0648\u0639 \u2014 \u0627\u0644\u0633\u0639\u0631 ($".concat(price.toFixed(2), ") \u0623\u0642\u0644 \u0645\u0646 \u0623\u0648 \u064A\u0633\u0627\u0648\u064A \u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0644\u0628\u064A\u0639 ($").concat(netCost.toFixed(2), ")\n        </div>") : '', "\n      ").concat(warnNoCommission ? "\n        <div class=\"pt-ws-hint warn\" style=\"background:#fff7ed;border-color:#f97316;color:#9a3412;\">\n          \u0623\u0646\u062A \u062A\u0628\u064A\u0639 \u0628\u062F\u0648\u0646 \u062A\u062D\u0642\u064A\u0642 \u0639\u0645\u0648\u0644\u0629 \u2014 \u0627\u0644\u0633\u0639\u0631 \u0623\u0642\u0644 \u0645\u0646 \u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629 ($".concat(wholesale.toFixed(2), ")<br>\n          <span style=\"font-size:11px;font-weight:700;line-height:1.5;\">\n            \u2022 \u0644\u0646 \u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0639\u0645\u0648\u0644\u0629 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629<br>\n            \u2022 \u0627\u0644\u0625\u062F\u0627\u0631\u0629 \u0642\u062F \u0644\u0627 \u062A\u062A\u062D\u0645\u0644 \u0641\u0631\u0642 \u0627\u0644\u0633\u0639\u0631<br>\n            \u2022 \u0642\u062F \u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0641\u0631\u0648\u0642\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F\u0643\n          </span>\n        </div>") : '', "\n      ").concat(!blockedByNetCost && !warnNoCommission && comm > 0 ? "\n        <div class=\"pt-ws-hint ".concat(margin >= 5 ? 'profit-good' : 'profit-weak', "\">\u0639\u0645\u0648\u0644\u062A\u0643: $").concat((comm * item.qty).toFixed(2), "</div>") : '', "\n      </div></div>\n    </div>");
 }).join('');
 syncCartTotal();
 }
@@ -16444,7 +16448,15 @@ return '<div ' + (c.prod ? 'onclick="closeProductDetail();setTimeout(()=>openPro
 }
 return h;
 }
+function posPx(v) {
+var on = document.body.classList.toggle('pos-px', v === undefined ? !document.body.classList.contains('pos-px') : !!v);
+document.querySelectorAll('[data-px-btn]').forEach(function (b) { b.textContent = on ? 'خبّي الحدّ الأدنى والجملة' : 'أظهر الحدّ الأدنى والجملة'; b.setAttribute('aria-pressed', String(on)); });
+}
+window.posPx = posPx;
+document.addEventListener('visibilitychange', function () { if (document.hidden)
+posPx(false); });
 function openProductDetail(id) {
+posPx(false);
 var p = allProducts.find(function (x) { return x.id === id || String(x.id) === String(id); });
 if (!p) {
 showToast('هالمنتج مو بالقائمة المحمّلة حالياً — حدّث الصفحة أو ابحث عنه', 'inf');
@@ -16466,7 +16478,7 @@ var totalCls = totalQty === 0 ? 'empty' : totalQty <= 5 ? 'low' : 'good';
 var transitCls = transitQty === 0 ? 'empty' : 'low';
 document.getElementById('pd-content').innerHTML = "\n    ".concat(p._is_offer ? posOfferGalleryHTML(p) : "    <div class=\"pd-img-wrap\" data-gal-wrap>\n      ".concat(imgSrc(p)
 ? "<img src=\"".concat(escH(imgSrc(p)), "\" onclick=\"posOpenGallery('").concat(escH(String(p.id)), "', this.getAttribute('src'))\" title=\"\u062A\u0643\u0628\u064A\u0631 \u0627\u0644\u0635\u0648\u0631\u0629\" style=\"cursor:zoom-in\" alt=\"").concat(escH(p.name), "\" onerror=\"this.outerHTML='<div class=pd-img-ph>\uD83D\uDCF7</div>'\">")
-: '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>', "\n      <button title=\"\u0625\u063A\u0644\u0627\u0642\" aria-label=\"\u0625\u063A\u0644\u0627\u0642\" class=\"pd-close-btn\" onclick=\"closeProductDetail()\">\u2715</button>\n    </div>"), "\n    <div class=\"pd-body\">\n      <div class=\"pd-name\">").concat(escH(p.name), "</div>\n      ").concat(p.barcode ? "<div class=\"pd-barcode\">\uD83D\uDCCA ".concat(escH(p.barcode), "</div>") : '', "\n      ").concat(p._is_offer ? posOfferBodyHTML(p) : '', "\n\n      <!-- \u0645\u062E\u0632\u0648\u0646 \u062B\u0644\u0627\u062B\u064A \u0627\u0644\u062E\u0627\u0646\u0627\u062A -->\n      <div class=\"pd-stock-row\" style=\"grid-template-columns:1fr 1fr 1fr;\">\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0641\u0631\u0639</div>\n          <div class=\"sb-val ").concat(qcls, "\">").concat(isEmpty ? 'نفذ' : qty, "</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</div>\n          <div class=\"sb-val ").concat(totalCls, "\">").concat(totalQty, "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0639\u062F\u0627 \u0627\u0644\u0645\u0627\u0646\u064A\u0627/\u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0641\u064A \u0627\u0644\u0637\u0631\u064A\u0642</div>\n          <div class=\"sb-val ").concat(transitCls, "\">").concat(transitQty || '—', "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0627\u0644\u0645\u0627\u0646\u064A\u0627 + \u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n      </div>\n\n      <div class=\"pd-prices-row\">\n        <div class=\"pd-price-box retail\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u0645\u0633\u062A\u0647\u0644\u0643</div>\n          <div class=\"pb-val\">").concat(retail > 0 ? posPriceTxt(retail, p.id) : '—', "</div>\n        </div>\n        <div class=\"pd-price-box wholesale\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629</div>\n          <div class=\"pb-val\">").concat(wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—', "</div>\n        </div>\n      </div>\n\n      ").concat(storeUrl
+: '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>', "\n      <button title=\"\u0625\u063A\u0644\u0627\u0642\" aria-label=\"\u0625\u063A\u0644\u0627\u0642\" class=\"pd-close-btn\" onclick=\"closeProductDetail()\">\u2715</button>\n    </div>"), "\n    <div class=\"pd-body\">\n      <div class=\"pd-name\">").concat(escH(p.name), "</div>\n      ").concat(p.barcode ? "<div class=\"pd-barcode\">\uD83D\uDCCA ".concat(escH(p.barcode), "</div>") : '', "\n      ").concat(p._is_offer ? posOfferBodyHTML(p) : '', "\n\n      <!-- \u0645\u062E\u0632\u0648\u0646 \u062B\u0644\u0627\u062B\u064A \u0627\u0644\u062E\u0627\u0646\u0627\u062A -->\n      <div class=\"pd-stock-row\" style=\"grid-template-columns:1fr 1fr 1fr;\">\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0641\u0631\u0639</div>\n          <div class=\"sb-val ").concat(qcls, "\">").concat(isEmpty ? 'نفذ' : qty, "</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</div>\n          <div class=\"sb-val ").concat(totalCls, "\">").concat(totalQty, "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0639\u062F\u0627 \u0627\u0644\u0645\u0627\u0646\u064A\u0627/\u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0641\u064A \u0627\u0644\u0637\u0631\u064A\u0642</div>\n          <div class=\"sb-val ").concat(transitCls, "\">").concat(transitQty || '—', "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0627\u0644\u0645\u0627\u0646\u064A\u0627 + \u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n      </div>\n\n      <div class=\"pd-prices-row\">\n        <div class=\"pd-price-box retail\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u0645\u0633\u062A\u0647\u0644\u0643</div>\n          <div class=\"pb-val\">").concat(retail > 0 ? posPriceTxt(retail, p.id) : '—', "</div>\n        </div>\n        <!-- (seq 2990 \u00B7 3008) \u0627\u0644\u062C\u0645\u0644\u0629 \u0648\u0627\u0644\u0623\u062F\u0646\u0649 \u0645\u062E\u0641\u064A\u064A\u0646 \u0633\u0648\u0627\u060C \u0648\u0632\u0631\u0651 \u0648\u0627\u062D\u062F \u0628\u064A\u0638\u0647\u0631\u0647\u0645: \u0633\u0643\u0631\u064A\u0646 \u0623\u0648 \u0632\u0628\u0648\u0646 \u062C\u0646\u0628\u0647 \u0645\u0627 \u0628\u064A\u0628\u064A\u0651\u0646 \u063A\u064A\u0631 \u0633\u0639\u0631\u0647 -->\n        <div class=\"pd-price-box wholesale\" data-px><div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629</div><div class=\"pb-val\">").concat(wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—', "</div></div>\n        ").concat(Number(p.net_cost) > 0 ? "<div class=\"pd-price-box\" data-px data-pd-min><div class=\"pb-label\">\u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0644\u0628\u064A\u0639</div><div class=\"pb-val\">".concat(posPriceTxt(Number(p.net_cost), p.id), "</div></div>") : '', "\n      </div>\n      <button type=\"button\" class=\"px-btn\" data-px-btn aria-pressed=\"false\" onclick=\"posPx()\">\u0623\u0638\u0647\u0631 \u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0648\u0627\u0644\u062C\u0645\u0644\u0629</button>\n\n      ").concat(storeUrl
 ? "<div style=\"display:flex;gap:8px;margin-bottom:10px\">\n        <a href=\"".concat(escH(storeUrl), "\" target=\"_blank\"\n          style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#f1f5f9;border-radius:10px;text-decoration:none;color:#0f172a;font-size:13px;font-weight:800;box-shadow:0 3px 10px rgba(31,52,143,0.3);\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n          <svg width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><polyline points=\"15 3 21 3 21 9\"/><line x1=\"10\" y1=\"14\" x2=\"21\" y2=\"3\"/></svg>\n        </a>\n        <button type=\"button\" data-store-share onclick=\"posShareStore('").concat(escH(String(p.id)), "')\" title=\"\u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0646\u062A\u062C \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631 \u0645\u0639 \u0627\u0644\u0632\u0628\u0648\u0646\"\n          style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#0f172a;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.6\" y1=\"13.5\" x2=\"15.4\" y2=\"17.5\"/><line x1=\"15.4\" y1=\"6.5\" x2=\"8.6\" y2=\"10.5\"/></svg>\n          \u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637\u0647\n        </button>\n        </div>")
 : "<button onclick=\"showToast('\u0644\u0627 \u064A\u0648\u062C\u062F \u0631\u0627\u0628\u0637 \u0645\u062A\u062C\u0631 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0646\u062A\u062C \u062D\u0627\u0644\u064A\u0627\u064B','inf')\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#e5e7eb;border-radius:10px;border:none;color:#5b6472;font-size:13px;font-weight:800;margin-bottom:10px;width:100%;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n        </button>", "\n\n      ").concat(p._is_offer && p._offer_items && p._offer_items.length > 1 ? "<button type=\"button\" data-offer-split onclick=\"closeProductDetail(); offerSplitById('".concat(escH(String(p.id)), "')\" style=\"width:100%;margin-bottom:8px;padding:11px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;font:inherit;font-weight:800;cursor:pointer\">\uD83E\uDDE9 \u0628\u064A\u0639\u0647\u0627 \u0645\u0646\u062A\u062C\u0627\u062A \u0645\u0646\u0641\u0635\u0644\u0629 \u0628\u062E\u0635\u0645 \u0627\u0644\u0639\u0631\u0636</button>") : '', "\n      ").concat((!p._is_offer && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? "<!-- (\u0627\u0644\u0645\u0627\u0644\u0643 seq B1048) \u0627\u0644\u0623\u062F\u0645\u0646 \u0645\u0646 \u0646\u0642\u0637\u0629 \u0627\u0644\u0628\u064A\u0639: \u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u00B7 \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u00B7 \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644 -->\n      <div data-pd-admin style=\"display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px\">\n        ".concat(Number(p.cost_price) ? "<div style=\"flex:1 1 100%;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:6px 10px\">\uD83D\uDCB2 \u0627\u0644\u062A\u0643\u0644\u0641\u0629: $ ".concat(Number(p.cost_price).toFixed(2), " <span style=\"color:#94a3b8;font-weight:700\">(\u0644\u0644\u0623\u062F\u0645\u0646 \u0641\u0642\u0637)</span></div>") : '', "\n        <a data-pd-mov href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=mov\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\uD83E\uDDFE \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629</a>\n        <a data-pd-edit href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=edit\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#f1f5f9;color:#0f172a;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\u270F\uFE0F \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644</a>\n      </div>") : '', "\n      ").concat(p._is_offer ? '' : "<button type=\"button\" data-relnet-open onclick=\"posRelNet('".concat(escH(String(p.id)), "')\" style=\"width:100%;min-height:44px;margin-bottom:10px;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;border-radius:10px;padding:10px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer\">\u0634\u0628\u0643\u0629 \u0627\u0644\u0639\u0644\u0627\u0642\u0627\u062A \u2014 \u0634\u0648 \u0628\u064A\u0631\u0643\u0628 \u0639\u0644\u064A\u0647 \u0648\u0634\u0648 \u0628\u062F\u0627\u0626\u0644\u0647</button>"), "\n      <button class=\"pd-add-btn\" ").concat((isEmpty && !p._is_offer) ? 'disabled style="background:#ccc;cursor:not-allowed;"' : '', " onclick=\"closeProductDetail(); addToCartFromDetail('").concat(p.id, "')\">\n        ").concat((isEmpty && !p._is_offer)
 ? '❌ غير متوفر في فرعك — معاينة فقط'
@@ -16769,6 +16781,68 @@ this.contentWindow.focus();
 }
 catch (_) { } };
 }
+function posSettings() {
+return __awaiter(this, void 0, void 0, function () {
+var m, el, close, C, e, nl, HOW, R, bx, r, v, all, L, err_2;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+m = GMTModal.open({ title: 'إعدادات نقطتي', id: 'pos-settings', body: '<div data-ps></div>' }), el = m.body.querySelector('[data-ps]');
+close = function () { try {
+m.close();
+}
+catch (_) { } };
+C = window.GMTPinCore, e = C && C.get(), nl = C && C.noLock && C.noLock();
+HOW = { screen: 'بيقفل مع شاشة الجهاز', leave: 'بيقفل كلّ ما طلعت', day: 'مرّة بالنهار', idle: 'إذا انترك' };
+R = [['lock', 'القفل والبصمة', nl ? 'موقّف: بيفتح بلا رمز' : e ? (e.bio ? 'بصمة أو وجه، ورمز' : 'رمز') + ' · ' + (HOW[C.how()] || '') : 'لسّا ما انحطّ رمز'],
+['scan', 'قارئ الباركود والصوت', 'التعريف والرنّة'], ['print', 'الطابعات والأجهزة', 'وصّل أو غيّر'], ['push', 'الإشعارات', 'شو بيوصلك على هالجهاز']];
+el.innerHTML = '<style>[data-ps] .r{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;font:inherit;text-align:start;cursor:pointer}[data-ps] .r b{flex:1;font-size:14.5px}[data-ps] .r small{color:#475569;font-size:12.5px;font-weight:700}[data-ps] h4{margin:14px 2px 8px;font-size:14px;font-weight:900}[data-ps] .b{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13.5px;font-weight:700}</style>' +
+R.map(function (r) { return '<button type="button" class="r" data-ps-go="' + r[0] + '"><b>' + r[1] + '</b><small>' + escH(r[2]) + '</small></button>'; }).join('') + '<h4>أغراض عندك مو للبيع</h4><div data-ps-box style="color:#475569;font-size:13px">عم نجيبها…</div>';
+el.onclick = function (ev) {
+var b = ev.target.closest('[data-ps-go]');
+if (!b)
+return;
+var k = b.dataset.psGo;
+close();
+if (k === 'lock') {
+if (window.GMTPinGo)
+GMTPinGo();
+}
+else if (k === 'scan')
+posDevices('scan');
+else if (k === 'print')
+posDevices();
+else if (k === 'push') {
+if (window.GMTPush)
+GMTPush.openPanel(['pos']);
+}
+else if (k === 'count')
+posCountBoxes();
+};
+bx = el.querySelector('[data-ps-box]');
+_b.label = 1;
+case 1:
+_b.trys.push([1, 4, , 5]);
+return [4, sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/gmt_settings?key=eq.spare_boxes&select=value', { headers: sbHeaders() }, 12000)];
+case 2:
+r = _b.sent();
+if (!r.ok)
+throw new Error('HTTP ' + r.status);
+return [4, r.json()];
+case 3:
+v = ((_b.sent())[0] || {}).value, all = Array.isArray(v) ? v : JSON.parse(v || '[]'), L = all.filter(function (x) { return x && x.branch === branch.key && Number(x.qty) > 0; });
+bx.innerHTML = (L.length ? '<div style="border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;overflow:hidden">' + L.map(function (x) { return '<div class="b"><span>' + escH(x.name) + (x.place ? ' <small style="color:#475569">(' + escH(x.place) + ')</small>' : '') + '</span><b>' + Number(x.qty) + '</b></div>'; }).join('') + '</div>' : 'ما في شي مسجّل على نقطتك.') +
+'<button type="button" class="r" data-ps-go="count" style="margin-top:8px;justify-content:center;font-weight:800">عدّها</button>';
+return [3, 5];
+case 4:
+err_2 = _b.sent();
+bx.textContent = 'ما قدرنا نجيبها. تأكّد من النت وافتح الشاشة من جديد.';
+return [3, 5];
+case 5: return [2];
+}
+});
+});
+}
 window.posWedge = function posWedge(raw, fromCard) {
 if (typeof currentUser === 'undefined' || !currentUser || !branch || !branch.key)
 return true;
@@ -16820,7 +16894,7 @@ function posBtnGuide() {
 if (window.GMTBtnGuide)
 return GMTBtnGuide.open();
 var s = document.createElement('script');
-s.src = "old/gmt-btnguide.js?v=20261215b1954";
+s.src = "old/gmt-btnguide.js?v=20261215b2024";
 s.onload = function () { return GMTBtnGuide.open(); };
 s.onerror = function () { return showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); };
 document.head.appendChild(s);

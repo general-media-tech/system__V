@@ -16,15 +16,17 @@
 <script src="gmt-tools.js?v=20261215b1934"></script>
   <script src="gmt-wedge.js?v=20261215b2020" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2021"></script>
+<script src="gmt-account.js?v=20261215b2024"></script>
 <script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-stock.js?v=20261215b785" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
+<script src="gmt-pricewalk.js?v=20261215b2024"></script><!-- (ADJ-F23) ترتيب الأسعار تصنيف ⇐ مجموعة -->
+<script src="gmt-store-sync.js?v=20261215b1348"></script><!-- سعر الجرد ⇐ المتجر فوراً -->
 <script src="gmt-ask.js?v=20261215b2021"></script>
 <script src="gmt-modal.js?v=20261215b1565"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
-<script src="gmt-balance.js?v=20261215b2021"></script>
+<script src="gmt-balance.js?v=20261215b2024"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <!-- ══ (١١ ت١ — Notes ٩ ت١ ٦:٣٦ ص) «اجمع كل شيء يحتاج إلى تسوية: فواتير النقل · البيع · الشراء · أيّ فاتورة · حتى هذه الأغلاط (لوحة التدقيق) — في أداة واحدة
@@ -58,10 +60,19 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   .ls img.th,.ls span.th{width:52px;height:52px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;object-fit:contain;vertical-align:middle;margin-inline-end:8px;display:inline-block}
   .ls span.th{font-size:10px;color:#94a3b8;text-align:center;line-height:52px}
   .ls .ms input{width:120px}
-  /* (ADJ-F21) جدول الأسعار الناقصة + اختيار سطر من فاتورة */
-  .npt{width:100%;border-collapse:collapse;font-size:12.5px}.npt th{position:sticky;top:-8px;background:#e2e8f0;padding:6px 4px;font-weight:900;z-index:1}.npt th:first-child{text-align:start}.npt td{padding:6px 4px;text-align:center;font-weight:800;line-height:1.5}
-  .npt tbody{border-top:1px solid #cbd5e1}.npt .nm{text-align:start}.npt .nm .th{display:block;margin:0 0 4px}.npt .nm span:not(.th){overflow-wrap:anywhere}.npt .no{color:#b91c1c}.npt .fx{text-align:start;font-weight:600;padding-top:0}
-  @media(min-width:700px){.npt .nm .th{display:inline-block;margin-inline-end:8px}}
+  /* (ADJ-F21 · ADJ-F23 seq 2985) جدول الأسعار: تصنيف ⇐ مجموعة ⇐ سطر لكلّ منتج · والموبايل: الاسم فوق والأسعار الخمسة تحته بعمدانها */
+  .card[data-card=np],.card[data-card=mp]{grid-column:1/-1}.card[data-card=np]>.ls,.card[data-card=mp]>.ls{max-height:78vh;padding-top:0;scroll-margin-top:64px}
+  .npt{width:100%;border-collapse:collapse;font-size:13px}.npt th{position:sticky;top:0;background:#e2e8f0;padding:8px 5px;font-weight:900;z-index:1}.npt .nm{text-align:start}.npt td{padding:6px 5px;text-align:center;font-weight:800;line-height:1.5;border-top:1px solid #e2e8f0}
+  .npt tr.ct td{background:#1e293b;color:#fff;text-align:start;font-size:13.5px}.npt tr.gr td{background:#f1f5f9;text-align:start;font-weight:900}.npt .nm>span:not(.th),.npt .gr td,.npt .ct td{overflow-wrap:anywhere}
+  .npt .nm .why{display:block;font-weight:600;font-size:12px}.npt .nm .ex2{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.npt .btn{min-height:40px;padding:4px 12px;font-size:12.5px}.npt .sg{border-color:#bbf7d0;background:#f0fdf4;color:#166534}
+  .npt .ed{display:block;margin:0}.npt .ed input{width:92px;height:40px;text-align:center;font-size:16px;padding:0 3px;border-color:#cbd5e1;background:#fff;color:#0f1219}.npt .no input{border-color:#f59e0b;background:#fffbeb}.npt .od input{border-color:#dc2626;background:#fef2f2}.npt .ed input.d{border-color:#2563eb;background:#eff6ff}
+  .npt small{display:block;font-size:11.5px;line-height:1.35;font-weight:800;margin-top:2px}.npt .no small,.npt .no .rv{color:#92400e}.npt .od small,.npt .od .rv{color:#b91c1c}.npt .sv{width:84px}.npt tr:not(.dirty) [data-sv]{visibility:hidden}
+  .nptb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0}.nptb .btn{min-height:44px}
+  @media(min-width:700px){.npt td.nm>span:not(.th){display:inline-block;vertical-align:middle;max-width:calc(100% - 66px)}}
+  @media(max-width:699px){.card[data-card=np],.card[data-card=mp]{padding:12px 10px}.card[data-card=np]>.ls,.card[data-card=mp]>.ls{padding:0 6px 8px}
+    .npt,.npt thead,.npt tbody{display:block}.npt thead{position:sticky;top:0;z-index:2}.npt tr{display:grid;grid-template-columns:minmax(0,.6fr) repeat(4,minmax(0,1fr))}.npt td,.npt th{display:block;padding:5px 2px}.npt th.nm,.npt th.sv{display:none}
+    .npt .pr{border-top:1px solid #cbd5e1;padding:4px 0}.npt .pr td{border:0}.npt td.nm,.npt tr.ct td,.npt tr.gr td{grid-column:1/-1}.npt tr.ct td,.npt tr.gr td{padding:7px 6px}.npt td.nm{display:flex;align-items:center;gap:4px}.npt td.nm>span:not(.th){flex:1;min-width:0}.npt .nm .th{flex:none}
+    .npt .pr>td:not(.nm):not(.sv){padding-top:2px}.npt .ro{padding-top:9px!important}.npt .ed input{width:100%;font-size:15px}.npt td.sv{grid-column:1/-1;width:auto}.npt tr:not(.dirty) td.sv{display:none}.npt td.sv .btn{width:100%;min-height:44px}}
   .npk{display:grid;place-items:center;width:100%}.npk .bx{background:#fff;border-radius:18px;padding:14px;width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;gap:10px}
   .npk input{height:44px;border:1.5px solid #cbd5e1;border-radius:11px;padding:0 12px;font:inherit;width:100%}.npk .rs{overflow:auto}.npk .rs button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;font:inherit;font-size:13px;background:none;border:0;border-top:1px solid #e2e8f0;padding:8px 2px;cursor:pointer;color:inherit}
   .npk .rs span{flex:1;min-width:0;overflow-wrap:anywhere}.npk .rs .th{flex:none;width:44px;height:44px;border-radius:8px;border:1px solid #e2e8f0;object-fit:contain;font-size:9px;text-align:center;line-height:44px;color:#94a3b8}.npk .u{font-size:15px;color:#166534}
@@ -157,7 +168,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       var goods = it.filter(function (x) { return x && Number(x.qty || 0) > 0 && x.id && !/أصل للمحل|سجلّ الأصول|استخدام شخصي/.test(String(x.notes || '')); });
       if (!Object.keys(mv).length) { if (goods.length) legacy.push(v); return; }
       var miss = goods.filter(function (x) { return Number(mv[x.id] || 0) < Number(x.qty || 0) && !REL.test(String(x.notes || '')); });
-      /* (ADJ-F22 · seq 2916) بطاقة اندمجت أو انحذفت بعد الترحيل ⇒ «ما نُقل» مكتوب على معرّفها القديم والفاتورة صارت على الجديد.
+      /* (ADJ-F23 · seq 2916) بطاقة اندمجت أو انحذفت بعد الترحيل ⇒ «ما نُقل» مكتوب على معرّفها القديم والفاتورة صارت على الجديد.
          نفس الكميّة بالضبط على معرّف ما عاد بالفاتورة ⇐ السطر داخل المخزون غالباً، ما بينعدّ ناقص (كلّ معرّف قديم بيغطّي سطر واحد) */
       var ids = {}; it.forEach(function (x) { if (x && x.id) ids[String(x.id)] = 1; });
       var old = Object.keys(mv).filter(function (k) { return !ids[k] && num(mv[k]) > 0; }).map(function (k) { return num(mv[k]); });
@@ -302,12 +313,42 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
      وهون: كلّ منتج إله كمّية أو فاتورة وسعر مبيعه أو كلفته فاضي — بلا فاتورة أوّلاً — وكلّ سطر بزرّ تعديل مباشر. */
   /* (A1844/A1936 «ما في داعي كل شوي يفتح لك المنتج … قائمة اللي بدهم تعديل») تعبئة السعر بسطره — للأدمن بس. ما بيلمس كمّيات ولا فواتير.
      الشرط بالرابط (القيمة القديمة) ⇐ إذا تغيّر الرقم من جهاز تاني ما منكتب فوقه. علامات <!--e--> بتشيل الخانات من «نسخ التقرير». */
-  var COLS = { price: 'سعر المبيع $', cost_price: 'الكلفة $', net_cost: 'الحدّ الأدنى للبيع $' };
+  var COLS = { price: 'سعر المبيع $', wholesale_price: 'سعر الجملة $', cost_price: 'الكلفة $', net_cost: 'الحدّ الأدنى للبيع $' };
   function isAdm() { try { return !!(window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
-  function edBox(id, col, sug) {
-    if (!isAdm()) return '';
-    return '<!--e--><span class="ed" data-ed="' + esc(id) + '" data-col="' + col + '"><input type="number" min="0" step="0.01" inputmode="decimal" placeholder="' + COLS[col] + '" aria-label="' + COLS[col] + '"><button type="button" class="btn p" data-sv>حفظ</button>' +
-      (sug ? '<button type="button" class="btn sg" data-sg="' + sug.u + '">' + sug.u + '$ من ' + esc(sug.inv) + (sug.extra ? ' (بلا مصاريفها)' : '') + '</button>' : '') + (col === 'cost_price' && pool.length ? '<button type="button" class="btn" data-npick>اختار من فاتورة</button>' : '') + '</span><!--/e-->';
+  /* (ADJ-F23 · seq 2985 «يعرض لي كل الأسعار … جدول … وشوفيه نقص») سطر واحد لكلّ منتج: عدد · مبيع · جملة · أدنى · كلفة.
+     الترتيب (تصنيف ⇐ مجموعة ⇐ اسم) وفحص الأرقام الغلط من gmt-pricewalk نفسه. الكلفة بتنكتب بس إذا فاضية — تغييرها من «تعديل».
+     drafts: اللي كتبته وما حفظته، لحتى ما يروح لمّا يرجع الجدول ينرسم. */
+  var drafts = {}, allOn = false, allMiss = false;
+  function edBox(p, col, v) {
+    var k = p.id + '|' + col, d = drafts[k];
+    return '<!--e--><span class="ed" data-ed="' + esc(p.id) + '" data-col="' + col + '"><input inputmode="decimal" autocomplete="off" aria-label="' + COLS[col] + ' ' + esc(p.name) + '" value="' + esc(d != null ? d : v || '') + '"' + (d != null ? ' class="d"' : '') + '></span><!--/e-->';
+  }
+  function oddOf(p) {
+    var f = window.GMTPriceWalk && GMTPriceWalk._odd; if (!f) return {};
+    var pr = num(p.price), low = num(p.net_cost), c = num(p.cost_price);
+    return { price: f({ price: pr }, c), wholesale_price: f({ price: pr, wholesale_price: num(p.wholesale_price) }, 0), net_cost: f({ price: pr, net_cost: low }, 0) || f({ net_cost: low }, c) };
+  }
+  function qtyOf(p) { return cols.reduce(function (s, c) { return s + (c.include_in_total ? num(p[c.key_name]) : 0); }, 0); }
+  function anyMiss(p) { return !(num(p.price) > 0 && num(p.wholesale_price) > 0 && num(p.net_cost) > 0 && costOf(p) > 0); }
+  /* at: data-np أو data-mp · note(p): سطر الشرح تحت الاسم */
+  function priceTable(list, at, note, buy) {
+    var T = window.GMTPriceWalk ? GMTPriceWalk._tree(list) : [{ cat: 'كلّ المنتجات', n: list.length, groups: [{ name: 'كلّ المجموعات', items: list }] }];
+    var row = function (p) {
+      var adm = isAdm(), od = oddOf(p), dirty = false;
+      var tds = ['price', 'wholesale_price', 'net_cost', 'cost_price'].map(function (k) {
+        var v = k === 'cost_price' ? costOf(p) : num(p[k]), o = od[k] || '', w = !(v > 0) ? 'ناقص' : o ? o.replace(/^[^)]*\) /, '').replace(/ \([^(]*$/, '') : '', ed = adm && (k !== 'cost_price' || !(v > 0));
+        if (ed && drafts[p.id + '|' + k] != null) dirty = true;
+        return '<td class="' + (!(v > 0) ? 'no' : o ? 'od' : '') + (ed ? '' : ' ro') + '" data-c="' + k + '"' + (o ? ' title="' + esc(o) + '"' : '') + '>' + (v > 0 ? '<span class="rv"' + (ed ? ' hidden' : '') + '>' + v + '$ </span>' : '') + (ed ? edBox(p, k, v) : '') + (w ? '<small>' + esc(w) + '</small>' : '') + '</td>';
+      }).join('');
+      var sug = buy && buy[String(p.id)], n = note ? note(p) : '';
+      var ex = adm && !(costOf(p) > 0) ? (sug ? '<button type="button" class="btn sg" data-sg="' + sug.u + '">' + sug.u + '$ من ' + esc(sug.inv) + (sug.extra ? ' (بلا مصاريفها)' : '') + '</button>' : '') + (pool.length ? '<button type="button" class="btn" data-npick>اختار من فاتورة</button>' : '') : '';
+      return '<tr class="pr' + (dirty ? ' dirty' : '') + '" ' + at + '="' + esc(p.id) + '"><td class="nm">' + thumb(p) + '<span>' + esc(p.name) + ' <a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>' +
+        (n ? '<span class="why">' + n + '</span>' : '') + (ex ? '<!--e--><span class="ex2">' + ex + '</span><!--/e-->' : '') + '</span></td><td class="ro">' + qtyOf(p) + '</td>' + tds + (adm ? '<td class="sv"><!--e--><button type="button" class="btn p" data-sv>حفظ</button><!--/e--></td>' : '') + '</tr>';
+    };
+    var span = isAdm() ? 7 : 6;
+    return '<table class="npt"><thead><tr><th class="nm">المنتج</th><th>عدد</th><th>مبيع</th><th>جملة</th><th>أدنى</th><th>كلفة</th>' + (isAdm() ? '<th class="sv"></th>' : '') + '</tr></thead><tbody>' + T.map(function (c) {
+      return '<tr class="ct"><td colspan="' + span + '">' + esc(c.cat) + ' (' + c.n + ')</td></tr>' + c.groups.map(function (g) { return '<tr class="gr"><td colspan="' + span + '">' + esc(g.name) + ' (' + g.items.length + ')</td></tr>' + g.items.map(row).join(''); }).join('');
+    }).join('') + '</tbody></table>';
   }
   /* آخر سعر شراء حقيقي بالدولار: فاتورة واصلة — لا تسوية (سعرها تقديري) ولا بالطريق */
   function buyMap(rows) {
@@ -354,31 +395,45 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       if (e.target === ov || e.target === m.el || e.target.closest('[data-x]')) { close(); return; }
       var b = e.target.closest('[data-i]'); if (!b) return; var l = cur[+b.dataset.i];
       if (!(await GMTAsk.confirm('كلفة «' + p.name + '» بتصير ' + l.u + '$ من سطر «' + l.n + '» بالفاتورة ' + l.inv + (l.extra ? '. هالفاتورة إلها مصاريف شحن، والرقم بلاها.' : '.'), { title: 'نفس القطعة؟', okText: 'إي، احفظها' }))) return;
-      close(); ed.querySelector('input').value = l.u; ed.dataset.why = 'من ' + l.inv + ' — ' + l.n; saveEd(ed);
+      close(); setEd(ed, l.u); ed.dataset.why = 'من ' + l.inv + ' — ' + l.n; saveEd(ed);
     });
   }
   async function wr(method, path, body, prefer) {
     var d = db(), x = await fetch(d.url + '/rest/v1/' + path, { method: method, headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: prefer }, body: JSON.stringify(body) });
     if (!x.ok) throw new Error('HTTP ' + x.status); return /representation/.test(prefer) ? x.json() : null;
   }
-  async function saveEd(ed) {
-    var id = ed.dataset.ed, col = ed.dataset.col, p = (prods || []).find(function (q) { return String(q.id) === id; }), inp = ed.querySelector('input'), bt = ed.querySelector('[data-sv]'), v = num(inp.value);
+  function normN(v) { return String(v == null ? '' : v).trim().replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace('٫', '.'); }
+  function setEd(ed, v) { var i = ed.querySelector('input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }
+  function dirtyEd(e) { var p = (prods || []).find(function (q) { return String(q.id) === e.dataset.ed; }), s = normN(e.querySelector('input').value), o = p ? num(p[e.dataset.col]) : 0; return s === '' ? o > 0 : Number(s) !== o; }
+  /* بيحفظ كلّ اللي تغيّر بسطر المنتج بكتابة وحدة، بشرط إنّ ولا رقم منهم تغيّر من جهاز تاني */
+  async function saveEd(ed, next) {
+    var row = ed.closest('.pr'), id = ed.dataset.ed, p = (prods || []).find(function (q) { return String(q.id) === id; }), bt = row.querySelector('[data-sv]');
     if (!p || bt.disabled) return;
-    if (!(v > 0)) { await GMTAsk.alert('اكتب رقماً أكبر من صفر.', { title: 'ما انحفظ' }); inp.focus(); return; }
+    var eds = [].slice.call(row.querySelectorAll('[data-ed]')).filter(dirtyEd); if (!eds.length) { if (num(p[ed.dataset.col]) > 0) return; eds = [ed]; }
+    var body = {}, why = {}, wrong = eds.filter(function (e) { var s = normN(e.querySelector('input').value); body[e.dataset.col] = Number(s); why[e.dataset.col] = e.dataset.why || ''; return !/^\d*\.?\d+$/.test(s) || !(Number(s) > 0); })[0];
+    if (wrong) { await GMTAsk.alert('اكتب ' + COLS[wrong.dataset.col].replace(' $', '') + ' رقماً أكبر من صفر.', { title: 'ما انحفظ' }); wrong.querySelector('input').focus(); return; }
     bt.disabled = true;
-    var sale = col === 'price' ? v : num(p.price), cost = col === 'cost_price' ? v : num(p.cost_price), low = col === 'net_cost' ? v : num(p.net_cost);
-    var bad = sale && cost && sale < cost ? 'سعر المبيع (' + sale + '$) أقلّ من الكلفة (' + cost + '$)' : (col !== 'cost_price' && low && sale && low > sale) ? 'الحدّ الأدنى (' + low + '$) أعلى من سعر المبيع (' + sale + '$)' : (col === 'net_cost' && cost && low < cost) ? 'الحدّ الأدنى (' + low + '$) أقلّ من الكلفة (' + cost + '$)' : '';
-    if (bad && !(await GMTAsk.confirm(bad + ' — أحفظه؟', { title: 'تأكّد من الرقم', okText: 'احفظ' }))) { bt.disabled = false; return; }
-    var old = p[col], cond = num(old) > 0 ? col + '=eq.' + encodeURIComponent(old) : 'or=(' + col + '.is.null,' + col + '.eq.0)', body = {}; body[col] = v; bt.textContent = '…';
-    var back; try { back = await wr('PATCH', 'products?id=eq.' + encodeURIComponent(id) + '&' + cond, body, 'return=representation'); }
+    var at = function (k) { return body[k] != null ? body[k] : num(p[k]); }, ch = function () { return [].some.call(arguments, function (k) { return body[k] != null; }); };
+    var sale = at('price'), whole = at('wholesale_price'), cost = at('cost_price'), low = at('net_cost'), bad = [];
+    if (sale && cost && sale < cost) bad.push('سعر المبيع (' + sale + '$) أقلّ من الكلفة (' + cost + '$)');
+    if (ch('price', 'wholesale_price') && whole && sale && whole > sale) bad.push('سعر الجملة (' + whole + '$) أعلى من سعر المبيع (' + sale + '$)');
+    if (ch('price', 'net_cost') && low && sale && low > sale) bad.push('الحدّ الأدنى (' + low + '$) أعلى من سعر المبيع (' + sale + '$)');
+    if (ch('net_cost') && cost && low < cost) bad.push('الحدّ الأدنى (' + low + '$) أقلّ من الكلفة (' + cost + '$)');
+    if (bad.length && !(await GMTAsk.confirm(bad.join('\n') + ' — أحفظه؟', { title: 'تأكّد من الرقم', okText: 'احفظ' }))) { bt.disabled = false; return; }
+    var old = {}, keys = Object.keys(body), cond = [], ors = [];
+    keys.forEach(function (k) { old[k] = p[k]; if (num(p[k]) > 0) cond.push(k + '=eq.' + encodeURIComponent(p[k])); else ors.push('(' + k + '.is.null,' + k + '.eq.0)'); });
+    if (ors.length) cond.push(ors.length > 1 ? 'and=(' + ors.map(function (x) { return 'or' + x; }).join(',') + ')' : 'or=' + ors[0]);   /* or= ما بينعاد مرّتين بنفس الرابط */
+    bt.textContent = '…';
+    var back; try { back = await wr('PATCH', 'products?id=eq.' + encodeURIComponent(id) + '&' + cond.join('&'), body, 'return=representation'); }
     catch (e) { bt.disabled = false; bt.textContent = 'حفظ'; await GMTAsk.alert('ما انحفظ: ' + e.message, { title: 'خطأ' }); return; }
     if (!Array.isArray(back) || !back.length) { bt.disabled = false; bt.textContent = 'حفظ'; await GMTAsk.alert('هالرقم تغيّر من مكان تاني — اضغط «فحصٌ جديد» لتشوف الجديد.', { title: 'ما كتبنا فوقه' }); return; }
-    p[col] = v;
+    keys.forEach(function (k) { p[k] = body[k]; delete drafts[id + '|' + k]; });
     var who = ''; try { who = (GMTRole.name && GMTRole.name()) || 'admin'; } catch (_) {}
-    wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who, page: 'أداة_التسويات.html', action: 'missing_fill', entity: 'products', entity_id: id, entity_name: p.name, field: col, old_value: old == null ? null : String(old), new_value: String(v), reason: 'أداة التسويات' + (ed.dataset.why ? ' · ' + ed.dataset.why : ''), sovereign: false }, 'return=minimal').catch(function (e) { var m = 'الرقم انحفظ لـ«' + p.name + '»، بس سجلّ «مين غيّر» ما انكتب — ' + (e && e.message || e); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'audit_write' }); } catch (_) {} GMTAsk.alert(m, { title: 'تنبيه' }); });   /* (SH-F29) */
+    keys.forEach(function (col) { wr('POST', 'gmt_audit', { at: new Date().toISOString(), actor: who, page: 'أداة_التسويات.html', action: 'missing_fill', entity: 'products', entity_id: id, entity_name: p.name, field: col, old_value: old[col] == null ? null : String(old[col]), new_value: String(body[col]), reason: 'أداة التسويات' + (why[col] ? ' · ' + why[col] : ''), sovereign: false }, 'return=minimal').catch(function (e) { var m = 'الرقم انحفظ لـ«' + p.name + '»، بس سجلّ «مين غيّر» ما انكتب — ' + (e && e.message || e); try { if (window.GMTBug && GMTBug.log) GMTBug.log('error', m, { type: 'audit_write' }); } catch (_) {} GMTAsk.alert(m, { title: 'تنبيه' }); }); });   /* (SH-F29) */
     /* البطاقتين بينحسبوا من جديد من نفس البيانات ⇐ السطر المكتمل بيطلع وبيضلّ اللي لسّا ناقص */
     for (var i = 0; i < rep.length; i++) if (rep[i].id === 'np' || rep[i].id === 'mp') { var sev = rep[i].sev; rep[i] = await (rep[i].id === 'np' ? noPrice : minOdd)(); rep[i].sev = sev; repaint(i); }
     head();
+    if (next) { var n = $('list').querySelector('[' + next.at + '="' + CSS.escape(next.id) + '"] [data-col="' + next.col + '"] input'); if (n) { n.focus({ preventScroll: true }); n.select(); n.closest('.pr').scrollIntoView({ block: 'nearest' }); } }
   }
   /* (seq 2739 «في شغلات موجوده بالفواتير مدى ليش عم تسالني عن سعر تكلفتها») كلفة فاضية وإلها فاتورة واصلة بلا مصاريف
      ⇐ بتنكتب لحالها (للأدمن · بشرط إنّها لسّا فاضية · مع سطر بالسجلّ). فاتورة إلها مصاريف أو عهدة CN ⇐ بتضلّ اقتراح بزرّ. */
@@ -404,7 +459,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     var r = { id: 'np', title: 'منتجات أسعارها ناقصة (مبيع · كلفة) — مع وبلا فاتورة',
       what: 'منتجٌ موجود منه بالفروع أو بالطريق، وسعر مبيعه أو كلفته فاضي (0). الخلصان ما بينطلب سعره لحتى توصل منه قطعة. يلي «بلا فاتورة» ما إلها ولا فاتورة شراء تعطي كلفتها.',
       impact: 'سعر المبيع الفاضي ⇒ ما بينباع صح من نقطة البيع والمتجر · الكلفة الفاضية ⇒ الربح ورأس المال بينحسبوا غلط.',
-      fix: 'اكتب الرقم الناقص بسطر المنتج واضغط «حفظ». الزرّ الأخضر بيحطّ كلفته من آخر فاتورة شراء واصلة. إذا إله فاتورة شراء سعرها فاضي صلّحها من بطاقة «فواتير شراء فيها نقص» فوق — كلفته بتتعبّى منها.',
+      fix: 'الجدول مرتّب تصنيف تصنيف ومجموعة مجموعة، وكلّ منتج بسطر فيه كلّ أسعاره. اكتب الرقم الناقص بسطره واضغط «حفظ». الزرّ الأخضر بيحطّ كلفته من آخر فاتورة شراء واصلة. إذا إله فاتورة شراء سعرها فاضي صلّحها من بطاقة «فواتير شراء فيها نقص» فوق — كلفته بتتعبّى منها.',
       actions: [['مراجعة الأسعار والمشتريات', 'مراجعة_الأسعار_والمشتريات.html', 0]], lines: [], count: 0 };
     var rows; try { rows = await invoices(); await stockData(); } catch (e) { r.err = e; return r; }
     var hasId = {}, hasBc = {}, way = {}, buy = buyMap(rows), filled = await fillCosts(buy);
@@ -427,14 +482,19 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (o.length) r.lines.push('<b>' + o.length + ' منتجاً</b> · منها <b style="color:#b91c1c">' + noInv + ' بلا فاتورة شراء</b>');
     /* (ADJ-F21 · seq 2921) جدول متل الفاتورة: كلّ الأسعار جنب بعض، والخانات الناقصة تحت المنتج */
     pool = invLines(rows);
-    var cell = function (v) { return '<td' + (v > 0 ? '>' + v + '$' : ' class="no">ناقص') + '</td>'; };
-    var rowOf = function (x) {
-      var p = x.p;
-      return '<tbody data-np="' + esc(p.id) + '"><tr><td class="nm">' + thumb(p) + '<span>' + esc(p.name) + '</span></td><td>' + x.q + '</td>' + cell(num(p.price)) + cell(num(p.net_cost)) + cell(costOf(p)) + '</tr>' +
-        '<tr><td colspan="5" class="fx">ناقص: <b style="color:#b91c1c">' + x.miss.join(' و') + '</b>' + (x.inv ? '' : ' · <b style="color:#b91c1c">بلا فاتورة</b>') +
-        ' <a href="inventory.html?pid=' + encodeURIComponent(p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>' + (num(p.price) > 0 ? '' : edBox(p.id, 'price')) + (costOf(p) > 0 ? '' : edBox(p.id, 'cost_price', buy[String(p.id)])) + '</td></tr></tbody>';
+    var by = {}; o.concat(later).forEach(function (x) { by[String(x.p.id)] = x; });
+    var note = function (p) {
+      var x = by[String(p.id)], bill = x ? x.inv : !!(hasId[String(p.id)] || (p.barcode && hasBc[nz(p.barcode)]));
+      return [x && x.miss.length ? 'ناقص: <b style="color:#b91c1c">' + x.miss.join(' و') + '</b>' : '', bill ? '' : '<b style="color:#b91c1c">بلا فاتورة</b>'].filter(Boolean).join(' · ');
     };
-    var table = function (l) { return '<table class="npt"><thead><tr><th>المنتج</th><th>عدد</th><th>مبيع</th><th>أدنى</th><th>كلفة</th></tr></thead>' + l.map(rowOf).join('') + '</table>'; };
+    var table = function (l) { return priceTable(l.map(function (x) { return x.p || x; }), 'data-np', note, buy); };
+    if (allOn) {
+      var gaps = prods.filter(anyMiss), show = allMiss ? gaps : prods;
+      r.lines.push('<!--e--><span class="nptb"><button type="button" class="btn" data-allmiss aria-pressed="' + allMiss + '">' + (allMiss ? 'اعرض الكلّ (' + prods.length + ')' : 'الناقص بس (' + gaps.length + ')') + '</button><button type="button" class="btn" data-allp>سكّر كلّ الأسعار</button></span><!--/e-->');
+      r.lines.push(show.length ? table(show) : 'ولا سعر ناقص.');
+      return r;
+    }
+    r.lines.push('<!--e--><span class="nptb"><button type="button" class="btn" data-allp>كلّ الأسعار (' + prods.length + ')</button></span><!--/e-->');
     if (o.length) r.lines.push(table(o));
     if (later.length) r.lines.push('<details data-np-later><summary style="cursor:pointer;font-weight:800;color:#334155;padding:11px 0">' + later.length + ' منتج خلصان (ولا قطعة بالفروع ولا بالطريق) — مو مطلوب هلّق</summary>' + table(later) + '</details>');
     return r;
@@ -456,8 +516,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       return why ? { p: p, m: m, why: why } : null;
     }).filter(Boolean).sort(function (a, b) { return b.m - a.m; });
     r.count = o.length; r.shown = o.length;
-    r.lines = o.map(function (x) { return thumb(x.p) + esc(x.p.name) + ' — الحدّ الأدنى <b style="color:#b91c1c">' + x.m + '$</b> ' + esc(x.why) +
-      ' <a href="inventory.html?pid=' + encodeURIComponent(x.p.id) + '&view=edit" target="_blank" rel="noopener" style="font-weight:900;color:#D5001C;white-space:nowrap">تعديل ←</a>' + edBox(x.p.id, 'net_cost'); });
+    var why = {}; o.forEach(function (x) { why[String(x.p.id)] = x; });
+    if (o.length) r.lines = ['<!--e--><span class="nptb"><button type="button" class="btn" data-allp="open">كلّ الأسعار (' + prods.length + ')</button></span><!--/e-->',
+      priceTable(o.map(function (x) { return x.p; }), 'data-mp', function (p) { var x = why[String(p.id)]; return 'الحدّ الأدنى <b style="color:#b91c1c">' + x.m + '$</b> ' + esc(x.why); })];
     return r;
   }
   async function unbilled() {
@@ -618,7 +679,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   }
   function cardHTML(r) {
       var cls = r.err ? '' : (r.count > 0 ? r.sev : 'g');
-      return '<div class="card ' + cls + '"><div class="hd"><b>' + esc(r.title) + '</b><span class="cnt">' + (r.err ? '؟' : r.count) + '</span></div>' +
+      return '<div class="card ' + cls + '" data-card="' + esc(r.id) + '"><div class="hd"><b>' + esc(r.title) + '</b><span class="cnt">' + (r.err ? '؟' : r.count) + '</span></div>' +
         (r.err ? '<div class="warn" style="margin-top:8px">تعذّرت قراءة هذه الحالة (' + esc(r.err.message || r.err) + ') — قد يكون الجدول غير موجود في قاعدتك.</div>'
           : (r.count === 0 ? '<div class="ex" style="color:#166534;font-weight:800">سليم — لا شيء يحتاج تسوية.</div>' + (r.id === 'np' && r.lines.length ? '<div class="ls">' + r.lines.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>' : '')
             : '<div class="ex"><span class="k">ما هذا؟</span> ' + esc(r.what) + '</div><div class="ex"><span class="k">ما أثره؟</span> ' + esc(r.impact) + '</div><div class="ex"><span class="k">التصرّف الصحيح:</span> ' + esc(r.fix) + '</div>' +
@@ -626,10 +687,10 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
               '<div class="act">' + r.actions.map(function (a) { return '<a class="btn' + (a[2] ? ' p' : '') + '" href="' + esc(a[1]) + '">' + esc(a[0]) + '</a>'; }).join('') + '</div>')) + '</div>';
   }
   /* بطاقة وحدة بس بترجع تنرسم ⇐ الرقم اللي عم تكتبه بغير بطاقة ما بينمسح والفحص شغّال */
-  function repaint(i) { var L = $('list'), c = L.children[i], sc = c && c.querySelector('.ls') ? c.querySelector('.ls').scrollTop : 0, t = document.createElement('div'); t.innerHTML = cardHTML(rep[i]); var n = t.firstElementChild; if (c) L.replaceChild(n, c); else L.appendChild(n); var ls = n.querySelector('.ls'); if (ls) ls.scrollTop = sc; }
+  function repaint(i) { var L = $('list'), c = L.children[i], sc = c && c.querySelector('.ls') ? c.querySelector('.ls').scrollTop : 0, t = document.createElement('div'); t.innerHTML = cardHTML(rep[i]); var n = t.firstElementChild, lo = c && c.querySelector('details[open]'), ln = lo && n.querySelector('details'); if (ln) ln.open = true; if (c) L.replaceChild(n, c); else L.appendChild(n); var ls = n.querySelector('.ls'); if (ls) ls.scrollTop = sc; }
   async function run() {
     if (!db()) { $('list').innerHTML = '<div class="warn">إعدادات القاعدة غير محمّلة.</div>'; return; }
-    inv = null; prods = null; $('list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('sum').innerHTML = '';
+    inv = null; prods = null; drafts = {}; $('list').innerHTML = '<div class="em">جارٍ الفحص…</div>'; $('sum').innerHTML = '';
     var SEV = { ms: 'o', tr: 'r', sh: 'o', se: 'r', pg: 'o', np: 'o', du: 'o', su: 'o', or: 'o', ub: 'o', nm: 'o', ex: 'o' };
     var jobs = [transfers, shortages, sealed, purGaps, noPrice, minOdd, notCounted, dups, surplus, orphans, unbilled, soldNoMove, expenses];
     rep = []; var my = ++runNo;
@@ -646,6 +707,12 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (!row) return; var d = msDraft[row.dataset.ms] = msDraft[row.dataset.ms] || {};
     if (t.matches('select')) d.loc = t.value; else if (t.matches('input')) d.q = t.value;
   }
+  async function npPaint() { for (var i = 0; i < rep.length; i++) if (rep[i].id === 'np') { var sev = rep[i].sev; rep[i] = await noPrice(); rep[i].sev = sev; repaint(i); } }
+  $('list').addEventListener('input', function (e) {
+    var ed = e.target.closest('[data-ed]'); if (!ed) return; var k = ed.dataset.ed + '|' + ed.dataset.col, d = dirtyEd(ed), row = ed.closest('.pr');
+    delete ed.dataset.why; if (d) drafts[k] = e.target.value; else delete drafts[k];
+    e.target.classList.toggle('d', d); row.classList.toggle('dirty', [].some.call(row.querySelectorAll('[data-ed]'), dirtyEd));
+  });
   $('list').addEventListener('input', msKeep);
   $('list').addEventListener('change', msKeep);
   $('list').addEventListener('click', function (e) {
@@ -653,11 +720,17 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (e.target.closest('[data-mssave]')) { msSave(); return; }
     if (no) { no.disabled = true; msAnswer(no.closest('[data-ms]').dataset.ms, true); return; }
     if (back) { back.disabled = true; msAnswer(back.dataset.msback, false); return; }
-    var pk = e.target.closest('[data-npick]'); if (pk) { openPick(pk.closest('[data-ed]')); return; }
-    var g = e.target.closest('[data-sg]'), b = g || e.target.closest('[data-sv]'); if (!b) return; var ed = b.closest('[data-ed]');
-    if (g) ed.querySelector('input').value = g.dataset.sg; saveEd(ed);
+    var al = e.target.closest('[data-allp]'); if (al) { allOn = al.dataset.allp === 'open' || !allOn; allMiss = false; npPaint().then(function () { var c = $('list').querySelector('[data-card=np]'); if (c) { c.querySelector('.ls').scrollTop = 0; c.querySelector('.ls').scrollIntoView({ block: 'start' }); } }); return; }
+    if (e.target.closest('[data-allmiss]')) { allMiss = !allMiss; npPaint().then(function () { var l = $('list').querySelector('[data-card=np] .ls'); if (l) l.scrollTop = 0; }); return; }
+    var row = e.target.closest('.pr'); if (!row) return; var ce = row.querySelector('[data-col=cost_price]');
+    if (e.target.closest('[data-npick]')) { openPick(ce); return; }
+    var g = e.target.closest('[data-sg]'); if (g) { setEd(ce, g.dataset.sg); saveEd(ce); return; }
+    if (e.target.closest('[data-sv]')) saveEd([].slice.call(row.querySelectorAll('[data-ed]')).filter(dirtyEd)[0] || row.querySelector('[data-ed]'));
   });
-  $('list').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-ed] input')) { e.preventDefault(); saveEd(e.target.closest('[data-ed]')); } });
+  $('list').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-ed] input')) {   /* Enter: احفظ وانزل لنفس العمود بالسطر الجاي */
+    e.preventDefault(); var ed = e.target.closest('[data-ed]'), row = ed.closest('.pr'), at = row.hasAttribute('data-mp') ? 'data-mp' : 'data-np', L = [].slice.call(row.closest('table').querySelectorAll('[data-col="' + ed.dataset.col + '"]')), n = L[L.indexOf(ed) + 1];
+    if (!row.classList.contains('dirty') && num(e.target.value) > 0) { if (n) { n.querySelector('input').focus(); n.querySelector('input').select(); } return; }
+    saveEd(ed, n && { at: at, id: n.dataset.ed, col: ed.dataset.col }); } });
   $('cp').addEventListener('click', function () {
     var t = 'تقرير أداة التسويات — ' + new Date().toLocaleString('ar-SY') + '\n' + rep.map(function (r) { return '• ' + r.title + ': ' + (r.err ? 'تعذّر الفحص' : r.count) + (r.count && !r.err ? '\n   ' + r.lines.map(function (l) { return String(l).replace(/<!--e-->.*?<!--\/e-->/g, '').replace(/<\/t[dh]>(?=<t)/g, ' · ').replace(/<\/tr>/g, '\n   ').replace(/<[^>]+>/g, ''); }).join('\n   ') : ''); }).join('\n');
     try { navigator.clipboard.writeText(t); GMTAsk.alert('نُسخ التقرير.', { title: 'تمّ' }); } catch (_) {}
@@ -668,8 +741,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b2021" defer></script>
-<script src="gmt-pwa.js?v=20261215b2021"></script>
-<script src="gmt-whatsnew.js?v=20261215b2021"></script>
+<script src="gmt-pwa.js?v=20261215b2024"></script>
+<script src="gmt-whatsnew.js?v=20261215b2024"></script>
 <script src="gmt-refresh.js?v=20261215b2020"></script>
 </body>
 </html>
