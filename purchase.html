@@ -5238,7 +5238,7 @@ function _expensesTotal(){
 /* (seq B1238 · B1244 — الجذر) أسعار المنتج (الكلفة · المبيع · الجملة · الحدّ الأدنى) بتنكتب بس من «آخر شراء حقيقي»:
    كانت أيّ فاتورة بتنحفظ (حتى قديمة من أيار) تكتب أسعارها فوق الأحدث — EU-2026-0003 انحفظت ٢٨ ت٢ ⇐ ٦٩ منتج رجعوا لأسعار أيار
    (Mini 2 ⇐ 128 · الشاحن الثلاثي ⇐ 1.06 = بند بسعر 0 + حصّته من الشحن) · وفاتورة «تسوية» (جرد) ما بتغيّر سعر أبداً (A1189). */
-function poNm(r){ return window.GMTPoName?GMTPoName.of(r):((r&&r.inv_number)||'—'); }   /* PUR-F94: اسم الفاتورة بدل رقمها */
+function poNm(r){ return window.GMTPoName?GMTPoName.of(r):((r&&r.inv_number)||'—'); }   /* PUR-F95: اسم الفاتورة بدل رقمها */
 function _purIsSettle(s){ return /تسوية/.test(String((s&&s.supplier)||'')+' '+String((s&&s.inv_number)||'')+' '+String((s&&s.notes)||'')); }
 function _purNewerFor(pid, invId, invDate){
   const d=String(invDate||'').slice(0,10); if(!d) return null;
@@ -5744,7 +5744,7 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
   
   ov.querySelector('#arr-cancel').onclick=()=>_gmtM_SH_D04q_3.close();
   /* (TASK-B0549 · A1004 P4 «الموظّف يمسح كلّ قطعة ⇐ مطابقة الفاتورة ⇐ صحّ/نقص/زيادة») المسح بيعبّي «ينقل الآن» — والترحيل نفسه ما تغيّر */
-  try{ if(window.GMTScanRecv) window._arrScan=GMTScanRecv.attach(ov, items, { label:poNm(s), productOf: pid=>(prods||[]).find(p=>String(p.id)===pid)||null, extraBarcodes: pid=>(window._arrProdBar||{})[pid]||[], remainOf: pid=>{ const it=items.find(x=>String(x.id)===String(pid)); return Math.max(0,(Number(it&&it.qty)||0)-Number(moved[pid]||0)); } }); }catch(e){ console.warn('[scanrecv]',e&&e.message); }
+  try{ if(window.GMTScanRecv) window._arrScan=GMTScanRecv.attach(ov, items, { label:s.inv_number||'', productOf: pid=>(prods||[]).find(p=>String(p.id)===pid)||null, extraBarcodes: pid=>(window._arrProdBar||{})[pid]||[], remainOf: pid=>{ const it=items.find(x=>String(x.id)===String(pid)); return Math.max(0,(Number(it&&it.qty)||0)-Number(moved[pid]||0)); } }); }catch(e){ console.warn('[scanrecv]',e&&e.message); }
   ov.querySelector('#arr-apply-all').onclick=()=>{
     const v=ov.querySelector('#arr-all-dest').value;
     ov.querySelectorAll('[data-dest]').forEach(sel=>{ if(!sel.disabled) sel.value=v; });
@@ -5916,7 +5916,7 @@ async function executeArrival(s, src, plan){
 // 🔓 فكّ ختم الترحيل — صلاحية سيادية (PUR-2)
 async function unsealTransfer(id){
   const s=ships.find(x=>String(x.id)===String(id));if(!s)return;
-  if (!(await GMTAuth.gate('purchase', '🔓 فكّ ختم الفاتورة '+poNm(s)+' — يعيدها «بالطريق» ويسمح بترحيلها من جديد'))) return;   /* (seq B1048) حساب الأدمن لا يُسأل */
+  if (!(await GMTAuth.gate('purchase', '🔓 فكّ ختم الفاتورة '+poNm(s)+' ('+(s.inv_number||'')+') — يعيدها «بالطريق» ويسمح بترحيلها من جديد'))) return;   /* (seq B1048) حساب الأدمن لا يُسأل */
   const reason=await GMTAsk.prompt('سبب فكّ الختم (إجباري — يُحفَظ بالسجل):');
   if(!reason||!reason.trim()){ alert('⛔ السبب إجباري.'); return; }
   try{

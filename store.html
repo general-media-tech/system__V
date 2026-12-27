@@ -2077,6 +2077,17 @@ function smU(v, pid) { return storeCur() === 'syp' ? fmtSym(sypU(v, pid)) : CONF
 /* مجموع السلّة بالليرة = مجموع أسعار القطع المجبورة (متل نقطة البيع) */
 function sypCartSub() { return (store.cart || []).reduce((t, i) => t + ((window.GMTFx && GMTFx.sypOf) ? GMTFx.sypOf(parseFloat(i.price || 0), i.inv_id || i.id, storeRate()) : Math.round(parseFloat(i.price || 0) * storeRate())) * (i.qty || 1), 0); }
 function smSub(usd) { return storeCur() === 'syp' ? LTR(sypCartSub().toLocaleString('en-US') + ' S.P') : sm(usd); }
+/* (المالك ٢٧ ك١ «صيد هذا النمط بكل مكان لما نحول العملات حتى بالمتجر») كلّ ما يصل الزبون بعد الطلب (الفاتورة · رسائل واتساب)
+   بنفس العملة والأرقام التي رآها في السلّة. يُحسب قبل تفريغ السلّة · null = دولار */
+function curText(t) { return String(t).replace(/[\u2066\u2069]/g, ''); }
+function sypOrder(disc, fee) {
+  if (storeCur() !== 'syp') return null;
+  const r = storeRate(), sub = sypCartSub(), d = Math.round((Number(disc) || 0) * r), f = Math.round((Number(fee) || 0) * r);
+  const lines = _orderLines([...store.cart]).map(i => ({ q: i.qty || 1, p: sypBase(parseFloat(i.price || 0), i.inv_id || i.id) }));
+  const gap = sub - lines.reduce((t, x) => t + x.p * x.q, 0), one = gap && lines.filter(x => x.q === 1 && x.p + gap > 0).pop();   /* باقة موزّعة على قطعها ⇒ فرق الجبر على قطعة واحدة */
+  if (one) one.p += gap;
+  return { rate: r, lines: lines.map(x => x.p), subtotal: sub, discount: d, delivery: f, total: Math.max(0, sub - d + f) };
+}
 function smTot(usd, disc, fee) { if (storeCur() !== 'syp') return sm(usd); const r = storeRate(); return LTR(Math.max(0, sypCartSub() - Math.round((Number(disc) || 0) * r) + Math.round((Number(fee) || 0) * r)).toLocaleString('en-US') + ' S.P'); }
 
 /* (CRIT-D07 · seq 2406) نت ضعيف: ولا خطوة بتعلّق الزبون — كلّ انتظار إله مهلة */
@@ -2111,7 +2122,7 @@ async function submitOrder(name, phone, address, notes, payment) {
             if (!Array.isArray(i.package_items)) return true;
             const p = (store.packages || []).find(x => x.id === String(i.offer_id));
             if (!p) { changed = 'انتهت باقة «' + String(i.name).replace(/^📦\s*/, '') + '» وأُزيلت من سلّتك'; return false; }
-            if (Math.abs(p.price - Number(i.price)) > 0.004) { i.price = p.price; i.package_items = p.items; changed = 'تغيّر سعر باقة «' + p.name + '» إلى ' + p.price.toFixed(2) + ' ' + CONFIG.CURRENCY; }
+            if (Math.abs(p.price - Number(i.price)) > 0.004) { i.price = p.price; i.package_items = p.items; changed = 'تغيّر سعر باقة «' + p.name + '» إلى ' + sm(p.price); }
             return true;
         });
         if (changed) { updateCartBadge(); renderCartItems(); showToast(changed + ' — راجع السلّة ثمّ أكّد الطلب', 'error'); return; }
@@ -2156,10 +2167,12 @@ async function submitOrder(name, phone, address, notes, payment) {
     if(tierInfo) msg+=`━━━━━━━━\n🪜 خصم الدرجات (فوق ${tierInfo.min} ${CONFIG.CURRENCY}) — ${tierInfo.off} ${CONFIG.CURRENCY}\n`;
     msg += `━━━━━━━━\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 <b>الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}</b>\n💳 ${payment==='cod'?'عند الاستلام':payment==='whatsapp'?'واتساب':'شام كاش'}`;
     if(notes) msg+=`\n📝 ${_e(notes)}`;
+    const _syp = sypOrder(couponDisc, DELIVERY_FEE), _mt = v => v.toLocaleString('en-US') + ' S.P';
+    const _feeT = _syp ? _mt(_syp.delivery) : DELIVERY_FEE.toFixed(2) + ' ' + CONFIG.CURRENCY, _totT = _syp ? _mt(_syp.total) : total.toFixed(2) + ' ' + CONFIG.CURRENCY;
     const _waText = (how) => {
         let t=`مرحباً، ${how} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
-        store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';t+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''}${_cartState(i)==='order'?' (بالطلب)':''} (الكمية: ${i.qty}) — ${(parseFloat(i.price)*i.qty).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
-        t+=`\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';t+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''}${_cartState(i)==='order'?' (بالطلب)':''} (الكمية: ${i.qty}) — ${_syp ? _mt(sypBase(parseFloat(i.price), i.inv_id || i.id) * i.qty) : (parseFloat(i.price)*i.qty).toFixed(2) + ' ' + CONFIG.CURRENCY}\n`;});
+        t+=`\n🚚 التوصيل: ${_feeT}\n💰 الإجمالي: ${_totT}\n\nملاحظات: ${notes||'لا يوجد'}`;
         return t;
     };
     if(payment==='cod') {
@@ -2181,7 +2194,7 @@ async function submitOrder(name, phone, address, notes, payment) {
             store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
             showToast('تمّ حفظ طلبك ✓ — أكّده برسالة واتساب','success');
             setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),900);
-            setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total}),1400);
+            setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total,syp:_syp}),1400);
             return;
         }
         if (supaRes === 'fail') _orderOutboxPush(orderData, msg, tgOk);   /* وصل الاحتياط بس ⇐ لازم يدخل النظام كمان لمّا ترجع القاعدة */
@@ -2191,8 +2204,8 @@ async function submitOrder(name, phone, address, notes, payment) {
         store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
-        const waConfirm='مرحباً، أؤكّد طلبي رقم '+orderId+' باسم '+name+'، والإجمالي '+total.toFixed(2)+' '+CONFIG.CURRENCY+'.';
-        setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
+        const waConfirm='مرحباً، أؤكّد طلبي رقم '+orderId+' باسم '+name+'، والإجمالي '+_totT+'.';
+        setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total,syp:_syp,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
     } else {
         // واتساب/شام كاش: رسالة واتساب هي القناة الفعلية للتاجر، فلا يضيع الطلب حتى لو تعذّر حفظه بالقاعدة.
         const [tgOk, supaRes] = await Promise.all([_within(sendTG(msg), 3000, false), _within(insertOrderToSupabase(orderData), window.__ORDER_MS, 'fail')]);
@@ -2216,7 +2229,7 @@ async function submitOrder(name, phone, address, notes, payment) {
 // ══════════════════════════════════════════════
 // INVOICE SYSTEM
 // ══════════════════════════════════════════════
-function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,total,waConfirm}){
+function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,total,waConfirm,syp}){
     const overlay = document.getElementById('invoice-overlay');
     if(!overlay) return;
     const sheet = document.getElementById('invoice-sheet');
@@ -2228,7 +2241,8 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
             const html = GMTInvoiceTpl.storeHTML({
                 ref: orderId, name: name, phone: phone, address: address, notes: notes, payment: payment,
                 /* (TASK-B0413 · seq 727 «البكج لما يظهر بالفاتورة يظهر كمجموعة منتجات كلّ منتج على حدة — حتى للزبون داخل المتجر») نفس توسيع الأوردرات */
-                items: _orderLines(items).map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+                items: _orderLines(items).map((i, n) => ({ name: i.name, qty: i.qty, price: i.price, syp: syp ? syp.lines[n] : null })),
+                currency: syp ? 'syp' : 'usd', rate: syp ? syp.rate : 0, syp: syp,
                 subtotal: subtotal, delivery: DELIVERY_FEE, discount: Math.max(0, subtotal + DELIVERY_FEE - total), total: total   // الخصم = كوبون (المجموع + التوصيل − الإجمالي)
             });
             window.__storeInvoiceHTML = html;
@@ -3802,7 +3816,7 @@ window.gmtAskGoogle = function(){
        ومواصفاته **كما في متجرنا** ثمّ «ما مزاياه؟» — بلا أوامر ولا روابط (الصورة تذهب عبر «عدسة جوجل»). */
     const clean = x => String(x || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().replace(/[\s—–\-:،,.]+$/, '');
     const build = (specN, descN) => [
-        clean(d.name) + ' من متجر General Media Tech' + (d.price > 0 ? ' بسعر ' + d.price.toFixed(0) + '$' : '') + '.',
+        clean(d.name) + ' من متجر General Media Tech' + (d.price > 0 ? ' بسعر ' + (storeCur() === 'syp' ? curText(sm(d.price)) : d.price.toFixed(0) + '$') : '') + '.',
         d.specs.length ? 'مواصفاته: ' + d.specs.slice(0, specN).map(clean).join('، ') + '.' : '',
         d.desc && descN ? clean(d.desc).slice(0, descN) + '.' : '',
         d.compat ? 'يتوافق مع: ' + clean(d.compat).slice(0, 120) + '.' : '',
@@ -3917,7 +3931,7 @@ window.pkgAskGoogle = function () {
     const clean = x => String(x || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().replace(/[\s—–\-:،,.]+$/, '');
     const items = (p.items || []).map(x => clean(x.name) + ((Number(x.qty) || 1) > 1 ? ' ×' + x.qty : ''));
     const build = (n, dn) => [
-        clean(p.name) + ' من متجر General Media Tech' + (Number(p.price) > 0 ? ' بسعر ' + Number(p.price).toFixed(0) + '$' : '') + '.',
+        clean(p.name) + ' من متجر General Media Tech' + (Number(p.price) > 0 ? ' بسعر ' + (storeCur() === 'syp' ? curText(sm(p.price)) : Number(p.price).toFixed(0) + '$') : '') + '.',
         items.length ? 'تتضمّن: ' + items.slice(0, n).join('، ') + (items.length > n ? ' وغيرها' : '') + '.' : '',
         p.description && dn ? clean(p.description).slice(0, dn) + '.' : '',
         'ما مزايا هذه الباقة بهذه المنتجات ولمن تناسب؟'
