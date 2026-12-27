@@ -14,6 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => saveProduct()); await sleep(2000);
   const st = await pg.evaluate(async id => ({ q: (await GMTOfflineOps.list()).map(x => x.type + ' ' + JSON.stringify(x.deltas)), shown: allProducts.find(p => p.id === id).haleb, chip: (document.getElementById('gmt-offq') || {}).textContent || '' }), A.id);
   ok(st.q.join() === 'qty {"haleb":-2}' && Number(st.shown) === 8 && /1 محفوظة/.test(st.chip), 'انحفظ فرق −2 وبيبيّن 8 على الجهاز: ' + JSON.stringify(st));
+  await sleep(3000); ok(await pg.evaluate(() => { const b = document.getElementById('gmt-offq'); return !!b && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0; }), 'بالجرد كمان: الشارة ظاهرة');
   /* بيع صار على جهاز تاني والنت مقطوع هون */
   await H.call('/rest/v1/products?id=eq.' + A.id, { haleb: 9 }, 'PATCH');
   const op = await pg.evaluate(async () => JSON.parse(JSON.stringify((await GMTOfflineOps.list())[0])));
