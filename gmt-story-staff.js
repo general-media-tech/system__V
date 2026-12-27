@@ -25,6 +25,47 @@
       .then(function (r) { var x = Array.isArray(r) && r[0]; return x ? { name: x.customer_name || '', phone: x.customer_phone || '', ref: 'فاتورة ' + (x.inv_number || inv) } : { ref: 'فاتورة ' + inv }; });
     return Promise.resolve({});
   }
+  /* ══ ملف الزبون بورقة الموظّف — «نشوف ملفه وفواتيره»: نفس القراءة اللي بيعملها ملفّ العميل بـadmin_pos.html (invoices + gmt_orders بمطابقة آخر ٩ أرقام)،
+     ومعها ترويسة x-gmt-session تلقائياً من gmt-core.js. إذا القاعدة رفضت القراءة (rest ⇐ null) منبيّن «تعذّر» ومنكمّل — ما في التفاف على الأمان. ══ */
+  function phKey(p) { var d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
+  function waNum(p) { var d = String(p || '').replace(/\D/g, ''); if (/^00/.test(d)) d = d.slice(2); else if (/^0\d{9}$/.test(d)) d = '963' + d.slice(1); else if (/^9\d{8}$/.test(d)) d = '963' + d; return d; }
+  function num(v) { v = Number(v); return isFinite(v) ? v : 0; }
+  function row(a, b, c) { return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.18)"><span>' + a + '</span><span>' + b + '</span><b>' + c + '</b></div>'; }
+  function profHtml(k, invs, ords, phone, name) {
+    var tot = 0, due = 0;
+    invs.forEach(function (i) { var t = num(i.total), neg = i.is_refund || t < 0; tot += neg ? -Math.abs(t) : t; if (!neg) due += Math.max(0, num(i.remaining_amount)); });
+    var more = function (a) { return a.length >= 500 ? '+' : ''; }, wa = waNum(phone);
+    var h = '<div data-sg-profbox style="border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:10px">' +
+      '<div style="font-weight:800;font-size:14px">' + esc(name || 'زبون') + ' <span style="direction:ltr;display:inline-block;font-weight:600;font-size:12px">' + esc(phone) + '</span></div>' +
+      '<div style="font-size:12px;margin:6px 0">أوردرات: <b>' + ords.length + more(ords) + '</b> · فواتير: <b>' + invs.length + more(invs) + '</b> · مشتريات الفواتير: <b>$' + (Math.round(tot * 100) / 100) + '</b> · عليه: <b style="' + (due > 0 ? 'color:#c0392b' : '') + '">$' + (Math.round(due * 100) / 100) + '</b></div>';
+    h += '<div style="font-size:12px;font-weight:700;margin-top:6px">آخر الفواتير</div>' + (invs.slice(0, 5).map(function (i) {
+      var rem = num(i.remaining_amount);
+      return row(esc(i.inv_number || i.id), esc(day(i.created_at)), '$' + num(i.total) + (rem > 0 ? ' · باقي $' + rem : (i.is_refund ? ' · مرتجع' : ' · مسدّدة')));
+    }).join('') || '<div style="font-size:12px;opacity:.7">ما في فواتير</div>');
+    h += '<div style="font-size:12px;font-weight:700;margin-top:6px">آخر الأوردرات</div>' + (ords.slice(0, 5).map(function (o) {
+      return row(esc(o.serial_code || o.id), esc(day(o.created_at)), '$' + num(o.price) + ' · ' + esc(o.status || ''));
+    }).join('') || '<div style="font-size:12px;opacity:.7">ما في أوردرات</div>');
+    if (wa.length >= 11) h += '<a class="ac-b g w" style="margin-top:8px;text-align:center;text-decoration:none;display:block" target="_blank" rel="noopener" href="https://wa.me/' + wa + '"><i class="ph ph-whatsapp-logo"></i> افتح محادثته بواتساب</a>';
+    return h + '</div>';
+  }
+  var _pk = '';
+  function staffProfile() {
+    var bx = box(), out = bx && bx.querySelector('[data-sg-prof]'), inp = bx && bx.querySelector('[data-sg-phone]'); if (!out || !inp) return;
+    var phone = String(inp.value || '').trim(), k = phKey(phone), nm = (bx.querySelector('[data-sg-name]') || {}).value || '';
+    if (!k) { _pk = ''; out.innerHTML = ''; return; }
+    if (k === _pk && out.firstChild) return; _pk = k;
+    out.innerHTML = '<p class="ac-sub">جارٍ تحميل ملفّه…</p>';
+    var sfx = encodeURIComponent(k.slice(-8));
+    Promise.all([
+      rest('invoices?customer_phone=ilike.*' + sfx + '*&select=id,inv_number,total,paid_amount,remaining_amount,created_at,is_refund,customer_phone&order=created_at.desc&limit=500'),
+      rest('gmt_orders?phone=ilike.*' + sfx + '*&is_deleted=not.is.true&select=id,serial_code,status,price,created_at,phone&order=created_at.desc&limit=500')
+    ]).then(function (r) {
+      if (k !== _pk) return;
+      if (!Array.isArray(r[0]) && !Array.isArray(r[1])) { out.innerHTML = '<p class="ac-sub">تعذّر تحميل ملفّه — ما انسمحت القراءة أو ما في اتصال.</p>'; return; }
+      var f = function (a) { return (Array.isArray(a) ? a : []).filter(function (x) { return phKey(x.customer_phone || x.phone) === k; }); };
+      out.innerHTML = profHtml(k, f(r[0]), f(r[1]), phone, nm) + (Array.isArray(r[0]) && Array.isArray(r[1]) ? '' : '<p class="ac-sub">جزء من الملفّ تعذّر تحميله.</p>');
+    });
+  }
   var _sg = null;
   function staffStory() {
     var q = new URLSearchParams(global.location.search);
@@ -37,11 +78,14 @@
         '<p class="ac-sub">الزبون شارك الستوري؟ عبّي/تأكّد من بياناته واكبس «أعطه الكوبون» — بينضاف لحسابه بالمتجر وبيمشي برقمه بس.' + (_sg.ref ? '<br><b>' + esc(_sg.ref) + '</b>' : '') + '</p>' +
         '<label style="font-size:12px;font-weight:700">الاسم</label><input class="ac-in" style="direction:rtl;font-family:Tajawal,Cairo,sans-serif" data-sg-name value="' + esc(_sg.name || '') + '">' +
         '<label style="font-size:12px;font-weight:700">رقم الموبايل</label><input class="ac-in" inputmode="tel" data-sg-phone value="' + esc(_sg.phone || '') + '">' +
+        '<button type="button" class="ac-b g w" style="margin:4px 0 8px" data-ac="sg-prof"><i class="ph ph-user"></i> شوف ملفّه وفواتيره</button><div data-sg-prof style="margin-bottom:8px"></div>' +
         '<label style="font-size:12px;font-weight:700">حسابه على إنستغرام (اختياري)</label><input class="ac-in" data-sg-handle placeholder="username" autocomplete="off">' +
         '<label style="font-size:12px;font-weight:700">قدّيش الكوبون؟ ' + (_sg.type === 'percent' ? '(%)' : '($)') + (_sg.max ? ' — لحدّ ' + _sg.max : '') + '</label><input class="ac-in" inputmode="decimal" data-sg-value placeholder="إنت بتقرّر المبلغ" autocomplete="off">' +
         '<button type="button" class="ac-b w" data-ac="sg-give"><i class="ph ph-gift"></i> شارك ستوري — أعطه الكوبون</button>' +
         '<div data-sg-res style="margin-top:10px"></div>' +
         '<button type="button" class="ac-b g w" style="margin-top:8px" data-ac="sg-cust">شوف الصفحة متل الزبون</button>');
+      var pi = box() && box().querySelector('[data-sg-phone]'); if (pi) pi.addEventListener('change', staffProfile);
+      _pk = ''; staffProfile();
     });
   }
   /* seq 2102/2114: قبل الإعطاء نسأل القاعدة «الزبون مسجّل بالمتجر؟» — غير مسجّل ⇒ تأكيد (الكوبون بيستنّاه لحتى يسجّل بالاسم والهاتف ويفعّل الإشعارات) */
@@ -94,6 +138,6 @@
 
   global.GMTStoryStaff = {
     open: staffStory,
-    act: function (a) { if (a === 'sg-give') return staffGive(false); if (a === 'sg-wa') return staffWa(); }
+    act: function (a) { if (a === 'sg-give') return staffGive(false); if (a === 'sg-wa') return staffWa(); if (a === 'sg-prof') { _pk = ''; return staffProfile(); } }
   };
 })(window);
