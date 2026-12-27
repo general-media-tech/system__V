@@ -102,25 +102,17 @@
       return ids.filter(function (x) { return !have[x]; });
     } catch (_) { return []; }
   }
+  /* (INV-F84) الكتابة بدور gmt-store-sync: رفعة ورا رفعة · ٦٠ث · بشرط updated_at */
   async function storeWrite(mut) {
-    var D = storeDb(); if (!D) throw new Error('قاعدة المتجر غير مهيّأة');
-    var H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
-    for (var i = 0; i < 3; i++) {
-      var r = await fetch(D.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: H });
-      if (!r.ok) throw new Error('المتجر HTTP ' + r.status);
-      var rec = (await r.json())[0]; if (!rec) throw new Error('سجلّ المتجر غير موجود');
-      var prev = (Array.isArray(rec.products) ? rec.products : []);
+    if (!storeDb()) throw new Error('قاعدة المتجر غير مهيّأة');
+    if (!(global.GMTStoreSync && GMTStoreSync.write)) throw new Error('أداة حفظ المتجر ما تحمّلت — حدّث الصفحة. لم يُكتب شيء بالمتجر');
+    var r = await GMTStoreSync.write(async function (prev) {
       var next = mut(prev.slice()); if (!next) return null;
       var before = invIdsOf(prev), after = invIdsOf(next), fresh = Object.keys(after).filter(function (k) { return !before[k]; });
       if (fresh.length) { var gone = await invMissing(fresh); if (gone.length) throw new Error('هذا المنتج انحذف من الجرد (أو دُمج بغيره) — حدّث الصفحة. لم يُكتب شيء بالمتجر'); }
-      var u = D.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: next };
-      if ('updated_at' in rec) { u += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-      var w = await fetch(u, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-      if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-      var rows = await w.json().catch(function () { return null; });
-      if (Array.isArray(rows) && rows.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} return next; }
-    }
-    throw new Error('الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
+      return { products: next };
+    }, { read: function (s) { return 'المتجر HTTP ' + s; }, none: 'سجلّ المتجر غير موجود', conflict: 'الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة' });
+    return r && r.products;
   }
   /* (CAT-F02) بحث القوائم الثلاث (ربط · خيار · إضافة خيار) من المحرّك المشترك — وما لقي شي ⇒ [] فيشتغل البحث القديم بالكلمات */
   function pick(q, list) { var G = global.GMTSuggest; q = String(q || '').trim(); return q && G && G.search ? G.search(q, list, 8) : []; }
