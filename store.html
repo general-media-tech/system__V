@@ -444,7 +444,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-core.js?v=20261215b1644"></script><script defer src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
-  <script src="gmt-fx.js?v=20261215b1611"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
+  <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
   <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
@@ -467,7 +467,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-suggest.js?v=20261215b1472"></script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261208a79"></script>
-  <script src="gmt-kit.js?v=20261215b785"></script>
+  <script src="gmt-kit.js?v=20261215b1900"></script>
   <script src="gmt-lists.js?v=20261215b785"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
   <script src="gmt-camfinder.js?v=20261215b785"></script>
   <script src="gmt-studio.js?v=20261215b785"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
@@ -604,7 +604,7 @@ window.GMT_PUBLIC = 1;</script>
 <!-- ══ MAIN ═══════════════════════════════════ -->
 <!-- (STO-F32) أثناء البحث: النتائج وحدها تحت خانة البحث -->
 <!-- (STO-F90) بنرات الماركات: مصدر واحد للمتجر والموقع -->
-<script src="gmt-brands.js?v=20261215b1865"></script>
+<script src="gmt-brands.js?v=20261215b1900"></script>
 <style>#main-content.gmt-searching>:not([data-container="products-area"]),#main-content.gmt-searching>[data-container="products-area"]>:not(#search-results-section){display:none!important}</style>
 <main id="main-content">
     <h1 class="sr-h1">متجر General Media Tech — كاميرات وعدسات وإضاءة وصوت ومعدّات تصوير</h1>
@@ -3363,7 +3363,7 @@ let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
 function _renderRelNet(prod){
     const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); const net=document.getElementById('pm-net'); if(net){ net.classList.add('hidden'); net.innerHTML=''; } if(!window.GMTKit||!prod) return; const id=String(prod.id);
-    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1880',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1990',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
         const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); _drawRelNet(net,me,L);
         if(/[?&]net=1(&|$)/.test(location.search)&&!_rnShared){ _rnShared=true; openRelNet(); } }).catch(()=>{});
     window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
@@ -3380,7 +3380,7 @@ function _drawRelNet(net,me,L){
 }
 /* (المالك) «اختر طائرتك» — متل «اختر كاميرتك» · رابطه store.html#drone */
 function openDroneFinder(){
-    _lazyJs('gmt-relnet.js?v=20261215b1880',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(_rnWarm).then(()=>{ GMTRelNet.chooseDrone(_rnAll(),{ store:true, price:_rnPrice, link:_rnLink, show:x=>{ const m=document.querySelector('#gmt-drones [data-gmt-modal-x]'); if(m) m.click(); openProductModal(x); } }); })
+    _lazyJs('gmt-relnet.js?v=20261215b1990',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(_rnWarm).then(()=>{ GMTRelNet.chooseDrone(_rnAll(),{ store:true, price:_rnPrice, link:_rnLink, show:x=>{ const m=document.querySelector('#gmt-drones [data-gmt-modal-x]'); if(m) m.click(); openProductModal(x); } }); })
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح قائمة الطائرات. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 /* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
@@ -4982,7 +4982,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b1886"></script>
+<script src="gmt-pwa.js?v=20261215b1990"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

@@ -418,7 +418,7 @@ a.nc:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(15,18,25,.1)}
   <script src="gmt-ask.js?v=20261215b1472" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-sound.js?v=20261215b1624"></script>
-<script src="gmt-brands.js?v=20261215b1865"></script>
+<script src="gmt-brands.js?v=20261215b1900"></script>
 <!-- (WEB-D05) تجربة المتجر بالموقع -->
 <script src="gmt-sitestore.js?v=20261215b785"></script>
 <script>
@@ -682,10 +682,17 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
   }
 
   /* ── التذييل ── */
+  /* (WEB-F31) روابط التواصل بقاعدة الموقع كانت من القالب: إنستغرام «instagram» بلا عنوان (صفحة غير موجودة) ويوتيوب قناة مو موجودة.
+     إنستغرام ⇒ الحساب الرسمي (نفسه على الفواتير) · غير رابط كامل ⇒ ما بينعرض · تعديلها من لوحة الموقع بيمشي عادي */
+  function socialUrl(l) {
+    var u = String(l.url || '').trim(), full = /^https?:\/\/[^\/]+\.[^\/]+\/./i.test(u);
+    if (/instagram/i.test(l.icon_name + ' ' + l.label_ar)) return full && /instagram\.com\/./i.test(u) ? u : 'https://www.instagram.com/canon_general_media_tech963';
+    return full && !/youtube\.com\/generalmediatech\/?$/i.test(u) ? safeUrl(u) : '';
+  }
   function renderFooter(links) {
     var el = $('ft-soc'); if (!el) return;
-    el.innerHTML = (links || []).filter(function (l) { return l.link_type === 'social' && safeUrl(l.url); }).map(function (l) {
-      return '<a href="' + esc(safeUrl(l.url)) + '" title="' + esc(l.label_ar) + '" aria-label="' + esc(l.label_ar) + '" target="_blank" rel="noopener"><svg class="ic"><use href="#ico-' + esc(l.icon_name || 'instagram') + '"/></svg></a>';
+    el.innerHTML = (links || []).filter(function (l) { return l.link_type === 'social' && socialUrl(l); }).map(function (l) {
+      return '<a href="' + esc(socialUrl(l)) + '" title="' + esc(l.label_ar) + '" aria-label="' + esc(l.label_ar) + '" target="_blank" rel="noopener"><svg class="ic"><use href="#ico-' + esc(l.icon_name || 'instagram') + '"/></svg></a>';
     }).join('');
   }
 
@@ -802,7 +809,7 @@ window.addEventListener('load', function () { if (!window.GMTSiteStore) return; 
   loadAll();
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b1886"></script>
+<script src="gmt-pwa.js?v=20261215b1990"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

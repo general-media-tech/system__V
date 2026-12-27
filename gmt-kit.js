@@ -17,9 +17,9 @@
   function AR(s) { return String(s == null ? '' : s).toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
 
   /* ── موديلات الدرون: الأطول أوّلاً كي لا يبتلع «Mini 3» اسم «Mini 3 Pro» ── */
-  var DM = [['mavicmini', /mavic ?mini/], ['mini5pro', /mini ?5 ?pro/], ['mini4pro', /mini ?4 ?pro/], ['mini4k', /mini ?4 ?k/], ['mini3pro', /mini ?3 ?pro/], ['mini3', /mini ?3/],
+  var DM = [['mavicmini', /mavic ?mini/], ['mavicair2', /mavic ?air ?2(?! ?s)/], ['mavic3', /mavic ?3/], ['mavic2', /mavic ?2/], ['mavicpro', /mavic ?pro/], ['litox1', /lito ?x ?1/], ['lito1', /lito ?1/], ['djifpv', /dji fpv drone/], ['fimi', /fimi ?x8/], ['mini5pro', /mini ?5 ?pro/], ['mini4pro', /mini ?4 ?pro/], ['mini4k', /mini ?4 ?k/], ['mini3pro', /mini ?3 ?pro/], ['mini3', /mini ?3/],
     ['mini2se', /mini ?2 ?se/], ['minise', /mini ?se/], ['mini2', /mini ?2/], ['avata360', /avata ?360/], ['avata2', /avata ?2/], ['avata', /avata/], ['neo2', /neo ?2/], ['neo', /neo/],
-    ['flip', /flip/], ['air3s', /air ?3 ?s/], ['air3', /air ?3/], ['air2s', /air ?2 ?s/], ['tello', /tello/]];
+    ['flip', /flip/], ['air3s', /air ?3 ?s/], ['air3', /air ?3/], ['air2s', /air ?2 ?s/], ['air2', /air ?2/], ['tello', /tello/]];
   function droneModels(name) {
     var s = ' ' + AR(name).replace(/ميني|مبني/g, 'mini').replace(/افاتا/g, 'avata').replace(/نيو/g, 'neo').replace(/[_\/:،,·()\-–—.]+/g, ' ').replace(/\s+/g, ' ') + ' ';
     var models = [], first = null, pos = 1e9;

@@ -1452,7 +1452,7 @@ body.pos-side-open{overflow:hidden}
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="old/gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="old/gmt-tools.js?v=20261215b1874"></script>
+<script src="old/gmt-tools.js?v=20261215b1934"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="old/gmt-account.js?v=20261215b1731"></script>
 <style id="gmt-cv-grid">
@@ -1485,7 +1485,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 })();
 </script>
       <script src="old/gmt-core.js?v=20261215b1644"></script><script src="old/gmt-dbmove.js?v=20261215b1575"></script>
-  <script src="old/gmt-fx.js?v=20261215b1611"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+  <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
 <script src="old/gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
@@ -1509,10 +1509,10 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
 <script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="old/gmt-scan.js?v=20261215b1880" defer></script>
+<script src="old/gmt-scan.js?v=20261215b1990" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b1834" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b1954" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b1402" defer></script>
   <script src="old/gmt-auth.js?v=20261215b1428"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1520,16 +1520,16 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
   <script src="old/gmt-suggest.js?v=20261215b1472"></script>
   <script src="old/gmt-compat-kb.js?v=20261208a79"></script>
-  <script src="old/gmt-kit.js?v=20261215b785"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
+  <script src="old/gmt-kit.js?v=20261215b1900"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="old/gmt-poskit.js?v=20261125b43"></script>
   <script src="old/gmt-cat.js?v=20261019a"></script>
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
-      <script src="old/gmt-labels.js?v=20261215b1834"></script>
-<script src="old/gmt-staff.js?v=20261215b1804"></script>
+      <script src="old/gmt-labels.js?v=20261215b1954"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b1804"></script>
 <script src="old/gmt-commbox.js?v=20261215b838"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="old/gmt-scanbasket.js?v=20261215b1880" defer></script>
+<script src="old/gmt-scanbasket.js?v=20261215b1990" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b785"></script>
@@ -1715,7 +1715,8 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
             👥 زبائني
           </button>
           <!-- (POS-D09f) زبائن فرع الجلسة فقط، بما في ذلك وضع الأدمن داخل النقطة. -->
-          <a class="hdr-more-item" id="pos-quotes-link" href="العروض_والتسعير.html" target="_blank" rel="noopener" onclick="closeHdrMoreMenu()" data-hint="اعمل عرض سعر لزبون، وبعدين حوّله لفاتورة من «من عرض سعر»."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> عرض سعر</a>
+          <a class="hdr-more-item" id="pos-offices-link" href="أماكن_الوصول.html?from=pos" target="_blank" rel="noopener" onclick="closeHdrMoreMenu()" data-hint="مكاتب شركات الشحن بكلّ مدينة: عنوان ورقم واتصال وواتساب."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> أماكن الوصول</a>
+          <a class="hdr-more-item" id="pos-quotes-link" href="quote.html" target="_blank" rel="noopener" onclick="closeHdrMoreMenu();return posQuoteInside()" data-hint="اعمل عرض سعر جوّا نقطة البيع وسلّتك بتضلّ متل ما هي، وبكبسة «تحويل لفاتورة» بتنزل بنوده بالسلّة."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> عرض سعر</a>
           <button class="hdr-more-item" id="pos-wanted-link" onclick="closeHdrMoreMenu();posUnmet()" data-hint="زبون طلب شي مو عنّا؟ سجّله هون لتشوفه الإدارة وتشتريه."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg> زبون طلب شي ما عنّا</button>
           <button class="hdr-more-item" id="gmt-invoice-profile-menu" data-hint="عدّل اسم المركز والبائع وسطرَي الرأس والتذييل اللذين يظهران على فواتيرك." onclick="closeHdrMoreMenu();openInvoiceProfile()">🧾 ملف الفاتورة</button>
           <button class="hdr-more-item" data-hint="اطبع باركود لمنتجات فرعك." onclick="closeHdrMoreMenu();openBarcodeModal()">
@@ -4266,7 +4267,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1880"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1990"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6310,7 +6311,7 @@ var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ ma
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-receipt-print.js?v=20261215b1834';
+sc.src = 'gmt-receipt-print.js?v=20261215b1954';
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -6686,7 +6687,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b1880";
+s.src = "old/gmt-invsearch.js?v=20261215b1990";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8529,7 +8530,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b1834";
+sc.src = "old/gmt-custody.js?v=20261215b1954";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -9069,7 +9070,7 @@ var go = function () { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
 if (window.GMTPhomemo)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-phomemo.js?v=20261215b1834';
+s.src = 'gmt-phomemo.js?v=20261215b1954';
 s.onload = go;
 s.onerror = function () { return showToast('تعذّر تحميل الطابعة', 'err'); };
 document.head.appendChild(s);
@@ -15080,6 +15081,52 @@ return [2];
 });
 }
 window.posImportQuote = posImportQuote;
+var _posQuoteWin = null;
+function posQuoteInside() {
+if (!window.GMTModal)
+return true;
+var fr = document.createElement('iframe');
+fr.src = 'quote.html?embed=1';
+fr.title = 'عرض سعر';
+fr.id = 'pos-quote-frame';
+fr.style.cssText = 'display:block;width:100%;height:calc(100dvh - 96px);min-height:320px;border:0;border-radius:12px;background:#fff';
+_posQuoteWin = GMTModal.open({ id: 'pos-quote-in', title: 'عرض سعر', size: 'full', body: fr });
+return false;
+}
+window.posQuoteInside = posQuoteInside;
+window.addEventListener('message', function (e) { return __awaiter(void 0, void 0, void 0, function () {
+var fr, ref, q, er_1;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+fr = document.getElementById('pos-quote-frame');
+if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow || !e.data || e.data.gmt !== 'quote-to-cart' || !e.data.ref)
+return [2];
+ref = String(e.data.ref);
+try {
+_posQuoteWin.close();
+}
+catch (_) { }
+_b.label = 1;
+case 1:
+_b.trys.push([1, 3, , 4]);
+return [4, GMTQuotes.get(ref)];
+case 2:
+q = _b.sent();
+if (!q) {
+showToast('⚠️ عرض السعر ' + ref + ' مو موجود', 'err');
+return [2];
+}
+posFillFromQuote(q);
+return [3, 4];
+case 3:
+er_1 = _b.sent();
+showToast('⚠️ تعذّر فتح عرض السعر: ' + (window.GMTApiErr ? GMTApiErr.say(er_1) : er_1.message), 'err');
+return [3, 4];
+case 4: return [2];
+}
+});
+}); });
 (function () {
 var _this = this;
 var ref = null;
@@ -16421,7 +16468,7 @@ document.getElementById('pd-content').innerHTML = "\n    ".concat(p._is_offer ? 
 ? "<img src=\"".concat(escH(imgSrc(p)), "\" onclick=\"posOpenGallery('").concat(escH(String(p.id)), "', this.getAttribute('src'))\" title=\"\u062A\u0643\u0628\u064A\u0631 \u0627\u0644\u0635\u0648\u0631\u0629\" style=\"cursor:zoom-in\" alt=\"").concat(escH(p.name), "\" onerror=\"this.outerHTML='<div class=pd-img-ph>\uD83D\uDCF7</div>'\">")
 : '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>', "\n      <button title=\"\u0625\u063A\u0644\u0627\u0642\" aria-label=\"\u0625\u063A\u0644\u0627\u0642\" class=\"pd-close-btn\" onclick=\"closeProductDetail()\">\u2715</button>\n    </div>"), "\n    <div class=\"pd-body\">\n      <div class=\"pd-name\">").concat(escH(p.name), "</div>\n      ").concat(p.barcode ? "<div class=\"pd-barcode\">\uD83D\uDCCA ".concat(escH(p.barcode), "</div>") : '', "\n      ").concat(p._is_offer ? posOfferBodyHTML(p) : '', "\n\n      <!-- \u0645\u062E\u0632\u0648\u0646 \u062B\u0644\u0627\u062B\u064A \u0627\u0644\u062E\u0627\u0646\u0627\u062A -->\n      <div class=\"pd-stock-row\" style=\"grid-template-columns:1fr 1fr 1fr;\">\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0641\u0631\u0639</div>\n          <div class=\"sb-val ").concat(qcls, "\">").concat(isEmpty ? 'نفذ' : qty, "</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</div>\n          <div class=\"sb-val ").concat(totalCls, "\">").concat(totalQty, "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0639\u062F\u0627 \u0627\u0644\u0645\u0627\u0646\u064A\u0627/\u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0641\u064A \u0627\u0644\u0637\u0631\u064A\u0642</div>\n          <div class=\"sb-val ").concat(transitCls, "\">").concat(transitQty || '—', "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0627\u0644\u0645\u0627\u0646\u064A\u0627 + \u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n      </div>\n\n      <div class=\"pd-prices-row\">\n        <div class=\"pd-price-box retail\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u0645\u0633\u062A\u0647\u0644\u0643</div>\n          <div class=\"pb-val\">").concat(retail > 0 ? posPriceTxt(retail, p.id) : '—', "</div>\n        </div>\n        <div class=\"pd-price-box wholesale\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629</div>\n          <div class=\"pb-val\">").concat(wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—', "</div>\n        </div>\n      </div>\n\n      ").concat(storeUrl
 ? "<div style=\"display:flex;gap:8px;margin-bottom:10px\">\n        <a href=\"".concat(escH(storeUrl), "\" target=\"_blank\"\n          style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#f1f5f9;border-radius:10px;text-decoration:none;color:#0f172a;font-size:13px;font-weight:800;box-shadow:0 3px 10px rgba(31,52,143,0.3);\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n          <svg width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><polyline points=\"15 3 21 3 21 9\"/><line x1=\"10\" y1=\"14\" x2=\"21\" y2=\"3\"/></svg>\n        </a>\n        <button type=\"button\" data-store-share onclick=\"posShareStore('").concat(escH(String(p.id)), "')\" title=\"\u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0646\u062A\u062C \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631 \u0645\u0639 \u0627\u0644\u0632\u0628\u0648\u0646\"\n          style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#0f172a;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.6\" y1=\"13.5\" x2=\"15.4\" y2=\"17.5\"/><line x1=\"15.4\" y1=\"6.5\" x2=\"8.6\" y2=\"10.5\"/></svg>\n          \u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637\u0647\n        </button>\n        </div>")
-: "<button onclick=\"showToast('\u0644\u0627 \u064A\u0648\u062C\u062F \u0631\u0627\u0628\u0637 \u0645\u062A\u062C\u0631 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0646\u062A\u062C \u062D\u0627\u0644\u064A\u0627\u064B','inf')\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#e5e7eb;border-radius:10px;border:none;color:#5b6472;font-size:13px;font-weight:800;margin-bottom:10px;width:100%;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n        </button>", "\n\n      ").concat(p._is_offer && p._offer_items && p._offer_items.length > 1 ? "<button type=\"button\" data-offer-split onclick=\"closeProductDetail(); offerSplitById('".concat(escH(String(p.id)), "')\" style=\"width:100%;margin-bottom:8px;padding:11px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;font:inherit;font-weight:800;cursor:pointer\">\uD83E\uDDE9 \u0628\u064A\u0639\u0647\u0627 \u0645\u0646\u062A\u062C\u0627\u062A \u0645\u0646\u0641\u0635\u0644\u0629 \u0628\u062E\u0635\u0645 \u0627\u0644\u0639\u0631\u0636</button>") : '', "\n      ").concat((!p._is_offer && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? "<!-- (\u0627\u0644\u0645\u0627\u0644\u0643 seq B1048) \u0627\u0644\u0623\u062F\u0645\u0646 \u0645\u0646 \u0646\u0642\u0637\u0629 \u0627\u0644\u0628\u064A\u0639: \u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u00B7 \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u00B7 \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644 -->\n      <div data-pd-admin style=\"display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px\">\n        ".concat(Number(p.cost_price) ? "<div style=\"flex:1 1 100%;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:6px 10px\">\uD83D\uDCB2 \u0627\u0644\u062A\u0643\u0644\u0641\u0629: $ ".concat(Number(p.cost_price).toFixed(2), " <span style=\"color:#94a3b8;font-weight:700\">(\u0644\u0644\u0623\u062F\u0645\u0646 \u0641\u0642\u0637)</span></div>") : '', "\n        <a data-pd-mov href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=mov\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\uD83E\uDDFE \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629</a>\n        <a data-pd-edit href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=edit\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#f1f5f9;color:#0f172a;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\u270F\uFE0F \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644</a>\n      </div>") : '', "\n      <button class=\"pd-add-btn\" ").concat((isEmpty && !p._is_offer) ? 'disabled style="background:#ccc;cursor:not-allowed;"' : '', " onclick=\"closeProductDetail(); addToCartFromDetail('").concat(p.id, "')\">\n        ").concat((isEmpty && !p._is_offer)
+: "<button onclick=\"showToast('\u0644\u0627 \u064A\u0648\u062C\u062F \u0631\u0627\u0628\u0637 \u0645\u062A\u062C\u0631 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0646\u062A\u062C \u062D\u0627\u0644\u064A\u0627\u064B','inf')\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#e5e7eb;border-radius:10px;border:none;color:#5b6472;font-size:13px;font-weight:800;margin-bottom:10px;width:100%;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n        </button>", "\n\n      ").concat(p._is_offer && p._offer_items && p._offer_items.length > 1 ? "<button type=\"button\" data-offer-split onclick=\"closeProductDetail(); offerSplitById('".concat(escH(String(p.id)), "')\" style=\"width:100%;margin-bottom:8px;padding:11px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;font:inherit;font-weight:800;cursor:pointer\">\uD83E\uDDE9 \u0628\u064A\u0639\u0647\u0627 \u0645\u0646\u062A\u062C\u0627\u062A \u0645\u0646\u0641\u0635\u0644\u0629 \u0628\u062E\u0635\u0645 \u0627\u0644\u0639\u0631\u0636</button>") : '', "\n      ").concat((!p._is_offer && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? "<!-- (\u0627\u0644\u0645\u0627\u0644\u0643 seq B1048) \u0627\u0644\u0623\u062F\u0645\u0646 \u0645\u0646 \u0646\u0642\u0637\u0629 \u0627\u0644\u0628\u064A\u0639: \u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u00B7 \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u00B7 \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644 -->\n      <div data-pd-admin style=\"display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px\">\n        ".concat(Number(p.cost_price) ? "<div style=\"flex:1 1 100%;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:6px 10px\">\uD83D\uDCB2 \u0627\u0644\u062A\u0643\u0644\u0641\u0629: $ ".concat(Number(p.cost_price).toFixed(2), " <span style=\"color:#94a3b8;font-weight:700\">(\u0644\u0644\u0623\u062F\u0645\u0646 \u0641\u0642\u0637)</span></div>") : '', "\n        <a data-pd-mov href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=mov\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\uD83E\uDDFE \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629</a>\n        <a data-pd-edit href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=edit\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#f1f5f9;color:#0f172a;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\u270F\uFE0F \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644</a>\n      </div>") : '', "\n      ").concat(p._is_offer ? '' : "<button type=\"button\" data-relnet-open onclick=\"posRelNet('".concat(escH(String(p.id)), "')\" style=\"width:100%;min-height:44px;margin-bottom:10px;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;border-radius:10px;padding:10px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer\">\u0634\u0628\u0643\u0629 \u0627\u0644\u0639\u0644\u0627\u0642\u0627\u062A \u2014 \u0634\u0648 \u0628\u064A\u0631\u0643\u0628 \u0639\u0644\u064A\u0647 \u0648\u0634\u0648 \u0628\u062F\u0627\u0626\u0644\u0647</button>"), "\n      <button class=\"pd-add-btn\" ").concat((isEmpty && !p._is_offer) ? 'disabled style="background:#ccc;cursor:not-allowed;"' : '', " onclick=\"closeProductDetail(); addToCartFromDetail('").concat(p.id, "')\">\n        ").concat((isEmpty && !p._is_offer)
 ? '❌ غير متوفر في فرعك — معاينة فقط'
 : '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>إضافة للسلة', "\n      </button>\n    </div>\n  ");
 if (p._is_offer) {
@@ -16431,6 +16478,17 @@ g._imgs = (p._offer_images && p._offer_images.length ? p._offer_images : (imgSrc
 }
 document.getElementById('product-detail-overlay').classList.add('open');
 posLoadSpecs(p);
+}
+function posRelNet(id) {
+var no = function () { return showToast('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.', 'err'); };
+var go = function () { return GMTRelNet.openById(id).catch(function (e) { console.warn('[relnet]', e && e.message); no(); }); };
+if (window.GMTRelNet)
+return go();
+var s = document.createElement('script');
+s.src = 'gmt-relnet.js?v=20261215b1990';
+s.onload = go;
+s.onerror = function () { s.remove(); no(); };
+document.head.appendChild(s);
 }
 function posLoadSpecs(p) {
 return __awaiter(this, void 0, void 0, function () {
@@ -16762,7 +16820,7 @@ function posBtnGuide() {
 if (window.GMTBtnGuide)
 return GMTBtnGuide.open();
 var s = document.createElement('script');
-s.src = "old/gmt-btnguide.js?v=20261215b1472";
+s.src = "old/gmt-btnguide.js?v=20261215b1954";
 s.onload = function () { return GMTBtnGuide.open(); };
 s.onerror = function () { return showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); };
 document.head.appendChild(s);
@@ -20238,7 +20296,7 @@ return [2];
 <script src="old/gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b1880"></script>
+<script src="old/gmt-refresh.js?v=20261215b1990"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {
