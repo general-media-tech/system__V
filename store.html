@@ -3363,7 +3363,7 @@ let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
 function _renderRelNet(prod){
     const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); const net=document.getElementById('pm-net'); if(net){ net.classList.add('hidden'); net.innerHTML=''; } if(!window.GMTKit||!prod) return; const id=String(prod.id);
-    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1900',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b1910',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
         const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); _drawRelNet(net,me,L);
         if(/[?&]net=1(&|$)/.test(location.search)&&!_rnShared){ _rnShared=true; openRelNet(); } }).catch(()=>{});
     window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
@@ -3380,7 +3380,7 @@ function _drawRelNet(net,me,L){
 }
 /* (المالك) «اختر طائرتك» — متل «اختر كاميرتك» · رابطه store.html#drone */
 function openDroneFinder(){
-    _lazyJs('gmt-relnet.js?v=20261215b1900',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(_rnWarm).then(()=>{ GMTRelNet.chooseDrone(_rnAll(),{ store:true, price:_rnPrice, link:_rnLink, show:x=>{ const m=document.querySelector('#gmt-drones [data-gmt-modal-x]'); if(m) m.click(); openProductModal(x); } }); })
+    _lazyJs('gmt-relnet.js?v=20261215b1910',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(_rnWarm).then(()=>{ GMTRelNet.chooseDrone(_rnAll(),{ store:true, price:_rnPrice, link:_rnLink, show:x=>{ const m=document.querySelector('#gmt-drones [data-gmt-modal-x]'); if(m) m.click(); openProductModal(x); } }); })
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح قائمة الطائرات. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 /* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
@@ -4982,7 +4982,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b785"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b1900"></script>
+<script src="gmt-pwa.js?v=20261215b1910"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
