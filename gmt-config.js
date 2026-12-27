@@ -132,9 +132,11 @@
     track: _site + 'track_order.html',
     store: _site + 'store.html',
     /* (2026-09-26) رابط «كيف تحصل على كوبون» — يُرسل في كليشة استلام الطلب.
+       (2026-12-27) كان يشير إلى site.html#coupons وهو قسم غير موجود ⇒ صار يشير إلى صفحة الستوري الفعلية
+       store.html?story=1 (نفسها التي تستعملها orders.html عبر storyLinkFor — مع &o=<رقم الأوردر> هناك).
        إن تغيّر النطاق بعد النشر: عدّله هنا فقط (مصدر واحد)، أو من الأوردرات
        بـ setCouponUrl('...') وتُحفظ محلياً بلا تعديل ملف. */
-    coupon: _site + 'site.html#coupons'
+    coupon: _site + 'store.html?story=1'
   };
 
   global.GMT_DB = GMT_DB;
