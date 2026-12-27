@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طابعة القطة الصغيرة</title>
+<style>
+  body{margin:0;background:#f2f2f4;font-family:Tahoma,Arial,sans-serif;color:#111}
+  main{max-width:460px;margin:0 auto;padding:14px}
+  h1{font-size:20px;margin:6px 0 12px}
+  section{background:#fff;border-radius:18px;padding:14px;margin-bottom:12px}
+  button,.btn{display:block;width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:13px;margin:6px 0;font:inherit;font-weight:700;background:#2f7bff;color:#fff;text-align:center;cursor:pointer}
+  button.alt,.btn.alt{background:#eef0f4;color:#222}
+  button:disabled{opacity:.45}
+  textarea{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:12px;padding:10px;font:inherit;min-height:80px}
+  #st{font-weight:700;text-align:center;padding:6px}
+  canvas{max-width:100%;border:1px dashed #bbb;display:block;margin:8px auto;background:#fff}
+  pre{font-size:11px;white-space:pre-wrap;direction:ltr;text-align:left;background:#f6f6f8;border-radius:10px;padding:8px;max-height:180px;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+  <h1>🐱 طابعة القطة (YHK)</h1>
+  <section>
+    <div id="st">مو مربوطة</div>
+    <button id="ble">ربط الطابعة</button>
+    <button class="alt" id="all">ما طلعت؟ اعرض كل الأجهزة</button>
+    <button class="alt" id="ser">ربط بالبلوتوث العادي (إذا ما مشي الأول)</button>
+    <button class="alt" id="off">قطع الاتصال</button>
+    <div style="font-size:12px;color:#666">قبل الربط: سكّر تطبيق الطابعة تماماً — بتقبل اتصال واحد بس.</div>
+  </section>
+  <section>
+    <button id="test">طباعة تجربة</button>
+    <textarea id="tx" placeholder="اكتب النصّ هون"></textarea>
+    <button id="ptx">طباعة النصّ</button>
+    <label class="btn alt">اختيار صورة<input id="img" type="file" accept="image/*" hidden></label>
+    <canvas id="pv" width="384" height="60"></canvas>
+    <button id="pim" disabled>طباعة الصورة</button>
+  </section>
+  <section>
+    <b style="font-size:13px">سجلّ الربط (إذا ما اشتغلت صوّره وابعته)</b>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script src="gmt-yhk.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, Y = window.GMTYhk;
+  Y.onlog = function () { $('log').textContent = Y.state.log.join('\n'); };
+  function say(t) { $('st').textContent = t; }
+  async function run(fn, doing, done) {
+    try { say(doing); var r = await fn(); say(done(r)); }
+    catch (e) { var m = (e && e.message) || String(e); say('❌ ' + m); Y.state.log.push('خطأ: ' + ((e && e.name) || '') + ' ' + m); Y.onlog(); }
+  }
+  function link(fn) { run(fn, 'عم اربط…', function (n) { return '✅ مربوطة: ' + n; }); }
+  $('ble').onclick = function () { link(function () { return Y.connectBle(false); }); };
+  $('all').onclick = function () { link(function () { return Y.connectBle(true); }); };
+  $('ser').onclick = function () { link(function () { return Y.connectSerial(); }); };
+  $('off').onclick = function () { Y.disconnect(); say('مو مربوطة'); };
+  function print(cv, dither) { run(function () { return Y.printCanvas(cv, { dither: dither, onChunk: function (a, b) { say('عم تطبع… ' + Math.round(a / b * 100) + '%'); } }); }, 'عم تطبع…', function () { return '✅ انبعتت للطابعة'; }); }
+  $('test').onclick = function () { print(Y.textCanvas('General Media Tech\nتجربة طباعة\n١٢٣٤٥ · 12345', 30)); };
+  $('ptx').onclick = function () { var v = $('tx').value.trim(); if (!v) return say('اكتب النصّ أوّلاً'); print(Y.textCanvas(v, 28)); };
+  $('img').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    var im = new Image();
+    im.onload = function () { var cv = $('pv'); cv.width = Y.W; cv.height = Math.min(2000, Math.round(im.height * Y.W / im.width)); var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, Y.W, Math.round(im.height * Y.W / im.width)); $('pim').disabled = false; URL.revokeObjectURL(im.src); };
+    im.src = URL.createObjectURL(f);
+  };
+  $('pim').onclick = function () { print($('pv'), true); };
+})();
+</script>
+</body>
+</html>
