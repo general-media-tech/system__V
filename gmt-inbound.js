@@ -103,7 +103,8 @@
   function uid() { try { if (g.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) {} return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   function whoNow() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
   /* (ORD-F07b2) قائمة الشركات من ملفّ الشركة الواحد. */
-  var CO_LIST = g.GMTCarrierProfile ? g.GMTCarrierProfile.names() : ['المفتي', 'سات', 'بابل', 'القدموس', 'مسارات', 'هافال', 'الرافدين', 'شوفير'];
+  var CO_LIST = g.GMTCarrierProfile ? g.GMTCarrierProfile.names() : ['المفتي', 'بابل', 'مسارات', 'سات', 'القدموس', 'الرافدين', 'هافال', 'شوفير'];
+  if (g.GMTOffices && GMTOffices.sortCompanies) CO_LIST = GMTOffices.sortCompanies(CO_LIST);   /* (المالك seq 3000) ترتيب الشركات من مصدر واحد */
   /* (ORD-F31) سؤال الشركة بالرقم — المفتي بيرجّع المرسل (desc) ومكتبه (info) ومكتب الوجهة (receiver.info) · نفس GMTMuftiLive تبع إدخال الأوردر */
   async function lookupSender(num, company, ph4) {
     try {
