@@ -198,14 +198,19 @@ if (!opts.submit) {
 close(vals);
 return;
 }
+var okT = okBtn.textContent;
 formBusy = true;
 okBtn.disabled = true;
+okBtn.textContent = 'لحظة…';
+okBtn.setAttribute('aria-busy', 'true');
 errEl.textContent = '';
 Promise.resolve().then(function () { return opts.submit(vals); }).catch(function (e) {
 return { error: (e && e.message) || 'تعذّر الإكمال' };
 }).then(function (r) {
 formBusy = false;
 okBtn.disabled = false;
+okBtn.textContent = okT;
+okBtn.removeAttribute('aria-busy');
 if (r && r.error) {
 errEl.textContent = r.error;
 try {

@@ -324,14 +324,14 @@ return null;
 }
 function login(o) {
 return __awaiter(this, void 0, void 0, function () {
-var user, pw, adminKnown, ad, ares, re_1, e_3, q, rows, okPw, ri, live, _4, err, u, _5, sess, pr, _6;
+var user, pw, adminKnown, adminNet, ad, ares, re_1, e_3, q, rows, okPw, ri, live, _4, err, u, _5, sess, pr, _6;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 user = cleanUser(o.username), pw = String(o.password || '');
 if (!user || !pw)
 throw new Error('اكتب اسم المستخدم وكلمة السرّ');
-adminKnown = false;
+adminKnown = false, adminNet = '';
 _a.label = 1;
 case 1:
 _a.trys.push([1, 9, , 10]);
@@ -376,6 +376,8 @@ GMTAuth.admin._audit('admin_login_fail', user, true);
 catch (_) { }
 }
 adminKnown = !!(ad && ad.known);
+if (ad && ad.net)
+adminNet = ad.error;
 if (ad && ad.error && !ad.known && /محاولات كثيرة/.test(ad.error))
 throw new Error(ad.error);
 _a.label = 8;
@@ -392,6 +394,8 @@ return [4, rest('GET', q)];
 case 11:
 rows = _a.sent();
 if (!rows || !rows.length) {
+if (adminNet)
+throw new Error(adminNet);
 if (adminKnown)
 throw new Error('كلمة السرّ غير صحيحة');
 throw new Error(o.branch && o.branch.key ? 'اسم المستخدم غير موجود في هذا الفرع' : 'اسم المستخدم غير موجود — تأكّد منه أو أنشئ حساباً');
@@ -1369,7 +1373,7 @@ return new Promise(function (res) {
 if (global.GMTAuth)
 return res(true);
 var add = function (src, done) { var s = document.createElement('script'); s.src = src; s.onload = function () { done(true); }; s.onerror = function () { done(false); }; document.head.appendChild(s); };
-var auth = function () { add("old/gmt-auth.js?v=20261215b1428", function () { res(!!global.GMTAuth); }); };
+var auth = function () { add("old/gmt-auth.js?v=20261215b2021", function () { res(!!global.GMTAuth); }); };
 if (global.GMT_DB && global.GMT_DB.MAIN)
 auth();
 else
