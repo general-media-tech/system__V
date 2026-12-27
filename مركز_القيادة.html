@@ -453,18 +453,28 @@ textarea{width:100%;min-height:140px}
 
   /* ═════════ ٢) الخطط */
   // (seq 2719) خطط 2027 لحالها: بتنعرض بس، بلا ما تدخل بنسبة الإنجاز
+  // (seq 3052) خريطتها: كم خطّة · كم بند بكلّ وحدة · شو ناطر · كم بند بيحتمل كلاود العادي
+  var W27 = { ask: 'ناطر جوابك', hand: 'بدّه شي منك', ready: 'جاهز للسنة الجديدة', done: 'خالص' }, C27 = { yes: 'كلاود العادي', after: 'كلاود العادي بعد جوابك' };
   function v2027() {
     var L = D.plans_2027 || []; if (!L.length) return '';
-    return '<details class="card" id="p2027"><summary><b>🗓️ خطط 2027</b> <span class="note">' + L.length + ' خطط · ما بتنحسب بالنسبة</span></summary>' +
-      '<div class="note" style="margin:8px 0">بتبلّش بعد ما تخلص الخطط الحالية 100%، وما يبقى ولا خطأ، ونفحص كلّ أزرار النظام.</div>' +
-      L.map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span><span class="meta">' + esc(x.src) + '</span></div>'; }).join('') + '</details>';
+    var G = {}, N = { Q: 'الكوبون والستوري والإنترو' }; D.tools.forEach(function (t) { N[t.code] = t.name; });
+    L.forEach(function (x) { var k = x.plan || x.id.split('-')[0]; (G[k] = G[k] || []).push(x); });
+    var K = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length || (a < b ? -1 : 1); }), n = function (A, f, v) { return A.filter(function (x) { return x[f] === v; }).length; };
+    var tally = function (A) { var o = Object.keys(W27).map(function (w) { var c = n(A, 'wait', w); return c ? c + ' ' + W27[w] : ''; }).filter(Boolean), c = n(A, 'cc', 'yes') + n(A, 'cc', 'after'); return o.join(' · ') + (c ? ' · <b style="color:var(--red,#D5001C)">' + c + ' لكلاود العادي</b>' : ''); };
+    return '<details class="card" id="p2027" data-n="' + L.length + '" open><summary><b>🗓️ خريطة 2027</b> <span class="note">' + K.length + ' خطّة · ' + L.length + ' بند · ما بتنحسب بالنسبة</span></summary>' +
+      '<div class="row note" style="margin:8px 0;gap:6px 14px">' + Object.keys(W27).map(function (w) { var c = n(L, 'wait', w); return c ? '<span>' + W27[w] + ': <b>' + c + '</b></span>' : ''; }).join('') +
+      '<span>بيحتمل كلاود العادي: <b>' + (n(L, 'cc', 'yes') + n(L, 'cc', 'after')) + '</b> (' + n(L, 'cc', 'yes') + ' من هلّق · ' + n(L, 'cc', 'after') + ' بعد جوابك)</span></div>' +
+      K.map(function (k) {
+        return '<details class="tool" data-p27="' + esc(k) + '"><summary><span class="nm">' + esc(N[k] || k) + ' <code>' + esc(k) + '</code><small style="white-space:normal;overflow:visible;line-height:1.7">' + tally(G[k]) + '</small></span><span class="pc">' + G[k].length + '<div class="note" style="font-weight:600">بند</div></span></summary>' +
+          G[k].map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + (C27[x.cc] ? ' <span class="chip s-studied" title="' + esc(x.cc_txt || '') + '">' + C27[x.cc] + '</span>' : '') + '</span><span class="meta">' + esc([W27[x.wait] || W27.ready, x.size && 'الحجم: ' + x.size, x.dep && x.dep !== '—' && 'بعد: ' + x.dep].filter(Boolean).join(' · ')) + '</span></div>'; }).join('') + '</details>';
+      }).join('') + '</details>';
   }
   function vPlans(el, open) {
     var f = lsGet('cc_plan_f', { q: '', s: '', st: '' });
-    el.innerHTML = '<div class="card"><div class="flt"><input id="pq" type="search" placeholder="ابحث ببند أو معرّف (PUR-F12) أو ملفّ…" value="' + esc(f.q) + '">' +
+    el.innerHTML = v2027() + '<div class="card"><div class="flt"><input id="pq" type="search" placeholder="ابحث ببند أو معرّف (PUR-F12) أو ملفّ…" value="' + esc(f.q) + '">' +
       '<select id="ps"><option value="">كلّ الجلسات</option><option value="A">الجلسة A</option><option value="B">الجلسة B</option></select>' +
       '<select id="pst"><option value="">كلّ الحالات</option>' + Object.keys(ST).map(function (k) { return '<option value="' + k + '">' + ST[k] + '</option>'; }).join('') + '<option value="deleg">🤖 ممكن لذراع خارجي (' + D.kpi.delegable + ')</option></select></div>' +
-      '<div class="note" style="margin-bottom:8px">النسبة = بنود منجزة موزونة بحجمها (ص ¼ · و ½ · ك ١ دفعة). «منجز» هو ما كتبته الجلسة بالخطّة — جنبه رقم الإصدار إذا موجود كدليل.</div><div id="pl"></div></div>' + v2027();
+      '<div class="note" style="margin-bottom:8px">النسبة = بنود منجزة موزونة بحجمها (ص ¼ · و ½ · ك ١ دفعة). «منجز» هو ما كتبته الجلسة بالخطّة — جنبه رقم الإصدار إذا موجود كدليل.</div><div id="pl"></div></div>';
     $('#ps').value = f.s; $('#pst').value = f.st;
     function draw() {
       f = { q: $('#pq').value.trim(), s: $('#ps').value, st: $('#pst').value }; lsSet('cc_plan_f', f);
