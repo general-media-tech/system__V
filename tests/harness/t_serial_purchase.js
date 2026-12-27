@@ -34,6 +34,11 @@ const press = async (pg, re) => { await pg.waitForSelector('.gmtask-b'); await p
   await pg.click('[data-gss-list="' + F.id + '|haleb"]'); await sleep(500); const l = await pg.evaluate(() => [...document.querySelectorAll('[data-gss-dev]')].map(x => x.innerText.replace(/\s+/g, ' ')));
   ok(l.some(x => /SN43000011.*EU-T-1/.test(x)) && l.some(x => /SN43000033.*EU-T-2/.test(x)) && l.some(x => /SN43000055.*بلا فاتورة شراء/.test(x)), 'جنب كلّ سيريال رقم فاتورته: ' + l.join(' | ')); await pg.screenshot({ path: OUT + '/serpur_list.png' });
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'بلا طفح أفقي');
+  // (PUR-F99) فاتورتين توأم: نفس المورّد واليوم والسعر ⇐ رقم كلّ وحدة تحت اسمها، والكبسة بتربط باللي انكبست
+  await H.call('/rest/v1/import_log', [904, 905].map(id => ({ id, inv_number: 'EU-T-' + (id - 900), inv_type: 'instant', supplier: 'مورّد تجربة', status: 'arrived', transferred: true, inv_date: '2026-11-20', items_snapshot: [line(1, 60)] })));
+  await add(['SN43000066']); const o = await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].filter(b => b.querySelector('[data-inv-num]')).map(b => ({ num: b.querySelector('[data-inv-num]').innerText, t: b.textContent })));
+  ok(o.length === 2 && o.map(x => x.num).sort().join() === 'EU-T-4,EU-T-5' && o[0].t.replace(o[0].num, '') === o[1].t.replace(o[1].num, ''), 'توأم ⇐ الاسم نفسه والرقم بيفرّقهم: ' + JSON.stringify(o)); await pg.screenshot({ path: OUT + '/serpur_twins.png' });
+  if (o.length === 2) { await press(pg, new RegExp(o[1].num)); await sleep(900); const z = await row('SN43000066'); ok(z.purchase_ref === o[1].num && String(z.purchase_invoice_id) === '90' + o[1].num.slice(-1) && Number(z.purchase_cost) === 60, 'انربط بالفاتورة اللي انكبست: ' + z.purchase_ref); }
   await pg.click('[data-tab="find"]'); await pg.fill('#q', 'FLTRANSIT77'); await pg.click('#go'); await pg.waitForSelector('[data-in-pur]', { timeout: 8000 }).catch(() => {}); q = await T(pg, '[data-in-pur]');
   ok(/بالطريق/.test(q) && /EU-T-3/.test(q) && /فلاش تجربة/.test(q) && /2026-12-20/.test(q), 'سيريال فاتورته بالطريق ⇐ بيلاقيه مع فاتورته: ' + q); await pg.screenshot({ path: OUT + '/serpur_find.png' });
   await pg.fill('#q', 'NOTHERE9999'); await pg.click('#go'); await pg.waitForSelector('[data-reg]', { timeout: 8000 }); ok(true, 'رقم مو موجود ⇐ متل قبل «سجّله»');
