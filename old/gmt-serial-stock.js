@@ -942,9 +942,13 @@ if (r) {
 r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch';
 [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; });
 }
+if (r)
+(o.choices || []).forEach(function (c, i) { var e = r.querySelectorAll('.gmtask-b')[i]; if (!c.num || !e)
+return; var m = doc.createElement('small'); m.dir = 'ltr'; m.setAttribute('data-inv-num', c.num); m.style.cssText = 'display:block;font-size:11px;font-weight:600;opacity:.8'; m.textContent = c.num; e.appendChild(m); });
 return p;
 }
 function invTxt(x) { return (globalThis.GMTPoName ? GMTPoName.of(x.inv) : (x.inv.inv_number || '#' + x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+function invNum(x) { return String(x.inv.inv_number || '#' + x.inv.id); }
 function linkTo(s, x) {
 return __awaiter(this, void 0, void 0, function () {
 var R, line, p, ev;
@@ -983,7 +987,7 @@ return [4, g.GMTAsk.alert('ما لقينا فاتورة شراء واصلة في
 case 2:
 _a.sent();
 return [2, false];
-case 3: return [4, pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }) })];
+case 3: return [4, pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }) })];
 case 4:
 k = _a.sent();
 if (k == null)
@@ -1019,7 +1023,7 @@ case 4:
 L = _a;
 if (!L.length)
 return [2, 0];
-ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
+ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
 if (!(S.length > 1)) return [3, 10];
 F = L.filter(function (x) { return x.left >= S.length; });
 if (!F.length) return [3, 10];
