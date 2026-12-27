@@ -27,6 +27,13 @@ const RAW = [cam('Canon EOS 70D', 'LP-E6'), Object.assign(cam('Canon EOS 70D أ�
   ok(has(drone, 'منصة هبوط') && has(drone, 'إسقاط') && has(drone, 'حامل علوي'), 'المهبط والإسقاط والحامل العلوي لكلّ الدرونات');
   ok(has(cm, 'حقيبة كتف'), 'حقيبة الكاميرا عامّة للكاميرات');
 }
+{
+  const M = (name, cat_sub, compat) => ({ id: name, name, cat_main: 'إكسسوارات الكاميرا', cat_sub, compat: compat || '', price: 5 });
+  const r6 = { id: 'r8', name: 'Canon EOS R8', cat_main: 'الكاميرات', cat_sub: 'كاميرات كانون جديدة' }, d = { id: 'd', name: 'Canon EOS 90D', cat_main: 'الكاميرات', cat_sub: 'كاميرات كانون جديدة' };
+  const A = [r6, d, M('قشاط يد كمرا', 'لوازم أخرى', 'كاميرات DSLR'), M('زوج اغطية rf', 'أغطية الكاميرا والعدسة', 'Canon EOS R8'), M('حلقات ماكرو Canon EF', 'ادابترات', 'عدسات Canon EF')];
+  const has = (p, n) => N.relate(p, A).acc.some(x => x.p.name.includes(n));
+  ok(has(r6, 'قشاط') && has(r6, 'اغطية rf') && !has(d, 'اغطية rf') && has(d, 'ماكرو') && !has(r6, 'ماكرو'), 'القشاط عامّ · أغطية RF وحلقات EF لأصحابها بس');
+}
 (async () => {
   const L = RAW.map((p, i) => Object.assign({ id: 'x' + i, price: 10 + i }, p)), P = n => L.find(p => p.name === n), r = n => N.relate(P(n), L), nm = a => a.map(x => x.p.name).join(' | '), has = (a, n) => a.some(x => x.p.name === n);
   let R = r('Canon EOS 70D');
