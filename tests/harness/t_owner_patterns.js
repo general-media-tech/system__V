@@ -81,7 +81,7 @@ ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بال
   ok(!emo.length && !/linear-gradient/.test(ui) && /logo\.jpg/.test(ui) && /#D5001C/.test(ui), 'P15: شاشة «مرحباً بك» للزبون: بلا إيموجي ولا تدرّجات · فيها الشعار ولون الهويّة (seq B1300)' + (emo.length ? ' — ' + emo.slice(0, 5).join(' ') : '')); }
 /* P15 (B1327): شاشات الزبون الجديدة كمان (رشّح لصديق) — بلا إيموجي · ولون الهويّة · ونصوصها فصحى (اللهجة للموظّفين بس) */
 { const DIA = /(^|[\s'(«])(بي[ء-ي]{2,}|لمّا|لما|هلّق|هلق|شو|منشان|بدّك|صاحبك|أصحابك|بتوصل|انتسخ|إلهم)(?=[\s.،:)»']|$)/;
-  for (const f of ['gmt-store-ref.js', 'gmt-store-account.js']) {
+  for (const f of ['gmt-store-ref.js', 'gmt-store-account.js', 'gmt-store-verify.js']) {
     const src = read(f), strs = (src.match(/'(?:[^'\\\n]|\\.)*'/g) || []).filter(x => /[ء-ي]/.test(x));
     const emo = strs.join(' ').match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [], dia = strs.filter(x => DIA.test(x));
     ok(!emo.length && !dia.length && /#D5001C/.test(src) && !/linear-gradient/.test(src), 'P15: ' + f + ' (شاشة للزبون): فصحى رسمية بلا إيموجي (seq B1300 · B1327)' + (dia.length ? ' — لهجة: ' + dia.slice(0, 3).join(' | ') : '') + (emo.length ? ' — ' + emo.join(' ') : ''));
@@ -370,7 +370,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 
 /* ── P73 (seq 2403 · «ممنوع ممنوع هذا الكلام العامي… كلام قوي وقانوني»): نصوص الزبون بالمتجر والكفالة بلا عامية ── */
 { const W = /(?<![\u0600-\u06FF])(شو|هلّ?ق|ليش|بدّك|بدّي|بدّنا|ما في|ما عنا|فيك|هيك|هالكود|هالعرض|هالطلب|كتير|منيح|لحتى|مشان|إلك|إلنا|تاني|خلصت|اكبس|كبوس|خبّرنا|ومن[أجب][\u0600-\u06FF]{3,}|بيضلّ|بتشوفه|بيركب|انستعمل|من هون|ياه)(?![\u0600-\u06FF])/;
-  const bad = []; for (const f of ['store.html', 'gmt-store-info.js', 'gmt-store-account.js', 'gmt-store-cat.js', 'gmt-studio.js', 'gmt-camfinder.js', 'gmt-shop-assistant.js', 'track_order.html', 'guarantee.html']) {
+  const bad = []; for (const f of ['store.html', 'gmt-store-info.js', 'gmt-store-account.js', 'gmt-store-verify.js', 'gmt-store-cat.js', 'gmt-studio.js', 'gmt-camfinder.js', 'gmt-shop-assistant.js', 'track_order.html', 'guarantee.html']) {
     const t = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ''));
     t.split('\n').forEach((l, i) => { for (const m of l.replace(/(^|[\s;{}])\/\/.*$/, '$1').matchAll(/(["'`>])([^"'`<>]*[\u0600-\u06FF][^"'`<>]*)/g)) { const w = m[2].match(W); if (w && !/console\.\w+\($/.test(l.slice(0, m.index))) bad.push(f + ':' + (i + 1) + ' «' + w[1] + '»'); } }); }
   ok(!bad.length, 'P73: كلام عامي بنصّ بيشوفه الزبون: ' + bad.slice(0, 8).join(' · ') + (bad.length > 8 ? ' … ' + bad.length : '')); }
