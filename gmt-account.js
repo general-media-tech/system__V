@@ -201,7 +201,7 @@
     if (!user || !pw) throw new Error('اكتب اسم المستخدم وكلمة السرّ');
     /* (١١ ت١ · Notes ٨ ت١) «الاسم المستخدم … وكلمة السر فبيدخل لصلاحيات إدارية، والباقي بينشئ حساباً»:
        نموذج الدخول واحد. إن كان الاسم حسابَ أدمن وكلمته صحيحة ⇒ وضع الإدارة باسمه (لا فرع ولا جلسة موظّف). */
-    var adminKnown = false;
+    var adminKnown = false, adminNet = '';
     try {
       if (global.GMTAuth && GMTAuth.admin && GMTAuth.admin.tryLogin) {
         var ad = await GMTAuth.admin.tryLogin(user, pw);
@@ -217,6 +217,7 @@
         }
         if (ad && ad.known) { try { if (GMTAuth.admin._audit) GMTAuth.admin._audit('admin_login_fail', user, true); } catch (_) {} }
         adminKnown = !!(ad && ad.known);
+        if (ad && ad.net) adminNet = ad.error;
         if (ad && ad.error && !ad.known && /محاولات كثيرة/.test(ad.error)) throw new Error(ad.error);
       }
     } catch (e) { if (e && /محاولات كثيرة/.test(e.message || '')) throw e; }
@@ -224,6 +225,8 @@
             (o.branch && o.branch.key ? '&branch_key=eq.' + encodeURIComponent(o.branch.key) : '') + '&select=*';
     var rows = await rest('GET', q);
     if (!rows || !rows.length) {
+      /* (HOME-F22) خادم الإدارة ما ردّ ⇒ ما منعرف إذا الاسم أدمن: لا «غير موجود — أنشئ حساباً» */
+      if (adminNet) throw new Error(adminNet);
       if (adminKnown) throw new Error('كلمة السرّ غير صحيحة');      /* حساب أدمن بكلمة خاطئة: لا «غير موجود» المضلِّلة */
       throw new Error(o.branch && o.branch.key ? 'اسم المستخدم غير موجود في هذا الفرع' : 'اسم المستخدم غير موجود — تأكّد منه أو أنشئ حساباً');
     }
@@ -677,7 +680,7 @@
     return new Promise(function (res) {
       if (global.GMTAuth) return res(true);
       var add = function (src, done) { var s = document.createElement('script'); s.src = src; s.onload = function () { done(true); }; s.onerror = function () { done(false); }; document.head.appendChild(s); };
-      var auth = function () { add('gmt-auth.js?v=20261215b1428', function () { res(!!global.GMTAuth); }); };
+      var auth = function () { add('gmt-auth.js?v=20261215b2021', function () { res(!!global.GMTAuth); }); };
       /* (HOME-F08 · seq 2723) صفحات بلا gmt-core/gmt-config («شو الجديد» من إشعار) ⇐ كان الدخول منها مستحيل: «إعدادات القاعدة غير متاحة» */
       if (global.GMT_DB && global.GMT_DB.MAIN) auth(); else add('gmt-config.js?v=20261209b106', auth);
     });
