@@ -154,7 +154,7 @@ throw new Error((res && res.status ? 'HTTP ' + res.status + ' ' : '') + why.slic
 }
 function sendQty(op) {
 return __awaiter(this, void 0, void 0, function () {
-var keys, i, br, d, r, _1;
+var keys, i, br, d, r, e_2;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -189,7 +189,11 @@ case 6:
 _a.sent();
 return [3, 8];
 case 7:
-_1 = _a.sent();
+e_2 = _a.sent();
+if (g.gmtSwallow)
+g.gmtSwallow(e_2, 'سبب تعديل الكمّية ما انحفظ عالمنتج (الكمّية انكتبت)');
+else
+console.warn('[offline] qty_manual_reason', e_2);
 return [3, 8];
 case 8:
 try {
@@ -203,7 +207,7 @@ return [2];
 }
 function syncNow() {
 return __awaiter(this, void 0, void 0, function () {
-var sent, all, i, op, e_2;
+var sent, all, i, op, e_3;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -253,10 +257,10 @@ catch (_) { }
 }
 return [3, 14];
 case 12:
-e_2 = _a.sent();
-if (isNet(e_2))
+e_3 = _a.sent();
+if (isNet(e_3))
 return [3, 15];
-op.err = String((e_2 && e_2.message) || e_2).slice(0, 160);
+op.err = String((e_3 && e_3.message) || e_3).slice(0, 160);
 return [4, put(op)];
 case 13:
 _a.sent();
@@ -284,7 +288,7 @@ return running;
 }
 function cacheHistory(branch, invoices) {
 return __awaiter(this, void 0, void 0, function () {
-var last, ids, map, k, r, _2;
+var last, ids, map, k, r, _1;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -326,7 +330,7 @@ case 10:
 _a.sent();
 return [3, 12];
 case 11:
-_2 = _a.sent();
+_1 = _a.sent();
 return [3, 12];
 case 12: return [2];
 }
@@ -335,7 +339,7 @@ case 12: return [2];
 }
 function warm(branch) {
 return __awaiter(this, void 0, void 0, function () {
-var _a, _b, r, _c, _d, _3;
+var _a, _b, r, _c, _d, _2;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -363,7 +367,7 @@ _e.sent();
 _e.label = 6;
 case 6: return [3, 8];
 case 7:
-_3 = _e.sent();
+_2 = _e.sent();
 return [3, 8];
 case 8: return [2];
 }
@@ -374,7 +378,7 @@ var history = function (branch) { return kvGet('hist:' + branch).then(function (
 var items = function (branch, invId) { return kvGet('items:' + branch).then(function (m) { return (m && m[invId]) || []; }).catch(function () { return []; }); };
 function runRefund(id) {
 return __awaiter(this, void 0, void 0, function () {
-var op, r, _a, _4;
+var op, r, _a, _3;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0: return [4, list()];
@@ -410,7 +414,7 @@ H.toast && H.toast('هالمرتجع منفَّذ من قبل — انشطب م�
 return [2];
 case 8: return [3, 10];
 case 9:
-_4 = _b.sent();
+_3 = _b.sent();
 return [3, 10];
 case 10:
 H.openRefund(op);
@@ -424,7 +428,7 @@ var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, f
 var LABEL = { expense: '💸 مصروف', remit: '📤 تحويل للإدارة', refund: '↩️ مرتجع', qty: '📦 تعديل كمّية' };
 function paint() {
 return __awaiter(this, void 0, void 0, function () {
-var all, _5, b, p;
+var all, _4, b, p;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -437,7 +441,7 @@ case 2:
 all = _a.sent();
 return [3, 4];
 case 3:
-_5 = _a.sent();
+_4 = _a.sent();
 return [3, 4];
 case 4:
 count = all.length;
