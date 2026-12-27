@@ -13,10 +13,10 @@
       function invEnrichOpen(list, key, title, opt) {
         GMTEnrichQueue.open({
           key, title, products: list, operator: posWho(), fresh: !!(opt && opt.fresh), resumeFresh: !!(opt && opt.resumeFresh),
-      (باقي الكائن بيضلّ متل ما هو) + بعد <script src="gmt-enrich-queue.js…"> سطر: <script src="gmt-enrich-new.js?v=20261215b2034" defer></script>
+      (باقي الكائن بيضلّ متل ما هو) + بعد <script src="gmt-enrich-queue.js…"> سطر: <script src="gmt-enrich-new.js?v=20261215b2081" defer></script>
    ② purchase.html — قبل <table id="inv-items-tbl" بالمكانين (buildInv و buildInstantInv):
         ${window.GMTEnrichNew?GMTEnrichNew.button(d.items,{byId:prodById,nonStock:_purNonStock,num:d.invNum}):''}
-      + بعد <script src="gmt-specs.js…"> سطر: <script src="gmt-enrich-new.js?v=20261215b2034"></script> */
+      + بعد <script src="gmt-specs.js…"> سطر: <script src="gmt-enrich-new.js?v=20261215b2081"></script> */
 (function (g) {
   'use strict';
   if (g.GMTEnrichNew) return;
