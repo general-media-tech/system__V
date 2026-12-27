@@ -1,0 +1,15 @@
+// (CAT-F31) فحص توافق البطاريات والشواحن بالجرد والمتجر: كاميرا مذكورة مع بطارية مو إلها ⇒ سطر.  التشغيل: node --use-env-proxy tools/catalog/battery_audit.js
+global.window=globalThis;global.self=globalThis;global.GMT_COMPAT_NOLOAD=true;const fs=require('fs');const B=require('path').join(__dirname,'../../');require(B+'gmt-config.js');require(B+'gmt-compat-kb.js');global.GMTKit=require(B+'gmt-kit.js');
+const src=fs.readFileSync(B+'gmt-compat-kb.js','utf8');const cc=src.match(/(?:var )?CAM_E6 = \[[\s\S]*?\]/)[0].replace(/^var /,''),cd=src.match(/CAM_E17 = \[[\s\S]*?\]/)[0];eval('globalThis.'+cc+';globalThis.'+cd);const BAT=eval('('+src.slice(src.indexOf('var BAT = {')+10,src.indexOf('};',src.indexOf('var BAT = {'))+1)+')');
+const own={};for(const b in BAT)for(const c of BAT[b]){const k=c.replace(/^EOS\s*/,'').replace(/\s+/g,' ').toUpperCase();(own[k]=own[k]||[]).push(b)}
+const fam=x=>x.replace(/^LPE6.*/,'LPE6').replace(/P$/,'');
+const names=Object.keys(own).sort((a,b)=>b.length-a.length);
+function cams(t){t=' '+String(t||'').toUpperCase().replace(/MARKII\b/g,'MARK II')+' ';const o=[];for(const n of names){const re=new RegExp('(?<![A-Z0-9-])'+n.replace(/ /g,'\\s*')+'(?![A-Z0-9])(?!\\s*MARK)','g');if(re.test(t)){o.push(n);t=t.replace(re,' ')}}return o}
+const bat=t=>[...new Set((String(t).toUpperCase().match(/(?:LP|LC)[- ]?E\s?\d+N?H?/g)||[]).map(x=>fam(x.replace(/LC/,'LP').replace(/[- ]/g,''))))];
+(async()=>{const V=Object.values(GMT_DB),s=GMT_DB.STORE||V.find(x=>/tupldwyl/.test(x.url||'')),r=(await(await fetch(s.url+'/rest/v1/gmt_store?id=eq.1&select=products',{headers:{apikey:s.key,Authorization:'Bearer '+s.key}})).json())[0].products;
+const m=GMT_DB.MAIN||V.find(x=>/ysawzw/.test(x.url||'')),INV=[];for(let o=0;;o+=500){const j=await(await fetch(m.url+'/rest/v1/products?select=id,name,compat,alt_names,cat_sub,specs&order=id&limit=500&offset='+o,{headers:{apikey:m.key,Authorization:'Bearer '+m.key}})).json();INV.push(...j);if(j.length<500)break}
+const A=[...INV.map(p=>['جرد',p.id,p.name,[['compat',p.compat],['alt',p.alt_names],...Object.entries(p.specs||{}).filter(([k])=>k!=='__pack'&&k!=='__source')],p.cat_sub,p.specs]),...r.map(p=>['متجر',p.id,p.name,[['compat',p.compat],['desc',p.description],['alt',p.alt_names],...(p.specs||[]).map(x=>[x.label,x.value])],'',null])];
+for(const [w,id,n,F] of A){let b=bat(n);if(!b.length){const m=n.match(/\be\s?-?(6|8|10|12|17)\b/i);if(m)b=['LPE'+m[1]]}
+ if(b.length===1){for(const [k,v] of F){if(typeof v!=='string')continue;const bad=cams(v.split(/لا (?:ت|ي)ناسب/)[0]).filter(c=>!own[c].map(fam).includes(b[0]));if(bad.length)console.log(w,id.slice(0,18),'|',n.slice(0,42),'|',b[0],'|',k,'|',bad.join(','),'|',v.slice(0,0))}}
+ else if(/^(Canon|EOS|M ?50|RP|\d)/i.test(n)&&!/عدسة\b.*لـ/.test(n)){const c=cams(n);if(c.length===1)for(const [k,v] of F){if(typeof v!=='string')continue;const x=bat(v);if(x.length&&!x.some(y=>own[c[0]].map(fam).includes(y)))console.log(w,id.slice(0,18),'|',n.slice(0,42),'|',c[0],own[c[0]].join(),'|',k,'|',x.join(','))}}}
+console.log('checked',A.length)})()
