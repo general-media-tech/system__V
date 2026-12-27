@@ -21,6 +21,7 @@
 <script src="gmt-stock.js?v=20261215b785" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-ask.js?v=20261215b1472"></script>
+<script src="gmt-modal.js?v=20261215b1565"></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-print-open.js?v=20261215b337"></script>
 <script src="gmt-balance.js?v=20261215b1954"></script>
@@ -61,7 +62,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   .npt{width:100%;border-collapse:collapse;font-size:12.5px}.npt th{position:sticky;top:-8px;background:#e2e8f0;padding:6px 4px;font-weight:900;z-index:1}.npt th:first-child{text-align:start}.npt td{padding:6px 4px;text-align:center;font-weight:800;line-height:1.5}
   .npt tbody{border-top:1px solid #cbd5e1}.npt .nm{text-align:start}.npt .nm .th{display:block;margin:0 0 4px}.npt .nm span:not(.th){overflow-wrap:anywhere}.npt .no{color:#b91c1c}.npt .fx{text-align:start;font-weight:600;padding-top:0}
   @media(min-width:700px){.npt .nm .th{display:inline-block;margin-inline-end:8px}}
-  .npk{position:fixed;inset:0;z-index:9000;background:rgba(15,18,25,.5);display:grid;place-items:center;padding:12px}.npk .bx{background:#fff;border-radius:18px;padding:14px;width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;gap:10px}
+  .npk{display:grid;place-items:center;width:100%}.npk .bx{background:#fff;border-radius:18px;padding:14px;width:min(620px,100%);max-height:88vh;display:flex;flex-direction:column;gap:10px}
   .npk input{height:44px;border:1.5px solid #cbd5e1;border-radius:11px;padding:0 12px;font:inherit;width:100%}.npk .rs{overflow:auto}.npk .rs button{display:flex;gap:10px;align-items:center;width:100%;text-align:start;font:inherit;font-size:13px;background:none;border:0;border-top:1px solid #e2e8f0;padding:8px 2px;cursor:pointer;color:inherit}
   .npk .rs span{flex:1;min-width:0;overflow-wrap:anywhere}.npk .rs .th{flex:none;width:44px;height:44px;border-radius:8px;border:1px solid #e2e8f0;object-fit:contain;font-size:9px;text-align:center;line-height:44px;color:#94a3b8}.npk .u{font-size:15px;color:#166534}
   .ls .msr{display:flex;gap:8px;align-items:flex-start;line-height:1.7}
@@ -339,19 +340,18 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   }
   function openPick(ed) {
     var p = (prods || []).find(function (x) { return String(x.id) === ed.dataset.ed; }); if (!p) return;
-    var ov = document.createElement('div'); ov.className = 'npk'; ov.setAttribute('data-gmt-modal', '');
+    var m = GMTModal.open({ bare: true, id: 'npk-pick' }), ov = m.body; ov.classList.add('npk'); m.el.setAttribute('data-gmt-modal', '');
     ov.innerHTML = '<div class="bx" role="dialog" aria-modal="true" aria-label="كلفة من فاتورة"><div class="hd"><b>كلفة «' + esc(p.name) + '» من فاتورة</b><button type="button" class="btn" data-x>إغلاق</button></div><input type="search" placeholder="اسم القطعة أو رقم الفاتورة أو المورّد" aria-label="دوّر بالفواتير"><div class="rs"></div></div>';
-    document.body.appendChild(ov);
     var inp = ov.querySelector('input'), rs = ov.querySelector('.rs'), cur = [];
     var draw = function () {
       cur = pickLines(inp.value, p.name).slice(0, 40);
       rs.innerHTML = cur.length ? cur.map(function (l, i) { return '<button type="button" data-i="' + i + '">' + thumb({ image_url: l.img }) + '<span><b>' + esc(l.n) + '</b><br><bdi>' + esc(l.inv) + '</bdi> · ' + esc(l.sup) + ' · <bdi>' + esc(l.d) + '</bdi> · عدد ' + l.q + '</span><b class="u"><bdi>' + l.u + '$</bdi></b></button>'; }).join('') : '<div class="em">' + (inp.value ? 'ما في سطر بهالاسم' : 'اكتب اسم القطعة متل ما هو بالفاتورة') + '</div>';
     };
-    var close = function () { document.removeEventListener('keydown', key, true); ov.remove(); };
+    var close = function () { document.removeEventListener('keydown', key, true); m.close(); };
     var key = function (e) { if (e.key === 'Escape' && !document.querySelector('.gmtask-ov')) { e.stopPropagation(); close(); } };
     document.addEventListener('keydown', key, true); inp.addEventListener('input', draw); draw(); inp.focus();
     ov.addEventListener('click', async function (e) {
-      if (e.target === ov || e.target.closest('[data-x]')) { close(); return; }
+      if (e.target === ov || e.target === m.el || e.target.closest('[data-x]')) { close(); return; }
       var b = e.target.closest('[data-i]'); if (!b) return; var l = cur[+b.dataset.i];
       if (!(await GMTAsk.confirm('كلفة «' + p.name + '» بتصير ' + l.u + '$ من سطر «' + l.n + '» بالفاتورة ' + l.inv + (l.extra ? '. هالفاتورة إلها مصاريف شحن، والرقم بلاها.' : '.'), { title: 'نفس القطعة؟', okText: 'إي، احفظها' }))) return;
       close(); ed.querySelector('input').value = l.u; ed.dataset.why = 'من ' + l.inv + ' — ' + l.n; saveEd(ed);

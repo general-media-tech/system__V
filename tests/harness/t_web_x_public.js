@@ -13,7 +13,10 @@ const EMO = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, bad = e => e.filter(x => 
   const st = rd('store.html').replace(/<!--[\s\S]*?-->/g, ''); let n = 0, miss = 0;
   for (let i = st.indexOf('<img'); i >= 0; i = st.indexOf('<img', i + 4)) { let d = 0, j = i; for (; j < st.length; j++) { if (st.startsWith('${', j)) { d++; j++; continue; } if (st[j] === '}' && d) d--; if (st[j] === '>' && !d && st[j - 1] !== '=') break; } n++; if (!/\balt=/.test(st.slice(i, j))) miss++; }
   ok(n > 15 && !miss, 'المتجر: ولا صورة بلا نصّ بديل (' + n + ')');
-  const E = rd('404.html');
+  /* (ORD-F57) مسموح سكربت واحد بس: تحويل رابط التتبّع القديم لصفحة التتبّع على موقعنا — أيّ سكربت غيره بيفشّل */
+  const redirect = /<script>\s*\/\* \(ORD-F57\)[^*]*\*\/\s*if \(\/\\\/track_order[^\n]*location\.replace\('https:\/\/general-media-tech\.github\.io\/system__V\/track_order\.html' \+ location\.search\);\s*<\/script>/;
+  ok(redirect.test(rd('404.html')), '404: تحويل رابط التتبّع القديم لصفحتنا (ORD-F57)');
+  const E = rd('404.html').replace(redirect, '');
   ok(/<html lang="ar" dir="rtl">/.test(E) && /noindex/.test(E) && !/<script|@import|prefers-color-scheme/.test(E) && !EMO.test(E) && !MAP.includes('404.html'), '404: عربية ثابتة وخارج الخريطة');
   const L = [...E.matchAll(/(?:href|src)="([^"]*)"/g)].map(m => m[1]); ok(L.length === 6 && L.every(u => u.startsWith(B) && fs.existsSync(path.join(ROOT, u.slice(B.length)))), '404: كلّ الروابط كاملة وصفحاتها موجودة');
   const go = async (u, o, fn) => { const x = await H.open(u, Object.assign({ w: 390, h: 844, wait: 2500 }, o)); const r = await fn(x.pg); r.e = bad(x.errs); r.over = await x.pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); await x.browser.close(); return r; };
