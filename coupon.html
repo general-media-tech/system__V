@@ -82,18 +82,19 @@ td.n{direction:ltr;text-align:left}
     <p class="sub" id="greet">ثلاث خطوات سريعة — أقلّ من دقيقة.</p>
 
     <div class="card">
-      <div class="step"><div class="num">1</div><div><b>التاغ جاهز ومنسوخ تلقائياً</b>
-        <span>سنضع حسابنا في الحافظة، ألصقه في الستوري كـ«ذكر» (@).</span>
+      <div class="step"><div class="num">1</div><div><b>صوّر منتجك</b>
+        <span>اضغط الزر وصوّر المنتج (أو اختر صورة) — نكتب التاغ عليها تلقائياً.</span></div></div>
+      <div class="step"><div class="num">2</div><div><b>انشرها في الستوري</b>
+        <span>تفتح قائمة المشاركة ← اختر «Instagram Stories». التاغ مكتوب على الصورة، وهو أيضاً منسوخ احتياطاً لتلصقه كـ«ذكر» (@).</span>
         <span id="copied" class="chip hide" style="margin-top:6px">✓ تم نسخ التاغ</span>
         <span class="tag" id="tagBox"></span></div></div>
-      <div class="step"><div class="num">2</div><div><b>افتح كاميرا الستوري</b>
-        <span>اضغط الزر: تفتح كاميرا إنستغرام مباشرة. صوّر المنتج، ثم أضف التاغ (Aa أو ملصق @ ← ألصق).</span></div></div>
-      <div class="step"><div class="num">3</div><div><b>انشر ثم ارجع واضغط «نشرتها»</b>
+      <div class="step"><div class="num">3</div><div><b>ارجع واضغط «نشرتها»</b>
         <span>نتأكّد منها ونرسل لك الكوبون هنا وعلى واتساب.</span></div></div>
-      <button class="btn p" id="btnCam">📸 افتح كاميرا إنستغرام الآن</button>
-      <button class="btn s" id="btnCard">🖼️ ستوري جاهزة (التاغ مكتوب عليها)</button>
+      <input type="file" id="photoIn" accept="image/*" capture="environment" class="hide">
+      <button class="btn p" id="btnPhoto">📸 صوّر المنتج — والتاغ يُكتب تلقائياً</button>
+      <button class="btn s" id="btnCam">افتح كاميرا إنستغرام مباشرة (التاغ منسوخ)</button>
       <button class="btn g" id="btnDone">✅ نشرتُ الستوري — أريد كوبوني</button>
-      <p class="mut" style="margin-top:10px;text-align:center">إنستغرام لا يسمح للمواقع بوضع ملصق الذكر تلقائياً؛ لذلك ننسخ التاغ ونفتح الكاميرا لك بنقرة واحدة.</p>
+      <p class="mut" style="margin-top:10px;text-align:center">التاغ يظهر مكتوباً على الستوري. أمّا ملصق «الذكر» القابل للنقر فإنستغرام لا يسمح للمواقع بإضافته، لذلك التاغ منسوخ أيضاً لتلصقه إن أردت.</p>
     </div>
 
     <div class="card hide" id="waitCard">
@@ -188,29 +189,39 @@ td.n{direction:ltr;text-align:left}
     lsSet('gmt_coupon_cam_ts', String(Date.now()));
   }
 
-  /* ── ستوري جاهزة (صورة بالتاغ مكتوباً عليها) تُشارَك بقائمة المشاركة ── */
-  function makeCard() {
+  /* ── ستوري بصورة الزبون والتاغ مكتوب عليها تلقائياً ── */
+  function composeStory(file) {
     return new Promise(function (res, rej) {
-      var img = new Image(); img.onload = function () {
-        var c = document.createElement('canvas'); c.width = 1080; c.height = 1920; var x = c.getContext('2d');
-        var g = x.createLinearGradient(0, 0, 0, 1920); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1f3f7'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
-        x.fillStyle = '#D5001C'; x.fillRect(0, 0, 1080, 18);
-        x.drawImage(img, 190, 360, 700, 700);
-        x.textAlign = 'center'; x.fillStyle = '#0f1219'; x.font = '800 64px Cairo, Tahoma, sans-serif'; x.fillText('وصلني طلبي من', 540, 1180);
-        x.fillStyle = '#D5001C'; x.font = '900 70px Tahoma, sans-serif'; x.direction = 'ltr'; x.fillText(TAG, 540, 1290);
-        x.direction = 'rtl'; x.fillStyle = '#5b6472'; x.font = '700 44px Cairo, Tahoma, sans-serif'; x.fillText('Canon Authorized Dealer · Camera Solutions', 540, 1390);
-        c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png');
-      }; img.onerror = rej; img.src = 'logo.png';
+      var u = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var W = 1080, Hh = 1920, c = document.createElement('canvas'); c.width = W; c.height = Hh; var x = c.getContext('2d');
+        var k = Math.max(W / img.width, Hh / img.height), w = img.width * k, h = img.height * k;     // cover
+        x.fillStyle = '#000'; x.fillRect(0, 0, W, Hh); x.drawImage(img, (W - w) / 2, (Hh - h) / 2, w, h);
+        var g = x.createLinearGradient(0, 1250, 0, Hh); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)'); x.fillStyle = g; x.fillRect(0, 1250, W, Hh - 1250);
+        var lg = new Image(); lg.onload = function () {
+          x.textAlign = 'center'; x.direction = 'ltr';
+          x.font = '900 62px Tahoma, Arial, sans-serif'; var tw = x.measureText(TAG).width, pw = tw + 90, ph = 120, px = (W - pw) / 2, py = 1560;
+          x.fillStyle = 'rgba(255,255,255,.96)'; x.beginPath(); (x.roundRect ? x.roundRect(px, py, pw, ph, 60) : x.rect(px, py, pw, ph)); x.fill();
+          x.fillStyle = '#D5001C'; x.fillText(TAG, W / 2, py + 82);
+          x.drawImage(lg, 80, 1740, 120, 120);
+          x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = '800 40px Cairo, Tahoma, sans-serif'; x.fillText('General Media Tech · موزّع كانون المعتمد', W - 80, 1815);
+          URL.revokeObjectURL(u); c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', .92);
+        }; lg.onerror = function () { rej(new Error('logo')); }; lg.src = 'logo.png';
+      };
+      img.onerror = function () { rej(new Error('img')); }; img.src = u;
     });
   }
-  function shareCard() {
-    copyTag();
-    makeCard().then(function (b) {
-      var f = new File([b], 'gmt-story.png', { type: 'image/png' });
+  function onPhoto(file) {
+    if (!file) return;
+    copyTag();                                                            // الاحتياط: التاغ في الحافظة
+    toast('جارٍ كتابة التاغ على صورتك…');
+    composeStory(file).then(function (b) {
+      var f = new File([b], 'gmt-story.jpg', { type: 'image/jpeg' });
+      lsSet('gmt_coupon_cam_ts', String(Date.now()));
       if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], text: TAG }).catch(function () {});
-      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'gmt-story.png'; document.body.appendChild(a); a.click(); a.remove();
-      toast('نُزِّلت الصورة — افتح كاميرا الستوري وأضفها من المعرض');
-    }).catch(function () { toast('تعذّر تجهيز الصورة'); });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'gmt-story.jpg'; document.body.appendChild(a); a.click(); a.remove();
+      toast('نُزِّلت الصورة بالتاغ — افتح كاميرا الستوري وأضفها من المعرض');
+    }).catch(function () { toast('تعذّر تجهيز الصورة — جرّب صورة أخرى'); });
   }
 
   /* ── طلب الكوبون: رسالة واتساب جاهزة تحمل رابط ملف الزبون للموظف ── */
@@ -258,7 +269,7 @@ td.n{direction:ltr;text-align:left}
   }
   function askNotif() {
     if (!('Notification' in window)) return Promise.resolve();
-    return Notification.requestPermission().then(function (p) { refreshNotifState(); if (p === 'granted') notify('أهلاً بك في GMT', 'سنُعلمك فور جاهزية الكوبون.'); }).catch(function () {});
+    return Notification.requestPermission().then(function (p) { refreshNotifState(); if (p === 'granted') { notify('أهلاً بك في GMT', 'سنُعلمك فور جاهزية الكوبون.'); } }).catch(function () {});
   }
   function install() {
     if (deferred) { deferred.prompt(); return deferred.userChoice.then(function () { deferred = null; }); }
@@ -341,7 +352,8 @@ td.n{direction:ltr;text-align:left}
       $('grantOut').innerHTML = '<div class="coupon"><div class="code">' + esc(code) + '</div><div class="val">خصم ' + v + '</div>' +
         '<a class="btn g" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/' + intl(cur.phone) + '?text=' + encodeURIComponent(txt) + '">📤 أرسله للعميل عبر واتساب</a>' +
         '<button class="btn s" data-copy="' + esc(txt) + '">نسخ الرسالة</button></div>';
-      cur.coupons.unshift(row); renderCustCoupons(cur.coupons); toast('✅ تم إنشاء الكوبون ' + code);
+      cur.coupons.unshift(row); renderCustCoupons(cur.coupons);
+      toast('✅ تم إنشاء الكوبون ' + code);
     } catch (e) { toast('⛔ لم يُحفظ الكوبون: ' + (e.message || e)); }
     $('btnGrant').disabled = false;
   }
@@ -350,7 +362,7 @@ td.n{direction:ltr;text-align:left}
   /* ═════════ الإقلاع ═════════ */
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-copy]'); if (b) { navigator.clipboard && navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () { toast('✅ تم النسخ'); }); } });
   $('tagBox').textContent = TAG;
-  $('btnCam').onclick = openCamera; $('btnCard').onclick = shareCard; $('btnDone').onclick = function () { copyTag(); requestCoupon(); };
+  $('btnCam').onclick = openCamera; $('btnPhoto').onclick = function () { $('photoIn').click(); }; $('photoIn').onchange = function () { onPhoto(this.files && this.files[0]); this.value = ''; }; $('btnDone').onclick = function () { copyTag(); requestCoupon(); };
   $('btnNotif').onclick = askNotif; $('btnInstall').onclick = install;
   $('gateGo').onclick = function () { askNotif().then(install).then(function () { lsSet('gmt_coupon_gate', '1'); $('gate').classList.add('hide'); }); };
   $('gateSkip').onclick = function () { lsSet('gmt_coupon_gate', '1'); $('gate').classList.add('hide'); };
