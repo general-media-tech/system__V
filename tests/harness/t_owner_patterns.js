@@ -173,7 +173,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
    ⇐ ما في رفع جديد بيتسرّب بصمت. القائمة = حالة ٩ ك١ ٢٠٢٦. ── */
 { const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..');
   const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js',
-    'gmt-blind.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */
+    'gmt-blind.js', 'gmt-offline-ops.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */   /* (POS-F53) gmt-offline-ops: نفس إيصال «بعت للإدارة» (po-docs/po/cash-<الفرع>/) — بينرفع مرّة وحدة بس متأخّر إذا انحفظ بلا نت */
   const re = /storage\/v1\/object\/(?!public|sign|list|info)|\.storage\.from\([^)]*\)\.upload\(|\bstorage\b[^\n]{0,80}\.upload\(/;
   const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
   const extra = now.filter(f => KNOWN.indexOf(f) < 0);

@@ -7793,6 +7793,7 @@
 "gmt-photoboard.js",
 "gmt-stockproof.js",
 "gmt-trust.js",
+"gmt-pricewalk.js",
 "gmt-spare-boxes.js",
 "lib/JsBarcode.all.min.js",
 "gmt-guide-inventory.js",
@@ -7943,6 +7944,7 @@
 "t_price_history.js",
 "t_price_revert.js",
 "t_price_tool.js",
+"t_pricewalk.js",
 "t_print_bulk_small.js",
 "t_print_d01.js",
 "t_print_every_site.js",
@@ -9542,7 +9544,7 @@
 "cycle-more"
 ],
 "labels": [],
-"uses": 28,
+"uses": 29,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -17390,6 +17392,7 @@
 "gmt-serial.js",
 "gmt-warranty-auto.js",
 "gmt-adminscan.js",
+"gmt-offline-ops.js",
 "gmt-exchange.js",
 "lib/zxing.min.js",
 "lib/html2canvas.min.js",
@@ -17626,6 +17629,7 @@
 "t_pos_offer_detail.js",
 "t_pos_offer_specs.js",
 "t_pos_offers_live.js",
+"t_pos_offline_money.js",
 "t_pos_offline_real.js",
 "t_pos_order_from_inv.js",
 "t_pos_order_sounds.js",
@@ -17932,6 +17936,7 @@
 "t_pos_inv_list.js",
 "t_pos_invsearch.js",
 "t_pos_move_doc.js",
+"t_pos_offline_money.js",
 "t_pos_order_from_inv.js",
 "t_pos_owner_flow.js",
 "t_pos_plan_items.js",
@@ -18159,6 +18164,7 @@
 "stock": false,
 "tests_fn": [
 "t_pos_branch_page.js",
+"t_pos_offline_money.js",
 "t_pos_remit_over.js",
 "t_pos_send_remit.js"
 ],
@@ -18232,7 +18238,8 @@
 "stock": false,
 "tests_fn": [
 "t_pos_admin_writers.js",
-"t_pos_cart_exp.js"
+"t_pos_cart_exp.js",
+"t_pos_offline_money.js"
 ],
 "status": "covered"
 },
@@ -19509,6 +19516,7 @@
 "t_fx_pos.js",
 "t_pos_collected.js",
 "t_pos_move_doc.js",
+"t_pos_offline_money.js",
 "t_refund_device_mismatch.js",
 "t_refund_order_commission.js",
 "t_serial_offer.js",
@@ -20313,6 +20321,7 @@
 "t_pos_e2e.js",
 "t_pos_exchange.js",
 "t_pos_move_doc.js",
+"t_pos_offline_money.js",
 "t_pos_owner_flow.js",
 "t_pos_plan_items.js",
 "t_pos_refund_entry.js",
