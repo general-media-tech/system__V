@@ -3128,9 +3128,12 @@ function _srWarm(){
     (function step(){ const t=performance.now(); try{ while(i<L.length&&performance.now()-t<12) S.hitsProduct('canon',_srBase(L[i++])); }catch(_){ i=L.length; } if(i<L.length) setTimeout(step,16); else _srWarm.on=false; })();
 }
 document.getElementById('search-input').addEventListener('focus',_srWarm);
+/* (STO-F102) أسماء المتجر بالإملاء الصحيح، والزبون بيكتب متل ما بيحكي ⇐ «ريمونت · اضائة · كمرا · شنتاية · دبل» بتلاقي نفس المنتجات */
+const _SR_SPELL=[['ا?ضا[ئء]?[ةه]|إضا[ئء][ةه]|أضا[ئء][ةه]','إضاءة'],['ريمو?نت','ريموت'],['كمر[اةه]|كمير[اةه]|كيمرا','كاميرا'],['شنتاي[ةه]|شنت[ةه]|جنط[ةه]','حقيبة'],['دبل','مزدوج']].map(x=>[new RegExp('(^|\\s)(و?(?:ال)?)(?:'+x[0]+')(?=\\s|$)','g'),'$1$2'+x[1]]);
+function _srSpell(t){ return _SR_SPELL.reduce((r,x)=>r.replace(x[0],x[1]),t); }
 window.performSearch=function(query){
     clearTimeout(_srT);
-    const q=query.trim();
+    const q=_srSpell(query.trim());
     const area=document.querySelector('[data-container="products-area"]');
     if(!q){showAllProducts();return;}
 document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-F32) */
