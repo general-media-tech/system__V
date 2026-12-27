@@ -22,12 +22,23 @@
         body: JSON.stringify([Object.assign({ actor: (global.GMTRole && GMTRole.name && GMTRole.name()) || 'النظام', page: (location.pathname.split('/').pop() || ''), entity: 'store_product' }, row)]) });
     } catch (_) {}
   }
+  /* (INV-F83) سجلّ المتجر صفّ واحد (فوق الميغا) بينرفع كلّه بكلّ حفظ. مهلة الـ٢٠ث العامة كانت تقطع الرفع بنصّه عالنت البطيء وينعاد من أوّله ⇒ ٦٠ث */
+  const BIG_MS = 60000;
+  async function bigFetch(url, init) {
+    let c = null; try { c = new AbortController(); } catch (_) {}
+    if (!c) return fetch(url, init);
+    const t = setTimeout(() => c.abort(new Error('انقطع حفظ المتجر بعد ٦٠ ثانية (نت بطيء)')), BIG_MS);
+    try { return await fetch(url, Object.assign({}, init, { signal: c.signal })); } finally { clearTimeout(t); }
+  }
+  /* تعديلات المتجر من هالصفحة ورا بعض: سوا كانوا يتصادموا على updated_at وينعاد تنزيل ورفع السجلّ كلّه */
+  let _line = Promise.resolve();
+  function edit(fn) { const p = _line.then(() => editNow(fn)); _line = p.catch(() => {}); return p; }
   /* يقرأ المتجر، يطبّق fn على القائمة، ويكتب بشرط التزامن (٣ محاولات) */
-  async function edit(fn) {
+  async function editNow(fn) {
     const s = S(); if (!s) throw new Error('لا مفاتيح المتجر');
     const H = { apikey: s.key, Authorization: 'Bearer ' + s.key };
     for (let i = 0; i < 3; i++) {
-      const g = await fetch(s.url + '/rest/v1/gmt_store?id=eq.1&select=id,updated_at,products', { headers: H });
+      const g = await bigFetch(s.url + '/rest/v1/gmt_store?id=eq.1&select=id,updated_at,products', { headers: H });
       if (!g.ok) throw new Error('قراءة المتجر HTTP ' + g.status);
       const rec = ((await g.json()) || [])[0]; if (!rec) return { changed: false };   /* لا سجلّ متجر ⇒ لا شيء يُزامَن */
       const prods = Array.isArray(rec.products) ? rec.products : [];
@@ -35,7 +46,7 @@
       if (!res || !res.changed) return res || { changed: false };
       let url = s.url + '/rest/v1/gmt_store?id=eq.1&select=id'; const body = { products: res.products };
       if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-      const w = await fetch(url, { method: 'PATCH', __gmtSyncWrite: true, headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
+      const w = await bigFetch(url, { method: 'PATCH', __gmtSyncWrite: true, headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
       if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
       const rows = await w.json().catch(() => null); if (Array.isArray(rows) && rows.length) return res;
     }
@@ -318,7 +329,14 @@
     const c = pickCat(prods, sibs, inv.cat_sub); if (!c) return null;
     return { images: imgs, category_id: c, category_ids: [c], promoted_from_stub: new Date().toISOString().slice(0, 10) };
   }
-  async function flushPrices() {
+  /* دفعة وحدة بالمرّة: اللي بيتسعّر والرفع شغّال بينجمع كلّه بالدفعة يلي بعدها (مو رفعة لكلّ منتج) */
+  let _fl = null, _flNext = null, _fails = 0;
+  function flushPrices() {
+    if (_flNext) return _flNext;
+    if (_fl) return (_flNext = _fl.then(() => { _flNext = null; return flushPrices(); }));
+    return (_fl = flushNow().finally(() => { _fl = null; }));
+  }
+  async function flushNow() {
     if (!_pq.size && !_nq.size) return { changed: false };
     const batch = new Map(_pq); _pq.clear();
     const names = new Map(_nq); _nq.clear();
@@ -373,8 +391,8 @@
       });
       if (res && res.changed && res.shown.length) audit({ action: 'store_unhide', field: 'category_id', entity_name: res.shown.slice(0, 20).join(' · '), reason: 'PUR-F33: انسعّر أوّل مرّة ⇒ طلع من «منتجات مخفية» لقسم إخوته' });
       if (res && res.changed) audit({ action: 'price_sync', field: names.size ? 'price,name' : 'price', entity_name: (res.touched || []).slice(0, 20).join(' · '), new_value: JSON.stringify([...batch.entries()].slice(0, 50)), reason: 'المالك seq 573: سعر الجرد ⇐ المتجر فوراً' });
-      return res;
-    } catch (e) { batch.forEach((v, k) => { if (!_pq.has(k)) _pq.set(k, v); }); names.forEach((v, k) => { if (!_nq.has(k)) _nq.set(k, v); }); clearTimeout(_pt); _pt = setTimeout(flushPrices, 15000); return { changed: false, error: String(e && e.message || e) }; }
+      _fails = 0; return res;
+    } catch (e) { batch.forEach((v, k) => { if (!_pq.has(k)) _pq.set(k, v); }); names.forEach((v, k) => { if (!_nq.has(k)) _nq.set(k, v); }); clearTimeout(_pt); _pt = setTimeout(flushPrices, Math.min(60000, 15000 * Math.pow(2, _fails++))); return { changed: false, error: String(e && e.message || e) }; }
   }
   try {
     if (global.fetch && !global.__gmtPriceHook) {
