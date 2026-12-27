@@ -236,6 +236,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
   <script src="gmt-eurusd.js?v=20261215b1522"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
   <script src="gmt-euparcels.js?v=20261215b1222"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-pur-offline.js?v=20261215b1836" defer></script><!-- (PUR-F94) المشتريات بلا إنترنت -->
   <script src="gmt-spare-boxes.js?v=20261215b1805" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261215b878" defer></script>
   <script src="gmt-serial-entry.js?v=20261215b833" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
@@ -2156,6 +2157,7 @@ function _rcptFail(where,names,err){
 async function saveInstantPurchase(){
   /* (PUR-F09) لا فاتورة فاضية */
   if(purNoItems(insCart))return;
+  if(window.GMTPurOffline&&GMTPurOffline.hold('instant'))return;   /* (PUR-F94) بلا إنترنت ⇒ بتنحفظ عالجهاز */
   if(_saveLock){toast('⏳ انتظر...','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   /* (seq A1203) «من وين؟» — دين بلا اسم ⇐ لأ · الكاش ما بيكفّي ⇐ سؤال */
@@ -2362,6 +2364,7 @@ async function saveInstantPurchase(){
     toast('✅ تم الإنزال الفوري على '+branchName,'ok');
     // Show invoice preview then close modal
     _currentInstantInvData={...entry,items_snapshot:insCart.map(c=>({...c,..._serialsField(c),id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice}))};
+    window.GMTPurOffline&&GMTPurOffline.done();
     closeInstantModal();
     render();
     switchTab('instant');
@@ -5307,6 +5310,7 @@ function computeLandedCosts(cartArr){
 async function saveShipment(){
   /* (PUR-F09) لا فاتورة فاضية */
   if(purNoItems(cart))return;
+  if(window.GMTPurOffline&&GMTPurOffline.hold('ship'))return;   /* (PUR-F94) بلا إنترنت ⇒ المسودّة على الجهاز */
   if(_saveLock){toast('⏳ انتظر 30 ثانية بين كل حفظ','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   if(!(await purConfirmZero(cart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */

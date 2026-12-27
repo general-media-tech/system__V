@@ -7586,6 +7586,7 @@
 "t_405.js",
 "t_adm_renew.js",
 "t_admin_acc.js",
+"t_admin_hidden.js",
 "t_admin_tools_hidden_from_staff.js",
 "t_app_intro_video.js",
 "t_b0406_audio.js",
@@ -7603,6 +7604,7 @@
 "t_brain_z.js",
 "t_brain_z2.js",
 "t_btn_admin_site_q.js",
+"t_count_offline.js",
 "t_custody.js",
 "t_customer_staff_split.js",
 "t_damascus_day.js",
@@ -7648,6 +7650,7 @@
 "t_logout_exit.js",
 "t_logout_people.js",
 "t_merge_review.js",
+"t_mic_home.js",
 "t_modal_layers.js",
 "t_new_buttons.js",
 "t_new_year.js",
@@ -13065,11 +13068,13 @@
 "t_labels_qr.js",
 "t_labels_select.js",
 "t_labels_thermal.js",
+"t_lens_no_wait.js",
 "t_new_buttons.js",
 "t_offline_prep.js",
 "t_old_codes.js",
 "t_print_cfg_sync.js",
 "t_print_every_site.js",
+"t_print_offline.js",
 "t_search_rank.js",
 "t_unit_guide-labels.js"
 ],
@@ -21584,6 +21589,7 @@
 "gmt-euparse.js",
 "gmt-eurusd.js",
 "gmt-euparcels.js",
+"gmt-pur-offline.js",
 "gmt-spare-boxes.js",
 "gmt-serial.js",
 "gmt-serial-entry.js",
@@ -21750,6 +21756,7 @@
 "t_pur_f35_sheets.js",
 "t_pur_f57_instant_once.js",
 "t_pur_gaps.js",
+"t_pur_offline.js",
 "t_pur_price_order.js",
 "t_pur_replay.js",
 "t_pur_rules.js",
@@ -22731,6 +22738,7 @@
 "t_po_empty_save.js",
 "t_pur_f08_instant_costs.js",
 "t_pur_f57_instant_once.js",
+"t_pur_offline.js",
 "t_pur_replay.js"
 ],
 "status": "covered"
@@ -23898,6 +23906,7 @@
 "t_inv_price_seed.js",
 "t_pur_f08_instant_costs.js",
 "t_pur_f57_instant_once.js",
+"t_pur_offline.js",
 "t_pur_replay.js"
 ],
 "status": "covered"
@@ -27501,6 +27510,7 @@
 "tests_page": [
 "t_blind.js",
 "t_btn_misc_v.js",
+"t_count_offline.js",
 "t_custody_doc.js",
 "t_old_codes.js",
 "t_quickcount.js",

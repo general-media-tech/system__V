@@ -314,7 +314,11 @@
 
   async function branch(o) {
     var s = sess(); if (o.branch && (adm() || o.branch.key === s.branch_key)) return o.branch;
-    var L = (await rest('GET', 'inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order')).filter(function (b) { return /^[a-z_][a-z0-9_]*$/.test(b.key_name) && !/^(china|germany)$/.test(b.key_name); });
+    /* (INV-F78) قائمة الفروع بتنحفظ عالجهاز — كان الجرد ما بيفتح أصلاً بلا إنترنت */
+    var LB = 'gmt_blind_branches_v1', all;
+    try { all = await rest('GET', 'inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order'); try { g.localStorage.setItem(LB, JSON.stringify(all)); } catch (_) {} }
+    catch (e) { try { all = JSON.parse(g.localStorage.getItem(LB) || '[]'); } catch (_) { all = []; } if (!all.length) throw e; }
+    var L = all.filter(function (b) { return /^[a-z_][a-z0-9_]*$/.test(b.key_name) && !/^(china|germany)$/.test(b.key_name); });
     if (!adm()) { var mine = L.filter(function (b) { return b.key_name === s.branch_key; })[0]; if (!mine) throw new Error('حسابك مو مربوط بنقطة بيع'); return { key: mine.key_name, name: mine.display_name }; }
     var k = await g.GMTAsk.choose('أيّ محل بدّك تجرد؟', { title: 'الجرد الأعمى', choices: L.map(function (b) { return { k: b.key_name, t: b.display_name }; }), cancelText: 'رجوع' }); var h = L.filter(function (b) { return b.key_name === k; })[0]; return h ? { key: k, name: h.display_name } : null;
   }
