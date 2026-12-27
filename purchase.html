@@ -662,16 +662,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <!-- Excel -->
   <div class="bg-gray-50 rounded-2xl p-4 mb-4">
     <div class="flex items-center justify-between mb-3">
-      <p class="text-[10px] font-black text-gray-400 uppercase">استيراد من Excel</p>
+      <p class="text-[10px] font-black text-gray-400 uppercase">استيراد من Excel · PDF · Word</p>
       <button type="button" onclick="dlTemplate()" class="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1">
         <i data-lucide="download" class="w-3 h-3"></i> تحميل النموذج
       </button>
     </div>
     <div class="drop-zone drop-excel" id="excel-zone" onclick="document.getElementById('excel-file').click()"
       ondragover="dzOver(event,'excel-zone')" ondragleave="dzLeave('excel-zone')" ondrop="dzDrop(event,'excel')">
-      <input type="file" id="excel-file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcel(this)">
+      <input type="file" id="excel-file" accept=".xlsx,.xls,.csv,.pdf,.docx,.doc" class="hidden" onchange="handleExcel(this)">
       <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400 mx-auto mb-1"></i>
-      <p class="text-[11px] font-bold text-gray-400">اسحب ملف Excel أو اضغط</p>
+      <p class="text-[11px] font-bold text-gray-400">اسحب ملف Excel أو PDF نصّي أو Word، أو اضغط</p>
     </div>
     <div id="excel-prev" class="hidden mt-3">
       <div class="flex items-center justify-between mb-2">
@@ -3118,7 +3118,31 @@ function saveNewProd(){
 // ── EXCEL ────────────────────────────────────────────────
 function handleExcel(inp){if(inp.files[0])processExcel(inp.files[0]);}
 function clearExcel(){exRows=[];document.getElementById('excel-prev').classList.add('hidden');document.getElementById('excel-file').value='';}
+/* (PUR-D04) PDF/Word ⇐ gmt-poimport.js (عند الحاجة) ⇐ نفس شاشة مراجعة الإكسل · ما بيحفظ شي */
+function _poImportLib(){
+  if(window.GMTPoImport) return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='gmt-poimport.js?v=20261215b1984';
+    s.onload=()=>res();s.onerror=()=>{s.remove();rej(new Error('ما تحمّل قارئ PDF/Word — تأكّد من النت وجرّب'));};document.head.appendChild(s);});
+}
+async function processDocInvoice(file){
+  clearExcel();
+  try{
+    await _poImportLib();
+    const r=await GMTPoImport.read(file);
+    if(r.kind==='packing'||r.kind==='customs'){ toast(r.kind==='packing'?'📦 هاد ملف باكينج ليست مو فاتورة — افتح الفاتورة ⇐ «📦 الباكينج ليست» وارفعه هونيك':'🛃 هاد ملف بيان جمركي — افتح الفاتورة ⇐ «📦 الباكينج ليست والجمارك» وارفعه هونيك','err'); return; }
+    /* تصفير بقايا ملف إكسل سابق (صوره ما بتلزق ببنود هالملف) */
+    window._exImgGeo=null; window._exImagesRaw=[]; window.__gmtImgOrderMode='anchored'; window.__gmtImgCount=0; window._exFile=null;
+    const rows=GMTPoImport.table(r), col={name:0,qty:1,purchase:2,min:-1,whole:-1,sale:-1,notes:-1,barcode:-1};
+    window._exLast={rows,rowToImage:{},headerIdx:0,col:Object.assign({},col),src:'doc',sig:'',hdr:rows[0],guess:()=>Object.assign({},col),sheets:[],sheet:0};
+    _exBuild();
+    GMTAsk.alert(GMTPoImport.notes(r).join('\n'),{title:'راجع البنود'});
+  }catch(e){
+    if(!(e&&e.gmtUser)) console.error(e);
+    GMTAsk.alert((e&&e.message)||String(e),{title:'ما انقرا الملفّ',icon:'danger'});
+  }
+}
 async function processExcel(file,sheetIdx){
+  if(/\.(pdf|docx?)$/i.test(file.name||'')) return processDocInvoice(file);
   try{
     window._exFile=file;
     const data=await file.arrayBuffer();
@@ -8277,13 +8301,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1970"></script>
+<script src="gmt-pwa.js?v=20261215b1984"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b1970"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1970"></script>
+<script src="gmt-whatsnew.js?v=20261215b1984"></script>
 <script src="gmt-refresh.js?v=20261215b1970"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
