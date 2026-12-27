@@ -3618,6 +3618,22 @@
    "note": "٢٦ ك١: دراسات ACC اندمجت (b1685)",
    "at": "2026-12-26T19:57:04+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0084-P-POS-6d96747e3",
+   "plan": "POS",
+   "items": [
+    "POS-F54a",
+    "POS-F54b",
+    "STO-F31e",
+    "PRT-F92a",
+    "BRAIN-F38a"
+   ],
+   "baseline": "6d96747e3",
+   "state": "issued",
+   "note": "حزمة موحّدة لكلّ الباقي (seq 2941)",
+   "at": "2026-12-26T20:22:04+00:00",
+   "session": ""
   }
  ]
 }

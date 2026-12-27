@@ -182,7 +182,11 @@ def deleg_specs():
             if k in ('title', 'owner', 'now'):
                 cur[k] = v; key = None
             elif k in ('files', 'read'):
-                cur[k] = spec_files(v); key = None
+                # (seq 2941) «الملفّات: a · للقراءة: b» بسطر واحد ⇐ اللي بعد «للقراءة» ما بينسمح تعديله (كان يطلع كلّه بـallowed_files)
+                w, _, rd = v.partition('للقراءة:') if k == 'files' else (v, '', '')
+                cur[k] = spec_files(w); key = None
+                if rd:
+                    cur['read'] = cur['read'] + [x for x in spec_files(rd) if x not in cur['files'] and x not in cur['read']]
             else:
                 key = k
                 if v: cur[k].append(v)
