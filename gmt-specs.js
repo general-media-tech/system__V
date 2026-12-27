@@ -189,22 +189,14 @@
       } catch (_) {}
     }
     var sp0 = o.specs != null ? o.specs : p.specs, out = forStore(sp0), myDesc = meta(sp0).desc;
-    for (var i = 0; i < 3; i++) {
-      var r = await fetch(D.store.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: hdr(D.store) });
-      if (!r.ok) throw new Error('المتجر HTTP ' + r.status);
-      var rec = (await r.json())[0]; if (!rec) throw new Error('سجلّ المتجر غير موجود');
-      var prods = Array.isArray(rec.products) ? rec.products : [], sp = findStore(prods, p), op = optOf(sp, p);
+    /* (INV-F84) على المنتجات المقروءة هلّق: { products, ret } بينكتب · { ret } بس ⇐ ما في شي ينكتب */
+    var step = function (prods) {
+      var sp = findStore(prods, p), op = optOf(sp, p);
       if (!sp) return null;
       if (o.only) {                                   /* تعديلٌ محدَّد (صورة) بدل المواصفات */
-        var part = o.only(sp, op); if (part === 'same') return { id: sp.id, same: true }; if (!part) return null;
+        var part = o.only(sp, op); if (part === 'same') return { ret: { id: sp.id, same: true } }; if (!part) return null;
         /* part.__opt ⇐ قيمة الخيار وحده · باقي المفاتيح ⇐ منتج المتجر (للخيار: القائمة المشتركة للعائلة — TASK-0298) */
-        var nx = prods.map(function (x) { if (x !== sp) return x; var main = {}, k; for (k in part) if (k !== '__opt') main[k] = part[k]; var y = Object.assign({}, x, main); return part.__opt && op ? withOpt(y, op, part.__opt) : y; }), u2 = D.store.url + '/rest/v1/gmt_store?id=eq.1&select=id', b2 = { products: nx };
-        if ('updated_at' in rec) { u2 += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; b2.updated_at = new Date().toISOString(); }
-        var w2 = await fetch(u2, { method: 'PATCH', headers: hdr(D.store, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(b2) });
-        if (!w2.ok) throw new Error('حفظ المتجر HTTP ' + w2.status);
-        var rr = await w2.json().catch(function () { return null; });
-        if (Array.isArray(rr) && rr.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} return { id: sp.id, added: true }; }
-        continue;
+        return { ret: { id: sp.id, added: true }, products: prods.map(function (x) { if (x !== sp) return x; var main = {}, k; for (k in part) if (k !== '__opt') main[k] = part[k]; var y = Object.assign({}, x, main); return part.__opt && op ? withOpt(y, op, part.__opt) : y; }) };
       }
       var next;
       if (op) {                                       /* (seq 223) خيارٌ في منتجٍ أكبر ⇒ مواصفاته وتوافقه في الخيار وحده — لا يمسّ المنتج الأساسيّ */
@@ -215,14 +207,27 @@
         if (desc || o.storeDesc != null) upd.description = desc;
         next = prods.map(function (x) { return x === sp ? Object.assign({}, x, upd) : x; });
       }
-      var url = D.store.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: next };
+      return { products: next, ret: { id: sp.id, specs: out.length, option: op ? op.v.name : undefined } };
+    };
+    var msg = { read: function (s) { return 'المتجر HTTP ' + s; }, none: 'سجلّ المتجر غير موجود', conflict: 'الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة' };
+    var done = await (global.GMTStoreSync && GMTStoreSync.write ? GMTStoreSync.write(step, msg) : direct(D.store, step, msg));
+    return done ? done.ret : null;
+  }
+  /* صفحة بلا gmt-store-sync.js (الجسر): نفس القراءة والشرط، كتابة مباشرة */
+  async function direct(S, step, msg) {
+    for (var i = 0; i < 3; i++) {
+      var r = await fetch(S.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: hdr(S) });
+      if (!r.ok) throw new Error(msg.read(r.status));
+      var rec = (await r.json())[0]; if (!rec) throw new Error(msg.none);
+      var x = step(Array.isArray(rec.products) ? rec.products : []); if (!x || !x.products) return x;
+      var url = S.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: x.products };
       if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-      var w = await fetch(url, { method: 'PATCH', headers: hdr(D.store, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) });
+      var w = await fetch(url, { method: 'PATCH', headers: hdr(S, { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) });
       if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-      var rows2 = await w.json().catch(function () { return null; });
-      if (Array.isArray(rows2) && rows2.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} return { id: sp.id, specs: out.length, option: op ? op.v.name : undefined }; }
+      var rows = await w.json().catch(function () { return null; });
+      if (Array.isArray(rows) && rows.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} return x; }
     }
-    throw new Error('الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة');
+    throw new Error(msg.conflict);
   }
   global.GMTSpecs = { rows: rows, meta: meta, forStore: forStore, forView: forView, forPublic: forPublic, pubLines: pubLines, boxItems: boxItems, clean: clean, tableHTML: tableHTML, pushToStore: pushToStore, addImageToStore: addImageToStore, _findStore: findStore, _optOf: optOf, linkOf: linkOf, withOpt: withOpt, sure: sure, mergeDesc: mergeDesc, storeFields: storeFields };
 })(typeof window !== 'undefined' ? window : this);
