@@ -5,7 +5,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await H.seed();
   let o = await H.open('home.html', { init: H.ADMIN_INIT, w: 1366, h: 900, wait: 5000, mobile: false });
   const a = await o.pg.evaluate(() => [...document.querySelectorAll('.qa .qai')].map(x => ({ t: x.textContent.trim(), h: x.getAttribute('href'), svg: !!x.querySelector('svg') })));
-  ok(a.length === 10, 'الأدمن: ١٠ إجراءات (' + a.length + ')');
+  ok(a.length === 11 && a.some(x => x.t === 'المستودع'), 'الأدمن: ١١ إجراء مع المستودع (HOME-F20) (' + a.length + ')');
   const g = t => a.find(x => x.t.indexOf(t) >= 0);
   ok(g('نقل مخزون') && /tab=stocktransfers/.test(g('نقل مخزون').h), 'نقل مخزون ⇐ تبويب النقل');
   ok(g('فاتورة شراء') && /^purchase\.html/.test(g('فاتورة شراء').h), 'فاتورة شراء ⇐ المشتريات');
@@ -23,12 +23,12 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(await vis() === 'none', 'الأدمن: زرّ «إخفاء» بيطويها وبيتذكّر');
   ok(await o.pg.evaluate(() => !!document.querySelector('[data-act="edit"]')), 'زرّ «تخصيص» لسّا موجود مع الطيّ');
   const cols = await o.pg.evaluate(() => getComputedStyle(document.querySelector('.qa')).gridTemplateColumns.split(' ').length);
-  ok(cols === 5, 'شبكة ٥ أعمدة على الكمبيوتر (' + cols + ')');
+  ok(cols === 6, 'شبكة ٦ أعمدة على الكمبيوتر (' + cols + ')');
   const real = o.errs.filter(e => !/Failed to load resource|favicon/.test(e)); ok(!real.length, 'بلا أخطاء جافاسكربت: ' + real.slice(0, 2).join(' | '));
   await o.browser.close();
   o = await H.open('home.html', { init: H.STAFF_INIT, w: 1366, h: 900, wait: 5000, mobile: false });
   const s = await o.pg.evaluate(() => [...document.querySelectorAll('.qa .qai')].map(x => x.textContent.trim()));
-  ok(s.length === 7 && !s.some(t => /نقل مخزون|فاتورة شراء|تقفيل/.test(t)), 'الموظّف: ٧ كما هي بلا إجراءات الأدمن (' + s.length + ')');
+  ok(s.length === 8 && s.includes('المستودع') && !s.some(t => /نقل مخزون|فاتورة شراء|تقفيل/.test(t)), 'الموظّف: ٨ (+المستودع) بلا إجراءات الأدمن (' + s.length + ')');
   const ordS = await o.pg.evaluate(() => { const p = sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : 1e9; }; return { qa: p('.qa'), kpi: p('.g.c4'), wait: p('#wait-slot') }; });
   ok(await o.pg.evaluate(() => getComputedStyle(document.getElementById('hm-tools-grid')).display !== 'none' && !document.getElementById('hm-tools-tg')), 'الموظّف: «أدواتي» ظاهرة بلا زرّ طيّ');
   ok(ordS.qa < ordS.kpi && ordS.kpi < ordS.wait, 'الموظّف: إجراءات ⇐ أرقام نقطته ⇐ ينتظرك ' + JSON.stringify(ordS));
