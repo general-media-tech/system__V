@@ -56,6 +56,12 @@ const RAW = [cam('Canon EOS 70D', 'LP-E6'), Object.assign(cam('Canon EOS 70D أ�
     const F = [['Canon EOS 70D', 'الكاميرات', 'كاميرات كانون جديدة', ''], ['Godox iT30Pro', 'الإضاءة', 'فلاشات', 'كاميرات كانون EOS'], ['iA32', 'الإضاءة', 'فلاشات', 'قاعدة فلاش قياسية — كانون'], ['Godox x2 تريغر', 'الإضاءة', 'فلاشات', ''], ['سوفت بوكس فلاش 25x25', 'الإضاءة', 'فلاشات', ''], ['طقم BM800', 'الصوت', 'مايكات سلكية وبودكاست', ''], ['ستاند مايك', 'الصوت', 'كروت صوت وستاندات مايك', ''], ['Dji mic 2', 'الصوت', 'مايكات لاسلكية', 'الهواتف'], ['Mic handle', 'الصوت', 'كروت صوت وستاندات مايك', '']].map((x, i) => ({ id: 'f' + i, name: x[0], cat_main: x[1], cat_sub: x[2], compat: x[3], price: 5 })), w = i => nm(N.relate(F[i], F).acc);
     ok(w(0) === 'Godox iT30Pro | iA32' && /Godox x2 تريغر/.test(w(1)) && /سوفت بوكس فلاش/.test(w(1)) && /سوفت بوكس فلاش/.test(w(2)) && !/تريغر/.test(w(2)), 'iT30Pro وiA32 بيركبوا عالكاميرا، والتريغر للـiT30 بس، والسوفت بوكس عالتنين'); ok(w(5) === 'ستاند مايك' && w(7) === 'Mic handle', 'المايك السلكي معه ستانده، وDJI Mic معه مقبض المقابلات');
   }
+  { /* (seq 2981) الستاند لكلّ السلكية · القبضة لكلّ اللاسلكية */
+    const F = [['طقم BM800', 'مايكات سلكية وبودكاست'], ['مايك K35', 'مايكات لاسلكية'], ['Godox MoveLink II', 'مايكات لاسلكية'], ['مايك لاسلكي يدوي JBL 30S', 'مايكات لاسلكية'], ['ستاند مايك', 'كروت صوت وستاندات مايك'], ['Mic handle', 'كروت صوت وستاندات مايك']].map((x, i) => ({ id: 'm' + i, name: x[0], cat_main: 'الصوت', cat_sub: x[1], compat: '', price: 5 })), w = i => N.relate(F[i], F).acc.map(x => x.p.name).join('|');
+    ok(w(0) === 'ستاند مايك' && w(1) === 'Mic handle' && w(2) === 'Mic handle' && !w(3), 'المايك السلكي بياخد الستاند، واللاسلكي القبضة، واليدوي لأ');
+    const h = i => N.relate(F[i], F).host.map(x => x.p.name).join('|');
+    ok(/K35/.test(h(5)) && /MoveLink/.test(h(5)) && !/BM800|JBL/.test(h(5)) && h(4) === 'طقم BM800', 'وبالاتّجاه التاني: من القبضة ومن الستاند');
+  }
   { /* (CAT-F26 · seq 2971 «نظارة N3 والموشن مع النيو») */
     const G = [['DJI Neo single', 'درونات', ''], ['نظارة DJI Goggles N3', 'ملحقات الدرون', 'DJI Neo'], ['موشن DJI RC Motion 3', 'ملحقات الدرون', 'DJI Neo'], ['Dji rc motion2 موشن', 'ملحقات الدرون', 'DJI Avata'], ['ستراب نظارة', 'ملحقات الدرون', 'DJI Goggles 2'], ['ريموت DJI FPV Remote Controller 3', 'ملحقات الدرون', 'DJI Neo'], ['DJI FPV Remote Controller 2', 'ملحقات الدرون', 'DJI Avata']].map((x, i) => ({ id: 'g' + i, name: x[0], cat_main: 'الدرونات', cat_sub: x[1], compat: x[2], price: 0 }));
     ok(N.relate(G[0], G).acc.map(x => x.k).join('|') === 'ريموتات|ريموتات|نظارات' && nm(N.relate(G[1], G).acc) === 'موشن DJI RC Motion 3 | ريموت DJI FPV Remote Controller 3', 'النيو معها الموشن وريموت FPV 3 والنظارة، والنظارة N3 معها موشن 3 وFPV 3 بس (seq 2975)');
@@ -75,6 +81,17 @@ const RAW = [cam('Canon EOS 70D', 'LP-E6'), Object.assign(cam('Canon EOS 70D أ�
   }
   ok(has(r('Yongnuo YN560 III فلاش').acc, 'تريغر فلاش يونغو') && !has(r('Yongnuo YN560 II فلاش').acc, 'تريغر فلاش يونغو'), 'التريغر للـIII (مستقبل مدمج) مو للـII');
   ok(!has(r('Yongnuo YN560 III فلاش').host, 'Canon EOS 250D') && has(r('Canon Speedlite 430EX II فلاش').host, 'Canon EOS 250D'), '250D بلا دبّوس وسط ⇐ فلاش كانون بس');
+  { /* (CAT-F29 · seq 2994) خريطة التريغر · السوفت بوكس لكلّ الرؤوس · الستاند الأخفّ/الأثقل */
+    const T = [['Yongnuo RF603C II تريغر فلاش', 'الإضاءة', 'فلاشات', 'كاميرات كانون EOS (Hot Shoe)'], ['Canon EOS 70D', 'الكاميرات', 'كاميرات كانون جديدة', ''], ['Canon EOS 250D', 'الكاميرات', 'كاميرات كانون جديدة', ''], ['Yongnuo YN560 II فلاش', 'الإضاءة', 'فلاشات', 'Hot Shoe'],
+      ['كف إضاءة صغير', 'الإضاءة', 'إضاءة كفّ وصغيرة', 'الهواتف وفتحة 1/4'], ['رأس قوي', 'الإضاءة', 'هيد لايت ورؤوس', 'حربة Bowens'], ['رأس بلا تفصيل', 'الإضاءة', 'هيد لايت ورؤوس', ''], ['سوفت بوكس 65cm', 'الإضاءة', 'سوفت بوكس وعواكس', 'Bowens'], ['قمع اضاءة', 'الإضاءة', 'سوفت بوكس وعواكس', 'Bowens'],
+      ['ستاند 1.6م', 'الإضاءة', 'ستاندات الإضاءة', ''], ['ستاند 2.8م', 'الإضاءة', 'ستاندات الإضاءة', ''], ['Stand 205 cm ستاند', 'الإضاءة', 'ستاندات الإضاءة', '']].map((x, i) => ({ id: 'T' + i, name: x[0], cat_main: x[1], cat_sub: x[2], compat: x[3], specs: {} }));
+    const S = (i, k) => N.relate(T[i], T).acc.filter(x => !k || x.t === k).map(x => x.p.name).join('|'), h = N.relate(T[0], T).host.map(x => x.p.name).join('|');
+    ok(h === 'Canon EOS 70D|Yongnuo YN560 II فلاش', 'التريغر محور: الكاميرا والفلاش، و250D بلا دبّوس لأ (' + h + ')');
+    ok(S(4, 'stand') === 'ستاند 1.6م|Stand 205 cm ستاند|ستاند 2.8م' && S(5, 'stand') === 'ستاند 2.8م|Stand 205 cm ستاند|ستاند 1.6م', 'الستاند: للكفّ الأخفّ أوّل وللرأس الأثقل أوّل');
+    ok(S(6, 'mod').split('|').length === 2 && !N.relateStore(T[6], T).acc.some(x => x.t === 'mod') && N.relateStore(T[5], T).acc.filter(x => x.t === 'mod').length === 2, 'السوفت والقمع لكلّ الرؤوس، والمتجر بيعرض المؤكّد بس');
+    const K = global.GMTCompatKB || (global.window || {}).GMTCompatKB, c = q => ((K.resolve(q) || {}).cams || [''])[0].replace('EOS ', '');
+    const w = ['شاحن 700d', 'شاحن 700 دي', 'شاحن rp', 'شاحن ار بي', 'بطارية آر بي', 'شاحن ار 6', 'شاحن ام 50', 'شاحن 5 دي مارك 4'].map(c).join('|'); ok(w === '700D|700D|RP|RP|RP|R6|M50|5D Mark IV', 'اسم الكاميرا بالعربي مفهوم: ' + w);
+  }
   ok(!JSON.stringify(N.relate(Object.assign({ cost_price: 777 }, P('Canon EOS 70D')), L)).includes('777'), 'ما في كلفة بالعلاقات');
   /* الشاشة */
   await H.seed(); await H.call('/rest/v1/products', RAW.map((p, i) => Object.assign({ barcode: 'RN' + i, price: 10 + i, haleb: i % 3, cost_price: 987, group_name: 'شبكة' }, p)));

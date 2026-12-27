@@ -1,8 +1,9 @@
 // gmt-brain-chat — محادثة عقل النظام فقط (question · understand · json) مع قياس الاستهلاك (BRAIN-F34 · المالك seq 2707)
 // الأسرار نفسها تبع gmt-brain. ما بتقرا ولا بتكتب أيّ بيانات غير سطر القياس gmt_ai_usage (بلا نصّ السؤال).
 // 429 ⇒ ما منبدّل المفتاح لنهرب من الحصّة: نموذج تاني أو مزوّد تاني مرخّص، وإلا رسالة واضحة. المفتاح التالي بس إذا الأوّل مرفوض (401/403).
+// (BRAIN-F24 · seq 2546) الاستثناء الوحيد: مفتاح النقطة نفسها (*_BR_<الفرع>) خلص حدّه ⇒ المفاتيح المشتركة. ولا نقطة بتاخد من مفتاح نقطة تانية.
 // (seq 2740) الذكاء مشغول ⇒ 200 + busy (مو عطل بالنظام) · 503 ⇒ محاولة تانية بعد نصّ ثانية · النموذج الأوّل 6 ثواني بس (seq 2918: كان 14 والجواب يوصل بعد ما المتصفّح يقطع).
-const VERSION = "2026-12-26-chat3";
+const VERSION = "2026-12-27-chat4";
 const ORIGINS = ["https://general-media-tech.github.io"];
 const env = (k: string) => (Deno.env.get(k) || "").trim();
 const list = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
@@ -18,29 +19,32 @@ type Hit = { text: string; provider: string; model: string; tin: number; tout: n
 type State = { errors: string[]; quota: boolean; wait: number };
 
 const scrub = (s: unknown) => String(s || "").replace(/AIza[\w-]{20,}/g, "AIza…").replace(/sk-[\w-]{20,}/g, "sk-…").replace(/gsk_\w{20,}/g, "gsk_…").replace(/Bearer\s+[\w.-]{16,}/gi, "Bearer …").replace(/\s+/g, " ").trim();
-function keys(prefix: string, branch: string): string[] {
-  const out = [...(branch ? list(env(`${prefix}_BR_${branch}`)) : []), ...list(env(prefix)), ...list(env(prefix + "S"))];
-  for (let i = 1; i <= 20; i++) out.push(...list(env(`${prefix}_${i}`)));
-  return [...new Set(out)];
+type Keys = string[][];   // مجموعات بالترتيب: مفتاح النقطة (إذا إلها) ثمّ المشتركة
+function keys(prefix: string, branch: string): Keys {
+  const own = branch ? list(env(`${prefix}_BR_${branch}`)) : [], shared = [...list(env(prefix)), ...list(env(prefix + "S"))];
+  for (let i = 1; i <= 20; i++) shared.push(...list(env(`${prefix}_${i}`)));
+  return [[...new Set(own)], [...new Set(shared)].filter((k) => !own.includes(k))].filter((g) => g.length);
 }
 const cool = new Map<string, number>();
-async function call(id: string, ks: string[], st: State, send: (k: string) => Promise<Response>): Promise<Response | null> {
-  const ck = id + "|" + ks[0], until = cool.get(ck) || 0;
-  if (until > Date.now()) { st.quota = true; st.wait = Math.max(st.wait, Math.ceil((until - Date.now()) / 1000)); st.errors.push(`${id}: ناطر الحصّة`); return null; }
-  for (const k of ks) {
-    let r: Response;
-    try {
-      r = await send(k);
-      if (r.status === 503) { await r.body?.cancel().catch(() => {}); st.errors.push(`${id}: HTTP 503`); await new Promise((ok) => setTimeout(ok, 500)); r = await send(k); }
-    } catch (e) { st.errors.push(`${id}: ${scrub((e as Error).message || e).slice(0, 100)}`); return null; }
-    if (r.ok) return r;
-    st.errors.push(`${id}: HTTP ${r.status}`);
-    await r.body?.cancel().catch(() => {});
-    if (r.status === 429) {
-      const ra = Math.min(3600, Math.max(20, Number(r.headers.get("retry-after")) || 60));
-      cool.set(ck, Date.now() + ra * 1000); st.quota = true; st.wait = Math.max(st.wait, ra); return null;
+async function call(id: string, groups: Keys, st: State, send: (k: string) => Promise<Response>): Promise<Response | null> {
+  for (const ks of groups) {   // 429 بيخلّص المجموعة كلّها: مفتاح النقطة ⇒ المشتركة، والمشتركة ⇒ وقّف
+    const ck = id + "|" + ks[0], until = cool.get(ck) || 0;
+    if (until > Date.now()) { st.quota = true; st.wait = Math.max(st.wait, Math.ceil((until - Date.now()) / 1000)); st.errors.push(`${id}: ناطر الحصّة`); continue; }
+    for (const k of ks) {
+      let r: Response;
+      try {
+        r = await send(k);
+        if (r.status === 503) { await r.body?.cancel().catch(() => {}); st.errors.push(`${id}: HTTP 503`); await new Promise((ok) => setTimeout(ok, 500)); r = await send(k); }
+      } catch (e) { st.errors.push(`${id}: ${scrub((e as Error).message || e).slice(0, 100)}`); return null; }
+      if (r.ok) return r;
+      st.errors.push(`${id}: HTTP ${r.status}`);
+      await r.body?.cancel().catch(() => {});
+      if (r.status === 429) {
+        const ra = Math.min(3600, Math.max(20, Number(r.headers.get("retry-after")) || 60));
+        cool.set(ck, Date.now() + ra * 1000); st.quota = true; st.wait = Math.max(st.wait, ra); break;
+      }
+      if (r.status !== 401 && r.status !== 403) return null;
     }
-    if (r.status !== 401 && r.status !== 403) return null;
   }
   return null;
 }

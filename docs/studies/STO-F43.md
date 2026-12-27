@@ -51,6 +51,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-F43a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `store.html` · `tests/harness/t_store_checkout_2col.js` (جديد) · للقراءة: `docs/studies/STO-F43.md` §② · `tests/harness/h.js` · `tests/harness/t_store_*` (النمط)
 - الحجم: ص · للجلسة: لا · يعتمد: STO-F40 (نفس media query — إذا F40 لسّا ما انتشرت، أضف query مستقلّة `@media (min-width:1024px)` خاصة بـ`#cart-modal`)
 - الخطوات:

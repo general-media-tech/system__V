@@ -91,7 +91,8 @@
       if (!r || !r.ok) throw new Error(r && (r.net || r.unknown) ? 'timeout' : (r && r.error) || 'ما تعدّلت الكمّية');
       op.done = op.done || {}; op.done[br] = 1; await put(op);
     }
-    try { await call('/rest/v1/products?id=eq.' + encodeURIComponent(op.pid), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ qty_manual_reason: op.why, qty_manual_at: op.at }) }); } catch (_) {}
+    try { await call('/rest/v1/products?id=eq.' + encodeURIComponent(op.pid), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ qty_manual_reason: op.why, qty_manual_at: op.at }) }); }
+    catch (e) { if (g.gmtSwallow) g.gmtSwallow(e, 'سبب تعديل الكمّية ما انحفظ عالمنتج (الكمّية انكتبت)'); else console.warn('[offline] qty_manual_reason', e); }
     try { g.GMTAudit && g.GMTAudit.log && g.GMTAudit.log({ action: 'qty_manual_offline', entity: 'products', entityId: op.pid, entityName: op.name, reason: op.why, meta: { deltas: op.deltas, at_device: op.at, by: op.by } }); } catch (_) {}
   }
   async function syncNow() {

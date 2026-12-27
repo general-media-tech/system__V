@@ -65,7 +65,7 @@
     else if (sub === 'حقائب الكاميرا' && !/جيمبال|ستاند|حقيبة حمل|gimbal/i.test(n)) e.t = 'bag';
     /* (CAT-F22) طقم تصوير الموبايل (مايك · ضوّ · حامل) + أقسام كانت شبكتها فاضية — من نصّ التوافق المحفوظ بس */
     else if (/^حقائب/.test(sub) && /ستاند/.test(n + ' ' + cp) && Number((/طول (\d+)/.exec(cp) || [0, 0])[1]) >= 100) e.t = 'sbag';   /* القصيرة ما منعرف إذا بتساع الستاند */
-    else if (/^مايكات لاسلكية/.test(sub) && PHONE.test(cp)) e.t = 'pmic';
+    else if (/^مايكات لاسلكية/.test(sub)) e.t = 'pmic';   /* (seq 2981) كلّ اللاسلكية، مو بس اللي مكتوب عليها «هواتف» */
     else if (/^(إضاءة كفّ|إضاءة دائرية)/.test(sub) && (PHONE.test(cp) || /1\/4/.test(cp))) e.t = 'plight';
     else if (/^(ترايبود|هولدرات)/.test(sub) && main !== 'متفرقات' && !/سيار|car\b/i.test(n) && (PHONE.test(cp) || /1\/4/.test(cp))) e.t = 'phold';
     else if (/أكشن/.test(sub)) e.t = 'action';
@@ -87,7 +87,8 @@
 
   var NO_SD = /^(5D|5DII|5DMARKII|5DS|5DSR|7D|7DMARKII|10D|20D|30D|40D|50D|1D.*|R1)$/;   /* بطاقتها CF أو CFexpress بس */
   var CLEAN = /تنظيف|clean/i, PAD = /منص[ةه] هبوط|مهبط|landing ?(pad|mat|apron)/i, DSLR = /DSLR|ميرورلس|مي?رور ?ليس|mirrorless/i;
-  var GRIP = /بور ?غريب|power ?grip|قبضة (طاقة|بطارية)/i, MAYBE = 'بطارية NP-F — تأكّد من قاعدتها';
+  var GRIP = /بور ?غريب|power ?grip|قبضة (طاقة|بطارية)/i, MAYBE = 'بطارية NP-F — تأكّد من قاعدتها', MAYBEB = 'تأكّد إنّ قاعدته Bowens';
+  var RF603 = /RF[\s-]?603/i, HEADMOD = /سوفت|soft ?box|قمع|snoot|polished|octa/i;
   /* لوح «كهرباء وبطارية» ومو مكتوب نوعها ولا إنها مدمجة ⇒ منعرضها للموظّف مع «تأكّد»، والمتجر ما بيعرضها */
   function maybeF(b) { var t = b.spt; return b.t === 'panel' && !/تيوب|tube/i.test(b.sub + ' ' + b.n) && /مصدر الطاقة[^·]*(بطاري[^·]*(كهرباء|محو)|(كهرباء|محو)[^·]*بطاري)/.test(t) && !/مدمج|داخلي|mah|مللي ?أمبير|type-?c|\bAA|ليثيوم|لا يعمل ببطارية/i.test(t); }
   var NPF = /np-?f\b|سوني الفئة f\b|\bf-?(550|570|750|770|960|970)\b/i;
@@ -107,6 +108,7 @@
       if (/^(bat|charger|dummy)$/.test(a.t)) { if (a.on.indexOf(b.key) >= 0) return a.bat[0] ? a.bat[0].replace('LPE', 'LP-E') : 'مذكورة بالتوافق'; return a.bat.length && b.bat.length === 1 && a.bat[0] === b.bat[0] ? b.bat[0].replace('LPE', 'LP-E') : ''; }
       if (/^(grip|skin|cacc|strap|adapter)$/.test(a.t)) return a.on.indexOf(b.key) >= 0 ? 'لنفس الموديل بالاسم' : '';
       if (a.t === 'flash') { if (SKIP_SHOE.test(b.key)) return ''; if (a.brand === 'canon') return 'فلاش كانون'; return NO_PIN.test(b.key) || !/hot ?shoe|كانون|canon/i.test(a.cp) ? '' : 'على قاعدة الفلاش'; }
+      if (a.t === 'trig') return SKIP_SHOE.test(b.key) || NO_PIN.test(b.key) || !/كانون|canon|hot ?shoe/i.test(a.n + ' ' + a.cp) ? '' : 'تريغر على قاعدة الكاميرا';   /* (seq 2994) */
       if (a.t === 'sd') return /\bSD\b/i.test(b.spt + ' ' + b.cp) || !NO_SD.test(b.key) ? 'بطاقة SD' : '';
       return '';
     }
@@ -133,7 +135,8 @@
     if (b.t === 'flash') {
       if (a.t === 'fmod' && b.round && !/ستاند|stand|diffus|دفيوز|ديفيوز|سوفت ?بوكس|soft ?box/i.test(a.n)) return '';   /* المالك: الدفيوزرات بتركب على كلّ الفلاشات، حتى الرأس المدوّر */
       if (a.t === 'fmod') return /ستاند|stand/i.test(a.n) ? 'ستاند فلاش' : 'بيركب عراس الفلاش';
-      if (a.t === 'trig') return a.brand && a.brand === b.brand && (a.brand !== 'yongnuo' && !/\bia\d{2}|\bi?m30\b/i.test(b.n) || /2[.,]4|مستقبل/.test(b.spt + ' ' + b.cp)) ? 'تريغر نفس الماركة' : '';   /* YN560 II بلا مستقبل مدمج ⇒ التريغر ما بيشغّله لحاله */
+      if (a.t === 'trig' && RF603.test(a.n) && !/حلقي|ring|macro|ماكرو/i.test(b.n) && !(b.brand === 'yongnuo' && /2[.,]4|مستقبل/.test(b.spt + ' ' + b.cp))) return 'بيومضه عن بُعد (قطعتين: وحدة عالكاميرا ووحدة تحت الفلاش)';
+      if (a.t === 'trig') return a.brand && a.brand === b.brand && (a.brand !== 'yongnuo' && !/\bia\d{2}|\bi?m30\b/i.test(b.n) || /2[.,]4|مستقبل/.test(b.spt + ' ' + b.cp)) ? 'تريغر نفس الماركة' : '';   /* YN560 II بلا مستقبل مدمج ⇒ الما بيشغّله لحاله */
       return '';
     }
     /* (CAT-F22) */
@@ -144,9 +147,10 @@
       return '';
     }
     if (b.t === 'wmic' && a.t === 'maud') return /ستاند|stand/i.test(a.n) ? 'ستاند للمايك' : /كرت صوت|sound card/i.test(a.n) && !/كرت صوت|طقم/.test(b.n) ? 'كرت صوت للمايك' : '';
-    if (b.t === 'pmic' && a.t === 'maud') return /mic handle/i.test(a.n) && /dji mic|dji.*mic|lark/i.test(b.n) ? 'مقبض مقابلات للمايك' : '';
+    if (b.t === 'pmic' && a.t === 'maud') return /mic handle/i.test(a.n) && !/يدوي|USB ?مايك/i.test(b.n) ? 'مقبض مقابلات للمايك' : '';   /* (seq 2981) القبضة لكلّ مايك لاسلكي بمشبك · اليدوي وUSB المكتبي لأ */
     if (b.t === 'action') return a.t === 'msd' && /micro ?sd/i.test(b.spt + ' ' + b.cp) ? 'بطاقة microSD' : '';
     if (b.t === 'mod' && a.t === 'stand') { if (/عاكس/.test(a.n) && /ذراع/.test(a.n) && /عاكس/.test(b.n)) return 'ذراع بيحمل العاكس'; if (/سوفت ?بوكس/.test(b.n) && /لمبة|E27/i.test(b.n) && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n)) return 'ستاند إضاءة'; }
+    if (b.t === 'plight' && a.t === 'stand') return /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n) ? 'ستاند إضاءة' : '';   /* (seq 2994) حتى كفّ الإضاءة */
     if (b.t === 'phold') return a.t === 'plight' ? 'ضوّ لتصوير الموبايل' : a.t === 'pmic' && PHONE.test(b.cp) ? 'مايك لتصوير الموبايل' : '';
     if (b.t === 'stand') return a.t === 'sbag' && !/ذراع|boom|عاكس/i.test(b.n) ? 'حقيبة ستاندات' : /ذراع/.test(a.n) && a.t === 'stand' && !/ذراع/.test(b.n) && /ستاند|stand/i.test(b.n) ? 'ذراع بيركب عالستاند' : '';
     if (b.t === 'mod' && /حامل خلفي|مجموعة كاملة/.test(b.n)) return a.t === 'mod' && /^خلفي/.test(a.n) ? 'خلفية بتتعلّق عليه' : '';
@@ -156,7 +160,9 @@
     /* (CAT-F25 · seq 2969 «ZU60 له بطاريات») قبضة طاقة إلها إضاءة محدّدة بالاسم */
     if (b.t === 'head' || b.t === 'panel') { var gm = GRIP.test(a.n) && /إضاءة\s*([a-z]{1,3})[\s-]?(\d{2,3})/i.exec(a.cp); if (gm) return new RegExp('(^|[^a-z])' + gm[1] + '[\\s-]?' + gm[2] + '(?!\\d)', 'i').test(b.n + ' ' + b.md) ? 'قبضة بطارية إلها' : ''; }
     if (b.t === 'bat') return a.t === 'charger' && a.bat.length && a.bat[0] === b.bat[0] ? 'بيشحنها' : '';
-    if (b.t === 'head' || b.t === 'studio') { if (a.t === 'mod') return a.bow && b.bow ? 'حربة Bowens' : ''; return a.t === 'stand' && g.GMTKit && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n) ? 'ستاند إضاءة' : ''; }
+    if (b.t === 'studio' && a.t === 'trig') return a.brand === 'godox' && /Godox X\b|X1T|X2T|XPro/i.test(b.cp) && !/x5/i.test(a.n) ? 'تريغر نفس النظام' : '';
+    /* (seq 2994) السوفت بوكس والقمع لكلّ رؤوس الإضاءة: المكتوب إنها Bowens ⇒ مؤكّد · الباقي ⇒ للموظّف مع «تأكّد» والمتجر ما بيعرضها */
+    if (b.t === 'head' || b.t === 'studio') { if (a.t === 'mod') return a.bow && b.bow ? 'حربة Bowens' : HEADMOD.test(a.n) && !/flashlight|كشاف/i.test(b.n) && !/E27|لمبة|فلاش/i.test(a.n) ? MAYBEB : ''; return a.t === 'stand' && g.GMTKit && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n) ? 'ستاند إضاءة' : ''; }
     if (b.t === 'panel') return a.t === 'stand' && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n) ? 'ستاند إضاءة' : '';
     return '';
   }
@@ -192,6 +198,8 @@
   var DORD = ['bat', 'chg', 'rc', 'gog', 'prp', 'bag', 'grd', 'flt', 'leg', 'pad', '', 'mnt'];
   var KIND = { wmic: 'مايكات', maud: 'ملحقات المايك', lbat: 'بطاريات وشواحن', pmic: 'مايكات', plight: 'إضاءة صغيرة', phold: 'ترايبودات وحوامل', sbag: 'حقائب', gimbal: 'جيمبالات', reader: 'قارئات بطاقات', action: 'كاميرات أكشن', lens: 'عدسات', bat: 'بطاريات وشواحن', charger: 'بطاريات وشواحن', dummy: 'بطاريات وشواحن', grip: 'قبضات', flash: 'فلاشات', trig: 'تريغر', fmod: 'ملحقات الفلاش', skin: 'كفرات', strap: 'أحزمة', hood: 'هودات', cap: 'أغطية', filter: 'فلاتر', adapter: 'محوّلات', sd: 'بطاقات ذاكرة', msd: 'بطاقات ذاكرة', mod: 'سوفت بوكس وعواكس', stand: 'ستاندات', cam: 'كاميرات', drone: 'درونات', dacc: 'ملحقات الدرون', head: 'إضاءة استوديو', studio: 'إضاءة استوديو', panel: 'ألواح إضاءة', cacc: 'لوازم كاميرا', bag: 'حقائب' };
   var ORD = ['cam', 'drone', 'lens', 'bat', 'lbat', 'charger', 'dummy', 'grip', 'adapter', 'flash', 'trig', 'fmod', 'hood', 'filter', 'cap', 'mod', 'stand', 'skin', 'strap', 'sd', 'gimbal', 'cacc', 'dacc', 'msd', 'reader', 'phold', 'plight', 'pmic', 'action', 'sbag'];
+  /* (seq 2994) الستاندات: للقطعة الصغيرة الأخفّ أوّلاً، وللكبيرة الأثقل أوّلاً — من الارتفاع الأقصى المكتوب (سم) */
+  function standH(p) { var e = ent(p), t = (/الارتفاع الأقصى\s*([\d.]+)\s*(م|سم|m|cm)/.exec(e.spt) || /([\d.]+)\s*(cm|سم|m|م)(?![\wء-ي])/i.exec(e.n)); if (!t) return 0; var v = parseFloat(t[1]); return v < 10 ? v * 100 : v; }
   function relate(prod, all) {
     MEMO = MEMO || new WeakMap();
     var a = ent(prod), R = { acc: [], host: [], same: [], alt: [] }, price = Number(prod.price) || 0;
@@ -203,7 +211,8 @@
       if (altOk(a, b)) R.alt.push({ p: q, why: a.t === 'other' ? 'من نفس القسم' : 'نفس النوع', k: KIND[b.t] || 'أخرى', t: b.t });
     });
     var o = function (x) { var i = ORD.indexOf(x.t); return i < 0 ? 99 : i; }, img = function (x) { return x.p.image_url ? 0 : 1; };
-    ['acc', 'host', 'same'].forEach(function (k) { R[k].sort(function (x, y) { return o(x) - o(y) || (x.t === 'dacc' && y.t === 'dacc' ? DORD.indexOf(kindD(ent(x.p).n)) - DORD.indexOf(kindD(ent(y.p).n)) : 0) || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0) || img(x) - img(y) || (Number(x.p.price) || 0) - (Number(y.p.price) || 0); }); });
+    var small = a.t === 'plight' || /تيوب/.test(a.sub), sd = function (x, y) { var h = standH(x.p), k = standH(y.p); return !h || !k ? (h ? 0 : 1) - (k ? 0 : 1) : small ? h - k : k - h; };
+    ['acc', 'host', 'same'].forEach(function (k) { R[k].sort(function (x, y) { return o(x) - o(y) || (x.t === 'stand' && y.t === 'stand' ? sd(x, y) : 0) || (x.t === 'mod' && y.t === 'mod' ? (x.why === MAYBEB) - (y.why === MAYBEB) : 0) || (x.t === 'dacc' && y.t === 'dacc' ? DORD.indexOf(kindD(ent(x.p).n)) - DORD.indexOf(kindD(ent(y.p).n)) : 0) || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0) || img(x) - img(y) || (Number(x.p.price) || 0) - (Number(y.p.price) || 0); }); });
     R.alt.sort(function (x, y) { var d = function (z) { var v = Number(z.p.price) || 0; return price && v ? Math.abs(v - price) : 1e6 + (z.t === 'cam' ? Math.abs(knum(ent(z.p).key) - knum(a.key)) : 0); }; return d(x) - d(y) || img(x) - img(y); }); R.alt = R.alt.slice(0, 8);
     return R;
   }
@@ -275,10 +284,10 @@
     return q;
   }
   /* نصوص الزبون بالفصحى (6ع⁵) — نفس العلاقات بالضبط */
-  var FS = { 'بيركب عليها وبيمشي معها': 'ملحقات متوافقة معه', 'هي بتركب على': 'يُستخدم مع', 'نفس الموديل': 'الموديل نفسه', 'بدائل (بدل هالقطعة، ما بتركب معها)': 'بدائل عنه (لا تُركَّب معه)', 'لتنظيف الكاميرا': 'لتنظيف الكاميرا', 'حزام بيناسب الكاميرا': 'حزام مناسب للكاميرا', 'جيمبال بيحملها': 'مثبّت (جيمبال) مناسب', 'بيقرا هالبطاقة': 'قارئ لهذه البطاقة', 'غطاء للبودي وللعدسة': 'غطاء لجسم الكاميرا وللعدسة', 'حلقات ماكرو بين الكاميرا والعدسة': 'حلقات ماكرو تُركَّب بين الكاميرا والعدسة', 'علبة لحفظ البطاقة': 'علبة لحفظ البطاقة', 'حافظة للجيمبال': 'حافظة لحمل المثبّت', 'ذراع لتثبيته': 'ذراع لتثبيتها', 'منصّة هبوط لأيّ درون': 'منصّة هبوط مناسبة', 'جهاز إسقاط لأيّ درون': 'جهاز إسقاط مناسب', 'حامل علوي لأيّ درون': 'حامل علوي مناسب', 'ذراع بيحمل العاكس': 'ذراع لحمل العاكس', 'قارئات بطاقات': 'قارئات البطاقات', 'عدسة بتركب عليها': 'عدسة متوافقة', 'بتركب بمحوّل EF-RF': 'متوافقة عبر محوّل EF-RF', 'بتركب بمحوّل EF-M': 'متوافقة عبر محوّل EF-M', 'مذكورة بالتوافق': 'مذكور في قائمة التوافق', 'لنفس الموديل بالاسم': 'مخصّص لهذا الموديل', 'لنفس الموديل بالضبط': 'مخصّص لهذا الموديل', 'هود لهالعدسة': 'هود لهذه العدسة', 'بيركب عراس الفلاش': 'يُركَّب على رأس الفلاش', 'تريغر نفس الماركة': 'مشغّل لاسلكي من العلامة نفسها', 'بيشحنها': 'شاحن لهذه البطارية', 'نفس النوع': 'من النوع نفسه', 'من نفس القسم': 'من القسم نفسه', 'حربة Bowens': 'تركيب Bowens', 'على قاعدة الفلاش': 'يُركَّب على قاعدة الفلاش', 'ملحقات تانية': 'ملحقات أخرى', 'ضوّ لتصوير الموبايل': 'إضاءة مناسبة لتصوير الهاتف', 'مايك لتصوير الموبايل': 'ميكروفون مناسب لتصوير الهاتف', 'ذراع بيركب عالستاند': 'ذراع يُركَّب على الستاند', 'خلفية بتتعلّق عليه': 'خلفية تُعلَّق عليه', 'بيشحنها (NP-F)': 'شاحن لبطاريات NP-F', 'مايكات': 'ميكروفونات', 'ملحقات المايك': 'ملحقات الميكروفون', 'ستاند للمايك': 'ستاند للميكروفون', 'كرت صوت للمايك': 'بطاقة صوت للميكروفون', 'مقبض مقابلات للمايك': 'مقبض مقابلات للميكروفون', 'ريموتات': 'أجهزة تحكّم', 'حوامل وأجهزة إسقاط': 'حوامل وأنظمة إسقاط', 'بطارية NP-F': 'بطارية NP-F مناسبة لها', 'شاحن بطارياتها': 'شاحن لبطارياتها', 'قبضة بطارية إلها': 'قبضة ببطارية مخصّصة لها', 'بتتحكّم فيها': 'جهاز التحكّم المتوافق معها', 'ملحق لهالريموت': 'ملحق لجهاز التحكّم هذا', 'تريغر': 'مشغّلات لاسلكية' };
+  var FS = { 'بيركب عليها وبيمشي معها': 'ملحقات متوافقة معه', 'هي بتركب على': 'يُستخدم مع', 'نفس الموديل': 'الموديل نفسه', 'بدائل (بدل هالقطعة، ما بتركب معها)': 'بدائل عنه (لا تُركَّب معه)', 'لتنظيف الكاميرا': 'لتنظيف الكاميرا', 'حزام بيناسب الكاميرا': 'حزام مناسب للكاميرا', 'جيمبال بيحملها': 'مثبّت (جيمبال) مناسب', 'بيقرا هالبطاقة': 'قارئ لهذه البطاقة', 'غطاء للبودي وللعدسة': 'غطاء لجسم الكاميرا وللعدسة', 'حلقات ماكرو بين الكاميرا والعدسة': 'حلقات ماكرو تُركَّب بين الكاميرا والعدسة', 'علبة لحفظ البطاقة': 'علبة لحفظ البطاقة', 'حافظة للجيمبال': 'حافظة لحمل المثبّت', 'ذراع لتثبيته': 'ذراع لتثبيتها', 'منصّة هبوط لأيّ درون': 'منصّة هبوط مناسبة', 'جهاز إسقاط لأيّ درون': 'جهاز إسقاط مناسب', 'حامل علوي لأيّ درون': 'حامل علوي مناسب', 'ذراع بيحمل العاكس': 'ذراع لحمل العاكس', 'قارئات بطاقات': 'قارئات البطاقات', 'عدسة بتركب عليها': 'عدسة متوافقة', 'بتركب بمحوّل EF-RF': 'متوافقة عبر محوّل EF-RF', 'بتركب بمحوّل EF-M': 'متوافقة عبر محوّل EF-M', 'مذكورة بالتوافق': 'مذكور في قائمة التوافق', 'لنفس الموديل بالاسم': 'مخصّص لهذا الموديل', 'لنفس الموديل بالضبط': 'مخصّص لهذا الموديل', 'هود لهالعدسة': 'هود لهذه العدسة', 'بيركب عراس الفلاش': 'يُركَّب على رأس الفلاش', 'تريغر نفس الماركة': 'مشغّل لاسلكي من العلامة نفسها', 'تريغر نفس النظام': 'مشغّل لاسلكي من النظام نفسه', 'تريغر على قاعدة الكاميرا': 'يُركَّب على قاعدة الفلاش في الكاميرا', 'بيومضه عن بُعد (قطعتين: وحدة عالكاميرا ووحدة تحت الفلاش)': 'تشغيل الفلاش عن بُعد (قطعتان: واحدة على الكاميرا وأخرى أسفل الفلاش)', 'بيشحنها': 'شاحن لهذه البطارية', 'نفس النوع': 'من النوع نفسه', 'من نفس القسم': 'من القسم نفسه', 'حربة Bowens': 'تركيب Bowens', 'على قاعدة الفلاش': 'يُركَّب على قاعدة الفلاش', 'ملحقات تانية': 'ملحقات أخرى', 'ضوّ لتصوير الموبايل': 'إضاءة مناسبة لتصوير الهاتف', 'مايك لتصوير الموبايل': 'ميكروفون مناسب لتصوير الهاتف', 'ذراع بيركب عالستاند': 'ذراع يُركَّب على الستاند', 'خلفية بتتعلّق عليه': 'خلفية تُعلَّق عليه', 'بيشحنها (NP-F)': 'شاحن لبطاريات NP-F', 'مايكات': 'ميكروفونات', 'ملحقات المايك': 'ملحقات الميكروفون', 'ستاند للمايك': 'ستاند للميكروفون', 'كرت صوت للمايك': 'بطاقة صوت للميكروفون', 'مقبض مقابلات للمايك': 'مقبض مقابلات للميكروفون', 'ريموتات': 'أجهزة تحكّم', 'حوامل وأجهزة إسقاط': 'حوامل وأنظمة إسقاط', 'بطارية NP-F': 'بطارية NP-F مناسبة لها', 'شاحن بطارياتها': 'شاحن لبطارياتها', 'قبضة بطارية إلها': 'قبضة ببطارية مخصّصة لها', 'بتتحكّم فيها': 'جهاز التحكّم المتوافق معها', 'ملحق لهالريموت': 'ملحق لجهاز التحكّم هذا', 'تريغر': 'مشغّلات لاسلكية' };
   var GENERIC = /متفرقات|لوازم أخرى|ملحقات أخرى|مخفية|^$/;
   function relateStore(p, all) {
-    var R = relate(p, all); ['acc', 'host'].forEach(function (k) { R[k] = R[k].filter(function (r) { return r.why !== MAYBE; }); }); var f = function (r) { return { p: r.p, t: r.t, why: FS[r.why] || r.why, k: FS[r.k] || r.k }; }, e = ent(p);
+    var R = relate(p, all); ['acc', 'host'].forEach(function (k) { R[k] = R[k].filter(function (r) { return r.why !== MAYBE && r.why !== MAYBEB; }); }); var f = function (r) { return { p: r.p, t: r.t, why: FS[r.why] || r.why, k: FS[r.k] || r.k }; }, e = ent(p);
     if (e.t === 'other' && GENERIC.test(e.sub)) R.alt = [];
     var pr = function (L) { var seen = {}, i = 0; L.forEach(function (r) { if (!(r.k in seen)) seen[r.k] = i++; }); return L.map(function (r, j) { return [seen[r.k], r.p.price > 0 ? 0 : 1, j, r]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; }).map(function (x) { return x[3]; }); };   /* المسعّر أوّلاً ضمن كلّ نوع */
     return { acc: pr(R.acc.map(f)), host: pr(R.host.map(f)), same: pr(R.same.map(f)), alt: pr(R.alt.map(f)) };
@@ -356,7 +365,7 @@
      o.all = قائمة الصفحة إذا عندها كلّ المنتجات بمواصفاتها · o.stock(p) = عدّ المخزون تبعها */
   var LIB = null, SETP = null;
   function lib(n, u) { return g[n] ? Promise.resolve() : new Promise(function (ok, bad) { var x = g.document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { bad(new Error(n)); }; g.document.head.appendChild(x); }); }
-  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261208a79'), lib('GMTKit', 'gmt-kit.js?v=20261215b1900'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
+  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2005'), lib('GMTKit', 'gmt-kit.js?v=20261215b1900'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
   async function api(q) { var D = g.GMT_DB.MAIN, r = await fetch(D.url + '/rest/v1/' + q, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   function setp() {
     if (SETP && Date.now() - SETP.at < 3e5) return SETP.p;

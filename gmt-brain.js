@@ -207,7 +207,7 @@
   var INT_P = null;
   function loadIntel() {
     if (global.GMTIntel) return Promise.resolve(global.GMTIntel);
-    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b1970'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b2005'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
     return INT_P;
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
@@ -622,7 +622,7 @@
     var have = (p.specs || []).map(function (s) { return s.k + '=' + s.v; }).join('؛ ');
     var q = 'المنتج: ' + (head || '') + (hint ? ' (اسمه عندنا: ' + String(hint).split(' — ')[0].slice(0, 120) + ')' : '') + (noElec ? ' (منتجٌ بلا كهرباء: لا واط ولا جهد ولا بطارية ولا شحن)' : '') + '. المواصفات الموجودة: ' + (have || 'لا شيء');
     q = q.slice(0, 1900) + '. أكمل الناقص وأعد JSON فقط.';
-    var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, system: COMPLETE_SYS, context: {} }) });
+    var r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withBranch({ question: q, system: COMPLETE_SYS, context: {} })) });
     var j = {}; try { j = await r.json(); } catch (_) {}
     if (!r.ok || j.error) return null;
     var c = looseJSON(j.answer); if (!c) return null;
