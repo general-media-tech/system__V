@@ -65,7 +65,7 @@
     else if (sub === 'حقائب الكاميرا' && !/جيمبال|ستاند|حقيبة حمل|gimbal/i.test(n)) e.t = 'bag';
     /* (CAT-F22) طقم تصوير الموبايل (مايك · ضوّ · حامل) + أقسام كانت شبكتها فاضية — من نصّ التوافق المحفوظ بس */
     else if (/^حقائب/.test(sub) && /ستاند/.test(n + ' ' + cp) && Number((/طول (\d+)/.exec(cp) || [0, 0])[1]) >= 100) e.t = 'sbag';   /* القصيرة ما منعرف إذا بتساع الستاند */
-    else if (/^مايكات لاسلكية/.test(sub) && PHONE.test(cp)) e.t = 'pmic';
+    else if (/^مايكات لاسلكية/.test(sub)) e.t = 'pmic';   /* (seq 2981) كلّ اللاسلكية، مو بس اللي مكتوب عليها «هواتف» */
     else if (/^(إضاءة كفّ|إضاءة دائرية)/.test(sub) && (PHONE.test(cp) || /1\/4/.test(cp))) e.t = 'plight';
     else if (/^(ترايبود|هولدرات)/.test(sub) && main !== 'متفرقات' && !/سيار|car\b/i.test(n) && (PHONE.test(cp) || /1\/4/.test(cp))) e.t = 'phold';
     else if (/أكشن/.test(sub)) e.t = 'action';
@@ -144,7 +144,7 @@
       return '';
     }
     if (b.t === 'wmic' && a.t === 'maud') return /ستاند|stand/i.test(a.n) ? 'ستاند للمايك' : /كرت صوت|sound card/i.test(a.n) && !/كرت صوت|طقم/.test(b.n) ? 'كرت صوت للمايك' : '';
-    if (b.t === 'pmic' && a.t === 'maud') return /mic handle/i.test(a.n) && /dji mic|dji.*mic|lark/i.test(b.n) ? 'مقبض مقابلات للمايك' : '';
+    if (b.t === 'pmic' && a.t === 'maud') return /mic handle/i.test(a.n) && !/يدوي|USB ?مايك/i.test(b.n) ? 'مقبض مقابلات للمايك' : '';   /* (seq 2981) القبضة لكلّ مايك لاسلكي بمشبك · اليدوي وUSB المكتبي لأ */
     if (b.t === 'action') return a.t === 'msd' && /micro ?sd/i.test(b.spt + ' ' + b.cp) ? 'بطاقة microSD' : '';
     if (b.t === 'mod' && a.t === 'stand') { if (/عاكس/.test(a.n) && /ذراع/.test(a.n) && /عاكس/.test(b.n)) return 'ذراع بيحمل العاكس'; if (/سوفت ?بوكس/.test(b.n) && /لمبة|E27/i.test(b.n) && /ستاند|stand/i.test(a.n) && !/ذراع|boom|عاكس/i.test(a.n)) return 'ستاند إضاءة'; }
     if (b.t === 'phold') return a.t === 'plight' ? 'ضوّ لتصوير الموبايل' : a.t === 'pmic' && PHONE.test(b.cp) ? 'مايك لتصوير الموبايل' : '';
