@@ -765,13 +765,15 @@ _HAY.set(p, { t: txt, h: hay, ct: ctx, ch: chay });
 }
 var KB = global.GMTCompatKB, qk = KB && KB.resolve ? _qKind(q) : '';
 if (qk) {
-var nm = [p.name, p.short_name, p.short].filter(Boolean).join(' ');
-var pk = KB.kindOf(nm);
+var nm_1 = [p.name, p.short_name, p.short].filter(Boolean).join(' ');
+var pk = KB.kindOf(nm_1);
 if (pk === 'other')
 pk = KB.kindOf(p.group_name || '');
 if (pk !== 'other' && pk !== qk)
 return false;
 var it = KB.resolve(q);
+if (it && it.cams.length)
+return KB.intentHit(p, it) || (pk === qk && it.cams.some(function (c) { return (' ' + nm_1.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ').indexOf(' ' + String(c).toUpperCase().replace(/^(CANON )?EOS /, '').replace(/[^A-Z0-9]+/g, ' ').trim() + ' ') >= 0; }));
 if (it)
 return KB.intentHit(p, it) || _queryHit(q, hay);
 }
