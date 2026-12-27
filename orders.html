@@ -12210,12 +12210,45 @@ function storeInvoiceHTML(o, opts) {
        تشاركه نقطة البيع. كان هنا تصميمٌ خاصّ (A5 بسيط). الأسعار كما طلبها الزبون، والإجمالي = قيمة الأوردر المسجَّلة. */
     return GMTInvoiceTpl.storeHTML({
         ref: String(ref), name: o.name, phone: o.phone, address: o.address, notes: '',
-        items: items.map(x => ({ name: x.name || x.product_name || x.product, qty: x.qty, price: x.price, noPrice: !(Number(x.price) > 0) })),
+        items: items.map(x => ({ name: x.name_en || x.name || x.product_name || x.product, qty: x.qty, price: x.price, noPrice: !(Number(x.price) > 0) })),
         subtotal: sum || ordR2(total + disc), discount: disc, total: total, created_at: o.created_at
     }, opts || { autoPrint: true });
 }
+/* (ORD-F61 · المالك ٢٧ ك١ «لازم الأصناف إلها أسعار … وكله بالإنجليزي») ما بتطلع فاتورة وفيها صنف بلا سعر أو باسم عربي:
+   منسأل مرّة وحدة (السعر معبّى من الجرد إذا الاسم مطابق)، ومنحفظهم بالأوردر. قيمة الأوردر ما بتتغيّر. */
+async function ordInvReady(o) {
+    let items = []; try { items = typeof o.items_json === 'string' ? JSON.parse(o.items_json) : (o.items_json || []); } catch (_) {}
+    if (!Array.isArray(items) || !items.length) items = [{ name: o.product || '—', qty: Number(o.qty) || 1, price: (Number(o.price) || 0) / (Number(o.qty) || 1) }];
+    const nm = x => String(x.name || x.product_name || x.product || ''), en = x => x.name_en || (window.GMTNameEn ? GMTNameEn(nm(x)) : nm(x)), isAr = t => /[\u0600-\u06ff]/.test(t);
+    const need = items.map((x, i) => ({ x, i, p: !(Number(x.price) > 0), n: isAr(en(x)) })).filter(r => r.p || r.n);
+    if (!need.length || !window.GMTAsk || !GMTAsk.form) return true;
+    let cat = []; try { cat = await Promise.race([loadProductCatalog(), new Promise(r => setTimeout(() => r([]), 4000))]) || []; } catch (_) {}
+    const key = t => String(t || '').toLowerCase().replace(/[\u064b-\u0652]/g, '').replace(/[\s—–\-_.]+/g, '');
+    const fields = [];
+    need.forEach(r => {
+        const hit = cat.find(c => r.x.pid && String(c.id) === String(r.x.pid)) || cat.find(c => key(c.name) === key(nm(r.x))); r.hit = hit;
+        if (r.n) fields.push({ k: 'n' + r.i, label: 'الاسم بالإنجليزي لـ«' + nm(r.x) + '»', dir: 'ltr', value: '' });
+        if (r.p) fields.push({ k: 'p' + r.i, label: 'سعر القطعة بالدولار: ' + (r.n ? nm(r.x) : en(r.x)) + (Number(r.x.qty) > 1 ? ' (العدد ' + r.x.qty + ')' : ''), type: 'number', dir: 'ltr', value: hit && Number(hit.price) > 0 ? String(hit.price) : '' });
+    });
+    const total = ordR2(o.price);
+    const v = await GMTAsk.form('الفاتورة بتطلع للزبون، فلازم كلّ صنف إله سعر واسم بالإنجليزي. قيمة الطلب ' + total + '$.', {
+        title: '🧾 كمّل الفاتورة', okText: 'احفظ واطبع', fields,
+        submit: async v => {
+            const out = items.map(x => Object.assign({}, x));
+            for (const r of need) {
+                if (r.p) { const p = Number(String(v['p' + r.i] || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.')); if (!(p > 0)) return { error: 'اكتب سعر «' + nm(r.x) + '»' }; out[r.i].price = ordR2(p); if (r.hit && !out[r.i].pid) { out[r.i].pid = r.hit.id; if (r.hit.barcode) out[r.i].barcode = r.hit.barcode; } }
+                if (r.n) { const t = String(v['n' + r.i] || '').trim(); if (t && isAr(t)) return { error: 'اسم «' + nm(r.x) + '» لازم يكون بالإنجليزي' }; if (!t) return { error: 'اكتب الاسم بالإنجليزي لـ«' + nm(r.x) + '»' }; out[r.i].name_en = t; }
+            }
+            const sum = ordLinesSum(out); if (total > 0 && sum < total - 0.005) return { error: 'مجموع الأصناف ' + sum + '$ وقيمة الطلب ' + total + '$. ناقص ' + ordR2(total - sum) + '$، راجع الأسعار' };
+            const js = JSON.stringify(out), r2 = await orderPatchChecked(o.id, { items_json: js }); if (!r2.ok) return { error: 'ما انحفظ: ' + (r2.error || '') };
+            o.items_json = js; return { ok: true };
+        }
+    });
+    return !!v;
+}
 window.storeOrderInvoice = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
+    if (!(await ordInvReady(o))) return;
     if (!window.GMTInvoiceTpl) { showToast('قالب الفاتورة لم يُحمَّل — حدّث الصفحة', 'err'); return; }
     const w = window.open('', '_blank'); if (!w) { showToast('اسمح بالنوافذ المنبثقة', 'err'); return; }
     w.document.write(storeInvoiceHTML(o, { autoPrint: true })); w.document.close();
@@ -12258,6 +12291,7 @@ window.confirmContact = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
     if (!window.GMTInvoiceTpl) { showToast('قالب الفاتورة لم يُحمَّل — حدّث الصفحة', 'err'); return; }
     const by = (typeof getOperatorName === 'function' && getOperatorName()) || '';
+    if (!(await ordInvReady(o))) return;
     const html = storeInvoiceHTML(o, { autoPrint: false });
     const fresh = Object.assign({}, o, { notified_new_at: null, notified_ship_at: null, notified_arrival_at: null, notified_goods_at: null });   // الصورة تُرفَق دائماً مع رسالة التأكيد
     const sent = await notifyWithSheet(fresh, html, 'invoice-' + (storeRef(o) || o.id), confirmText(o), { width: 794, scale: 1.6 });

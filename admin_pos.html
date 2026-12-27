@@ -4481,7 +4481,7 @@ function expenseCardHtml(e) {
       <div style="min-width:0;flex:1;">
         <div style="font-size:13px;font-weight:900;">${escH(e.title||'مصروف')}${e.kind ? ` <span style="font-size:10px;font-weight:800;background:#f1f5f9;color:#475569;border-radius:6px;padding:1px 7px;">${escH(e.kind)}</span>` : ''}${!e.approved ? ` <span style="font-size:10px;font-weight:900;background:#fef3c7;color:#b45309;border-radius:6px;padding:1px 7px;">بانتظار موافقتك</span>` : ''}</div>
         ${e.requested_by ? `<div style="font-size:11px;color:var(--text3);font-weight:700;">${_poT ? 'دفعها' : 'سجّله'}: ${escH(e.requested_by)}</div>` : ''}
-        ${_poT ? `<div style="font-size:10.5px;font-weight:800;color:#0f766e;margin-top:2px;">🔗 مرتبط بفاتورة شراء #${escH((allPurchases.find(x => String(x.id) === String(_poT.pid)) || {}).inv_number || _poT.pid)} — يتبدّل تلقائياً مع تعديلها (عدّلها من فاتورة الشراء)</div>` : ''}
+        ${_poT ? `<div style="font-size:10.5px;font-weight:800;color:#0f766e;margin-top:2px;">🔗 مرتبط بفاتورة شراء ${escH((x => x ? (window.GMTPoName ? GMTPoName.of(x) : x.inv_number) : '#' + _poT.pid)(allPurchases.find(x => String(x.id) === String(_poT.pid))))} — يتبدّل تلقائياً مع تعديلها (عدّلها من فاتورة الشراء)</div>` : ''}
         <div style="font-size:11px;color:var(--text3);font-weight:700;margin-top:2px;">
           ${e.branch_key ? `${b?.icon||'🏪'} ${escH(b?.display_name||e.branch_key)} · ` : (window.GMTLedger && GMTLedger.isDrawing && GMTLedger.isDrawing(e) ? '👤 المسحوبات الشخصية للمدير · ' : '🏢 المصروفات العامة للشركة · ')}${dateStr}
         </div>
@@ -7448,7 +7448,7 @@ async function accLinkPurchases() {
   try {
     const list = GMTLedger.drift(allPurchases, allExpenses, allTransfers);
     if (!list.length) { showToast('كل فواتير الشراء مربوطة بالمحاسبة', 'ok'); return; }
-    const lines = list.slice(0, 12).map(d => '• #' + (d.purchase.inv_number || d.purchase.id) + ' ' + (d.purchase.supplier || '') + (d.orphan ? ' (فاتورة محذوفة — عكس قيودها)' : '') +
+    const lines = list.slice(0, 12).map(d => '• ' + (window.GMTPoName?GMTPoName.of(d.purchase):(d.purchase.inv_number||'—')) + (d.orphan ? ' (فاتورة محذوفة — عكس قيودها)' : '') +
       (Math.abs(d.dg) >= 0.005 ? ' · دفعة ' + (d.dg > 0 ? '+' : '') + d.dg.toFixed(2) + '$' : '') +
       (Math.abs(d.dc) >= 0.005 ? ' · جمارك/شحن ' + (d.dc > 0 ? '+' : '') + d.dc.toFixed(2) + '$' : '') +
       (d.missingMoves ? ' · ' + d.missingMoves + ' حركة درج ناقصة' : '')).join('\n');
@@ -8064,7 +8064,7 @@ function purchaseCostsPendingRowHtml(p) {
   <div class="inv-card" style="border-right:4px solid #be123c;margin-bottom:8px;cursor:default;">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
       <div style="min-width:0;flex:1;">
-        <div style="font-size:13px;font-weight:900;">${escH(p.supplier||'مورّد')} · #${escH(p.inv_number||p.id)}</div>
+        <div style="font-size:13px;font-weight:900;">${escH((window.GMTPoName?GMTPoName.of(p):(p.inv_number||'—')))}</div>
         <div style="font-size:11px;color:var(--text3);font-weight:700;">${dateStr} · ${escH(p.source_branch||'')}</div>
         <div style="font-size:10px;color:var(--text3);margin-top:3px;">
           ${p.cost_customs?`جمارك: ${Number(p.cost_customs).toFixed(2)}$ · `:''}
@@ -8103,7 +8103,7 @@ async function markPurchaseCostsPaid(purchaseId) {
     return;
   }
   const totalCosts = GMTLedger.costsDue ? GMTLedger.costsDue(p) : GMTLedger.costsTotal(p);   /* (TASK-0378) */
-  const payer = await GMTAsk.prompt(`تأكيد دفع تكاليف الجمارك/الشحن (${totalCosts.toFixed(2)}$) لفاتورة #${p.inv_number||p.id}.\nمن دفعها؟ (يُحفظ اسمه على القيد)`, { title: 'من دفع الجمارك والشحن؟', value: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'الإدارة' });
+  const payer = await GMTAsk.prompt(`تأكيد دفع تكاليف الجمارك/الشحن (${totalCosts.toFixed(2)}$) لفاتورة ${(window.GMTPoName?GMTPoName.of(p):(p.inv_number||'—'))}.\nمن دفعها؟ (يُحفظ اسمه على القيد)`, { title: 'من دفع الجمارك والشحن؟', value: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'الإدارة' });
   if (payer === null) return;
   try {
     /* (٨ ج) لا مصروفٌ عامّ يُحسب مرّتين (الكلفة داخل net_cost + المصروف): قيدُ دفترٍ مرتبطٌ بالفاتورة، خروجَ نقدٍ فقط */

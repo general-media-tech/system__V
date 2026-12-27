@@ -33,7 +33,7 @@
     var bc = String((p && p.barcode) || '').trim(), or = ids.map(function (i) { return 'items_snapshot.cs.' + JSON.stringify([{ id: i }]); });
     if (bc) or.push('items_snapshot.cs.' + JSON.stringify([{ barcode: bc }]));
     var R = await Promise.all([
-      soft(get(D, 'import_log?or=(' + encodeURIComponent(or.join(',')) + ')&select=id,inv_number,supplier,inv_date,created_at,status,dest_branch,currency,items_snapshot&order=created_at.desc&limit=100')),
+      soft(get(D, 'import_log?or=(' + encodeURIComponent(or.join(',')) + ')&select=id,inv_number,inv_type,supplier,supplier_inv,inv_date,created_at,status,dest_branch,currency,items_snapshot&order=created_at.desc&limit=100')),
       soft(get(D, 'gmt_serials?product_id=' + inL(ids) + '&status=neq.void&select=code,status,sale_inv_number&order=code.asc&limit=200')),
       soft(get(D, 'invoice_items?product_id=' + inL(ids) + '&select=invoice_id,qty,unit_price,created_at&order=created_at.desc&limit=100')),
       soft(get(D, 'inv_columns?select=key_name,display_name'))
@@ -47,7 +47,7 @@
       var price = Number(h.landed_cost) > 0 ? 'الكلفة الواصلة للحبّة: <bdi>$' + num(h.landed_cost) + '</bdi>' : Number(h.unit_price) > 0 ? 'سعر الشراء بالفاتورة: <bdi>' + num(h.unit_price) + ' ' + esc(x.currency || 'USD') + '</bdi>' : '';
       var sh = (ships || []).filter(function (s) { return (s.invoice_ids || []).map(Number).indexOf(Number(x.id)) >= 0 && !/cancel/i.test(s.status || ''); }).map(function (s) { return 'الشحنة: <bdi>' + esc(s.ref || '') + '</bdi>' + (s.carrier ? ' · ' + esc(s.carrier) : '') + (ST[s.status] ? ' · ' + ST[s.status] : '') + (s.arrived_at ? ' ' + day(s.arrived_at) : ''); });
       return card('من ' + esc(x.supplier || 'مورّد مو مكتوب') + ' · ' + num(q) + ' حبّة',
-        ['<bdi>' + esc(x.inv_number || '') + '</bdi> · ' + day(x.inv_date || x.created_at) + (ST[x.status] ? ' · ' + ST[x.status] : '') + (x.dest_branch ? ' · على ' + esc(br[x.dest_branch] || x.dest_branch) : ''), price].concat(ships === null ? ['الشحنة: ما قدرنا نجيبها'] : sh).filter(Boolean).join('<br>'),
+        ['<bdi>' + esc((globalThis.GMTPoName?GMTPoName.of(x):(x.inv_number||'#'+x.id))) + '</bdi>' + (ST[x.status] ? ' · ' + ST[x.status] : '') + (x.dest_branch ? ' · على ' + esc(br[x.dest_branch] || x.dest_branch) : ''), price].concat(ships === null ? ['الشحنة: ما قدرنا نجيبها'] : sh).filter(Boolean).join('<br>'),
         'purchase.html?open=' + encodeURIComponent(x.id), 'افتح فاتورة الشراء');
     });
     var S = R[1] && R[1].map(function (s) { return card('<bdi>' + esc(s.code) + '</bdi>', s.status === 'sold' ? 'انباعت' + (s.sale_inv_number ? ' · <bdi>' + esc(s.sale_inv_number) + '</bdi>' : '') : 'عنّا', 'سجل_الأجهزة.html?q=' + encodeURIComponent(s.code), 'سيرة القطعة'); });

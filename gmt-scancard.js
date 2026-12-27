@@ -144,9 +144,9 @@
       });
     } },
     purchase: { n: 'فواتير الشراء', when: function (x) { return /^[A-Z]{2,4}-\d{4}-\d{3,5}$/i.test(x.code); }, find: async function (x) {
-      return (await get('import_log?select=id,inv_number,inv_type,status,supplier,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')).map(function (s) {
+      return (await get('import_log?select=id,inv_number,inv_type,status,supplier,supplier_inv,inv_date,created_at,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')).map(function (s) {
         var all = can('purchase.html'), got = s.status === 'arrived';
-        return { t: 'فاتورة شراء', title: s.inv_number + (all && s.supplier ? ' · ' + s.supplier : ''), tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
+        return { t: 'فاتورة شراء', title: all ? (globalThis.GMTPoName?GMTPoName.of(s):(s.inv_number||'#'+s.id)) : s.inv_number, tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
       });
     } },
     cargo: { n: 'شحنات المشتريات', when: function (x) { return can('purchase.html') && /[A-Z]/i.test(x.code) && /\d/.test(x.code); }, find: async function (x) {

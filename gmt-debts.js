@@ -204,7 +204,7 @@
     return '<div class="gd-card" data-debt-row="' + esc(d.id) + '" data-debt-src="' + esc(d.src) + '" style="border-right:4px solid ' + D.clr + ';background:#fcfcfd">' +
       '<div class="gd-row"><div style="min-width:0;flex:1">' +
         '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a></div>' +
-        '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + ' · ' + S.ico + ' ' + S.t + ' <b dir="ltr">' + esc(d.ref || '') + '</b>' + (d.branch ? ' · ' + esc(d.branch) : '') + '</div>' +
+        '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + ' · ' + S.ico + ' ' + S.t + ' <b dir="auto">' + esc(d.ref || '') + '</b>' + (d.branch ? ' · ' + esc(d.branch) : '') + '</div>' +
         (d.note ? '<div style="font-size:10.5px;color:#64748b;font-weight:700">' + esc(d.note) + '</div>' : '') +
         (d.due_date ? '<div style="font-size:10.5px;font-weight:800;color:' + (od ? '#b91c1c' : '#64748b') + '">' + (od ? '⏰ متأخّر — كان موعده ' : '📅 الموعد ') + fmtD(d.due_date) + '</div>' : '') +
       '</div><div style="text-align:left">' +
@@ -226,7 +226,7 @@
       if (ST.status === 'paid' && o) return false;
       if (ST.status === 'late' && !overdue(d)) return false;
       if (!q) return true;
-      return normName([d.person_name, d.note, d.linked_invoice_number, d.ref, d.branch, d.amount, fmtD(d.created_at)].join(' ')).indexOf(q) >= 0;
+      return normName([d.person_name, d.note, d.linked_invoice_number, d.ref, d.no, d.branch, d.amount, fmtD(d.created_at)].join(' ')).indexOf(q) >= 0;
     }).sort(newest);
   }
   /* القسم بتبويب الديون — c = حاوية */
@@ -749,7 +749,7 @@
     var withCosts = !transit && !cn;
     return { src: 'purchase', id: 'po:' + p.id, poId: p.id, direction: 'i_owe', person_name: String(p.supplier || '').trim() || 'مورّد', arrivalCosts: arrival, onReceive: onRecv,
              amount: r2(num(S.value) + (withCosts ? num(S.costs) : 0)), remaining: rem, _paid: r2(Math.max(0, num(S.value) + (withCosts ? num(S.costs) : 0) - rem - onRecv)),
-             created_at: p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at, ref: p.inv_number || ('#' + p.id), due_date: S.nextDue || null,
+             created_at: p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at, no: p.inv_number || '', ref: (globalThis.GMTPoName?GMTPoName.short(p):(p.inv_number||'#'+p.id)), due_date: S.nextDue || null,
              note: (p.parent_po ? '📦 وصول جزئي من ' + p.parent_po + ' (البضاعة مدفوعة هناك) · ' : '') + (transit ? '🚢 بالطريق' + (onRecv > 0.005 ? ' · باقي للمورّد بعد الاستلام ' + money(onRecv) : '') + (arrival > 0.005 ? ' · تكاليف عند الوصول ' + money(arrival) + (cn ? ' لـ«' + FORWARDER + '»' : '') + ' (مو دين هلّق)' : '') : cn ? (S.costsDue > 0.005 ? 'الشحن لسوريا والجمارك (' + money(S.costsDue) + ') دين لـ«' + FORWARDER + '» — سطر لحاله' : '') :
                (S.remaining > 0.005 && S.costsDue > 0.005 ? 'للمورّد ' + money(S.remaining) + ' + تكاليف ' + money(S.costsDue) : (S.costsDue > 0.005 ? 'تكاليف (شحن/جمارك) ' + money(S.costsDue) : ''))) };
   }
@@ -758,7 +758,7 @@
   function forwarderRow(p, S) {
     if (String(p.inv_type || '') !== 'china' || String(p.status || '') === 'transit' || !(num(S.costsDue) > 0.005)) return null;
     return { src: 'purchase', id: 'pofw:' + p.id, poId: p.id, direction: 'i_owe', person_name: FORWARDER, amount: r2(S.costs), remaining: r2(S.costsDue), _paid: r2(Math.max(0, num(S.costs) - num(S.costsDue))),
-             created_at: p.arrived_at || (p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at), ref: p.inv_number || ('#' + p.id), note: 'شحن الصين ⇐ سوريا + جمارك + داخلي · فاتورة ' + (p.inv_number || '') + ' (' + String(p.supplier || '') + ')' };
+             created_at: p.arrived_at || (p.inv_date ? p.inv_date + 'T12:00:00' : p.created_at), no: p.inv_number || '', ref: (globalThis.GMTPoName?GMTPoName.short(p):(p.inv_number||'#'+p.id)), note: 'شحن الصين ⇐ سوريا + جمارك + داخلي · فاتورة ' + (globalThis.GMTPoName ? GMTPoName.of(p) : (p.inv_number || '')) };
   }
   /* (F1ج · seq A1196) أوردرات الشحن المشحونة/الواصلة اللي لسّا ما تحصّلت — المبلغ = «المراد تحصيله» (collect_amount وإلّا السعر) */
   function orderDue(o) { var c = o && o.collect_amount; return (c === null || c === undefined || c === '') ? num(o && o.price) : num(c); }
