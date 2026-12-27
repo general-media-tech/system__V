@@ -331,7 +331,7 @@ a.btn{text-decoration:none}
 <script src="gmt-auth.js?v=20261215b2021"></script>
 <script src="gmt-tools.js?v=20261215b1934"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2021"></script>
+<script src="gmt-account.js?v=20261215b2024"></script>
 <script src="gmt-icons.js?v=20261125b23"></script>
 <script src="gmt-ask.js?v=20261215b2021"></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
@@ -495,6 +495,7 @@ a.btn{text-decoration:none}
       '<div class="row wr" style="margin-top:9px">' + '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'إعدادات الحساب</button>' + (A() || !admDev() ? '' : '<button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
       (A() ? '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل النقاط</button>' : '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل الإدارة</button>') +
       '<button class="btn sm" type="button" data-act="accts">' + ic('swap', 15) + 'حساب آخر</button>' +
+      '<a class="btn sm" href="install.html?share=1">' + ic('plus', 15) + 'أرسل التطبيق</a>' +   /* (SH-F74) */
       '<button class="btn sm" type="button" data-act="logout">' + ic('logout', 15) + 'خروج</button></div></div></aside>';
   }
   function topbar() {
@@ -1598,17 +1599,17 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b2021"></script>
+<script src="gmt-pwa.js?v=20261215b2034"></script>
 <script src="gmt-selfcheck.js?v=20261215b1212"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2020"></script>
-<script src="gmt-scanbasket.js?v=20261215b2020"></script>
+<script src="gmt-brain.js?v=20261215b2025"></script>
+<script src="gmt-scanbasket.js?v=20261215b2025"></script>
 <script src="gmt-basketbar.js?v=20261215b1357"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b2021"></script>
+<script src="gmt-whatsnew.js?v=20261215b2034"></script>
 <script src="gmt-store-sync.js?v=20261215b1348" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-merge-review.js?v=20261215b391" defer></script>
-<script src="gmt-refresh.js?v=20261215b2020"></script>
+<script src="gmt-refresh.js?v=20261215b2025"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- (١٨ ت1) روابط «تتبّع» من الرئيسيّة تنتقل بانطلاق الشاحنة (gmt-launch.js) كما في الموقع -->
 <script src="gmt-road.js?v=20261110c" defer></script><script src="gmt-launch.js?v=20261119f" defer></script>

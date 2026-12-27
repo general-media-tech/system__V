@@ -25,7 +25,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
     if (process.env.SHOT) await a.pg.screenshot({ path: process.env.SHOT });
     await a.pg.click('[data-sb-csave]'); await a.pg.waitForFunction(() => document.querySelector('#gmt-spare-boxes [data-sb-kind="flag"]'), null, { timeout: 8000 });
     if (process.env.SHOT) await a.pg.screenshot({ path: process.env.SHOT.replace('.png', '-l.png') });
-    ok(await a.pg.evaluate(() => { const d = document.querySelector('[data-sb-dist]').innerText.replace(/\s+/g, ' '); document.querySelector('[data-sb-f="haleb"]').click(); const n = document.querySelectorAll('[data-sb-row]').length; document.querySelector('[data-sb-f="*"]').click(); return /الكلّ 8/.test(d) && /حلب 4/.test(d) && /بلا فرع 4/.test(d) && n === 1; }), 'التوزيع على الفروع، وضغطة الفرع بتعرض أغراضه بس');
+    ok(await a.pg.evaluate(() => { const d = document.querySelector('[data-sb-dist]').innerText.replace(/\s+/g, ' '); document.querySelector('[data-sb-f="haleb"]').click(); const n = document.querySelectorAll('[data-sb-row]').length; document.querySelector('[data-sb-f="*"]').click(); return /الكلّ 8/.test(d) && /حلب 4/.test(d) && /بلا فرع 2/.test(d) && /بالطريق 2/.test(d) && n === 1; }), 'التوزيع على الفروع، وضغطة الفرع بتعرض أغراضه بس');
     { const F0 = JSON.parse((await H.call('/rest/v1/gmt_settings?key=eq.spare_boxes', undefined, 'GET'))[0].value).find(x => x.name === 'علم شراعي'); ok(F0 && F0.qty === 4 && F0.branch === 'haleb' && F0.kind === 'flag', 'انعدّ «علم شراعي» لحلب بنوعه: ' + JSON.stringify(F0)); }
     /* (A1936) العدد كتابةً · جهاز تاني · قراءة فاشلة ما بتمسح · من الجرد */
     const box = async () => JSON.parse((await H.call('/rest/v1/gmt_settings?key=eq.spare_boxes', undefined, 'GET'))[0].value);

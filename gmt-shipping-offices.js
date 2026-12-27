@@ -14,6 +14,38 @@
 
   var PRIMARY = 'المفتي';          // الشركة ذات الأولوية عند عدم التحديد
 
+  /* (المالك seq 3000) ترتيب الشركات — المصدر الوحيد لكلّ قائمة: «اعلى شيء المفتي ثم بابل ثم مسارات ثم باقي الشركات وسات قبل الرافدين وهافال».
+     شركة غير مذكورة ⇒ قبل الرافدين وهافال · «شوفير» مو شركة ⇒ آخر شي. */
+  var ORDER = ['المفتي', 'بابل', 'مسارات', 'سات', 'القدموس', '*', 'الرافدين', 'هافال', 'شوفير'];
+  function orderOf(co) {
+    var i = ORDER.indexOf(co); if (i < 0) i = ORDER.indexOf(canonCompany(co));
+    return i < 0 ? ORDER.indexOf('*') : i;
+  }
+  function sortCompanies(list) {
+    return (list || []).map(function (c, i) { return [c, i]; }).sort(function (a, b) { return (orderOf(a[0]) - orderOf(b[0])) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
+  }
+
+  /* (المالك seq 3000) سرعة كلّ شركة — المصدر الوحيد. «days» بس للي عطاها المالك (سات والقدموس ٣–٥ · الرافدين وهافال ٤–٧).
+     المفتي: مدّته بالساعات من GMTEta (المالك ن٢) · بابل ومسارات: ما في مدّة معطاة ⇒ وصف بلا أرقام (لا اختراع). النصوص بيشوفها الزبون ⇒ فصحى. */
+  var SPEED = {
+    'المفتي'  : { level: 'fastest', label: 'الأسرع', eta: true },
+    'بابل'    : { level: 'fastest', label: 'الأسرع' },
+    'مسارات'  : { level: 'fast',    label: 'سريع' },
+    'سات'     : { level: 'mid',     days: '٣–٥ أيام' },
+    'القدموس' : { level: 'mid',     days: '٣–٥ أيام' },
+    'الرافدين': { level: 'slow',    days: '٤–٧ أيام' },
+    'هافال'   : { level: 'slow',    days: '٤–٧ أيام' }
+  };
+  /* {level, label, time, text} أو null لشركة ما منعرف سرعتها. city اختيارية (المفتي بيختلف حسب المدينة) */
+  function speedOf(company, city) {
+    var co = canonCompany(company), x = SPEED[co]; if (!x) return null;
+    var time = x.days || '';
+    if (x.eta && city && global.GMTEta) {
+      try { time = global.GMTEta.text({ shipping_company: co, address: city }).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); } catch (_) {}
+    }
+    return { level: x.level, label: x.label || '', time: time, text: [x.label, time].filter(Boolean).join(' · ') };
+  }
+
   /* ══════════════════════════════════════════════════════════════════════
      🏢 المكتب الافتراضي لكل مدينة — (2026-09-26 · طلب المالك)
      ─────────────────────────────────────────────────────────────────────
@@ -397,13 +429,16 @@
 
   /* كل المكاتب كقائمة مسطّحة لشركة معيّنة (أو كل الشركات) */
   /* (المالك seq 884) «المحافظات الشرقية (دير الزور · الحسكة · القامشلي · الرقة) اجعل سات أعلى المقترحات قبل هافال والرافدين»
-     ترتيب الشركات حسب المدينة: المفتي أوّلاً دائماً، ثمّ في الشرق سات، ثمّ البقيّة بترتيبها. */
+     ترتيب الشركات حسب المدينة: المفتي أوّلاً دائماً، ثمّ في الشرق سات، ثمّ البقيّة بترتيب ORDER. */
   var EAST = ['دير الزور', 'الحسكة', 'القامشلي', 'الرقة'];
   function coRank(co, city) {
     if (co === PRIMARY) return 0;
     var east = EAST.some(function (e) { return norm(e) === norm(city); });
-    return (east && co === 'سات') ? 1 : 2;
+    return (east && co === 'سات') ? 0.5 : orderOf(co);   /* (seq 3000) البقيّة بترتيب ORDER */
   }
+  /* الاختيار التلقائي من نصّ العنوان ≠ ترتيب العرض: لو مشي على ORDER كانت «البحصة» (مكتب للقدموس بعنوانه ورقمه) بتروح لسات
+     لأنّها من مناطقها بس (بلا عنوان ولا رقم) ⇒ بيضلّ متل ما كان: سات بتسبق بالشرق فقط. */
+  function autoRank(co, city) { return co === PRIMARY ? 0 : (coRank(co, city) === 0.5 ? 1 : 2); }
   function all(company) {
     var out = [];
     Object.keys(OFFICES).forEach(function (co) {
@@ -597,7 +632,7 @@
     if (m) { m.source = 'primary'; return m; }
 
     /* المفتي لا يملك هذا المكتب/المدينة ⇒ عندها فقط نأخذ من شركة أخرى */
-    var others = Object.keys(OFFICES).filter(function (c) { return c !== PRIMARY; }).sort(function (a, b) { return coRank(a, regionName) - coRank(b, regionName); });   /* الشرق: سات قبل هافال والرافدين */
+    var others = Object.keys(OFFICES).filter(function (c) { return c !== PRIMARY; }).sort(function (a, b) { return autoRank(a, regionName) - autoRank(b, regionName); });   /* الشرق: سات قبل هافال والرافدين */
     for (var i = 0; i < others.length; i++) {
       var o = pickWithin(regionName, others[i]);
       if (o) { o.source = 'other'; return o; }
@@ -642,7 +677,7 @@
     var co = company && OFFICES[company] ? company : Object.keys(OFFICES)[0];
     return Object.keys(OFFICES[co] || {});
   }
-  function companies() { return Object.keys(OFFICES); }
+  function companies() { return sortCompanies(Object.keys(OFFICES)); }
 
   /* ══════════════════════════════════════════════════════════════════════════
      🔗 طلبك ن١ (2026-10-03): «يجب أن تزامنه بين **رابط التتبّع الخاص بنا**
@@ -691,7 +726,7 @@
     return raw;   /* شركةٌ لا نعرفها ⇒ تبقى كما كتبها (لا نخترع) */
   }
 
-  global.GMTOffices = { data: OFFICES, companyInText: companyInText, stripCompany: stripCompany, resolve: resolve, pickWithin: pickWithin, sameName: sameName, bare: bare, mapNorm: mapNorm, removeNorm: removeNorm, meat: meat, mainOffices: MAIN_OFFICE, mainOffice: mainOffice, isCity: isCity, trackUrls: TRACK_URLS, canonCompany: canonCompany,
+  global.GMTOffices = { data: OFFICES, companyInText: companyInText, stripCompany: stripCompany, resolve: resolve, pickWithin: pickWithin, sameName: sameName, bare: bare, mapNorm: mapNorm, removeNorm: removeNorm, meat: meat, mainOffices: MAIN_OFFICE, mainOffice: mainOffice, isCity: isCity, trackUrls: TRACK_URLS, canonCompany: canonCompany, sortCompanies: sortCompanies, speedOf: speedOf,
     trackUrlOf: function (c, n) { try { var cp = window.GMTCarrierProfile && window.GMTCarrierProfile.trackOf && window.GMTCarrierProfile.trackOf(c, n); if (cp) return cp; } catch (_) {} /* (ORD-F07c) */ var k = canonCompany(c), t = TRACK_BY_NUM[k], num = String(n == null ? '' : n).trim(); return (t && num) ? t.replace('{n}', encodeURIComponent(num)) : (TRACK_URLS[k] || null); },
     trackOpensNumber: function (c) { return !!TRACK_BY_NUM[canonCompany(c)]; },
     noTracking: NO_TRACKING,

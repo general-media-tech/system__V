@@ -4,7 +4,7 @@ process.env.LC_ALL = 'C.UTF-8';   // بلا هيك كروميوم بيسمّي �
 const H = require('./h.js'), fs = require('fs'), os = require('os'), path = require('path');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
-  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w: 1366, h: 900, mobile: false, wait: 3000 });
+  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 1366, h: 900, mobile: false, wait: 3000 });
   await pg.evaluate(() => { try { localStorage.removeItem('cc_pkgs'); } catch (e) {} location.hash = '#ext'; }); await pg.waitForTimeout(1500);
   const row = await pg.evaluate(() => { const r = [...document.querySelectorAll('#ccs .ccs-row')].find(x => x.querySelector('[data-sdl]')); return r && r.dataset.code; });
   ok(!!row, 'في خطّة جاهزة للتنزيل: ' + row);

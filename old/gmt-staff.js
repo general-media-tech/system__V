@@ -336,7 +336,7 @@ var _hidAt = document.hidden ? performance.now() : -1;
 var recentWrites = [];
 window.fetch = function (input, init) {
 return __awaiter(this, void 0, void 0, function () {
-var url, method, isWrite, isRest, t0, res, err_1, ms, bodyStr, sig, now, guarded, dup, dmsg, rec;
+var url, method, isWrite, isRest, t0, res, err_1, ms, bodyStr, sig, now, guarded, dup, dmsg, rec, cl;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -396,13 +396,34 @@ save();
 return [2, res];
 }
 if (method === 'PATCH' || method === 'POST') {
+cl = null;
+if (guarded && method === 'PATCH')
+try {
+cl = res.clone();
+}
+catch (_) { }
 (function () {
 return __awaiter(this, void 0, void 0, function () {
-var payload, keys, idm, vurl, vr, arr, row, same, condOf, bad, dbAdj, smsg, e_1;
-return __generator(this, function (_b) {
-switch (_b.label) {
+var empty, cj, _b, _c, _1, payload, keys, idm, vurl, vr, arr, row, same, condOf, badOf, bad, v2, a2, dbAdj, smsg, e_1;
+return __generator(this, function (_e) {
+switch (_e.label) {
 case 0:
-_b.trys.push([0, 3, , 4]);
+_e.trys.push([0, 11, , 12]);
+empty = false;
+if (!cl) return [3, 4];
+_e.label = 1;
+case 1:
+_e.trys.push([1, 3, , 4]);
+_c = (_b = JSON).parse;
+return [4, cl.text()];
+case 2:
+cj = _c.apply(_b, [_e.sent()]);
+empty = Array.isArray(cj) && !cj.length;
+return [3, 4];
+case 3:
+_1 = _e.sent();
+return [3, 4];
+case 4:
 payload = null;
 try {
 payload = JSON.parse(bodyStr);
@@ -422,17 +443,23 @@ return [2];
 }
 idm = url.match(/[?&](id=eq\.[^&]+)/);
 vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',');
-return [4, RF(vurl, { headers: (init && init.headers) || {} })];
-case 1:
-vr = _b.sent();
+if (empty) {
+rec.verified = 'skip';
+rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد';
+save();
+return [2];
+}
+return [4, RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' })];
+case 5:
+vr = _e.sent();
 if (!vr.ok) {
 rec.verified = 'skip';
 save();
 return [2];
 }
 return [4, vr.json()];
-case 2:
-arr = _b.sent();
+case 6:
+arr = _e.sent();
 row = Array.isArray(arr) ? arr[0] : arr;
 if (!row) {
 rec.verified = false;
@@ -460,7 +487,8 @@ return null;
 var v = decodeURIComponent(m[2]);
 return m[1] === 'eq' ? [v] : v.replace(/^\(|\)$/g, '').split(',').map(function (s) { return s.replace(/^"|"$/g, ''); });
 };
-bad = keys.filter(function (k) {
+badOf = function () {
+return keys.filter(function (k) {
 if (payload[k] === null || payload[k] === undefined)
 return false;
 if (same(row[k], payload[k]))
@@ -470,6 +498,23 @@ if (c && c.indexOf(String(row[k])) < 0)
 return false;
 return true;
 });
+};
+bad = badOf();
+if (!bad.length) return [3, 10];
+return [4, new Promise(function (r) { setTimeout(r, 1500); })];
+case 7:
+_e.sent();
+return [4, RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' })];
+case 8:
+v2 = _e.sent();
+if (!v2.ok) return [3, 10];
+return [4, v2.json()];
+case 9:
+a2 = _e.sent();
+row = (Array.isArray(a2) ? a2[0] : a2) || row;
+bad = badOf();
+_e.label = 10;
+case 10:
 dbAdj = bad.length && /\/rest\/v1\/products\?/.test(url) && bad.every(function (k) { return k === 'cost_price'; });
 if (dbAdj) {
 rec.verified = true;
@@ -490,11 +535,11 @@ else {
 rec.verified = true;
 }
 save();
-return [3, 4];
-case 3:
-e_1 = _b.sent();
-return [3, 4];
-case 4: return [2];
+return [3, 12];
+case 11:
+e_1 = _e.sent();
+return [3, 12];
+case 12: return [2];
 }
 });
 });
@@ -1009,7 +1054,7 @@ var _d = function (s) { return (s ? new Date(s).toLocaleDateString('ar-EG') : '�
 var _days = function (s) { return (s ? Math.floor((Date.now() - new Date(s).getTime()) / 864e5) : 0); };
 function q(path) {
 return __awaiter(this, void 0, void 0, function () {
-var db, r, m, j, _1;
+var db, r, m, j, _2;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -1030,7 +1075,7 @@ j = _b.sent();
 m = (j && (j.message || j.code)) || '';
 return [3, 5];
 case 4:
-_1 = _b.sent();
+_2 = _b.sent();
 return [3, 5];
 case 5: throw new Error('HTTP ' + r.status + (m ? ' — ' + String(m).slice(0, 160) : ''));
 case 6: return [2, r.json()];
@@ -1361,7 +1406,7 @@ return [4, refresh()];
 case 1:
 _b.sent();
 ov.addEventListener('click', function (e) { return __awaiter(_this, void 0, void 0, function () {
-var r, a, t, _2, ta;
+var r, a, t, _3, ta;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -1405,7 +1450,7 @@ _b.sent();
 a.textContent = '✓ نُسخ — ألصقه بالرسالة';
 return [3, 9];
 case 8:
-_2 = _b.sent();
+_3 = _b.sent();
 ta = document.createElement('textarea');
 ta.value = t;
 document.body.appendChild(ta);
@@ -3154,7 +3199,7 @@ key: (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_ANON_KEY) || window.SUPABASE_ANON
 var lastErr = '';
 function q(path) {
 return __awaiter(this, void 0, void 0, function () {
-var c, r, t, _3, e_21;
+var c, r, t, _4, e_21;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3179,7 +3224,7 @@ case 4:
 t = (_b.sent()).slice(0, 140);
 return [3, 6];
 case 5:
-_3 = _b.sent();
+_4 = _b.sent();
 return [3, 6];
 case 6:
 lastErr = 'HTTP ' + r.status + (t ? ' — ' + t : '');
@@ -3197,7 +3242,7 @@ case 10: return [2];
 }
 function qStore(path) {
 return __awaiter(this, void 0, void 0, function () {
-var s, r, t, _4, e_22;
+var s, r, t, _5, e_22;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3220,7 +3265,7 @@ case 4:
 t = (_b.sent()).slice(0, 140);
 return [3, 6];
 case 5:
-_4 = _b.sent();
+_5 = _b.sent();
 return [3, 6];
 case 6:
 lastErr = 'HTTP ' + r.status + (t ? ' — ' + t : '');
@@ -3948,7 +3993,7 @@ return [2, rest('POST', 'import_log', entry, { Prefer: 'return=representation' }
 var _branchCache = null;
 function branchKeys() {
 return __awaiter(this, void 0, void 0, function () {
-var rows, _5;
+var rows, _6;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3963,7 +4008,7 @@ rows = _b.sent();
 _branchCache = (rows || []).map(function (r) { return r.key_name; });
 return [3, 4];
 case 3:
-_5 = _b.sent();
+_6 = _b.sent();
 _branchCache = [];
 return [3, 4];
 case 4: return [2, _branchCache];
@@ -4122,7 +4167,7 @@ case 6: return [2];
 },
 fixAllItems: function () {
 return __awaiter(this, void 0, void 0, function () {
-var list, ok, list_1, list_1_1, e, _6, e_24_1;
+var list, ok, list_1, list_1_1, e, _7, e_24_1;
 var e_24, _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -4153,7 +4198,7 @@ _c.sent();
 ok++;
 return [3, 7];
 case 6:
-_6 = _c.sent();
+_7 = _c.sent();
 return [3, 7];
 case 7:
 list_1_1 = list_1.next();
@@ -4221,7 +4266,7 @@ case 7: return [2];
 },
 guardDelete: function (productId) {
 return __awaiter(this, void 0, void 0, function () {
-var p, bc_1, pid, byIdHit, h, _7, hit, raw, vars, orq, cand, e_25, invs, where, _8;
+var p, bc_1, pid, byIdHit, h, _8, hit, raw, vars, orq, cand, e_25, invs, where, _9;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4241,7 +4286,7 @@ return [4, (window.GMTAsk ? GMTAsk.confirm : function (m) { return Promise.resol
 case 3: return [2, _b.sent()];
 case 4: return [3, 6];
 case 5:
-_7 = _b.sent();
+_8 = _b.sent();
 return [3, 6];
 case 6:
 if (!bc_1)
@@ -4276,7 +4321,7 @@ return [4, (window.GMTAsk ? GMTAsk.confirm : function (m) { return Promise.resol
 "\u0647\u0644 \u062A\u0631\u064A\u062F \u0627\u0644\u062D\u0630\u0641 \u0631\u063A\u0645 \u0630\u0644\u0643\u061F")];
 case 12: return [2, _b.sent()];
 case 13:
-_8 = _b.sent();
+_9 = _b.sent();
 return [2, true];
 case 14: return [2];
 }
@@ -4285,7 +4330,7 @@ case 14: return [2];
 },
 guardDuplicateInvoice: function (invNumber) {
 return __awaiter(this, void 0, void 0, function () {
-var no, rows, r0, _9;
+var no, rows, r0, _10;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4307,7 +4352,7 @@ return [4, (window.GMTAsk ? GMTAsk.confirm : function (m) { return Promise.resol
 "\u0625\u062F\u062E\u0627\u0644\u0647\u0627 \u0645\u0631\u062A\u064A\u0646 \u064A\u064F\u0636\u0627\u0639\u0641 \u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u064A\u0633\u0628\u0628 \u0641\u0648\u0636\u0649 (\u062D\u062F\u062B \u0633\u0627\u0628\u0642\u0627\u064B).\n\n\u0647\u0644 \u062A\u0631\u064A\u062F \u0627\u0644\u0645\u062A\u0627\u0628\u0639\u0629 \u0631\u063A\u0645 \u0630\u0644\u0643\u061F")];
 case 3: return [2, _b.sent()];
 case 4:
-_9 = _b.sent();
+_10 = _b.sent();
 return [2, true];
 case 5: return [2];
 }
@@ -4316,7 +4361,7 @@ case 5: return [2];
 },
 guardTransfer: function (inv) {
 return __awaiter(this, void 0, void 0, function () {
-var items, bcs, raw, uniq, have_1, CH, i, part, list, rows, _10, missing, done, missing_1, missing_1_1, m, _11, e_26_1, _12;
+var items, bcs, raw, uniq, have_1, CH, i, part, list, rows, _11, missing, done, missing_1, missing_1_1, m, _12, e_26_1, _13;
 var e_26, _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -4345,7 +4390,7 @@ rows = _c.sent();
 (rows || []).forEach(function (p) { return have_1.add(norm(p.barcode)); });
 return [3, 5];
 case 4:
-_10 = _c.sent();
+_11 = _c.sent();
 part.forEach(function (b) { return have_1.add(norm(b)); });
 return [3, 5];
 case 5:
@@ -4373,7 +4418,7 @@ _c.sent();
 done++;
 return [3, 12];
 case 11:
-_11 = _c.sent();
+_12 = _c.sent();
 return [3, 12];
 case 12:
 missing_1_1 = missing_1.next();
@@ -4399,7 +4444,7 @@ missing.slice(0, 5).map(function (m) { return '• ' + (m.name || m.barcode); })
 catch (_) { }
 return [2, true];
 case 17:
-_12 = _c.sent();
+_13 = _c.sent();
 return [2, true];
 case 18: return [2];
 }
@@ -4853,7 +4898,7 @@ loadHistory();
 }
 function loadHistory() {
 return __awaiter(this, void 0, void 0, function () {
-var el, rows, _13, e_32;
+var el, rows, _14, e_32;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4872,7 +4917,7 @@ case 4:
 _b.sent();
 return [3, 6];
 case 5:
-_13 = _b.sent();
+_14 = _b.sent();
 return [3, 6];
 case 6:
 if (!el)
@@ -5463,7 +5508,7 @@ el.onchange = el.oninput = upd; });
 upd();
 $('cp-x').onclick = function () { var _b; return (_b = $('st-dlg')) === null || _b === void 0 ? void 0 : _b._gmtClose(); };
 $('cp-share').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var txt, _14, _15;
+var txt, _15, _16;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -5478,7 +5523,7 @@ _b.sent();
 return [2];
 case 3: return [3, 5];
 case 4:
-_14 = _b.sent();
+_15 = _b.sent();
 return [3, 5];
 case 5:
 _b.trys.push([5, 7, , 8]);
@@ -5488,7 +5533,7 @@ _b.sent();
 say('✅ انسخ الكشف — الصقه بالواتساب');
 return [3, 8];
 case 7:
-_15 = _b.sent();
+_16 = _b.sent();
 window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
 return [3, 8];
 case 8: return [2];
@@ -7317,7 +7362,7 @@ return [2, j];
 }
 function broadcastTG(o, opts) {
 return __awaiter(this, void 0, void 0, function () {
-var ls, _16, img, lines, j;
+var ls, _17, img, lines, j;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7332,7 +7377,7 @@ if (ls.auto)
 return [2, { auto: true }];
 return [3, 4];
 case 3:
-_16 = _b.sent();
+_17 = _b.sent();
 return [3, 4];
 case 4:
 img = (o.images && o.images[0]) || o.image_url || '';
@@ -7375,7 +7420,7 @@ return [2];
 }
 function toggle(id) {
 return __awaiter(this, void 0, void 0, function () {
-var o, to, saved, t, _17, _18, e_51;
+var o, to, saved, t, _18, _19, e_51;
 var _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -7399,7 +7444,7 @@ case 4:
 saved = _c.sent();
 return [3, 6];
 case 5:
-_17 = _c.sent();
+_18 = _c.sent();
 return [3, 6];
 case 6:
 _c.trys.push([6, 8, , 9]);
@@ -7408,7 +7453,7 @@ case 7:
 saved = _c.sent();
 return [3, 9];
 case 8:
-_18 = _c.sent();
+_19 = _c.sent();
 return [3, 9];
 case 9: return [4, refresh()];
 case 10:
@@ -7426,7 +7471,7 @@ case 12: return [2];
 }
 function del(id) {
 return __awaiter(this, void 0, void 0, function () {
-var o, _19, _20, e_52;
+var o, _20, _21, e_52;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7448,7 +7493,7 @@ case 4:
 _b.sent();
 return [3, 6];
 case 5:
-_19 = _b.sent();
+_20 = _b.sent();
 return [3, 6];
 case 6:
 _b.trys.push([6, 8, , 9]);
@@ -7457,7 +7502,7 @@ case 7:
 _b.sent();
 return [3, 9];
 case 8:
-_20 = _b.sent();
+_21 = _b.sent();
 return [3, 9];
 case 9: return [4, rest(DB.main, 'DELETE', "gmt_offers?id=eq.".concat(id))];
 case 10:
@@ -8897,7 +8942,7 @@ return pick(init && init.headers) || (typeof input !== 'string' && input && pick
 }
 function parseBody(input, init) {
 return __awaiter(this, void 0, void 0, function () {
-var _21;
+var _22;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -8909,7 +8954,7 @@ return [4, input.clone().json()];
 case 1: return [2, _b.sent()];
 case 2: return [3, 4];
 case 3:
-_21 = _b.sent();
+_22 = _b.sent();
 return [3, 4];
 case 4: return [2, null];
 }
@@ -9060,7 +9105,7 @@ return [2, new Response(null, { status: 204 })];
 }
 function simulateRpc(p, input, init) {
 return __awaiter(this, void 0, void 0, function () {
-var body, isDed, isAdd, pid, br, q, cur, over, r, rows, _22, nv;
+var body, isDed, isAdd, pid, br, q, cur, over, r, rows, _23, nv;
 var _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -9088,7 +9133,7 @@ cur = rows && rows[0] ? parseFloat(rows[0][br]) || 0 : 0;
 _c.label = 6;
 case 6: return [3, 8];
 case 7:
-_22 = _c.sent();
+_23 = _c.sent();
 return [3, 8];
 case 8:
 nv = isDed ? Math.max(0, cur - Math.abs(q)) : Math.max(0, cur + q);
@@ -9106,7 +9151,7 @@ return [2, J(null)];
 }
 function mergeGet(p, res) {
 return __awaiter(this, void 0, void 0, function () {
-var table, hasLocal, data, _23, F, del, pat, out, sel, locals;
+var table, hasLocal, data, _24, F, del, pat, out, sel, locals;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -9122,7 +9167,7 @@ case 2:
 data = _b.sent();
 return [3, 4];
 case 3:
-_23 = _b.sent();
+_24 = _b.sent();
 return [2, res];
 case 4:
 if (!Array.isArray(data))
@@ -9344,7 +9389,7 @@ var ta = ov.querySelector('#gts-ta');
 ta.value = buildReport();
 ov.querySelector('#gts-close').onclick = function () { return _gmtM_SH_D04o_3.close(); };
 ov.querySelector('#gts-copy').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var _24;
+var _25;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -9354,7 +9399,7 @@ case 1:
 _b.sent();
 return [3, 3];
 case 2:
-_24 = _b.sent();
+_25 = _b.sent();
 ta.select();
 try {
 document.execCommand('copy');
@@ -9599,13 +9644,8 @@ var url = global.SB || global.SUPABASE_URL || (global.GMT_DB && GMT_DB.MAIN.url)
 var key = global.KEY || global.SUPABASE_ANON_KEY || (global.GMT_DB && GMT_DB.MAIN.key);
 return { url: url, key: key };
 }
-function log(e) {
-return __awaiter(this, void 0, void 0, function () {
-var row, _dv, _ua, _kind, _b, url, key, r, d, err_5;
-return __generator(this, function (_c) {
-switch (_c.label) {
-case 0:
-row = {
+function rowOf(e) {
+var row = {
 at: (global.GMTClock && global.GMTClock.iso) ? global.GMTClock.iso() : new Date().toISOString(), actor: actor(), page: page(),
 action: e.action || 'manual_edit', entity: e.entity || null,
 entity_id: e.entityId != null ? String(e.entityId) : null,
@@ -9616,11 +9656,29 @@ reason: e.reason || null, sovereign: e.sovereign !== false,
 meta: e.meta || null
 };
 try {
-_dv = localStorage.getItem('gmt_device_fp') || localStorage.getItem('gmt_device_id') || null;
-_ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
+var _dv = localStorage.getItem('gmt_device_fp') || localStorage.getItem('gmt_device_id') || null;
+var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
 row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
 }
 catch (_) { }
+return row;
+}
+function log(e) {
+return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_b) {
+return [2, post(rowOf(e))];
+}); });
+}
+function logMany(list) {
+return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_b) {
+return [2, list && list.length ? post(list.map(rowOf)) : true];
+}); });
+}
+function post(row) {
+return __awaiter(this, void 0, void 0, function () {
+var _b, url, key, r, d, err_5;
+return __generator(this, function (_c) {
+switch (_c.label) {
+case 0:
 _b = creds(), url = _b.url, key = _b.key;
 if (!url || !key) {
 console.error('[GMTAudit] لا مفاتيح قاعدة — لم يُسجَّل:', row);
@@ -9656,7 +9714,7 @@ case 6: return [2];
 }
 function require_(e) {
 return __awaiter(this, void 0, void 0, function () {
-var fresh, p, _ok, _b, _25, reason, _c;
+var fresh, p, _ok, _b, _26, reason, _c;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -9688,7 +9746,7 @@ case 5:
 _ok = _b;
 return [3, 7];
 case 6:
-_25 = _e.sent();
+_26 = _e.sent();
 _ok = (p === pw());
 return [3, 7];
 case 7:
@@ -9722,7 +9780,7 @@ return [2, true];
 }
 function recent(limit) {
 return __awaiter(this, void 0, void 0, function () {
-var _b, url, key, r, _c, _26;
+var _b, url, key, r, _c, _27;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -9745,14 +9803,14 @@ _c = [];
 _e.label = 5;
 case 5: return [2, _c];
 case 6:
-_26 = _e.sent();
+_27 = _e.sent();
 return [2, []];
 case 7: return [2];
 }
 });
 });
 }
-global.GMTAudit = { require: require_, log: log, recent: recent, isUnlocked: function () { return (Date.now() - unlockedAt) < SESSION_MS; } };
+global.GMTAudit = { require: require_, log: log, logMany: logMany, recent: recent, isUnlocked: function () { return (Date.now() - unlockedAt) < SESSION_MS; } };
 })(window);
 ;
 (function (global) {

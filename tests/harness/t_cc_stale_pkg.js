@@ -3,7 +3,7 @@
 const H = require('./h.js');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
-  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w: 390, h: 844, mobile: true, wait: 3000 });
+  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 844, mobile: true, wait: 3000 });
   const pick = await pg.evaluate(async () => {
     const r = await fetch('data/command_center.json?x=' + Date.now()); const D = await r.json();
     const t = D.tools.find(t => (D.readiness[t.code] || { deleg: [] }).deleg.length && t.items.some(i => i.status === 'done'));
