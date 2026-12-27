@@ -68,8 +68,15 @@
     return null;
   }
 
+  /* (NOTIF-F14) الأدمن: الفرع المحفوظ عالجهاز ممكن يكون تسكّر أو انشال (حمص · الكوراني) ⇒ الخادم كان يرفض التسجيل «فرع غير معروف» والإشعارات توقف بصمت.
+     منتأكّد إنّه فرع شغّال، وإلّا حلب (الأدمن بتوصله إشعارات كلّ الفروع بأيّ حال) */
+  async function liveBranch(b) {
+    if (b === 'haleb') return b;
+    try { var d = db(), r = await fetch(d.url + '/rest/v1/inv_columns?select=key_name&is_branch=eq.true&key_name=eq.' + encodeURIComponent(b), { headers: { apikey: anon(), Authorization: 'Bearer ' + anon() } }); if (!r.ok) return b; return (await r.json()).length ? b : 'haleb'; } catch (_) { return b; }
+  }
+
   async function enable(topics) {
-    var me = whoAmI(); if (!me) return { ok: false, msg: 'سجّل الدخول بحسابك أوّلاً ثمّ فعّل الإشعارات' };
+    var me = whoAmI(); if (me && me.claim === 'admin') me.branch_key = await liveBranch(me.branch_key); if (!me) return { ok: false, msg: 'سجّل الدخول بحسابك أوّلاً ثمّ فعّل الإشعارات' };
     if (!supported()) return { ok: false, msg: 'جهازك أو متصفّحك لا يدعم الإشعارات' };
     var perm = await Notification.requestPermission();
     if (perm !== 'granted') return { ok: false, msg: 'لم يُمنح الإذن — يمكنك السماح من إعدادات الموقع في المتصفّح' };
