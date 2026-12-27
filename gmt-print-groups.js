@@ -74,7 +74,7 @@
       .then(function () { return script('gmt-ask.js?v=20261215b1472', function () { return !!global.GMTAsk; }); })
       .then(function () { return script('lib/JsBarcode.all.min.js?v=20261003', function () { return !!global.JsBarcode; }); })
       .then(function () { return script('gmt-print.js?v=20261215b1814', function () { return !!global.GMTPrint; }); })
-      .then(function () { return script('gmt-phomemo.js?v=20261215b1834', function () { return !!global.GMTPhomemo; }); });
+      .then(function () { return script('gmt-phomemo.js?v=20261215b1954', function () { return !!global.GMTPhomemo; }); });
   }
 
   /* ── حفظ القائمة الحاليّة باسم ── */

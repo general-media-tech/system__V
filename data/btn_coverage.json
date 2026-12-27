@@ -1,14 +1,14 @@
 {
  "summary": {
   "buttons": 1516,
-  "covered": 685,
-  "uncovered": 831,
-  "pct": 45.2
+  "covered": 688,
+  "uncovered": 828,
+  "pct": 45.4
  },
  "pages": {
   "admin_pos.html": {
    "buttons": 151,
-   "covered": 58
+   "covered": 59
   },
   "admin_site.html": {
    "buttons": 25,
@@ -72,7 +72,7 @@
   },
   "inventory.html": {
    "buttons": 266,
-   "covered": 119
+   "covered": 120
   },
   "labels.html": {
    "buttons": 7,
@@ -108,7 +108,7 @@
   },
   "quote.html": {
    "buttons": 23,
-   "covered": 11
+   "covered": 12
   },
   "sales_log.html": {
    "buttons": 9,
