@@ -402,6 +402,11 @@
   }
   function homeCard() { return isAdmin() ? '<section data-fx-home aria-label="سعر الصرف">' + homeCardHTML() + '</section>' : ''; }
   function paintHome() { var els = doc.querySelectorAll('[data-fx-home]'); for (var i = 0; i < els.length; i++) els[i].innerHTML = homeCardHTML(); }
+  /* (HOME-F21 · seq 2910 «ما في مانع يكون عندهم سعر الصرف … بس ما فيه يعدّل») للموظّف: رقم للقراءة بس، بلا لوحة ولا توصية ولا سعر سوق */
+  function roTxt() { return 'سعر الصرف: 1$ = <b dir="ltr">' + esc(Number(state.rate || g.GMT_DEFAULT_RATE || 140).toLocaleString('en-US')) + '</b> ل.س'; }
+  function staffLine() { return '<span data-fx-ro>' + roTxt() + '</span>'; }
+  function paintRo() { var e = doc.querySelectorAll('[data-fx-ro]'); for (var i = 0; i < e.length; i++) e[i].innerHTML = roTxt(); }
+  doc.addEventListener('gmt-fx-change', paintRo); ready.then(paintRo);
   doc.addEventListener('gmt-fx-change', paintHome);
   /* (seq 2861) صفحة مفتوحة طول النهار (نقطة البيع) كانت تضلّ على سعر وقت ما انفتحت، والسعر المعتمد الجديد ما بيوصلها إلّا بإعادة التحميل.
      هلّق كلّ صفحة بتاخده لحالها: كلّ ١٠ دقايق وهي قدّامك · لمّا ترجعلها بعد ٣ دقايق · ولمّا يرجع النت. الفاتورة المفتوحة بالليرة سعرها ما بيتغيّر (gmt-fx-change بالصفحة) */
@@ -437,5 +442,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(mountChip, 700); }); else setTimeout(mountChip, 700);
 
-  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, homeCard: homeCard, usdHint: usdHint, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _advise: advise, _parse: parseNum };
+  g.GMTFx = { rate: function () { return state.rate || g.GMT_DEFAULT_RATE || 140; }, state: function () { return state; }, ready: ready, load: load, openPanel: openPanel, homeCard: homeCard, staffLine: staffLine, usdHint: usdHint, sypOf: sypOf, rateAt: rateAt, rateFor: rateFor, units: loadUnits, disp: disp, setDisp: setDisp, money: money, toggleHTML: toggleHTML, paintToggle: paintToggle, MIN: MIN, MAX: MAX, _advise: advise, _parse: parseNum };
 })(window);

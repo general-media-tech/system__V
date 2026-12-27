@@ -29,7 +29,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   o = await H.open('home.html', { init: H.STAFF_INIT, w: 1366, h: 900, wait: 5000, mobile: false });
   const s = await o.pg.evaluate(() => [...document.querySelectorAll('.qa .qai')].map(x => x.textContent.trim()));
   ok(s.length === 8 && s.includes('المستودع') && !s.some(t => /نقل مخزون|فاتورة شراء|تقفيل/.test(t)), 'الموظّف: ٨ (+المستودع) بلا إجراءات الأدمن (' + s.length + ')');
-  const ordS = await o.pg.evaluate(() => { const p = sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : 1e9; }; return { qa: p('.qa'), kpi: p('.g.c4'), wait: p('#wait-slot') }; });
+  const ordS = await o.pg.evaluate(() => { const p = sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : 1e9; }; return { qa: p('.qa'), kpi: p('#today-card'), wait: p('#wait-slot') }; });
   ok(await o.pg.evaluate(() => getComputedStyle(document.getElementById('hm-tools-grid')).display !== 'none' && !document.getElementById('hm-tools-tg')), 'الموظّف: «أدواتي» ظاهرة بلا زرّ طيّ');
   ok(ordS.qa < ordS.kpi && ordS.kpi < ordS.wait, 'الموظّف: إجراءات ⇐ أرقام نقطته ⇐ ينتظرك ' + JSON.stringify(ordS));
   await o.browser.close();
