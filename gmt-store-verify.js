@@ -1,7 +1,7 @@
 /* gmt-store-verify.js — «تحقّق من رقمك عبر تيليغرام» بتسجيل المتجر (STO-F31e · المالك seq 1352/1354)
    ⛔ مطفي: ما بيتحمّل ولا بينبعت ولا طلب إلا إذا GMT_STORE_VERIFY_ON === true (store.html — المكان الوحيد). بيناديه register بـgmt-store-onboard.js.
    الخادم: دالّة store-verify — start {phone} ⇒ {ok,token,hint} · confirm {phone,token,code} ⇒ {ok}. بلا بوت ⇒ 503 not_configured ⇒ النافذة ما بتبيّن.
-   التحقّق اختياري، ومن المتصفّح بس: الخادم لسّا ما بيربطه بحساب الزبون ⇒ ممنوع نصّ يوحي بحماية للحساب.
+   التحقّق اختياري · التفاصيل بالسجلّ الخاصّ قبل التشغيل.
    run(phone) ⇐ {ok:true, state:'verified'|'later'|'off'} أو {ok:false, why:'cancel'} (رجع ليعدّل رقمه). ES5 لأجل iPad القديم · نصوص الزبون فصحى. */
 (function (g) {
   'use strict';
