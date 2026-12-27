@@ -25,6 +25,13 @@ const one = async id => (await H.call('/rest/v1/products?id=eq.' + id, undefined
       const geo = () => pg.evaluate(() => { const L = document.querySelector('[data-card=np] .ls'), r = [...L.querySelectorAll('.pr')].find(x => x.offsetParent), T = [...r.querySelectorAll('[data-c]')].map(x => x.getBoundingClientRect()), cut = [...L.querySelectorAll('.pr input')].filter(i => i.offsetParent && i.scrollWidth > i.clientWidth + 1).length; return { over: L.scrollWidth - L.clientWidth, page: document.documentElement.scrollWidth - innerWidth, one: Math.max(...T.map(t => t.top)) - Math.min(...T.map(t => t.top)) < 2, w: L.clientWidth / innerWidth, cut }; });
       let g = await geo(); ok(g.over <= 1 && g.page <= 1 && g.one && !g.cut && (w < 700 || g.w > .88), W + 'الأسعار على سطر واحد بلا قصّ ولا تمرير، وبعرض الشاشة ' + JSON.stringify(g));
       if (process.env.SHOT) { await pg.evaluate(() => document.querySelector('[data-card=np] .ls').scrollIntoView()); await pg.screenshot({ path: `${process.env.SHOT}/np-${w}.png` }); await pg.evaluate(() => document.querySelector('[data-card=mp]').scrollIntoView()); await pg.screenshot({ path: `${process.env.SHOT}/mp-${w}.png` }); }
+      /* كبسة «كلّ الأسعار ( )» ⇒ كلّ المنتجات · «الناقص بس ( )» ⇒ الناقص · «اعرض الكلّ» · «سكّر كلّ الأسعار» ⇒ رجوع */
+      const cnt = () => pg.evaluate(() => [...document.querySelectorAll('[data-card=np] .pr')].filter(x => x.offsetParent).length), txt = () => pg.evaluate(() => [...document.querySelectorAll('[data-card=np] [data-allp], [data-card=np] [data-allmiss]')].map(b => b.textContent).join(' · '));
+      const n0 = await cnt(); await pg.click(NP + '[data-allp]'); await pg.waitForTimeout(900); const nAll = await cnt(), t1 = await txt();
+      await pg.click(NP + '[data-allmiss]'); await pg.waitForTimeout(900); const nMiss = await cnt(), t2 = await txt();
+      await pg.click(NP + '[data-allmiss]'); await pg.waitForTimeout(900);
+      await pg.click(NP + '[data-allp]'); await pg.waitForTimeout(900);
+      ok(nAll >= n0 && nMiss <= nAll && /الناقص بس \(/.test(t1) && /اعرض الكلّ/.test(t2) && await cnt() === n0, W + 'كلّ الأسعار/الناقص بس/سكّر كلّ الأسعار: ' + [n0, nAll, nMiss].join(' ⇐ ') + ' · ' + t1);
       /* حفظ: كلّ رقم بحقله، بكتابة وحدة وبشرط القديم */
       const I = (id, k) => NP + `[data-ed="${id}"][data-col="${k}"] input`;
       ok(await pg.locator(NP + '[data-np="pt-1"] [data-sv]').isVisible() === false, W + 'زرّ الحفظ بيبيّن بس لمّا تغيّر');

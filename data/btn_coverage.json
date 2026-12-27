@@ -1,9 +1,9 @@
 {
  "summary": {
   "buttons": 1529,
-  "covered": 696,
-  "uncovered": 833,
-  "pct": 45.5
+  "covered": 703,
+  "uncovered": 826,
+  "pct": 46.0
  },
  "pages": {
   "admin_pos.html": {
@@ -68,7 +68,7 @@
   },
   "home.html": {
    "buttons": 50,
-   "covered": 29
+   "covered": 30
   },
   "inventory.html": {
    "buttons": 266,
@@ -96,7 +96,7 @@
   },
   "pos.html": {
    "buttons": 213,
-   "covered": 111
+   "covered": 113
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -136,7 +136,7 @@
   },
   "أداة_التسويات.html": {
    "buttons": 18,
-   "covered": 9
+   "covered": 11
   },
   "أدمن_التوظيف.html": {
    "buttons": 6,
@@ -144,7 +144,7 @@
   },
   "أماكن_الوصول.html": {
    "buttons": 9,
-   "covered": 3
+   "covered": 5
   },
   "إدارة_الإشعارات.html": {
    "buttons": 14,

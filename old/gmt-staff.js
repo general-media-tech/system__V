@@ -404,7 +404,7 @@ cl = res.clone();
 catch (_) { }
 (function () {
 return __awaiter(this, void 0, void 0, function () {
-var empty, cj, _b, _c, _1, payload, keys, idm, vurl, vr, arr, row, same, condOf, badOf, bad, v2, a2, dbAdj, smsg, e_1;
+var empty, cj, _b, _c, _1, payload, keys, idm, vurl, vr, arr, row, um, uq, hit, same, condOf, badOf, bad, v2, a2, dbAdj, smsg, e_1;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -442,13 +442,7 @@ save();
 return [2];
 }
 idm = url.match(/[?&](id=eq\.[^&]+)/);
-vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',');
-if (empty) {
-rec.verified = 'skip';
-rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد';
-save();
-return [2];
-}
+vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',') + (empty ? ',updated_at' : '');
 return [4, RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' })];
 case 5:
 vr = _e.sent();
@@ -461,6 +455,17 @@ return [4, vr.json()];
 case 6:
 arr = _e.sent();
 row = Array.isArray(arr) ? arr[0] : arr;
+if (empty) {
+um = url.match(/[?&]updated_at=(eq\.|is\.null)([^&]*)/), uq = (url.split('?')[1] || '').split('&');
+hit = row && um && uq.every(function (p) { return /^(id|updated_at|select)=/.test(p); }) &&
+(um[1] === 'is.null' ? row.updated_at === null : String(row.updated_at) === decodeURIComponent(um[2]));
+if (!hit) {
+rec.verified = 'skip';
+rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد';
+save();
+return [2];
+}
+}
 if (!row) {
 rec.verified = false;
 rec.note = 'الصف غير موجود بعد الكتابة';
