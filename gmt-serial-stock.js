@@ -301,7 +301,7 @@
     root.addEventListener('click', async function (e) {
       var t = e.target.closest('[data-act]'); if (!t) return; var act = t.dataset.act;
       try {
-        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b1814']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
+        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b1834']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
         if (act === 'miss') return missFor(s, done);
         if (act === 'branch') {
           var bs = (await branches()).filter(function (b) { return b.key !== s.branch_key; }), k = await g.GMTAsk.choose('وين القطعة هلّق؟ (بيتغيّر مكان الرقم بس — كمّيات المخزون بتتغيّر من فاتورة النقل)', { title: '🏪 فرع الجهاز', choices: bs.map(function (b) { return { k: b.key, t: b.name }; }) });
@@ -341,7 +341,7 @@
     if (r) { r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch'; [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; }); }
     return p;
   }
-  function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+  function invTxt(x) { return (globalThis.GMTPoName?GMTPoName.of(x.inv):(x.inv.inv_number||'#'+x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
   async function linkTo(s, x) {
     var R = g.GMTSerialReceive, line = Object.assign({}, x.line); await R.boughtDates([line]);
     var p = { purchase_invoice_id: x.inv.id, purchase_ref: x.inv.inv_number || null, purchased_at: R.dayOf(x.inv, line) }; if (x.cost) p.purchase_cost = x.cost;

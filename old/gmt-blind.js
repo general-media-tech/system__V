@@ -1232,16 +1232,38 @@ case 8: return [2];
 }
 function branch(o) {
 return __awaiter(this, void 0, void 0, function () {
-var s, L, mine, k, h;
+var s, LB, all, e_11, L, mine, k, h;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 s = sess();
 if (o.branch && (adm() || o.branch.key === s.branch_key))
 return [2, o.branch];
-return [4, rest('GET', 'inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order')];
+LB = 'gmt_blind_branches_v1';
+_a.label = 1;
 case 1:
-L = (_a.sent()).filter(function (b) { return /^[a-z_][a-z0-9_]*$/.test(b.key_name) && !/^(china|germany)$/.test(b.key_name); });
+_a.trys.push([1, 3, , 4]);
+return [4, rest('GET', 'inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order')];
+case 2:
+all = _a.sent();
+try {
+g.localStorage.setItem(LB, JSON.stringify(all));
+}
+catch (_) { }
+return [3, 4];
+case 3:
+e_11 = _a.sent();
+try {
+all = JSON.parse(g.localStorage.getItem(LB) || '[]');
+}
+catch (_) {
+all = [];
+}
+if (!all.length)
+throw e_11;
+return [3, 4];
+case 4:
+L = all.filter(function (b) { return /^[a-z_][a-z0-9_]*$/.test(b.key_name) && !/^(china|germany)$/.test(b.key_name); });
 if (!adm()) {
 mine = L.filter(function (b) { return b.key_name === s.branch_key; })[0];
 if (!mine)
@@ -1249,7 +1271,7 @@ throw new Error('حسابك مو مربوط بنقطة بيع');
 return [2, { key: mine.key_name, name: mine.display_name }];
 }
 return [4, g.GMTAsk.choose('أيّ محل بدّك تجرد؟', { title: 'الجرد الأعمى', choices: L.map(function (b) { return { k: b.key_name, t: b.display_name }; }), cancelText: 'رجوع' })];
-case 2:
+case 5:
 k = _a.sent();
 h = L.filter(function (b) { return b.key_name === k; })[0];
 return [2, h ? { key: k, name: h.display_name } : null];
@@ -1269,7 +1291,7 @@ el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 function open(o) {
 return __awaiter(this, void 0, void 0, function () {
-var b, _4, e_11;
+var b, _4, e_12;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -1334,8 +1356,8 @@ rest('GET', 'gmt_serials?select=code,product_id&status=in.(in_stock,returned)&br
 KNOWN[String(r.code).toUpperCase()] = { code: r.code, pid: r.product_id }; }); }).catch(function () { });
 return [3, 13];
 case 12:
-e_11 = _a.sent();
-say('ما فتح الجرد: ' + e_11.message, 'warn');
+e_12 = _a.sent();
+say('ما فتح الجرد: ' + e_12.message, 'warn');
 return [2, null];
 case 13:
 M = g.GMTModal.open({ title: 'الجرد الأعمى', body: '', size: 'full', id: 'gmt-blind', onBack: function () { if (step === 'check') {

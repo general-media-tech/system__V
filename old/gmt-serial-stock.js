@@ -835,7 +835,7 @@ _a.label = 1;
 case 1:
 _a.trys.push([1, 16, , 17]);
 if (!(act === 'label')) return [3, 3];
-return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b1814'])];
+return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b1834'])];
 case 2:
 _a.sent();
 return [2, g.GMTDeviceLabel.open(s)];
@@ -944,7 +944,7 @@ r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch';
 }
 return p;
 }
-function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+function invTxt(x) { return (globalThis.GMTPoName ? GMTPoName.of(x.inv) : (x.inv.inv_number || '#' + x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
 function linkTo(s, x) {
 return __awaiter(this, void 0, void 0, function () {
 var R, line, p, ev;

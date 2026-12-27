@@ -10,6 +10,7 @@ const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
   console.log('dump keys:', Object.keys(await H.call('/__dump', undefined, 'GET')).join(','));
 
   // 1) دخول الإدارة (أول مرة، لا حسابات)
+  await pg.hover('.auth-hd .logo-b'); await pg.mouse.down(); await pg.waitForSelector('[data-act="admin"]', { timeout: 6000 }); await pg.mouse.up();   /* CRIT-F15: كبسة مطوّلة */
   await pg.evaluate(() => document.querySelector('[data-act="admin"]').click());
   await pg.waitForSelector('.gmtask-ov .gmtask-in', { timeout: 5000 });
   ok(true, 'ظهرت نافذة اسم+كلمة سرّ');

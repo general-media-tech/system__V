@@ -173,7 +173,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
    ⇐ ما في رفع جديد بيتسرّب بصمت. القائمة = حالة ٩ ك١ ٢٠٢٦. ── */
 { const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..');
   const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js',
-    'gmt-blind.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */
+    'gmt-blind.js', 'gmt-offline-ops.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */   /* (POS-F53) gmt-offline-ops: نفس إيصال «بعت للإدارة» (po-docs/po/cash-<الفرع>/) — بينرفع مرّة وحدة بس متأخّر إذا انحفظ بلا نت */
   const re = /storage\/v1\/object\/(?!public|sign|list|info)|\.storage\.from\([^)]*\)\.upload\(|\bstorage\b[^\n]{0,80}\.upload\(/;
   const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
   const extra = now.filter(f => KNOWN.indexOf(f) < 0);
@@ -391,5 +391,17 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
   fs.readdirSync(dir).filter(f => /^gmt-print.*\.js$|^gmt-labels\.js$|^labels\.html$/.test(f) && !WHY[f]).forEach(f => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); if (/محفوظة على هذا الجهاز فقط|تُحفظ على هذا الجهاز فقط/.test(t)) bad.push(f); });
   const q = fs.readFileSync(path.join(ROOT, 'gmt-print-queue.js'), 'utf8');
   ok(!bad.length && /print_jobs_/.test(q) && /cloud\.soon\(\)/.test(q), 'P76: شغل طباعة محبوس بجهاز واحد: ' + bad.join(' · ')); }
+
+/* ── P77 (المالك ٢٧ ك١ «عم غير العملة عم تضل بالدولار … صيد هذا النمط بكل مكان لما نحول العملات حتى بالمتجر»):
+   نصّ بيوصل للزبون (فاتورة · واتساب · إشعار سعر) وفيه رمز الدولار ثابت ⇐ لازم يمرّ على دالّة العملة */
+{ const st = read('store.html'), or = read('orders.html'), tp = read('gmt-invoice-tpl.js'), bad = [];
+  st.split('\n').forEach((l, i) => { if (!/CONFIG\.CURRENCY|\) \+ '\$'/.test(l) || /^\s*(\/\/|\/\*|\*)/.test(l)) return;
+    if (/storeCur\(\)|_syp \?/.test(l) || /return \(pid \? centShow/.test(l) || /\bmsg ?\+=/.test(l)) return;   /* msg = تيليغرام الموظّفين بالدولار */
+    bad.push('store.html:' + (i + 1)); });
+  const sh = tp.slice(tp.indexOf('function storeHTML('), tp.indexOf('function quoteHTML('));
+  if (/currency: 'دولار/.test(sh)) bad.push('قالب فاتورة المتجر: عملة ثابتة');
+  if (!/autoPrint: true, cur \}/.test(or) || !/autoPrint: false, cur:/.test(or)) bad.push('orders.html: فاتورة طلب المتجر بلا عملة');
+  if (!/syp: syp,/.test(st)) bad.push('store.html: الفاتورة بلا أرقام الليرة');
+  ok(!bad.length, 'P77: رمز دولار ثابت بنصّ للزبون رغم تبديل العملة: ' + bad.join(' · ')); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

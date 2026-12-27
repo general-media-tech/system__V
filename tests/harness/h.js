@@ -34,7 +34,7 @@ const STAFF_INIT = `try{ localStorage.setItem('gmt_whatsnew_seen','999999'); loc
 async function open(url, { init = ADMIN_INIT, w = 390, h = 800, wait = 4000, mobile = true, autoplay = true, notap = autoplay, sw = false, gate = false } = {}) {
   /* (seq 558) المتصفّح يسمح بالصوت بلا لمسة افتراضياً ⇒ انترو التتبّع يبدأ وحده كما كان · autoplay:false ⇒ سياسة المتصفّح العادية (شاشة «المس الشاشة») */
   const browser = await chromium.launch(autoplay ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && w < 700, hasTouch: mobile && w < 700, serviceWorkers: sw ? 'allow' : 'block' });   // sw:true ⇒ عامل الخدمة يعمل (t_store_no_device_cache)
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && w < 700, hasTouch: mobile && w < 700, serviceWorkers: sw ? 'allow' : 'block', userAgent: process.env.GMT_UA || undefined, deviceScaleFactor: Number(process.env.GMT_DSF) || 1 });   // GMT_UA ⇒ محاكاة هوية موبايل · sw:true ⇒ عامل الخدمة يعمل (t_store_no_device_cache)
   const pg = await ctx.newPage(); const errs = []; const reqs = []; const r404 = [];
   pg.on('response', r => { if (r.status() === 404) r404.push(r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 120)); });
   pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));

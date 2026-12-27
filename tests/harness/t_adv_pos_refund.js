@@ -65,7 +65,10 @@ async function openRefund(pg, invId) {
   s0 = await stock(P.id);
   let cutCheck = true; await ctx.route(/original_invoice_id=eq\./, r => cutCheck ? r.abort() : r.fallback());           // الفحص ينقطع (fallback ⇒ يعود لمعترض القاعدة الوهمية — لا unroute أبداً)
   await openRefund(pg, inv.id); await pg.evaluate(() => { try { setRefundType('full'); } catch (_) {} }); await pg.waitForTimeout(300);
-  await pg.evaluate(() => confirmRefund().catch(() => {})); await pg.waitForTimeout(3000); await closeDialogs(pg);
+  await pg.evaluate(() => { confirmRefund().catch(() => {}); }); await pg.waitForTimeout(3000);   /* (POS-F53) بيسأل «أحفظه على الجهاز؟» ⇒ منجاوب بعدين */
+  const asked = await pg.evaluate(() => /أحفظ المرتجع على الجهاز/.test((document.querySelector('.gmtask-ov') || {}).innerText || ''));
+  ok(asked, 'الفحص انقطع ⇒ بيعرض حفظ المرتجع على الجهاز، ما بيكمّل بلا فحص');
+  await closeDialogs(pg); await pg.evaluate(async () => { for (const x of await GMTOfflineOps.list()) await GMTOfflineOps.remove(x.id); });
   cutCheck = false;
   rf = await refundsOf(inv.id); tot = rf.reduce((s, i) => s + Number(i.total), 0);
   ok(rf.length === 1 && near(tot, -100) && await stock(P.id) === s0, 'فحص المرتجعات السابقة انقطع ⇒ لا مرتجع ثانٍ فوق المباع (المرتجعات ' + rf.length + ' · ' + tot + ' · المخزون ' + s0 + ' ⇐ ' + await stock(P.id) + ')');
