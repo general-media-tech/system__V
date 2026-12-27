@@ -115,7 +115,7 @@
         if (/airdrop|إسقاط|اسقاط/i.test(a.n)) return 'جهاز إسقاط لأيّ درون';
         return /Strap Mount|Expander|حامل (تمديد )?علوي/i.test(a.n) && !a.on.length ? 'حامل علوي لأيّ درون' : '';
       }
-      return a.t === 'msd' && (/micro ?sd/i.test(b.spt) || /^(flip|mini4k)$/.test(b.key)) ? 'بطاقة microSD' : '';
+      return a.t === 'msd' && (/micro ?sd/i.test(b.spt) || /^(flip|mini4k|litox1)$/.test(b.key)) ? 'بطاقة microSD' : '';
     }
     if (b.t === 'flash') {
       if (a.t === 'fmod') return /ستاند|stand/i.test(a.n) ? 'ستاند فلاش' : 'بيركب عراس الفلاش';
@@ -269,7 +269,7 @@
     return out.join('\n');
   }
   function share(p, all, o) {
-    o = o || {}; var url = o.link ? o.link(p) || '' : '', d = url ? { title: p.name, text: (o.store ? 'المنتجات المرتبطة بـ ' : 'شبكة علاقات ') + p.name, url: url } : { title: p.name, text: shareText(p, all, o) };
+    o = o || {}; var url = o.link && !p.virtual ? o.link(p) || '' : '', d = url ? { title: p.name, text: (o.store ? 'المنتجات المرتبطة بـ ' : 'شبكة علاقات ') + p.name, url: url } : { title: p.name, text: shareText(p, all, o) };
     var copy = function () { var t = url ? d.text + '\n' + url : d.text; g.navigator.clipboard.writeText(t).then(function () { say(o.store ? 'تم النسخ' : 'انتسخت'); }, function () { g.prompt('انسخ:', t); }); };
     var say = function (m) { if (g.showToast) g.showToast(m, 'success'); };
     if (g.navigator.share) g.navigator.share(d).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
@@ -277,14 +277,17 @@
   /* (المالك) «اختار درونك»: موديلات الدرون اللي إلها ملحقات ⇒ كبسة بتفتح شبكتها */
   function drones_(all) {
     MEMO = MEMO || new WeakMap(); var M = {};
-    all.forEach(function (p) { var e = ent(p); if (e.t !== 'drone' || !e.key) return; var R = relate(p, all), n = R.acc.length; if (!n) return; var c = M[e.key]; if (!c || n > c.n || n === c.n && !c.p.image_url && p.image_url) M[e.key] = { p: p, n: n, key: e.key, name: p.name.split(/\s*[—–|(]\s*|\s+-\s+/)[0].trim() }; });
-    return Object.keys(M).sort().map(function (k) { return M[k]; });
+    all.forEach(function (p) { var e = ent(p); if (e.t !== 'drone' || !e.key) return; var R = relate(p, all), n = R.acc.length; if (!n) return; var c = M[e.key]; if (!c || n > c.n || n === c.n && !c.p.image_url && p.image_url) M[e.key] = { p: p, n: n, key: e.key, name: DNAME[e.key] || p.name.split(/\s*[—–|(]\s*/)[0].trim() }; });
+    all.forEach(function (p) { var e = ent(p); if (e.t !== 'dacc') return; e.on.forEach(function (k) { if (M[k] || !DNAME[k]) return; var v = { id: 'drone:' + k, name: DNAME[k], cat_main: 'الدرونات', cat_sub: 'درونات', virtual: true, price: 0 }; M[k] = { p: v, n: relate(v, all).acc.length, key: k, name: DNAME[k], virtual: true }; }); });
+    return Object.keys(M).map(function (k) { return M[k]; }).filter(function (d) { return d.n; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { numeric: true }); });
   }
+  /* (المالك «في عنّا قطع لدرونات ما منبيعها») موديل مذكور بتوافق قطعة وما عنّا درونه ⇒ بيبيّن كمان، بعنصر وهمي للشبكة */
+  var DNAME = { mavicmini: 'DJI Mavic Mini', mavicair2: 'DJI Mavic Air 2', mavic3: 'DJI Mavic 3', mavic2: 'DJI Mavic 2', mavicpro: 'DJI Mavic Pro', litox1: 'DJI Lito X1', lito1: 'DJI Lito 1', djifpv: 'DJI FPV Drone', fimi: 'FIMI X8SE', tello: 'DJI Tello', air2: 'DJI Air 2', air2s: 'DJI Air 2S', air3: 'DJI Air 3', air3s: 'DJI Air 3S', avata: 'DJI Avata', avata2: 'DJI Avata 2', avata360: 'DJI Avata 360', mini2: 'DJI Mini 2', mini2se: 'DJI Mini 2 SE', minise: 'DJI Mini SE', mini3: 'DJI Mini 3', mini3pro: 'DJI Mini 3 Pro', mini4pro: 'DJI Mini 4 Pro', mini4k: 'DJI Mini 4K', mini5pro: 'DJI Mini 5 Pro', neo: 'DJI Neo', neo2: 'DJI Neo 2', flip: 'DJI Flip' };
   function chooseDrone(all, o) {
     o = o || {}; css(); MEMO = new WeakMap(); var L = drones_(all);
     var m = g.GMTModal.open({ title: 'اختر طائرتك', size: 'lg', id: 'gmt-drones', body: '<div class="rn"><p style="margin:0 0 10px;color:#64748b;font-size:13px">اختر الطائرة لترى الملحقات المتوافقة معها.</p><div class="rn-dg">' +
       L.map(function (d) { return '<button type="button" class="rn-d" data-rn-drone="' + esc(d.p.id) + '">' + pic(d.p, 'rn-i') + '<b>' + esc(d.name) + '</b><small>' + d.n + ' ملحقاً</small></button>'; }).join('') + (L.length ? '' : '<p>لا تتوفّر طائرات حالياً.</p>') + '</div></div>' });
-    m.el.addEventListener('click', function (e) { var x = e.target.closest('[data-rn-drone]'); if (!x) return; var q = all.find(function (z) { return String(z.id) === x.getAttribute('data-rn-drone'); }); if (q) open(q, all, o); });
+    m.el.addEventListener('click', function (e) { var x = e.target.closest('[data-rn-drone]'); if (!x) return; var id = x.getAttribute('data-rn-drone'), d = L.find(function (z) { return String(z.p.id) === id; }); if (d) open(d.p, all, o); });
     return m;
   }
   function warm(p) { MEMO = MEMO || new WeakMap(); ent(p); }
@@ -293,7 +296,7 @@
   function open(p, all, o) {
     o = o || {}; css(); MEMO = new WeakMap(); var path = [p], m, TT = o.store ? 'المنتجات المرتبطة' : 'شبكة العلاقات';
     function back() { if (path.length < 2) return false; path.pop(); draw(); return true; }
-    function draw() { var c = path[path.length - 1]; m.setTitle(TT + (!o.store && path.length > 1 ? ' · ' + (path.length - 1) + ' خطوة' : '')); m.setBody(view(c, all, o)); m.body.scrollTop = 0; b.hidden = path.length < 2; }
+    function draw() { var c = path[path.length - 1], sh = m.el.querySelector('[data-rn-show]'); if (sh) sh.hidden = !!c.virtual; m.setTitle(TT + (!o.store && path.length > 1 ? ' · ' + (path.length - 1) + ' خطوة' : '')); m.setBody(view(c, all, o)); m.body.scrollTop = 0; b.hidden = path.length < 2; }
     m = g.GMTModal.open({ title: TT, body: '', size: 'lg', id: 'gmt-relnet', onBack: back, onClose: o.onClose, footer: (o.store ? '<button type="button" class="rn-m rn-go" data-rn-show style="margin:0">عرض هذا المنتج</button>' : '') + '<button type="button" class="rn-m" data-rn-share style="margin:0">' + (o.store ? 'مشاركة' : 'شارك الشبكة') + '</button><button type="button" class="rn-m" data-rn-back hidden style="margin:0">' + (o.store ? 'العودة إلى المنتج السابق' : 'رجوع للقطعة اللي قبل') + '</button>' });
     var b = m.el.querySelector('[data-rn-back]');
     m.el.addEventListener('click', function (e) {
