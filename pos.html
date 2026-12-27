@@ -1525,6 +1525,7 @@ window.GMT_FEATURES = [
 <script src="gmt-serial.js?v=20261215b878"></script>
 <script src="gmt-warranty-auto.js?v=20261215b785" defer></script>
 <script src="gmt-adminscan.js?v=20261222b1"></script><!-- (POS-D09q) نواة الماسح الموحد -->
+<script src="gmt-offline-ops.js?v=20261215b1826"></script><!-- (POS-F53) مصروف · تحويل · مرتجع بلا إنترنت -->
 <script src="gmt-exchange.js?v=20261207a63"></script><!-- (POS-D01 · seq A1390) 🔁 الاستبدال: مرتجع + بيع بالفرق -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -5282,7 +5283,10 @@ async function loadInvoiceHistory(more) {
 
     if (subEl) subEl.textContent = allHistoryInvoices.length + ' فاتورة' + (_histHasMore ? '+' : '');
     renderInvoiceHistory();
+    if (window.GMTOfflineOps) GMTOfflineOps.cacheHistory(branch.key, allHistoryInvoices);
   } catch(e) {
+    const kept = !more && window.GMTOfflineOps ? await GMTOfflineOps.history(branch.key) : [];
+    if (kept.length) { allHistoryInvoices = kept; _histHasMore = false; if (subEl) subEl.textContent = kept.length + ' فاتورة — من الجهاز (بلا اتصال)'; renderInvoiceHistory(); return; }
     if (listEl && !more) listEl.innerHTML = '<div style="text-align:center;padding:30px;color:#dc2626;">خطأ في التحميل: ' + e.message + '</div>';
     else showToast('تعذّر تحميل المزيد: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
   }
@@ -5766,7 +5770,14 @@ var _gmtM_SH_D04v_1 = GMTModal.open({ bare: true, id: 'gmt-exp-req' });
     const who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
     const row = { branch_key: branch.key, title, amount, currency: cur, exchange_rate: rateV, note: note || null,
                   approved: false, approved_at: null, is_general: false, created_at: _srvIso(), kind, requested_by: who };
+    const _tg = '<b>💸 مصروف بانتظار موافقتك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>البند:</b> ' + title + '\n<b>المبلغ:</b> ' + amount + ' ' + (cur === 'syp' ? 'ل.س' : '$') + '\n<b>سجّله:</b> ' + (who || '—');
+    const _queue = async () => {
+      await GMTOfflineOps.add({ type: 'expense', row, tg: _tg, label: title + ' · ' + amount + ' ' + (cur === 'syp' ? 'ل.س' : '$') });
+      showToast('⏳ انحفظ المصروف على الجهاز — بينبعت للموافقة لمّا يرجع النت', 'ok');
+      $('ex-title').value = ''; $('ex-amount').value = ''; $('ex-note').value = '';
+    };
     $('ex-save').disabled = true; $('ex-save').textContent = 'لحظة…';
+    if (window.GMTOfflineOps && navigator.onLine === false) { await _queue(); $('ex-save').disabled = false; $('ex-save').textContent = 'إرسال للموافقة'; return; }
     let res = await sbPost('/rest/v1/gmt_expenses', row);
     if (res.error && /kind|requested_by/i.test(res.error)) {
       /* SQL ٢٣ لم يُشغَّل بعد ⇒ نحفظ النوع والاسم في الملاحظة */
@@ -5775,6 +5786,7 @@ var _gmtM_SH_D04v_1 = GMTModal.open({ bare: true, id: 'gmt-exp-req' });
       res = await sbPost('/rest/v1/gmt_expenses', r2);
     }
     $('ex-save').disabled = false; $('ex-save').textContent = 'إرسال للموافقة';
+    if (res.error && window.GMTOfflineOps && GMTOfflineOps.isNet(res.error)) { await _queue(); return; }
     if (res.error) { $('ex-err').textContent = 'تعذّر الإرسال: ' + res.error; return; }
     showToast('✅ أُرسل المصروف للموافقة — لم يُخصم من الصندوق بعد', 'ok');
     try {
@@ -5862,10 +5874,12 @@ async function _posCashNotify() {
 window._posCashNotify = _posCashNotify; window._posCashFeed = _posCashFeed;
 (function () { let n = 0; const t = setInterval(() => { n++; if (typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && branch.key) { clearInterval(t); _posCashNotify(); setInterval(_posCashNotify, 180000); } else if (n > 240) clearInterval(t); }, 1500); })();
 
-async function _posUploadCashReceipt(file) {
-  const rnd = Math.random().toString(36).slice(2, 8);
+function _posCashReceiptPath(file) {
   const ext = /png$/i.test(file.type || '') ? 'png' : (/webp$/i.test(file.type || '') ? 'webp' : 'jpg');
-  const path = 'po/cash-' + String(branch.key).replace(/[^A-Za-z0-9_-]/g, '') + '/' + Date.now() + '_' + rnd + '.' + ext;
+  return 'po/cash-' + String(branch.key).replace(/[^A-Za-z0-9_-]/g, '') + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+}
+async function _posUploadCashReceipt(file, path) {
+  path = path || _posCashReceiptPath(file);
   const h = sbHeaders(); delete h['Content-Type'];
   const r = await fetch(`${CONFIG.SUPABASE_URL}/storage/v1/object/po-docs/${path}`, {
     method: 'POST', headers: Object.assign(h, { 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'false' }), body: file });
@@ -5974,24 +5988,35 @@ var _gmtM_SH_D04v_3 = GMTModal.open({ bare: true, id: 'gmt-send-remit' });
     paintOver(); if (OV.over > 0 && !OV.ok) { $('sr-err').textContent = 'المبلغ أكتر من صندوقك — قول من وين إجت الزيادة'; return; }
     const note = [$('sr-note').value.trim(), OV.note].filter(Boolean).join(' · ');
     if (!file) { $('sr-err').textContent = '📷 صورة التحويل إجباريّة — بلاها ما بينحفظ'; return; }
-    if (navigator.onLine === false) { $('sr-err').textContent = 'ما في إنترنت — جرّب لمّا يرجع النت'; return; }
     const btn = $('sr-save'); if (btn.disabled) return; btn.disabled = true; btn.textContent = 'جارٍ الرفع…'; $('sr-err').textContent = '';
+    const path = _posCashReceiptPath(file), who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
+    /* (POS-F53) الصفّ بينبني مرّة وحدة برقم ثابت ⇒ إعادة الإرسال ما بتكرّره */
+    const row = { transfer_number: window.GMTCashTx && GMTCashTx.uniq(), branch_key: branch.key, branch_name: branch.name || branch.key, type: 'remit', kind: 'pos_sent', status: 'pending', amount,
+      method, notes: note || null, sent_by: who || null, receipt_url: 'po-docs:' + path,
+      note: '📤 بعته الموظّف للإدارة (' + method + ')' + (who ? ' · ' + who : '') + ' · ناطر تأكيد الإدارة', transfer_date: _srvToday(), created_at: _srvIso() };
+    const tg = '<b>📤 ترحيل ناطر تأكيدك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>المبلغ:</b> ' + amount.toFixed(2) + '$\n<b>الطريقة:</b> ' + method + (who ? '\n<b>أرسله:</b> ' + who : '');
+    const clear = () => { file = null; $('sr-prev').innerHTML = ''; $('sr-photo').textContent = '📷 صوّر أو اختار صورة التحويل'; $('sr-amount').value = ''; $('sr-note').value = ''; };
+    const queue = async () => {
+      await GMTOfflineOps.add({ type: 'remit', row, path, photo: file, tg, label: amount.toFixed(2) + '$ · ' + method });
+      showToast('⏳ انحفظ التحويل على الجهاز — بينبعت للإدارة لمّا يرجع النت', 'ok'); clear();
+    };
     try {
-      const path = await _posUploadCashReceipt(file);
-      const who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
+      if (window.GMTOfflineOps && navigator.onLine === false) { await queue(); return; }
+      row.receipt_url = 'po-docs:' + await _posUploadCashReceipt(file, path);
       const r = await GMTCashTx.post(async (body) => {
         try { const x = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/branch_transfers', { method: 'POST', headers: Object.assign(sbHeaders(), { 'Content-Type': 'application/json', Prefer: 'return=representation' }), body: JSON.stringify(body) }, 12000);
               const t = await x.text(); return { ok: x.ok, status: x.status, text: t, data: x.ok ? JSON.parse(t || '[]') : null }; }
         catch (e) { return { ok: false, text: String(e && e.message || e) }; }
-      }, { branch_key: branch.key, branch_name: branch.name || branch.key, type: 'remit', kind: 'pos_sent', status: 'pending', amount,
-           method, notes: note || null, sent_by: who || null, receipt_url: 'po-docs:' + path,
-           note: '📤 بعته الموظّف للإدارة (' + method + ')' + (who ? ' · ' + who : '') + ' · ناطر تأكيد الإدارة', transfer_date: _srvToday(), created_at: _srvIso() });
-      if (!r || !r.ok) throw new Error((r && r.text) || 'تعذّر الحفظ');
+      }, row);
+      if (!r || !r.ok) throw new Error((r && ((r.status >= 500 || r.status === 402 ? 'HTTP ' + r.status + ' ' : '') + r.text)) || 'تعذّر الحفظ');
       showToast('✅ انسجّل — ' + amount.toFixed(2) + '$ بالطريق للإدارة', 'ok');
       try { sendTelegram('<b>📤 ترحيل ناطر تأكيدك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>المبلغ:</b> ' + amount.toFixed(2) + '$\n<b>الطريقة:</b> ' + method + (who ? '\n<b>بعته:</b> ' + who : '') + (note ? '\n<b>ملاحظة:</b> ' + note : '') + '\nأكّد «استلمت» من أدمن نقاط البيع ⇠ صناديق الفروع'); } catch (_) {}
       file = null; $('sr-prev').innerHTML = ''; $('sr-photo').textContent = '📷 صوّر أو اختار صورة التحويل'; $('sr-amount').value = ''; $('sr-note').value = '';
       refresh(); try { loadBranchStats(); } catch (_) {}
-    } catch (e) { $('sr-err').textContent = String(e && e.message || e).slice(0, 160); }
+    } catch (e) {
+      if (window.GMTOfflineOps && GMTOfflineOps.isNet(e)) { try { await queue(); return; } catch (_) {} }
+      $('sr-err').textContent = String(e && e.message || e).slice(0, 160);
+    }
     finally { btn.disabled = false; btn.textContent = '📤 سجّل إنّي بعت'; }
   };
   /* (بلاغ 14 ك1) من «🧾 سجلّ حركات صندوقي» بالقائمة ⇐ ينزل للسجلّ بعد ما يتعبّى */
@@ -6162,6 +6187,7 @@ async function startRefundFromHistory(invId) {
         if (Array.isArray(data) && data.length) items = data;
       } else { itemsFetchFailed = true; itemsFailMsg = 'HTTP ' + r.status; }
     } catch(e) { itemsFetchFailed = true; itemsFailMsg = (e && e.message) ? e.message : String(e); }
+    if (itemsFetchFailed && window.GMTOfflineOps) { const kept = await GMTOfflineOps.items(branch.key, invId); if (kept.length) { items = kept; itemsFetchFailed = false; } }
 
     /* 🔧 (2026-08-23) [P1] كان فشل جلب البنود يُبتلع في `catch(_) {}` ثم يُبنى
        **بند وهمي واحد بـproduct_id:null** ⇒ الإرجاع يتمّ مالياً لكن **لا يُعاد أي
@@ -8071,6 +8097,37 @@ window.cancelWarrantiesForRefund = cancelWarrantiesForRefund;
 
 /* (المالك seq 618/620/624 · التدقيق العدائي) قفل: نداءان معاً كانا يُنشئان مرتجعَين ويعيدان المخزون مرّتين */
 let __confirmRefundBusy = false;
+/* (POS-F53) مرتجع بلا إنترنت: الاختيار بينحفظ · المبلغ المبيَّن تقديري لحتى يتنفّذ بفحوصه */
+async function posQueueRefund(picked, reason) {
+  const inv = refundInvoice, raw = (refundItems || []).reduce((s, i) => s + Number(i.unit_price || i.price || 0) * (Number(i.qty) || 0), 0);
+  const ratio = raw > 0 && isFinite(Number(inv.total)) ? Math.max(0, Math.min(1, Number(inv.total) / raw)) : 1;
+  const est = round2(picked.reduce((s, i) => s + Number(i.unit_price || i.price || 0) * i.refundQty, 0) * ratio);
+  const debt = Number(inv.remaining_amount) > 0.004;
+  if (window.GMTAsk && GMTAsk.confirm && !(await GMTAsk.confirm('ما في اتصال بالنظام. أحفظ المرتجع على الجهاز؟\n\nالمبلغ التقديري: $' + est.toFixed(2) +
+    (debt ? '\n⚠️ هالفاتورة عليها دين — لا ترجّع مصاري للزبون قبل ما يتنفّذ المرتجع.' : ''), { title: '↩️ مرتجع بلا إنترنت', okText: 'احفظه' }))) return;
+  const id = GMTOfflineOps.newId('OFFR');
+  await GMTOfflineOps.add({ id, type: 'refund', invoice: inv, items: refundItems, refundType, selections: Object.assign({}, refundSelections),
+    reason, condition: (document.getElementById('refund-condition') || {}).value || 'ok', label: '#' + (inv.inv_number || inv.id) + ' · $' + est.toFixed(2) });
+  showToast('⏳ انحفظ المرتجع — لمّا يرجع النت كبّس «نفّذ المرتجع»', 'ok');
+  closeRefundView(true); renderProds();
+}
+async function posOpenQueuedRefund(op) {
+  await openRefundView(op.invoice, op.items);
+  if (op.refundType === 'partial') setRefundType('partial');
+  refundSelections = Object.assign({}, op.selections);
+  if (op.refundType === 'partial') renderRefundItemsList();
+  updateRefundSummary();
+  const r = document.getElementById('refund-reason'); if (r) r.value = op.reason + ' [' + op.id + ']';
+  const c = document.getElementById('refund-condition'); if (c) { c.value = op.condition; if (c.onchange) c.onchange(); }
+  window.__offqRefund = { id: op.id, invoiceId: op.invoice.id };
+  showToast('راجع المرتجع المحفوظ وكبّس «تأكيد الإرجاع»', 'inf');
+}
+document.addEventListener('gmt:pos-ready', () => {
+  if (!window.GMTOfflineOps || window.__offqInit) return; window.__offqInit = true;
+  GMTOfflineOps.init({ url: CONFIG.SUPABASE_URL, headers: sbHeaders, fetch: sbFetchTimeout, toast: showToast, telegram: (m) => { sendTelegram(m).catch(() => {}); }, openRefund: posOpenQueuedRefund });
+  setTimeout(() => { if (branch && branch.key) GMTOfflineOps.warm(branch.key); }, 9000);
+});
+
 async function confirmRefund() {
   if (__confirmRefundBusy) { try { showToast('⏳ الإرجاع جارٍ — لحظة', 'inf'); } catch (_) {} return; }
   __confirmRefundBusy = true;
@@ -8156,6 +8213,12 @@ async function _confirmRefundInner() {
         } else if (Array.isArray(prevInvoices)) _prevOk = true;
       }
     } catch(e) { _prevOk = false; }
+    if (!_prevOk && window.GMTOfflineOps) {   /* (POS-F53) بلا اتصال ⇒ منحفظ الاختيار، والتنفيذ بكلّ فحوصه لمّا يرجع النت */
+      hideLoad();
+      if (btn) { btn.disabled = false; btn.textContent = 'تأكيد الإرجاع'; }
+      await posQueueRefund(refundedItems, reason);
+      return;
+    }
     if (!_prevOk) {
       hideLoad();
       showToast('⚠️ تعذّر التحقّق من المرتجعات السابقة لهذه الفاتورة — تأكّد من الاتصال ثمّ أعد المحاولة', 'err');
@@ -8359,6 +8422,7 @@ async function _confirmRefundInner() {
     window.__lastRefund = { syp: refundSypOf(totalRefund) || 0, at: Date.now(), refundNo: (savedRefundInv && savedRefundInv.inv_number) || '', refundId: savedRefundInv && savedRefundInv.id, origNo: refundInvoice.inv_number || refundInvoice.id,
       origId: refundInvoice.id, credit: cashBack, debt: debtCancelled, total: totalRefund, customer: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '',
       items: refundedItems.map(i => (i.product_name || i.name || '—') + ' ×' + i.refundQty), damaged: _damaged };
+    if (window.__offqRefund && String(window.__offqRefund.invoiceId) === String(refundInvoice.id)) { GMTOfflineOps.remove(window.__offqRefund.id).catch(() => {}); window.__offqRefund = null; }
     showToast('✅ تم تنفيذ الإرجاع بنجاح — المبلغ: $' + totalRefund.toFixed(2), 'ok');
     /* (2026-10-04 ن) جاء المرتجع من خيارات الأوردر المرتبط؟ ⇒ الفكّ والمتابعة */
     try { if (window.__gmtAfterRefund) window.__gmtAfterRefund(refundInvoice, refundType, totalRefund); } catch (_) {}
