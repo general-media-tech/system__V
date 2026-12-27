@@ -161,7 +161,7 @@
     return new Promise(function (res) {
       function go() { if (global.GMTStoreVerify) global.GMTStoreVerify.run(d).then(res); else res({ ok: true }); }
       if (global.GMTStoreVerify) return go();
-      var sc = doc.createElement('script'); sc.src = 'gmt-store-verify.js?v=20261227f31e'; sc.onload = go; sc.onerror = function () { sc.remove(); go(); }; doc.head.appendChild(sc);
+      var sc = doc.createElement('script'); sc.src = 'gmt-store-verify.js?v=20261215b2094'; sc.onload = go; sc.onerror = function () { sc.remove(); go(); }; doc.head.appendChild(sc);
     });
   }
   async function register(name, phone, city, login) {
