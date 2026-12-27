@@ -446,19 +446,24 @@ if (!all.length) {
 if (b)
 b.remove();
 p = document.getElementById('gmt-offq-panel');
-if (p)
+if (p) {
+if (p._gmtClose)
+p._gmtClose();
+else
 p.remove();
+}
 return [2];
 }
 if (!b) {
 b = document.createElement('button');
 b.id = 'gmt-offq';
 b.type = 'button';
-b.style.cssText = "position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9000;border:0;border-radius:99px;padding:10px 14px;font:inherit;font-size:12.5px;font-weight:900;background:#b45309;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer";
+b.setAttribute('data-keep-fab', '1');
+b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9000;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:12.5px;font-weight:900;background:#b45309;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer';
 b.onclick = panel;
 document.body.appendChild(b);
 }
-b.textContent = '⏳ ' + all.length + ' محفوظة بلا إنترنت';
+b.textContent = '⏳ ' + all.length + ' محفوظة بلا إنترنت — اضغط لعرضها';
 return [2];
 }
 });
@@ -466,25 +471,29 @@ return [2];
 }
 function panel() {
 return __awaiter(this, void 0, void 0, function () {
-var old, all, w, btn;
+var old, all, m, w, btn;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 old = document.getElementById('gmt-offq-panel');
-if (old)
+if (old) {
+if (old._gmtClose)
+old._gmtClose();
+else
 old.remove();
+}
 return [4, list()];
 case 1:
 all = _a.sent();
-if (!all.length)
+if (!all.length || !g.GMTModal)
 return [2];
-w = document.createElement('div');
+m = g.GMTModal.open({ bare: true, id: 'gmt-offq-panel' }), w = m.el;
 w.id = 'gmt-offq-panel';
 w.setAttribute('dir', 'rtl');
 w.setAttribute('data-gmt-modal', '');
-w.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:9500;background:rgba(15,18,25,.45);display:flex;align-items:flex-end;justify-content:center;padding:10px";
+w.setAttribute('data-keep-fab', '1');
 btn = 'border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;';
-w.innerHTML = '<div style="width:100%;max-width:460px;max-height:80vh;overflow:auto;background:#fff;border-radius:18px;padding:16px"><div style="font-weight:900;font-size:16px;color:#0f172a">محفوظة على هالجهاز</div>' +
+m.body.innerHTML = '<div style="width:100%;max-width:460px;max-height:80vh;overflow:auto;background:#fff;border-radius:18px;padding:16px"><div style="font-weight:900;font-size:16px;color:#0f172a">محفوظة على هالجهاز</div>' +
 all.map(function (o) {
 return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px"><b>' + LABEL[o.type] + '</b> — <bdi dir="auto">' + esc(o.label || '') + '</bdi>' +
 (o.err ? '<div style="color:#b91c1c;font-size:12px;font-weight:800;margin-top:4px">⚠️ ' + esc(o.err) + '</div>' : '') +
@@ -500,10 +509,10 @@ return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 if (e.target === w || e.target.closest('[data-offq-x]'))
-return [2, w.remove()];
+return [2, m.close()];
 r = e.target.closest('[data-offq-run]');
 if (r) {
-w.remove();
+m.close();
 return [2, runRefund(r.getAttribute('data-offq-run'))];
 }
 d = e.target.closest('[data-offq-del]');
@@ -523,13 +532,14 @@ _b.sent();
 return [4, paint()];
 case 4:
 _b.sent();
+m.close();
 if (count)
 panel();
 _b.label = 5;
 case 5: return [2];
 case 6:
 if (!e.target.closest('[data-offq-sync]')) return [3, 8];
-w.remove();
+m.close();
 return [4, sync()];
 case 7:
 _b.sent();
@@ -541,7 +551,6 @@ case 8: return [2];
 });
 });
 });
-document.body.appendChild(w);
 return [2];
 }
 });

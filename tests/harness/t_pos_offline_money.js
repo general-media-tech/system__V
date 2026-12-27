@@ -31,6 +31,12 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
   ok((await q()).join() === 'expense,remit,refund', 'المرتجع انحفظ: ' + await q());
   ok(await pg.evaluate(() => /3 محفوظة/.test((document.getElementById('gmt-offq') || {}).textContent || '')), 'الشارة: «3 محفوظة بلا إنترنت»');
 
+  await pg.waitForTimeout(1500);
+  ok(await pg.evaluate(() => { const b = document.getElementById('gmt-offq'); return !!b && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0; }), 'الشارة ظاهرة فعلاً على الموبايل (ما بيشيلها مانع الأزرار العائمة)');
+  await pg.click('#gmt-offq'); await pg.waitForSelector('#gmt-offq-panel [data-offq-x]');
+  ok(await pg.evaluate(() => { const t = document.getElementById('gmt-offq-panel').textContent; return /مصروف/.test(t) && /تحويل للإدارة/.test(t) && /نفّذ المرتجع/.test(t); }), 'الشارة بتفتح قائمة «محفوظة على هالجهاز» (ابعت هلّق · إلغاء)');
+  await pg.click('#gmt-offq-panel [data-offq-x]'); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => !document.querySelector('#gmt-offq-panel [data-offq-x]')), '«إغلاق» بيسكّرها');
   down = false; await o.ctx.setOffline(false); await pg.waitForTimeout(3500); await pg.evaluate(() => GMTOfflineOps.sync()); await pg.waitForTimeout(1500);
   let D = await dump();
   const ex = () => (D.gmt_expenses || []).filter(x => x.title === 'أجرة نقل'), tr = () => (D.branch_transfers || []).filter(x => x.kind === 'pos_sent' && Number(x.amount) === 40);

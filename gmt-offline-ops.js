@@ -165,21 +165,22 @@
     var all = []; try { all = await list(); } catch (_) {}
     count = all.length;
     var b = document.getElementById('gmt-offq');
-    if (!all.length) { if (b) b.remove(); var p = document.getElementById('gmt-offq-panel'); if (p) p.remove(); return; }
+    if (!all.length) { if (b) b.remove(); var p = document.getElementById('gmt-offq-panel'); if (p) { if (p._gmtClose) p._gmtClose(); else p.remove(); } return; }
     if (!b) {
       b = document.createElement('button'); b.id = 'gmt-offq'; b.type = 'button';
-      b.style.cssText = 'position:fixed;inset-inline-start:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9000;border:0;border-radius:99px;padding:10px 14px;font:inherit;font-size:12.5px;font-weight:900;background:#b45309;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
+      /* شريط حالة بعرض الشاشة (مو زرّ عائم صغير): gmt-nofab كان يشيل الزرّ الصغير فما يقدر الموظّف يوصل للمحفوظ */
+      b.setAttribute('data-keep-fab', '1');
+      b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9000;border:0;border-radius:12px;padding:9px 12px;font:inherit;font-size:12.5px;font-weight:900;background:#b45309;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer';
       b.onclick = panel; document.body.appendChild(b);
     }
-    b.textContent = '⏳ ' + all.length + ' محفوظة بلا إنترنت';
+    b.textContent = '⏳ ' + all.length + ' محفوظة بلا إنترنت — اضغط لعرضها';
   }
   async function panel() {
-    var old = document.getElementById('gmt-offq-panel'); if (old) old.remove();
-    var all = await list(); if (!all.length) return;
-    var w = document.createElement('div'); w.id = 'gmt-offq-panel'; w.setAttribute('dir', 'rtl'); w.setAttribute('data-gmt-modal', '');
-    w.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(15,18,25,.45);display:flex;align-items:flex-end;justify-content:center;padding:10px';
+    var old = document.getElementById('gmt-offq-panel'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
+    var all = await list(); if (!all.length || !g.GMTModal) return;
+    var m = g.GMTModal.open({ bare: true, id: 'gmt-offq-panel' }), w = m.el; w.id = 'gmt-offq-panel'; w.setAttribute('dir', 'rtl'); w.setAttribute('data-gmt-modal', ''); w.setAttribute('data-keep-fab', '1');
     var btn = 'border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;';
-    w.innerHTML = '<div style="width:100%;max-width:460px;max-height:80vh;overflow:auto;background:#fff;border-radius:18px;padding:16px"><div style="font-weight:900;font-size:16px;color:#0f172a">محفوظة على هالجهاز</div>' +
+    m.body.innerHTML = '<div style="width:100%;max-width:460px;max-height:80vh;overflow:auto;background:#fff;border-radius:18px;padding:16px"><div style="font-weight:900;font-size:16px;color:#0f172a">محفوظة على هالجهاز</div>' +
       all.map(function (o) {
         return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px"><b>' + LABEL[o.type] + '</b> — <bdi dir="auto">' + esc(o.label || '') + '</bdi>' +
           (o.err ? '<div style="color:#b91c1c;font-size:12px;font-weight:800;margin-top:4px">⚠️ ' + esc(o.err) + '</div>' : '') +
@@ -189,17 +190,16 @@
       }).join('') +
       '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-offq-sync style="' + btn + 'flex:1;background:#0f172a;color:#fff">ابعت هلّق</button><button type="button" data-offq-x style="' + btn + 'background:#f1f5f9;color:#334155">إغلاق</button></div></div>';
     w.addEventListener('click', async function (e) {
-      if (e.target === w || e.target.closest('[data-offq-x]')) return w.remove();
-      var r = e.target.closest('[data-offq-run]'); if (r) { w.remove(); return runRefund(r.getAttribute('data-offq-run')); }
+      if (e.target === w || e.target.closest('[data-offq-x]')) return m.close();
+      var r = e.target.closest('[data-offq-run]'); if (r) { m.close(); return runRefund(r.getAttribute('data-offq-run')); }
       var d = e.target.closest('[data-offq-del]');
       if (d) {
         var ok = !g.GMTAsk || await g.GMTAsk.confirm('ما انبعتت للنظام لسّا. تلغيها؟', { title: 'إلغاء المحفوظ', danger: true });
-        if (ok) { await del(d.getAttribute('data-offq-del')); await paint(); if (count) panel(); }
+        if (ok) { await del(d.getAttribute('data-offq-del')); await paint(); m.close(); if (count) panel(); }
         return;
       }
-      if (e.target.closest('[data-offq-sync]')) { w.remove(); await sync(); if (count) panel(); }
+      if (e.target.closest('[data-offq-sync]')) { m.close(); await sync(); if (count) panel(); }
     });
-    document.body.appendChild(w);
   }
 
   function init(host) {

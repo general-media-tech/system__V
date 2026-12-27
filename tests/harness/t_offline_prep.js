@@ -4,7 +4,8 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
   await H.seed();
   const o = await H.open('إعدادات_الأجهزة.html', { w: 390, h: 844, mobile: true, wait: 4000, sw: true }), pg = o.pg;
   await pg.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await pg.reload(); await pg.waitForTimeout(4000);
-  await pg.click('#b-off'); await pg.waitForFunction(() => /الجهاز جاهز|ما نزلوا|⚠️/.test(document.getElementById('l-off').textContent), null, { timeout: 150000 });
+  await pg.click('#b-off');   /* كبسة «📥 جهّز هالجهاز» */
+  await pg.waitForFunction(() => /الجهاز جاهز|ما نزلوا|⚠️/.test(document.getElementById('l-off').textContent), null, { timeout: 150000 });
   const r = await pg.evaluate(() => GMTOfflinePrep.last()); ok(r && !r.failed.length, 'كلّ الملفّات نزلت (' + (r && r.files) + ' ملفّ): ' + JSON.stringify(r && r.failed.slice(0, 6)));
   const base = pg.url().replace(/[^/]*$/, '');
   let down = false; await o.ctx.route(/\/(rest|functions|storage)\/v1\//, x => down ? x.abort('internetdisconnected') : x.fallback()); down = true; await o.ctx.setOffline(true);
