@@ -21,5 +21,13 @@ const D = (name, sub, compat, x) => Object.assign({ name, cat_main: 'الدرو�
   const o = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6000 }), pg = o.pg;
   await pg.evaluate(async c => { if (!window.GMTScanCard) await new Promise(r => { const s = document.createElement('script'); s.src = 'gmt-scancard.js'; s.onload = r; document.head.appendChild(s); }); GMTScanCard.show(c); }, A.barcode);
   await pg.click('[data-sc-rel]', { timeout: 12000 }); await net(pg, 'شبكة المسح'); await o.browser.close();
+  /* POS-F55: نقطة البيع — زرّ بتفاصيل المنتج، وما بيطلع بالعروض */
+  for (const [w, h, mobile] of [[390, 844, true], [1366, 850, false]]) {
+    const q = await H.open('pos.html', { init: H.STAFF_INIT, w, h, mobile, wait: 7000 }), p = q.pg;
+    await p.evaluate(id => openProductDetail(id), A.id); await p.click('#pd-content [data-relnet-open]', { timeout: 9000 }); await net(p, w + ' نقطة البيع'); if (SHOT) await p.screenshot({ path: SHOT + '/rnpos' + w + '.png' });
+    await p.click('#gmt-relnet [data-gmt-modal-x]'); await p.waitForTimeout(400); ok(await p.evaluate(() => !document.getElementById('gmt-relnet') && document.getElementById('product-detail-overlay').classList.contains('open')), w + ' نقطة البيع: التسكير بيرجّع لتفاصيل المنتج');
+    ok(await p.evaluate(() => { allProducts.push({ id: 'OFFER_9', name: 'عرض', price: 5, _is_offer: true, _offer_items: [], _offer_images: [] }); openProductDetail('OFFER_9'); return !document.querySelector('#pd-content [data-relnet-open]'); }), w + ' نقطة البيع: العرض بلا زرّ علاقات');
+    const js = q.errs.filter(e => !/Failed to|favicon|status of|ERR_/.test(e)); ok(!js.length, w + ' نقطة البيع: بلا أخطاء ' + js.slice(0, 1)); await q.browser.close();
+  }
   console.log(bad ? `FAIL ${bad} / ${n}` : `ALL PASS (${n})`); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(String(e).slice(0, 500)); process.exit(2); });
