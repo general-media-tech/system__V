@@ -93,6 +93,7 @@ const ok = (c, m) => { if (c) pass++; else { fails++; console.log('FAIL:', m); }
 - كلام المالك: نفس STO-F02 (توحيد المتجر مع الجرد) — جانب المخزون
 - الوضع الحالي: (انكتبت من جديد ٢٦ ك١ بعد قياس حيّ: ١٨ منتج مربوط موجود بالفروع وكميّته بالمتجر صفر) — `bridge.html` فيه ٣ تبويبات `inv · store · diff` و«اختلاف الأسعار» شغّال فيه، وما في شي بيقارن الكميّات. تبويب `tab-pricediff` بإدارة المتجر **ما انعمل** وما بدنا ياه.
 - الملفّات: `bridge.html` · `tests/harness/t_store_stock_elsewhere.js` (جديد) · للقراءة: `gmt-store-sync.js` · `inventory.html` · `tests/harness/t_bridge_price.js` · `tests/harness/h.js`
+- للقراءة: `store.html`
 - الحجم: ص
 - للجلسة: لا
 - الخطوات:
