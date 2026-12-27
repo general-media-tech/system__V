@@ -134,7 +134,7 @@
     /* (CAT-F22) */
     if (b.t === 'dacc') {
       var ka = kindD(a.n), kb = kindD(b.n); if (a.t === 'dacc' && kb === 'bat' && ka === 'chg') return a.on.some(function (m) { return b.on.indexOf(m) >= 0; }) ? 'بيشحنها' : '';
-      if (a.t === 'dacc' && kb === 'gog' && ka === 'rc') return /goggles\s*n3/i.test(b.n) && /motion\s*3/i.test(a.n) ? 'بتتحكّم فيها' : '';   /* (seq 2971) N3 ما بتشتغل مع Motion 2 */
+      if (a.t === 'dacc' && kb === 'gog' && ka === 'rc') return /goggles\s*n3/i.test(b.n) && /(motion|fpv remote controller)\s*3/i.test(a.n) ? 'بتتحكّم فيها' : '';   /* (seq 2971) N3 ما بتشتغل مع Motion 2 */
       if (a.t === 'dacc' && kb === 'rc' && ka !== 'rc') { var rb = rcs(b.n)[0], ra = rcs(a.cp); return rb && ra.indexOf(rb) >= 0 ? 'ملحق لهالريموت' : ''; }   /* (CAT-F24) محوّل الآيباد · الدبابيس · حامل التابلت */
       return '';
     }
@@ -179,7 +179,7 @@
   function knum(k) { return parseInt(String(k).replace(/^\D+/, ''), 10) || 0; }
   /* موديلات الريموت المذكورة بالنصّ: n1 · n2 · n3 · 2 · pro · rc */
   function rcs(t) { var o = [], m, re = /\brc(?:[\s_-]*(n\s?[123]|2(?!\d)|pro|motion\s?\d?|plus))?/gi; while ((m = re.exec(String(t || '')))) o.push((m[1] || 'rc').toLowerCase().replace(/\s/g, '')); return uniq(o); }
-  var RCN = /^\s*(dji\s*)?rc|^\s*ريمون?ت|^\s*موشن/i, GOG = /^\s*(نظارة|(dji\s*)?goggles)/i;   /* الريموت نفسه، مو كفره ولا محوّله */
+  var RCN = /^\s*(dji\s*)?rc|^\s*ريمون?ت|^\s*موشن|fpv remote/i, GOG = /^\s*(نظارة|(dji\s*)?goggles)/i;   /* الريموت نفسه، مو كفره ولا محوّله */
   function kindD(n) { return PAD.test(n) ? 'pad' : RCN.test(n) ? 'rc' : GOG.test(n) ? 'gog' : /بطاري|battery/i.test(n) ? 'bat' : /شاحن|charg/i.test(n) ? 'chg' : /واقي|guard|مصد|bumper/i.test(n) ? 'grd' : /مراوح|prop/i.test(n) ? 'prp' : /حقيب|شنط|حافظ|case|bag/i.test(n) ? 'bag' : /فلتر|فلاتر|filter/i.test(n) ? 'flt' : /هبوط|landing/i.test(n) ? 'leg' : /حامل علوي|حامل تمديد|إسقاط|airdrop|strap mount/i.test(n) ? 'mnt' : ''; }
   /* ترتيب أنواع ملحقات الدرون: الأهمّ للزبون أوّل */
   var DORD = ['bat', 'chg', 'rc', 'gog', 'prp', 'bag', 'grd', 'flt', 'leg', 'pad', '', 'mnt'];
