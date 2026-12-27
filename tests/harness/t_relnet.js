@@ -96,6 +96,12 @@ const RAW = [cam('Canon EOS 70D', 'LP-E6'), Object.assign(cam('Canon EOS 70D أ�
     const K = global.GMTCompatKB || (global.window || {}).GMTCompatKB, c = q => ((K.resolve(q) || {}).cams || [''])[0].replace('EOS ', '');
     const w = ['شاحن 700d', 'شاحن 700 دي', 'شاحن rp', 'شاحن ار بي', 'بطارية آر بي', 'شاحن ار 6', 'شاحن ام 50', 'شاحن 5 دي مارك 4'].map(c).join('|'); ok(w === '700D|700D|RP|RP|RP|R6|M50|5D Mark IV', 'اسم الكاميرا بالعربي مفهوم: ' + w);
   }
+  { /* (CAT-F30 · seq 3014) الحربة الصغيرة والمحوّل */
+    const Z = [['Zu 60 هيد', 'هيد لايت ورؤوس', '', 'Mini Bowens (حربة صغيرة)'], ['رأس كبير', 'هيد لايت ورؤوس', '', 'Bowens Mount'], ['سوفت بوكس 90', 'سوفت بوكس وعواكس وملحقات الرأس', 'حربة Bowens', ''], ['30 cm octa softbox mini', 'سوفت بوكس وعواكس وملحقات الرأس', 'حربة Bowens', ''], ['براكيت للسوفت', 'سوفت بوكس وعواكس وملحقات الرأس', 'إضاءات Nanlite بوصلة FM — يضيف لها حربة Bowens', ''], ['Yongnuo YN560 III فلاش', 'فلاشات', 'Hot Shoe', '']]
+      .map((x, i) => ({ id: 'Z' + i, name: x[0], cat_main: 'الإضاءة', cat_sub: x[1], compat: x[2], specs: x[3] ? { 'الحربة': x[3] } : {} })), A = i => N.relate(Z[i], Z).acc.map(x => x.p.name + ':' + x.why).join('|');
+    ok(A(0) === 'براكيت للسوفت:بيكبّر حربتها الصغيرة للسوفت الكبير — جرّبه عليها أوّل|30 cm octa softbox mini:صغير لحربتها الصغيرة|سوفت بوكس 90:بيركب بمحوّل Bowens', 'ZU60: المحوّل والسوفت الصغير، والكبير بمحوّل (' + A(0) + ')');
+    ok(!/براكيت/.test(A(1)) && /سوفت بوكس 90:حربة Bowens/.test(A(1)) && !N.relate(Z[5], Z).acc.concat(N.relate(Z[5], Z).host).some(x => x.p.id === 'Z4') && !N.relateStore(Z[0], Z).acc.some(x => x.p.id === 'Z4'), 'الرأس الكبير بلا محوّل · والفلاش لأ · والمتجر ما بيعرض اللي بدّه تجربة');
+  }
   ok(!JSON.stringify(N.relate(Object.assign({ cost_price: 777 }, P('Canon EOS 70D')), L)).includes('777'), 'ما في كلفة بالعلاقات');
   /* الشاشة */
   await H.seed(); await H.call('/rest/v1/products', RAW.map((p, i) => Object.assign({ barcode: 'RN' + i, price: 10 + i, haleb: i % 3, cost_price: 987, group_name: 'شبكة' }, p)));

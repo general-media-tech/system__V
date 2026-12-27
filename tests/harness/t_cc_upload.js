@@ -3,7 +3,7 @@
 const H = require('./h.js'), fs = require('fs'), os = require('os'), path = require('path');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
-  const { browser, pg, errs, r404 } = await H.open('مركز_القيادة.html', { w: 390, h: 900, mobile: true, wait: 3000 });
+  const { browser, pg, errs, r404 } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 900, mobile: true, wait: 3000 });
   const bad = []; pg.on('response', r => { if (r.status() === 404) bad.push(r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 90)); });
   await pg.evaluate(() => { window.GMTSandbox = Object.assign(window.GMTSandbox || {}, { active: true }); try { localStorage.removeItem('cc_pkgs'); } catch (e) {} location.hash = '#ext'; });
   await pg.waitForTimeout(2000);

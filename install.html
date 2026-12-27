@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<!-- (SH-F74 · المالك seq 3016/3017) «يمسح الباركود بيتثبت التطبيق عنده»: رابط أو QR واحد ⇐ كبسة وحدة ⇐ نافذة التثبيت الأصلية.
+     المتصفّحات ما بتسمح لموقع يتثبّت بلا كبسة من صاحب الجهاز؛ والآيفون/الآيباد ما إلهم نافذة تثبيت ⇐ خطوتين بالصورة.
+     install.html = تطبيق الموظّفين · ?app=store = تطبيق المتجر · ?share=1 = شاشة الـQR للي بيبعت. ES5 (أجهزة قديمة). -->
+<script>window.GMT_PUBLIC = 1;</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تثبيت تطبيق General Media Tech</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#D5001C">
+<meta property="og:title" content="تثبيت تطبيق General Media Tech"><meta property="og:description" content="اضغط لتثبيت التطبيق على جهازك.">
+<meta property="og:image" content="https://general-media-tech.github.io/system__V/gmt-icon-512.png">
+<link rel="icon" href="gmt-icon-192.png"><link rel="apple-touch-icon" href="gmt-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>
+var ST = /[?&]app=store/.test(location.search), SHARE = /[?&]share=1/.test(location.search), BIP = null;
+document.write('<link rel="manifest" href="' + (ST ? 'store.webmanifest' : 'manifest.json') + '">');
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); BIP = e; if (window.paint) paint(); });
+window.addEventListener('appinstalled', function () { window.DONE = 1; if (window.paint) paint(); });
+</script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;background:#f3f4f6;color:#111418;line-height:1.7}
+.w{max-width:460px;margin:0 auto;padding:22px 16px 40px;text-align:center}.c{background:#fff;border:1px solid #e2e8f0;border-top:4px solid #D5001C;border-radius:18px;padding:22px 18px}
+img.l{width:104px;height:104px;border-radius:22px;display:block;margin:0 auto 12px}h1{font-size:21px;margin:0 0 4px}p{font-size:15px;color:#475569;margin:0 0 14px}
+.b{display:block;width:100%;min-height:54px;border:0;border-radius:14px;background:#D5001C;color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;margin-top:10px;text-decoration:none;line-height:54px;padding:0 10px}
+.b.s{background:#fff;color:#111418;border:1.5px solid #cbd5e1;font-size:15px}ol{text-align:right;margin:0;padding:0;list-style:none}ol li{display:flex;align-items:center;border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-top:8px;font-size:15px;font-weight:700}
+ol li i{flex:none;font-style:normal;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#111418;color:#fff;font-size:14px;margin-left:10px}ol li svg{flex:none;margin-right:auto}
+.t{display:flex;margin:0 0 14px}.t button{flex:1;min-height:46px;border:1.5px solid #cbd5e1;background:#fff;color:#111418;font:inherit;font-weight:800;font-size:15px;cursor:pointer}.t button:first-child{border-radius:0 12px 12px 0}.t button:last-child{border-radius:12px 0 0 12px;border-right:0}.t button[aria-pressed=true]{background:#111418;color:#fff}
+#qr svg{width:240px;height:240px;max-width:100%}#u{direction:ltr;font-size:12.5px;word-break:break-all;color:#475569;margin:8px 0}
+.ok{background:#dcfce7;color:#14532d;border-radius:12px;padding:12px;font-weight:800;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="w"><div class="c" id="v"></div></div>
+<script>
+(function () {
+  var UA = navigator.userAgent || '', IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), AND = /Android/.test(UA);
+  var INAPP = /FBAN|FBAV|Instagram|; wv\)|Line\/|Telegram|WhatsApp|TikTok|musical_ly/i.test(UA), IOSALT = IOS && /CriOS|FxiOS|EdgiOS|GSA\//.test(UA);
+  var BASE = location.href.split('?')[0].split('#')[0], HOME = ST ? 'store.html?app=store' : 'home.html', NAME = ST ? 'متجر General Media Tech' : 'نظام General Media Tech', v = document.getElementById('v'), late = false, note = '', pick = ST ? 1 : 0;
+  function alone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } }
+  function url() { return BASE + (pick ? '?app=store' : ''); }
+  var LOGO = '<img class="l" src="gmt-icon-192.png" alt="General Media Tech">';
+  var SH = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0a66ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 6.500L12 3l4 3.500M6 10H5v11h14V10h-1"/></svg>', PL = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111418" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>', DT = '<svg width="26" height="26" viewBox="0 0 24 24" fill="#111418" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+  function steps(a) { return '<ol>' + a.map(function (x, i) { return '<li><i>' + (i + 1) + '</i><span>' + x[0] + '</span>' + (x[1] || '') + '</li>'; }).join('') + '</ol>'; }
+  window.paint = function () {
+    if (SHARE) return;
+    var h = LOGO + '<h1>' + NAME + '</h1>';
+    if (window.DONE || alone()) h += '<div class="ok">تم تثبيت التطبيق على جهازك</div><p>افتحه من أيقونته على الشاشة الرئيسية.</p><a class="b" href="' + HOME + '">افتح التطبيق</a>';
+    else if (BIP) h += '<p>اضغط الزر ثم وافق، ويُثبَّت التطبيق كاملاً على جهازك.</p><button type="button" class="b" data-i>ثبّت التطبيق</button>';
+    else if (IOS && (INAPP || IOSALT)) h += '<p>التثبيت على الآيفون والآيباد يتم من متصفح Safari.</p>' + steps([['انسخ الرابط'], ['افتح Safari والصق الرابط فيه']]) + '<button type="button" class="b" data-c>انسخ الرابط</button>';
+    else if (IOS) h += '<p>خطوتان فقط على الآيفون والآيباد:</p>' + steps([['اضغط زر المشاركة', SH], ['اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة»', PL]]);
+    else if (AND && INAPP) h += '<p>افتح الصفحة في متصفح Chrome ليبدأ التثبيت.</p><a class="b" href="intent://' + url().replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end">افتح في Chrome</a><button type="button" class="b s" data-c>انسخ الرابط</button>';
+    else if (!late) h += '<p>جارٍ تجهيز التثبيت…</p>';
+    else h += '<p>إذا كان التطبيق مثبتاً من قبل فافتحه من أيقونته. وإلا:</p>' + steps(AND ? [['اضغط قائمة المتصفح', DT], ['اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', PL]] : [['افتح هذه الصفحة في Chrome أو Edge'], ['من قائمة المتصفح اختر «تثبيت الصفحة كتطبيق»', DT]]);
+    if (note) h += '<div class="ok" style="margin-top:10px">' + note + '</div>';
+    if (!window.DONE && !alone()) h += '<a class="b s" href="' + HOME + '">المتابعة من المتصفح دون تثبيت</a>';
+    v.innerHTML = h;
+  };
+  function copy(t, done) {
+    function old() { var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(a); a.select(); var y = false; try { y = document.execCommand('copy'); } catch (_) {} a.remove(); done(y); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { done(true); }, old); else old();
+  }
+  function share() {
+    v.innerHTML = '<h1>أرسل التطبيق لشخص</h1><p>يمسح الرمز بالكاميرا أو يفتح الرابط، ثم يضغط «ثبّت التطبيق».</p><div class="t"><button type="button" data-k="0" aria-pressed="' + !pick + '">تطبيق الموظفين</button><button type="button" data-k="1" aria-pressed="' + !!pick + '">تطبيق المتجر</button></div><div id="qr" style="min-height:240px"></div><div id="u"></div><button type="button" class="b" data-s>أرسل الرابط</button><button type="button" class="b s" data-c>انسخ الرابط</button><div id="n"></div><a class="b s" href="home.html">رجوع</a>';
+    document.getElementById('u').textContent = url();
+    var q = document.getElementById('qr'), go = function () {
+      try { var Z = window.ZXing, hs = new Map(); hs.set(Z.EncodeHintType.MARGIN, 0); var m = new Z.QRCodeWriter().encode(url(), Z.BarcodeFormat.QR_CODE, 0, 0, hs), n = m.getWidth(), d = ''; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m.get(x, y)) d += 'M' + (x + 2) + ' ' + (y + 2) + 'h1v1h-1z'; q.innerHTML = '<svg viewBox="0 0 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" role="img" aria-label="رمز التثبيت"><path fill="#fff" d="M0 0h' + (n + 4) + 'v' + (n + 4) + 'H0z"/><path d="' + d + '"/></svg>'; }
+      catch (_) { q.innerHTML = '<p style="padding-top:90px">تعذّر رسم الرمز. أرسل الرابط بدلاً منه.</p>'; } };
+    if (window.ZXing) go(); else { var s = document.createElement('script'); s.src = 'lib/zxing.min.js?v=20261215b295'; s.onload = s.onerror = go; document.head.appendChild(s); }
+  }
+  v.onclick = function (e) {
+    var t = e.target.closest ? e.target.closest('button') : e.target; if (!t || t.tagName !== 'BUTTON') return;
+    if (t.hasAttribute('data-i') && BIP) { var p = BIP; BIP = null; p.prompt(); p.userChoice.then(function (r) { if (r && r.outcome === 'accepted') window.DONE = 1; else { late = true; note = 'لم يكتمل التثبيت. حدّث الصفحة وأعد المحاولة.'; } paint(); }); }
+    else if (t.hasAttribute('data-c')) copy(url(), function (y) { t.textContent = y ? 'نُسخ الرابط' : 'انسخه من الأعلى يدوياً'; });
+    else if (t.hasAttribute('data-k')) { pick = +t.getAttribute('data-k'); share(); }
+    else if (t.hasAttribute('data-s')) { var o = { title: pick ? 'متجر General Media Tech' : 'نظام General Media Tech', text: 'اضغط الرابط ثم «ثبّت التطبيق»:', url: url() }; if (navigator.share) navigator.share(o).catch(function () {}); else location.href = 'https://wa.me/?text=' + encodeURIComponent(o.text + '\n' + o.url); }
+  };
+  if (SHARE) share(); else { paint(); setTimeout(function () { late = true; if (!BIP) paint(); }, 5000); }
+  if ('serviceWorker' in navigator && !SHARE) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

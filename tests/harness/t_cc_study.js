@@ -6,13 +6,13 @@ const H = require('./h.js'), fs = require('fs'), os = require('os'), path = requ
 const ROOT = path.join(__dirname, '..', '..');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
-  const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8'));
+  const D = require('./cc_fixture.js').data();
   let t = D.tools.find(x => x.items.some(i => i.delegable && i.spec && (i.spec.new || []).length) && x.items.some(i => i.study_queue)) || D.tools.find(x => x.items.some(i => i.delegable) && x.items.some(i => i.study_queue));
   /* ما في خطّة فيها الاتنين بالبيانات الحالية ⇒ منزرع نسخة بند دراسة بخطّة فيها جاهز (بيانات اختبار بس) */
   let planted = false; if (!t) { const q = D.tools.flatMap(x => x.items).find(i => i.study_queue); t = D.tools.find(x => x.items.some(i => i.delegable && i.spec && (i.spec.new || []).length)) || D.tools.find(x => x.items.some(i => i.delegable));
     if (t && q) { t.items.push(Object.assign({}, q, { id: t.code + '-Z99', stage: false })); planted = true; } else t = undefined; }
   ok(!!t, 'في خطّة فيها بنود جاهزة وبنود ناطرة دراسة: ' + (t && t.code));
-  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w: 390, h: 844, wait: 3000 });
+  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 844, wait: 3000 });
   if (planted) { await pg.context().route('**/data/command_center.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(D) })); await pg.reload(); await pg.waitForTimeout(3000); }
   const r4 = []; pg.on('response', r => { if (r.status() >= 400 && !/supabase|rest\/v1/.test(r.url())) r4.push(r.status() + ' ' + decodeURIComponent(r.url()).slice(-70)); });   /* (B1702) ملفّ جديد ما بينطلب ⇐ بلا 404 */
   await pg.evaluate(() => { try { localStorage.removeItem('cc_pkgs'); } catch (e) {} location.hash = '#ext'; }); await pg.waitForTimeout(1500);
