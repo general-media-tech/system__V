@@ -5285,7 +5285,7 @@ function buildNoticeText(o, mode) {
                    '\n📱 *لا تنسَ حفظ رقمنا* ليصلك كل تحديث عن طلبك.\n' +
                    '\n🎁 *هدية بعد الاستلام:* صوّر «ستوري» للمنتج بعد استلامه واحصل على\n' +
                    'قسيمة خصم (كوبون) *تصل إلى 20$* على طلبك القادم.\n' +
-                   (cUrl ? '🔗 كيف تحصل على الكوبون: ' + cUrl + '\n' : '');
+                   (cUrl ? '🔗 كيف تحصل على الكوبون: ' + cUrl + (cUrl.indexOf('?') === -1 ? '?o=' : '&o=') + encodeURIComponent(o.tracking_number || o.serial_code || o.order_number || o.id || '') + '\n' : '');
     } else {
         midBlock = (dest ? '📍 وجهة الشحنة: ' + dest + '\n' : '') +
                    (o.shipping_company ? '🚚 شركة الشحن: ' + o.shipping_company + '\n' : '') +

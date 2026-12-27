@@ -79,7 +79,7 @@
       if (/^https?:/.test(u) && !/localhost|127\.0\.0\.1/.test(u)) { try { localStorage.setItem('gmt_public_base', u); } catch (_) {} return u; }
       var sv = localStorage.getItem('gmt_public_base'); if (sv) return sv;
     } catch (_) {}
-    return 'https://general-media-tech.github.io/rebrand_system/';
+    return 'https://general-media-tech.github.io/system__V/';
   })();
   global.GMT_LINKS = global.GMT_LINKS || {
     base:  _pub,
@@ -88,7 +88,7 @@
     /* (2026-09-26) رابط «كيف تحصل على كوبون» — يُرسل في كليشة استلام الطلب.
        إن تغيّر النطاق بعد النشر: عدّله هنا فقط (مصدر واحد)، أو من الأوردرات
        بـ setCouponUrl('...') وتُحفظ محلياً بلا تعديل ملف. */
-    coupon: _pub + 'site.html#coupons'
+    coupon: _pub + 'coupon.html'
   };
 
   global.GMT_DB = GMT_DB;

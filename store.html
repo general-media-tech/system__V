@@ -2404,6 +2404,22 @@ document.addEventListener('visibilitychange', _recheckIfStale);
 window.addEventListener('focus', _recheckIfStale);
 
 document.addEventListener('DOMContentLoaded', initStore);
+
+/* 🎟️ (2026-12) رابط الكوبون القادم من coupon.html (?coupon=CODE): يُحفظ ويُعبَّأ في خانة الكوبون ويُتحقَّق منه */
+(function () {
+  try {
+    var c = new URLSearchParams(location.search).get('coupon');
+    if (c) sessionStorage.setItem('gmt_coupon_prefill', c.trim().toUpperCase());
+  } catch (_) {}
+  function apply() {
+    var code = ''; try { code = sessionStorage.getItem('gmt_coupon_prefill') || ''; } catch (_) {}
+    var el = document.getElementById('store-coupon-code');
+    if (!code || !el) return false;
+    if (el.value !== code) { el.value = code; try { if (typeof validateStoreCoupon === 'function') validateStoreCoupon(); } catch (_) {} }
+    return true;
+  }
+  var n = 0, t = setInterval(function () { if (apply() || ++n > 20) clearInterval(t); }, 700);
+})();
 </script>
 <script>
 /* م12: القدوم من نقطة البيع بـ ?skip_intro=1 يفتح المتجر فوراً بلا انترو */
