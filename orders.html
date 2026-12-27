@@ -2820,6 +2820,7 @@ async function applyDocLink(id, kind, d) {
     showToast('🔗 انربط ' + docLinkLabel(o) + (filled.length ? ' · تعبّى: ' + filled.join('، ') : '') + (_brMoved ? ' · 🏷️ فرع الأوردر صار «' + _brMoved + '» (فرع الفاتورة)' : ''), 'ok');
     try { window.GMTAudit && GMTAudit.log({ action: 'order_doc_link', entity: 'gmt_orders', entityId: String(id), entityName: o.name || '', newValue: kind + ' ' + d.ref }); } catch (_) {}
     render();
+    if (kind === 'sale' && window.GMTPrepaid && GMTPrepaid.linked) GMTPrepaid.linked(id);   /* (ORD-F63) دفع مسبق مسجّل + فاتورة مقبوضة ⇒ نفس المصاري؟ */
 }
 async function unlinkDoc(id) {
     const o = orders.find(x => x.id == id); if (!o) return;
