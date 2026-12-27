@@ -540,7 +540,7 @@ return;
 }
 if ((b = t('data-sc-rel'))) {
 var ri = b.getAttribute('data-sc-rel');
-later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2005').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
+later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2020').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
 return;
 }
 if ((b = t('data-sc-find'))) {
