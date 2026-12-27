@@ -18,7 +18,7 @@ const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) process.e
   ok(await pg.$$eval('[data-ms] img.th', a => a.length) === 3, 'كلّ سطر إله صورة');
   ok(Number((await one('ms-a')).cost_price) === 2.5, 'الكلفة الفاضية انعبّت من الفاتورة الواصلة');
   ok(Number((await one('ms-ship')).cost_price) === 0, 'فاتورة إلها مصاريف ⇐ ما بتنكتب لحالها');
-  ok(await pg.$('[data-ed="ms-ship"][data-col="cost_price"] [data-sg]'), 'وبتضلّ اقتراح بزرّ');
+  ok(await pg.$('[data-np="ms-ship"] [data-sg]'), 'وبتضلّ اقتراح بزرّ');
   ok(await pg.evaluate(() => /انعبّت كلفة 1 منتج/.test(document.body.innerText)), 'وبتقول شو عبّت');
   await pg.click('[data-ms="ms-c"] [data-msno]');
   await pg.waitForFunction(() => !document.querySelector('[data-ms="ms-c"]'), null, { timeout: 8000 });
