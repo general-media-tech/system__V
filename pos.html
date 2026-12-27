@@ -1145,6 +1145,9 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
 #invoice-a4-scaler { transform-origin: top right; }
 
 /* (2026-10-04 م) صورة ٤: «صورة المنتج مع اسمه داخلين مع الكمية — هذا غلط، خصّص له مكان» */
+.px-btn{display:block;width:calc(100% - 24px);min-height:44px;margin:8px 12px 10px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+body:not(.pos-px) [data-px],body:not(.pos-px) #cartCommBox,body:not(.pos-px) .px-n,body:not(.pos-px) #cartPriceRows .pt-mini.ws,body:not(.pos-px) #cartPriceRows .pt-mini.cost,body:not(.pos-px) #cartPriceRows .profit-good,body:not(.pos-px) #cartPriceRows .profit-weak{display:none!important}
+body:not(.pos-px) .px-h,body:not(.pos-px) #cartPriceRows .pt-ws,body:not(.pos-px) #cartPriceRows .pt-cost{visibility:hidden}
 .pt-mini{display:none}
 .pt-foot{grid-column:1/-1}.pt-sum{font-size:13px;font-weight:700;color:#334155}.pt-sum:empty{display:none}.pr2 .pt-sum b{color:#0f172a;font-weight:900}
 .pr2 .pt-qs .num-input{-moz-appearance:textfield}.pr2 .pt-qs .num-input::-webkit-inner-spin-button{display:none}
@@ -1747,6 +1750,7 @@ window.GMT_FEATURES = [
             📤 بعت للإدارة
           </button>
           <div class="hdr-more-sec">الإشعارات والمساعدة</div>
+          <button class="hdr-more-item" id="gmt-posset-menu" data-hint="القفل والبصمة · قارئ الباركود · الطابعة · الإشعارات · الأغراض اللي مو للبيع عندك." onclick="closeHdrMoreMenu();posSettings()"><i data-icon="settings" aria-hidden="true"></i> إعدادات نقطتي</button>
           <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();posDevices()"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
           <button class="hdr-more-item" id="gmt-addprinter-menu" data-hint="أيّ طابعة: بلوتوث أو سلك أو طابعة الجهاز. بتنعرّف مرّة وبتضلّ." onclick="closeHdrMoreMenu();posDevices('print')"><i data-icon="print" data-icon-size="16"></i> أضف طابعة</button>
           <button class="hdr-more-item" id="gmt-talk-menu" data-hint="اكتب للإدارة أو شوف جوابها. من تفاصيل أيّ فاتورة كمان فيك تحكي عنها." onclick="closeHdrMoreMenu();window.GMTTalkGo&&GMTTalkGo('list')"><i data-icon="bell" data-icon-size="16"></i> رسائل الإدارة</button>
@@ -1909,12 +1913,13 @@ window.GMT_FEATURES = [
     <div class="container wide">
       <div class="card" style="margin-bottom:12px;">
         <div class="card-title">الأسعار والكميات</div>
+        <button type="button" class="px-btn" data-px-btn aria-pressed="false" onclick="posPx()">أظهر الحدّ الأدنى والجملة</button>
         <div class="ptable-head" style="grid-template-columns:1fr 70px 110px 70px 70px 36px;">
           <div>المنتج</div>
           <div style="text-align:center;">الكمية</div>
           <div style="text-align:center;">سعر البيع ($)</div>
-          <div style="text-align:center;">الجملة</div>
-          <div style="text-align:center;">الكلفة</div>
+          <div class="px-h" style="text-align:center;">الجملة</div>
+          <div class="px-h" style="text-align:center;">الأدنى</div>
           <div></div>
         </div>
         <div id="cartPriceRows"></div>
@@ -8925,7 +8930,6 @@ function renderProds() {
       <div class="prod-price">
         ${retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>'}
       </div>
-      ${wholesale > 0 ? `<div class="prod-ws-tag">جملة: ${posPriceTxt(wholesale, p.id).replace(/<[^>]+>/g, '')}</div>` : ''}
       ${addBtn}
     </div>`;
   });
@@ -9384,7 +9388,7 @@ function renderCart() {
           <button type="button" class="pt-sb" aria-label="رفع السعر" onclick="stepPriceCart('${item.prod.id}',1)">+</button>
         </div>
         <span class="pt-mini ws">جملة ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}</span>
-        <span class="pt-mini cost">كلفة ${netCost > 0 ? '$'+netCost.toFixed(2) : '—'}</span>
+        <span class="pt-mini cost">الأدنى ${netCost > 0 ? '$'+netCost.toFixed(2) : '—'}</span>
       </div>
       <div class="pt-total pt-ws" style="font-size:11px;color:${wholesale>0?'#1D4ED8':'var(--text3)'};">
         ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}
@@ -9405,7 +9409,7 @@ function renderCart() {
         </div>` : ''}
       ${warnNoCommission ? `
         <div class="pt-ws-hint warn" style="background:#fff7ed;border-color:#f97316;color:#9a3412;">
-          أنت تبيع بدون تحقيق عمولة — السعر أقل من سعر الجملة ($${wholesale.toFixed(2)})<br>
+          أنت تبيع بدون تحقيق عمولة — السعر أقل من سعر الجملة<span class="px-n"> ($${wholesale.toFixed(2)})</span><br>
           <span style="font-size:11px;font-weight:700;line-height:1.5;">
             • لن تحصل على عمولة من هذه الفاتورة<br>
             • الإدارة قد لا تتحمل فرق السعر<br>
@@ -11601,7 +11605,15 @@ function posOfferBodyHTML(p) {
   }
   return h;
 }
+/* (POS-F55 · المالك seq 3008) الجملة والأدنى والعمولة: مخفيين لحدّ ما ينكبس الزرّ، وبيرجعوا يختفوا لحالهم مع كلّ منتج أو فتحة سلّة جديدة */
+function posPx(v) {
+  const on = document.body.classList.toggle('pos-px', v === undefined ? !document.body.classList.contains('pos-px') : !!v);
+  document.querySelectorAll('[data-px-btn]').forEach(b => { b.textContent = on ? 'خبّي الحدّ الأدنى والجملة' : 'أظهر الحدّ الأدنى والجملة'; b.setAttribute('aria-pressed', String(on)); });
+}
+window.posPx = posPx;
+document.addEventListener('visibilitychange', () => { if (document.hidden) posPx(false); });
 function openProductDetail(id) {
+  posPx(false);
   const p = allProducts.find(x => x.id === id || String(x.id) === String(id));
   if (!p) { showToast('هالمنتج مو بالقائمة المحمّلة حالياً — حدّث الصفحة أو ابحث عنه', 'inf'); return; }   /* (P10 · seq A1229) ما في رجوع صامت */
   window._pdOpenId = p.id;   /* (seq 2080) لإعادة رسم أسعار التفاصيل عند تبديل العملة */
@@ -11656,11 +11668,11 @@ function openProductDetail(id) {
           <div class="pb-label">سعر المستهلك</div>
           <div class="pb-val">${retail > 0 ? posPriceTxt(retail, p.id) : '—'}</div>
         </div>
-        <div class="pd-price-box wholesale">
-          <div class="pb-label">سعر الجملة</div>
-          <div class="pb-val">${wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—'}</div>
-        </div>
+        <!-- (seq 2990 · 3008) الجملة والأدنى مخفيين سوا، وزرّ واحد بيظهرهم: سكرين أو زبون جنبه ما بيبيّن غير سعره -->
+        <div class="pd-price-box wholesale" data-px><div class="pb-label">سعر الجملة</div><div class="pb-val">${wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—'}</div></div>
+        ${Number(p.net_cost) > 0 ? `<div class="pd-price-box" data-px data-pd-min><div class="pb-label">الحدّ الأدنى للبيع</div><div class="pb-val">${posPriceTxt(Number(p.net_cost), p.id)}</div></div>` : ''}
       </div>
+      <button type="button" class="px-btn" data-px-btn aria-pressed="false" onclick="posPx()">أظهر الحدّ الأدنى والجملة</button>
 
       ${storeUrl
         ? `<div style="display:flex;gap:8px;margin-bottom:10px">
@@ -11841,6 +11853,26 @@ function posDevices(w) {
   const src = w === 'scan' ? 'قارئ_الباركود.html?in=1' : 'إعدادات_الأجهزة.html?in=1' + (w === 'print' ? '&add=print' : '');
   const m = GMTModal.open({ title: w === 'scan' ? 'إعدادات قارئ الباركود' : w === 'print' ? 'أضف طابعة' : 'إعدادات الأجهزة', size: 'full', id: 'pos-devices', body: '<iframe src="' + src + '" title="الأجهزة" allow="bluetooth; usb; serial; hid; camera; microphone; clipboard-write" style="border:0;width:100%;height:100%;display:block"></iframe>' });
   m.body.style.padding = '0'; m.body.style.overflow = 'hidden'; m.body.querySelector('iframe').onload = function () { try { this.contentWindow.focus(); } catch (_) {} };
+}
+/* (POS-F56 · المالك seq 3006) «كلّ نقطة بيع عندها إعدادات خاصّة … مو بس مرّة وحدة تطلعله … وشو الأشياء اللي مو مخصّصة للبيع»: كلّ إعدادات النقطة بمكان واحد، بتتغيّر أيّ وقت */
+async function posSettings() {
+  const m = GMTModal.open({ title: 'إعدادات نقطتي', id: 'pos-settings', body: '<div data-ps></div>' }), el = m.body.querySelector('[data-ps]');
+  const close = () => { try { m.close(); } catch (_) {} };
+  const C = window.GMTPinCore, e = C && C.get(), nl = C && C.noLock && C.noLock();
+  const HOW = { screen: 'بيقفل مع شاشة الجهاز', leave: 'بيقفل كلّ ما طلعت', day: 'مرّة بالنهار', idle: 'إذا انترك' };
+  const R = [['lock', 'القفل والبصمة', nl ? 'موقّف: بيفتح بلا رمز' : e ? (e.bio ? 'بصمة أو وجه، ورمز' : 'رمز') + ' · ' + (HOW[C.how()] || '') : 'لسّا ما انحطّ رمز'],
+    ['scan', 'قارئ الباركود والصوت', 'التعريف والرنّة'], ['print', 'الطابعات والأجهزة', 'وصّل أو غيّر'], ['push', 'الإشعارات', 'شو بيوصلك على هالجهاز']];
+  el.innerHTML = '<style>[data-ps] .r{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;font:inherit;text-align:start;cursor:pointer}[data-ps] .r b{flex:1;font-size:14.5px}[data-ps] .r small{color:#475569;font-size:12.5px;font-weight:700}[data-ps] h4{margin:14px 2px 8px;font-size:14px;font-weight:900}[data-ps] .b{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13.5px;font-weight:700}</style>' +
+    R.map(r => '<button type="button" class="r" data-ps-go="' + r[0] + '"><b>' + r[1] + '</b><small>' + escH(r[2]) + '</small></button>').join('') + '<h4>أغراض عندك مو للبيع</h4><div data-ps-box style="color:#475569;font-size:13px">عم نجيبها…</div>';
+  el.onclick = ev => { const b = ev.target.closest('[data-ps-go]'); if (!b) return; const k = b.dataset.psGo; close();
+    if (k === 'lock') { if (window.GMTPinGo) GMTPinGo(); } else if (k === 'scan') posDevices('scan'); else if (k === 'print') posDevices(); else if (k === 'push') { if (window.GMTPush) GMTPush.openPanel(['pos']); } else if (k === 'count') posCountBoxes(); };
+  const bx = el.querySelector('[data-ps-box]');
+  try {
+    const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/gmt_settings?key=eq.spare_boxes&select=value', { headers: sbHeaders() }, 12000); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const v = ((await r.json())[0] || {}).value, all = Array.isArray(v) ? v : JSON.parse(v || '[]'), L = all.filter(x => x && x.branch === branch.key && Number(x.qty) > 0);
+    bx.innerHTML = (L.length ? '<div style="border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;overflow:hidden">' + L.map(x => '<div class="b"><span>' + escH(x.name) + (x.place ? ' <small style="color:#475569">(' + escH(x.place) + ')</small>' : '') + '</span><b>' + Number(x.qty) + '</b></div>').join('') + '</div>' : 'ما في شي مسجّل على نقطتك.') +
+      '<button type="button" class="r" data-ps-go="count" style="margin-top:8px;justify-content:center;font-weight:800">عدّها</button>';
+  } catch (err) { bx.textContent = 'ما قدرنا نجيبها. تأكّد من النت وافتح الشاشة من جديد.'; }
 }
 /* (LNS-F46 · المالك seq 2630/2636 «لازم لما امسح … والموظف فاتح نقطة البيع بدون زر البحث») القارئ المربوط: المسحة بتنضاف للسلّة لحالها.
    ما كان في سطر بيستقبلها برّا خانة البحث ⇒ كانت تضيع. نافذة مفتوحة ⇒ المسحة إلها. */

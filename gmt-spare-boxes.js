@@ -24,7 +24,9 @@
   }
   function kindName(k) { return KINDS.filter(function (x) { return x[0] === k; })[0][1]; }
   function kindOpts(sel) { return KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (k[0] === sel ? ' selected' : '') + '>' + k[1] + '</option>'; }).join(''); }
-  function byKind(l, fn) { return KINDS.map(function (k) { var a = l.filter(function (b) { return kindOf(b) === k[0]; }); return a.length ? '<div data-sb-kind="' + k[0] + '" style="font-size:12.5px;font-weight:900;color:#334155;margin:10px 2px 6px">' + k[1] + ' (' + a.reduce(function (s, b) { return s + b.qty; }, 0) + ')</div>' + a.map(fn).join('') : ''; }).join(''); }
+  /* الموبايل عمود واحد · اللابتوب ٢–٣ أعمدة (seq 2999 «طالعه مثل الموبايل على اللاب توب») */
+  var GRID = '<style>.sb-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 10px;align-items:start}</style>';
+  function byKind(l, fn) { return KINDS.map(function (k) { var a = l.filter(function (b) { return kindOf(b) === k[0]; }); return a.length ? '<div data-sb-kind="' + k[0] + '" style="font-size:12.5px;font-weight:900;color:#334155;margin:10px 2px 6px">' + k[1] + ' (' + a.reduce(function (s, b) { return s + b.qty; }, 0) + ')</div><div class="sb-g">' + a.map(fn).join('') + '</div>' : ''; }).join(''); }
   function isAdmin() { try { return !!(global.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
   function eh(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function who() { try { return (global.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الأدمن'; } catch (_) { return 'admin'; } }
@@ -63,8 +65,9 @@
     var o = (global.GMTBranch && global.GMTBranch.names) ? global.GMTBranch.names() : {}; if (!Object.keys(o).length) o = { haleb: 'حلب', homs: 'حمص', daraa: 'درعا', fakhouri: 'الفاخوري', hny_sbyl: 'هاني سبيل', sarmada: 'سرمدا' };
     return Object.keys(o).filter(function (k) { return !/^(germany|china)$/i.test(k) && !(global.GMTTransit && GMTTransit.is && GMTTransit.is(k)); }).map(function (k) { return { key: k, name: o[k] }; }).concat([{ key: 'germany', name: 'ألمانيا' }]);   /* (seq 2476) «انا حاليا بالمانيا»: كرتونة عند المالك مو بفرع سوري */
   }
-  function brName(k) { if (!k) return 'بلا فرع'; var b = brs().filter(function (x) { return x.key === k; })[0]; return b ? b.name : k; }
-  function brOpts(sel, none) { return '<option value="">' + none + '</option>' + brs().map(function (b) { return '<option value="' + eh(b.key) + '"' + (b.key === sel ? ' selected' : '') + '>' + eh(b.name) + '</option>'; }).join(''); }
+  var ROAD = 'transit';   /* (seq 2999) اشتريناها ولسّا ما وصلت لأيّ محلّ */
+  function brName(k) { if (!k) return 'بلا فرع'; if (k === ROAD) return 'بالطريق'; var b = brs().filter(function (x) { return x.key === k; })[0]; return b ? b.name : k; }
+  function brOpts(sel, none, road) { return '<option value="">' + none + '</option>' + brs().concat(road ? [{ key: ROAD, name: 'بالطريق' }] : []).map(function (b) { return '<option value="' + eh(b.key) + '"' + (b.key === sel ? ' selected' : '') + '>' + eh(b.name) + '</option>'; }).join(''); }
   async function loadCounts() {
     var s = api(); if (!s) throw new Error('الاتصال غير جاهز');
     var r = await s('GET', '/rest/v1/gmt_settings?key=eq.' + LOG + '&select=value'); if (!Array.isArray(r)) throw new Error('ما وصل سجلّ العدّ');
@@ -113,20 +116,26 @@
   function had(l, inv, n) { return l.some(function (x) { return x.name === n && (x.src + ' ' + x.note).split(/[\s,،]+/).indexOf(String(inv.inv_number)) >= 0; }); }
   async function arrive(inv, branch) {
     if (!inv || !inv.inv_number) return null; var L = linesOf(inv); if (!L.length) return null;
-    var cur = await load(), todo = L.filter(function (x) { return !had(cur, inv, x.name); }); if (!todo.length) return null;
-    var A = global.GMTAsk, near = cur.filter(function (b) { return b.qty > 0 && todo.some(function (x) { return alike(x.name, b.name); }); });
-    var msg = 'بهالفاتورة كمان أغراض للمحل (مو للبيع):\n• ' + todo.map(function (x) { return x.name + ' ×' + x.qty; }).join('\n• ') + (near.length ? '\n\n⚠️ مسجّل من قبل شي بيشبهها:\n• ' + near.map(function (b) { return b.name + ' ×' + b.qty + ' — ' + brName(b.branch); }).join('\n• ') : '') + '\n\nوصلت كلّها؟ بضيفها لأغراض المحل بـ' + brName(branch) + '.';
+    var cur = await load();
+    /* أغراض هالفاتورة المسجّلة «بالطريق» (اسمها ممكن يختلف شوي عن سطر الفاتورة) ⇐ بتنتقل للفرع، ما بتنضاف مرّة تانية */
+    var road = cur.filter(function (b) { return b.branch === ROAD && String(b.src || '').split(/[\s,،]+/).indexOf(String(inv.inv_number)) >= 0; });
+    var onRoad = function (n) { return road.some(function (b) { return b.name === n || alike(b.name, n); }); };
+    var todo = L.filter(function (x) { return !had(cur, inv, x.name) && !onRoad(x.name); }), all = todo.concat(road.map(function (b) { return { name: b.name, qty: b.qty }; })); if (!all.length) return null;
+    var A = global.GMTAsk, near = cur.filter(function (b) { return b.qty > 0 && road.indexOf(b) < 0 && todo.some(function (x) { return alike(x.name, b.name); }); });
+    var msg = 'بهالفاتورة كمان أغراض للمحل (مو للبيع):\n• ' + all.map(function (x) { return x.name + ' ×' + x.qty; }).join('\n• ') + (near.length ? '\n\n⚠️ مسجّل من قبل شي بيشبهها:\n• ' + near.map(function (b) { return b.name + ' ×' + b.qty + ' — ' + brName(b.branch); }).join('\n• ') : '') + '\n\nوصلت كلّها؟ بضيفها لأغراض المحل بـ' + brName(branch) + '.';
     if (!A || !A.confirm || !(await A.confirm(msg, { title: 'أغراض المحل' }))) return { added: 0, asked: true };
     var n = 0, at = new Date().toISOString();
     await mutate(function (l) {
-      n = 0; todo.forEach(function (x) { if (had(l, inv, x.name)) return;
+      n = 0; road.forEach(function (x) { var e = l.filter(function (y) { return y.id === x.id && y.branch === ROAD; })[0]; if (!e) return; n += e.qty; e.at = at; e.by = who();
+        var t = l.filter(function (y) { return y !== e && y.name === e.name && y.branch === branch; })[0]; if (t) { t.qty += e.qty; t.src = (t.src ? t.src + ' ' : '') + inv.inv_number; t.at = at; t.by = who(); l.splice(l.indexOf(e), 1); } else e.branch = branch; });
+      todo.forEach(function (x) { if (had(l, inv, x.name)) return;
         var e = l.filter(function (y) { return y.name === x.name && y.branch === branch; })[0];
         if (e) { e.qty += x.qty; e.src = (e.src ? e.src + ' ' : '') + inv.inv_number; e.at = at; e.by = who(); }
         else l.push({ id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: x.name, qty: x.qty, branch: branch, place: '', note: '', src: String(inv.inv_number), at: at, by: who() });
         n += x.qty; });
       return l;
     });
-    try { if (global.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'spare_box_arrive', entity: 'gmt_settings', entityId: KEY, entityName: 'كراتين من ' + inv.inv_number, reason: todo.map(function (x) { return x.name + ' ×' + x.qty; }).join(' · ').slice(0, 500) }); } catch (_) {}
+    try { if (global.GMTAudit && GMTAudit.log) GMTAudit.log({ action: 'spare_box_arrive', entity: 'gmt_settings', entityId: KEY, entityName: 'كراتين من ' + inv.inv_number, reason: all.map(function (x) { return x.name + ' ×' + x.qty; }).join(' · ').slice(0, 500) }); } catch (_) {}
     toast('📦 انضافت ' + n + ' قطعة لأغراض المحل بـ' + brName(branch), 'ok'); return { added: n };
   }
   /* اقتراح من فواتير الشراء: أسطر الكراتين الفارغة (items_snapshot) غير المنقولة للمخزون */
@@ -134,13 +143,13 @@
     var s = api(); if (!s) return [];
     var out = {};
     try {
-      var r = await s('GET', '/rest/v1/import_log?select=inv_number,items_snapshot&order=id.desc&limit=200');
+      var r = await s('GET', '/rest/v1/import_log?select=inv_number,status,items_snapshot&order=id.desc&limit=200');
       (Array.isArray(r) ? r : []).forEach(function (inv) {
         var it = inv.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } }
         (Array.isArray(it) ? it : []).forEach(function (x) {
           var n = String((x && x.name) || ''); if (!BOX_RE.test(n)) return;
           var q = Number(x.qty); if (!(q > 0)) return;
-          out[n] = out[n] || { name: n, qty: 0, note: 'من فاتورة ' + (inv.inv_number || '') }; out[n].qty += q;
+          out[n] = out[n] || { name: n, qty: 0, note: 'من فاتورة ' + (inv.inv_number || ''), src: String(inv.inv_number || ''), branch: inv.status === 'transit' ? ROAD : '' }; out[n].qty += q;
         });
       });
     } catch (_) {}
@@ -150,7 +159,7 @@
     return '<div data-sb-row="' + eh(b.id) + '" style="display:grid;grid-template-columns:1fr auto;gap:6px;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:8px;background:#fff">' +
       '<div style="min-width:0"><div style="font-size:13px;font-weight:900;color:#0f172a">' + eh(b.name) + '</div>' +
       '<div style="font-size:11.5px;font-weight:700;color:#475569;margin-top:2px">📍 ' + (b.place ? eh(b.place) : '<span style="color:#b45309">لم يُحدَّد المكان</span>') + (b.note ? ' · ' + eh(b.note) : '') + '</div>' +
-      '<select data-sb-br="' + eh(b.id) + '" aria-label="فرع ' + eh(b.name) + '" style="margin-top:6px;max-width:100%;height:32px;border-radius:10px;border:1.5px solid ' + (b.branch ? '#cbd5e1' : '#f59e0b') + ';background:#fff;font:inherit;font-size:12px;font-weight:800;padding:0 6px">' + brOpts(b.branch, 'حدّد الفرع…') + '</select> <select data-sb-kd="' + eh(b.id) + '" aria-label="نوع ' + eh(b.name) + '" style="margin-top:6px;max-width:100%;height:32px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font:inherit;font-size:12px;font-weight:800;padding:0 6px">' + kindOpts(kindOf(b)) + '</select></div>' +
+      '<select data-sb-br="' + eh(b.id) + '" aria-label="فرع ' + eh(b.name) + '" style="margin-top:6px;max-width:100%;height:32px;border-radius:10px;border:1.5px solid ' + (b.branch ? '#cbd5e1' : '#f59e0b') + ';background:#fff;font:inherit;font-size:12px;font-weight:800;padding:0 6px">' + brOpts(b.branch, 'حدّد الفرع…', true) + '</select> <select data-sb-kd="' + eh(b.id) + '" aria-label="نوع ' + eh(b.name) + '" style="margin-top:6px;max-width:100%;height:32px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font:inherit;font-size:12px;font-weight:800;padding:0 6px">' + kindOpts(kindOf(b)) + '</select></div>' +
       '<div style="display:flex;align-items:center;gap:4px"><button data-sb-dec="' + eh(b.id) + '" style="width:30px;height:30px;border-radius:10px;border:1.5px solid #cbd5e1;font-weight:900;background:#fff" aria-label="نقّص">−</button>' +
       '<button data-sb-qty="' + eh(b.id) + '" title="اكتب العدد" style="min-width:34px;height:30px;padding:0 6px;border-radius:10px;border:1.5px dashed #fca5a5;background:#fff;text-align:center;font-size:16px;font-weight:900;color:#D5001C">' + b.qty + '</button>' +
       '<button data-sb-inc="' + eh(b.id) + '" style="width:30px;height:30px;border-radius:10px;border:1.5px solid #cbd5e1;font-weight:900;background:#fff" aria-label="زِد">+</button>' +
@@ -174,7 +183,7 @@
     function countHtml() {
       var rows = here(), names = {}, lost = cb ? list.filter(function (b) { return !b.branch && b.qty > 0; }) : [], away = cb ? list.filter(function (b) { return b.branch && b.branch !== cb && b.qty > 0; }) : []; list.forEach(function (b) { names[b.name] = 1; });
       var inp = 'width:72px;height:40px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;text-align:center;font:inherit;font-size:16px;font-weight:900';
-      return '<div role="dialog" aria-label="عدّ أغراض المحل" style="background:#fff;border-radius:20px;width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">' +
+      return GRID + '<div role="dialog" aria-label="عدّ أغراض المحل" style="background:#fff;border-radius:20px;width:100%;max-width:1080px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">' +
         '<div style="padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;gap:8px;justify-content:space-between;align-items:center"><div style="font-size:14px;font-weight:900">عدّ أغراض المحل (مو للبيع)</div>' + (staff ? '<button data-sb-quit aria-label="سكّر" style="border:0;height:34px;padding:0 12px;border-radius:10px;background:#f1f5f9;font-size:12px;font-weight:900">✕</button>' : '<button data-sb-list style="border:0;height:34px;padding:0 12px;border-radius:10px;background:#f1f5f9;font-size:12px;font-weight:900">→ القائمة</button>') + '</div>' +
         '<div style="padding:12px;overflow:auto;flex:1;background:#f8fafc"><select data-sb-cb aria-label="الفرع" style="width:100%;height:42px;border-radius:12px;border:1.5px solid #0f172a;background:#fff;font:inherit;font-weight:900;padding:0 10px">' + brOpts(cb, '— أيّ فرع عم تعدّ؟ —') + '</select>' +
         (!cb ? '' : '<p style="font-size:12px;font-weight:700;color:#475569;margin:10px 2px">اكتب العدد اللي شفته بعينك. اللي بتتركه فاضي ما بيتغيّر.</p>' +
@@ -223,7 +232,7 @@
     function paint() {
       if (view === 'count') { w.innerHTML = countHtml(); doc.body.contains(w) || doc.body.appendChild(w); return; }
       var tot = list.reduce(function (a, b) { return a + b.qty; }, 0), noPlace = list.filter(function (b) { return !b.place; }).length;
-      w.innerHTML = '<div role="dialog" aria-label="أغراض المحل" style="background:#fff;border-radius:20px;width:100%;max-width:460px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">' +
+      w.innerHTML = GRID + '<div role="dialog" aria-label="أغراض المحل" style="background:#fff;border-radius:20px;width:100%;max-width:1080px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden">' +
         '<div style="padding:14px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:14px;font-weight:900">أغراض المحل (مو للبيع)</div><div style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:2px">للأدمن فقط · ' + list.length + ' نوع · ' + tot + ' قطعة' + (noPlace ? ' · ⚠️ ' + noPlace + ' بلا مكان' : '') + '</div></div><button data-sb-close style="width:32px;height:32px;border-radius:10px;background:#f1f5f9;font-weight:900">✕</button></div>' +
         '<div style="padding:12px;overflow:auto;flex:1;background:#f8fafc">' + '<button data-sb-count style="border:0;width:100%;margin-bottom:10px;background:#0f172a;color:#fff;border-radius:12px;padding:12px;font-size:13px;font-weight:900">عدّ أغراض فرع</button>' + (function () {   /* (seq 2933 «وين متوزّعة كمان») كلّ فرع كم قطعة عنده، وضغطة عليه بتعرض أغراضه بس */
           var by = {}; list.forEach(function (b) { by[b.branch] = (by[b.branch] || 0) + b.qty; }); var ks = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }); if (fb != null && by[fb] == null) fb = null; if (!list.length) return '';
@@ -264,13 +273,13 @@
       if (t.hasAttribute('data-sb-imp')) { (async function () {
         var sug = (await fromInvoices()).filter(function (s) { return !list.some(function (x) { return x.name === s.name; }); }); if (!sug.length) { toast('ما في كراتين جديدة بالفواتير', 'ok'); return; }
         var y = await conf('بنضيف ' + sug.length + ' نوع من الفواتير:\n• ' + sug.map(function (s) { return s.name + ' ×' + s.qty; }).join('\n• ') + '\n\n(بتحدّد المكان بعدين)'); if (!y) return;
-        commit(function (l) { sug.forEach(function (s) { if (!l.some(function (x) { return x.name === s.name; })) l.push({ id: 'b' + Math.random().toString(36).slice(2, 8), name: s.name, qty: s.qty, place: '', note: s.note, at: new Date().toISOString(), by: who() }); }); }, 'انضافت ' + sug.length); })(); }
+        commit(function (l) { sug.forEach(function (s) { if (!l.some(function (x) { return x.name === s.name; })) l.push({ id: 'b' + Math.random().toString(36).slice(2, 8), name: s.name, qty: s.qty, branch: s.branch, src: s.src, place: '', note: s.note, at: new Date().toISOString(), by: who() }); }); }, 'انضافت ' + sug.length); })(); }
     }
     w.addEventListener('click', ev); paint();
   }
   /* تبويب «📦 كراتين» بالموازنة: لكلّ فرع المسجّل الحالي + آخر عدّ وفروقاته */
   function table(list, counts, only) {
-    var keys = brs().map(function (b) { return b.key; }); list.forEach(function (b) { if (keys.indexOf(b.branch) < 0) keys.push(b.branch); });
+    var keys = brs().map(function (b) { return b.key; }).concat([ROAD]); list.forEach(function (b) { if (keys.indexOf(b.branch) < 0) keys.push(b.branch); });
     return keys.filter(function (k) { return !only || k === only; }).map(function (k) {
       var it = list.filter(function (b) { return b.branch === k; }), c = counts.filter(function (x) { return x && x.branch === k; }).slice(-1)[0] || null;
       return { key: k, name: brName(k), items: it, qty: it.reduce(function (s, b) { return s + b.qty; }, 0), last: c, diff: c ? (c.lines || []).filter(function (x) { return x.before !== x.after; }) : [] };

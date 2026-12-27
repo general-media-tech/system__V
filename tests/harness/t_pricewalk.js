@@ -28,6 +28,14 @@ const H = require('./h.js'); let bad = 0; const ok = (c, m) => { console.log((c 
     await pg.click('#gmt-pricewalk [data-next]'); ok(await pg.locator(F(B, 'price')).count() === 1, 'في تغيير ما انحفظ ⇐ ما بيطلع بلا سؤال');
     await H.call('/rest/v1/products?id=eq.' + B.id, { price: 95 }, 'PATCH'); await pg.evaluate(() => { window.__y = true; }); await pg.fill(F(B, 'price'), '99'); await pg.click('#gmt-pricewalk [data-save]'); await pg.waitForFunction(() => window.__a, null, { timeout: 8000 });
     ok(Number((await one(B.id)).price) === 95 && await pg.evaluate(() => /جهاز تاني/.test(window.__a)), 'سعر تغيّر من جهاز تاني ⇐ ما منكتب فوقه');
+    /* (INV-F82 · seq 2987/2989) حفظ جماعي: المتجر بينكتب مرّة وحدة مو مرّة لكلّ منتج · السجلّ بطلب واحد */
+    await H.call('/rest/v1/gmt_store', { id: 1, updated_at: new Date().toISOString(), products: [{ id: 'sA', inv_id: A.id, name: 'لوح', price: 1 }, { id: 'sB', inv_id: B.id, name: 'فلاش', price: 1 }, { id: 'sZ', name: 'غيره', price: 7 }] });
+    await pg.evaluate(() => { window.__n = { sw: 0, sr: 0, au: 0 }; const f = window.fetch; window.fetch = function (u, o) { const m = (o && o.method) || 'GET', x = String(u); if (/\/gmt_store\?/.test(x)) m === 'PATCH' ? window.__n.sw++ : window.__n.sr++; if (/\/gmt_audit/.test(x) && m === 'POST' && /price_set/.test(String(o.body))) window.__n.au++; return f.apply(this, arguments); }; const p = allProducts.find(x => x.barcode === 'PW2'); p.price = 95; });
+    await pg.fill(F(A, 'price'), '61'); await pg.fill(F(B, 'price'), '96'); await pg.click('#gmt-pricewalk [data-save]');
+    await pg.waitForFunction(() => /ما غيّرت/.test(document.querySelector('#gmt-pricewalk [data-save]').textContent), null, { timeout: 9000 }); await new Promise(r => setTimeout(r, 3500));
+    const st = (await H.call('/rest/v1/gmt_store?id=eq.1', undefined, 'GET'))[0].products, n = await pg.evaluate(() => window.__n), pr = id => Number(st.find(x => x.id === id).price);
+    ok(pr('sA') === 61 && pr('sB') === 96 && pr('sZ') === 7, 'المتجر أخد السعرين والباقي ما انلمس: ' + [pr('sA'), pr('sB'), pr('sZ')]);
+    ok(n.sw === 1 && n.au === 1, 'منتجين ⇐ كتابة متجر وحدة وسجلّ واحد: ' + JSON.stringify(n));
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }
   process.exit(bad);

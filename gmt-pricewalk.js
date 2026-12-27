@@ -2,7 +2,7 @@
    gmt-pricewalk.js — «الأسعار تصنيف تصنيف» (INV-F81 · المالك seq 2910: «أبدا فيهم تصنيف تصنيف ثم مجموعه مجموعه وبكل منتج عارض لي اسعاره كلها
    اللي انا بغيرها ما عدا سعر الشراء … جدول الأسعار كله مثل الفاتوره»)
    للأدمن فقط · بالجرد. الكلفة للعرض بس. الكتابة على products: price · wholesale_price · net_cost (أدنى سعر بيع)، بشرط إنّ الرقم القديم ما تغيّر من جهاز تاني.
-   تغيّر المبيع ⇐ نفس طريق «تعديل المنتج» للمتجر (syncPriceToStore + setValueFields). ما بيلمس كمّيات ولا كلفة.
+   تغيّر المبيع ⇐ gmt-store-sync بيلتقط الكتابة لحاله وبيبعتها للمتجر دفعة وحدة (INV-F82: كان كلّ منتج ينزّل المتجر كلّه ويرفعه مرّتين). ما بيلمس كمّيات ولا كلفة.
    ═════════════════════════════════════════════════════════════════ */
 (function (g) {
   'use strict';
@@ -39,21 +39,20 @@
     doc.head.appendChild(s);
   }
   function say(m, k) { try { if (typeof showToast === 'function') return showToast(m, k); } catch (_) {} if (g.GMTAsk) GMTAsk.alert(m); }
+  var seqN = 0;
   /* يحفظ منتج واحد: بيرجّع '' أو سبب الفشل. مبعوت بشرط القيم القديمة ⇐ ما بيكتب فوق جهاز تاني */
-  async function saveOne(p, ch) {
+  async function saveOne(p, ch, log) {
     var cond = Object.keys(ch).map(function (k) { return num(p[k]) > 0 ? k + '=eq.' + encodeURIComponent(p[k]) : 'or=(' + k + '.is.null,' + k + '.eq.0)'; });
     /* or= ما بينعاد مرّتين بنفس الرابط ⇐ الفاضيين بينجمعوا بـand */
     var ors = cond.filter(function (c) { return c.indexOf('or=') === 0; }), rest = cond.filter(function (c) { return c.indexOf('or=') !== 0; });
     if (ors.length > 1) rest.push('and=(' + ors.map(function (c) { return 'or' + c.slice(3); }).join(',') + ')'); else rest = rest.concat(ors);
-    var r = await sbFetch('PATCH', '/rest/v1/products?id=eq.' + encodeURIComponent(p.id) + '&' + rest.join('&'), ch, { Prefer: 'return=representation' });
+    /* updated_at أوّل الجسم: القاعدة بتكتبه من عندها، وهون بس حتى ما ينحسب منتجين إلهن نفس السعر «كتابة مكرّرة» */
+    var body = Object.assign({ updated_at: new Date(Date.now() + (seqN = (seqN + 1) % 900)).toISOString() }, ch);
+    var r = await sbFetch('PATCH', '/rest/v1/products?id=eq.' + encodeURIComponent(p.id) + '&' + rest.join('&'), body, { Prefer: 'return=representation' });
     if (!r || r.error) return (r && r.error && (r.error.message || r.error)) || 'ما وصل ردّ';
     if (!Array.isArray(r.data) || !r.data.length) return 'السعر تغيّر من جهاز تاني — حدّث الصفحة';
     var old = {}; Object.keys(ch).forEach(function (k) { old[k] = p[k]; p[k] = ch[k]; });
-    try { if (g.GMTAudit) Object.keys(ch).forEach(function (k) { GMTAudit.log({ action: 'price_set', entity: 'products', entityId: p.id, entityName: p.name, field: k, oldValue: old[k], newValue: ch[k], reason: 'الأسعار تصنيف تصنيف', sovereign: false }); }); } catch (_) {}
-    if (ch.price) {
-      try { if (typeof syncPriceToStore === 'function') await syncPriceToStore(p); } catch (_) {}
-      try { if (g.GMTStoreSync && GMTStoreSync.setValueFields) await GMTStoreSync.setValueFields(p.id, { price: ch.price }); } catch (_) {}
-    }
+    Object.keys(ch).forEach(function (k) { log.push({ action: 'price_set', entity: 'products', entityId: p.id, entityName: p.name, field: k, oldValue: old[k], newValue: ch[k], reason: 'الأسعار تصنيف تصنيف', sovereign: false }); });
     return '';
   }
   function open() {
@@ -61,7 +60,7 @@
     var P; try { P = allProducts; } catch (_) { P = null; } if (!P || !P.length) { say('المنتجات لسّا عم تتحمّل — جرّب بعد لحظة', 'warning'); return; }
     css(); var o = doc.getElementById('gmt-pricewalk'); if (o) o.remove();
     var w = doc.createElement('div'); w.id = 'gmt-pricewalk'; w.setAttribute('data-gmt-modal', ''); w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'الأسعار تصنيف تصنيف');
-    var cur = null, all = false, onlyMiss = false, busy = false, T = [], ch = {};
+    var cur = null, all = false, onlyMiss = false, busy = false, prog = '', T = [], ch = {};
     function inStock(p) { return getTotal(p) > 0 || num(p.china) > 0 || num(p.germany) > 0; }
     function build() { T = tree(P.filter(function (p) { return p && p.id && (all || inStock(p)); })); }
     function dirtyN() { return Object.keys(ch).length; }
@@ -81,7 +80,7 @@
         (t ? '<div class="f"><button type="button" class="p" data-save>احفظ</button><button type="button" data-next' + (T.length < 2 ? ' disabled' : '') + '>التصنيف الجاي</button></div>' : '');
       foot();
     }
-    function foot() { var b = w.querySelector('[data-save]'); if (b) { b.disabled = busy || !dirtyN(); b.textContent = busy ? 'عم يحفظ…' : dirtyN() ? 'احفظ (' + dirtyN() + ' منتج)' : 'ما غيّرت شي'; } }
+    function foot() { var b = w.querySelector('[data-save]'); if (b) { b.disabled = busy || !dirtyN(); b.textContent = busy ? 'عم يحفظ ' + prog + '…' : dirtyN() ? 'احفظ (' + dirtyN() + ' منتج)' : 'ما غيّرت شي'; } }
     function norm(s) { return String(s).trim().replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[,٫]/g, '.'); }
     w.addEventListener('input', function (e) {
       var inp = e.target, tr = inp.closest && inp.closest('[data-pw]'); if (!tr) return; var id = tr.dataset.pw, p = P.find(function (x) { return String(x.id) === id; }), k = inp.dataset.f, s = norm(inp.value), c = ch[id] || {};
@@ -96,7 +95,11 @@
       if (bad) { say('راجع «' + bad + '»: لازم رقم أكبر من صفر', 'warning'); return; }
       if (warn.length && !(await GMTAsk.confirm(warn.slice(0, 8).join('\n') + (warn.length > 8 ? '\nو' + (warn.length - 8) + ' غيرهم' : '') + '\n\nأحفظهم هيك؟', { title: 'تأكّد من الأرقام', okText: 'احفظ' }))) return;
       busy = true; foot(); var ok = 0, err = [];
-      for (var i = 0; i < jobs.length; i++) { var m; try { m = await saveOne(jobs[i][0], jobs[i][1]); } catch (e) { m = (e && e.message) || 'خطأ'; } if (m) err.push(jobs[i][0].name + ': ' + m); else { ok++; delete ch[jobs[i][0].id]; } }
+      var log = [], q = jobs.slice(), done = 0, all_ = jobs.length;   /* ٤ سوا بدل واحد ورا واحد */
+      var run = async function () { var j; while ((j = q.shift())) { var m; try { m = await saveOne(j[0], j[1], log); } catch (e) { m = (e && e.message) || 'خطأ'; } if (m) err.push(j[0].name + ': ' + m); else { ok++; delete ch[j[0].id]; } done++; prog = done + ' من ' + all_; foot(); } };
+      prog = '0 من ' + all_; foot(); await Promise.all([run(), run(), run(), run()]); prog = '';
+      try { if (log.length && g.GMTAudit) { if (GMTAudit.logMany) GMTAudit.logMany(log); else log.forEach(function (x) { GMTAudit.log(x); }); } } catch (_) {}
+      if (ok && g.GMTStoreSync && GMTStoreSync.flushPrices) GMTStoreSync.flushPrices().then(function (r) { if (r && r.error) say('الأسعار انحفظت بالجرد، والمتجر بيتحدّث لحاله بعد شوي', 'warning'); }, function () {});
       busy = false; var sc = w.querySelector('.m'), y = sc ? sc.scrollTop : 0; paint(); sc = w.querySelector('.m'); if (sc) sc.scrollTop = y;
       if (err.length) GMTAsk.alert((ok ? 'انحفظ ' + ok + ' منتج. ' : '') + 'وما انحفظ:\n' + err.join('\n'), { title: 'في شي ما انحفظ' }); else say('انحفظت أسعار ' + ok + ' منتج', 'success');
     }

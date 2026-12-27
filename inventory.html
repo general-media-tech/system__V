@@ -7653,46 +7653,13 @@ const STORE_SB_URL   = 'https://tupldwylzrkjzqtaiscv.supabase.co';
 const STORE_SB_KEY   = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1cGxkd3lsenJranpxdGFpc2N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTEzNTQsImV4cCI6MjA5MTA2NzM1NH0.RKsdAg4v7TcuMhBepztJtRdTtsR-f8cMcoDXKmnZXO0';
 const STORE_SB_TABLE = 'gmt_store';
 
-async function syncPriceToStore(invProd) {
-  try {
-    // جلب سجل المتجر
-    const r = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=products`, {
-      headers: { 'apikey': STORE_SB_KEY, 'Authorization': 'Bearer ' + STORE_SB_KEY }
-    });
-    if (!r.ok) return;
-    const rows = await r.json();
-    const storeProducts = rows[0]?.products;
-    if (!Array.isArray(storeProducts)) return;
-
-    // البحث بالباركود
-    let changed = false;
-    const updated = storeProducts.map(sp => {
-      if (sp.barcode && sp.barcode === invProd.barcode) {
-        if (Math.abs((sp.price || 0) - (invProd.price || 0)) > 0.01) {
-          changed = true;
-          return { ...sp, price: invProd.price };
-        }
-      }
-      return sp;
-    });
-
-    if (!changed) return;
-
-    // حفظ التحديث
-    const w = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1`, {
-      method: 'PATCH',
-      headers: {
-        'apikey': STORE_SB_KEY, 'Authorization': 'Bearer ' + STORE_SB_KEY,
-        'Content-Type': 'application/json', 'Prefer': 'return=minimal'
-      },
-      body: JSON.stringify({ products: updated })
-    });
-
-    if (!w.ok) { showToast('⚠️ انحفظ السعر بالجرد، بس ما وصل للمتجر — جرّب احفظ المنتج مرّة تانية', 'warning'); return; }
-    showToast('🔄 تم تحديث السعر في المتجر تلقائياً', 'success');
-  } catch(e) {
-    console.warn('[syncPriceToStore] failed silently:', e.message);
-  }
+/* (INV-F82 · seq 2987/2989) الكتابة لحالها بتنلقط بـgmt-store-sync وبتنبعت للمتجر دفعة وحدة بشرط updated_at. هون بس منستعجلها.
+   كان هون ينزّل المتجر كلّه ويرفعه لكلّ منتج بلا شرط ⇒ بطء كبير، وممكن يمسح تعديل جهاز تاني */
+async function syncPriceToStore() {
+  if (!(window.GMTStoreSync && GMTStoreSync.flushPrices)) return;
+  const r = await GMTStoreSync.flushPrices();
+  if (r && r.error) showToast('⚠️ انحفظ السعر بالجرد، والمتجر بيتحدّث لحاله بعد شوي', 'warning');
+  else if (r && r.changed) showToast('🔄 تم تحديث السعر في المتجر تلقائياً', 'success');
 }
 
 // ============================================
@@ -11996,7 +11963,7 @@ async function bulkDoPrice() {
     const linked = targets.filter(p=>p.store_url&&p.barcode);
     if(ok&&linked.length){
       showToast(`🔄 جارٍ مزامنة ${linked.length} منتج مع المتجر...`,'info');
-      for(const p of linked) await syncPriceToStore(p).catch(()=>{});
+      await syncPriceToStore().catch(()=>{});
     }
   }
 }

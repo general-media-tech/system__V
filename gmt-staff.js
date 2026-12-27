@@ -446,8 +446,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     }
 
     if (method === 'PATCH' || method === 'POST') {
+      var cl = null; if (guarded && method === 'PATCH') try { cl = res.clone(); } catch (_) {}
       (async function () {
         try {
+          var empty = false; if (cl) try { var cj = JSON.parse(await cl.text()); empty = Array.isArray(cj) && !cj.length; } catch (_) {}
           var payload = null;
           try { payload = JSON.parse(bodyStr); } catch (e) { return; }
           if (!payload || Array.isArray(payload)) return;
@@ -463,7 +465,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
           /* إعادة القراءة بمرشّح id وحده: الكتابة المشروطة (…&updated_at=eq.القديم) تغيّر الحقل نفسه ⇒ المرشّح القديم لا يجد الصف */
           var idm = url.match(/[?&](id=eq\.[^&]+)/);
           var vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',');
-          var vr = await RF(vurl, { headers: (init && init.headers) || {} });
+          /* (بلاغ A/E على الأوردر 320) شرط التزامن ما انطبق ⇒ رجع بلا صفوف والمستدعي بيعيد لحاله — مو كتابة صامتة */
+          if (empty) { rec.verified = 'skip'; rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد'; save(); return; }
+          var vr = await RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' });
           if (!vr.ok) { rec.verified = 'skip'; save(); return; }
           var arr = await vr.json();
           var row = Array.isArray(arr) ? arr[0] : arr;
@@ -487,13 +491,16 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             var v = decodeURIComponent(m[2]);
             return m[1] === 'eq' ? [v] : v.replace(/^\(|\)$/g, '').split(',').map(function (s) { return s.replace(/^"|"$/g, ''); });
           };
-          var bad = keys.filter(function (k) {
+          var badOf = function () { return keys.filter(function (k) {
             if (payload[k] === null || payload[k] === undefined) return false;
             if (same(row[k], payload[k])) return false;
             var c = condOf(k);
             if (c && c.indexOf(String(row[k])) < 0) return false;
             return true;
-          });
+          }); };
+          var bad = badOf();
+          /* كتابة تانية لاحقة أو نسخة قراءة متأخّرة بتبيّن «ما تغيّر» للحظة ⇒ منعيد القراءة مرّة قبل ما نقول خطأ */
+          if (bad.length) { await new Promise(function (r) { setTimeout(r, 1500); }); var v2 = await RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' }); if (v2.ok) { var a2 = await v2.json(); row = (Array.isArray(a2) ? a2[0] : a2) || row; bad = badOf(); } }
           /* (بلاغ المالك 16 ك١ «silent_write (cost_price)» بالمشتريات) trigger القاعدة products_china_cost بيعيد كتابة cost_price بكلفة الصين
              المحسوبة تلقائياً (gmt_china_cost) — هاد تصميم لا فشل RLS ⇒ معلومة (info) مو خطأ حرج ولا تنبيه تيليغرام. */
           var dbAdj = bad.length && /\/rest\/v1\/products\?/.test(url) && bad.every(function (k) { return k === 'cost_price'; });
@@ -7698,7 +7705,7 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
   }
 
   /* كتابة السجل — لا تُبتلع الأخطاء بصمت (نمط P4) */
-  async function log(e) {
+  function rowOf(e) {
     const row = {
       at: (global.GMTClock && global.GMTClock.iso) ? global.GMTClock.iso() : new Date().toISOString(), actor: actor(), page: page(),
       action: e.action || 'manual_edit', entity: e.entity || null,
@@ -7715,6 +7722,12 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
       var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
       row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
     } catch (_) {}
+    return row;
+  }
+  async function log(e) { return post(rowOf(e)); }
+  /* (INV-F82) عدّة سطور بطلب واحد: حفظ ٢٠ سعر كان ٦٠ طلب للسجلّ */
+  async function logMany(list) { return list && list.length ? post(list.map(rowOf)) : true; }
+  async function post(row) {
     const { url, key } = creds();
     if (!url || !key) { console.error('[GMTAudit] لا مفاتيح قاعدة — لم يُسجَّل:', row); return false; }
     try {
@@ -7774,7 +7787,7 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     } catch (_) { return []; }
   }
 
-  global.GMTAudit = { require: require_, log, recent, isUnlocked: () => (Date.now() - unlockedAt) < SESSION_MS };
+  global.GMTAudit = { require: require_, log, logMany, recent, isUnlocked: () => (Date.now() - unlockedAt) < SESSION_MS };
 })(window);
 
 
