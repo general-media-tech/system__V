@@ -250,6 +250,27 @@
     return out.sort(function (x, y) { return (y.sure - x.sure) || (/اصلي|أصلي|original|orgenal/i.test(y.p.name) - /اصلي|أصلي|original|orgenal/i.test(x.p.name)); });
   }
 
-  g.GMTRelNet = { warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
+  /* (CAT-F21 · seq 2950 «شبكة علاقات المنتج تطلع في كل مكان حتى في الجرد») openById(معرّف) من أيّ شاشة: بيجيب اللي ناقصه لحاله (المحرّك + النافذة + المنتجات بلا كلفة).
+     o.all = قائمة الصفحة إذا عندها كلّ المنتجات بمواصفاتها · o.stock(p) = عدّ المخزون تبعها */
+  var LIB = null, SETP = null;
+  function lib(n, u) { return g[n] ? Promise.resolve() : new Promise(function (ok, bad) { var x = g.document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { bad(new Error(n)); }; g.document.head.appendChild(x); }); }
+  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261208a79'), lib('GMTKit', 'gmt-kit.js?v=20261215b785'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
+  async function api(q) { var D = g.GMT_DB.MAIN, r = await fetch(D.url + '/rest/v1/' + q, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+  function setp() {
+    if (SETP && Date.now() - SETP.at < 3e5) return SETP.p;
+    var p = (async function () {
+      var C = await api('inv_columns?select=key_name&is_branch=eq.true'), K = C.map(function (c) { return c.key_name; }).filter(function (k) { return /^[a-z_]+$/.test(k); }), A = [];
+      for (var i = 0; ; i += 1000) { var L = await api('products?select=id,name,price,image_url,category,cat_main,cat_sub,compat,specs,alt_names,brand' + (K.length ? ',' + K.join(',') : '') + '&order=id.asc&limit=1000&offset=' + i); A = A.concat(L); if (L.length < 1000) break; }
+      return { all: A, stock: function (x) { return K.reduce(function (s, k) { return s + (Number(x[k]) || 0); }, 0); } };
+    })();
+    SETP = { at: Date.now(), p: p }; p.catch(function () { SETP = null; }); return p;
+  }
+  async function openById(id, o) {
+    o = o || {}; var S; await libs(); S = o.all ? { all: o.all, stock: o.stock } : await setp();
+    var p = S.all.find(function (x) { return String(x.id) === String(id); }); if (!p) { SETP = null; throw new Error('المنتج مو بالقائمة'); }
+    return open(p, S.all, { stock: S.stock, onClose: o.onClose });
+  }
+
+  g.GMTRelNet = { openById: openById, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);
