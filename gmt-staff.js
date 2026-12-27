@@ -7730,10 +7730,28 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     } catch (_) {}
     return row;
   }
-  async function log(e) { return post(rowOf(e)); }
+  /* (سجلّ الأخطاء «نفس عملية الكتابة تكرّرت» · gmt_audit) كلّ حقل كان طلب لحاله بنفس اللحظة ⇒ السطور اللي بتجي سوا بتروح بطلب واحد.
+     القاعدة رفضت الدفعة (400) ⇒ ما انكتب منها شي ⇒ كلّ سطر لحاله حتى سطر غلط ما يضيّع الباقي · انقطاع/5xx ⇒ ما منعيد (ممكن تكون انكتبت) */
+  let batch = null;
+  function log(e) {
+    let row; try { row = rowOf(e); } catch (err) { return Promise.reject(err); }
+    if (!batch) {
+      const b = batch = { rows: [], p: null };
+      b.p = Promise.resolve().then(async () => {
+        batch = null;
+        if (b.rows.length < 2) return [await post(b.rows[0])];
+        const ok = await post(b.rows, true);
+        if (ok !== null) return b.rows.map(() => ok);
+        const out = []; for (const r of b.rows) out.push(await post(r));
+        return out;
+      });
+    }
+    const b = batch, i = b.rows.push(row) - 1;
+    return b.p.then((a) => a[i]);
+  }
   /* (INV-F82) عدّة سطور بطلب واحد: حفظ ٢٠ سعر كان ٦٠ طلب للسجلّ */
   async function logMany(list) { return list && list.length ? post(list.map(rowOf)) : true; }
-  async function post(row) {
+  async function post(row, quiet) {
     const { url, key } = creds();
     if (!url || !key) { console.error('[GMTAudit] لا مفاتيح قاعدة — لم يُسجَّل:', row); return false; }
     try {
@@ -7743,6 +7761,7 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
         body: JSON.stringify(row)
       });
       if (!r.ok) {
+        if (quiet && r.status === 400) return null;   /* دفعة مرفوضة: بتنعاد سطر سطر، والتنبيه من هناك */
         const d = await r.text().catch(() => '');
         console.error('[GMTAudit] فشل التسجيل', r.status, d);
         alert('⚠️ لم يُحفَظ سجلّ التدقيق (' + r.status + ').\nالتعديل قد يكون تمّ، لكن أثره غير مسجَّل.\n' +

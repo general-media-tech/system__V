@@ -47,6 +47,13 @@ const store = () => H.call('/rest/v1/gmt_store?id=eq.1&select=*', undefined, 'GE
     /* ② نفس القائمة: قيمة الشاشة الصريحة بتغلب سعر الجرد الناطر من قبلها */
     await pg.evaluate(async id => { GMTStoreSync.queuePrice(id, 99); await GMTSpecs.pushToStore({ id, barcode: 'WQD' }, { only: () => ({ price: 61 }) }); await GMTStoreSync.flushPrices(); }, D.id);
     ok((await store()).products.find(x => x.id === 's_d').price === 61, 'سعر المتجر الصريح ما انكتب فوقه');
+    /* ②ب شاشة ما لمست السعر (صورة · مواصفات) ⇐ سعر الجرد الناطر بيوصل، والاسم كمان */
+    await pg.evaluate(async id => { GMTStoreSync.queuePrice(id, 64); GMTStoreSync.queueName(id, 'اسم D الجديد'); await GMTSpecs.pushToStore({ id, barcode: 'WQD' }, { only: () => ({ images: ['https://x.example/d.jpg'] }) }); await GMTStoreSync.flushPrices(); }, D.id);
+    { const x = (await store()).products.find(y => y.id === 's_d'); ok(x.price === 64 && x.name === 'اسم D الجديد' && x.images.length === 1, 'حفظ صورة ما بيسقّط سعر ولا اسم ناطر: ' + x.price + ' · ' + x.name); }
+    /* ②ج عائلة: الشاشة كتبت سعر خيار ⇐ بيغلب لهالخيار بس، والخيار التاني سعره الناطر بيوصل */
+    { const r0 = await store(); await H.call('/rest/v1/gmt_store?id=eq.1', { updated_at: new Date().toISOString(), products: r0.products.concat([{ id: 's_f', name: 'عائلة', price: 10, images: [], options: [{ type: 'القياس', affectsPrice: true, values: [{ name: '1', inv_id: B.id, price: 10 }, { name: '2', inv_id: C.id, price: 20 }] }] }]) }, 'PATCH');
+      await pg.evaluate(async ([b, c]) => { GMTStoreSync.queuePrice(b, 11); GMTStoreSync.queuePrice(c, 22); await GMTStoreSync.write(ps => ({ products: ps.map(x => x.id !== 's_f' ? x : Object.assign({}, x, { options: [Object.assign({}, x.options[0], { values: x.options[0].values.map(v => v.inv_id === b ? Object.assign({}, v, { price: 15 }) : v) })] })) })); await GMTStoreSync.flushPrices(); }, [B.id, C.id]);
+      const v = (await store()).products.find(x => x.id === 's_f').options[0].values.map(x => x.price); ok(v[0] === 15 && v[1] === 22, 'سعر الخيار الصريح بيضلّ والخيار التاني بيوصل: ' + v); }
     /* ③ ما نجح ⇐ الشاشة بتعرف، بنفس الرسائل */
     const tryIt = mode => pg.evaluate(async ([id, mode]) => { window.__q.mode = mode; try { return JSON.stringify(await GMTSpecs.pushToStore({ id, barcode: 'WQA' }, { only: () => ({ name: 'لازم ما ينكتب' }) })); } catch (e) { return e.message; } finally { window.__q.mode = ''; } }, [A.id, mode]);
     const e1 = await tryIt('busy'), e2 = await tryIt('500'); ok(e1 === 'الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة' && e2 === 'حفظ المتجر HTTP 500' && (await store()).products.find(x => x.id === 's_a').name === 'قائمة A', 'تصادم ٣ مرّات أو 500 ⇐ خطأ وما انكتب: ' + e1 + ' | ' + e2);

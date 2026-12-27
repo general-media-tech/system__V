@@ -2245,7 +2245,7 @@ tr.inv-grp-sep span,.inv-grp-sep-card span{display:inline-block;font-size:12px;f
 <script src="gmt-tools.js?v=20261215b2086"></script>
 <script src="gmt-planbadge.js?v=20261207a68"></script><!-- (PUR-F21 دَين ①) «🛒 بخطّة شراء» -->
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2024"></script>
+<script src="gmt-account.js?v=20261215b2091"></script>
 <style id="gmt-cv-grid">
 /* (٧ ط · «تعليق وتقطيع») البطاقات والصفوف خارج الشاشة لا تُرسم حتى تقترب */
 #cards-grid > *{content-visibility:auto;contain-intrinsic-size:auto 260px}
@@ -2334,7 +2334,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b2021" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1522"></script>
-  <script src="gmt-auth.js?v=20261215b2021"></script>
+  <script src="gmt-auth.js?v=20261215b2091"></script>
   <script src="gmt-scan.js?v=20261215b2025"></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-custody.js?v=20261215b2021" defer></script><!-- (ACC-D06) «عند ناس» -->
@@ -2345,10 +2345,11 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
 <script src="gmt-gallery.js?v=20261127b45" defer></script>
 <script src="gmt-product-edit.js?v=20261215b2081" defer></script>
 <script src="gmt-enrich-queue.js?v=20261215b391"></script>
+<script src="gmt-enrich-new.js?v=20261215b2081" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-labels.js?v=20261215b2021"></script>
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-<script src="gmt-staff.js?v=20261215b2054"></script>
+<script src="gmt-staff.js?v=20261215b2091"></script>
 <script src="gmt-prodmoves.js?v=20261215b1874"></script>
 <script src="gmt-photoboard.js?v=20261215b391"></script><!-- (INV-D05) لوحة التصوير -->
 <script src="gmt-stockproof.js?v=20261215b785" defer></script><!-- (INV-F03) المخزون مقابل المستندات -->
@@ -5267,8 +5268,12 @@ async function gmtEnrichPick() {
   if (!list.length) { showToast('لا منتجات في «' + name + '»', 'warning'); return; }
   /* مع الفلتر مفتاحٌ آخر للطابور: لا يختلط استئناف «إضاءة» كلّها باستئناف «إضاءة بلا مواصفات» */
   const qk = k + (f.specs || f.store ? '|' + (f.specs || '') + '|' + (f.store || '') : '');
+  invEnrichOpen(list, qk, name, { fresh: !!sel.fresh || isR, resumeFresh: isR && !sel.fresh });
+}
+/* (BRAIN-F38) نفس الطابور، وبينفتح كمان من فاتورة الشراء (gmt-enrich-new.js) */
+function invEnrichOpen(list, key, title, opt) {
   GMTEnrichQueue.open({
-    key: qk, title: name, products: list, operator: posWho(), fresh: !!sel.fresh || isR, resumeFresh: isR && !sel.fresh,
+    key, title, products: list, operator: posWho(), fresh: !!(opt && opt.fresh), resumeFresh: !!(opt && opt.resumeFresh),
     /* (TASK-0256 · المالك seq 177 «شاشة مراجعة واحدة») «✏️ راجِعه في صفحة المنتج» ⇐ صفحة التعديل نفسها مُعبّأة بما جهّزه العقل */
     openEdit: (p, prefill, done) => invOpenFullEdit(p.id, { prefill, onSaved: (p2) => done && done(p2) }),
     /* الحفظ متحقَّق: صفٌّ عاد من الخادم وإلّا فلم يُحفظ (الرفض الصامت لا يُقال «حُفظ») */
@@ -5316,15 +5321,19 @@ async function gmtStoreProductOf(p) {
 }
 /* يكتب المواصفات (كما يعرضها المتجر) والتوافق والوصف لمنتج المتجر المربوط — كتابةٌ مشروطة متحقَّقة كالجسر.
    الوصف: وصفك أوّلاً ثمّ ما بقي من المكتوب في المتجر (storeDesc — ما لم تحذفه في المراجعة؛ null ⇒ يبقى كلّه). لا مربوط ⇒ null */
+/* (INV-F84) كلّ كتابات قائمة المتجر من الجرد بدور gmt-store-sync: رفعة ورا رفعة · ٦٠ث · بشرط updated_at.
+   fn(المنتجات الطازجة) ⇐ { products } بينكتب · null ⇐ ما في شي ينكتب. ما نجح ⇐ خطأ */
+async function invStoreWrite(fn, conflict) {
+  if (!(window.GMTStoreSync && GMTStoreSync.write)) throw new Error('أداة حفظ المتجر ما تحمّلت — حدّث الصفحة. لم يُكتب شيء بالمتجر');
+  try { return await GMTStoreSync.write(fn, { read: st => 'المتجر HTTP ' + st, none: 'سجلّ المتجر غير موجود', conflict }); } finally { _gmtStoreCat = null; }
+}
 async function gmtStorePushSpecs(p, patch, storeDesc) {
   /* (TASK-0200) المصدر الواحد في gmt-specs.js (والمتجر يُعرف أيضاً بالباركود) — وهذا احتياطٌ إن لم يُحمَّل */
   if (window.GMTSpecs && GMTSpecs.pushToStore && window.GMT_DB && GMT_DB.STORE) { const r = await GMTSpecs.pushToStore(p, { specs: patch.specs, compat: patch.compat, storeDesc }); _gmtStoreCat = null; return r; }
-  const H = { apikey: STORE_SB_KEY, Authorization: 'Bearer ' + STORE_SB_KEY };
   const sp0 = patch.specs || p.specs, rowsOut = window.GMTSpecs ? GMTSpecs.forStore(sp0) : [];
   const myDesc = window.GMTSpecs ? GMTSpecs.meta(sp0).desc : '';
-  for (let i = 0; i < 3; i++) {
-    const rec = await gmtStoreCatalog(true);
-    const prods = Array.isArray(rec.products) ? rec.products : [], sp = gmtStoreFind(prods, p);
+  const out = await invStoreWrite(prods => {
+    const sp = gmtStoreFind(prods, p);
     if (!sp) return null;
     const mine = String(myDesc || '').split('\n').map(x => x.trim()).filter(Boolean);
     const keep = (storeDesc == null ? String(sp.description || '') : String(storeDesc)).split('\n').map(x => x.trim()).filter(x => x && mine.indexOf(x) === -1);
@@ -5332,44 +5341,29 @@ async function gmtStorePushSpecs(p, patch, storeDesc) {
     const desc = mine.concat(keep).join('\n');
     if (desc || storeDesc != null) upd.description = desc;
     const next = prods.map(x => x === sp ? Object.assign({}, x, upd) : x);
-    let url = `${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id`; const body = { products: next };
-    if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-    const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-    if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-    const rows = await w.json().catch(() => null);
-    if (Array.isArray(rows) && rows.length) { _gmtStoreCat = null; try { localStorage.removeItem('sbc_store'); } catch (_) {} return { id: sp.id, specs: rowsOut.length }; }
-    _gmtStoreCat = null;
-  }
-  throw new Error('الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة');
+    return { products: next, ret: { id: sp.id, specs: rowsOut.length } };
+  }, 'الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة');
+  return out ? out.ret : null;
 }
 window.gmtStorePushSpecs = gmtStorePushSpecs;
 /* صورٌ إضافية لمنتج المتجر المربوط (store_url «#product=<id>») — على كتالوج المتجر الطازج وكتابةٌ مشروطة متحقَّقة (كالجسر · TASK-0161) */
 async function gmtStoreAddImages(p, urls) {
   const m = /#product=([^&]+)/.exec(String(p.store_url || ''));
   if (!m) throw new Error('هذا المنتج غير مربوط بالمتجر بعد — اربطه من «الجسر» أوّلاً');
-  const sid = decodeURIComponent(m[1]), H = { apikey: STORE_SB_KEY, Authorization: 'Bearer ' + STORE_SB_KEY };
+  const sid = decodeURIComponent(m[1]);
   /* (seq 223) منتجٌ هو خيارٌ في منتج متجر ⇐ الصورة لقيمة الخيار (إن لم تكن لها صورة) لا لمعرض المنتج كلّه */
   if (window.GMTSpecs && GMTSpecs.linkOf && GMTSpecs.addImageToStore) {
     try { const rc = await gmtStoreCatalog(true), lk = GMTSpecs.linkOf(Array.isArray(rc.products) ? rc.products : [], p); if (lk && lk.opt) { const u0 = (urls || []).filter(Boolean)[0]; if (u0) await GMTSpecs.addImageToStore(p, u0); return; } } catch (_) {}
   }
-  for (let i = 0; i < 3; i++) {
-    const r = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id,products,updated_at`, { headers: H });
-    if (!r.ok) throw new Error('المتجر HTTP ' + r.status);
-    const rec = (await r.json())[0]; if (!rec) throw new Error('سجلّ المتجر غير موجود');
-    const prods = Array.isArray(rec.products) ? rec.products : [], sp = prods.find(x => String(x.id) === String(sid));
+  await invStoreWrite(prods => {
+    const sp = prods.find(x => String(x.id) === String(sid));
     if (!sp) throw new Error('منتج المتجر المربوط لم يعد موجوداً');
     const imgs = (sp.images || []).slice(); let add = 0;
     urls.forEach(u => { if (u && imgs.indexOf(u) === -1) { imgs.push(u); add++; } });
-    if (!add) return;
+    if (!add) return null;
     const next = prods.map(x => String(x.id) === String(sid) ? Object.assign({}, x, { images: imgs }) : x);
-    let url = `${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id`; const body = { products: next };
-    if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-    const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-    if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-    const rows = await w.json().catch(() => null);
-    if (Array.isArray(rows) && rows.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} return; }
-  }
-  throw new Error('لم تُحفظ في المتجر (الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة)');
+    return { products: next };
+  }, 'لم تُحفظ في المتجر (الكتالوج يتغيّر من جهةٍ أخرى أو الكتابة مرفوضة)');
 }
 
 /* ══ (11 ت١ · طلب المالك) «زر ينقلني على أداة إدارة المنتجات أو إدارة هذا المنتج لأعدّل وصفه ورابطه في المتجر وكل شيء —
@@ -9094,25 +9088,16 @@ async function invShareImages(p, oldImgs, newImgs) {
   const own = (/#product=([^&]+)/.exec(String(p.store_url || '')) || [])[1];
   const sids = [...new Set(sibs.map(x => (/#product=([^&]+)/.exec(String(x.store_url || '')) || [])[1]).filter(s => s && s !== own).map(decodeURIComponent).concat(famSp ? [String(famSp.id)] : []))];
   if (sids.length) {
-    for (let i = 0; i < 3; i++) {
-      const g = await fetch(`${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id,products,updated_at`, { headers: H });
-      if (!g.ok) throw new Error('المتجر HTTP ' + g.status);
-      const rec = (await g.json())[0]; if (!rec) break;
+    await invStoreWrite(prods => {
       let ch = false;
-      const next = (Array.isArray(rec.products) ? rec.products : []).map(sp => {
+      const next = prods.map(sp => {
         if (sids.indexOf(String(sp.id)) === -1) return sp;
         const cur = Array.isArray(sp.images) ? sp.images : [], nx = after(cur);
         if (JSON.stringify(nx) === JSON.stringify(cur)) return sp;
         ch = true; return Object.assign({}, sp, { images: nx });
       });
-      if (!ch) break;
-      let url = `${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id`; const body = { products: next };
-      if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-      const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-      if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-      const rows = await w.json().catch(() => null);
-      if (Array.isArray(rows) && rows.length) { _gmtStoreCat = null; try { localStorage.removeItem('sbc_store'); } catch (_) {} break; }
-    }
+      return ch ? { products: next } : null;
+    }, 'الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
   }
   if (done) showToast('🖼️ وطُبّقت الصور وترتيبها على ' + done + ' منتج ' + (famSp ? 'من عائلة «' + (famSp.name || '') + '»' : 'يشاركه الصور نفسها') + (sids.length ? ' (وفي المتجر)' : ''), 'success');
   try { renderAll(); } catch (_) {}
@@ -10962,7 +10947,6 @@ function _simImgs(p, isStore) {
 /* (المالك seq 213 «إن وجدتَ المطابق أعطني الربط — ولكن افتح لي صفحة تعديل بيانات المنتج») ربطٌ مباشر من هنا كما يفعل الجسر (mlSave):
    المتجر ⇐ باركود الجرد والسعر الموحّد وصورة الجرد ومواصفاته · الجرد ⇐ السعر ورابط المنتج في المتجر — ثمّ صفحة تعديل المنتج */
 async function simLinkDirect(invP, sid) {
-  const H = { apikey: STORE_SB_KEY, Authorization: 'Bearer ' + STORE_SB_KEY };
   const rec0 = await gmtStoreCatalog(true), sp0 = (rec0.products || []).find(x => String(x.id) === String(sid));
   if (!sp0) throw new Error('منتج المتجر لم يعد موجوداً');
   let price = Number(invP.price) || 0;
@@ -10975,23 +10959,15 @@ async function simLinkDirect(invP, sid) {
     if (k === 'take') price = sPrice;
   }
   const barcode = String(invP.barcode || sp0.barcode || '').trim();
-  for (let i = 0; i < 3; i++) {
-    const rec = i ? await gmtStoreCatalog(true) : rec0, prods = Array.isArray(rec.products) ? rec.products : [];
+  await invStoreWrite(prods => {
     if (!prods.some(x => String(x.id) === String(sid))) throw new Error('منتج المتجر لم يعد موجوداً');
     const next = prods.map(x => {
       if (String(x.id) !== String(sid)) return x;
       const imgs = Array.isArray(x.images) ? x.images.slice() : []; if (invP.image_url && imgs.indexOf(invP.image_url) === -1) imgs.push(invP.image_url);
       return Object.assign({}, x, { barcode, price, images: imgs }, (window.GMTSpecs && GMTSpecs.storeFields) ? GMTSpecs.storeFields(invP, x) : {});
     });
-    let url = `${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id`; const body = { products: next };
-    if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-    const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-    if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-    const rows = await w.json().catch(() => null);
-    _gmtStoreCat = null; try { localStorage.removeItem('sbc_store'); } catch (_) {}
-    if (Array.isArray(rows) && rows.length) break;
-    if (i === 2) throw new Error('الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
-  }
+    return { products: next };
+  }, 'الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
   const store_url = invStoreLink('#product=' + encodeURIComponent(sid));
   const patch = { price, store_url }; if (!invP.barcode && barcode) patch.barcode = barcode;
   const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${encodeURIComponent(invP.id)}`, patch);
@@ -11454,9 +11430,7 @@ async function _varCreate(f, root) {
         if (_g.length) throw new Error('انحذف من الجرد (أو دُمج بغيره): ' + _g.map(m => m.p.name).join('، ') + ' — حدّث الصفحة. لم يُكتب شيء بالمتجر'); } }
   } catch (er) { if (/انحذف من الجرد/.test(String(er && er.message))) throw er; }
   const newId = baseSp ? String(baseSp.id) : 'p_' + Date.now();
-  const H = { apikey: STORE_SB_KEY, Authorization: 'Bearer ' + STORE_SB_KEY };
-  for (let i = 0; i < 3; i++) {
-    const rec = i ? await gmtStoreCatalog(true) : rec0, prods = Array.isArray(rec.products) ? rec.products : [];
+  await invStoreWrite(prods => {
     const cur = prods.find(x => String(x.id) === newId) || null;
     const imgs = [...new Set((cur && Array.isArray(cur.images) ? cur.images : []).concat(values.map(v => v.image)).filter(Boolean))];
     /* (seq 223) مجموعةٌ بالاسم نفسه موجودة ⇒ قيمها التي ليست لهؤلاء الأعضاء (ولا بأسمائهم) تبقى — لا يُمحى خيارٌ قائم */
@@ -11473,15 +11447,8 @@ async function _varCreate(f, root) {
     else if (!b.category_id) throw new Error('اختر قسماً في المتجر');
     let next = cur ? prods.map(x => String(x.id) === newId ? b : x) : prods.concat([b]);
     if (drop && others.length) next = next.filter(x => !others.includes(String(x.id)));
-    let url = `${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id`; const body = { products: next };
-    if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-    const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-    if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-    const rows = await w.json().catch(() => null);
-    _gmtStoreCat = null; try { localStorage.removeItem('sbc_store'); } catch (_) {}
-    if (Array.isArray(rows) && rows.length) break;
-    if (i === 2) throw new Error('الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
-  }
+    return { products: next };
+  }, 'الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
   const store_url = invStoreLink('#product=' + encodeURIComponent(newId));
   for (const m of mem) {
     const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${encodeURIComponent(m.p.id)}`, { store_url });
@@ -11524,9 +11491,7 @@ function _varOptSection(prods) {
 }
 /* ربط قيمة خيارٍ قائمة بمنتج جرد: القيمة ⇐ inv_id والباركود (والمواصفات والتوافق والصورة إن نقصت) · الجرد ⇐ store_url للمنتج الأساسيّ */
 async function _varMapOpt(sid, oi, vi, q) {
-  const H = { apikey: STORE_SB_KEY, Authorization: 'Bearer ' + STORE_SB_KEY };
-  for (let i = 0; i < 3; i++) {
-    const rec = await gmtStoreCatalog(true), prods = Array.isArray(rec.products) ? rec.products : [];
+  await invStoreWrite(prods => {
     const t = prods.find(x => x && String(x.id) === String(sid)); if (!t) throw new Error('منتج المتجر لم يعد موجوداً');
     const other = gmtStoreFind(prods, q); if (other) throw new Error('«' + q.name + '» مربوطٌ سلفاً بـ«' + (other.name || '') + '»');
     const o = t.options && t.options[oi], v = o && o.values && o.values[vi]; if (v == null) throw new Error('الخيار تغيّر — أعد فتح الأداة');
@@ -11537,14 +11502,8 @@ async function _varMapOpt(sid, oi, vi, q) {
     if (!(cur.specs && cur.specs.length) && sf.specs && sf.specs.length) nv.specs = sf.specs;
     if (!cur.compat && sf.compat) nv.compat = sf.compat;
     const next = prods.map(x => x !== t ? x : Object.assign({}, x, { options: x.options.map((g, gi) => gi !== oi ? g : Object.assign({}, g, { values: g.values.map((w, wi) => wi === vi ? nv : w) })) }));
-    let url = `${STORE_SB_URL}/rest/v1/${STORE_SB_TABLE}?id=eq.1&select=id`; const body = { products: next };
-    if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-    const w = await fetch(url, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-    if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-    const rows = await w.json().catch(() => null); _gmtStoreCat = null;
-    if (Array.isArray(rows) && rows.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} break; }
-    if (i === 2) throw new Error('الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
-  }
+    return { products: next };
+  }, 'الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
   const store_url = invStoreLink('#product=' + encodeURIComponent(sid));
   const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${encodeURIComponent(q.id)}`, { store_url });
   if (error) throw new Error('الجرد: ' + error);
@@ -16923,14 +16882,14 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2094"></script>
-<script src="gmt-selfcheck.js?v=20261215b1212"></script>
+<script src="gmt-pwa.js?v=20261215b2091"></script>
+<script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2081"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2094"></script>
-<script src="gmt-store-sync.js?v=20261215b2081" defer></script>
+<script src="gmt-whatsnew.js?v=20261215b2091"></script>
+<script src="gmt-store-sync.js?v=20261215b2091" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
 <script src="gmt-merge-review.js?v=20261215b2081" defer></script>
