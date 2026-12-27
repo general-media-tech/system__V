@@ -152,6 +152,55 @@ throw new Error((res && res.status ? 'HTTP ' + res.status + ' ' : '') + why.slic
 });
 });
 }
+function sendQty(op) {
+return __awaiter(this, void 0, void 0, function () {
+var keys, i, br, d, r, _1;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+keys = Object.keys(op.deltas || {});
+i = 0;
+_a.label = 1;
+case 1:
+if (!(i < keys.length)) return [3, 5];
+br = keys[i], d = Number(op.deltas[br]) || 0;
+if (!d || (op.done && op.done[br]))
+return [3, 4];
+if (g.GMTStockCtx)
+g.GMTStockCtx('manual', op.id);
+return [4, g.GMTStock.move(d > 0 ? 'add' : 'deduct', op.pid, br, Math.abs(d), op.id + ':' + br)];
+case 2:
+r = _a.sent();
+if (!r || !r.ok)
+throw new Error(r && (r.net || r.unknown) ? 'timeout' : (r && r.error) || 'ما تعدّلت الكمّية');
+op.done = op.done || {};
+op.done[br] = 1;
+return [4, put(op)];
+case 3:
+_a.sent();
+_a.label = 4;
+case 4:
+i++;
+return [3, 1];
+case 5:
+_a.trys.push([5, 7, , 8]);
+return [4, call('/rest/v1/products?id=eq.' + encodeURIComponent(op.pid), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ qty_manual_reason: op.why, qty_manual_at: op.at }) })];
+case 6:
+_a.sent();
+return [3, 8];
+case 7:
+_1 = _a.sent();
+return [3, 8];
+case 8:
+try {
+g.GMTAudit && g.GMTAudit.log && g.GMTAudit.log({ action: 'qty_manual_offline', entity: 'products', entityId: op.pid, entityName: op.name, reason: op.why, meta: { deltas: op.deltas, at_device: op.at, by: op.by } });
+}
+catch (_) { }
+return [2];
+}
+});
+});
+}
 function syncNow() {
 return __awaiter(this, void 0, void 0, function () {
 var sent, all, i, op, e_2;
@@ -167,27 +216,33 @@ all = _a.sent();
 i = 0;
 _a.label = 2;
 case 2:
-if (!(i < all.length)) return [3, 13];
+if (!(i < all.length)) return [3, 15];
 op = all[i];
-if (op.type === 'refund')
-return [3, 12];
+if (op.type === 'refund' || (op.type === 'qty' && !g.GMTStock) || (op.type === 'remit' && !g.GMTCashTx))
+return [3, 14];
 _a.label = 3;
 case 3:
-_a.trys.push([3, 10, , 12]);
+_a.trys.push([3, 12, , 14]);
 if (!(op.type === 'expense')) return [3, 5];
 return [4, sendExpense(op)];
 case 4:
 _a.sent();
-return [3, 8];
+return [3, 10];
 case 5:
 if (!(op.type === 'remit')) return [3, 7];
 return [4, sendRemit(op)];
 case 6:
 _a.sent();
-return [3, 8];
-case 7: return [3, 12];
-case 8: return [4, del(op.id)];
-case 9:
+return [3, 10];
+case 7:
+if (!(op.type === 'qty')) return [3, 9];
+return [4, sendQty(op)];
+case 8:
+_a.sent();
+return [3, 10];
+case 9: return [3, 14];
+case 10: return [4, del(op.id)];
+case 11:
 _a.sent();
 sent++;
 if (op.tg && H.telegram) {
@@ -196,21 +251,21 @@ H.telegram(op.tg + '\n(انحفظ بلا إنترنت ووصل هلّق)');
 }
 catch (_) { }
 }
-return [3, 12];
-case 10:
+return [3, 14];
+case 12:
 e_2 = _a.sent();
 if (isNet(e_2))
-return [3, 13];
+return [3, 15];
 op.err = String((e_2 && e_2.message) || e_2).slice(0, 160);
 return [4, put(op)];
-case 11:
+case 13:
 _a.sent();
-return [3, 12];
-case 12:
+return [3, 14];
+case 14:
 i++;
 return [3, 2];
-case 13: return [4, paint()];
-case 14:
+case 15: return [4, paint()];
+case 16:
 _a.sent();
 if (sent && H.toast)
 H.toast('✅ انبعت ' + sent + ' من المحفوظ بلا إنترنت', 'ok');
@@ -229,7 +284,7 @@ return running;
 }
 function cacheHistory(branch, invoices) {
 return __awaiter(this, void 0, void 0, function () {
-var last, ids, map, k, r, _1;
+var last, ids, map, k, r, _2;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -271,7 +326,7 @@ case 10:
 _a.sent();
 return [3, 12];
 case 11:
-_1 = _a.sent();
+_2 = _a.sent();
 return [3, 12];
 case 12: return [2];
 }
@@ -280,7 +335,7 @@ case 12: return [2];
 }
 function warm(branch) {
 return __awaiter(this, void 0, void 0, function () {
-var _a, _b, r, _c, _d, _2;
+var _a, _b, r, _c, _d, _3;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -308,7 +363,7 @@ _e.sent();
 _e.label = 6;
 case 6: return [3, 8];
 case 7:
-_2 = _e.sent();
+_3 = _e.sent();
 return [3, 8];
 case 8: return [2];
 }
@@ -319,7 +374,7 @@ var history = function (branch) { return kvGet('hist:' + branch).then(function (
 var items = function (branch, invId) { return kvGet('items:' + branch).then(function (m) { return (m && m[invId]) || []; }).catch(function () { return []; }); };
 function runRefund(id) {
 return __awaiter(this, void 0, void 0, function () {
-var op, r, _a, _3;
+var op, r, _a, _4;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0: return [4, list()];
@@ -355,7 +410,7 @@ H.toast && H.toast('هالمرتجع منفَّذ من قبل — انشطب م�
 return [2];
 case 8: return [3, 10];
 case 9:
-_3 = _b.sent();
+_4 = _b.sent();
 return [3, 10];
 case 10:
 H.openRefund(op);
@@ -366,10 +421,10 @@ return [2];
 }
 var done = function (id) { return del(id).then(paint); };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-var LABEL = { expense: '💸 مصروف', remit: '📤 تحويل للإدارة', refund: '↩️ مرتجع' };
+var LABEL = { expense: '💸 مصروف', remit: '📤 تحويل للإدارة', refund: '↩️ مرتجع', qty: '📦 تعديل كمّية' };
 function paint() {
 return __awaiter(this, void 0, void 0, function () {
-var all, _4, b, p;
+var all, _5, b, p;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -382,7 +437,7 @@ case 2:
 all = _a.sent();
 return [3, 4];
 case 3:
-_4 = _a.sent();
+_5 = _a.sent();
 return [3, 4];
 case 4:
 count = all.length;
@@ -431,7 +486,7 @@ w.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:9500;bac
 btn = 'border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;';
 w.innerHTML = '<div style="width:100%;max-width:460px;max-height:80vh;overflow:auto;background:#fff;border-radius:18px;padding:16px"><div style="font-weight:900;font-size:16px;color:#0f172a">محفوظة على هالجهاز</div>' +
 all.map(function (o) {
-return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px"><b>' + LABEL[o.type] + '</b> — ' + esc(o.label || '') +
+return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px"><b>' + LABEL[o.type] + '</b> — <bdi dir="auto">' + esc(o.label || '') + '</bdi>' +
 (o.err ? '<div style="color:#b91c1c;font-size:12px;font-weight:800;margin-top:4px">⚠️ ' + esc(o.err) + '</div>' : '') +
 '<div style="display:flex;gap:8px;margin-top:8px">' +
 (o.type === 'refund' ? '<button type="button" data-offq-run="' + o.id + '" style="' + btn + 'background:#047857;color:#fff">نفّذ المرتجع</button>' : '') +

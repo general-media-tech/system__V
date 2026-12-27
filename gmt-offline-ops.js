@@ -80,13 +80,27 @@
     if (/duplicate key|23505/i.test(why) && /transfer_number/i.test(why)) return;   /* وصل من قبل */
     throw new Error((res && res.status ? 'HTTP ' + res.status + ' ' : '') + why.slice(0, 140));
   }
+  /* (INV-F79) تعديل كمّية يدوي: بينبعت **الفرق** بمسار المخزون الوحيد، برقم عمليّة ثابت (فرادة op_key بالقاعدة) ⇒ ما بيتكرّر
+     وما بيدوس على بيع صار بالأثناء */
+  async function sendQty(op) {
+    var keys = Object.keys(op.deltas || {});
+    for (var i = 0; i < keys.length; i++) {
+      var br = keys[i], d = Number(op.deltas[br]) || 0; if (!d || (op.done && op.done[br])) continue;
+      if (g.GMTStockCtx) g.GMTStockCtx('manual', op.id);
+      var r = await g.GMTStock.move(d > 0 ? 'add' : 'deduct', op.pid, br, Math.abs(d), op.id + ':' + br);
+      if (!r || !r.ok) throw new Error(r && (r.net || r.unknown) ? 'timeout' : (r && r.error) || 'ما تعدّلت الكمّية');
+      op.done = op.done || {}; op.done[br] = 1; await put(op);
+    }
+    try { await call('/rest/v1/products?id=eq.' + encodeURIComponent(op.pid), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ qty_manual_reason: op.why, qty_manual_at: op.at }) }); } catch (_) {}
+    try { g.GMTAudit && g.GMTAudit.log && g.GMTAudit.log({ action: 'qty_manual_offline', entity: 'products', entityId: op.pid, entityName: op.name, reason: op.why, meta: { deltas: op.deltas, at_device: op.at, by: op.by } }); } catch (_) {}
+  }
   async function syncNow() {
     if (!H || (g.navigator && navigator.onLine === false)) return { sent: 0 };
     var sent = 0, all = await list();
     for (var i = 0; i < all.length; i++) {
-      var op = all[i]; if (op.type === 'refund') continue;
+      var op = all[i]; if (op.type === 'refund' || (op.type === 'qty' && !g.GMTStock) || (op.type === 'remit' && !g.GMTCashTx)) continue;
       try {
-        if (op.type === 'expense') await sendExpense(op); else if (op.type === 'remit') await sendRemit(op); else continue;
+        if (op.type === 'expense') await sendExpense(op); else if (op.type === 'remit') await sendRemit(op); else if (op.type === 'qty') await sendQty(op); else continue;
         await del(op.id); sent++;
         if (op.tg && H.telegram) { try { H.telegram(op.tg + '\n(انحفظ بلا إنترنت ووصل هلّق)'); } catch (_) {} }
       } catch (e) {
@@ -146,7 +160,7 @@
 
   /* ── الشارة والقائمة ── */
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var LABEL = { expense: '💸 مصروف', remit: '📤 تحويل للإدارة', refund: '↩️ مرتجع' };
+  var LABEL = { expense: '💸 مصروف', remit: '📤 تحويل للإدارة', refund: '↩️ مرتجع', qty: '📦 تعديل كمّية' };
   async function paint() {
     var all = []; try { all = await list(); } catch (_) {}
     count = all.length;
@@ -167,7 +181,7 @@
     var btn = 'border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;';
     w.innerHTML = '<div style="width:100%;max-width:460px;max-height:80vh;overflow:auto;background:#fff;border-radius:18px;padding:16px"><div style="font-weight:900;font-size:16px;color:#0f172a">محفوظة على هالجهاز</div>' +
       all.map(function (o) {
-        return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px"><b>' + LABEL[o.type] + '</b> — ' + esc(o.label || '') +
+        return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px"><b>' + LABEL[o.type] + '</b> — <bdi dir="auto">' + esc(o.label || '') + '</bdi>' +
           (o.err ? '<div style="color:#b91c1c;font-size:12px;font-weight:800;margin-top:4px">⚠️ ' + esc(o.err) + '</div>' : '') +
           '<div style="display:flex;gap:8px;margin-top:8px">' +
           (o.type === 'refund' ? '<button type="button" data-offq-run="' + o.id + '" style="' + btn + 'background:#047857;color:#fff">نفّذ المرتجع</button>' : '') +
