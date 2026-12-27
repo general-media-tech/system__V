@@ -633,7 +633,9 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
   }
   function day(r) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(r.inv_date || r.date || r.created_at || '')); return m ? +m[3] + '/' + +m[2] + '/' + m[1] : ''; }
   function paper(r) { var m = /^(?:[^\d]*\d*\/)?\s*0*(\d{2,6})$/.exec(String(r.supplier_inv || '').trim()); return m ? 'ورقة ' + m[1] : ''; }
-  function of(r) { if (!r) return ''; if (!r.supplier && !r.inv_date) return String(r.inv_number || (r.id != null ? '#' + r.id : '')); return [sup(r), day(r), paper(r)].filter(Boolean).join(' · '); }
-  function short(r) { return [day(r), paper(r)].filter(Boolean).join(' · ') || String((r && r.inv_number) || ''); }   /* داخل حساب المورّد نفسه: بلا اسمه */
+  /* (seq 3040 «فاتورة مدى بتاريخها ثم رقمها لحتى أعرفها») رقم ورقة المورّد إذا مكتوب، وإلّا رقمها عندنا بلا البادئة */
+  function num(r) { var p = paper(r); if (p) return p; var m = /(\d+)\s*$/.exec(String(r.inv_number || '')); return m ? 'رقم ' + Number(m[1]) : ''; }
+  function of(r) { if (!r) return ''; if (!r.supplier && !r.inv_date) return String(r.inv_number || (r.id != null ? '#' + r.id : '')); return 'فاتورة ' + [sup(r), day(r), num(r)].filter(Boolean).join(' · '); }
+  function short(r) { return [day(r), num(r)].filter(Boolean).join(' · ') || String((r && r.inv_number) || ''); }   /* داخل حساب المورّد نفسه: بلا اسمه */
   g.GMTPoName = { of: of, short: short, sup: sup, day: day };
 })(window);
