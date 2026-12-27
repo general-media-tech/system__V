@@ -820,6 +820,8 @@
         let pk = KB.kindOf(nm); if (pk === 'other') pk = KB.kindOf(p.group_name || '');
         if (pk !== 'other' && pk !== qk) return false;
         const it = KB.resolve(q);
+        /* (seq 2994 «بطارية ار بي») الهدف كاميرا ⇒ اللي بيركب عليها، أو قطعة من نفس النوع مكتوب اسم الكاميرا كلمةً كاملة باسمها — «rp» و«بي» كانوا يعلقوا بهيدلايت ودرون */
+        if (it && it.cams.length) return KB.intentHit(p, it) || (pk === qk && it.cams.some(function (c) { return (' ' + nm.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ').indexOf(' ' + String(c).toUpperCase().replace(/^(CANON )?EOS /, '').replace(/[^A-Z0-9]+/g, ' ').trim() + ' ') >= 0; }));
         if (it) return KB.intentHit(p, it) || _queryHit(q, hay);   // الهدف مفهوم ⇒ ما يركب عليه فعلاً (أو اسمه هو) — لا تقريب نصّيّ في «متوافق مع»
       }
       if (_queryHit(q, hay)) return true;
