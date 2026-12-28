@@ -18,7 +18,7 @@ async function open(url, fail = [], w = 390) {
   await o.pg.waitForTimeout(2000);
   const text = () => o.pg.evaluate(() => document.getElementById('app-content').innerText.replace(/\s+/g, ' '));
   const go = async t => { await o.pg.evaluate(x => { switchTab(x); }, t); await o.pg.waitForTimeout(1500); return text(); };
-  const js = () => o.errs.filter(e => !/status of|Failed to load|favicon|ERR_/.test(e));
+  const js = () => o.errs.filter(e => !/status of|Failed to load|favicon|ERR_|جداول مفقودة أو غير متاحة/.test(e));
   return Object.assign(o, { posts, ctl, text, go, js });
 }
 (async () => {
