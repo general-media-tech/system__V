@@ -81,7 +81,10 @@
     var L = qget(); if (!L.length) return; await lib('GMTAsk', 'gmt-ask.js');
     if (adm()) {
       var B = await lib('GMTBasket', 'gmt-scanbasket.js'); if (!g.GMTBasketBar) g.GMT_BASKETBAR_QUIET = 1; await lib('GMTBasketBar', 'gmt-basketbar.js');
-      if (B.count()) { var w = await g.GMTAsk.choose('سلّة المسح فيها ' + B.count() + ' قطعة من قبل' + (B.meta().name ? ' («' + B.meta().name + '»)' : '') + '.', { title: 'المزيد', choices: [{ k: 'add', t: 'ضيف الجداد فوقهم', pri: 1 }, { k: 'new', t: 'خلّي الجداد بس' }], cancelText: 'رجوع' }); if (!w) return; if (w === 'new') { if (!(await g.GMTAsk.confirm('بينشال من السلّة ' + B.count() + ' قطعة قديمة.', { title: 'سلّة المسح', okText: 'شيلهم' }))) return; B.clear(); B.setMeta({ name: '', purpose: '' }); } }
+      if (B.count()) { var w = await g.GMTAsk.choose('سلّة المسح فيها ' + B.count() + ' قطعة من قبل' + (B.meta().name ? ' («' + B.meta().name + '»)' : '') + '.', { title: 'المزيد', choices: [{ k: 'add', t: 'ضيف الجداد فوقهم', pri: 1 }, { k: 'new', t: 'خلّي الجداد بس' }], cancelText: 'رجوع' }); if (!w) return; if (w === 'new') { var put = function () { B.clear(); B.setMeta({ name: '', purpose: '' }); L.slice().reverse().forEach(function (i) { if (i.pid) B.addItem(i, i.qty, 'scanner'); else B.addUnknown(i.barcode, i.qty); }); qset([]); }, old = B.count();
+        try { await lib('GMTUndoCore', 'gmt-undo.js'); } catch (_) {}   /* (SH-F08) فوراً + تراجع: القديمة بترجع للسلّة والجداد للقائمة */
+        if (B.withUndo && B.withUndo('انشال من السلّة ' + old + ' قطعة قديمة', put, function () { qset(L); if (g.GMTBasketBar.refresh) g.GMTBasketBar.refresh(); })) { if (M) M.close(); g.GMTBasketBar.open(); return; }
+        if (!(await g.GMTAsk.confirm('بينشال من السلّة ' + old + ' قطعة قديمة.', { title: 'سلّة المسح', okText: 'شيلهم' }))) return; B.clear(); B.setMeta({ name: '', purpose: '' }); } }
       L.slice().reverse().forEach(function (i) { if (i.pid) B.addItem(i, i.qty, 'scanner'); else B.addUnknown(i.barcode, i.qty); }); qset([]); if (M) M.close(); g.GMTBasketBar.open(); return;
     }
     var k = await g.GMTAsk.choose('شو بدّك تعمل باللي انمسح؟ (' + qn(L) + ' قطعة)', { title: 'المزيد', choices: [{ k: 'blind', t: 'كمّلهم جرد وابعتهم للإدارة', pri: 1 }, { k: 'xls', t: 'نزّلهم إكسل' }, { k: 'print', t: 'اطبع باركوداتهم' }, { k: 'clear', t: 'فضّي القائمة' }], cancelText: 'رجوع' });

@@ -11,7 +11,7 @@
   if (g.GMTBasketBar) return;
   var doc = g.document, ready = false, prodsP = null, camOn = null;
   var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
-  var LIBS = { GMTBlind: ['gmt-blind.js', '20261215b1262'], GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b369'] };
+  var LIBS = { GMTUndoCore: ['gmt-undo.js', '20261220a2'], GMTBlind: ['gmt-blind.js', '20261215b1262'], GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ['gmt-basketfile.js', '20261219a1'], GMTLazyLib: ['gmt-lazylib.js', '20261212a97b'], GMTScan: ['gmt-scan.js', '20261212a91'], GMTProdMoves: ['gmt-prodmoves.js', '20261212a99'], GMTCustody: ['gmt-custody.js', '20261215b369'] };
   function isAdmin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function sound(k) { try { if (g.GMTSound) g.GMTSound.play(k); } catch (_) {} try { if (k === 'scan' && navigator.vibrate) navigator.vibrate(40); } catch (_) {} }
@@ -179,9 +179,12 @@
         '<button type="button" data-bb-sopen="' + esc(x.id) + '" style="' + WB + '">📂 كمّل</button><button type="button" data-bb-sdel="' + esc(x.id) + '" aria-label="احذف المحفوظة" style="' + CB + ';color:#b91c1c">✕</button></div>';
     }).join('') : '<div style="padding:12px 2px;color:#64748b;font-weight:700">ما في سلال محفوظة بعد.</div>');
   }
+  /* (SH-F08) تعديلات السلّة فوراً + تراجع */
+  function redraw() { if (ov) { view = 'list'; syncMeta(); paintList(); } paintBtn(); }
   async function openSaved(id) {
-    var S = g.GMTBasketStore, r = S.open(id);
+    var S = g.GMTBasketStore, r = S.open(id); await need('GMTUndoCore').catch(function () {});
     if (!r.ok && r.why === 'dirty') {
+      if (g.GMTBasket.withUndo(function () { return 'انفتحت «' + (g.GMTBasket.meta().name || 'المحفوظة') + '» بدل اللي كانت بالسلّة'; }, function () { r = S.open(id, { force: true }); }, redraw)) { if (r.ok) { redraw(); return; } }
       var ok = g.GMTAsk && g.GMTAsk.confirm ? await g.GMTAsk.confirm('السلّة الحاليّة فيها بنود مو محفوظة. بدّك تستبدلها بالمحفوظة؟ (احفظ الحاليّة أوّلاً إذا بدّك ياها)', { title: '📂 سلالي' }) : true;
       if (!ok) return; r = S.open(id, { force: true });
     }
@@ -202,14 +205,15 @@
     await loadProducts();
     var B = g.GMTBasket, P = g.GMTBasketFile.parse(await file.arrayBuffer());
     if (!P.ok) { say('الملف مرفوض: ' + ((P.errors[0] || {}).why || ''), 'bad'); return; }
-    if (B.count() && g.GMTAsk && g.GMTAsk.confirm && !(await g.GMTAsk.confirm('الاستيراد بيضيف بنود الملف فوق السلّة الحاليّة. متابعة؟', { title: '⬆️ استيراد' }))) return;
-    var unk = 0;
-    P.items.forEach(function (i) {
+    await need('GMTUndoCore').catch(function () {}); var had = B.count(), U = had && B.canUndo();   /* (SH-F08) */
+    if (had && !U && g.GMTAsk && g.GMTAsk.confirm && !(await g.GMTAsk.confirm('الاستيراد بيضيف بنود الملف فوق السلّة الحاليّة. متابعة؟', { title: '⬆️ استيراد' }))) return;
+    var unk = 0, fill = function () { P.items.forEach(function (i) {
       var r = B.add(i.barcode, i.qty, 'file'); if (!(r && r.ok)) { r = B.addUnknown(i.barcode, i.qty); unk++; }
       if (i.note && r && r.pid) { var cur = (B.items().filter(function (x) { return x.pid === r.pid; })[0] || {}).note || ''; if (cur.split(' · ').indexOf(i.note) < 0) B.setNote(r.pid, cur ? cur + ' · ' + i.note : i.note); }
     });
     if (P.meta.name && !B.meta().name) B.setMeta({ name: P.meta.name });
-    if (P.meta.purpose && PURPOSES[P.meta.purpose] && !B.meta().purpose) B.setMeta({ purpose: P.meta.purpose });
+    if (P.meta.purpose && PURPOSES[P.meta.purpose] && !B.meta().purpose) B.setMeta({ purpose: P.meta.purpose }); };
+    if (!U || !B.withUndo('انضاف الملف فوق السلّة: ' + P.items.length + ' صنف', fill, redraw)) fill();
     syncMeta(); paintList(); paintBtn();
     say('⬆️ انستورد ' + P.items.length + ' صنف' + (unk ? ' (' + unk + ' غير معروف)' : '') + (P.errors.length ? ' · ' + P.errors.length + ' سطر مرفوض' : ''), unk || P.errors.length ? 'warn' : '');
   }
@@ -317,7 +321,7 @@
       if ((d = t.closest('[data-bb-card]'))) { card(d.getAttribute('data-bb-card')); return; }
       if (t.closest('[data-bb-back]')) { view = 'list'; paintList(); return; }
       if ((d = t.closest('[data-bb-sopen]'))) { openSaved(d.getAttribute('data-bb-sopen')); return; }
-      if ((d = t.closest('[data-bb-sdel]'))) { var sid = d.getAttribute('data-bb-sdel'); (g.GMTAsk && g.GMTAsk.confirm ? g.GMTAsk.confirm('حذف هالسلّة المحفوظة؟', { title: '📂 سلالي' }) : Promise.resolve(true)).then(function (ok) { if (ok) { g.GMTBasketStore.remove(sid); savedView(); } }); return; }
+      if ((d = t.closest('[data-bb-sdel]'))) { var sid = d.getAttribute('data-bb-sdel'), sr = g.GMTBasketStore.list().filter(function (x) { return x.id === sid; })[0]; if (sr && g.GMTUndoCore && g.GMTUndoCore.offer) { g.GMTBasketStore.remove(sid); savedView(); g.GMTUndoCore.offer('basket', { label: 'انحذفت السلّة «' + sr.name + '»', undo: function () { g.GMTBasketStore.put(sr); if (ov && view === 'saved') savedView(); } }); return; } (g.GMTAsk && g.GMTAsk.confirm ? g.GMTAsk.confirm('حذف هالسلّة المحفوظة؟', { title: '📂 سلالي' }) : Promise.resolve(true)).then(function (ok) { if (ok) { g.GMTBasketStore.remove(sid); savedView(); } }); return; }
       if (t.closest('[data-bb-cam]')) { camera(); return; }
       if (t.closest('[data-bb-add]')) { addCode(inp.value, 'manual'); inp.value = ''; return; }
       if (t.closest('[data-bb-save]')) { save(); return; }
@@ -328,7 +332,7 @@
       else if ((d = t.closest('[data-bb-dec]'))) { var it2 = B.items().filter(function (i) { return String(i.pid) === d.dataset.bbDec; })[0]; if (it2) { if ((Number(it2.qty) || 0) > 1) B.set(it2.pid, it2.qty - 1); else B.remove(it2.pid); } }
       else if ((d = t.closest('[data-bb-del]'))) B.remove(d.dataset.bbDel);
       else if (t.closest('[data-bb-undo]')) { if (!B.undoLast()) toast('ما في شي للتراجع'); }
-      else if (t.closest('[data-bb-clear]')) { if (!B.count()) return; if (g.GMTAsk && g.GMTAsk.confirm) { g.GMTAsk.confirm('تفريغ السلّة كلّها؟', { title: '🗑️ سلّة المسح' }).then(function (ok) { if (ok) { B.clear(); syncMeta(); paintList(); paintBtn(); } }); return; } B.clear(); syncMeta(); }
+      else if (t.closest('[data-bb-clear]')) { if (!B.count()) return; if (B.withUndo('فضيت السلّة (' + B.count() + ' قطعة)', B.clear, redraw)) { redraw(); return; } if (g.GMTAsk && g.GMTAsk.confirm) { g.GMTAsk.confirm('تفريغ السلّة كلّها؟', { title: '🗑️ سلّة المسح' }).then(function (ok) { if (ok) { B.clear(); syncMeta(); paintList(); paintBtn(); } }); return; } B.clear(); syncMeta(); }
       else if (t.closest('[data-bb-labels]')) { labels(); return; }
       else if (t.closest('[data-bb-wa]')) { var w = listText(); if (w) { try { g.open('https://wa.me/?text=' + encodeURIComponent('🧺 قائمة مسح:\n' + w), '_blank'); } catch (_) {} } return; }
       else if (t.closest('[data-bb-copy]')) { var tx = listText(); try { navigator.clipboard.writeText(tx).then(function () { toast('📋 اننسخت القائمة'); }, function () {}); } catch (_) {} }
@@ -354,6 +358,6 @@
     doc.addEventListener('gmt-basket-change', function () { paintBtn(); paintList(); });
     paintBtn();
   }
-  g.GMTBasketBar = { init: init, open: open, close: close, _actions: actionsView, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
+  g.GMTBasketBar = { init: init, open: open, close: close, refresh: redraw, _actions: actionsView, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(init, 600); }); else setTimeout(init, 600);
 })(window);

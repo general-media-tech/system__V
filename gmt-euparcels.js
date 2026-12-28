@@ -718,14 +718,16 @@
         st.split = null; paintList(); toast('انحفظ التفكيك ✅', 'ok');
       } catch (err) { toast('تعذّر حفظ التفكيك: ' + emsg(err), 'err'); }
     }
-    async function rpcSplit(fn, id, msg, okMsg) {
-      var P = parcelById(id); if (!P || !(await sure(msg))) return;
+    /* (SH-F08) فوراً + تراجع: التطبيق والرجوع كلّ واحد عكس التاني كامل بالقاعدة (نفس المجموع)، وما بيمشوا إذا الفاتورة انستلمت */
+    async function rpcSplit(fn, id, msg, okMsg, back) {
+      var P = parcelById(id), U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null; if (!P || !(back || U || await sure(msg))) return;
       try {
         var r = await req('POST', 'rpc/' + fn, { p_id: id, p_actor: who() || null });
-        if (r && r.ok) { toast(okMsg, 'ok'); audit({ action: fn, entity: 'gmt_eu_parcels', entityId: String(id), entityName: P.title }); }
+        if (back && !(r && r.ok)) throw new Error((r && r.error) || 'ما زبطت');
+        if (r && r.ok) { if (U && !back) U.offer('euparcels', { label: okMsg.replace(' ✅', ''), undo: function () { return rpcSplit(fn === 'gmt_eu_apply_split' ? 'gmt_eu_undo_split' : 'gmt_eu_apply_split', id, '', '', true); } }); else if (!back) toast(okMsg, 'ok'); audit({ action: fn, entity: 'gmt_eu_parcels', entityId: String(id), entityName: P.title }); }
         else toast('⚠️ ' + ((r && r.error) || 'ما زبطت'), 'err');
         await loadAll(); paintList();
-      } catch (err) { toast('تعذّرت العملية: ' + emsg(err), 'err'); }
+      } catch (err) { if (back) throw err; toast('تعذّرت العملية: ' + emsg(err), 'err'); }
     }
 
     /* ── 📷 صور الوصول ── */

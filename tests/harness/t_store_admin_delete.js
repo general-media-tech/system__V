@@ -1,4 +1,4 @@
-// (STO-F62) حذف منتج/قسم/بانر بإدارة المتجر: سؤال واحد صادق ⇐ نسخة بالسلّة قبل الحذف ⇐ «↶ تراجع» بنفس المكان ⇐ استرجاع من صفحة السلّة
+// (STO-F62 · SH-F08) حذف منتج/قسم/بانر بإدارة المتجر: فوراً بلا سؤال ⇐ نسخة بالسلّة قبل الحذف ⇐ «↶ تراجع» بنفس المكان ⇐ استرجاع من صفحة السلّة
 // كان: تأكيدان، والوعد «النسخة بسلّة المحذوفات» بلا أيّ نسخة (الحذف تعديل JSON مو DELETE)
 const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
@@ -13,23 +13,23 @@ const ids = l => (l || []).map(x => x.id).join();
   const o = await H.open('admin_store.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 4500 }), pg = o.pg;
   await pg.evaluate(() => { window.__ask = []; window.__yes = true; GMTAsk.confirm = async t => { window.__ask.push(t); return window.__yes; }; });
   const undo = () => pg.evaluate(() => { const b = document.querySelector('[data-gmt-undo-bar] [data-u]'); if (b) b.click(); return !!b; });
-  // ① رفض السؤال ⇒ ولا شي
-  await pg.evaluate(async () => { window.__yes = false; await confirmDelete('prod', 'p2'); window.__yes = true; });
+  // ① بلا مكوّن التراجع ⇒ السؤال القديم، ورفضه ⇒ ولا شي
+  await pg.evaluate(async () => { window.__yes = false; const u = GMTUndoCore; window.GMTUndoCore = null; await confirmDelete('prod', 'p2'); window.__yes = true; window.GMTUndoCore = u; });
   ok(ids((await store()).products) === 'p1,p2,p3' && !(await trash()).length, '① «إلغاء» ⇒ ما انحذف شي ولا انكتبت نسخة');
   // ② حذف منتج
   await pg.evaluate(() => { window.__ask = []; window.__after = 0; return confirmDelete('prod', 'p2', () => window.__after++); });
   let t = await trash(), asks = await pg.evaluate(() => window.__ask);
   ok(ids((await store()).products) === 'p1,p3', '② انحذف المنتج من قاعدة المتجر');
-  ok(asks.length === 1 && /منتج 2/.test(asks[0]), '② سؤال واحد بس وفيه اسم المنتج: ' + asks.length);
+  ok(!asks.length && await pg.evaluate(() => /منتج 2/.test(document.querySelector('[data-gmt-undo-bar]').innerText)), '② بلا سؤال، والشريط فيه اسم المنتج');
   ok(t.length === 1 && t[0].tbl === 'gmt_store.products' && t[0].data.store_item.price === 20 && t[0].data.index === 1, '② النسخة الكاملة بالسلّة (مع مكانه بالترتيب)');
   ok(await undo(), '② ظهر شريط «↶ تراجع»'); await sleep(900);
   t = await trash();
   ok(ids((await store()).products) === 'p1,p2,p3' && !!t[0].restored_at, '③ التراجع رجّعه بنفس مكانه، والسلّة علّمته مسترجَع');
-  // ④ قسم: السؤال بيقول الحقيقة والمنتجات بتضلّ
+  // ④ قسم: الشريط بيقول الحقيقة والمنتجات بتضلّ
   await pg.evaluate(() => { window.__ask = []; return confirmDelete('cat', 'c1'); });
-  asks = await pg.evaluate(() => window.__ask);
+  asks = [await pg.evaluate(() => document.querySelector('[data-gmt-undo-bar]').innerText)];
   const s4 = await store();
-  ok(ids(s4.categories) === 'c2' && s4.products.length === 3 && /3 منتج/.test(asks[0]) && /ما بتنحذف/.test(asks[0]), '④ حذف قسم: المنتجات باقية والسؤال بيقولها: ' + asks[0].split('\n')[1]);
+  ok(ids(s4.categories) === 'c2' && s4.products.length === 3 && /الـ3 باقية/.test(asks[0]), '④ حذف قسم: المنتجات باقية والشريط بيقولها: ' + asks[0]);
   // ⑤ السلّة واقفة ⇒ ما منحذف
   await o.ctx.route(/rest\/v1\/gmt_trash/, r => r.request().method() === 'POST' ? r.fulfill({ status: 503, body: '{}' }) : r.fallback());
   await pg.evaluate(() => confirmDelete('banner', 'b1'));

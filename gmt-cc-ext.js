@@ -887,7 +887,13 @@
       if (dp) { var did = dp.getAttribute('data-sdrop'), all = load(); if (!all[did]) return;
         var go = function () { all = load(); if (!all[did]) return; all[did].state = 'superseded'; all[did].updated = new Date().toISOString();
           (all[did].history = all[did].history || []).push({ ev: 'dropped_by_owner', at: all[did].updated }); save(all); simple(el); };
-        if (global.GMTAsk && GMTAsk.confirm) GMTAsk.confirm('بنودها (' + (all[did].items || []).length + ') بترجع «جاهز للتنفيذ» وبتقدر تنزّلها بمحادثة جديدة.', { title: '⛔ ما رح اشتغلها', okText: 'إيه، رجّعها' }).then(function (ok) { if (ok) go(); });
+        var U = global.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = all[did].state, its = all[did].items || [];
+        if (U) { go(); U.offer('cc-ext', { label: 'بنودها (' + its.length + ') رجعت «جاهز للتنفيذ»', undo: function () {   /* (SH-F08) */
+          var o = load(), p = o[did]; if (!p || p.state !== 'superseded') throw new Error('الحزمة تغيّرت بالأثناء');
+          if (Object.keys(o).some(function (k) { return k !== did && ['ready', 'rejected', 'superseded'].indexOf(o[k].state) < 0 && (o[k].created || '') > (p.updated || '') && (o[k].items || []).some(function (i) { return its.indexOf(i) >= 0; }); })) throw new Error('بند منها نزل بحزمة جديدة');
+          p.state = was; p.updated = new Date().toISOString(); (p.history = p.history || []).push({ ev: 'drop_undone', at: p.updated }); save(o); simple(el);
+        } }); }
+        else if (global.GMTAsk && GMTAsk.confirm) GMTAsk.confirm('بنودها (' + (all[did].items || []).length + ') بترجع «جاهز للتنفيذ» وبتقدر تنزّلها بمحادثة جديدة.', { title: '⛔ ما رح اشتغلها', okText: 'إيه، رجّعها' }).then(function (ok) { if (ok) go(); });
         else go();
         return; }
       var rd = e.target.closest('[data-sredl]');

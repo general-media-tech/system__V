@@ -7198,6 +7198,7 @@
 "gmt-longpress.js",
 "gmt-ask.js",
 "gmt-share.js",
+"gmt-stock.js",
 "gmt-wclaims.js",
 "gmt-notify.js",
 "gmt-endpoint.js",
@@ -7221,7 +7222,8 @@
 "t_btn_admin_sovereign_t.js",
 "t_new_year.js",
 "t_warranty_claims.js",
-"t_warranty_oplog.js"
+"t_warranty_oplog.js",
+"t_wclaims_stock.js"
 ],
 "elements": [
 {
@@ -7662,6 +7664,7 @@
 "t_link_registry.js",
 "t_lock_lite.js",
 "t_login.js",
+"t_login_weak_net.js",
 "t_logout_exit.js",
 "t_logout_people.js",
 "t_merge_review.js",
@@ -7690,6 +7693,7 @@
 "t_pin_modes.js",
 "t_pos_back.js",
 "t_pos_order_sounds.js",
+"t_pos_settings.js",
 "t_price_old.js",
 "t_price_revert.js",
 "t_public_no_selfcheck.js",
@@ -7711,6 +7715,7 @@
 "t_seq2755.js",
 "t_session_header.js",
 "t_session_note.js",
+"t_share_and_settings_links.js",
 "t_sound_gallery.js",
 "t_sound_watch.js",
 "t_store_app_btns.js",
@@ -7746,6 +7751,14 @@
 "t_pwa_autoapply.js",
 "t_pwa_update.js",
 "t_share_seo.js"
+],
+"elements": []
+},
+"install.html": {
+"scripts": [],
+"tests_page": [
+"t_install_page.js",
+"t_share_and_settings_links.js"
 ],
 "elements": []
 },
@@ -7806,6 +7819,7 @@
 "gmt-gallery.js",
 "gmt-product-edit.js",
 "gmt-enrich-queue.js",
+"gmt-enrich-new.js",
 "gmt-warmup.js",
 "gmt-labels.js",
 "gmt-print-open.js",
@@ -7881,9 +7895,11 @@
 "t_emoji.js",
 "t_enrich_cap60.js",
 "t_enrich_edit_merged.js",
+"t_enrich_from_invoice.js",
 "t_enrich_queue.js",
 "t_enrich_redo.js",
 "t_enrich_saveall.js",
+"t_false_alarms.js",
 "t_family_sync.js",
 "t_first_splash.js",
 "t_fx_disp.js",
@@ -7968,6 +7984,7 @@
 "t_price_revert.js",
 "t_price_tool.js",
 "t_pricewalk.js",
+"t_pricewalk_busy.js",
 "t_print_bulk_small.js",
 "t_print_d01.js",
 "t_print_every_site.js",
@@ -8026,6 +8043,7 @@
 "t_store_share.js",
 "t_store_specs.js",
 "t_store_sync.js",
+"t_store_write_queue.js",
 "t_swallow.js",
 "t_tgrelay.js",
 "t_tour.js",
@@ -12542,6 +12560,7 @@
 "money": false,
 "stock": false,
 "tests_fn": [
+"t_enrich_from_invoice.js",
 "t_inv_adv_adjust.js",
 "t_inv_adv_transfer.js",
 "t_inv_batch_a.js",
@@ -13500,6 +13519,7 @@
 "t_brain_ops.js",
 "t_brain_review_fixes.js",
 "t_brain_router.js",
+"t_brain_search_again.js",
 "t_brain_shortage.js",
 "t_brain_sources.js",
 "t_brain_stock.js",
@@ -13579,6 +13599,7 @@
 "t_notify_channels.js",
 "t_number_first.js",
 "t_ocr_speed.js",
+"t_offices_order.js",
 "t_offline_prep.js",
 "t_old_codes.js",
 "t_oplog.js",
@@ -13709,6 +13730,7 @@
 "t_shipfrom_default.js",
 "t_shipment_label_btn.js",
 "t_shipment_queue.js",
+"t_silent_collect_cas.js",
 "t_smart_lost.js",
 "t_smart_paste.js",
 "t_smart_paste_owner.js",
@@ -16365,6 +16387,7 @@
 "t_new_year.js",
 "t_notify_center_view.js",
 "t_number_first.js",
+"t_offices_order.js",
 "t_offline_prep.js",
 "t_oplog.js",
 "t_ord_coll_net.js",
@@ -17624,9 +17647,11 @@
 "t_notify_channels.js",
 "t_offer_single.js",
 "t_offers_broadcast_relay.js",
+"t_offices_order.js",
 "t_offline_prep.js",
 "t_old_codes.js",
 "t_old_pos.js",
+"t_owner_2990.js",
 "t_owner_patterns.js",
 "t_p0_comm_dedup.js",
 "t_packages.js",
@@ -17681,6 +17706,7 @@
 "t_pos_midnight_day.js",
 "t_pos_money_match.js",
 "t_pos_month_close.js",
+"t_pos_more_links.js",
 "t_pos_move_doc.js",
 "t_pos_moves_log.js",
 "t_pos_mystmt_card.js",
@@ -17706,6 +17732,7 @@
 "t_pos_scantools_lazy.js",
 "t_pos_send_remit.js",
 "t_pos_serial_scan.js",
+"t_pos_settings.js",
 "t_pos_signed_invoice.js",
 "t_pos_speed.js",
 "t_pos_stale_products.js",
@@ -17755,6 +17782,7 @@
 "t_settle_cancel_purchase.js",
 "t_settle_incoming.js",
 "t_settle_range.js",
+"t_share_and_settings_links.js",
 "t_shot_sound_fix.js",
 "t_sound.js",
 "t_sound_revive.js",
@@ -18026,7 +18054,7 @@
 "خروج للإدارة",
 "✕"
 ],
-"uses": 42,
+"uses": 43,
 "defined": true,
 "reads": [],
 "writes": [],
@@ -18511,6 +18539,7 @@
 "t_acting_admin.js",
 "t_adv_commission_matrix.js",
 "t_adv_pos_money.js",
+"t_owner_2990.js",
 "t_p0_comm_dedup.js",
 "t_pos_audit_coverage.js",
 "t_pos_b1860.js",
@@ -21024,14 +21053,17 @@
 "t_lens_onecam.js",
 "t_offer_single.js",
 "t_old_codes.js",
+"t_owner_2990.js",
 "t_pkg_share_link.js",
 "t_pos_detail_scroll.js",
+"t_pos_more_links.js",
 "t_pos_offer_detail.js",
 "t_pos_offer_specs.js",
 "t_pos_owner_flow.js",
 "t_pos_plan_items.js",
 "t_relnet_everywhere.js",
 "t_scan_photo_fallback.js",
+"t_share_and_settings_links.js",
 "t_specs_approx.js",
 "t_store_link.js",
 "t_store_share.js"
@@ -21297,6 +21329,7 @@
 "stock": false,
 "tests_fn": [
 "t_admin_reach.js",
+"t_owner_2990.js",
 "t_pkg_share_link.js",
 "t_pos_offer_specs.js",
 "t_pos_plan_items.js",
@@ -21326,6 +21359,28 @@
 },
 {
 "id": "pos#146",
+"fn": "posPx",
+"event": "click",
+"tag": "button",
+"ids": [],
+"labels": [
+"أظهر الحدّ الأدنى والجملة"
+],
+"uses": 1,
+"defined": true,
+"reads": [],
+"writes": [],
+"rpc": [],
+"edge": [],
+"money": false,
+"stock": false,
+"tests_fn": [
+"t_owner_2990.js"
+],
+"status": "covered"
+},
+{
+"id": "pos#147",
 "fn": "posShareStore",
 "event": "click",
 "tag": "button",
@@ -21345,7 +21400,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#147",
+"id": "pos#148",
 "fn": "showToast",
 "event": "click",
 "tag": "button",
@@ -21389,7 +21444,7 @@
 "status": "covered"
 },
 {
-"id": "pos#148",
+"id": "pos#149",
 "fn": "posRelNet",
 "event": "click",
 "tag": "button",
@@ -21409,7 +21464,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#149",
+"id": "pos#150",
 "fn": "dcFromParts",
 "event": "input",
 "tag": "input",
@@ -21432,7 +21487,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#150",
+"id": "pos#151",
 "fn": "dcUpdateVariance",
 "event": "input",
 "tag": "input",
@@ -21456,7 +21511,7 @@
 "status": "covered"
 },
 {
-"id": "pos#151",
+"id": "pos#152",
 "fn": "saveDailyClose",
 "event": "click",
 "tag": "button",
@@ -21484,7 +21539,7 @@
 "status": "covered"
 },
 {
-"id": "pos#152",
+"id": "pos#153",
 "fn": "posCountBoxes",
 "event": "click",
 "tag": "button",
@@ -21506,7 +21561,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#153",
+"id": "pos#154",
 "fn": "GMTOpenExt",
 "event": "click",
 "tag": "button",
@@ -21526,7 +21581,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#154",
+"id": "pos#155",
 "fn": "setSalesFilter",
 "event": "click",
 "tag": "button",
@@ -21554,7 +21609,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#155",
+"id": "pos#156",
 "fn": "closeSalesReport",
 "event": "click",
 "tag": "button",
@@ -21574,7 +21629,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#156",
+"id": "pos#157",
 "fn": "selectNewCust",
 "event": "click",
 "tag": "div",
@@ -21592,7 +21647,7 @@
 "status": "page-tested"
 },
 {
-"id": "pos#157",
+"id": "pos#158",
 "fn": "pickCust",
 "event": "click",
 "tag": "div",
@@ -21643,6 +21698,7 @@
 "gmt-image-guard.js",
 "gmt-config.js",
 "gmt-specs.js",
+"gmt-enrich-new.js",
 "gmt-brand.js",
 "gmt-updater.js",
 "gmt-sync.js",
@@ -21740,6 +21796,7 @@
 "t_deep_comm_rate.js",
 "t_deep_unsealed.js",
 "t_emoji.js",
+"t_enrich_from_invoice.js",
 "t_eta_late.js",
 "t_eu_addtrack.js",
 "t_eu_brand.js",
@@ -21785,8 +21842,10 @@
 "t_new_buttons.js",
 "t_new_year.js",
 "t_notify_perm.js",
+"t_offices_order.js",
 "t_old_codes.js",
 "t_oplog_before.js",
+"t_owner_2990.js",
 "t_owner_patterns.js",
 "t_p0_dedup.js",
 "t_pc_tabs.js",
@@ -23715,6 +23774,7 @@
 "tests_fn": [
 "t_bc_generate.js",
 "t_customs.js",
+"t_enrich_from_invoice.js",
 "t_eu_parcels.js",
 "t_fill_suggest.js",
 "t_import_inv_edit.js",
@@ -25141,6 +25201,7 @@
 "t_store_wa_ask.js",
 "t_store_watch_ui.js",
 "t_story_staff_link.js",
+"t_story_staff_profile.js",
 "t_sw_bg_update.js",
 "t_tgrelay.js",
 "t_unit_camfinder.js",
@@ -26176,6 +26237,7 @@
 "tests_page": [
 "t_cust_push.js",
 "t_customer_portal.js",
+"t_eta_days.js",
 "t_intro_gate.js",
 "t_intro_reduced.js",
 "t_launch_intro.js",
@@ -26499,6 +26561,8 @@
 "gmt-suggest.js",
 "gmt-stock.js",
 "gmt-fields.js",
+"gmt-pricewalk.js",
+"gmt-store-sync.js",
 "gmt-ask.js",
 "gmt-modal.js",
 "gmt-oplog.js",
@@ -26520,6 +26584,7 @@
 "t_settle.js",
 "t_settle_mada.js",
 "t_settle_noprice.js",
+"t_settle_price_table.js",
 "t_sold_no_move.js",
 "t_wedge_pages.js"
 ],
@@ -26579,8 +26644,10 @@
 "t_assets_versions.js",
 "t_btn_morning_u.js",
 "t_customer_staff_split.js",
+"t_offices_order.js",
 "t_offline_prep.js",
-"t_pos_quote_inside.js"
+"t_pos_quote_inside.js",
+"t_share_and_settings_links.js"
 ],
 "elements": []
 },

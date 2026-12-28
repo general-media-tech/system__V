@@ -19,6 +19,8 @@ ok(D.releases.length > 100 && D.releases[0].v >= D.releases[1].v, '(١و) الإ
 ok(D.sessions.A && D.sessions.B, '(١ز) نشاط الجلستين من git');
 ok(Object.keys(D.meta.method).length >= 5, '(١ح) طريقة الحساب مكتوبة');
 const src = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+// (seq 3052) خريطة 2027: كلّ بند إله خطّة وحالة وخانة كلاود العادي
+ok((D.plans_2027 || []).length && D.plans_2027.every(x => x.plan && x.id.indexOf(x.plan + '-') === 0 && ['ask', 'hand', 'ready', 'done'].includes(x.wait) && ['yes', 'after', 'no'].includes(x.cc)), '(2027) كلّ بند إله خطّة وحالة: ' + (D.plans_2027 || []).length);
 // م٢–م٥ (seq B1594)
 /* (seq 3052) الخطّة لمّا تنسكّر ما بيضلّ «مين ناطر مين» ولا مسارات بالتوازي ⇒ منطلبهم بس إذا في شغل مفتوح يكفي */
 const OPEN = D.tools.reduce((n, t) => n + t.items.filter(i => i.status !== 'done' && i.status !== 'cancelled').length, 0);

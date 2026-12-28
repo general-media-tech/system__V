@@ -98,9 +98,9 @@
       var ai = e.target.closest('[data-ai]');
       if (ai) {
         if (ai.disabled) return; var d = Object.assign({ device: x.device, problem: x.problem }, data()); if (!d.found) { say('اكتب شو لقيت بالجهاز', 'warn'); q('#rp-found').focus(); return; }
-        if (hand && T.value.trim() && !(await g.GMTAsk.confirm('العقل رح يكتب بدل النصّ اللي عدّلته. نكمّل؟', { title: 'صياغة جديدة', okText: 'صيغه', cancelText: 'اترك نصّي' }))) return;
+        var U = g.GMTUndoCore && g.GMTUndoCore.offer ? g.GMTUndoCore : null, mine = hand && !!T.value.trim(); if (mine && !U && !(await g.GMTAsk.confirm('العقل رح يكتب بدل النصّ اللي عدّلته. نكمّل؟', { title: 'صياغة جديدة', okText: 'صيغه', cancelText: 'اترك نصّي' }))) return;
         var was = T.value; ai.disabled = true; ai.textContent = 'العقل عم يكتب…';
-        try { var t = await aiText(d); if (T.value === was) { T.value = t; hand = true; say('جاهز. اقراه قبل ما تحفظ'); } } catch (er) { say(er.message, 'warn'); }
+        try { var t = await aiText(d); if (T.value === was) { T.value = t; hand = true; say('جاهز. اقراه قبل ما تحفظ'); if (mine && U) U.offer('repair', { label: 'العقل كتب بدل نصّك', undo: function () { if (!T.isConnected || T.value !== t) throw new Error('النصّ تغيّر بعدها، فما لمسته'); T.value = was; live(); } }); } } catch (er) { say(er.message, 'warn'); }
         ai.disabled = false; ai.textContent = 'خلّي العقل يصيغه'; return;
       }
       var b = e.target.closest('[data-save]'); if (!b || b.disabled) return; var o = data(); if (!o.found) { say('اكتب شو لقيت بالجهاز', 'warn'); q('#rp-found').focus(); return; }

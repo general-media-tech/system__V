@@ -17,8 +17,11 @@ const E = errs => errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test
   ok(await pg.evaluate(() => document.querySelectorAll('[data-sb-crow]').length === 2 && /700D ×3/.test((document.querySelector('[data-sb-lost]') || {}).textContent || '')), 'كراتين حلب بس + تنبيه المسجّلة بلا فرع');
   await pg.click('[data-sb-xadd]'); await pg.fill('[data-sb-xn="0"]', 'كرتونة دورن'); await pg.fill('[data-sb-xq="0"]', '٥'); await pg.fill('[data-sb-c="b"]', '1'); await shot('count');
   ok(await pg.evaluate(() => { const d = document.querySelector('#gmt-spare-boxes [role=dialog]'), b = document.querySelector('[data-sb-csave]').getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return d.scrollWidth <= d.clientWidth && !!e.closest('[data-sb-csave]'); }), 'زرّ الحفظ مو مغطّى وبلا تمرير أفقي ٣٩٠px');
-  await pg.evaluate(() => { __yes = false; }); await pg.click('[data-sb-csave]'); await t(500);
-  ok((await get('spare_boxes')).length === 4 && await pg.evaluate(() => document.querySelector('[data-sb-c="b"]').value === '1'), '«لا» ⇐ ما انحفظ شي واللي انكتب ضلّ');
+  /* (SH-F08) بلا سؤال: انحفظ فوراً، و«↶ تراجع» بيرجّع الأعداد وبيشيل سطر العدّ */
+  const box0 = JSON.stringify((await get('spare_boxes')).map(x => [x.id, x.qty, x.branch])); await pg.click('[data-sb-csave]'); await t(1300);
+  ok((await get('spare_boxes')).length === 5 && await pg.evaluate(() => !__msgs.length), 'انحفظ فوراً بلا سؤال'); await pg.click('[data-gmt-undo-bar] [data-u]'); await t(1300);
+  ok(JSON.stringify((await get('spare_boxes')).map(x => [x.id, x.qty, x.branch])).replace(/null/g, '""') === box0.replace(/null/g, '""') && !(await get('spare_box_counts')).length, 'التراجع رجّع الأعداد والفروع وشال سطر العدّ');
+  await pg.click('[data-sb-go="haleb"]'); await pg.waitForSelector('[data-sb-csave]'); await pg.click('[data-sb-xadd]'); await pg.fill('[data-sb-xn="0"]', 'كرتونة دورن'); await pg.fill('[data-sb-xq="0"]', '٥'); await pg.fill('[data-sb-c="b"]', '1');
   await pg.evaluate(() => { __yes = true; }); await pg.click('[data-sb-csave]'); await t(1300);
   let L = await get('spare_boxes'), C = await get('spare_box_counts'); const q = (n, b) => (L.find(x => x.name === n && (x.branch || '') === b) || {}).qty;
   ok(q('كرتونة R6', 'haleb') === 1 && q('كرتونة فلاش', 'haleb') === 4 && q('كرتونة دورن', 'haleb') === 5 && q('كرتونة R6', 'homs') === 7 && q('كرتونة 700D', '') === 3, 'انحفظ لحلب بس، والمتروك وباقي الفروع ما تغيّروا');

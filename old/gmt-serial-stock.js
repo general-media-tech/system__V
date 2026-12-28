@@ -246,9 +246,9 @@ return [2, { ok: false, why: 'مسجَّل من قبل' + (x.branch_key && x.bra
 },
 onMaker: function (code, msg) {
 return __awaiter(this, void 0, void 0, function () {
-var cur, oth;
-return __generator(this, function (_a) {
-switch (_a.label) {
+var cur, oth, U, was, _a;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
 cur = String(p.maker_barcode || '').trim();
 if (cur && cur === code)
@@ -259,19 +259,43 @@ if (!admin())
 return [2];
 return [4, api('GET', 'products?maker_barcode=eq.' + encodeURIComponent(code) + '&select=id,name&limit=1')];
 case 1:
-oth = ((_a.sent()) || [])[0];
+oth = ((_b.sent()) || [])[0];
 if (oth)
 return [2, msg('⚠️ هالباركود مسجَّل لمنتج ثاني: ' + oth.name, '#b45309')];
+U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = p.maker_barcode;
+_a = !U;
+if (!_a) return [3, 3];
 return [4, g.GMTAsk.confirm('«' + code + '» باركود الشركة (واحد لكلّ علب هالموديل).\nأحفظه لـ«' + p.name + '»؟ بعدها مسحه بيعرف المنتج لحاله.', { title: '🏭 باركود الشركة', okText: 'احفظه' })];
 case 2:
-if (!(_a.sent()))
+_a = !(_b.sent());
+_b.label = 3;
+case 3:
+if (_a)
 return [2];
 return [4, api('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { maker_barcode: code })];
-case 3:
-_a.sent();
+case 4:
+_b.sent();
 audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: '', newValue: code });
 p.maker_barcode = code;
 msg('✅ انحفظ باركود الشركة — هلّق امسح رقم القطعة', '#15803d');
+if (U)
+U.offer('serial-stock', { label: 'انحفظ ' + code + ' باركود الشركة لـ«' + p.name + '»', undo: function () {
+return __awaiter(this, void 0, void 0, function () {
+var r;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, api('PATCH', 'products?id=eq.' + encodeURIComponent(pid) + '&maker_barcode=eq.' + encodeURIComponent(code), { maker_barcode: was || null }, 'return=representation')];
+case 1:
+r = _a.sent();
+if (!r || !r.length)
+throw new Error('باركود الشركة تغيّر بالأثناء — ما غيّرت شي');
+audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: code, newValue: was || '' });
+p.maker_barcode = was;
+return [2];
+}
+});
+});
+} });
 return [2];
 }
 });
@@ -835,7 +859,7 @@ _a.label = 1;
 case 1:
 _a.trys.push([1, 16, , 17]);
 if (!(act === 'label')) return [3, 3];
-return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b2104'])];
+return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b2114'])];
 case 2:
 _a.sent();
 return [2, g.GMTDeviceLabel.open(s)];
