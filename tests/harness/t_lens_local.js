@@ -38,8 +38,8 @@ const I = {
   await pg.evaluate(() => scOpenLens());
   // ② بلا كاميرا ⇒ زرّ الصورة من الجهاز
   await pg.waitForFunction(() => { const r = document.getElementById('gmt-lens'); return r && r.hasAttribute('data-ready'); }, null, { timeout: 90000 });
-  const cam = await pg.evaluate(() => ({ camHidden: document.querySelector('#gmt-lens [data-cam]').hidden, local: !!window.GMTLensLocal, tf: !!window.tf }));
-  ok(cam.local && cam.tf, '② العين المحلّية حُمّلت من موقعنا (tfjs + النموذج) — بلا خادم');
+  const cam = await pg.evaluate(() => ({ camHidden: document.querySelector('#gmt-lens [data-cam]').hidden, local: !!window.GMTLensLocal, tf: !!GMTLensLocal.backend() && !window.tf }));
+  ok(cam.local && cam.tf, '② العين المحلّية حُمّلت من موقعنا بخيط لحالها (النموذج جاهز والمكتبة مو بالصفحة) — بلا خادم');
   // (المنتجات العشرة ليست في الفهرس — منتجات اختبار ⇒ تُحسب بصماتها من صورها عند اللقطة) تحسب بصمات المنتجات العشرة من صورها (ليست في الفهرس — منتجات اختبار)
   const t0 = Date.now();
   await pg.setInputFiles('#gmt-lens [data-file]', path.join(__dirname, 'fixtures/lens_shot_hood.jpg'));
