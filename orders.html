@@ -6234,7 +6234,7 @@ window.openExportModal = () => {
         sel.innerHTML = '<option value="">كل الطلبات (' + orders.length + ')</option>' +
             ms.map(m => '<option value="' + m.key + '">' + escH(m.label) + ' · ' + m.count + ' طلب</option>').join('');
     }
-    if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
+    if (modal) { modal.classList.remove('hidden'); modal.style.display = ''; }   /* (ORD-F69) display المباشر كان يغلب hidden ⇒ ما بتتسكّر */
 };
 
 window.executeExport = async (delCompleted) => {
@@ -6282,7 +6282,7 @@ function exportCSV(monthKey) {
 
 // ══ Helpers ══
 function statusAr(s) {
-    return {pending:'قيد التجهيز',shipped:'في الطريق',delivered:'بانتظار التحصيل',completed:'تم التحصيل',returned:'مرتجع'}[s] || s;
+    return {pending:'قيد التجهيز',prepared:'محضّرة',shipped:'في الطريق',delivered:'بانتظار التحصيل',completed:'تم التحصيل',returned:'مرتجع'}[s] || s;
 }
 
 /* (B1867 «الملاحظات تكون بيّنة على بطاقة الأوردر») سطر ظاهر تحت الزبون/المبلغ: ملاحظة الموظّف بس — سطور النظام الآلية (منشئ الأوردر · أجور الشحن · وسم العنوان) ما بتزحم البطاقة */
@@ -10002,7 +10002,12 @@ function onShipFeeInput() {
     }
     paintShipFeeNote(); paintShipFeeHint();
 }
-function resetShipFee()  { _shipFeeEdited = false; _feeBase = null; window.__gmtFeeFolded = false; const el=document.getElementById('in-ship-fee'); if(el) el.value=0; refreshShipFee(); paintShipFeeHint(); }
+function resetShipFee() {   /* (ORD-F70) المبلغ بيرجع لأصله قبل ما ينحسب الاقتراح من جديد — كان الأجر القديم يضلّ ضمن السعر والتحصيل */
+    const pEl = document.getElementById('in-price'), el = document.getElementById('in-ship-fee');
+    if (pEl && window.__gmtFeeFolded && _feeBase != null) pEl.value = _feeBase;
+    _shipFeeEdited = false; _feeBase = null; window.__gmtFeeFolded = false; if (el) el.value = 0;
+    if (pEl && Number(pEl.value) > 0) foldShipFee(); else { refreshShipFee(); paintShipFeeHint(); }
+}
 window.refreshShipFee = refreshShipFee; window.onShipFeeInput = onShipFeeInput; window.resetShipFee = resetShipFee;
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -11484,10 +11489,15 @@ window.deleteReservation = async () => {
     const id = document.getElementById('res-edit-id').value;
     closeModal('editReservationModal');
     try {
+        const was = reservations.find(x => x.id == id), U = was && _ordU();   /* (ORD-F71) كان ينحذف بلا سؤال وبلا رجعة */
+        if (!U && !(await GMTAsk.confirm('حذف هالحجز؟ ما بيرجع.', { title: 'حذف حجز', okText: 'احذفه', danger: true }))) return;
         await sbDeleteReservation(id);
         reservations = reservations.filter(x => x.id != id);
         renderReservations();
-        showToast('🗑 تم حذف الحجز', 'ok');
+        if (U) U.offer('orders', { label: 'انحذف حجز «' + (was.name || '') + '»', undo: async () => {
+            const d = await sbInsertReservation(was); reservations.unshift((Array.isArray(d) ? d[0] : d) || was);
+            reservations.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)); renderReservations(); } });
+        else showToast('🗑 تم حذف الحجز', 'ok');
     } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 };
 
@@ -13559,14 +13569,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2124"></script>
+<script src="gmt-pwa.js?v=20261215b2134"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2114"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2124"></script>
+<script src="gmt-whatsnew.js?v=20261215b2134"></script>
 <script src="gmt-refresh.js?v=20261215b2114"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
