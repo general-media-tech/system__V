@@ -461,7 +461,23 @@ textarea{width:100%;min-height:140px}
     return '<div class="card" id="p2027" data-n="' + K.items + '"><h2>🗓️ خطّة 2027 — ' + K.overall_progress + '%</h2><div class="bar"><i style="width:' + K.overall_progress + '%"></i></div>' +
       '<div class="note" style="margin:8px 0">' + L.length + ' خطّة · ' + K.items + ' بند. كبسة على أيّ واحد بتعرض بنوده بس:</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">' +
       Object.keys(WHO).map(function (w) { var x = W[w] || { n: 0, pc: 0, ready: 0, wait: 0 }; return '<button class="btn" type="button" data-who="' + w + '" style="display:block;width:100%;text-align:start;line-height:1.7"><b>' + WHO[w] + ' — ' + x.pc + '%</b><span class="note" style="display:block">' + x.n + ' بند · ' + x.ready + ' جاهز · ' + x.wait + ' ناطر</span></button>'; }).join('') + '</div>' +
-      (y.items ? '<div class="note" style="margin-top:10px">✅ خطّة 2026: ' + y.done + ' من ' + y.items + ' بند خلصوا، وصارت أرشيف. بتلاقيها من فلتر «أرشيف 2026» أو بالبحث.</div>' : '') + '</div>';
+      (y.items ? '<div class="note" style="margin-top:10px">✅ خطّة 2026: ' + y.done + ' من ' + y.items + ' بند خلصوا، وصارت أرشيف. بتلاقيها من فلتر «أرشيف 2026» أو بالبحث.</div>' : '') + log27('') + '</div>';
+  }
+  /* (seq 3068) سجلّ التقدّم: كلّ بند تغيّرت حالته، بتاريخه، وكم صارت النسبة */
+  var EVN = { done: '✅ خلص', partial: '◐ نصّه خلص', ready: '▶️ صار جاهز', ask: '❓ ناطر جوابك', hand: '🖐️ بدّه شي منك' };
+  function log27(code) {
+    var G = D.log27; if (!G) return '';
+    var E = (G.events || []).filter(function (e) { return !code || e.tool === code; }).reverse(), day = '';
+    var d0 = (G.done0 || []).filter(function (i) { return IDX[i] && (!code || IDX[i].t.code === code); });
+    var ar = function (iso) { return new Date(iso).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Damascus' }); };
+    var li = function (e) {
+      var x = IDX[e.id], k = ar(e.at), h = k !== day ? '<div class="day">' + esc(k) + '</div>' : ''; day = k;
+      var a = code ? e.p0 : e.a0, b = code ? e.p1 : e.a1;
+      return h + '<div class="ev" data-ev="' + esc(e.id) + '">' + (e.from ? EVN[e.to] : '🆕 بند جديد' + (e.to === 'ready' ? '' : ' · ' + EVN[e.to])) + ' ' + idLink(e.id) + ' ' + (code || !x ? '' : '<b>' + esc(x.t.name) + '</b> — ') + esc(x ? x.it.title.slice(0, 120) : '') +
+        (e.ver ? ' <span class="chip">' + esc(e.ver) + '</span>' : '') + (a !== b ? ' <span class="note" dir="ltr">' + a + '% → ' + b + '%</span>' : '') + '</div>';
+    };
+    return '<details class="li" data-log="' + esc(code || 'ALL') + '"' + (code ? '' : ' open') + '><summary class="h" style="cursor:pointer;min-height:44px">📜 سجلّ التقدّم (' + E.length + ')</summary><div class="tl"' + (code ? '' : ' style="max-height:420px;overflow:auto"') + '>' + E.map(li).join('') +
+      '<div class="day">' + esc(ar(G.opened)) + '</div><div class="ev">🗓️ انفتحت الخطّة على ' + (code ? (G.tools0[code] || 0) : G.all0) + '%' + (d0.length ? ' · خالص من قبل: ' + d0.map(idLink).join(' ') : '') + '</div></div></details>';
   }
   function vPlans(el, open) {
     var f = lsGet('cc_plan_f', { q: '', s: '', st: '' }); if (open) f = { q: '', s: '', st: '', w: '' };
@@ -483,13 +499,13 @@ textarea{width:100%;min-height:140px}
         var c = t.counts || {}, y = t.y26 || {};
         return '<details class="tool" id="t-' + esc(t.code) + '"' + (open === t.code || q || f.st || (f.w && f.w !== 'y26') ? ' open' : '') + '><summary><span class="ic">' + esc(t.icon) + '</span><span class="nm">' + esc(t.name) + ' <code>' + esc(t.code) + '</code> ' + sc(t.session) +
           '<small>' + esc(t.files) + '</small><div class="bar" style="margin-top:4px"><i style="width:' + t.progress + '%"></i></div></span><span class="pc">' + (f.w === 'y26' ? 100 : t.progress) + '%<div class="note" style="font-weight:600">' + (f.w === 'y26' ? (y.done || 0) + '/' + (y.all || 0) : (c.done || 0) + '/' + (t.n27 || 0)) + '</div></span></summary>' +
-          '<div class="row note" style="margin:6px 0">' + Object.keys(c).map(function (k) { return chip(k) + ' ' + c[k]; }).join(' · ') + ' · متبقّي ≈ ' + t.remaining_batches + ' دفعة · <a target="_blank" rel="noopener" href="' + REPO + esc(D.meta.branch) + '/docs/%D8%A7%D9%84%D8%AE%D8%B7%D8%B7/%D8%AD%D8%B3%D8%A8_%D8%A7%D9%84%D8%A3%D8%AF%D8%A7%D8%A9.md#L' + t.line + '">القسم بالخطّة ↗</a></div>' +
+          '<div class="row note" style="margin:6px 0">' + Object.keys(c).map(function (k) { return chip(k) + ' ' + c[k]; }).join(' · ') + ' · متبقّي ≈ ' + t.remaining_batches + ' دفعة · <a target="_blank" rel="noopener" href="' + REPO + esc(D.meta.branch) + '/docs/%D8%A7%D9%84%D8%AE%D8%B7%D8%B7/' + (t.line27 && f.w !== 'y26' ? '%D8%AE%D8%B7%D8%B7_2027.md?plain=1#L' + t.line27 : '%D8%AD%D8%B3%D8%A8_%D8%A7%D9%84%D8%A3%D8%AF%D8%A7%D8%A9.md#L' + t.line) + '">القسم بالخطّة ↗</a></div>' + (t.n27 && f.w !== 'y26' ? log27(t.code) : '') +
           items.slice().sort(function (a, b) { return ARMO.indexOf(a.arm) - ARMO.indexOf(b.arm); }).map(function (it, i, arr) {
             var hd = it.y !== 27 && (i === 0 || arr[i - 1].arm !== it.arm) ? '<h3>ذراع «' + esc(it.arm) + '» <span class="note">(' + (t.arms[it.arm] || 0) + ')</span></h3>' : '';
             var dg = it.delegable ? ' <span class="chip s-studied" title="' + esc(it.why) + '">📦 جاهز للحزمة</span>' : '';
-            var ev = it.status === 'done' ? (/[ab]\d{2,3}\b|gmt-v|\d{2}a\d/.test(it.status_txt + ' ' + it.title) ? '' : ' <span class="chip" title="ما في رقم إصدار أو اختبار جنبه">بلا دليل</span>') : '';
+            var ev = it.status === 'done' ? (/[ab]\d{2,4}\b|gmt-v|\d{2}a\d/.test(it.status_txt + ' ' + it.title) ? '' : ' <span class="chip" title="ما في رقم إصدار أو اختبار جنبه">بلا دليل</span>') : '';
             var wh = it.y === 27 ? ' <span class="chip" data-w27="' + esc(it.who) + '">' + (WHO[it.who] || '') + '</span>' : '';
-            return hd + '<div class="it"><span class="id">' + esc(it.id) + '</span><span>' + chip(it.status) + wh + ev + dg + ' ' + esc(it.title) + '</span><span class="meta">' +
+            return hd + '<div class="it"><span class="id">' + esc(it.id) + '</span><span>' + chip(it.status) + wh + ev + dg + ' ' + (it.full ? '<details style="display:inline"><summary style="cursor:pointer">' + esc(it.title) + ' <b>كامل النصّ</b></summary>' + esc(it.full) + '</details>' : esc(it.title)) + '</span><span class="meta">' +
               [it.src && ('المصدر: ' + esc(it.src)), it.size && ('الحجم: ' + esc(it.size)), it.deps && it.deps !== '—' && ('يعتمد/يمسّ: ' + esc(it.deps)), it.status_txt && it.status !== 'pending' && esc(it.status_txt)].filter(Boolean).join(' · ') +
               ((it.refs || []).length ? '<br>🔗 بيعتمد على: ' + it.refs.map(idLink).join(' ') : '') + ((it.dependents || []).length ? '<br>⤴️ ناطرينه: ' + it.dependents.map(idLink).join(' ') : '') +
               (it.delegable ? '<br><button class="btn" type="button" data-pkg="' + esc(it.id) + '" style="margin-top:4px">📦 جهّز حزمة لذراع خارجي</button>' : '') + '</span></div>';
@@ -767,7 +783,7 @@ textarea{width:100%;min-height:140px}
     var W = D.weekly || {}, k = D.kpi, m = W.messages || {};
     var diff = W.overall_before == null ? '' : ' (كان ' + W.overall_before + '% ⇐ ' + (k.overall_progress - W.overall_before >= 0 ? '+' : '') + Math.round((k.overall_progress - W.overall_before) * 10) / 10 + ')';
     var rows = (W.per_tool || []).filter(function (t) { return t.before == null || t.now !== t.before; }).sort(function (a, b) { return (b.now - (b.before || 0)) - (a.now - (a.before || 0)); });
-    el.innerHTML = '<div class="card"><h2>📅 تقرير الأسبوع <span dir="ltr">' + esc(W.from) + ' → ' + esc(W.to) + '</span></h2><div class="note">مبني على السجلّ: ملفّ الخطّة كما كان قبل أسبوع (commit <code>' + esc((W.baseline || '').split('|')[0]) + '</code>) مقابل اليوم · التحديثات المنشورة · رسائلك · شغل الجلستين. مو ملخّص من الذاكرة. (النسبة القديمة من الملفّ كما كان: بند ما كان إله حالة مكتوبة وقتها بينحسب «لسّا» — فجزء من الفرق تسجيل حالات، مو كلّه شغل جديد.)</div>' +
+    el.innerHTML = '<div class="card"><h2>📅 تقرير الأسبوع <span dir="ltr">' + esc(W.from) + ' → ' + esc(W.to) + '</span></h2><div class="note">مبني على سجلّ تقدّم خطّة 2027 (قبل أسبوع، أو من يوم فتحها) · التحديثات المنشورة · رسائلك · شغل الجلسات. مو ملخّص من الذاكرة.</div>' +
       '<div class="grid" style="margin-top:10px">' + kpi(k.overall_progress + '%', 'إنجاز المشروع', diff) + kpi((W.done || []).length, 'بند خلص هالأسبوع', '') + kpi((W.new_items || []).length, 'بند جديد انضاف', '') +
       kpi((W.releases || []).length, 'تحديث نزل', '') + kpi(m.total || 0, 'رسالة منك', 'A ' + ((m.by_session || {}).A || 0) + ' · B ' + ((m.by_session || {}).B || 0)) +
       kpi(((W.commits || {}).A || 0) + ' / ' + ((W.commits || {}).B || 0), 'تعديلات محفوظة A / B', '') + '</div></div>' +
@@ -930,7 +946,7 @@ textarea{width:100%;min-height:140px}
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2154"></script>
+<script src="gmt-pwa.js?v=20261215b2164"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 </body>
 </html>
