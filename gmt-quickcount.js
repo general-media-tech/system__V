@@ -188,10 +188,10 @@
       else if (act === 'card' && cur() && isAdm()) openCard(cur());
       else if (act === 'del') { B.remove(pid); render(); }
       else if (act === 'undo') { say(B.undoLast() ? 'تراجعتُ عن آخر مسحة' : 'لا شيء للتراجع', B.items().length || true ? '' : 'warn'); render(); }
-      else if (act === 'clear') { if (B.items().length && !(await ask().confirm('تفريغ السلّة الحاليّة؟ (احفظها أوّلاً إن أردت)', { title: 'تفريغ' }))) return; B.clear(); syncMeta(); render(); say(''); }
+      else if (act === 'clear') { if (B.items().length && B.withUndo('فضيت السلّة (' + B.items().length + ' صنف)', B.clear, redraw)) { redraw(); say(''); return; } if (B.items().length && !(await ask().confirm('تفريغ السلّة الحاليّة؟ (احفظها أوّلاً إن أردت)', { title: 'تفريغ' }))) return; B.clear(); syncMeta(); render(); say(''); }
       else if (act === 'save') await doSave();
       else if (act === 'open' && srow) await doOpen(srow.getAttribute('data-sid'));
-      else if (act === 'rm' && srow) { if (await ask().confirm('حذف هذه السلّة المحفوظة؟', { title: 'حذف' })) { ST.remove(srow.getAttribute('data-sid')); renderSaved(); } }
+      else if (act === 'rm' && srow) { var rid = srow.getAttribute('data-sid'), rr = ST.list().filter(function (x) { return x.id === rid; })[0]; if (rr && B.canUndo()) { ST.remove(rid); renderSaved(); GMTUndoCore.offer('basket', { label: 'انحذفت السلّة «' + rr.name + '»', undo: function () { ST.put(rr); renderSaved(); } }); return; } if (await ask().confirm('حذف هذه السلّة المحفوظة؟', { title: 'حذف' })) { ST.remove(srow.getAttribute('data-sid')); renderSaved(); } }
       else if (act === 'cam') camera();
       else if (act === 'done') showActs();
       else if (act === 'export') await doExport();
@@ -231,9 +231,11 @@
       var r = ST.save(name); if (!r.ok) { say('تعذّر الحفظ (' + r.why + ')', 'bad'); return; }
       $('name').value = B.meta().name; say('حُفظت «' + esc(B.meta().name) + '»' + (r.dropped ? ' — حُذفت ' + r.dropped + ' من الأقدم (الحدّ ' + ST.MAX + ')' : ''), ''); renderSaved();
     }
+    function redraw() { syncMeta(); render(); }   /* (SH-F08) */
     async function doOpen(id) {
       var r = ST.open(id);
-      if (!r.ok && r.why === 'dirty') {
+      if (!r.ok && r.why === 'dirty' && B.withUndo(function () { return 'انفتحت «' + (B.meta().name || 'المحفوظة') + '» بدل اللي كانت بالسلّة'; }, function () { r = ST.open(id, { force: true }); }, redraw)) { /* فوراً + تراجع */ }
+      else if (!r.ok && r.why === 'dirty') {
         var ch = await ask().confirm('السلّة الحاليّة فيها مسحات غير محفوظة. هل تستبدلها بالمحفوظة؟ (اضغط إلغاء ثم احفظ الحاليّة أوّلاً)', { title: 'استبدال' });
         if (!ch) return; r = ST.open(id, { force: true });
       }
@@ -251,11 +253,11 @@
       try { if (g.GMTLazyLib && g.GMTLazyLib.need) await g.GMTLazyLib.need('xlsx'); } catch (_) {}
       var buf = await file.arrayBuffer(), P = F.parse(buf);
       if (!P.ok) { say('الملف مرفوض: ' + esc((P.errors[0] || {}).why || ''), 'bad'); return; }
-      if (B.items().length && !(await ask().confirm('الاستيراد يضيف بنود الملف إلى السلّة الحاليّة. متابعة؟', { title: 'استيراد' }))) return;
-      var add = 0, unk = 0;
-      P.items.forEach(function (i) { var r = B.add(i.barcode, i.qty, 'file'); if (r && r.unknown) { B.addUnknown(i.barcode, i.qty); unk++; } else add++; if (i.note) { var it = B.items().filter(function (x) { return x.barcode === i.barcode; })[0]; if (it) B.setNote(it.pid, i.note); } });
+      var U = B.items().length && B.canUndo(); if (B.items().length && !U && !(await ask().confirm('الاستيراد يضيف بنود الملف إلى السلّة الحاليّة. متابعة؟', { title: 'استيراد' }))) return;
+      var add = 0, unk = 0, fill = function () { P.items.forEach(function (i) { var r = B.add(i.barcode, i.qty, 'file'); if (r && r.unknown) { B.addUnknown(i.barcode, i.qty); unk++; } else add++; if (i.note) { var it = B.items().filter(function (x) { return x.barcode === i.barcode; })[0]; if (it) B.setNote(it.pid, i.note); } });
       if (P.meta.name && !B.meta().name) B.setMeta({ name: P.meta.name });
-      if (P.meta.purpose && F.PURPOSES[P.meta.purpose]) B.setMeta({ purpose: P.meta.purpose });
+      if (P.meta.purpose && F.PURPOSES[P.meta.purpose]) B.setMeta({ purpose: P.meta.purpose }); };
+      if (!U || !B.withUndo('انضاف الملف فوق السلّة: ' + P.items.length + ' صنف', fill, redraw)) fill();
       syncMeta(); render();
       say('استُورد ' + P.items.length + ' صنف (' + unk + ' غير معروف)' + (P.errors.length ? ' · ' + P.errors.length + ' سطر مرفوض (أرقام الأسطر: ' + P.errors.slice(0, 8).map(function (e) { return e.row; }).join('، ') + ')' : ''), P.errors.length ? 'warn' : '');
     }

@@ -98,6 +98,14 @@
   }
   function snapshot() { return JSON.parse(JSON.stringify(load())); }
   function restore(snap) { if (!snap || !Array.isArray(snap.items)) return false; HIST = []; var b = JSON.parse(JSON.stringify(snap)); save(b); return true; }
-  g.GMTBasket = { setProducts: setProducts, add: add, addItem: addItem, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
+  /* (SH-F08) تعديل على السلّة فوراً + «↶ تراجع»: لقطة قبل ⇐ نفّذ ⇐ التراجع بيرجّع اللقطة. انمسح شي بعدها ⇒ ما منلمسها. بلا المكوّن ⇒ false (المستدعي بيسأل متل قبل) */
+  function canUndo() { return !!(g.GMTUndoCore && g.GMTUndoCore.offer); }
+  function withUndo(label, run, after) {
+    if (!canUndo()) return false;
+    var was = snapshot(); run(); var sig = JSON.stringify(snapshot().items);
+    g.GMTUndoCore.offer('basket', { label: typeof label === 'function' ? label() : label, undo: function () { if (JSON.stringify(snapshot().items) !== sig) throw new Error('السلّة تغيّرت بعدها، فما لمستها'); restore(was); if (after) after(); } });
+    return true;
+  }
+  g.GMTBasket = { withUndo: withUndo, canUndo: canUndo, setProducts: setProducts, add: add, addItem: addItem, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
                   setNote: setNote, setMeta: setMeta, addUnknown: addUnknown, meta: meta, snapshot: snapshot, restore: restore, PURPOSE_KEYS: PURPOSE_KEYS };
 })(window);
