@@ -7,7 +7,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   await H.call('/rest/v1/gmt_custody', [cu('CUS-0901', 'صفاء ت', '+963 900 000 001', 'open', it('كاميرا للتجربة', 3, 1), [{ act: 'open', purpose: 'loan', due: '2026-12-05' }]), cu('CUS-0902', 'صفاء تجربة', '0900000001', 'closed', it('ستاند مسكّر', 1, 1)), cu('CUS-0903', 'صفاء تجربة', '0900000099', 'open', it('فلاش شكّ', 1, 0))]);
   const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6000 });
   try {
-    await pg.evaluate(() => switchTab('debts')); await pg.waitForSelector('[data-gd-cupanel]', { timeout: 8000 });
+    await pg.evaluate(() => switchTab('debts', 'fin')); await pg.waitForSelector('[data-gd-cupanel]', { timeout: 8000 });
     const open = n => pg.evaluate(n => { const o = document.getElementById('gdebt-ov'); if (o) o.remove(); [...document.querySelectorAll('[data-gd-person]')].find(a => a.textContent.includes(n)).click(); }, n);
     await open('صفاء'); await pg.waitForSelector('[data-gd-cu-n]', { timeout: 8000 });
     const a = await pg.evaluate(() => { const e = document.querySelector('[data-gd-custody]'), b = document.getElementById('gdebt-ov'); return { n: e.querySelector('[data-gd-cu-n]').dataset.gdCuN, t: e.innerText, maybe: (e.querySelector('[data-gd-cu-maybe]') || {}).innerText || '', w: document.documentElement.scrollWidth - innerWidth }; });
@@ -15,7 +15,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
     ok(/فلاش شكّ/.test(a.maybe) && !/ستاند مسكّر/.test(a.t), 'نفس الاسم برقم تاني ⇒ «احتمال» ومو محسوبة · والمسكّرة ما بتطلع'); ok(a.w <= 1, 'بلا شي برّا شاشة الهاتف');
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
     await pg.click('[data-gd-cu="CUS-0901"]'); await pg.waitForFunction(() => /CUS-0901/.test([...document.querySelectorAll('[data-gmt-modal]')].filter(x => x.id !== 'gdebt-ov').map(x => x.innerText).join(' ')), null, { timeout: 8000 }).then(() => ok(true, '«فتح» ⇒ فاتورة الإعارة نفسها'), () => ok(false, '«فتح» ⇒ فاتورة الإعارة نفسها'));
-    await pg.reload(); await pg.waitForTimeout(6000); await pg.evaluate(() => switchTab('debts')); await pg.waitForSelector('[data-gd-cupanel]', { timeout: 8000 });
+    await pg.reload(); await pg.waitForTimeout(6000); await pg.evaluate(() => switchTab('debts', 'fin')); await pg.waitForSelector('[data-gd-cupanel]', { timeout: 8000 });
     await open('سامر'); await pg.waitForTimeout(1500); ok(await pg.evaluate(() => document.querySelector('[data-gd-custody]').innerText.trim() === ''), 'شخص ما معه شي ⇒ ما في سطر زيادة');
     await pg.evaluate(() => document.getElementById('gdebt-ov').remove()); await pg.click('[data-gd-cupanel]'); await pg.waitForSelector('[data-cu-tabs]', { timeout: 8000 }); await pg.waitForTimeout(800);
     ok(await pg.evaluate(() => /صفاء/.test(document.querySelector('[data-cu-tabs]').parentElement.innerText)), 'زرّ «أغراضنا عند ناس» ⇒ لوحة الودائع الموجودة، مو لوحة تانية');

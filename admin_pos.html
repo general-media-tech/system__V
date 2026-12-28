@@ -478,6 +478,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   #topbar .tb-title{font-size:15px!important;white-space:nowrap}
   .tb-help span:not(.gmt-ei){display:none} /* gmt-icons يحوّل 🏷️ إلى span.gmt-ei — إخفاؤه كان يترك مربّعاً فارغاً */
   .tb-help{width:38px;justify-content:center;padding:0}
+  #fin-back{width:auto;padding:0 10px;white-space:nowrap;flex:none}
   #main-tabs{overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   #main-tabs::-webkit-scrollbar{display:none}
   .branch-selector{overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:none}
@@ -507,7 +508,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 #main-tabs .sec-off{display:none!important}
 #main-secs .main-sec{min-height:44px!important}
 #main-tabs.secs .main-tab{min-height:44px!important}
-@media (max-width:899px){ #main-tabs.secs{flex-wrap:wrap;overflow-x:visible} }
+@media (max-width:899px){ #main-tabs.secs{flex-wrap:wrap;overflow-x:clip} }   /* clip: نقطة «جديد» النابضة على الحافّة ما بتوسّع الصفحة */
 @media (min-width:900px){ #main-secs{padding:8px 24px;gap:8px} .main-sec{flex:0 0 auto;min-width:120px;padding:0 20px} }
 </style>
   <!-- ═══ PWA خفيفة (أُضيفت 2026-07-10 — م14): أيقونة + ملء شاشة + كاش الملفات ═══ -->
@@ -626,6 +627,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <div id="topbar" style="display:none;">
   <div class="tb-logo" data-gmt-brand="1"><img src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=GMT_BRAND.logo"></div>
   <div class="tb-title">لوحة الإدارة</div>
+  <button type="button" class="tb-help" id="fin-back" style="display:none" onclick="switchTab('overview')" title="رجوع لأدمن نقاط البيع" aria-label="رجوع لأدمن نقاط البيع">→ <b>رجوع</b></button>
   <div class="tb-badge">أدمن</div>
   <!-- (2026-10-06 · وثيقة التصميم ٦٦) «الواجهة في الموبايل كثير سيّئة»: زرّان ملوّنان («🌟 شرح النظام» و«🎓 الجولة»)
        صارا زرّ «الشرح» واحداً بشكل أزرار النظام — والشرح يبدأ بضغطتك فقط -->
@@ -657,9 +659,10 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <button class="main-tab" id="admin-talk-tab" onclick="window.GMTTalkGo&&GMTTalkGo('list')">رسائل النقاط</button>
   <button class="main-tab" onclick="switchTab('closings')">🔒 سجل التقفيلات</button>
-  <button class="main-tab" onclick="switchTab('debts')">💳 الديون</button>
-  <button class="main-tab" onclick="switchTab('expenses')">🧾 المصاريف</button>
+  <button class="main-tab" onclick="switchTab('debts')">💳 <span data-lbl="الديون" data-lbl-pos="الفواتير الآجلة">الديون</span></button>
+  <button class="main-tab" onclick="switchTab('expenses')">🧾 <span data-lbl="المصاريف" data-lbl-pos="مصاريف الفروع">المصاريف</span></button>
   <button class="main-tab" onclick="switchTab('accounting')">📊 المحاسبة</button>
+  <button class="main-tab" id="fin-go" onclick="switchTab('accounting','fin')">المركز المالي ←</button>
   <button class="main-tab" data-solo="1" style="display:none" onclick="switchTab('assets')">🏢 الأصول</button>
   <button class="main-tab" data-solo="1" style="display:none" onclick="switchTab('customers')">👥 العملاء</button>
   <button class="main-tab" data-solo="1" style="display:none" onclick="switchTab('users')">👤 الموظفون</button>
@@ -977,12 +980,13 @@ async function bootApp() {
   document.getElementById('topbar').style.display = 'flex';
   /* (المالك seq 210) «الأدوات التي ليس لها علاقة بأدمن نقاط البيع — كالعملاء والعروض والكوبونات — طالعها أدواتٍ منفصلة على الواجهة الرئيسيّة»:
      تبويباتها (data-solo) مخفيّة هنا، وتُفتح من الرئيسيّة أداةً وحدها: admin_pos.html?tab=customers ⇒ بلا شريط تبويبات وبعنوانها */
-  const _solo = (() => { try { const q = new URLSearchParams(location.search).get('tab'); const b = q && document.querySelector(`.main-tab[data-solo][onclick="switchTab('${q}')"]`); return b ? b.textContent.trim() : ''; } catch (_) { return ''; } })();
+  const _gr = !!(window.GMTPerm && GMTPerm.tabGrants && (GMTPerm.tabGrants('admin_pos.html') || []).length);
+  const _solo = (() => { try { const q = new URLSearchParams(location.search).get('tab'); if (q === 'assets' && !_gr) return '';   /* (ADMIN-Y03) صارت بالمركز المالي */ const b = q && document.querySelector(`.main-tab[data-solo][onclick="switchTab('${q}')"]`); return b ? b.textContent.trim() : ''; } catch (_) { return ''; } })();
   document.getElementById('main-tabs').style.display = _solo ? 'none' : 'flex';
   /* (TASK-B0512) صلاحيات أدواتٍ بعينها: التبويبات الممنوحة وحدها ظاهرة (والمنفردة data-solo تظهر لمن مُنحها) */
   { const _tg = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null;
     if (_tg && _tg.length) document.querySelectorAll('.main-tab').forEach(t => { const m = (t.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/); const on = !!m && _tg.indexOf(m[1]) >= 0; t.style.display = on ? '' : 'none'; }); }
-  _secInit(!_solo && !(window.GMTPerm && GMTPerm.tabGrants && (GMTPerm.tabGrants('admin_pos.html') || []).length));
+  _secInit(!_solo && !_gr);
   if (_solo) { const tt = document.querySelector('#topbar .tb-title'); if (tt) tt.textContent = _solo; document.title = _solo + ' — GMT';
     /* (TASK-B0509) «الرئيسية» موجودة في الشريط العلويّ الموحَّد — هنا رجوعٌ لصفحة «الإدارة» التي تجمع هذه الأدوات */
     const bk = document.createElement('a'); bk.href = 'الإدارة.html'; bk.textContent = '← الإدارة'; bk.style.cssText = 'color:inherit;font-size:12px;font-weight:800;text-decoration:none;margin-inline-start:8px;opacity:.85';
@@ -993,13 +997,13 @@ async function bootApp() {
     const cols = await sb('GET', '/rest/v1/inv_columns?is_branch=eq.true&order=sort_order.asc&select=key_name,display_name,icon');
     branches = Array.isArray(cols) ? cols : [];
     /* (ADMIN-F04c) أداة منفردة معروفة المصادر ⇐ بتحمّل مصادرها بس (switchTab بيستنّاها) · غير هيك: كلّ المصادر متل ما كان */
-    _srcOk = {}; _srcLazy = _lazyBoot(_solo);
+    _srcOk = {}; _srcLazy = _lazyBoot(_solo || (_isFin() && new URLSearchParams(location.search).get('tab') === 'assets'));
     /* 🐞 (ADMIN-Y02 · seq 3076) كانت بتتجاهل المصدر الفاشل ⇒ 0.00$ و«لا فاتورة تنتظر»، وبينكتب cash_live ناقص. هلّق: الناقص بينعاد لحاله،
        وإذا ضلّ فاشل بتطلع رسالة وزرّ إعادة بدل الأرقام */
     if (!_srcLazy) _srcLazy = (await ensureSources(SRC_ALL)).some(k => SRC_SOFT.indexOf(k) < 0);
     try { gmtRefreshBox(); } catch (_) {}   /* (A1203) الكاش الفعلي ⇐ نوافذ الدفع بتسأل «من وين؟» إذا ما بيكفّي */
     /* (٨ ت) رابطٌ مباشر لتبويب: admin_pos.html?tab=customers (أداة «العملاء» من الرئيسيّة) */
-    { let _t0 = 'overview'; try { const _tg0 = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null; if (_tg0 && _tg0.length) _t0 = _tg0[0]; } catch (_) {} try { const q = new URLSearchParams(location.search).get('tab'); if (q && /^[a-zA-Z]+$/.test(q) && document.querySelector(`.main-tab[onclick="switchTab('${q}')"]`)) _t0 = q; } catch (_) {}
+    { let _t0 = 'overview'; try { const _tg0 = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null; if (_tg0 && _tg0.length) _t0 = _tg0[0]; else if (_isFin()) _t0 = 'accounting'; } catch (_) {} try { const q = new URLSearchParams(location.search).get('tab'); if (q && /^[a-zA-Z]+$/.test(q) && document.querySelector(`.main-tab[onclick="switchTab('${q}')"]`)) _t0 = q; } catch (_) {}
       if (_srcLazy) { document.getElementById('app-content').innerHTML = _srcLoadingHtml(); await switchTab(_t0); } else
       switchTab(_t0);
       /* (TASK-0204 · المالك seq 135) «مصروف» من الرئيسيّة للأدمن ⇒ هنا (لا نقطة البيع): ?tab=expenses&add=general|drawing|branch */
@@ -1178,8 +1182,16 @@ async function renderClosings() {
 /* ═══ (ADMIN-Y04 · seq 3080) الأقسام الأربعة: اليوم · الفواتير · الصندوق · الفروع ═══
    التبويبات نفسها وأسماؤها ما تغيّرت (الصلاحيات و?tab= والدروس مربوطة فيها) — القسم بيبيّن تبويباته بس.
    الأداة المنفردة (data-solo) والموظّف الممنوح تبويبات بعينها: بلا أقسام، متل ما كان. */
-const SECS = { today: ['overview'], invoices: ['invoices', 'adminInvoice'], box: ['transfers', 'closings', 'debts', 'expenses', 'accounting'], branches: ['stocktransfers'] };
-const SEC_EL = { 'gmt-sale-feed-wrap': 'today', 'admin-sc-tab': 'branches', 'admin-talk-tab': 'branches' };
+const SECS = { today: ['overview'], invoices: ['invoices', 'debts', 'adminInvoice'], box: ['transfers', 'closings', 'expenses'], branches: ['stocktransfers'] };
+const SEC_EL = { 'gmt-sale-feed-wrap': 'today', 'admin-sc-tab': 'branches', 'admin-talk-tab': 'branches', 'fin-go': 'box' };
+/* ═══ (ADMIN-Y03 · seq 3082) «المركز المالي»: المحاسبة · الديون · المصاريف · الأصول ═══
+   نفس الشاشات ونفس الحسابات (ولا نسخة تانية من الكود ⇐ رقم الصندوق واحد) بعنوانها ورابطها لحالهم: ?center=fin&tab=…
+   الروابط القديمة (?tab=accounting|debts|expenses|assets) بتفتح عليه لحالها. بأدمن نقاط البيع بيضلّ: فواتير الزبائن الآجلة ومصاريف الفروع (center=pos). */
+const FIN_TABS = ['accounting', 'debts', 'expenses', 'assets'], FIN_ONLY = ['accounting', 'assets'];
+let _center = 'pos';
+const _isFin = () => _secsOn && _center === 'fin';
+const _posOnly = () => _secsOn && _center === 'pos';   /* المنفردة والممنوح تبويبات ⇐ الشاشة كاملة متل ما كانت */
+const _docTitle = document.title;
 let _secsOn = false, _sec = 'today', _secObs = null, _navOn = false, _navTrail = [];
 const _secLast = {};
 const _tabOf = el => ((el.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/) || [])[1] || '';
@@ -1188,13 +1200,21 @@ function _secInit(on) {
   _secsOn = !!on;
   const bar = document.getElementById('main-secs'), tabs = document.getElementById('main-tabs');
   bar.style.display = _secsOn ? 'flex' : 'none'; tabs.classList.toggle('secs', _secsOn);
+  if (_secsOn) { const q = new URLSearchParams(location.search), c = q.get('center'), t = q.get('tab'); _center = (c === 'fin' && (!t || FIN_TABS.indexOf(t) >= 0)) || (c !== 'pos' && FIN_TABS.indexOf(t) >= 0) ? 'fin' : 'pos'; }
   _secApply(activeTab);
   if (_secsOn && !_secObs && window.MutationObserver) { _secObs = new MutationObserver(_secBadges); _secObs.observe(tabs, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] }); }
 }
 function _secApply(tab) {
-  const k = _secOf(tab); if (k) { _sec = k; _secLast[k] = tab; }
+  const fin = _isFin(), k = fin ? '' : _secOf(tab); if (k) { _sec = k; _secLast[k] = tab; }
+  if (_secsOn) {
+    document.getElementById('main-secs').style.display = fin ? 'none' : 'flex';
+    document.getElementById('fin-back').style.display = fin ? '' : 'none';
+    const tt = document.querySelector('#topbar .tb-title'), n = fin ? 'المركز المالي' : 'لوحة الإدارة'; if (tt && tt.textContent !== n) { tt.textContent = n; document.title = fin ? n + ' — GMT' : _docTitle; }
+    document.querySelector(`.main-tab[onclick="switchTab('assets')"]`).style.display = fin ? '' : 'none';
+    document.querySelectorAll('#main-tabs [data-lbl]').forEach(e => { const x = fin ? e.dataset.lbl : e.dataset.lblPos; if (e.textContent !== x) e.textContent = x; });
+  }
   document.querySelectorAll('.main-sec').forEach(b => { const a = b.dataset.sec === _sec; b.classList.toggle('active', a); b.setAttribute('aria-selected', a ? 'true' : 'false'); });
-  [...document.getElementById('main-tabs').children].forEach(el => { const s = SEC_EL[el.id] || _secOf(_tabOf(el)); el.classList.toggle('sec-off', _secsOn && !!s && s !== _sec); });
+  [...document.getElementById('main-tabs').children].forEach(el => { const s = SEC_EL[el.id] || _secOf(_tabOf(el)); el.classList.toggle('sec-off', _secsOn && (fin ? FIN_TABS.indexOf(_tabOf(el)) < 0 : FIN_ONLY.indexOf(_tabOf(el)) >= 0 || (!!s && s !== _sec))); if (_secsOn && _tabOf(el) === 'accounting') el.style.order = fin ? -1 : ''; });
   _secBadges();
 }
 /* التنبيه المخبّى جوّا قسم مسكّر لازم يبيّن على القسم نفسه */
@@ -1204,33 +1224,38 @@ function _secBadges() {
   const n = { today: num($i('gmt-sale-feed-btn')), branches: num($i('admin-st-badge')) + num($i('admin-sc-badge')) };
   document.querySelectorAll('.main-sec').forEach(b => { const i = b.querySelector('.sec-n'), v = n[b.dataset.sec] || 0, t = v > 99 ? '+99' : v ? String(v) : ''; if (!i) return; if (i.textContent !== t) i.textContent = t; if (i.hidden !== !v) i.hidden = !v; });
 }
+/* مصروف عامّ ناطر ⇐ المركز المالي · غير هيك ⇐ مصاريف الفروع هون */
+function openPendExp() { switchTab('expenses', allExpenses.some(e => !e.approved && !e.voided && !e.branch_key) ? 'fin' : 'pos'); }
 function openSec(k) { if (!SECS[k]) return; switchTab(k === _sec && _secOf(activeTab) === k ? SECS[k][0] : (_secLast[k] || SECS[k][0])); }
 /* الرابط بيتبع التبويب (التحديث بيرجّعك لمحلّك)، وزرّ الرجوع بيرجّع للتبويب اللي قبله — عن طريق gmt-back نفسه حتى ما يتعارض مع النوافذ */
-function _navTo(from, to) {
-  if (!_navOn || from === to || to === 'commissions') return;
+function _navTo(from, to, was) {
+  if (!_navOn || (from === to && was === _center) || to === 'commissions') return;
   const b = document.querySelector(`.main-tab[onclick="switchTab('${to}')"]`);
-  if (b && !b.hasAttribute('data-solo')) try {
+  if (b && (!b.hasAttribute('data-solo') || _isFin())) try {
     const u = new URL(location.href); ['withdraw', 'add', 'invoice', 'books', 'subs', 'counts'].forEach(p => u.searchParams.delete(p));
     if (to === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', to);
+    if (_isFin()) u.searchParams.set('center', 'fin'); else if (FIN_TABS.indexOf(to) >= 0 && _secsOn) u.searchParams.set('center', 'pos'); else u.searchParams.delete('center');
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   } catch (_) {}
   if (_navBack) return;
-  if (to === 'overview') _navTrail = []; else { _navTrail.push(from); if (_navTrail.length > 30) _navTrail.shift(); }
+  if (to === 'overview') _navTrail = []; else { _navTrail.push({ t: from, c: was }); if (_navTrail.length > 30) _navTrail.shift(); }
   try { if (window.GMTBack && GMTBack.page) GMTBack.page(_navTrail.length > 0); } catch (_) {}
 }
 let _navBack = false;
 window.gmtPageBack = function () {
   const t = _navTrail.pop();
-  if (t) { _navBack = true; try { switchTab(t); window.scrollTo(0, 0); } finally { _navBack = false; } }
-  if (t === 'overview') _navTrail = [];
+  if (t) { _navBack = true; try { switchTab(t.t, t.c); window.scrollTo(0, 0); } finally { _navBack = false; } }
+  if (t && t.t === 'overview') _navTrail = [];
   GMTBack.page(_navTrail.length > 0);
 };
 
-function switchTab(tab) {
+function switchTab(tab, center) {
   /* (TASK-B0512) مستخدمٌ عاديّ مُنح أدواتٍ بعينها من هذه الصفحة ⇒ لا يفتح غيرها */
   const _tg = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null;
   if (_tg && _tg.length && _tg.indexOf(tab) < 0) tab = _tg[0];
-  _navTo(activeTab, tab);
+  const _was = _center;
+  if (_secsOn) _center = FIN_ONLY.indexOf(tab) >= 0 ? 'fin' : FIN_TABS.indexOf(tab) >= 0 ? (center || _center) : 'pos';
+  _navTo(activeTab, tab, _was);
   activeTab = tab;
   _secApply(tab);
   /* ═══ إصلاح 2026-07-12 (فحص عميق): كان التظليل يعتمد مصفوفة أسماء بالترتيب (index)
@@ -1648,7 +1673,7 @@ function renderOverview() {
   const _needRev = invs.filter(x => { const c = invComm(x.id); return c && !c.approved && !c.paid; });
   const _pendExp = (typeof allExpenses !== 'undefined' && Array.isArray(allExpenses)) ? allExpenses.filter(e => !e.approved && !e.voided) : [];
   const expHtml = _pendExp.length ? `
-    <button onclick="switchTab('expenses')" style="display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:#fffbeb;border:1.5px solid #fde68a;border-radius:14px;padding:11px 14px;margin-bottom:14px;cursor:pointer;font-family:inherit;">
+    <button onclick="openPendExp()" style="display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:#fffbeb;border:1.5px solid #fde68a;border-radius:14px;padding:11px 14px;margin-bottom:14px;cursor:pointer;font-family:inherit;">
       <span style="width:30px;height:30px;border-radius:10px;background:#fef3c7;color:#b45309;display:grid;place-items:center;font-weight:900;">${_pendExp.length}</span>
       <span style="flex:1;font-size:14px;font-weight:900;color:#78350f;">مصاريف بانتظار موافقتك</span><span style="font-size:12px;font-weight:800;color:#b45309;">مراجعة ←</span></button>` : '';
   const reviewHtml = _needRev.length ? `
@@ -3978,6 +4003,10 @@ async function openDebtInvoice(r) {
   } });
 }
 
+/* رابط من أدمن نقاط البيع لنفس الشاشة كاملة بالمركز المالي */
+function _finLink(tab, t) {
+  return `<button type="button" data-fin-link="${tab}" onclick="switchTab('${tab}','fin')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;margin-top:14px;padding:10px 14px;background:#fff;border:1px solid var(--border);border-radius:12px;font-family:'Cairo',sans-serif;font-size:14px;font-weight:800;color:#0f1219;cursor:pointer;text-align:start"><span>${t}</span><span style="color:#D5001C;white-space:nowrap">المركز المالي ←</span></button>`;
+}
 function renderDebts() {
   const c = document.getElementById('app-content');
 
@@ -4009,6 +4038,7 @@ function renderDebts() {
   }).join('');
 
   // ── الديون اليدوية (F2: الأشخاص · الدفعات · السجلّ · الفلاتر — gmt-debts.js) ──
+  const _pos = _posOnly();   /* (ADMIN-Y03) بأدمن نقاط البيع: فواتير الزبائن الآجلة بس */
   const _gd = !!window.GMTDebts;
   const manualOwedToMe   = allManualDebts.filter(d => d.direction === 'owed_to_me'   && !d.settled);
   const manualIOwe       = allManualDebts.filter(d => d.direction === 'i_owe'        && !d.settled);
@@ -4016,6 +4046,7 @@ function renderDebts() {
   const totalIOwe        = manualIOwe.reduce((s,d)=>s+(Number(d.amount)||0),0);
 
   c.innerHTML = `
+    ${_pos ? '' : `
     <div class="sec-head">
       <div class="sec-title">💳 إدارة الديون</div>
       <button onclick="window.GMTDebts ? GMTDebts.openNew() : openAddManualDebtModal()" data-gd-newbtn
@@ -4046,7 +4077,7 @@ function renderDebts() {
     </div>
     <div style="margin-bottom:16px;">
       ${[...manualOwedToMe, ...manualIOwe].map(d => manualDebtCardHtml(d)).join('')}
-    </div>` : ''}`}
+    </div>` : ''}`}`}
 
     <div class="sec-head">
       <div class="sec-title">🏪 فواتير غير محصَّلة حسب الفرع</div>
@@ -4057,7 +4088,9 @@ function renderDebts() {
       </button>
     </div>
     ${branchCards || '<div class="empty-state"><div class="ico">✅</div><div style="font-weight:700;">لا توجد فواتير غير محصَّلة</div></div>'}
+    ${_pos ? _finLink('debts', 'ديون الأشخاص والودائع') : ''}
   `;
+  if (_pos) return;
   if (_gd) GMTDebts.renderSection(document.getElementById('gd-sec'));
   if (window.GMTDeposits) GMTDeposits.mount(document.getElementById('gdep-sec'), document.getElementById('gdue-sec'));
 }
@@ -4469,9 +4502,11 @@ async function loadExpenses() {
   } catch(e) { allExpenses = allExpenses || []; return false; }
 }
 
+const _expScope = () => (activeBranch === 'all' ? allExpenses : allExpenses.filter(e => e.branch_key === activeBranch)).filter(e => !_posOnly() || e.branch_key);
 function renderExpenses() {
   const c = document.getElementById('app-content');
-  const list = activeBranch === 'all' ? allExpenses : allExpenses.filter(e => e.branch_key === activeBranch);
+  const _pos = _posOnly();   /* (ADMIN-Y03) بأدمن نقاط البيع: مصاريف الفروع بس (بتنقص من صناديقهم) */
+  const list = _expScope();
 
   const pending  = list.filter(e => !e.approved);
   const approved = list.filter(e => e.approved);
@@ -4485,14 +4520,14 @@ function renderExpenses() {
   c.innerHTML = `
     ${branchFilterHtml()}
     <div class="sec-head">
-      <div class="sec-title">🧾 المصاريف</div>
+      <div class="sec-title">🧾 ${_pos ? 'مصاريف الفروع' : 'المصاريف'}</div>
       <div style="display:flex;gap:6px;">
         <button onclick="openAddExpenseModal(false)" data-exp-add="branch"
           style="background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:7px 12px;
                  font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">
           🏪 مصروف فرع
         </button>
-        <button onclick="openAddExpenseModal('drawing')" data-exp-add="drawing"
+${_pos ? '' : `<button onclick="openAddExpenseModal('drawing')" data-exp-add="drawing"
           style="background:#f5f3ff;color:#5b21b6;border:1.5px solid #c4b5fd;border-radius:8px;padding:7px 12px;
                  font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">
           👤 مسحوبات شخصية للمدير
@@ -4501,7 +4536,7 @@ function renderExpenses() {
           style="background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:7px 12px;
                  font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;cursor:pointer;">
           ➕ مصروف عام للشركة
-        </button>
+        </button>`}
       </div>
     </div>
 
@@ -4527,6 +4562,7 @@ function renderExpenses() {
 
     <div class="sec-head"><div class="sec-title">✅ مصاريف معتمدة</div></div>
     ${approved.length ? _expByMonthHtml(approved) : '<div class="empty-state"><div class="ico">📭</div><p>لا توجد مصاريف معتمدة</p></div>'}
+    ${_pos ? _finLink('expenses', 'مصاريف الشركة العامّة والمسحوبات') : ''}
   `;
 }
 
@@ -4546,8 +4582,7 @@ function _expByMonthHtml(list) {
   }).join('');
 }
 async function approveAllPendingExpenses() {
-  const scope = activeBranch === 'all' ? allExpenses : allExpenses.filter(e => e.branch_key === activeBranch);
-  const list = scope.filter(e => !e.approved && !e.voided);
+  const list = _expScope().filter(e => !e.approved && !e.voided);   /* نفس اللي ظاهر بالشاشة */
   if (!list.length) return;
   const tot = list.reduce((s, e) => s + _expUSD(e), 0);
   const src = await GMTAsk.choose(`الموافقة على ${list.length} مصروف (≈ ${tot.toFixed(2)}$) دفعةً واحدة.\nكلٌّ بسعر صرفه المسجّل. من أين دُفعت؟`, {
@@ -7222,7 +7257,7 @@ if (localStorage.getItem('gmt_admin_auth') === '1' || __gmtGranted) {
 // ══════════════════════════════════════════
 const ONBOARD_KEY = 'gmt_admin_onboard_v2'; // v2: أُضيفت خطوة التسويات (م6)
 const ONBOARD_STEPS = [
-  { icon:'🧭', title:'أربعة أقسام', text:'اليوم: وضع الفروع والمبيعات الجديدة. الفواتير: القائمة وفاتورة جديدة. الصندوق: التسويات والتقفيلات والديون والمصاريف والمحاسبة. الفروع: نقل المخزون والجرود والرسائل.' },
+  { icon:'🧭', title:'أربعة أقسام', text:'اليوم: وضع الفروع والمبيعات الجديدة. الفواتير: القائمة وفاتورة جديدة. الصندوق: التسويات والتقفيلات ومصاريف الفروع. والمحاسبة والديون والمصاريف العامّة والأصول صاروا بـ«المركز المالي». الفروع: نقل المخزون والجرود والرسائل.' },
   { icon:'📊', title:'نظرة عامة', text:'تُظهر إجمالي المبيعات وملخص كل فرع والفواتير الأخيرة مع ألوان تدل على حالة العمولة.' },
   { icon:'🧾', title:'الفواتير', text:'بطاقات مرتبة من الأحدث. الحد الأيمن الأخضر = تمت مراجعة العمولة. الأصفر = بانتظار. الرمادي = بدون عمولة.' },
   { icon:'💼', title:'الموافقة على العمولات', text:'العمولات ضمن تبويب «الفواتير»: افتح الفاتورة لترى عمولتها ووافق عليها منها. وما ينتظر موافقتك يظهر أيضاً في «نظرة عامة».' },

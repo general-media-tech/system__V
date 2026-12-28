@@ -61,7 +61,7 @@ const D = window.GMTDebts;
       { id: 9302, inv_number: 'PO-2026-9302', inv_type: 'instant', status: 'arrived', supplier: 'تسوية حلب — قائمة', total_amount: 500, cash_payment: 0, items_snapshot: [], created_at: '2026-11-21T10:00:00Z' }]);
     await H.call('/rest/v1/invoices', [{ inv_number: 'S-777', branch_key: 'haleb', branch_name: 'حلب', total: 50, remaining_amount: 50, payment_status: 'partial', sale_type: 'آجل (شحن)', customer_name: 'زبون آجل', created_at: '2026-11-25T10:00:00Z' }]);
     const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: W, h: W < 500 ? 844 : 900, mobile: W < 500, wait: 6000 });
-    await pg.evaluate(() => switchTab('debts')); await pg.waitForTimeout(700);
+    await pg.evaluate(() => switchTab('debts', 'fin')); await pg.waitForTimeout(700);
     const t0 = await pg.evaluate(() => ({ owed: (document.querySelector('[data-gd-tot-owed]') || {}).textContent, iowe: (document.querySelector('[data-gd-tot-iowe]') || {}).textContent, n: document.querySelectorAll('[data-debt-row]').length }));
     ok(t0.owed === '120.00$' && t0.iowe === '2400.00$' && t0.n === 4, W + ': التبويب: إلي عندن 70 + فاتورة بيع آجل 50 · إلن عندي 2300 + فاتورة شراء 100 (التسوية مستثناة) · ٤ سطور: ' + JSON.stringify(t0));
     const srcs = await pg.evaluate(() => [...document.querySelectorAll('[data-debt-row]')].map(r => r.getAttribute('data-debt-src') || 'manual').sort().join(','));
@@ -114,7 +114,7 @@ const D = window.GMTDebts;
     ok(hscroll <= 1, W + ': لا تمرير أفقي');
     const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
     ok(!real.length, W + ': لا أخطاء JS ' + real.slice(0, 2).join(' / '));
-    { await pg.evaluate(() => switchTab('debts')); await pg.waitForSelector('[data-gd-q]'); await pg.fill('[data-gd-q]', ''); await new Promise(r => setTimeout(r, 400)); await pg.evaluate(() => { window.__doc = []; window.open = () => ({ closed: false, focus() {}, print() {}, document: { open() {}, close() {}, write(h) { window.__doc.push(h); } } }); const b = document.querySelector('[data-gd-doc]'); if (b) b.click(); }); await new Promise(r => setTimeout(r, 400));
+    { await pg.evaluate(() => switchTab('debts', 'fin')); await pg.waitForSelector('[data-gd-q]'); await pg.fill('[data-gd-q]', ''); await new Promise(r => setTimeout(r, 400)); await pg.evaluate(() => { window.__doc = []; window.open = () => ({ closed: false, focus() {}, print() {}, document: { open() {}, close() {}, write(h) { window.__doc.push(h); } } }); const b = document.querySelector('[data-gd-doc]'); if (b) b.click(); }); await new Promise(r => setTimeout(r, 400));
       const h = await pg.evaluate(() => window.__doc[0] || ''); ok(/سند دين/.test(h) && /التوقيع/.test(h), W + ': «⋯» ⇐ «🖨️ سند الدين» بيطبعه'); if (process.env.SHOT && W < 500) { const p2 = await pg.context().newPage(); await p2.setViewportSize({ width: 1000, height: 1250 }); await p2.goto('http://127.0.0.1:' + (process.env.BASE_PORT || 8765) + '/css/style.css'); await p2.setContent(h); await new Promise(r => setTimeout(r, 700)); await p2.screenshot({ path: process.env.SHOT + '/debt.png' }); await pg.screenshot({ path: process.env.SHOT + '/debtui.png' }); } }
     await browser.close();
   }
