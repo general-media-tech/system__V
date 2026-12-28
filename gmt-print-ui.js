@@ -297,13 +297,21 @@
   function bar(el) {
     if (!el) return null;
     function paint() {
-      var A = P.active(), v = P.validate({}), h = '<span style="font-weight:800">🖨️ ' + esc(A.printer ? A.printer.name : 'بلا طابعة') + '</span> · <span>🎞️ ' + esc(A.media ? A.media.name + ' (' + A.media.w + '×' + A.media.h + ')' : 'بلا رول') + '</span>' +
-        (A.printer && A.printer.detected ? ' <span style="color:#0f766e">✓ مربوطة</span>' : A.printer ? ' <button data-prid title="ربط الطابعة بالبلوتوث والتعرّف على موديلها" style="border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:8px;padding:2px 8px;font:inherit;font-weight:800;cursor:pointer">🔎 اربط الطابعة</button>' : '') +
+      var A = P.active(), v = P.validate({}), PM = global.GMTPhomemo, li = PM && PM.deviceInfo ? PM.deviceInfo() : {}, h = '<span style="font-weight:800">🖨️ ' + esc(li.connected && li.name ? li.name : A.printer ? A.printer.name : 'بلا طابعة') + '</span> · <span>🎞️ ' + esc(A.media ? A.media.name + ' (' + A.media.w + '×' + A.media.h + ')' : 'بلا رول') + '</span>' +
+        (li.connected || A.printer && A.printer.detected ? ' <span style="color:#0f766e">✓ مربوطة</span>' : A.printer ? ' <button data-prid title="ربط الطابعة بالبلوتوث والتعرّف على موديلها" style="border:1px solid #fdba74;background:#fff7ed;color:#9a3412;border-radius:8px;padding:2px 8px;font:inherit;font-weight:800;cursor:pointer">🔎 اربط الطابعة</button>' : '') +
         (v.ok ? '' : ' <span style="color:#b91c1c;font-weight:800">⚠ ' + esc(v.errors[0]) + '</span>') + (v.ok && v.warnings.length ? ' <span style="color:#b45309">⚠ ' + esc(v.warnings[0]) + '</span>' : '') +
         ' <button data-prs style="border:0;background:#e2e8f0;border-radius:8px;padding:3px 9px;font:inherit;font-weight:800;cursor:pointer">⚙️ إعدادات الطباعة</button>';
       if (P.queue && A.media) { var lf = P.queue.roll.left(A.media.id); if (lf && lf.pct <= 15) h += ' <span style="color:#b91c1c;font-weight:800">🧻 الرول قرّب يخلص (≈' + lf.left + (lf.by === 'labels' ? ' ملصق' : ' م') + ')</span>'; }
-      el.innerHTML = h; var b = el.querySelector('[data-prs]'); if (b) b.onclick = function () { openSettings('printers'); };
+      if (PM && PM.find && ((global.navigator || {}).bluetooth || (global.navigator || {}).serial)) h += ' <button data-prf title="اختار طابعة تانية: اللصقات أو القطّة" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:3px 9px;font:inherit;font-weight:800;cursor:pointer">🔁 غيّر الطابعة</button>';
+      if (li.connected) h += ' <span data-prl style="color:#166534;font-weight:800;flex-basis:100%">🟢 موصول: ' + esc(li.name) + (li.cat ? ' — رول حراري متّصل، والقصّ باليد' : '') + '</span>';
+      el.innerHTML = h; var f = el.querySelector('[data-prf]'); if (f) f.onclick = function () { swap(f); }; var b = el.querySelector('[data-prs]'); if (b) b.onclick = function () { openSettings('printers'); };
       var q = el.querySelector('[data-prid]'); if (q) q.onclick = function () { q.disabled = true; q.textContent = '📶 جارٍ الربط…'; P.identify(A.printer.id).then(paint, function (e) { paint(); var s = document.createElement('span'); s.style.cssText = 'color:#b91c1c;font-weight:800;flex-basis:100%'; s.textContent = '❌ ' + (e && e.message || e); el.appendChild(s); }); };
+    }
+    /* (PRT-F96) تبديل الطابعة من أيّ شاشة طباعة: البلوتوث، وإذا القطّة ما طلعت فالبلوتوث العادي */
+    async function swap(f) {
+      var PM = global.GMTPhomemo, say = function (t, bad) { var s = document.createElement('span'); s.setAttribute('data-prm', ''); s.style.cssText = 'font-weight:800;flex-basis:100%;color:' + (bad ? '#b91c1c' : '#166534'); s.textContent = t; el.appendChild(s); return s; };
+      f.disabled = true; f.textContent = '📶 اختار من القائمة…';
+      try { await PM.find(false); paint(); } catch (e) { paint(); say('❌ ' + (e && e.message || e), true); var CS = 'border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-weight:800;cursor:pointer', a = document.createElement('button'); a.setAttribute('data-pra', ''); a.style.cssText = CS; a.textContent = '🔎 اعرض كلّ أجهزة البلوتوث'; a.onclick = async function () { try { await PM.find(true); paint(); } catch (e2) { say('❌ ' + (e2 && e2.message || e2), true); } }; el.appendChild(a); PM.altBtn(el, CS, function () { paint(); }, function (t) { say('❌ ' + t, true); }); }
     }
     paint(); var on = function () { if (el.isConnected) paint(); else global.removeEventListener('gmt-print-changed', on); }; global.addEventListener('gmt-print-changed', on); return { paint: paint };
   }

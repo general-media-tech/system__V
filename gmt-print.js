@@ -33,6 +33,10 @@
       prefixes: ['M102', 'Q485'], paperTypes: ['die-cut', 'gap', 'blackmark', 'continuous', 'thermal'], defMedia: [40, 30, 'die-cut'],   /* (C2351) رول المالك الدائم للباركودات: White-4030 مقطّع 40×30 */
       verified: { dpi: true, protocol: false, gapCmd: false, maxW: false, autoCut: false, mediaDetect: false },
       note: '٢٠٣ نقطة/إنش (من شاشة الطابعة). أوامرها من عائلة M110، والإرسال بينظّم حاله حسب إذن الطابعة. جرّب «دفعة مرقّمة» من 🧪 اختبارات للتأكّد على ورقك.' },
+    /* (PRT-F96 · seq 3055) طابعة القطّة: رول حراري ٥٨ متّصل بس. بتنوصل من نفس محرّك البلوتوث، وأوامرها بيختارها المحرّك لمّا تنوصل */
+    'yhk-58': { rollMaxD: 40, name: 'طابعة القطّة YHK (رول حراري ٥٨)', protocol: 'phomemo', conns: ['bluetooth'], dpi: 203, maxW: 58, printW: 48, autoCut: false, mediaDetect: false,
+      prefixes: ['YHK'], paperTypes: ['continuous', 'thermal'], verified: { dpi: true, protocol: false, autoCut: false, mediaDetect: false },
+      note: 'رولها حراري متّصل، والقصّ باليد. سكّر تطبيقها قبل ما تربطها، لأنّها بتقبل وصل واحد بس.' },
     'system': { name: 'طابعة النظام (ويندوز · أندرويد · A4)', protocol: 'system', conns: ['system'], dpi: null, maxW: null, autoCut: false, mediaDetect: false,
       prefixes: [], paperTypes: ['a4', 'sheet'], verified: {},
       note: 'تُرسَل المهمّة لنافذة طباعة النظام؛ اسم الطابعة وعرض الورق يظلّان بيد النظام (المتصفّح لا يكشفهما).' },
@@ -381,7 +385,8 @@
     var p = getPrinter(printerId || active().printer && active().printer.id); if (!p) return Promise.reject(new Error('اختر طابعة أوّلاً'));
     var drv = driverOf(p); if (!drv) return Promise.reject(new Error('لا driver لهذه الطابعة'));
     return drv.connect(p.id).then(function () {
-      var inf = drv.info(), mid = modelFromName(inf.name), M = MODELS[mid || p.model];
+      var inf = drv.info(), mid = modelFromName(inf.name); if (mid === 'yhk-58' && p.model !== mid) p = printers().filter(function (x) { return x.model === mid; })[0] || addPrinter({ model: mid });   /* القطّة طابعة لحالها — ما بتغيّر اسم طابعة اللصقات ولا رولها */
+      var M = MODELS[mid || p.model];
       var det = { name: inf.name || '(بلا اسم)', model: mid, modelName: mid ? MODELS[mid].name : '', via: 'اسم جهاز البلوتوث', at: now(),
         mediaDetect: M.verified && M.verified.mediaDetect ? true : false, autoCut: M.verified && M.verified.autoCut ? true : false,
         note: mid ? ('تعرّفت على «' + MODELS[mid].name + '» من اسم الجهاز «' + inf.name + '».') : ('اسم الجهاز «' + inf.name + '» غير معروف عندي — اختر الموديل يدوياً.') + ' نوع الرول وعرضه لا يُقرآن من الطابعة: يُدخلان يدوياً.' };
