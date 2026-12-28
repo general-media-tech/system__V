@@ -93,6 +93,13 @@ async function page(url, o) {
   ok((await p.asked()).some(x => /سعر شراء 0/.test(x)), 'اقتراح الأسعار يلّي بيطلع لحاله لسّا بيسأل');
   await p.pg.evaluate(() => { closeInvModal(); openInvFromList('982'); }); await sleep(900); await p.pg.evaluate(() => { if (!invEditMode) toggleInvEdit(); }); await sleep(300);
   await p.round('تعبئة الأسعار الناقصة', () => p.pg.evaluate(() => [_invReadRows().map(v => [v.q, v.unit]), d_items_ref.map(i => Number(i.unitPrice) || 0)]), () => p.pg.evaluate(() => { purFillZeroPrices(); }), r => r[0][0][1] === 7 && r[0][1][1] === 5);
+  /* استيراد عرض السعر: مسوّدة فوراً · سطر ما رح يدخل ⇒ التحذير بيضلّ */
+  const rfq = (sheet, rows) => p.pg.evaluate(async ([sheet, rows]) => { await GMTLazyLib.need('xlsx'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['الباركود', 'الكمية', 'سعر الشراء', 'ملاحظات']].concat(rows)), sheet); await rfqImport(new File([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], 'q.xlsx')); }, [sheet, rows]);
+  const shown = (id, open) => p.pg.evaluate(([id, open]) => { const m = document.getElementById(id); return open ? m.classList.contains('open') : !m.classList.contains('hidden'); }, [id, open]);
+  await p.pg.evaluate(() => closeInvModal());
+  await p.round('عرض سعر الصين', async () => [await shown('addModal'), await p.pg.evaluate(() => cart.map(x => [x.product.barcode, x.qty, x.unitPrice]))], () => rfq('الصين', [['UN-A', 3, 6.5, '']]), r => r[0] && J(r[1]) === J([['UN-A', 3, 6.5]]));
+  await p.round('عرض سعر سوريا', async () => [await shown('instantModal', 1), await p.pg.evaluate(() => insCart.map(x => [x.product.barcode, x.qty, x.unitPrice]))], () => rfq('سوريا', [['UN-B', 2, 4, '']]), r => r[0] && J(r[1]) === J([['UN-B', 2, 4]]));
+  await rfq('الصين', [['UN-A', 3, 6.5, ''], ['مجهول-9', 1, 2, '']]); ok((await p.asked()).some(x => /لن تدخل/.test(x)), 'عرض سعر فيه سطر ما رح يدخل ⇒ لسّا بيسأل');
   await p.browser.close();
 
   /* ⑥ النقل بين الفروع: المقترحات */
