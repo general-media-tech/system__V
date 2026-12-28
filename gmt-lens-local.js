@@ -61,7 +61,7 @@
   function wkOff(e) { WOFF = true; var W = WAITS; WAITS = {}; try { if (WK) WK.terminate(); } catch (_) {} WK = null; modelP = null; Object.keys(W).forEach(function (k) { W[k].bad(e); }); }
   function wkAsk(m, tr) { return new Promise(function (ok, bad) { if (!WK) return bad(new Error('worker')); m.id = ++WN; WAITS[m.id] = { ok: ok, bad: bad }; WK.postMessage(m, tr || []); }); }
   function wkStart() {
-    WK = new Worker('gmt-lens-worker.js?v=20261215b2121');
+    WK = new Worker('gmt-lens-worker.js?v=20261215b2141');
     WK.onmessage = function (e) { var d = e.data || {}, w = WAITS[d.id]; if (!w) return; delete WAITS[d.id]; if (d.ok) { noteBack(d.backend); w.ok(d); } else w.bad(new Error(d.err)); };
     WK.onerror = function (e) { try { e.preventDefault(); } catch (_) {} wkOff(new Error('worker')); };
     return wkAsk({ op: 'init', tf: TF_SRC, model: MODEL_URL, feat: FEAT, size: S, backs: backsOf() }).then(function () { return { worker: true }; });
