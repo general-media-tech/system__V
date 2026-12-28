@@ -461,7 +461,7 @@ textarea{width:100%;min-height:140px}
     L.forEach(function (x) { var k = x.plan || x.id.split('-')[0]; (G[k] = G[k] || []).push(x); });
     var K = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length || (a < b ? -1 : 1); }), n = function (A, f, v) { return A.filter(function (x) { return x[f] === v; }).length; };
     var tally = function (A) { var o = Object.keys(W27).map(function (w) { var c = n(A, 'wait', w); return c ? c + ' ' + W27[w] : ''; }).filter(Boolean), c = n(A, 'cc', 'yes') + n(A, 'cc', 'after'); return o.join(' · ') + (c ? ' · <b style="color:var(--red,#D5001C)">' + c + ' لكلاود العادي</b>' : ''); };
-    return '<details class="card" id="p2027" data-n="' + L.length + '" open><summary><b>🗓️ خريطة 2027</b> <span class="note">' + K.length + ' خطّة · ' + L.length + ' بند · ما بتنحسب بالنسبة</span></summary>' +
+    return '<details class="card" id="p2027" data-n="' + L.length + '" open><summary><b>🗓️ خريطة 2027</b> <span class="note">' + K.length + ' خطّة · ' + L.length + ' بند · ما بتنحسب بالنسبة الحالية</span></summary>' +
       '<div class="row note" style="margin:8px 0;gap:6px 14px">' + Object.keys(W27).map(function (w) { var c = n(L, 'wait', w); return c ? '<span>' + W27[w] + ': <b>' + c + '</b></span>' : ''; }).join('') +
       '<span>بيحتمل كلاود العادي: <b>' + (n(L, 'cc', 'yes') + n(L, 'cc', 'after')) + '</b> (' + n(L, 'cc', 'yes') + ' من هلّق · ' + n(L, 'cc', 'after') + ' بعد جوابك)</span></div>' +
       K.map(function (k) {
