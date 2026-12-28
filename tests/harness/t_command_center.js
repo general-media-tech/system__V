@@ -19,6 +19,9 @@ ok(D.releases.length > 100 && D.releases[0].v >= D.releases[1].v, '(١و) الإ
 ok(D.sessions.A && D.sessions.B, '(١ز) نشاط الجلستين من git');
 ok(Object.keys(D.meta.method).length >= 5, '(١ح) طريقة الحساب مكتوبة');
 const src = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+// (seq 3052) خريطة 2027: كلّ بند إله خطّة وصاحب، والتوزيع من نصّ السطر
+ok((D.plans_2027 || []).length && D.plans_2027.every(x => x.id.indexOf(x.code + '-') === 0 && ['code', 'normal', 'owner'].includes(x.who)), '(2027) كلّ بند إله خطّة وصاحب: ' + (D.plans_2027 || []).length);
+ok(cp.execFileSync('python3', ['-c', "import sys;sys.path.insert(0,'tools');import cc_build as c;print(','.join(x['who'] for x in c.parse_2027('| AA-Y01 | a | s | ك | — | ❓ ناطر جوابك |\\n| AA-Y02 | b | s | ص | — | 🤖 جاهز |\\n| BB-Y01 | c | s | ك | — | 🗓️ 2027 |')))"], { cwd: ROOT }).toString().trim() === 'owner,normal,code', '(2027ب) ناطر المالك · كلاود العادي · كلاود كود');
 // م٢–م٥ (seq B1594)
 ok(D.relations && D.relations.edges > 50 && D.relations.blockers.length && D.relations.blockers.every(b => b.total >= b.direct && b.waiting.length), '(م٢) خريطة العلاقات: ' + (D.relations || {}).edges + ' علاقة · مين ناطر مين');
 const allIds = new Set(D.tools.flatMap(t => t.items.map(i => i.id)));

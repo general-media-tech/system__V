@@ -455,9 +455,19 @@ textarea{width:100%;min-height:140px}
   // (seq 2719) خطط 2027 لحالها: بتنعرض بس، بلا ما تدخل بنسبة الإنجاز
   function v2027() {
     var L = D.plans_2027 || []; if (!L.length) return '';
-    return '<details class="card" id="p2027"><summary><b>🗓️ خطط 2027</b> <span class="note">' + L.length + ' خطط · ما بتنحسب بالنسبة</span></summary>' +
-      '<div class="note" style="margin:8px 0">بتبلّش بعد ما تخلص الخطط الحالية 100%، وما يبقى ولا خطأ، ونفحص كلّ أزرار النظام.</div>' +
-      L.map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span><span class="meta">' + esc(x.src) + '</span></div>'; }).join('') + '</details>';
+    // (seq 3052) خريطة متل الخطط الحالية: كم خطّة · كم بند بكلّ وحدة · كم بند بينفع لكلاود العادي · كم ناطر جواب المالك
+    var by = {}, ord = [], W = { code: 'كلاود كود', normal: '🤖 كلاود العادي', owner: '❓ ناطر جوابك' };
+    L.forEach(function (x) { var k = x.code || String(x.id).split('-')[0]; if (!by[k]) { by[k] = []; ord.push(k); } by[k].push(x); });
+    function cnt(a) { var n = { code: 0, normal: 0, owner: 0 }; a.forEach(function (x) { n[x.who in n ? x.who : 'code']++; }); return n; }
+    function split(a) { var n = cnt(a); return ['code', 'normal', 'owner'].filter(function (k) { return n[k]; }).map(function (k) { return W[k] + ' ' + n[k]; }).join(' · '); }
+    ord.sort(function (a, b) { return by[b].length - by[a].length; });
+    return '<details class="card" id="p2027"><summary><b>🗓️ خطط 2027</b> <span class="note">' + ord.length + ' خطّة · ' + L.length + ' بند · ما بتنحسب بنسبة 2026</span></summary>' +
+      '<div class="note" style="margin:8px 0">' + split(L) + '<br>بتبلّش بعد ما تخلص خطط 2026.</div>' +
+      ord.map(function (k) {
+        var t = D.tools.filter(function (z) { return z.code === k; })[0] || { icon: '🗂️', name: k };
+        return '<details class="tool" data-y="' + esc(k) + '"><summary><span class="ic">' + esc(t.icon) + '</span><span class="nm">' + esc(t.name) + ' <code>' + esc(k) + '</code><small>' + split(by[k]) + '</small></span><span class="pc">' + by[k].length + '<div class="note" style="font-weight:600">بند</div></span></summary>' +
+          by[k].map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span><span class="meta">' + (W[x.who] || W.code) + ' · ' + esc(x.src) + '</span></div>'; }).join('') + '</details>';
+      }).join('') + '</details>';
   }
   function vPlans(el, open) {
     var f = lsGet('cc_plan_f', { q: '', s: '', st: '' });

@@ -615,7 +615,9 @@ def parse_2027(text=None):
         if re.match(r'^\| *[A-Z]{2,6}-[A-Z]?\d+ *\|', line):
             c = [x.strip() for x in line.strip().strip('|').split('|')]
             if len(c) >= 6:
-                out.append({'id': c[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'status_txt': clean(c[-1], 60)})
+                # (seq 3052) خريطة 2027: لمين البند — «❓/🔏/ناطر» = عند المالك · «🤖» مكتوبة بالسطر = بينفع لكلاود العادي (الجلسة بتقرّرها، مو تخمين) · غيره = كلاود كود
+                who = 'owner' if re.search(r'❓|🔏|ناطر|بانتظار المالك', c[-1]) else 'normal' if '🤖' in c[-1] or '🤖' in c[3] else 'code'
+                out.append({'id': c[0], 'code': c[0].split('-')[0], 'who': who, 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'status_txt': clean(c[-1], 60)})
     return out
 
 
