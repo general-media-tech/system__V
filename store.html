@@ -132,8 +132,6 @@ window.GMT_PUBLIC = 1;</script>
         .pmc.on .ck { background: #D5001C; border-color: #D5001C; color: #fff; }
         .sr-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; } #main-content.gmt-cat > .sr-h1 { display: none; }
         #main-banner-dots.many { gap: 5px; bottom: 9px; } #main-banner-dots.many > * { width: 5px !important; height: 5px; } #main-banner-dots.many > .dot-active { width: 14px !important; }
-        .kids-more { display: block; width: calc(100% - 32px); margin: 4px 16px 18px; border: 1.5px solid #e5e7eb; border-radius: 14px; background: #fff; color: #111; font: 800 14px Cairo, sans-serif; padding: 12px; min-height: 46px; cursor: pointer; }
-        .row-all { flex: 0 0 110px; border: 1.5px dashed #d1d5db; border-radius: 20px; background: #fafafa; color: #111; font: 700 13px Cairo, sans-serif; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; } .row-all b { font-size: 19px; color: #b80018; direction: ltr; }
         #pmc-tot:not(:empty) { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 8px; font: 600 12.5px Cairo, sans-serif; color: #4b5563; } #pmc-tot b { font-size: 15px; color: #111; }
         #pmc-add { width: 100%; margin-top: 10px; border: 0; border-radius: 12px; background: #111; color: #fff; font: 800 13.5px Cairo, sans-serif; padding: 11px; cursor: pointer; } #pmc-add:disabled { opacity: .45; cursor: default; }
         /* (STO-F67) الزرّ بيقعد فوق شريط الأزرار مهما كان ارتفاعه (كان bottom:96 ثابت ⇒ غطّى ربع «إضافة للسلة») */
@@ -348,7 +346,7 @@ window.GMT_PUBLIC = 1;</script>
     @media (min-width:800px) and (max-width:1023.98px){.cp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
     h2[data-cat-head]{cursor:pointer}
     /* ══ (STO-F40) تصميم الكمبيوتر — من ١٠٢٤ وطالع · الموبايل والتابلت كما هم ══ */
-    #desk-head,.sec-all,#desk-tools{display:none}
+    #desk-head,#desk-tools{display:none}
     /* (STO-F69) */
     #store-top-search{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;border:1px solid #e1e4e8;background:#f5f6f8;color:#5b6472;border-radius:14px;padding:0 14px;min-height:48px;font:600 14.5px Cairo,sans-serif;cursor:pointer;text-align:right}#store-top-search i{font-size:19px}#store-top-search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     /* (STO-F95 · seq 2610) العملة صارت بسطر البحث وبنفس شكله (كانت سطرين بإطار أسود) */
@@ -404,7 +402,6 @@ window.GMT_PUBLIC = 1;</script>
       [data-container="categories"]>*{height:auto!important;width:auto!important;min-width:0!important}[data-container="categories"]>* span{font-size:14px!important;font-weight:700;padding:8px 6px 10px!important}
       #main-content h3{font-size:21px}#main-content h2[data-cat-head]{font-size:24px}
       [data-container="products-area"] section,[data-container="packages-area"] section{position:relative}
-      .sec-all{display:block;position:absolute;top:2px;left:16px;border:0;background:none;font:700 14px Tajawal,Cairo,sans-serif;color:#b80018;cursor:pointer;padding:6px}.sec-all::after{content:"عرض الكل (" attr(data-n) ")"}.sec-all:hover{text-decoration:underline}
       [data-container="products-area"] section:not(#search-results-section)>.overflow-x-auto,[data-container="packages-area"] section>.overflow-x-auto{display:grid!important;overflow:visible!important}
       [data-container="products-area"] section>.overflow-x-auto>*,[data-container="packages-area"] section>.overflow-x-auto>*,[data-pkg-inj]>.pkg-card{width:auto!important;min-width:0!important}
       [data-pkg-inj]>.pkg-card{flex:1}
@@ -432,10 +429,15 @@ window.GMT_PUBLIC = 1;</script>
       #co-sum{grid-column:2;grid-row:3;padding:14px 20px 20px;background:#fafbfc;border-right:1px solid #eceef1;border-top:1px solid #eceef1;max-height:52vh;overflow-y:auto}
     }
     @media (min-width:1024px) and (max-width:1279.98px){.dh-logo span{display:none}.dh-top{gap:14px}.dh-acts{gap:0}.dh-acts>button{min-width:46px;padding:0 3px;font-size:11px}}
-    @media (min-width:1024px){ #main-content{--gc:4} [data-container] section>.overflow-x-auto>:nth-child(n+9){display:none!important} #cat-page.cp-side .cp-grid{grid-template-columns:repeat(4,minmax(0,1fr))} #cat-page:not(.cp-side) .cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
-    @media (min-width:1280px){ #main-content{--gc:5} [data-container] section>.overflow-x-auto>:nth-child(n+9){display:flex!important} [data-container] section>.overflow-x-auto>:nth-child(n+11){display:none!important} }
-    @media (min-width:1560px){ #main-content{--gc:6} [data-container] section>.overflow-x-auto>:nth-child(n+11){display:flex!important} [data-container] section>.overflow-x-auto>:nth-child(n+13){display:none!important} #cat-page.cp-side .cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))} #cat-page:not(.cp-side) .cp-grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
+    @media (min-width:1024px){ #main-content{--gc:4} #cat-page.cp-side .cp-grid{grid-template-columns:repeat(4,minmax(0,1fr))} #cat-page:not(.cp-side) .cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))} }
+    @media (min-width:1280px){ #main-content{--gc:5} }
+    @media (min-width:1560px){ #main-content{--gc:6} #cat-page.cp-side .cp-grid{grid-template-columns:repeat(5,minmax(0,1fr))} #cat-page:not(.cp-side) .cp-grid{grid-template-columns:repeat(6,minmax(0,1fr))} }
     @media (min-width:1024px){ [data-container="products-area"] section>.overflow-x-auto,[data-container="packages-area"] section>.overflow-x-auto,#search-results-section .sr-row{grid-template-columns:repeat(var(--gc),minmax(0,1fr))!important;gap:18px} }
+    /* (seq 3083) الصفّ الطويل بالكمبيوتر: سطرين بيتمرّروا بالسهمين — كلّ المنتجات بمكانها، بلا تقصير */
+    .row-nav{display:none;position:absolute;top:0;left:16px;gap:8px}.row-nav button{width:36px;height:36px;border:1px solid #e5e7eb;border-radius:50%;background:#fff;color:#111;font-size:16px;display:grid;place-items:center;cursor:pointer}.row-nav button:hover{border-color:#b80018;color:#b80018}
+    @media (min-width:1024px) and (max-width:1279.98px){ #main-content section:not(#search-results-section)>.overflow-x-auto:has(>:nth-child(n+9)){grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-template-columns:none!important;grid-auto-columns:calc((100% - 18px*(var(--gc) - 1))/var(--gc));overflow-x:auto!important;scroll-behavior:smooth} #main-content section:has(>.overflow-x-auto>:nth-child(n+9))>.row-nav{display:flex} }
+    @media (min-width:1280px) and (max-width:1559.98px){ #main-content section:not(#search-results-section)>.overflow-x-auto:has(>:nth-child(n+11)){grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-template-columns:none!important;grid-auto-columns:calc((100% - 18px*(var(--gc) - 1))/var(--gc));overflow-x:auto!important;scroll-behavior:smooth} #main-content section:has(>.overflow-x-auto>:nth-child(n+11))>.row-nav{display:flex} }
+    @media (min-width:1560px){ #main-content section:not(#search-results-section)>.overflow-x-auto:has(>:nth-child(n+13)){grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-template-columns:none!important;grid-auto-columns:calc((100% - 18px*(var(--gc) - 1))/var(--gc));overflow-x:auto!important;scroll-behavior:smooth} #main-content section:has(>.overflow-x-auto>:nth-child(n+13))>.row-nav{display:flex} }
     </style>
 </head>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
@@ -1402,10 +1404,8 @@ function _getProductCategories(prod) {
     return [];
 }
 
-/* (STO-F40) «عرض الكل» — بالكمبيوتر بس (الصفّ هناك سطرين) */
-function _secAll(id, n) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sec-all'; b.dataset.n = n; b.setAttribute('aria-label', 'عرض كل منتجات القسم'); b.onclick = () => GMTCat.go(id); return b; }
-/* (STO-F73) رئيسية أقصر: أوّل ٣ أقسام فرعية من كلّ قسم رئيسي مرسومة، والباقي بزرّ «عرض باقي أقسام …» (بينرسم وقت الضغط بس) · وكلّ صفّ أوّل ١٢ منتج + بطاقة «عرض الكل».
-   ولا قسم بيختفي: أيقونته بشريط الفروع، وصفحته، وزرّه، ومكرَّره تحت كلّهم موجودين. */
+/* (seq 3083 «ازرار عرض الكل وقصرتهم ما بدي هيك شيء ابدا») كلّ الأقسام الفرعية وكلّ منتجات الصفّ ظاهرين — بلا «عرض الكل» وبلا «عرض باقي أقسام».
+   ممنوع يرجع التقصير إلا بطلب من المالك (t_store_full_home). */
 /* (CRIT-F06 · seq 2495 «حل مشكلة البطء والتعليق بالصفحات») الشغل الطويل بينقسم على دفعات ~١٠ ملّي حتى تضلّ الصفحة عم تستجيب:
    أوّل كم صفّ فوراً والباقي بعدهم بلحظة (مكان الصفّ محجوز بـcontain-intrinsic-size ⇐ ما بيقفز شي). رسم جديد ⇐ دفعات الرسم القديم بتنلغى */
 let _slQ = [], _slOn = false;
@@ -1431,20 +1431,19 @@ function _patchCards(before) {
     }, 'row'));
     return true;
 }
-const HOME_SYNC = 3, HOME_KIDS = 3, HOME_ROW = 12; const _homeOpen = new Set();
-function _homeRow(row, cat, prods) {
-    const cut = prods.length > HOME_ROW + 2 ? HOME_ROW : prods.length;
-    _homeCards(row, prods, 0, cut); _homeAll(row, cat, prods, cut);
+const HOME_SYNC = 3;
+/* (seq 3083) سهمين لتمرير الصفّ الطويل بالكمبيوتر (الـCSS بيبيّنهم بس لمّا الصفّ أطول من سطرين) */
+function _rowNav(row) {
+    const n = document.createElement('div'); n.className = 'row-nav';
+    n.innerHTML = '<button type="button" aria-label="المنتجات السابقة"><i class="ph ph-caret-right"></i></button><button type="button" aria-label="المنتجات التالية"><i class="ph ph-caret-left"></i></button>';
+    [...n.children].forEach((b, i) => { b.onclick = () => row.scrollBy({ left: (i ? -1 : 1) * row.clientWidth * .9, behavior: 'smooth' }); });
+    return n;
 }
+function _homeRow(row, cat, prods) { _homeCards(row, prods, 0, prods.length); }
 function _homeCards(row, prods, a, z) { for (let i = a; i < z; i++) row.appendChild(_buildProductCard(_cur(prods[i]))); }
 /* (CRIT-F14) الصفّ المؤجَّل: كلّ ٣ بطاقات بدفعة (كان الصفّ كلّه دفعة وحدة) — نفس الترتيب ونفس النتيجة */
 function _homeRowLazy(row, cat, prods) {
-    const cut = prods.length > HOME_ROW + 2 ? HOME_ROW : prods.length;
-    for (let a = 0; a < cut; a += 3) _slice(() => _homeCards(row, prods, a, Math.min(cut, a + 3)), 'row');
-    _slice(() => _homeAll(row, cat, prods, cut), 'row');
-}
-function _homeAll(row, cat, prods, cut) {
-    if (cut < prods.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'row-all'; b.innerHTML = `<b>+${prods.length - cut}</b><span>عرض الكل</span>`; b.setAttribute('aria-label', 'عرض كل منتجات ' + cat.name); b.onclick = () => GMTCat.go(cat.id); row.appendChild(b); }
+    for (let a = 0; a < prods.length; a += 3) _slice(() => _homeCards(row, prods, a, Math.min(prods.length, a + 3)), 'row');
 }
 function renderProducts() {
     _slQ = _slQ.filter(f => f.k !== 'row'); let _nRow = 0;
@@ -1452,7 +1451,7 @@ function renderProducts() {
     const frag = document.createDocumentFragment();
     const _shown = new Set();            // ما رُسم فعلاً — لالتقاط ما لا قسم له
     const _blocks = [];                  // (seq B655) الأقسام المرسومة بترتيبها — تُعاد دورةً بعد دورة عند الوصول للأسفل
-    let _newSec = null; const _mx = _catMixedSet(); const _kidN = {}, _late = {};
+    let _newSec = null; const _mx = _catMixedSet(); 
     /* (TASK-B0394 · اقتراح ١ · seq B693) «🆕 وصل حديثاً»: آخر ١٢ منتجاً أُضيفت (وقت الإضافة من معرّف المنتج p_<ملّي ثانية>) خلال ٦٠ يوماً — أعلى المتجر */
     try {
         const tOf = p => { const m = String(p.id || '').match(/(1[7-9]\d{11})/); return m ? Number(m[1]) : 0; };
@@ -1462,7 +1461,7 @@ function renderProducts() {
             const ns = document.createElement('section'); ns.className = 'mt-6'; ns.dataset.categorySection = '__new';
             ns.innerHTML = '<h3 class="font-medium text-[18px] px-4 mb-4">🆕 وصل حديثاً</h3>';
             const nr = document.createElement('div'); nr.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6';
-            fresh.forEach(p => nr.appendChild(_buildProductCard(p))); ns.appendChild(nr); _newSec = ns;   /* (seq B702) يُوضع بعد الأقسام الأصلية لا في أوّلها */
+            fresh.forEach(p => nr.appendChild(_buildProductCard(p))); ns.appendChild(nr); ns.appendChild(_rowNav(nr)); _newSec = ns;   /* (seq B702) يُوضع بعد الأقسام الأصلية لا في أوّلها */
         }
     } catch (_) {}
 
@@ -1505,7 +1504,8 @@ function renderProducts() {
         const header = document.createElement('h3');
         header.className = 'font-medium text-[18px] px-4 mb-4';
         header.textContent = cat.name;
-        section.appendChild(header); section.appendChild(_secAll(cat.id, prods.length));
+        header.style.cursor = 'pointer'; header.onclick = () => GMTCat.go(cat.id);
+        section.appendChild(header);
 
         // ── [2] Section banner slider (per-category) ──
         { const bw = _catBannerEl(cat); if (bw) section.appendChild(bw); }
@@ -1514,23 +1514,12 @@ function renderProducts() {
         const row = document.createElement('div');
         row.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6';
 
-        section.appendChild(row);
-        const _pid = _catHasParent(cat) ? String(cat.parent_id) : '';
-        if (_pid) _kidN[_pid] = (_kidN[_pid] || 0) + 1;
-        if (_pid && _kidN[_pid] > HOME_KIDS && !_homeOpen.has(_pid)) {
-            let L = _late[_pid];
-            if (!L) { L = _late[_pid] = { list: [], btn: document.createElement('button') }; const par = (store.categories || []).find(c => String(c.id) === _pid);
-                L.btn.type = 'button'; L.btn.className = 'kids-more'; L.btn.dataset.kidsMore = _pid; L.name = par ? par.name : '';
-                L.btn.onclick = () => { _homeOpen.add(_pid); L.list.forEach(x => { _homeRow(x.row, x.cat, x.prods); x.sec.hidden = false; }); const f = L.list[0].sec; L.btn.remove(); f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); };
-                frag.appendChild(L.btn); }
-            section.hidden = true; L.list.push({ sec: section, row, cat, prods });
-            L.btn.textContent = `عرض باقي أقسام ${L.name} (${L.list.length})`;
-        } else if (_nRow++ < HOME_SYNC) _homeRow(row, cat, prods); else _homeRowLazy(row, cat, prods);
+        section.appendChild(row); section.appendChild(_rowNav(row));
+        if (_nRow++ < HOME_SYNC) _homeRow(row, cat, prods); else _homeRowLazy(row, cat, prods);
         frag.appendChild(section);
         _blocks.push({ cat: cat, prods: prods });
         prods.forEach(function (x) { _shown.add(x.id); });
     });
-    Object.values(_late).forEach(L => { if (L.list.length === 1) { const x = L.list[0]; _homeRow(x.row, x.cat, x.prods); x.sec.hidden = false; L.btn.remove(); } });   /* قسم واحد باقي ⇐ بينعرض، بلا زرّ */
     if (_newSec) frag.appendChild(_newSec);   // لا قسم جامع ⇒ بعد كلّ الأقسام
 
     /* ══════════════════════════════════════════════════════════════════════
@@ -1560,7 +1549,7 @@ function renderProducts() {
             var orow = document.createElement('div');
             orow.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6';
             orphans.forEach(function (prod) { orow.appendChild(_buildProductCard(prod)); });
-            os.appendChild(oh); os.appendChild(on); os.appendChild(orow);
+            os.appendChild(oh); os.appendChild(on); os.appendChild(orow); os.appendChild(_rowNav(orow));
             frag.appendChild(os);
             console.warn('[GMT] منتجات بلا قسمٍ موجود:', orphans.length, orphans.map(function (x) { return x.name; }));
         }
@@ -1638,7 +1627,7 @@ function _endlessMore(depth){
         const row = document.createElement('div'); row.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6';
         const L = b.prods.length, off = L > 3 ? (E.cycle * 3) % L : 0;
         const rot = []; for (let i = 0; i < L; i++) rot.push(b.prods[(i + off) % L]); _homeRow(row, b.cat, rot);
-        sec.appendChild(row); E.wrap.appendChild(sec);
+        sec.appendChild(row); sec.appendChild(_rowNav(row)); E.wrap.appendChild(sec);
     }
     /* المراقب لا يُنبَّه ثانيةً إن بقي المؤشّر ظاهراً بعد الإضافة (شاشة طويلة) ⇒ نكمل حتى يبتعد */
     if ((depth || 0) < 6) requestAnimationFrame(() => { const r = E.sen && E.sen.getBoundingClientRect(); if (r && r.top < innerHeight + 1200) _endlessMore((depth || 0) + 1); });
@@ -4664,8 +4653,8 @@ function _injectPackages(){
             /* قسمٌ ليس فيه إلّا باقات (مثل «باقات وعروض») ⇒ يُنشأ صفّه في موضعه بين الأقسام بترتيبها */
             const cat = (store.categories || []).find(c => String(c.id) === String(cid)); if (!cat) return;
             sec = document.createElement('section'); sec.className = 'mt-6'; sec.dataset.categorySection = cid; sec.setAttribute('data-pkg-inj', '1');
-            sec.innerHTML = '<h3 class="font-medium text-[18px] px-4 mb-4">' + escHtml(cat.name) + '</h3>'; sec.appendChild(_secAll(cid, (store.packages || []).filter(x => (x.cats || []).map(String).includes(String(cid))).length));
-            row = document.createElement('div'); row.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6'; sec.appendChild(row);
+            sec.innerHTML = '<h3 class="font-medium text-[18px] px-4 mb-4">' + escHtml(cat.name) + '</h3>';
+            row = document.createElement('div'); row.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6'; sec.appendChild(row); sec.appendChild(_rowNav(row));
             const order = (typeof _catOrdered === 'function' ? _catOrdered() : (store.categories || [])).map(c => String(c.id));
             const after = order.slice(order.indexOf(String(cid)) + 1);
             const next = [...area.querySelectorAll('section[data-category-section], h2[data-cat-head]')].find(x => after.indexOf(x.dataset.catHead || x.dataset.categorySection) !== -1)

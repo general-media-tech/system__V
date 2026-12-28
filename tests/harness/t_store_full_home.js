@@ -1,4 +1,4 @@
-// (STO-F73 · F79) رئيسية أقصر: أوّل ٣ أقسام فرعية والباقي بزرّ · صفّ ١٢ + «عرض الكل» · أسماء للأزرار والصور · مجموع واحد للمنتج مع ملحقاته
+// (seq 3083 «ازرار عرض الكل وقصرتهم ما بدي هيك شيء ابدا») الرئيسية كاملة: كلّ الأقسام الفرعية وكلّ منتجات الصفّ بلا «عرض الكل» · أسماء للأزرار والصور · مجموع واحد للمنتج مع ملحقاته (STO-F77 · F79)
 const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const IMG = 'img/p/' + require('fs').readdirSync(require('path').join(__dirname, '..', '..', 'img/p')).filter(f => /^lens_.*\.(jpg|png)$/.test(f))[0];
 const cats = [{ id: 'top', name: 'الإضاءة', order: 0 }].concat([1, 2, 3, 4, 5].map(i => ({ id: 'k' + i, name: 'فرع ' + i, parent_id: 'top', order: i })));
@@ -15,15 +15,16 @@ const V = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen_build
     return { vis: S.filter(x => x.offsetHeight > 0).map(x => x.dataset.categorySection), all: S.length, more: b && b.textContent, row1: S[0].querySelectorAll('.pc').length, all1: (S[0].querySelector('.row-all') || {}).innerText, late: S.slice(3).reduce((n, x) => n + x.querySelectorAll('.pc').length, 0),
       noName: cb.filter(x => !x.getAttribute('aria-label')).length, btns: cb.length, noAlt: [...document.querySelectorAll('.pc-img img')].filter(x => !x.alt).length, h1: [...document.querySelectorAll('h1')].filter(x => x.offsetParent).length, chips: document.querySelectorAll('[data-sub-strip="top"] .sub-chip').length }; });
   const a = await info();
-  ok(a.vis.join() === 'k1,k2,k3' && a.all === 5 && /عرض باقي أقسام الإضاءة \(2\)/.test(a.more || ''), 'أوّل ٣ فروع ظاهرين والباقي بزرّ: ' + a.vis + ' · ' + a.more);
-  ok(a.late === 0 && a.chips === 5, 'المخفي ما انرسمت بطاقاته، وكلّ الفروع بالشريط (' + a.chips + ')');
-  ok(a.row1 === 12 && /8/.test(a.all1 || '') && /عرض الكل/.test(a.all1 || ''), 'صفّ طويل ⇐ ١٢ + «عرض الكل»: ' + (a.all1 || '').replace(/\n/g, ' '));
+  ok(a.vis.join() === 'k1,k2,k3,k4,k5' && !a.more, 'كلّ الفروع الخمسة ظاهرين بلا زرّ: ' + a.vis);
+  ok(a.late === 8 && a.chips === 5, 'الفروع الأخيرة ببطاقاتها، وكلّ الفروع بالشريط (' + a.late + ' · ' + a.chips + ')');
+  ok(a.row1 === 20 && !a.all1, 'صفّ طويل ⇐ كلّ منتجاته الـ20 بلا «عرض الكل»');
+  ok(await o.pg.evaluate(() => !/عرض الكل|عرض باقي/.test(document.getElementById('main-content').innerText) && !document.querySelector('.row-all,.sec-all,.kids-more')), 'ولا «عرض الكل» ولا «عرض باقي» بكلّ الرئيسية');
   ok(a.btns > 0 && !a.noName && !a.noAlt && a.h1 === 1, 'كلّ أزرار السلّة والصور إلها اسم، وعنوان رئيسي واحد ' + JSON.stringify([a.btns, a.noName, a.noAlt, a.h1]));
-  await o.pg.click('[data-kids-more]'); const b = await info();
-  ok(b.vis.length === 5 && !b.more && b.late === 8, 'الزرّ بيفتح الباقي ببطاقاتهم: ' + b.vis.length + ' · ' + b.late);
-  await o.pg.evaluate(() => renderProducts()); const c = await info(); ok(c.vis.length === 5 && !c.more, 'بعد إعادة الرسم بيضلّوا مفتوحين');
-  await o.pg.click('section[data-category-section="k1"] .row-all'); await o.pg.waitForTimeout(500);
-  ok(await o.pg.evaluate(() => GMTCat.current() === 'k1' && document.querySelectorAll('.cp-grid .pc').length === 20), '«عرض الكل» بيفتح صفحة القسم بكلّ منتجاته (20)');
+
+
+  await o.pg.evaluate(() => renderProducts()); await o.pg.waitForTimeout(400); const c = await info(); ok(c.vis.length === 5 && c.row1 === 20 && c.late === 8, 'بعد إعادة الرسم نفس الشي');
+  await o.pg.click('section[data-category-section="k1"] h3'); await o.pg.waitForTimeout(500);
+  ok(await o.pg.evaluate(() => GMTCat.current() === 'k1' && document.querySelectorAll('.cp-grid .pc').length === 20), 'اسم القسم بيفتح صفحة القسم بكلّ منتجاته (20)');
   await o.pg.evaluate(() => { window.gmtComplements = () => store.products.filter(p => p.id === 'p2_0' || p.id === 'p3_0'); GMTCat.home(true); store.cart = []; openProductModal('p1_0'); }); await o.pg.waitForTimeout(700);
   const tot = () => o.pg.evaluate(() => ({ t: (document.getElementById('pmc-tot') || {}).innerText || '', b: document.getElementById('pmc-add').textContent, d: document.getElementById('pmc-add').disabled, n: store.cart.length }));
   const t0 = await tot(); ok(t0.d && !t0.t, 'بلا اختيار: الزرّ موقوف وبلا مجموع');
