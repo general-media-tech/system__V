@@ -2904,6 +2904,7 @@ function createModals(){
             <a href="#" id="sidebar-fav-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTFav&&GMTFav.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500"><i class="ph ph-heart" style="font-size:20px"></i> المفضّلة وما شاهدته</a>   <!-- (STO-F70) -->
             <!-- (STO-F61 · seq A1727) -->
             <a href="#" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTStoreInfo&&GMTStoreInfo.open(),300);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-info" style="font-size:20px;color:#D5001C;"></i><span>التوصيل والكفالة</span></a>
+            <a href="guide/index.html" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-book-open" style="font-size:20px;color:#0f172a;"></i><span>أدلّة الشراء</span></a>
             <!-- (2026-10-05 ش) البند ٩٥: «الفروع والوكلاء والأخبار لا وجود لها في المتجر» — من صفحات الموقع نفسها (مصدرٌ واحد) -->
             <!-- (٨ ث — تدقيق المطابقة) كان رابطاً لقسم الوكلاء في الموقع وحده (ويختفي بلا وكلاء)، بلا قائمةٍ لفروعنا.
                  الآن نافذةٌ هنا: فروعنا (كما تُضاف في أدمن المتجر ⇠ الفروع) مجمّعةً بالمحافظة، ومنها رابط الوكلاء المعتمدين. -->
@@ -4982,7 +4983,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261208b101"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2091"></script>
+<script src="gmt-pwa.js?v=20261215b2094"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
@@ -5028,7 +5029,8 @@ window.gmtNoResultHelp=function(box,q){
  box.append(d)};
 </script>
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
-<script src="gmt-store-onboard.js?v=20261215b2074"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
+<script>window.GMT_STORE_VERIFY_ON=false;/* (STO-F31e) «تحقّق من رقمك عبر تيليغرام» — المكان الوحيد للتشغيل؛ يبقى false لحدّ ما ينضبط البوت على الخادم */</script>
+<script src="gmt-store-onboard.js?v=20261215b2094"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-info.js?v=20261215b2074"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
 <script src="gmt-store-account.js?v=20261215b2082"></script>   <!-- (seq B1328 · STO-D10/D12) «حسابي» + «شارك ستوري» -->
