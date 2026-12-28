@@ -20,7 +20,9 @@ ok(D.sessions.A && D.sessions.B, '(١ز) نشاط الجلستين من git');
 ok(Object.keys(D.meta.method).length >= 5, '(١ح) طريقة الحساب مكتوبة');
 const src = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
 // م٢–م٥ (seq B1594)
-ok(D.relations && D.relations.edges > 50 && D.relations.blockers.length && D.relations.blockers.every(b => b.total >= b.direct && b.waiting.length), '(م٢) خريطة العلاقات: ' + (D.relations || {}).edges + ' علاقة · مين ناطر مين');
+/* (seq 3052) الخطّة لمّا تنسكّر ما بيضلّ «مين ناطر مين» ولا مسارات بالتوازي ⇒ منطلبهم بس إذا في شغل مفتوح يكفي */
+const OPEN = D.tools.reduce((n, t) => n + t.items.filter(i => i.status !== 'done' && i.status !== 'cancelled').length, 0);
+ok(D.relations && D.relations.edges > 50 && (D.relations.blockers.length || OPEN < 10) && D.relations.blockers.every(b => b.total >= b.direct && b.waiting.length), '(م٢) خريطة العلاقات: ' + (D.relations || {}).edges + ' علاقة · مين ناطر مين');
 const allIds = new Set(D.tools.flatMap(t => t.items.map(i => i.id)));
 ok(D.tools.every(t => t.items.every(i => (i.refs || []).every(r => allIds.has(r)) && (i.dependents || []).every(r => allIds.has(r)))), '(م٢ب) كلّ علاقة بتشير لبند موجود');
 ok(D.msg_links && D.msg_links.requests_linked > 50 && M.some(m => (m.items || []).length), '(م٣) ربط الرسالة بالبند: ' + (D.msg_links || {}).requests_linked);
@@ -39,7 +41,7 @@ ok(D.weekly && D.weekly.baseline && typeof D.weekly.overall_before === 'number' 
 // م٦ (seq B1595)
 ok(D.msg_links.requests_linked_any > 1000, '(م٦) ربط الرسالة بالتنفيذ (بند أو مهمّة): ' + D.msg_links.requests_linked_any + ' من ' + D.msg_links.requests);
 { const L = D.workstreams.lanes, fs2 = L.map(l => new Set(l.files));
-  ok(L.length >= 2 && L.length <= 4 && L.every((l, i) => L.every((m, j) => i === j || !l.files.some(f => fs2[j].has(f)))), '(م٦ب) ' + L.length + ' مسارات بالتوازي بلا ملفّ مشترك');
+  ok((L.length >= 2 || OPEN < 10) && L.length <= 4 && L.every((l, i) => L.every((m, j) => i === j || !l.files.some(f => fs2[j].has(f)))), '(م٦ب) ' + L.length + ' مسارات بالتوازي بلا ملفّ مشترك');
   ok(L.every(l => l.packages.length && l.packages.every(p => allIds.has(p.id))), '(م٦ج) كلّ مسار إله تسلسل حزم من بنود موجودة');
   const R = D.readiness; ok(D.tools.every(t => R[t.code] && Array.isArray(R[t.code].why)) && Object.values(R).every(r => r.ready.every(i => r.deleg.includes(i) || r.session.includes(i))), '(م٦د) جاهزية كلّ خطّة: جاهز = لذراع + للجلسة');
   ok(D.session_state.A && D.session_state.B && (D.session_state.A.last_commit || D.session_state.B.last_commit) && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');

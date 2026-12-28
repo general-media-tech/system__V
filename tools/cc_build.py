@@ -288,8 +288,8 @@ def write_study_skeletons(tools):
     out = ['# 📝 طابور الدراسة — للجلسات A/B/C بـClaude Code بس', '',
            '> المالك B1694 حرفياً: «كلاود العادي لمو كلاود كود ما شغلته يحط دراسه او يدرس شغلته ينفذ فقط» · «الاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا»',
            '> كيف: افتح `<ID>.md` ⇐ عبّي ①–⑨ (معيار §ه بـ`docs/معايير_Claude_العادي.md`) ⇐ راجع ⇐ `> الحالة: مراجَعة ✅` ⇐ ضيف المراحل كبنود بخطّة الأداة (`<ID>a` · `<ID>b` …) ⇐ مواصفاتها بقسم ⑦ (`### <ID>a`) بتنقرا لحالها وبتصير حزمة تنفيذ للخارجي (سقف النصّ) · المراحل اللي بدها معمارية/مال ⇐ للجلسة. (ملفّ مولَّد — `tools/cc_build.py`)', '']
-    for ss in sorted(rows):
-        L = sorted(rows[ss])
+    for ss in sorted(set(rows) | {'A', 'B'}):   # العنوان بيضلّ ولو الطابور فاضي (P50ب)
+        L = sorted(rows.get(ss, []))
         out += ['## الجلسة ' + ss + ' (' + str(len(L)) + ')', '', '| # | البند | الحجم | الحالة | الوصف |', '|---|---|---|---|---|']
         out += ['| ' + str(k + 1) + ' | [' + r[2] + '](' + r[2] + '.md) | ' + r[3] + ' | ' + r[4] + ' | ' + ('🔝 ' if r[0] == 0 else '') + r[5].replace('|', '¦') + ' |' for k, r in enumerate(L)]
         out.append('')
@@ -473,6 +473,8 @@ def status_of(cell):
         return 'partial'
     if '❓' in head:
         return 'owner'
+    if c.startswith('🗓️ انتقل لخطط 2027'):   # (seq 3046) ناطر المالك ⇒ خطّة السنة الجاية، ما بينعدّ بنسبة 2026
+        return 'cancelled'
     if '♾' in head:   # (seq 3024) بند دايم (صندوق أخطاء يومي) — ما بيخلص ⇒ ما بينعدّ بالنسبة
         return 'cancelled'
     if '⛔' in head or '🚫' in head or 'ملغ' in c[:12]:
@@ -556,7 +558,7 @@ def parse_plans(text=None):
             for sid in sorted(k for k in specs if re.match(re.escape(it['id']) + r'[a-z]$', k) and k not in have):
                 sp = specs[sid]
                 out.append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': 'docs/studies/' + it['id'] + '.md', 'size': sp.get('size') if sp.get('size') in SIZE_W else 'ص',
-                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
+                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'cancelled' if it['status'] == 'cancelled' else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
                             'line': it['line'], 'stage': True, 'parent': it['id']})
         t['items'] = out
     # (A1846 «رفاع وحدث») تذاكر docs/الخطط/حزم/*.md اللي مو بجداول الخطّة ⇐ بنود جاهزة للتنفيذ الخارجي تحت أداتها
@@ -607,15 +609,28 @@ def parse_plans(text=None):
 
 
 # (seq 2719) خطط 2027: قائمة لحالها — بتنعرض وما بتدخل بأيّ نسبة ولا بأيّ طابور تنفيذ
-def parse_2027(text=None):
-    f = P('docs/الخطط/خطط_2027.md')
+def parse_2027(text=None, qtext=None):
+    """(seq 2719 · 3052) خطط 2027: كلّ بند بخطّته، وشو ناطر (جواب · إيد المالك · جاهز)، وبيحتمل كلاود العادي ولا لأ (عمود «كلاود العادي» بالجدول)."""
+    f, qf = P('docs/الخطط/خطط_2027.md'), P('docs/الخطط/2027/خطة_قرارات_المالك_2027.md')
     s = text if text is not None else (read(f) if os.path.exists(f) else '')
-    out = []
+    q = qtext if qtext is not None else (read(qf) if text is None and os.path.exists(qf) else '')
+    out, cc = [], None
     for line in s.split('\n'):
-        if re.match(r'^\| *[A-Z]{2,6}-[A-Z]?\d+ *\|', line):
-            c = [x.strip() for x in line.strip().strip('|').split('|')]
-            if len(c) >= 6:
-                out.append({'id': c[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'status_txt': clean(c[-1], 60)})
+        c = [x.strip() for x in line.strip().strip('|').split('|')] if line.startswith('|') else []
+        if len(c) >= 6 and c[0] == 'المعرّف':
+            cc = c.index('كلاود العادي') if 'كلاود العادي' in c else None
+        if len(c) >= 6 and re.match(r'^[A-Z]{2,6}-[A-Z]?\d+[a-z]?$', c[0]):
+            st = c[-1]
+            v = c[cc] if cc is not None and len(c) > cc else ''
+            out.append({'id': c[0], 'plan': c[0].split('-')[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'dep': clean(c[4], 60), 'status_txt': clean(st, 60),
+                        'wait': 'done' if '✅' in st else 'ask' if '❓' in st else 'hand' if '🖐' in st else 'ready', 'cc': 'yes' if v.startswith('نعم') else 'after' if v.startswith('بعد') else 'no', 'cc_txt': clean(v, 90)})
+    part = ''
+    for line in q.split('\n'):
+        if line.startswith('## '):
+            part = line
+        m = re.match(r'^- \[([ xX])\] \*\*(Q-\d+) — (.+?)\*\*', line)
+        if m:
+            out.append({'id': m.group(2), 'plan': 'Q', 'title': clean(m.group(3), 200), 'src': 'خطّة قرارات المالك', 'size': '', 'dep': '', 'status_txt': '', 'wait': 'done' if m.group(1) != ' ' else 'hand' if 'يدويّة' in part else 'ask', 'cc': 'no', 'cc_txt': ''})
     return out
 
 
@@ -1409,7 +1424,7 @@ def hygiene(msgs, tools):
                                  'later': row(m, 'رسالة أحدث فيها إلغاء/تبديل'), 'earlier': [row(e, '') for e in L[:j]][-3:]})
                 break
     # ٤) ما بدنا: بنود ملغاة + رسائل إلغاء صريحة
-    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded')]
+    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded') and '2027' not in (i.get('status_txt') or '')[:40]]
     return {'stale_open': stale[:200], 'forgotten': sorted(forgot, key=lambda r: r['date'])[:300], 'conflicts': conflict[:150], 'unwanted': unwanted,
             'counts': {'stale_open': len(stale), 'forgotten': len(forgot), 'conflicts': len(conflict), 'unwanted': len(unwanted)},
             'method': 'مرشّحات آلية من فرز Sonnet + الخطط — كلّ سطر بدّه تأكيد جلسة (ما في إغلاق تلقائي)'}

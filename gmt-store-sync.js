@@ -44,7 +44,18 @@
   }
   /* شاشة كتبت قائمة بالمتجر بإيدها ⇐ قيمها هي الحكم: سعر/اسم الجرد الناطر من قبلها ما بينكتب فوق هالقائمة (باقي المنتجات بتضلّ ناطرة) */
   let _seq = 0; const _own = new Map(), _qAt = new Map();
-  function markOwn(prev, next) { const had = new Set(prev), n = ++_seq; next.forEach(x => { if (x && !had.has(x)) _own.set(String(x.id), n); }); }
+  /* بس يلي الشاشة غيّرته فعلاً (سعر القائمة · سعر خيار · الاسم): حفظ صورة أو مواصفات ما بيسقّط سعر ناطر */
+  const valsOf = x => [].concat(...((x && x.options) || []).map(o => (o && o.values) || [])).filter(v => v && v.inv_id);
+  function markOwn(prev, next) {
+    const had = new Set(prev), was = new Map(prev.map(x => [String(x && x.id), x])), n = ++_seq;
+    next.forEach(x => {
+      if (!x || had.has(x)) return; const o = was.get(String(x.id)) || {}, k = x.id + '|';
+      if (Number(o.price || 0) !== Number(x.price || 0)) _own.set('p' + k, n);
+      if (String(o.name || '') !== String(x.name || '')) _own.set('n' + k, n);
+      const ov = new Map(valsOf(o).map(v => [String(v.inv_id), Number(v.price || 0)]));
+      valsOf(x).forEach(v => { if (ov.get(String(v.inv_id)) !== Number(v.price || 0)) _own.set('p' + k + v.inv_id, n); });
+    });
+  }
   /* يقرأ المتجر، يطبّق fn على القائمة، ويكتب بشرط التزامن (٣ محاولات) */
   async function editNow(fn, o) {
     const s = S(); if (!s) throw new Error('لا مفاتيح المتجر');
@@ -369,7 +380,7 @@
         let changed = false; const touched = [], shown = [];
         const out = prods.map(sp => {
           if (!sp) return sp;
-          let next = sp; const live = (k, id) => !(_own.get(String(sp.id)) > (at.get(k + id) || 0));
+          let next = sp; const live = (k, id, val) => !(_own.get(k + sp.id + '|' + (val ? id : '')) > (at.get(k + id) || 0));
           const own = [...batch.keys()].find(id => live('p', id) && (String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id])));
           if (own != null && Number(sp.price || 0) !== batch.get(own) && !famIds(sp).length) {
             next = Object.assign({}, next, { price: batch.get(own) }); changed = true; touched.push(sp.name || sp.id);
@@ -381,11 +392,11 @@
           if (ownN != null && !famIds(sp).length && String(sp.name || '') !== names.get(ownN)) {
             next = Object.assign({}, next, { name: names.get(ownN) }); changed = true; touched.push(names.get(ownN));
           }
-          if (famIds(sp).some(id => batch.has(id) && live('p', id))) {
+          if (famIds(sp).some(id => batch.has(id) && live('p', id, 1))) {
             let fc = false;
             const options = (next.options || []).map(o => {
               const values = (o.values || []).map(v => {
-                if (!v || !batch.has(String(v.inv_id || '')) || !live('p', String(v.inv_id))) return v;
+                if (!v || !batch.has(String(v.inv_id || '')) || !live('p', String(v.inv_id), 1)) return v;
                 const np = priceFor(v, batch.get(String(v.inv_id))); if (Number(v.price || 0) === np) return v;
                 fc = true; return Object.assign({}, v, { price: np });
               });
