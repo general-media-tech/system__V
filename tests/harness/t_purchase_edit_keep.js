@@ -48,9 +48,9 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     const td = document.querySelectorAll('#inv-items-tbl tbody tr')[0].querySelectorAll('td:not(.col-real)')[4].querySelector('[contenteditable="true"]'); td.textContent = '0';
     _invToolbarSync(); const shown = document.getElementById('inv-fill-btn').style.display;
     let asked = ''; GMTAsk.confirm = async m => { asked = m; return true; };
-    await purFillZeroPrices(); return { shown, asked, v: td.textContent };
+    await purFillZeroPrices(); return { shown, asked, v: td.textContent, bar: !!document.querySelector('[data-gmt-undo-bar] [data-u]') && /IMP-OLD-1/.test(td.title) };
   }, [A.id, IV.id]);
-  ok(fill.shown === 'flex' && /IMP-OLD-1|8\.75/.test(fill.asked) && parseFloat(fill.v) === 8.75, '«💡 عبّئ الأسعار الناقصة» ظاهر ⇒ يسأل بالمصدر ⇒ يكتب 8.75 من IMP-OLD-1: ' + JSON.stringify({ s: fill.shown, v: fill.v }));
+  ok(fill.shown === 'flex' && !fill.asked && fill.bar && parseFloat(fill.v) === 8.75, '«💡 عبّئ الأسعار الناقصة» ظاهر ⇒ فوراً + «↶ تراجع» والمصدر على الخانة (SH-F08) ⇒ يكتب 8.75 من IMP-OLD-1: ' + JSON.stringify({ s: fill.shown, v: fill.v }));
   /* صيد النمط: سعرٌ مكتوب ثمّ كتابة تكلفة شحن ⇒ السعر يبقى (كان recalcInv يعيد رسمه من النموذج) */
   const keep = await pg.evaluate(async () => {
     const td = document.querySelectorAll('#inv-items-tbl tbody tr')[0].querySelectorAll('td:not(.col-real)')[4].querySelector('[contenteditable="true"]'); td.textContent = '7.25';

@@ -122,7 +122,7 @@
   /* (PRT-F29) الملصق إمّا العادي (render) أو قالب محفوظ (c.tpl = رقم القالب · c.tplV = نسخته ⇒ إعادة الطباعة بتطلع متل الأصل) */
   function tplLib() {
     if (global.GMTTpl) return Promise.resolve(global.GMTTpl);
-    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b399'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
+    return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = (S.base || '') + 'gmt-print-tpl.js?v=20261215b2114'; s.onload = function () { var T = global.GMTTpl, done = function () { ok(T); }; if (!T.pull) return done(); Promise.race([T.pull(), new Promise(function (r) { setTimeout(r, 2500); })]).then(done, done); }; s.onerror = function () { bad(new Error('تعذّر تحميل القوالب')); }; doc.head.appendChild(s); });
   }
   function tplData(it) { return Object.assign({ name: it.name || '', barcode: it.barcode || '', carton: it.grp == null ? '' : String(it.grp), qty: 1 }, it.data || {}); }
   async function renderAny(it, c) {
@@ -458,7 +458,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
     }
     (function loadEngine() {
       if (PE()) return engineReady();
-      var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b2104'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b2104'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
+      var b = opts.base || '', a = doc.createElement('script'); a.src = b + 'gmt-print.js?v=20261215b2114'; a.onload = function () { var u = doc.createElement('script'); u.src = b + 'gmt-print-ui.js?v=20261215b2114'; u.onload = engineReady; doc.head.appendChild(u); }; doc.head.appendChild(a);
     })();
     function numIn(q, lo, hi, d) { var v = $(q).value; return v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, +v)); }
     function readCfg() {
@@ -654,7 +654,7 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
     var withGroups = function (fn) {
       if (S.busy) return st('⏳ الطباعة جارية — انتظر انتهاءها', true);
       if (global.GMTPrintGroups) return fn(global.GMTPrintGroups);
-      var g = doc.createElement('script'); g.src = (opts.base || '') + 'gmt-print-groups.js?v=20261215b2104'; g.onload = function () { fn(global.GMTPrintGroups); }; g.onerror = function () { st('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(g);
+      var g = doc.createElement('script'); g.src = (opts.base || '') + 'gmt-print-groups.js?v=20261215b2114'; g.onload = function () { fn(global.GMTPrintGroups); }; g.onerror = function () { st('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); }; doc.head.appendChild(g);
     };
     $('[data-gsave]').onclick = function () { withGroups(function (G) { syncQty(); readCfg(); G.saveFrom(listSel(), { name: opts.group && opts.group.name, w: c.w, h: c.h }).then(function (r) { if (r) st(r.ok ? '💾 حُفظت «' + r.group.name + '» على هذا الجهاز' : '⛔ ' + r.error, !r.ok); root.tabIndex = -1; root.style.outline = 'none'; root.focus({ preventScroll: true }); }); }); };
     if (opts.onSheet) $('[data-a4]').onclick = function () { syncQty(); if (opts.onSheet(listSel()) === null) st('اسمح بالنوافذ المنبثقة للطباعة', true); };

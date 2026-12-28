@@ -567,7 +567,7 @@ return [2, { err: 'قائمة الاشتراكات ما عم تنقرا' }];
 if (!doc || !(doc.items || []).length)
 return [2, { n: 0 }];
 if (!!global.GMTSubs) return [3, 5];
-return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b342'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); })];
 case 4:
 _b.sent();
 _b.label = 5;
@@ -613,7 +613,7 @@ case 3:
 if (!(_b.sent()).length)
 return [2, { n: 0 }];
 if (!!global.GMTCustody) return [3, 5];
-return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = "old/gmt-custody.js?v=20261215b2104"; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = "old/gmt-custody.js?v=20261215b2114"; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); })];
 case 4:
 _b.sent();
 _b.label = 5;

@@ -15,15 +15,15 @@
 <script src="gmt-auth.js?v=20261215b2091"></script>
 <script src="gmt-tools.js?v=20261215b2086"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2091"></script>
-<script src="gmt-ask.js?v=20261215b2021"></script>
+<script src="gmt-account.js?v=20261215b2114"></script>
+<script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <script src="gmt-push.js?v=20261215b1915" defer></script>
 <script src="gmt-inbox.js?v=20261215b1402"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2104"></script>
-<script src="gmt-whatsnew.js?v=20261215b2104"></script>
-<script src="gmt-refresh.js?v=20261215b2025" defer></script>
+<script src="gmt-pwa.js?v=20261215b2114"></script>
+<script src="gmt-whatsnew.js?v=20261215b2114"></script>
+<script src="gmt-refresh.js?v=20261215b2114" defer></script>
 <!-- (TASK-B0424 · المالك seq 803 «مركز الإشعارات: سجلٌّ كامل · بحث · تصفية · أرشفة · تحديد الكل كمقروء») — صندوق كل مستخدم وحده. -->
 <style>
 :root{color-scheme:light;--red:#D5001C;--ink:#111;--mu:#5b6472;--line:rgba(17,17,17,.09)}
@@ -312,7 +312,17 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
     if (b) { var a = b.getAttribute('data-a'); await GMTInbox.act(a, id, a === 'snooze' ? { minutes: 120 } : null); return load(); }
     if (e.target.closest('[data-go]')) { await GMTInbox.act(x.pop ? 'act' : 'read', id); if (x.u) location.href = x.u; else load(); }
   });
-  $('b-all').onclick = async function () { if (window.GMTAsk && !(await GMTAsk.confirm('تحديد كلّ الإشعارات كمقروءة؟'))) return; await GMTInbox.act('read', 'all'); load(); };
+  $('b-all').onclick = async function () {
+    /* (SH-F08) منحفظ أرقام غير المقروء أوّل ⇒ فوراً + تراجع. أكتر من ٥٠٠ أو ما انقرت القائمة ⇒ السؤال القديم */
+    var U = window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, ids = [], b4, r, i;
+    for (i = 0; U && i < 10; i++) { r = await GMTInbox.list({ box: 'unread', before: b4, limit: 50 }).catch(function () { return null; }); if (!r || !r.ok) { U = null; break; } ids = ids.concat((r.items || []).map(function (x) { return x.id; })); b4 = r.more; if (!b4) break; }
+    if (b4) U = null;
+    if (U) {
+      if (!ids.length) { load(); return; }
+      r = await GMTInbox.act('read', ids); await load(); if (!r || !r.ok) { if (window.GMTAsk) GMTAsk.alert((r && r.msg) || 'ما تعلّموا مقروءين. تأكّد من النت وجرّب مرّة تانية.'); return; }
+      U.offer('inbox', { label: 'صاروا مقروءين: ' + ids.length, undo: async function () { var q = await GMTInbox.act('unread', ids); if (!q || !q.ok) throw new Error((q && q.msg) || 'تأكّد من النت'); await load(); } }); return;
+    }
+    if (window.GMTAsk && !(await GMTAsk.confirm('تحديد كلّ الإشعارات كمقروءة؟'))) return; await GMTInbox.act('read', 'all'); load(); };
   $('b-more').onclick = function () { load(true); };
   $('q').addEventListener('input', function () { clearTimeout(qT); qT = setTimeout(load, 300); });
   $('kind').addEventListener('change', function () { load(); });

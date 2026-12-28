@@ -858,9 +858,9 @@ return [2, true];
 }
 function more() {
 return __awaiter(this, void 0, void 0, function () {
-var A, ch, k, i, tx, _2, w, b, bn;
-return __generator(this, function (_a) {
-switch (_a.label) {
+var A, ch, k, i, tx, _2, _3, U, was, wasSum, _a, w, b, bn;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
 A = adm(), ch = [{ k: 'xls', t: 'نزّله إكسل' }, { k: 'imp', t: 'دخّل ملف إكسل' }, { k: 'copy', t: 'انسخ الباركودات بس' }];
 if (A)
@@ -868,7 +868,7 @@ ch.push({ k: 'trf', t: 'اعمله فاتورة نقل' }, { k: 'sale', t: 'حط
 ch.push({ k: 'clear', t: 'ابدأ من الصفر' });
 return [4, g.GMTAsk.choose('شو بدّك تعمل باللي انمسح؟', { title: 'المزيد', choices: ch, cancelText: 'رجوع' })];
 case 1:
-k = _a.sent();
+k = _b.sent();
 if (!k)
 return [2];
 if (k === 'xls')
@@ -889,24 +889,41 @@ return [2];
 }
 if (!(k === 'copy')) return [3, 6];
 tx = basketItems().map(function (x) { return (x.barcode || x.name) + '\t' + x.qty; }).join('\n');
-_a.label = 2;
+_b.label = 2;
 case 2:
-_a.trys.push([2, 4, , 5]);
+_b.trys.push([2, 4, , 5]);
 return [4, navigator.clipboard.writeText(tx)];
 case 3:
-_a.sent();
+_b.sent();
 say('انتسخت الباركودات');
 return [3, 5];
 case 4:
-_2 = _a.sent();
+_2 = _b.sent();
 say('الجهاز ما سمح بالنسخ. نزّله إكسل.', 'warn');
 return [3, 5];
 case 5: return [2];
 case 6:
-if (!(k === 'clear')) return [3, 8];
-return [4, g.GMTAsk.confirm('بينمسح كلّ اللي عدّيته (' + sum() + ').', { title: 'ابدأ من الصفر', okText: 'امسحه', danger: true })];
+if (!(k === 'clear')) return [3, 13];
+_b.label = 7;
 case 7:
-if (!(_a.sent()))
+_b.trys.push([7, 9, , 10]);
+return [4, lib('GMTUndoCore', "old/gmt-undo.js")];
+case 8:
+_b.sent();
+return [3, 10];
+case 9:
+_3 = _b.sent();
+return [3, 10];
+case 10:
+U = g.GMTUndoCore && g.GMTUndoCore.offer ? g.GMTUndoCore : null, was = S, wasSum = sum();
+_a = !U;
+if (!_a) return [3, 12];
+return [4, g.GMTAsk.confirm('بينمسح كلّ اللي عدّيته (' + sum() + ').', { title: 'ابدأ من الصفر', okText: 'امسحه', danger: true })];
+case 11:
+_a = !(_b.sent());
+_b.label = 12;
+case 12:
+if (_a)
 return [2];
 w = S.wip, b = S.branch, bn = S.bname;
 if (w)
@@ -921,21 +938,34 @@ g.localStorage.removeItem(key());
 }
 catch (_) { }
 paint();
+if (U)
+U.offer('blind', { label: 'انمسح العدّ (' + wasSum + ')', undo: function () {
+var here = S && S.branch === b, cur = here ? S : load(b);
+if (cur && cur !== was && (n(cur.items) || cur.unk.length))
+throw new Error('بلّشت عدّ جديد، فما لمسته');
+if (here) {
+S = was;
+save();
+paint();
+}
+else
+g.localStorage.setItem(key(b), JSON.stringify(was));
+} });
 return [2];
-case 8:
+case 13:
 if (!basketItems().length) {
 say('امسح قطعة أوّل', 'warn');
 return [2];
 }
-if (!(k === 'lab')) return [3, 10];
+if (!(k === 'lab')) return [3, 15];
 return [4, lib('GMTLabels', "old/gmt-labels.js")];
-case 9:
-_a.sent();
+case 14:
+_b.sent();
 g.GMTLabels.print(basketItems().filter(function (x) { return x.barcode && !x.unknown; }), { title: 'باركودات الجرد' });
 return [2];
-case 10: return [4, toBasket()];
-case 11:
-if (_a.sent())
+case 15: return [4, toBasket()];
+case 16:
+if (_b.sent())
 g.location.href = k === 'trf' ? 'inventory.html?transfer=1&basket=1' : 'pos.html?go=basket';
 return [2];
 }
@@ -945,7 +975,7 @@ return [2];
 var FROM = new Date(2027, 0, 1), MK = 'gmt_blind_default', MODES = { auto: 'تلقائي (من ١/١/٢٠٢٧)', on: 'دايماً', off: 'مطفي' };
 function mode() {
 return __awaiter(this, void 0, void 0, function () {
-var v, r, _3;
+var v, r, _4;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -963,7 +993,7 @@ g.localStorage.setItem(MK, v);
 catch (_) { }
 return [3, 4];
 case 3:
-_3 = _a.sent();
+_4 = _a.sent();
 try {
 v = g.localStorage.getItem(MK) || '';
 }
@@ -1291,7 +1321,7 @@ el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 function open(o) {
 return __awaiter(this, void 0, void 0, function () {
-var b, _4, e_12;
+var b, _5, e_12;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -1346,7 +1376,7 @@ if (S)
 say('رجعنالك الجرد اللي كنت بلّشته');
 return [3, 11];
 case 10:
-_4 = _a.sent();
+_5 = _a.sent();
 return [3, 11];
 case 11:
 if (!S)

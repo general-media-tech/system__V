@@ -784,9 +784,13 @@
     var mode = await askMode(); if (!mode) return;
     try {
       var f = await buildXlsx(items, mode), file = new File([f.blob], f.name, { type: f.blob.type });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: f.name }); } catch (_) {} } else dl(f);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: f.name }); } catch (x) { if (x && x.name === 'AbortError') return; } } else dl(f);   /* سكّر المشاركة ⇒ ما انبعت شي، ما منعلّم */
       var want = items.filter(function (x) { return x.status === 'want'; });
-      if (mode === 'quote' && want.length && await GMTAsk.confirm('علّم ' + want.length + ' بند «طلبنا سعر»؟', { title: 'بعتّه للمورّد؟', okText: 'إيه' })) { for (var i = 0; i < want.length; i++) await patch(want[i], { status: 'asked' }, true); paintPlan(); }
+      if (mode === 'quote' && want.length) {   /* (SH-F08) فوراً + تراجع */
+        for (var i = 0; i < want.length; i++) await patch(want[i], { status: 'asked' }, true);
+        paintPlan();
+        toast('تعلّم ' + want.length + ' بند «طلبنا سعر»', async function () { for (var j = 0; j < want.length; j++) if (want[j].status === 'asked') await patch(want[j], { status: 'want' }, true); paintPlan(); });
+      }
     } catch (e) { fail(e); }
   }
   async function importQuote() {
