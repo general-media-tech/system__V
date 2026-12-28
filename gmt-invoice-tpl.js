@@ -156,6 +156,14 @@
       ITEMS_ROWS: ''
     };
     plain(data);
+    /* (PRT-F96 · seq 3055 «دوما فواتير حرارية») نفس بيانات الأوردر على القالب الحراري المعتمد — رول ٥٨/٨٠ */
+    if (o.thermal) {
+      if (order.branch) data.branch_name = order.branch; if (!PAY[order.payment]) data.username_cashier = order.branch || data.username;
+      var tf = function (v) { return syp ? Math.round(v).toLocaleString('en-US') : v.toFixed(2); }, td = function (k, v) { return '<td class="' + k + (v.length > 9 ? ' long-n' : '') + '">' + v + '</td>'; };
+      var tr = items.map(function (x, i) { var p = syp ? (x.syp != null ? Number(x.syp) : cv(x.price)) : x.price; return '<tr><td class="col-no">' + (i + 1) + '</td><td class="col-desc">' + (global.GMTNameEnHTML ? global.GMTNameEnHTML(x.name, esc) : esc(x.name)) + '</td><td class="col-qty">' + x.qty + '</td>' + td('col-price', x.noPrice ? '—' : tf(p)) + td('col-total', x.noPrice ? '—' : tf(p * x.qty)) + '</tr>'; }).join('');
+      data.website_qr = qr(INSTAGRAM, 50, '1f348f'); data.coupon_qr = qr(base + 'store.html#coupon', 50, 'b91c1c');
+      return thermal(fill(CANON.replace('{{ITEMS_ROWS}}', function () { return tr; }), data), o.paper || 58);
+    }
     var tpl = B.replace('{{ITEMS_ROWS}}', rows(items.map(function (x) { return syp ? { name: x.name, qty: x.qty, noPrice: x.noPrice, price: x.syp != null ? Number(x.syp) : cv(x.price) } : x; }), syp ? function (v) { return Math.round(v).toLocaleString('en-US'); } : undefined))
                .replace('<title>فاتورة مبيع - خيار B</title>', '<title>فاتورة طلب متجر ' + esc(order.ref || '') + '</title>')
                .replace('<div class="t">فاتورة مبيع</div><div class="s">مبيع : ', '<div class="t">فاتورة طلب</div><div class="s">المصدر : ');
