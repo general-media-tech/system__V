@@ -13001,6 +13001,7 @@ const ST_TG_BOT = 'gmt-relay';   // (17 ت1) علامة الوسيط لا مفت
 const ST_TG_CID = '-1003870992994'; // نفس قناة الأدمن — عدّلها إذا أردت قناة مخصّصة لإشعارات النقل
 
 let allStockTransfers   = [];
+let stTransfersLoaded   = false;   /* انقرت فواتير النقل ولو مرّة — «باركودات عدّة فواتير» بيفرّق فيها بين «عم يحمّل» و«ما في» */
 let stState             = { fromBranch: '', toBranch: '', items: {} }; // items[productId] = {qty, unit_cost, sale_price, name, barcode, image_url}
 /* (ARC-MD-09#7 · المالك «المنتج المُدخَل يظهر أعلى القائمة في كل الفواتير») عدّاد إدخالٍ تصاعدي: كل منتج يُضاف (أو يُعاد إدخاله) يأخذ _seq أكبر ⇒ يُرسم أوّلاً.
    يُستأنف من أكبر قيمة محفوظة في المسوّدة كي لا يعود الترتيب بعد إعادة التحميل. البنود بلا _seq (نسخٌ/تعديلٌ/تفريغ) تبقى بترتيبها الأصلي بعد المُدخَلة. */
@@ -14510,6 +14511,7 @@ async function _loadStockTransfers() {
   if (!error) {
     allStockTransfers = Array.isArray(data) ? data : [];
     stSetupMissing = false; _stLoadFail = 0;
+    if (!stTransfersLoaded) { stTransfersLoaded = true; if (document.getElementById('st-mlabels')) stMlRender(); }
   } else if (/شبكة|fetch|انقطع|HTTP 5|timeout/i.test(String(error)) && !/does not exist/i.test(String(error))) {
     /* نت ضعيف: القائمة القديمة بتضلّ (كانت بتفضى وكأنّه ما في فواتير نقل) */
     if (++_stLoadFail === 1) { const w = document.getElementById('transfer-panel-list'); if (w && w.offsetParent) showToast('📶 ما قدرنا نحدّث فواتير النقل — المعروض آخر نسخة، وبيتحدّث لحاله', 'warning'); }
