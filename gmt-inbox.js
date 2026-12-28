@@ -16,14 +16,20 @@
   function token() { return ls('gmt_inbox_token') || ''; }
   /* (TASK-A0544 · المالك seq 929) «نفس عملية الكتابة تكرّرت خلال ثانيتين» (الرئيسية · notify-inbox): طلبان متطابقان أثناء طيرانهما
      (توثيق الجهاز من مكانين عند الفتح) ⇒ طلبٌ واحد يتشاركانه. */
-  var inflight = {};
+  var inflight = {}, kept = {};
   function call(body) {
     var key = JSON.stringify(body || {});
     if (inflight[key]) return inflight[key];
     var p = call0(body); inflight[key] = p;
     /* (seq 2602 · سجلّ الأخطاء ×11) «تمّ» أو توثيق الجهاز كان ينبعت مرّتين ورا بعض (الأوّل خلص والتاني لحقه) ⇒ نفس الردّ بيتشاركوه ٣ ثواني */
-    var keep = body && (body.action === 'act' || body.via === 'push') ? 3000 : 0;
-    var done = function (r) { if (keep && r && !r.offline) setTimeout(function () { delete inflight[key]; }, keep); else delete inflight[key]; };
+    /* (seq 3057 · ×٣٦) وكمان «لاحقاً» و«مقروء» و«أرشفة»: كبستين ورا بعض = طلب واحد. عملية مختلفة بتلغي الردود المحفوظة ⇒ مقروء ⇐ غير مقروء ⇐ مقروء بيوصلوا كلّهم */
+    var write = !!body && body.action !== 'count' && body.action !== 'list';
+    if (write) Object.keys(kept).forEach(function (k) { delete kept[k]; delete inflight[k]; });
+    var done = function (r) {
+      if (inflight[key] !== p) return;
+      if (!write || !r || r.offline) { delete inflight[key]; return; }
+      kept[key] = 1; setTimeout(function () { if (inflight[key] === p) { delete inflight[key]; delete kept[key]; } }, 3000);
+    };
     p.then(done, done);
     return p;
   }
