@@ -284,7 +284,7 @@ steps: [
 { id: 'adm-statement', icon: '📊', title: 'كشف الحساب الشهري', goal: 'كل حركات فرعٍ في شهر: مبيعات · عمولات · مصاريف · ترحيلات — للطباعة.',
 steps: [
 { sel: '.main-sec[data-sec="box"]', do: 'click', title: 'قسم «الصندوق»' },
-{ sel: 'button[onclick="switchTab(\'accounting\')"]', do: 'click', title: '«المحاسبة»' },
+{ sel: '#fin-go', do: 'click', title: '«المركز المالي»', text: 'بيفتح على المحاسبة.' },
 { sel: '#acc-month-select', do: 'pick', title: 'الشهر', text: 'كل أرقام الصفحة تتبع الشهر المختار.' },
 { sel: 'button[onclick^="openStatement"]', do: 'click', title: 'كشف الحساب', text: 'كشفٌ شهريّ مفصّل لكل فرع.' },
 { sel: '#st-br', do: 'pick', title: 'الفرع', text: 'اختر الفرع — أو الكلّ.' },
