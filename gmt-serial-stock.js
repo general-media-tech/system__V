@@ -114,10 +114,17 @@
         if (!admin()) return;
         var oth = ((await api('GET', 'products?maker_barcode=eq.' + encodeURIComponent(code) + '&select=id,name&limit=1')) || [])[0];
         if (oth) return msg('⚠️ هالباركود مسجَّل لمنتج ثاني: ' + oth.name, '#b45309');
-        if (!(await g.GMTAsk.confirm('«' + code + '» باركود الشركة (واحد لكلّ علب هالموديل).\nأحفظه لـ«' + p.name + '»؟ بعدها مسحه بيعرف المنتج لحاله.', { title: '🏭 باركود الشركة', okText: 'احفظه' }))) return;
+        var U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = p.maker_barcode;   /* (SH-F08) فوراً + تراجع */
+        if (!U && !(await g.GMTAsk.confirm('«' + code + '» باركود الشركة (واحد لكلّ علب هالموديل).\nأحفظه لـ«' + p.name + '»؟ بعدها مسحه بيعرف المنتج لحاله.', { title: '🏭 باركود الشركة', okText: 'احفظه' }))) return;
         await api('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { maker_barcode: code });
         audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: '', newValue: code });
         p.maker_barcode = code; msg('✅ انحفظ باركود الشركة — هلّق امسح رقم القطعة', '#15803d');
+        if (U) U.offer('serial-stock', { label: 'انحفظ ' + code + ' باركود الشركة لـ«' + p.name + '»', undo: async function () {
+          var r = await api('PATCH', 'products?id=eq.' + encodeURIComponent(pid) + '&maker_barcode=eq.' + encodeURIComponent(code), { maker_barcode: was || null }, 'return=representation');
+          if (!r || !r.length) throw new Error('باركود الشركة تغيّر بالأثناء — ما غيّرت شي');
+          audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: code, newValue: was || '' });
+          p.maker_barcode = was;
+        } });
       },
       onSave: async function (list) {
         if (!list.length) throw new Error('ما في أرقام للحفظ');

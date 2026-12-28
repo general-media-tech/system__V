@@ -39,5 +39,7 @@
     return B().restore(row.basket) ? { ok: true } : { ok: false, why: 'restore' };
   }
   function remove(id) { var db = rd(), n = db.items.length; db.items = db.items.filter(function (x) { return x.id !== id; }); wr(db); return db.items.length < n; }
-  g.GMTBasketStore = { list: list, save: save, open: open, remove: remove, current: current, MAX: MAX };
+  /* (SH-F08) تراجع عن الحذف: بترجع بمكانها إذا ما رجعت لحالها */
+  function put(row) { var db = rd(); if (!row || db.items.some(function (x) { return x.id === row.id; })) return; db.items.push(row); if (!wr(db)) throw new Error('ذاكرة الجهاز مليانة'); }
+  g.GMTBasketStore = { put: put, list: list, save: save, open: open, remove: remove, current: current, MAX: MAX };
 })(window);

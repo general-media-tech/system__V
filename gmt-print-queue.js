@@ -143,6 +143,8 @@
   function pause(id) { if (live[id]) { stop[id] = 'pause'; return true; } var j = get(id); if (j && j.st === 'queued') { patch(id, { st: 'paused' }); return true; } return false; }
   function cancel(id) { if (live[id]) { stop[id] = 'cancel'; return true; } var j = get(id); if (j && ['queued', 'paused', 'failed', 'interrupted'].indexOf(j.st) >= 0) { patch(id, { st: 'cancelled', end: now() }); return true; } return false; }
   /* الحذف لغير المنفَّذ فقط: مهمّة طلع منها ولو ملصق واحد تبقى بالسجلّ */
+  /* (SH-F08) تراجع عن الحذف: نفس المهمّة بهويّة جديدة (القديمة انكتبت «محذوفة» لكلّ الأجهزة) */
+  function putBack(j) { j = Object.assign({}, j, { id: 'pj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), u: Date.now() }); var L = all(); L.push(j); L.sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); }); store(L); cloud.soon(); return j; }
   function remove(id) { var j = get(id); if (!j || live[id] || j.sent > 0 || ['queued', 'paused', 'cancelled', 'failed', 'interrupted'].indexOf(j.st) < 0) return false; store(all().filter(function (x) { return x.id !== id; })); cloud.gone(id); return true; }
   /* تأكيد الورق: الطابعة ما بترجّع تأكيداً ⇒ المستخدم بيقول. ok=false مع from ⇒ ترجع ناقصة من هالملصق وتتكمّل من محلّها */
   function confirm(id, ok, from) {
@@ -268,5 +270,5 @@
 
   recover();
   try { cloud.pull(); global.document.addEventListener('visibilitychange', function () { if (!global.document.hidden) cloud.pull(); }); } catch (_) {}
-  P.queue = { cloud: cloud, fileOf: fileOf, seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, unfinished: unfinished, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
+  P.queue = { cloud: cloud, fileOf: fileOf, seq: seq, seqUsed: seqUsed, scan: scan, parseRows: parseRows, toCsv: toCsv, ST: ST, add: add, run: run, pause: pause, back: back, cancel: cancel, remove: remove, putBack: putBack, confirm: confirm, reprint: reprint, record: record, list: list, get: get, recentSame: recentSame, unfinished: unfinished, recover: recover, roll: roll, titleOf: titleOf, readable: readable, checkItems: checkItems, _flat: flat };
 })(typeof window !== 'undefined' ? window : globalThis);

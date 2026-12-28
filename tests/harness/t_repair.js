@@ -29,6 +29,9 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
   ok(await ai() === tx, 'العقل اخترع رقم ⇒ بينرفض والتقرير الجاهز بيضلّ'); ok(!/سامي|09\d{8}|12\.5|"price"/.test(sent) && /مكثّف الفلاش تالف/.test(sent), 'بينبعت كلام الفنّي بس: بلا اسم ولا رقم ولا سعر');
   ans = ''; ok(await ai() === tx, 'العقل مشغول ⇒ التقرير الجاهز بيضلّ');
   ans = '```json\n{"text":"ورد الجهاز بشكوى عدم عمل الفلاش. وأظهر الفحص الفني تلفاً في مكثّف الفلاش، ويلزم تبديله."}\n```'; const good = await ai(); ok(/^ورد الجهاز بشكوى/.test(good) && /لا تُستحق أجرة الفحص/.test(good), 'صياغة العقل نزلت مع سطر الأجرة'); if (process.env.SHOT) await p2.screenshot({ path: process.env.SHOT + '/rp-ai.png' });
+  /* (SH-F08) نصّ مكتوب باليد: العقل بيكتب فوراً بلا سؤال و«↶ تراجع» بيرجّع النصّ */
+  await p2.fill('#rp-text', 'نصّي أنا مكتوب باليد'); ok(/^ورد الجهاز/.test(await ai()) && !(await p2.$('.gmtask-ov')), 'فوق نصّ مكتوب باليد: بلا سؤال'); await p2.click('[data-gmt-undo-bar] [data-u]'); await p2.waitForTimeout(300);
+  ok(await p2.inputValue('#rp-text') === 'نصّي أنا مكتوب باليد', 'التراجع رجّع النصّ'); await p2.fill('#rp-text', good);
   await p2.click('[data-save]'); await p2.waitForTimeout(700); ok(R[0].status === 'report' && R[0].report.total === 12.5 && R[0].report.text === good, 'انحفظ ⇒ ناطر موافقة الزبون'); const e2 = o.errs.filter(e => !/Failed|status of|favicon|ERR_/.test(e)); ok(!e2.length, 'الموظّف: بلا أخطاء ' + e2.slice(0, 1));
   await o.browser.close(); console.log(bad ? 'FAIL ' + bad + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('CRASH', e.message.slice(0, 400)); process.exit(1); });

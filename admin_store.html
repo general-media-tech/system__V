@@ -1575,8 +1575,13 @@ window.renderReviewsAdmin = renderReviewsAdmin;
 function escAdm(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
+/* (SH-F08) */
+const _undoU = () => window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;
 async function deleteReview(id){
-    const okAsk = window.GMTAsk
+    /* فوراً + تراجع (بيرجّع الصفّ نفسه). ما قدرنا نقراه قبل الحذف ⇒ التأكيد القديم */
+    const U=_undoU(); let snap=null;
+    if(U) try{ const r=await _sb.from(CONFIG.TABLE_COMMENTS).select('*').eq('id',id); snap=(!r.error&&r.data&&r.data[0])||null; }catch(_){}
+    const okAsk = snap ? true : window.GMTAsk
         ? await window.GMTAsk.confirm('يُحذف هذا التقييم (نسخته بتضلّ بسلّة المحذوفات وبيرجع بنقرة). متابعة؟',
             { title: 'حذف تقييم', danger: true, okText: 'احذف' })
         : await GMTAsk.confirm('حذف هذا التقييم؟ (نسخته بتضلّ بسلّة المحذوفات)');
@@ -1587,6 +1592,12 @@ async function deleteReview(id){
         /* كاشُ المتجر على نفس الأصل ⇒ نمسحه كي يختفي التقييم فوراً للزبون */
         try{ localStorage.removeItem('sbc_comments'); }catch(_){}
         renderReviewsAdmin();
+        if(snap) U.offer('store-admin',{ label:'انحذف التقييم (نسخته بالسلّة)', undo:async()=>{
+            const b=await _sb.from(CONFIG.TABLE_COMMENTS).insert(snap); if(b.error) throw b.error;
+            try{ localStorage.removeItem('sbc_comments'); }catch(_){}
+            renderReviewsAdmin();
+            const D=_brDB(); if(D) try{ await fetch(D.url+'/rest/v1/gmt_trash?tbl=eq.'+CONFIG.TABLE_COMMENTS+'&row_id=eq.'+encodeURIComponent(id)+'&restored_at=is.null',{method:'PATCH',headers:{...D.H,Prefer:'return=minimal'},body:JSON.stringify({restored_at:new Date().toISOString()})}); }catch(_){}
+        }});
     }catch(e){
         alert('تعذّر الحذف: ' + (e.message||''));
     }
@@ -2154,24 +2165,33 @@ window.gmtChromaColors=function(){const p=parseFloat(document.getElementById('pr
  if(!(p>0))return GMTAsk.alert('اكتب سعر المنتج أول');
  if([...document.querySelectorAll('#prod-variants-container input')].some(i=>i.value==='اللون'))return GMTAsk.alert('خيار اللون موجود');
  addVariantGroup({name:'اللون',affectsPrice:true,values:['أخضر','أسود','أبيض','الألوان الثلاثة'].map((n,i)=>({name:n,price:+(p+(i===3?19.99:0)).toFixed(2)}))});};
+/* (SH-F08) كلّ الأسعار: k = مكان السعر (منتج · خيار · قيمة) حتى الرجوع ما يغلط باسمين متل بعض */
+const _p99All=()=>adminData.products.flatMap(p=>[{o:p,n:p.name,k:p.id+'|'},...(p.options||[]).flatMap((g,i)=>g.affectsPrice?(g.values||[]).map((o,j)=>({o,n:p.name+' / '+o.name,k:p.id+'|'+i+'|'+j})):[])]);
+const _p99Eq=(a,b)=>(+a).toFixed(2)===(+b).toFixed(2);
+/* list: [{o,to}] — ما انحفظت ⇒ بترجع الأسعار بالشاشة وبيرمي */
+const _p99Save=async(list,name)=>{const was=list.map(x=>x.o.price);list.forEach(x=>x.o.price=x.to);
+ try{await updateField('products',adminData.products)}catch(e){list.forEach((x,i)=>x.o.price=was[i]);throw e}
+ window.GMTAudit&&GMTAudit.log({action:'update',entity:'store_prices',entityName:name,newValue:list.length});
+ closeModal('prod-modal');renderCatalogAdmin();};
+/* الأسعار اللي نقصت سنت من هالجهاز ولسّا متل ما نقصت */
+const _p99Backs=()=>{const b=JSON.parse(localStorage.getItem('gmt_price99_backup')||'[]'),K=new Map(b.filter(x=>x[2]).map(x=>[x[2],x])),N=new Map(b.filter(x=>!x[2]).map(x=>[x[0],x]));
+ return _p99All().map(x=>{const h=K.get(x.k)||N.get(x.n);return h&&h[0]===x.n&&_p99Eq(x.o.price,h[1]-.01)?{...x,to:h[1]}:null}).filter(Boolean)};
 window.gmtPrices99=async function(){if(gmtPrices99._busy)return;gmtPrices99._busy=1;try{
- const list=[];adminData.products.forEach(p=>{[p,...(p.options||[]).filter(o=>o.affectsPrice).flatMap(o=>o.values||[])].forEach(o=>{const v=+o.price;if(v>=1&&Number.isInteger(v))list.push({o,v,n:(o===p?'':p.name+' / ')+o.name})})});
+ const U=_undoU(),list=_p99All().map(x=>({...x,v:+x.o.price})).filter(x=>x.v>=1&&Number.isInteger(x.v));
  if(!list.length)return await GMTAsk.alert('ما في أسعار صحيحة');
- if(!await GMTAsk.confirm('رح ينقص سنت من '+list.length+' سعر:\n'+list.map(x=>x.n+': '+x.v+' ← '+(x.v-.01).toFixed(2)).join('\n')))return;
- localStorage.setItem('gmt_price99_backup',JSON.stringify(list.map(x=>[x.n,x.v])));
- list.forEach(x=>x.o.price=+(x.v-.01).toFixed(2));
- try{await updateField('products',adminData.products)}catch(e){list.forEach(x=>x.o.price=x.v);return await GMTAsk.alert('ما انحفظ، جرّب مرة تانية')}
- window.GMTAudit&&GMTAudit.log({action:'update',entity:'store_prices',entityName:'.99',newValue:list.length});
- closeModal('prod-modal');renderCatalogAdmin();await GMTAsk.alert('تم');}finally{gmtPrices99._busy=0}};
+ if(!U&&!await GMTAsk.confirm('رح ينقص سنت من '+list.length+' سعر:\n'+list.map(x=>x.n+': '+x.v+' ← '+(x.v-.01).toFixed(2)).join('\n')))return;
+ localStorage.setItem('gmt_price99_backup',JSON.stringify(list.map(x=>[x.n,x.v,x.k])));
+ try{await _p99Save(list.map(x=>({o:x.o,to:+(x.v-.01).toFixed(2)})),'.99')}catch(e){return await GMTAsk.alert('ما انحفظ، جرّب مرة تانية')}
+ if(!U)return await GMTAsk.alert('تم');
+ U.offer('store-admin',{label:'نقص سنت من '+list.length+' سعر',undo:async()=>{const b=_p99Backs();if(!b.length)throw new Error('الأسعار تغيّرت بالأثناء');await _p99Save(b,'undo .99')}});}finally{gmtPrices99._busy=0}};
 window.gmtPricesUndo=async function(){if(gmtPricesUndo._busy)return;gmtPricesUndo._busy=1;try{
- const old=new Map(JSON.parse(localStorage.getItem('gmt_price99_backup')||'[]')),list=[];
- adminData.products.forEach(p=>{[p,...(p.options||[]).filter(o=>o.affectsPrice).flatMap(o=>o.values||[])].forEach(o=>{const v=old.get((o===p?'':p.name+' / ')+o.name);if(v&&(+o.price).toFixed(2)===(v-.01).toFixed(2))list.push({o,v,was:o.price})})});
+ const U=_undoU(),list=_p99Backs();
  if(!list.length)return await GMTAsk.alert('ما في شي للاسترجاع على هالجهاز');
- if(!await GMTAsk.confirm('رح يرجع '+list.length+' سعر متل ما كان'))return;
- list.forEach(x=>x.o.price=x.v);
- try{await updateField('products',adminData.products)}catch(e){list.forEach(x=>x.o.price=x.was);return await GMTAsk.alert('ما انحفظ، جرّب مرة تانية')}
- window.GMTAudit&&GMTAudit.log({action:'update',entity:'store_prices',entityName:'undo .99',newValue:list.length});
- closeModal('prod-modal');renderCatalogAdmin();await GMTAsk.alert('تم');}finally{gmtPricesUndo._busy=0}};
+ if(!U&&!await GMTAsk.confirm('رح يرجع '+list.length+' سعر متل ما كان'))return;
+ try{await _p99Save(list,'undo .99')}catch(e){return await GMTAsk.alert('ما انحفظ، جرّب مرة تانية')}
+ if(!U)return await GMTAsk.alert('تم');
+ U.offer('store-admin',{label:'رجع '+list.length+' سعر متل ما كان',undo:async()=>{const M=new Map(list.map(x=>[x.k,x.to])),b=_p99All().filter(x=>M.has(x.k)&&_p99Eq(x.o.price,M.get(x.k))).map(x=>({o:x.o,to:+(M.get(x.k)-.01).toFixed(2)}));
+  if(!b.length)throw new Error('الأسعار تغيّرت بالأثناء');await _p99Save(b,'.99')}});}finally{gmtPricesUndo._busy=0}};
 window.addVariantGroup=function(ex=null){
     _vc++; const gid='vg_'+_vc, c=document.getElementById('prod-variants-container'), aff=ex?.affectsPrice||false;
     const g=document.createElement('div'); g.className='bg-light rounded-[10px] p-3 flex flex-col gap-2'; g.id=gid;
@@ -3237,7 +3257,7 @@ window.previewProduct=function(){
 // ══════════════════════════════════════════════
 /* (STO-F62 · 22 ك1) الحذف هون تعديل على مصفوفة JSON بقاعدة المتجر ⇒ لاقط السلّة (gmt-account: DELETE فقط) ما كان ينسخها،
    والشاشة كانت توعد «النسخة بتضلّ بسلّة المحذوفات» · والمحرّر المرئي كان يسأل مرّتين ويسكّر اللوحة قبل التأكيد.
-   هلّق: سؤال واحد ⇐ نسخة بالسلّة **قبل** الحذف (ما انحفظت ⇒ ما منحذف) ⇐ حذف ⇐ «↶ تراجع ١٠ث» · وبعدها من سلّة المحذوفات. */
+   هلّق (SH-F08: بلا سؤال): نسخة بالسلّة **قبل** الحذف (ما انحفظت ⇒ ما منحذف) ⇐ حذف ⇐ «↶ تراجع ١٠ث» · وبعدها من سلّة المحذوفات. */
 const _DEL = {
     prod:   { f:'products',   n:'المنتج',  r:()=>renderCatalogAdmin() },
     cat:    { f:'categories', n:'القسم',   r:()=>renderCatalogAdmin() },
@@ -3264,7 +3284,7 @@ async function confirmDelete(type,id,after){
     const item=adminData[K.f][find()], name=String(item.name||item.title||'').trim();
     const inCat=type==='cat'?(adminData.products||[]).filter(p=>String(p.category_id)===String(id)||(Array.isArray(p.category_ids)&&p.category_ids.map(String).includes(String(id)))).length:0;
     const ask='حذف '+K.n+(name?' «'+name+'»':'')+'؟'+(inCat?'\nفيه '+inCat+' منتج: المنتجات ما بتنحذف، بس ما بيضلّ إلها هالقسم.':'')+'\nالنسخة بتنحفظ بسلّة المحذوفات.';
-    if(!await GMTAsk.confirm(ask,{title:'حذف '+K.n,danger:true,okText:'احذف'})) return false;
+    if(!_undoU()&&!await GMTAsk.confirm(ask,{title:'حذف '+K.n,danger:true,okText:'احذف'})) return false;
     const refresh=()=>{ K.r(); if(typeof after==='function') try{ after(); }catch(_){} };
     _delBusy=true; let trashId=null, before=adminData[K.f], ix=find();
     try{
@@ -3275,7 +3295,7 @@ async function confirmDelete(type,id,after){
         catch(e){ adminData[K.f]=before; _storeTrashDone(trashId); showToast('فشل الحذف: '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'error'); return false; }
     } finally { _delBusy=false; }
     refresh();
-    const label='انحذف '+K.n+(name?' «'+name.slice(0,40)+'»':'');
+    const label='انحذف '+K.n+(name?' «'+name.slice(0,40)+'»':'')+(inCat?' — منتجاته الـ'+inCat+' باقية بلا هالقسم':'');
     if(!(window.GMTUndoCore&&GMTUndoCore.offer)){ showToast('تم الحذف ✓'); return true; }
     GMTUndoCore.offer('store-admin',{ label:label, undo:async()=>{
         const now=adminData[K.f]||[]; if(now.some(x=>String(x.id)===String(id))) return;

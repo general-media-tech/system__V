@@ -24,9 +24,11 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(waits === 1, 'بس الحزمة اللي بنودها مفتوحة ضلّت «ناطر نتيجته» (' + waits + ')');
   ok(!(await pg.isVisible(sel + ' [data-sdl]')), 'قبل الإلغاء: البند الجاهز محسوب بالحزمة');
   await pg.click(sel + ' [data-sdrop]');
-  let clicked = false;
-  for (let k = 0; k < 20 && !clicked; k++) { await pg.waitForTimeout(400); clicked = await pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /رجّعها/.test(x.textContent) && x.offsetParent); if (b) b.click(); return !!b; }); }
-  ok(clicked, 'بيسأل قبل ما يرجّعها («إيه، رجّعها»)');
+  await pg.waitForTimeout(700);   /* (SH-F08) فوراً بلا سؤال + «↶ تراجع» */
+  ok(!(await pg.$('.gmtask-ov')) && await pg.isVisible('[data-gmt-undo-bar] [data-u]') && await pg.isVisible(sel + ' [data-sdl]'), 'رجّعها فوراً بلا سؤال + شريط «↶ تراجع»');
+  await pg.click('[data-gmt-undo-bar] [data-u]'); await pg.waitForTimeout(700);
+  ok(!(await pg.isVisible(sel + ' [data-sdl]')) && (await pg.$$eval(sel + ' [data-sredl-was]', a => a.length)) === 1, 'التراجع رجّع الحزمة «ناطر نتيجته»');
+  await pg.click(sel + ' [data-sdrop]');
   await pg.waitForTimeout(1200);
   ok(await pg.isVisible(sel + ' [data-sdl]'), '«⛔ ما رح اشتغلها» ⇐ البند رجع «جاهز للتنفيذ» (زرّ الرسالة رجع)');
   ok((await pg.$$eval(sel + ' [data-sredl-was]', a => a.length)) === 0, 'وما عاد في «ناطر نتيجته»');

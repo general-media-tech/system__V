@@ -71,6 +71,14 @@
     function askReset() {
       if (!scanned()) return resetCount();
       if (!g.GMTAsk || typeof GMTAsk.confirm !== 'function') { host.querySelector('[data-sr-last]').textContent = 'في عدّ شغّال — كمّل عليه.'; return; }
+      /* (SH-F08) العدّ مسوّدة على الجهاز (ما انرحّل شي) ⇒ فوراً + تراجع */
+      if (g.GMTUndoCore && GMTUndoCore.offer) {
+        var n0 = scanned(), c0 = Object.assign({}, counts), u0 = unknown.slice(), h0 = hist.slice(), r0 = revealed; resetCount();
+        GMTUndoCore.offer('scanrecv', { label: 'انمحى العدّ (' + n0 + ' قطعة) وبلّشنا من الصفر', undo: function () {
+          if (!host.isConnected) throw new Error('شاشة الاستلام تسكّرت'); if (scanned() || !on) throw new Error('بلّشت عدّ جديد، فما لمسته');
+          Object.keys(c0).forEach(function (k) { counts[k] = c0[k]; }); unknown = u0; hist = h0; revealed = r0; paint(); save(); } });
+        return;
+      }
       GMTAsk.confirm('معدود لهلّق ' + scanned() + ' قطعة. بدّك تمحيهم وتبلّش العدّ من الصفر؟', { title: 'الاستلام بالمسح' }).then(function (y) { if (y) resetCount(); });
     }
     function restore() {

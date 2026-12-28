@@ -1989,12 +1989,18 @@ async function countModeOn(){
 }
 async function countModeOff(){
   if(!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())){toast('للأدمن بس','err');return;}
-  if(window.GMTAsk&&!await GMTAsk.confirm('خلص الجرد؟\nخيار «ضمّها لفاتورة التسوية الجارية» بيختفي، والشراء الفوري بيرجع: «استلمتها هلّق» أو «لسّا ما استلمت».'))return;
-  try{await sb('POST','/rest/v1/gmt_settings?on_conflict=key',{key:'count_mode',value:'off'},{Prefer:'resolution=merge-duplicates,return=minimal'});}
-  catch(e){try{await sb('PATCH','/rest/v1/gmt_settings?key=eq.count_mode',{value:'off'},{Prefer:'return=minimal'});}catch(_){}}
-  _countMode=false;try{window.GMTAudit&&GMTAudit.log({action:'count_mode_off',entity:'gmt_settings',entityId:'count_mode',newValue:'off'});}catch(_){}
-  toast('✅ وضع الجرد انطفى','ok');refreshReceiveDefault();
+  const U=_purU();   /* (SH-F08) فوراً + تراجع؛ بلا المكوّن ⇒ التأكيد القديم */
+  if(!U&&window.GMTAsk&&!await GMTAsk.confirm('خلص الجرد؟\nخيار «ضمّها لفاتورة التسوية الجارية» بيختفي، والشراء الفوري بيرجع: «استلمتها هلّق» أو «لسّا ما استلمت».'))return;
+  try{await _countModeSet('off');}catch(e){toast('ما انطفى وضع الجرد: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');return;}
+  if(U)U.offer('purchase',{label:'وضع الجرد انطفى',undo:()=>_countModeSet('on')});else toast('✅ وضع الجرد انطفى','ok');
 }
+async function _countModeSet(v){
+  try{await sb('POST','/rest/v1/gmt_settings?on_conflict=key',{key:'count_mode',value:v},{Prefer:'resolution=merge-duplicates,return=minimal'});}
+  catch(e){await sb('PATCH','/rest/v1/gmt_settings?key=eq.count_mode',{value:v},{Prefer:'return=minimal'});}
+  _countMode=v!=='off';try{window.GMTAudit&&GMTAudit.log({action:'count_mode_'+v,entity:'gmt_settings',entityId:'count_mode',newValue:v});}catch(_){}
+  refreshReceiveDefault();
+}
+const _purU=()=>window.GMTUndoCore&&GMTUndoCore.offer?GMTUndoCore:null;
 window.countModeOff=countModeOff;
 function insShipToggle(){ const w=document.getElementById('ins-ship-wrap'),sel=document.getElementById('ins-receive'); if(w&&sel) w.style.display=sel.value==='pending'?'':'none'; }
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='ins-receive') insShipToggle(); },true);   /* capture: حتى التغيير من الكود (بلا bubbles) */
@@ -4286,7 +4292,8 @@ async function rfqImport(file){
     const miss=[];
     pick.unpriced.forEach(u=>miss.push('بلا سعر/كمية: '+u.prod.name));
     pick.unknown.forEach(u=>miss.push('باركود غير معروف عندنا: '+u.barcode));
-    const okGo=await GMTAsk.confirm('فاتورة '+TYPE_AR[type]+' — '+pick.matched.length+' بنداً مسعَّراً، الإجمالي $'+total.toFixed(2)+'.\n'+(miss.length?'\nلن تدخل ('+miss.length+'):\n'+miss.slice(0,12).join('\n')+(miss.length>12?'\n…':'')+'\n':'')+'\nتُفتح كمسوّدة تراجعها قبل الحفظ.',{title:'استيراد عرض السعر',okText:'افتح المسوّدة'});
+    const U=_purU();   /* (SH-F08) مسوّدة ما انحفظت ⇒ فوراً + تراجع؛ في بنود ما رح تدخل ⇒ التحذير بيضلّ */
+    const okGo=(U&&!miss.length)||await GMTAsk.confirm('فاتورة '+TYPE_AR[type]+' — '+pick.matched.length+' بنداً مسعَّراً، الإجمالي $'+total.toFixed(2)+'.\n'+(miss.length?'\nلن تدخل ('+miss.length+'):\n'+miss.slice(0,12).join('\n')+(miss.length>12?'\n…':'')+'\n':'')+'\nتُفتح كمسوّدة تراجعها قبل الحفظ.',{title:'استيراد عرض السعر',okText:'افتح المسوّدة'});
     if(!okGo)return;
     const mk=m=>({product:m.prod,qty:m.l.qty,isNew:false,unitPrice:m.l.price,minPrice:Number(m.prod.net_cost)||0,wholePrice:Number(m.prod.wholesale_price)||0,salePrice:Number(m.prod.price)||0,notes:m.l.notes||''});
     if(type==='instant'){
@@ -4298,7 +4305,12 @@ async function rfqImport(file){
       cart=pick.matched.map(mk);
       renderCart();updateSum();
     }
-    toast('✅ '+pick.matched.length+' بنداً في المسوّدة — راجعها ثم احفظ','ok');
+    if(!U||miss.length){toast('✅ '+pick.matched.length+' بنداً في المسوّدة — راجعها ثم احفظ','ok');return;}
+    const inst=type==='instant',mine=inst?insCart:cart;
+    U.offer('purchase',{label:'انفتحت مسوّدة '+TYPE_AR[type]+': '+mine.length+' بند · $'+total.toFixed(2),undo:()=>{
+      if((inst?insCart:cart)!==mine)throw new Error('المسوّدة انحفظت أو تغيّرت — ما لمست شي');
+      if(inst)closeInstantModal();else closeAddModal();
+    }});
   }catch(e){console.error(e);GMTAsk.alert('تعذّر قراءة الملف: '+((e&&e.message)||e),{title:'فشل الاستيراد',icon:'danger'});}
 }
 async function dlTemplate(){   /* async: ينتظر تحميل XLSX عند الطلب (بلاغ ١٦٩) */
@@ -4653,13 +4665,24 @@ async function purFillZeroPrices(auto){
   if(c.length && !invEditMode){ try{ toggleInvEdit(); }catch(_){} c=_invFillCandidates(); }   /* (TASK-0380) التعبئة تفتح التعديل أوّلاً (الخانات تصير قابلة للكتابة) */
   if(!c.length){ if(!auto) toast('لا بنود بسعر 0 لها سعرٌ معروف من فواتير أخرى','ok'); return; }
   const list=c.slice(0,25).map(x=>'• '+x.name+' ⇐ '+x.b.unit+(x.b.fromStock?' (سعر الشراء المسجّل في الجرد — قد يشمل التكاليف)':' (من '+(x.b.inv||'فاتورة سابقة')+(x.b.sup?' · '+x.b.sup:'')+(x.b.date?' · '+x.b.date:'')+')')).join('\n')+(c.length>25?'\n… و'+(c.length-25)+' غيرها':'');
-  if(!(await GMTAsk.confirm('💡 '+c.length+' بنداً بسعر شراء 0 ولها سعرٌ معروف:\n\n'+list+'\n\nأعبّئها في الفاتورة؟ (تراجعها ثمّ «حفظ» — وغيّر ما اختلف سعره هالمرّة)',{title:'تعبئة أسعار الشراء الناقصة'}))) return;
+  /* (SH-F08) كبست الزرّ ⇒ فوراً + تراجع (ما بينحفظ إلا بـ«حفظ»)؛ الاقتراح يلّي بيطلع لحاله بيضلّ سؤال */
+  const U=auto?null:_purU(), ref=d_items_ref, oid=(window._invOpen||{}).id, old=[];
+  if(!U&&!(await GMTAsk.confirm('💡 '+c.length+' بنداً بسعر شراء 0 ولها سعرٌ معروف:\n\n'+list+'\n\nأعبّئها في الفاتورة؟ (تراجعها ثمّ «حفظ» — وغيّر ما اختلف سعره هالمرّة)',{title:'تعبئة أسعار الشراء الناقصة'}))) return;
   const rows=document.querySelectorAll('#inv-items-tbl tbody tr');
-  c.forEach(x=>{ const td=rows[x.i]&&rows[x.i].querySelectorAll('td')[4]; const ed=td&&td.querySelector('[contenteditable="true"]'); if(ed){ ed.textContent=String(x.b.unit); ed.style.background='#ecfdf5'; ed.title='عُبّئ من '+(x.b.fromStock?'سعر الشراء المسجّل':(x.b.inv||'فاتورة سابقة')); } });
+  c.forEach(x=>{ const td=rows[x.i]&&rows[x.i].querySelectorAll('td')[4]; const ed=td&&td.querySelector('[contenteditable="true"]'); if(ed){ const it=ref[x.i]||{}; old.push({i:x.i,it,to:Number(x.b.unit),txt:ed.textContent,was:{unitPrice:it.unitPrice,origUnitPrice:it.origUnitPrice,_origUnitPrice:it._origUnitPrice,unitPriceWithCosts:it.unitPriceWithCosts}}); ed.textContent=String(x.b.unit); ed.style.background='#ecfdf5'; ed.title='عُبّئ من '+(x.b.fromStock?'سعر الشراء المسجّل':(x.b.inv||'فاتورة سابقة')); } });
   try{ _invApplyRows(_invReadRows()); }catch(_){}   /* النموذج أوّلاً: recalcInv يعيد رسم خانات السعر منه */
   try{ recalcInv(); }catch(_){}
   _invToolbarSync();
-  toast('💡 عُبّئ '+c.length+' سعر شراء — راجعها ثمّ «حفظ»','ok');
+  if(!U){ toast('💡 عُبّئ '+c.length+' سعر شراء — راجعها ثمّ «حفظ»','ok'); return; }
+  U.offer('purchase',{label:'تعبّى '+old.length+' سعر شراء — راجعها وبعدها «حفظ»',undo:()=>{
+    if(!invEditMode||d_items_ref!==ref||(window._invOpen||{}).id!==oid) throw new Error('الفاتورة انحفظت أو تسكّرت — عدّل السعر منها');
+    try{ _invApplyRows(_invReadRows()); }catch(_){}
+    const rs=document.querySelectorAll('#inv-items-tbl tbody tr');
+    old.forEach(o=>{ const ed=rs[o.i]&&rs[o.i].querySelectorAll('td')[4]?.querySelector('[contenteditable="true"]'); if(!ed||ref[o.i]!==o.it||Number(o.it.unitPrice)!==o.to) return;   /* تعدّل بعدها ⇒ ما منلمسه */
+      ed.textContent=o.txt; ed.style.background=''; ed.title=''; Object.assign(o.it,o.was); });
+    try{ recalcInv(); }catch(_){}
+    _invToolbarSync();
+  }});
 }
 function _invToolbarSync(){
   const o=window._invOpen||{}, saved=o.id!=null;
@@ -6436,24 +6459,36 @@ async function sealCompile(){
   const s=_invOpenRow(); if(!s||s.id==null){toast('احفظ الفاتورة أولاً ثم اختمها','err');return;}
   if(s.transferred){toast('الفاتورة مُرحَّلة للمخزون — مختومة أصلاً','err');return;}
   if(s.sealed_at){
-    if(!(await GMTAsk.confirm('الفاتورة '+poNm(s)+' مختومة «جاهزة للشحن» من '+new Date(s.sealed_at).toLocaleString('ar-SY')+'.\n\nتفتح الختم لتعدّل؟'))) return;
-    const reason=await GMTAsk.prompt('سبب فتح الختم (إجباري — يُحفَظ بالسجل):');
+    if(!_purU()&&!(await GMTAsk.confirm('الفاتورة '+poNm(s)+' مختومة «جاهزة للشحن» من '+new Date(s.sealed_at).toLocaleString('ar-SY')+'.\n\nتفتح الختم لتعدّل؟'))) return;
+    const reason=await GMTAsk.prompt('سبب فتح الختم (إجباري — يُحفَظ بالسجل):');   /* (SH-F08) السبب بيضلّ إجباري، انشالت النافذة اللي قبله بس */
     if(!reason||!reason.trim()){alert('⛔ السبب إجباري.');return;}
     try{
       await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{sealed_at:null,sealed_by:null,shipping_notes:((s.shipping_notes||'')+'\n[فتح ختم التجميع '+new Date().toISOString().slice(0,16)+': '+reason.trim()+']').trim()},{Prefer:'return=minimal'});
-      s.sealed_at=null; s.sealed_by=null; toast('🔓 انفتح الختم — الفاتورة عادت قيد التجميع','ok');
+      const was={sealed_at:s.sealed_at,sealed_by:s.sealed_by||null};
+      s.sealed_at=null; s.sealed_by=null; _sealDone(s,was,'انفتح الختم','🔓 انفتح الختم — الفاتورة عادت قيد التجميع');
     }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
     return;
   }
   const bad=(d_items_ref||[]).filter(it=>!(String(it.qty)==='0')&&(it.unlinked||!(it.product?.id||it.id))&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(it.name||''));
   const warn=bad.length?'\n\n⚠️ '+bad.length+' بند غير مربوط بمنتج (بيتمنع استلامه بالمستودع لحدّ ما ينربط):\n• '+bad.slice(0,6).map(x=>x.name).join('\n• '):'';
-  if(!(await GMTAsk.confirm('ختم تجميع الفاتورة '+poNm(s)+'؟\n\nبتصير «جاهزة للشحن» ويطلع تقرير تجهيز المستودع (النواقص + الباركودات).'+warn))) return;
+  if((!_purU()||bad.length)&&!(await GMTAsk.confirm('ختم تجميع الفاتورة '+poNm(s)+'؟\n\nبتصير «جاهزة للشحن» ويطلع تقرير تجهيز المستودع (النواقص + الباركودات).'+warn))) return;
   try{
     const now=new Date().toISOString();
     await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{sealed_at:now,sealed_by:'purchases'},{Prefer:'return=minimal'});
     s.sealed_at=now; s.sealed_by='purchases';
-    toast('🔒 انختمت — جاهزة للشحن','ok'); prepReport();
+    _sealDone(s,{sealed_at:null,sealed_by:null},'انختمت — جاهزة للشحن','🔒 انختمت — جاهزة للشحن'); prepReport();
   }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
+}
+/* (SH-F08) بعد الختم/فتحه: «↶ تراجع» بيرجّع حالة الختم اللي قبل — بس إذا ما تغيّرت بالأثناء ولا انرحّلت الفاتورة */
+function _sealDone(s,was,label,msg){
+  const U=_purU(), now=s.sealed_at; if(!U){toast(msg,'ok');return;}
+  U.offer('purchase',{label:label+': '+poNm(s),undo:async()=>{
+    const r=await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}&transferred=not.is.true&sealed_at=${now?'eq.'+encodeURIComponent(now):'is.null'}`,was,{Prefer:'return=representation'});
+    if(!(Array.isArray(r)?r:[]).length)throw new Error('الفاتورة تغيّرت بالأثناء — ما لمست شي');
+    const n=(ships||[]).find(x=>String(x.id)===String(s.id))||s; Object.assign(n,was);
+    try{GMTAudit.log({action:'po_seal_undo',entity:'import_log',entityId:String(s.id),entityName:s.inv_number||'',reason:'تراجع عن: '+label});}catch(_){}
+    try{render();}catch(_){}
+  }});
 }
 /* (PUR-D07 · «فاتورة عجز إذا وصل ناقص») قراءة فقط: المطلوب (البند) ⇄ الواصل (دفتر الترحيل transfer_moved · الفوري الواصل = كامل)
    + القطع الناقصة المسجّلة (missing[] · PUR-F44) ⇐ جدول + قيمة العجز بسعر الشراء + نصّ رسمي للمورّد (فصحى · 6ع⁵). ما بتكتب شي. */

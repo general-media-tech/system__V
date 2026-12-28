@@ -6020,6 +6020,8 @@ function _ordAdmOk(msg, opts) {
     try { if (window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) return Promise.resolve(true); } catch (_) {}
     return GMTAsk.confirm(msg, opts);
 }
+/* (SH-F08) فكّ التجميد وتأكيد الزبون بيرجعوا كاملين ⇐ بلا سؤال لحدا + «↶ تراجع»؛ بلا المكوّن ⇒ _ordAdmOk متل قبل */
+const _ordU = () => window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;
 window.requestConfirm = async (id, type) => {
     if ((type === 'delete' || type === 'force_delete') && !(await ordAdmin('حذف الأوردر'))) return;
     pendingAction = { id, type };
@@ -11808,14 +11810,20 @@ window.freezeOrder = async (id) => {
 };
 window.thawOrder = async (id) => {
     const o = orders.find(x => x.id == id); if (!o || !isFrozen(o)) return;
-    const ok = await _ordAdmOk('فكّ تجميد أوردر «' + (o.name || '') + '»؟\nسيعود إلى «' + (o.status === 'prepared' ? 'محضّرة' : 'قيد التجهيز') + '» ويصبح قابلاً للتجهيز والشحن.', { title: '☀️ فكّ التجميد', okText: 'فكّ التجميد' });
+    const U = _ordU(), was = { frozen_at: o.frozen_at, freeze_info: o.freeze_info };
+    const ok = U ? true : await _ordAdmOk('فكّ تجميد أوردر «' + (o.name || '') + '»؟\nسيعود إلى «' + (o.status === 'prepared' ? 'محضّرة' : 'قيد التجهيز') + '» ويصبح قابلاً للتجهيز والشحن.', { title: '☀️ فكّ التجميد', okText: 'فكّ التجميد' });
     if (!ok) return;
     const f = freezeInfoOf(o), now = new Date().toISOString();
     try {
         await _patchFreeze(id, { frozen_at: null, freeze_info: Object.assign({}, f, { thawed_at: now, thawed_by: (typeof getOperatorName === 'function' && getOperatorName()) || null }) });
     } catch (e) { showToast('تعذّر فكّ التجميد: ' + (e && (window.GMTApiErr ? GMTApiErr.say(e) : e.message) || 'خطأ'), 'err'); return; }
     render();
-    showToast('☀️ فُكّ التجميد — الأوردر جاهزٌ للتجهيز', 'ok');
+    if (!U) { showToast('☀️ فُكّ التجميد — الأوردر جاهزٌ للتجهيز', 'ok'); return; }
+    U.offer('order-step', { label: 'انفكّ تجميد «' + (o.name || '') + '»', undo: async () => {
+        const n = orders.find(x => x.id == id);
+        if (!n || isFrozen(n) || (n.status !== 'pending' && n.status !== 'prepared')) throw new Error('الأوردر تغيّر بالأثناء — ما غيّرت شي');
+        await _patchFreeze(id, was); render();
+    } });
 };
 window.notifyOrderFrozen = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
@@ -12353,12 +12361,19 @@ window.confirmContact = async (id) => {
 };
 window.confirmDone = async (id) => {
     const o = orders.find(x => x.id == id); if (!o) return;
-    const ok = await _ordAdmOk('هل أكّد «' + (o.name || 'الزبون') + '» طلبه؟\nسينتقل الأوردر إلى «قيد التجهيز».', { title: '✅ تأكيد الزبون', okText: 'نعم، أكّد' });
+    const U = _ordU(), was = o.confirmation || null;
+    const ok = U ? true : await _ordAdmOk('هل أكّد «' + (o.name || 'الزبون') + '» طلبه؟\nسينتقل الأوردر إلى «قيد التجهيز».', { title: '✅ تأكيد الزبون', okText: 'نعم، أكّد' });
     if (!ok) return;
     const by = (typeof getOperatorName === 'function' && getOperatorName()) || '';
     const r = await _confirmPatch(o, Object.assign({}, o.confirmation || {}, { confirmed_at: new Date().toISOString(), confirmed_by: by }));
     /* (ARC-CODE-2#14 · فحص مضادّ) كتابةٌ دخلت طابور «بلا إنترنت» كانت تُعلَن «✅ أُكّد» — نفس قاعدة savedMsg: الطابور ليس نجاحاً بعد */
     if (r) { const m = savedMsg('تأكيد الزبون', r); showToast(r.queued ? m.t : '✅ أُكّد الطلب — صار «قيد التجهيز»', r.queued ? m.type : 'ok'); render(); }
+    if (r && U && !r.queued) U.offer('order-step', { label: 'أكّد «' + (o.name || 'الزبون') + '» طلبه', undo: async () => {
+        const n = orders.find(x => x.id == id);
+        if (!n || n.status !== 'pending') throw new Error('الأوردر تغيّر بالأثناء — ما غيّرت شي');
+        if (!(await _confirmPatch(n, was))) throw new Error('ما انحفظ');
+        render();
+    } });
 };
 
 /* ══ (2026-10-06 · فحصٌ مضادّ) ضغطتان سريعتان على «حفظ» كانتا تُنشئان أوردرين (اختبار: POST ×٢).
