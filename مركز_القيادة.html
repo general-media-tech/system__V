@@ -465,7 +465,7 @@ textarea{width:100%;min-height:140px}
       '<div class="note" style="margin:8px 0">' + split(L) + '<br>بتبلّش بعد ما تخلص خطط 2026.</div>' +
       ord.map(function (k) {
         var t = D.tools.filter(function (z) { return z.code === k; })[0] || { icon: '🗂️', name: k };
-        return '<details class="tool" data-y="' + esc(k) + '"><summary><span class="ic">' + esc(t.icon) + '</span><span class="nm">' + esc(t.name) + ' <code>' + esc(k) + '</code><small>' + split(by[k]) + '</small></span><span class="pc">' + by[k].length + '<div class="note" style="font-weight:600">بند</div></span></summary>' +
+        return '<details class="tool" data-y="' + esc(k) + '"><summary><span class="ic">' + esc(t.icon) + '</span><span class="nm">' + esc(t.name) + ' <code>' + esc(k) + '</code><small style="white-space:normal">' + split(by[k]) + '</small></span><span class="pc">' + by[k].length + '<div class="note" style="font-weight:600">بند</div></span></summary>' +
           by[k].map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + '</span><span class="meta">' + (W[x.who] || W.code) + ' · ' + esc(x.src) + '</span></div>'; }).join('') + '</details>';
       }).join('') + '</details>';
   }

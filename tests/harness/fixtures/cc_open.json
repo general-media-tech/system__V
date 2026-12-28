@@ -1,0 +1,250 @@
+{
+ "blockers": [
+  {
+   "id": "STO-F31",
+   "tool": "STO",
+   "status": "owner",
+   "direct": 3,
+   "total": 3,
+   "waiting": [
+    "ORD-F29",
+    "STO-D15",
+    "STO-F31e"
+   ]
+  },
+  {
+   "id": "ADMIN-F04",
+   "tool": "ADMIN",
+   "status": "owner",
+   "direct": 1,
+   "total": 2,
+   "waiting": [
+    "ADMIN-F04",
+    "ADMIN-F04d"
+   ]
+  },
+  {
+   "id": "POS-S01",
+   "tool": "POS",
+   "status": "studied",
+   "direct": 1,
+   "total": 1,
+   "waiting": [
+    "ACC-D14"
+   ]
+  },
+  {
+   "id": "BAL-F06",
+   "tool": "BAL",
+   "status": "deferred",
+   "direct": 1,
+   "total": 1,
+   "waiting": [
+    "ACC-F06"
+   ]
+  },
+  {
+   "id": "PRT-F91",
+   "tool": "PRT",
+   "status": "pending",
+   "direct": 1,
+   "total": 1,
+   "waiting": [
+    "PRT-F93"
+   ]
+  },
+  {
+   "id": "BRAIN-F38",
+   "tool": "BRAIN",
+   "status": "partial",
+   "direct": 1,
+   "total": 1,
+   "waiting": [
+    "BRAIN-F38a"
+   ]
+  },
+  {
+   "id": "STO-D01",
+   "tool": "STO",
+   "status": "owner",
+   "direct": 0,
+   "total": 1,
+   "waiting": [
+    "STO-D01e"
+   ]
+  }
+ ],
+ "lanes": [
+  {
+   "id": "WS-A",
+   "tool": "CRIT",
+   "name": "النقد والأخطاء",
+   "session": "A",
+   "files": [],
+   "progress": 90.6,
+   "packages": [
+    {
+     "n": "A1",
+     "id": "ACC-F28",
+     "title": "🏦 صندوق الإدارة = مجموع واحد مقسّم حسب المكان (كاش · شام كاش · أوروبا) — بعد الجرد",
+     "size": "ص",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    },
+    {
+     "n": "A2",
+     "id": "CRIT-D11",
+     "title": "🗄️ قاعدة تانية جاهزة وانتقال بلا فقد + فصل اللي مو بيانات (seq 2729 «حط باولوياتك»): الدراسة دراسة_القواعد_والاحتياط.md §١١. ① نسخة حقيقية ② فصل الملفّات والسجلّات ③ قاعدة تانية بت",
+     "size": "",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    },
+    {
+     "n": "A3",
+     "id": "CRIT-D12",
+     "title": "🖼️ ولا صورة على القاعدة (seq 2777): صور المنتجات بتنتقل لحالها لـimg/p مع كلّ نشر (tools/img_to_site.py) والرابط بيتحوّل بعد ما تبيّن بالموقع. الأرشيف والملفّات الخاصّة ⇐ المستودع ",
+     "size": "",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    },
+    {
+     "n": "A4",
+     "id": "CRIT-D13",
+     "title": "📦 قاعدة «الخدمات»: الأوردرات وتتبّعها + كلّ السجلّات والأدوات (seq 2785 · 2788 — بالأساسية بيضلّ الجرد ونقاط البيع بس): تسجيل ومراسلة وتتبّع، والخصم وقت الفوترة بالأساسية. الدراسة ",
+     "size": "",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    }
+   ]
+  },
+  {
+   "id": "WS-B",
+   "tool": "ACC",
+   "name": "المحاسبة والمركز المالي",
+   "session": "A",
+   "files": [
+    "admin_pos.html",
+    "gmt-books.js",
+    "gmt-custledger.js",
+    "gmt-ledger.js",
+    "gmt-popay.js"
+   ],
+   "progress": 87.7,
+   "packages": [
+    {
+     "n": "B1",
+     "id": "ACC-F01",
+     "title": "صندوق الإدارة −41379.55$: تدقيق كلّ قيد يمسّ الصندوق (مشتريات/جمارك/شحن كخروج نقد · قيود [PO:*] سالبة · مسحوبات · رأس مال) ⇒ تقرير «ما الذي أنزل الصندوق» بمعادلة + تصحيح الأغلاط + ",
+     "size": "و",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": [
+      "PUR-F01"
+     ]
+    },
+    {
+     "n": "B2",
+     "id": "ACC-F03",
+     "title": "أشخاص (سجلّ أشخاص موحّد: دائن/مدين/مودِع/جمعية/عهدة) + سجلّ ديون + فواتير الدين + فلترة + تاريخ",
+     "size": "ك",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    },
+    {
+     "n": "B3",
+     "id": "ACC-D11",
+     "title": "الأصول الثابتة/الإهلاك (PUR-D03) · درجة ائتمان زبون · تذكير دفع · مكوّن «كشف حساب» مشترك مع carrierstmt",
+     "size": "و",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": [
+      "PUR-D03"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "WS-C",
+   "tool": "POS",
+   "name": "نقطة البيع",
+   "session": "A",
+   "files": [
+    "gmt-poskit.js",
+    "gmt-serial.js",
+    "pos.html",
+    "quote.html",
+    "العروض_والتسعير.html"
+   ],
+   "progress": 98.7,
+   "packages": [
+    {
+     "n": "C1",
+     "id": "PUR-F98",
+     "title": "🔗 ربط كلّ منتج موجود بفاتورة شرائه (seq 2986 · 2988 · 2991): ضايل ١٢ منتج بلا فاتورة، ناطرين جواب المالك",
+     "size": "و",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    },
+    {
+     "n": "C2",
+     "id": "POS-S01",
+     "title": "POS-S01 صندوق نقطة البيع والعمولات والتحويل للإدارة — دراسة POS-S01 مراجَعة ✅ (A1829) · a ✅ a114 · c ✅ (DDL) · d ✅ · i ✅ · b ✅ (centralCash بيعرف comm_box/kasr/emp_debt/drawing + ع",
+     "size": "",
+     "agent": "الجلسة A (Claude Code)",
+     "delegable": false,
+     "refs": []
+    }
+   ]
+  },
+  {
+   "id": "WS-D",
+   "tool": "BRAIN",
+   "name": "العقل",
+   "session": "B",
+   "files": [
+    "gmt-brain.js",
+    "gmt-brainbank.js"
+   ],
+   "progress": 93.0,
+   "packages": [
+    {
+     "n": "D1",
+     "id": "BRAIN-F38",
+     "title": "🔎 فحص المنتجات أقوى: العقل بيجيب الصورة والمواصفات لحاله وقت إدخال المنتج بس",
+     "size": "ص",
+     "agent": "الجلسة B (Claude Code)",
+     "delegable": false,
+     "refs": []
+    },
+    {
+     "n": "D2",
+     "id": "BRAIN-F38a",
+     "title": "«جهّز المنتجات الجديدة» من فاتورة الشراء",
+     "size": "و",
+     "agent": "الجلسة B (Claude Code)",
+     "delegable": false,
+     "refs": [
+      "BRAIN-F38"
+     ]
+    },
+    {
+     "n": "D3",
+     "id": "BRAIN-F38a",
+     "title": "«جهّز المنتجات الجديدة» من فاتورة الشراء",
+     "size": "و",
+     "agent": "الجلسة B (Claude Code)",
+     "delegable": false,
+     "refs": [
+      "BRAIN-F38"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -3,6 +3,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const F = require('./fixtures/cc_ready.json');
+const O = require('./fixtures/cc_open.json');   // خطّة 2026 تسكّرت 100% ⇐ ما ضلّ مسارات ولا «مين ناطر مين» حقيقية: منجرّب على آخر حالة كان فيها شغل مفتوح
 function data() {
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/command_center.json'), 'utf8'));
   D.__planted = !D.tools.some(t => t.items.some(i => i.delegable));
@@ -11,6 +12,9 @@ function data() {
     t.items = t.items.filter(i => !ids.has(i.id)).concat(F.tools[t.code]);
     D.readiness[t.code] = F.readiness[t.code];
   }
+  const all = new Set(D.tools.flatMap(t => t.items.map(i => i.id))), has = p => all.has(p.id);
+  if (!D.workstreams.lanes.length) { D.__planted = true; D.workstreams.lanes = O.lanes.map(l => Object.assign({}, l, { packages: l.packages.filter(has) })).filter(l => l.packages.length); }
+  if (!D.relations.blockers.length) { D.__planted = true; D.relations.blockers = O.blockers.filter(has); }
   return D;
 }
 async function route(ctx) {
