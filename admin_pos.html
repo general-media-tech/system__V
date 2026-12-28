@@ -496,6 +496,19 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 #main-tabs{background:#fff!important;border-bottom:1px solid rgba(15,18,25,.08)!important;box-shadow:none!important}
 #main-tabs .main-tab{color:#475569!important;background:transparent!important}
 #main-tabs .main-tab.active{color:#D5001C!important;border-bottom-color:#D5001C!important;background:transparent!important}
+/* (ADMIN-Y04) الأقسام الأربعة */
+#main-secs{gap:6px;padding:8px 12px;background:#fff;border-bottom:1px solid rgba(15,18,25,.08)}
+.main-sec{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;border:1px solid transparent;border-radius:12px;background:transparent;color:#334155;font-family:'Cairo',sans-serif;font-size:15px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.main-sec:hover{background:#f6f7f9}
+.main-sec:focus-visible{outline:2px solid #D5001C;outline-offset:2px}
+.main-sec.active{background:#D5001C;color:#fff}
+.sec-n{font-style:normal;font-size:12px;line-height:20px;min-width:20px;padding:0 5px;border-radius:999px;background:#D5001C;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
+.main-sec.active .sec-n{background:#fff;color:#D5001C}
+#main-tabs .sec-off{display:none!important}
+#main-secs .main-sec{min-height:44px!important}
+#main-tabs.secs .main-tab{min-height:44px!important}
+@media (max-width:899px){ #main-tabs.secs{flex-wrap:wrap;overflow-x:visible} }
+@media (min-width:900px){ #main-secs{padding:8px 24px;gap:8px} .main-sec{flex:0 0 auto;min-width:120px;padding:0 20px} }
 </style>
   <!-- ═══ PWA خفيفة (أُضيفت 2026-07-10 — م14): أيقونة + ملء شاشة + كاش الملفات ═══ -->
   <link rel="manifest" href="manifest.json">
@@ -621,6 +634,13 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <button class="tb-logout" onclick="doLogout()">خروج</button>
 </div>
 
+<!-- (ADMIN-Y04 · seq 3080) أربعة أقسام، وتحتها أدوات القسم المفتوح بس. أسماء التبويبات و?tab= ما تغيّرت -->
+<div id="main-secs" role="tablist" aria-label="أقسام أدمن نقاط البيع" style="display:none;">
+  <button type="button" class="main-sec active" role="tab" data-sec="today" onclick="openSec('today')">اليوم<i class="sec-n" hidden></i></button>
+  <button type="button" class="main-sec" role="tab" data-sec="invoices" onclick="openSec('invoices')">الفواتير<i class="sec-n" hidden></i></button>
+  <button type="button" class="main-sec" role="tab" data-sec="box" onclick="openSec('box')">الصندوق<i class="sec-n" hidden></i></button>
+  <button type="button" class="main-sec" role="tab" data-sec="branches" onclick="openSec('branches')">الفروع<i class="sec-n" hidden></i></button>
+</div>
 <!-- TABS -->
 <div id="main-tabs" style="display:none;">
   <button class="main-tab active" onclick="switchTab('overview')">نظرة عامة</button>
@@ -962,6 +982,7 @@ async function bootApp() {
   /* (TASK-B0512) صلاحيات أدواتٍ بعينها: التبويبات الممنوحة وحدها ظاهرة (والمنفردة data-solo تظهر لمن مُنحها) */
   { const _tg = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null;
     if (_tg && _tg.length) document.querySelectorAll('.main-tab').forEach(t => { const m = (t.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/); const on = !!m && _tg.indexOf(m[1]) >= 0; t.style.display = on ? '' : 'none'; }); }
+  _secInit(!_solo && !(window.GMTPerm && GMTPerm.tabGrants && (GMTPerm.tabGrants('admin_pos.html') || []).length));
   if (_solo) { const tt = document.querySelector('#topbar .tb-title'); if (tt) tt.textContent = _solo; document.title = _solo + ' — GMT';
     /* (TASK-B0509) «الرئيسية» موجودة في الشريط العلويّ الموحَّد — هنا رجوعٌ لصفحة «الإدارة» التي تجمع هذه الأدوات */
     const bk = document.createElement('a'); bk.href = 'الإدارة.html'; bk.textContent = '← الإدارة'; bk.style.cssText = 'color:inherit;font-size:12px;font-weight:800;text-decoration:none;margin-inline-start:8px;opacity:.85';
@@ -989,6 +1010,7 @@ async function bootApp() {
       if (!_srcLazy) _loadCostThenRender();
       if (_t0 !== 'overview') try { document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('active', (b.getAttribute('onclick') || '').indexOf("'" + _t0 + "'") >= 0)); } catch (_) {} }
   } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+  _navOn = !_solo;
   document.getElementById('page-loader').style.display = 'none';
   triggerOnboarding();
 }
@@ -1153,11 +1175,64 @@ async function renderClosings() {
     </div>`;
 }
 
+/* ═══ (ADMIN-Y04 · seq 3080) الأقسام الأربعة: اليوم · الفواتير · الصندوق · الفروع ═══
+   التبويبات نفسها وأسماؤها ما تغيّرت (الصلاحيات و?tab= والدروس مربوطة فيها) — القسم بيبيّن تبويباته بس.
+   الأداة المنفردة (data-solo) والموظّف الممنوح تبويبات بعينها: بلا أقسام، متل ما كان. */
+const SECS = { today: ['overview'], invoices: ['invoices', 'adminInvoice'], box: ['transfers', 'closings', 'debts', 'expenses', 'accounting'], branches: ['stocktransfers'] };
+const SEC_EL = { 'gmt-sale-feed-wrap': 'today', 'admin-sc-tab': 'branches', 'admin-talk-tab': 'branches' };
+let _secsOn = false, _sec = 'today', _secObs = null, _navOn = false, _navTrail = [];
+const _secLast = {};
+const _tabOf = el => ((el.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/) || [])[1] || '';
+const _secOf = tab => Object.keys(SECS).find(k => SECS[k].indexOf(tab) >= 0) || '';
+function _secInit(on) {
+  _secsOn = !!on;
+  const bar = document.getElementById('main-secs'), tabs = document.getElementById('main-tabs');
+  bar.style.display = _secsOn ? 'flex' : 'none'; tabs.classList.toggle('secs', _secsOn);
+  _secApply(activeTab);
+  if (_secsOn && !_secObs && window.MutationObserver) { _secObs = new MutationObserver(_secBadges); _secObs.observe(tabs, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style'] }); }
+}
+function _secApply(tab) {
+  const k = _secOf(tab); if (k) { _sec = k; _secLast[k] = tab; }
+  document.querySelectorAll('.main-sec').forEach(b => { const a = b.dataset.sec === _sec; b.classList.toggle('active', a); b.setAttribute('aria-selected', a ? 'true' : 'false'); });
+  [...document.getElementById('main-tabs').children].forEach(el => { const s = SEC_EL[el.id] || _secOf(_tabOf(el)); el.classList.toggle('sec-off', _secsOn && !!s && s !== _sec); });
+  _secBadges();
+}
+/* التنبيه المخبّى جوّا قسم مسكّر لازم يبيّن على القسم نفسه */
+function _secBadges() {
+  if (!_secsOn) return;
+  const num = el => { const m = el && el.style.display !== 'none' ? String(el.textContent).match(/\d+/) : null; return m ? +m[0] : 0; }, $i = id => document.getElementById(id);
+  const n = { today: num($i('gmt-sale-feed-btn')), branches: num($i('admin-st-badge')) + num($i('admin-sc-badge')) };
+  document.querySelectorAll('.main-sec').forEach(b => { const i = b.querySelector('.sec-n'), v = n[b.dataset.sec] || 0, t = v > 99 ? '+99' : v ? String(v) : ''; if (!i) return; if (i.textContent !== t) i.textContent = t; if (i.hidden !== !v) i.hidden = !v; });
+}
+function openSec(k) { if (!SECS[k]) return; switchTab(k === _sec && _secOf(activeTab) === k ? SECS[k][0] : (_secLast[k] || SECS[k][0])); }
+/* الرابط بيتبع التبويب (التحديث بيرجّعك لمحلّك)، وزرّ الرجوع بيرجّع للتبويب اللي قبله — عن طريق gmt-back نفسه حتى ما يتعارض مع النوافذ */
+function _navTo(from, to) {
+  if (!_navOn || from === to || to === 'commissions') return;
+  const b = document.querySelector(`.main-tab[onclick="switchTab('${to}')"]`);
+  if (b && !b.hasAttribute('data-solo')) try {
+    const u = new URL(location.href); ['withdraw', 'add', 'invoice', 'books', 'subs', 'counts'].forEach(p => u.searchParams.delete(p));
+    if (to === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', to);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  } catch (_) {}
+  if (_navBack) return;
+  if (to === 'overview') _navTrail = []; else { _navTrail.push(from); if (_navTrail.length > 30) _navTrail.shift(); }
+  try { if (window.GMTBack && GMTBack.page) GMTBack.page(_navTrail.length > 0); } catch (_) {}
+}
+let _navBack = false;
+window.gmtPageBack = function () {
+  const t = _navTrail.pop();
+  if (t) { _navBack = true; try { switchTab(t); window.scrollTo(0, 0); } finally { _navBack = false; } }
+  if (t === 'overview') _navTrail = [];
+  GMTBack.page(_navTrail.length > 0);
+};
+
 function switchTab(tab) {
   /* (TASK-B0512) مستخدمٌ عاديّ مُنح أدواتٍ بعينها من هذه الصفحة ⇒ لا يفتح غيرها */
   const _tg = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null;
   if (_tg && _tg.length && _tg.indexOf(tab) < 0) tab = _tg[0];
+  _navTo(activeTab, tab);
   activeTab = tab;
+  _secApply(tab);
   /* ═══ إصلاح 2026-07-12 (فحص عميق): كان التظليل يعتمد مصفوفة أسماء بالترتيب (index)
      فيها 10 أسماء، بينما أزرار الواجهة 12 زراً وبترتيب مختلف (commissions أُزيل من
      الواجهة وبقي بالمصفوفة، و expenses/accounting/adminInvoice غير موجودين بها).
@@ -7147,6 +7222,7 @@ if (localStorage.getItem('gmt_admin_auth') === '1' || __gmtGranted) {
 // ══════════════════════════════════════════
 const ONBOARD_KEY = 'gmt_admin_onboard_v2'; // v2: أُضيفت خطوة التسويات (م6)
 const ONBOARD_STEPS = [
+  { icon:'🧭', title:'أربعة أقسام', text:'اليوم: وضع الفروع والمبيعات الجديدة. الفواتير: القائمة وفاتورة جديدة. الصندوق: التسويات والتقفيلات والديون والمصاريف والمحاسبة. الفروع: نقل المخزون والجرود والرسائل.' },
   { icon:'📊', title:'نظرة عامة', text:'تُظهر إجمالي المبيعات وملخص كل فرع والفواتير الأخيرة مع ألوان تدل على حالة العمولة.' },
   { icon:'🧾', title:'الفواتير', text:'بطاقات مرتبة من الأحدث. الحد الأيمن الأخضر = تمت مراجعة العمولة. الأصفر = بانتظار. الرمادي = بدون عمولة.' },
   { icon:'💼', title:'الموافقة على العمولات', text:'العمولات ضمن تبويب «الفواتير»: افتح الفاتورة لترى عمولتها ووافق عليها منها. وما ينتظر موافقتك يظهر أيضاً في «نظرة عامة».' },
@@ -8695,6 +8771,7 @@ renderOffers = function(){
     const anchor = $('admin-st-badge')?.parentElement;
     if (anchor && anchor.parentElement) anchor.insertAdjacentElement('afterend', tab);
     else $('main-tabs')?.appendChild(tab);
+    try { _secApply(activeTab); } catch (_) {}
     return tab;
   }
   function renderDropdown() {
