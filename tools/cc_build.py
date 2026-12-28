@@ -609,17 +609,28 @@ def parse_plans(text=None):
 
 
 # (seq 2719) خطط 2027: قائمة لحالها — بتنعرض وما بتدخل بأيّ نسبة ولا بأيّ طابور تنفيذ
-def parse_2027(text=None):
-    f = P('docs/الخطط/خطط_2027.md')
+def parse_2027(text=None, qtext=None):
+    """(seq 2719 · 3052) خطط 2027: كلّ بند بخطّته، وشو ناطر (جواب · إيد المالك · جاهز)، وبيحتمل كلاود العادي ولا لأ (عمود «كلاود العادي» بالجدول)."""
+    f, qf = P('docs/الخطط/خطط_2027.md'), P('docs/الخطط/2027/خطة_قرارات_المالك_2027.md')
     s = text if text is not None else (read(f) if os.path.exists(f) else '')
-    out = []
+    q = qtext if qtext is not None else (read(qf) if text is None and os.path.exists(qf) else '')
+    out, cc = [], None
     for line in s.split('\n'):
-        if re.match(r'^\| *[A-Z]{2,6}-[A-Z]?\d+ *\|', line):
-            c = [x.strip() for x in line.strip().strip('|').split('|')]
-            if len(c) >= 6:
-                # (seq 3052) خريطة 2027: لمين البند — «❓/🔏/ناطر» = عند المالك · «🖐» = بدّه إيد المالك (مفتاح · صورة · تجربة) · «🤖» مكتوبة بالسطر = بينفع لكلاود العادي (الجلسة بتقرّرها، مو تخمين) · غيره = كلاود كود
-                who = 'owner' if re.search(r'❓|🔏|ناطر|بانتظار المالك', c[-1]) else 'hand' if '🖐' in c[-1] else 'normal' if '🤖' in c[-1] or '🤖' in c[3] else 'code'
-                out.append({'id': c[0], 'code': c[0].split('-')[0], 'who': who, 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'status_txt': clean(c[-1], 60)})
+        c = [x.strip() for x in line.strip().strip('|').split('|')] if line.startswith('|') else []
+        if len(c) >= 6 and c[0] == 'المعرّف':
+            cc = c.index('كلاود العادي') if 'كلاود العادي' in c else None
+        if len(c) >= 6 and re.match(r'^[A-Z]{2,6}-[A-Z]?\d+[a-z]?$', c[0]):
+            st = c[-1]
+            v = c[cc] if cc is not None and len(c) > cc else ''
+            out.append({'id': c[0], 'plan': c[0].split('-')[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'dep': clean(c[4], 60), 'status_txt': clean(st, 60),
+                        'wait': 'done' if '✅' in st else 'ask' if '❓' in st else 'hand' if '🖐' in st else 'ready', 'cc': 'yes' if v.startswith('نعم') else 'after' if v.startswith('بعد') else 'no', 'cc_txt': clean(v, 90)})
+    part = ''
+    for line in q.split('\n'):
+        if line.startswith('## '):
+            part = line
+        m = re.match(r'^- \[([ xX])\] \*\*(Q-\d+) — (.+?)\*\*', line)
+        if m:
+            out.append({'id': m.group(2), 'plan': 'Q', 'title': clean(m.group(3), 200), 'src': 'خطّة قرارات المالك', 'size': '', 'dep': '', 'status_txt': '', 'wait': 'done' if m.group(1) != ' ' else 'hand' if 'يدويّة' in part else 'ask', 'cc': 'no', 'cc_txt': ''})
     return out
 
 
