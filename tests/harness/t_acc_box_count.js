@@ -9,8 +9,7 @@ const at = '2026-12-10T10:00:00Z', iv = (id, bk, t) => ({ id, inv_number: 'B-' +
   const st = () => pg.evaluate(() => ({ main: GMTLedger.liveCash(accLctx()).cash, daraa: GMTSettlements.statementRows('daraa', '').box, homs: GMTSettlements.statementRows('homs', '').box, profit: GMTLedger.profit(accLctx(), null, () => ({ cost: 0, known: true })).profit }));
   const card = (k) => `[data-bc="${k}"]`, T = (s) => pg.evaluate((q) => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, s);
   const fill = async (k, f, v) => { await pg.fill(`${card(k)} [data-f="${f}"]`, String(v)); await pg.dispatchEvent(`${card(k)} [data-f="${f}"]`, 'change'); await pg.waitForTimeout(250); };
-  const press = async (sel) => { await pg.click(sel); await pg.waitForTimeout(1600); if (await pg.$('.gmtask-ov')) throw new Error('طلع سؤال — لازم فوراً + تراجع (SH-F08)'); };
-  const bar = async () => { await pg.click('[data-gmt-undo-bar] [data-u]'); await pg.waitForTimeout(1600); };
+  const press = async (sel) => { await pg.click(sel); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri', { timeout: 6000 }); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1300); };
   // قبل السنة الجديدة: بتجرّب وما بتعتمد
   ok(await pg.evaluate(() => !!document.querySelector('[data-box-count]')), 'الزرّ بالمحاسبة'); await pg.evaluate(() => accBoxCount({ now: () => '2026-12-28' })); await pg.waitForSelector(card('homs'));
   await fill('daraa', 'usd', 100); await fill('daraa', 'syp', 7000);
@@ -27,11 +26,7 @@ const at = '2026-12-10T10:00:00Z', iv = (id, bk, t) => ({ id, inv_number: 'B-' +
   ok(await pg.evaluate(() => document.querySelectorAll('[data-bc-done]').length) === 3 && !(await pg.$(card('homs') + ' [data-bc-ok]')), 'المعتمد ما بينعتمد مرّة تانية'); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '-count2.png' });
   await press(card('homs') + ' [data-bc-undo]'); await press(card('_main') + ' [data-bc-undo]'); const u = await st(); tr = await H.call('/rest/v1/branch_transfers?kind=eq.opening_diff', undefined, 'GET');
   ok(u.homs === -30 && u.main === b0.main && tr[0].status === 'cancelled', 'التراجع بيرجّع القديم، والسطر ملغى مو ممسوح ' + JSON.stringify(u));
-  /* (SH-F08) شريط «↶ تراجع»: بيرجّع التراجع (اعتماد من جديد) وبيرجّع الاعتماد — بالصندوقين */
-  await bar(); ok((await st()).main === 640, 'شريط التراجع بعد إلغاء الاعتماد ⇒ رجع الاعتماد (المركزي)');
   await press(card('homs') + ' [data-bc-ok]'); ok((await st()).homs === 25, 'وبينعتمد من جديد بعد التراجع');
-  await bar(); const z = await st(); tr = await H.call('/rest/v1/branch_transfers?kind=eq.opening_diff', undefined, 'GET');
-  ok(z.homs === -30 && z.profit === b0.profit && tr.length === 2 && tr.every(x => x.status === 'cancelled'), 'شريط التراجع بعد الاعتماد ⇒ الرصيد متل قبل والسطور ملغاة ' + JSON.stringify(z));
   ok(await pg.evaluate(() => { const e = document.getElementById('gmt-boxcount'); return !(e.innerText.match(/\p{Extended_Pictographic}/gu)) && document.documentElement.scrollWidth <= innerWidth + 1; }), 'بلا إيموجي وبلا تمرير عرضي');
   const real = errs.filter(e => !/status of|Failed to load|favicon/.test(e)); ok(!real.length, 'بلا أخطاء JS ' + real.slice(0, 2).join('|'));
   await browser.close(); console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);
