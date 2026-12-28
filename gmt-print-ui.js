@@ -193,7 +193,7 @@
         var id = b.closest('[data-jid]').getAttribute('data-jid'), k = b.getAttribute('data-ja'), j = Q.get(id); b.disabled = true; st = '';
         try {
           if (k === 'run') await go(id);
-          else if (k === 'pause') { Q.pause(id); st = { t: '⏸ بتوقف بعد هالملصق' }; } else if (k === 'cancel') { Q.cancel(id); } else if (k === 'del') { if (await ask('تحذف هالمهمّة؟ ما انطبع منها شي.')) Q.remove(id); }
+          else if (k === 'pause') { Q.pause(id); st = { t: '⏸ بتوقف بعد هالملصق' }; } else if (k === 'cancel') { Q.cancel(id); } else if (k === 'del') { var UD = global.GMTUndoCore; if (UD && UD.offer) { var jc = JSON.parse(JSON.stringify(j)); if (Q.remove(id)) UD.offer('print', { label: 'انحذفت المهمّة «' + j.title + '»', undo: function () { Q.putBack(jc); if (root.isConnected) draw(); } }); } else if (await ask('تحذف هالمهمّة؟ ما انطبع منها شي.')) Q.remove(id); }
           else if (k === 'file') { var fu = URL.createObjectURL(new Blob([Q.fileOf(id)], { type: 'text/csv;charset=utf-8' })), fl = doc.createElement('a'); fl.href = fu; fl.download = 'ملصقات-' + j.total + '-' + loc(j.at).slice(0, 10) + '.csv'; fl.click(); setTimeout(function () { URL.revokeObjectURL(fu); }, 1500); st = { t: '✔ نزل ملفّ المهمّة — افتحه من أيّ جهاز بزرّ «اطبع من ملفّ إكسل»' }; }
           else if (k === 'pdf') { msg('⏳ عم أجهّز الملصقات…'); await pm(); await jsb(); var np = await pdfOf(j); st = { t: '✔ نزل PDF فيه ' + np + ' ملصق، كلّ صفحة ملصق ' + (j.cfg.w || '') + '×' + (j.cfg.h || '') + ' مم' }; }
           else if (k === 'vf') vf = { id: id, r: null }; else if (k === 'ok') Q.confirm(id, true);

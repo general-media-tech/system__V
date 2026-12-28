@@ -88,13 +88,15 @@
     name = norm(name); if (!name) return { ok: false, error: 'اكتب اسماً للمجموعة' };
     if (isWarranty(null, name)) return { ok: false, error: W_MSG };
     var old = load().g.filter(function (g) { return g.name === name; })[0];
-    if (old && !(await global.GMTAsk.confirm('في مجموعة محفوظة باسم «' + name + '» (' + total(old.items) + ' ملصق). استبدال محتواها؟', { title: 'الاسم موجود', okText: 'استبدال', cancelText: 'رجوع' }))) return null;
+    var U = global.GMTUndoCore && global.GMTUndoCore.offer ? global.GMTUndoCore : null, was = old && JSON.parse(JSON.stringify(old));   /* (SH-F08) فوراً + تراجع */
+    if (old && !U && !(await global.GMTAsk.confirm('في مجموعة محفوظة باسم «' + name + '» (' + total(old.items) + ' ملصق). استبدال محتواها؟', { title: 'الاسم موجود', okText: 'استبدال', cancelText: 'رجوع' }))) return null;
     var d = load(), rec = { id: old ? old.id : 'g_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: name, at: new Date().toISOString(), w: o.w || 0, h: o.h || 0,
       items: items.map(function (x) { var y = { name: x.name || '', barcode: String(x.barcode), qty: x.qty }; if (x.grp != null && x.grp !== '') y.grp = x.grp; return y; }) };
     d.g = d.g.filter(function (g) { return g.id !== rec.id; });
     if (d.g.length >= MAX) return { ok: false, error: 'وصلت للحدّ (' + MAX + ' مجموعة على الجهاز) — احذف مجموعة قديمة أوّلاً' };
     d.g.unshift(rec);
     if (!store(d)) return { ok: false, error: 'ذاكرة المتصفّح ممتلئة — احذف مجموعة قديمة وأعد الحفظ' };
+    if (old && U) U.offer('print', { label: 'تبدّل محتوى «' + name + '» (كان ' + total(was.items) + ' ملصق وصار ' + total(rec.items) + ')', undo: function () { var x = load(), i = x.g.findIndex(function (q) { return q.id === was.id; }); if (i < 0) throw new Error('المجموعة انحذفت'); x.g[i] = was; if (!store(x)) throw new Error('ذاكرة المتصفّح ممتلئة'); } });
     return { ok: true, group: rec };
   }
 
@@ -197,7 +199,12 @@
           else { d.g.forEach(function (x) { if (x.id === id) x.name = nm; }); say(store(d) ? '✔ صار اسمها «' + nm + '»' : '⛔ ذاكرة المتصفّح ممتلئة'); } }
       }
       else if (a === 'del') {
-        if (await global.GMTAsk.confirm('حذف مجموعة «' + g.name + '» ' + (key() ? 'من كلّ أجهزتك' : 'من هذا الجهاز') + '؟' + (load().q.indexOf(id) >= 0 ? ' وستخرج من الطابور.' : '') + ' المنتجات والفواتير لا تتأثّر.', { title: 'حذف مجموعة', danger: true, okText: 'حذف', cancelText: 'رجوع' })) {
+        var U = global.GMTUndoCore && global.GMTUndoCore.offer ? global.GMTUndoCore : null;
+        if (U) {   /* (SH-F08) بترجع بهويّة جديدة: القديمة انكتبت «محذوفة» وممكن تكون وصلت لباقي الأجهزة */
+          d = load(); var gi = d.g.findIndex(function (x) { return x.id === id; }), qi = d.q.indexOf(id), gw = JSON.parse(JSON.stringify(g)); d.g = d.g.filter(function (x) { return x.id !== id; }); d.q = d.q.filter(function (x) { return x !== id; }); store(d); say('');
+          U.offer('print', { label: 'انحذفت «' + g.name + '»' + (qi >= 0 ? ' وطلعت من الطابور' : ''), undo: function () { var x = load(); gw.id = 'g_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); x.g.splice(gi, 0, gw); if (qi >= 0) x.q.splice(qi, 0, gw.id); if (!store(x)) throw new Error('ذاكرة المتصفّح ممتلئة'); if (el.isConnected) draw(); } });
+        }
+        else if (await global.GMTAsk.confirm('حذف مجموعة «' + g.name + '» ' + (key() ? 'من كلّ أجهزتك' : 'من هذا الجهاز') + '؟' + (load().q.indexOf(id) >= 0 ? ' وستخرج من الطابور.' : '') + ' المنتجات والفواتير لا تتأثّر.', { title: 'حذف مجموعة', danger: true, okText: 'حذف', cancelText: 'رجوع' })) {
           d = load(); d.g = d.g.filter(function (x) { return x.id !== id; }); d.q = d.q.filter(function (x) { return x !== id; }); store(d); say('حُذفت «' + g.name + '»'); }
       }
       else if (a === 'qup' || a === 'qdel') { d = load(); var i = d.q.indexOf(id); if (i >= 0) { d.q.splice(i, 1); if (a === 'qup') d.q.splice(Math.max(0, i - 1), 0, id); store(d); } }
