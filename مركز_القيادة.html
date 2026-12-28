@@ -236,7 +236,7 @@ textarea{width:100%;min-height:140px}
         seg(sp.done, '#2e8b57', 'منجز') + seg(sp.external, '#2b6fd6', 'كلاود العادي') + seg(sp.session, '#d98a00', 'كلاود كود') + seg(sp.owner, '#a33', 'عليك') + '</div>' +
         '<div class="note" style="margin-top:6px"><b style="color:#2e8b57">✅ منجز ' + sp.done + '%</b> · <b>الباقي ' + sp.remaining + '%</b> ⇐ <span style="color:#2b6fd6">🤖 كلاود العادي <b>' + sp.external + '%</b></span> · <span style="color:#d98a00">🧑‍💻 كلاود كود <b>' + sp.session + '%</b></span> · <span style="color:#a33">👤 عليك (قرار/ملفّات) <b>' + sp.owner + '%</b></span> <span class="note">(كلاود العادي = ' + sp.external_of_remaining + '% من الباقي)</span></div></div>';
     }
-    var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>المشروع منجز ' + k.overall_progress + '%</b> <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div>' + splitHtml + '</div>' +
+    var h = '<div class="card" style="border:2px solid var(--red,#c00)"><div class="row" style="flex-wrap:wrap;gap:8px;justify-content:space-between"><div><b>' + ((k.y2026 || {}).items ? 'خطّة 2027 منجزة ' : 'المشروع منجز ') + k.overall_progress + '%</b>' + ((k.y2026 || {}).items ? ' · ✅ 2026 خلصت (' + n(k.y2026.done) + ' بند)' : '') + ' <span class="note">(موزون بحجم البنود · <a href="#export">طريقة الحساب</a>)</span><div class="note">' + n(ib.done || 0) + ' بند خلص · ' + n(open) + ' باقي · ' + n(ib.owner || 0) + ' ناطر قرارك · تقريباً ' + k.remaining_range[0] + '–' + k.remaining_range[1] + ' دفعة شغل</div>' + splitHtml + '</div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap"><a class="btn red" href="#chat">💬 احكيلي شي</a><a class="btn" href="#ext">🤖 شغل لـClaude العادي (' + n(k.delegable) + ')</a></div></div></div>';
     h += CLAIMS;   /* (seq 2889 «ليش ما بيظهر تزامن على مركز القيادة») كانت تحت استهلاك القاعدة وما حدا بيشوفها */
     /* (seq B1656 «تعطيني حزمة جديدة لنفس الخطّة … بس تعطيني تنبيه إنّه في خطّة جديدة خدها») — حزم نزّلتها وانضافلها بنود جديدة */
@@ -444,7 +444,7 @@ textarea{width:100%;min-height:140px}
       if (at && now - at > 7 * 864e5) a.push('🕰️ «' + esc(s.name) + '» ما تحدّث ' + esc(ago(new Date(at).toISOString())));
     });
     var zero = D.tools.filter(function (t) { return t.progress === 0; });
-    if (zero.length) a.push('⏸️ ' + zero.length + ' خطط ما بلّشت: ' + zero.map(function (t) { return esc(t.name); }).join(' · '));
+    if (zero.length && zero.length < 9) a.push('⏸️ ' + zero.length + ' خطط ما بلّشت: ' + zero.map(function (t) { return esc(t.name); }).join(' · '));
     if (D.kpi.messages_seq_missing) a.push('📭 ' + D.kpi.messages_seq_missing + ' رقم seq مو موجود بالأرشيف الحرفي <a href="#msgs/gaps">شوفها</a>');
     var unm = (D.kpi.tasks_by_status || {}).UNMARKED;
     if (unm) a.push('❔ ' + unm + ' مهمّة بالسجلّ بلا حالة مكتوبة');
@@ -452,47 +452,44 @@ textarea{width:100%;min-height:140px}
   }
 
   /* ═════════ ٢) الخطط */
-  // (seq 2719) خطط 2027 لحالها: بتنعرض بس، بلا ما تدخل بنسبة الإنجاز
-  // (seq 3052) خريطتها: كم خطّة · كم بند بكلّ وحدة · شو ناطر · كم بند بيحتمل كلاود العادي
-  var W27 = { ask: 'ناطر جوابك', hand: 'بدّه شي منك', ready: 'جاهز للسنة الجديدة', done: 'خالص' }, C27 = { yes: 'كلاود العادي', after: 'كلاود العادي بعد جوابك' };
+  // (seq 3063) خطّة 2027 المفتوحة: كلّ خطّة ببنودها ونسبتها من ١٠٠، وكلّ بند مين بيشتغله · 2026 أرشيف خالص
+  var W27 = { ask: 'ناطر جوابك', hand: 'بدّه شي منك', ready: 'جاهز', done: 'خالص' };
+  var WHO = { ext: '🤖 كلاود العادي', sonnet: '⚡ كلاود كود (Sonnet)', opus: '🧠 كلاود كود (Opus)', owner: '👤 عليك' };
   function v2027() {
-    var L = D.plans_2027 || []; if (!L.length) return '';
-    var G = {}, N = { Q: 'الكوبون والستوري والإنترو' }; D.tools.forEach(function (t) { N[t.code] = t.name; });
-    L.forEach(function (x) { var k = x.plan || x.id.split('-')[0]; (G[k] = G[k] || []).push(x); });
-    var K = Object.keys(G).sort(function (a, b) { return G[b].length - G[a].length || (a < b ? -1 : 1); }), n = function (A, f, v) { return A.filter(function (x) { return x[f] === v; }).length; };
-    var tally = function (A) { var o = Object.keys(W27).map(function (w) { var c = n(A, 'wait', w); return c ? c + ' ' + W27[w] : ''; }).filter(Boolean), c = n(A, 'cc', 'yes') + n(A, 'cc', 'after'); return o.join(' · ') + (c ? ' · <b style="color:var(--red,#D5001C)">' + c + ' لكلاود العادي</b>' : ''); };
-    return '<details class="card" id="p2027" data-n="' + L.length + '" open><summary><b>🗓️ خريطة 2027</b> <span class="note">' + K.length + ' خطّة · ' + L.length + ' بند · ما بتنحسب بالنسبة الحالية</span></summary>' +
-      '<div class="row note" style="margin:8px 0;gap:6px 14px">' + Object.keys(W27).map(function (w) { var c = n(L, 'wait', w); return c ? '<span>' + W27[w] + ': <b>' + c + '</b></span>' : ''; }).join('') +
-      '<span>بيحتمل كلاود العادي: <b>' + (n(L, 'cc', 'yes') + n(L, 'cc', 'after')) + '</b> (' + n(L, 'cc', 'yes') + ' من هلّق · ' + n(L, 'cc', 'after') + ' بعد جوابك)</span></div>' +
-      K.map(function (k) {
-        return '<details class="tool" data-p27="' + esc(k) + '"><summary><span class="nm">' + esc(N[k] || k) + ' <code>' + esc(k) + '</code><small style="white-space:normal;overflow:visible;line-height:1.7">' + tally(G[k]) + '</small></span><span class="pc">' + G[k].length + '<div class="note" style="font-weight:600">بند</div></span></summary>' +
-          G[k].map(function (x) { return '<div class="it"><span class="id">' + esc(x.id) + '</span><span>' + esc(x.title) + (C27[x.cc] ? ' <span class="chip s-studied" title="' + esc(x.cc_txt || '') + '">' + C27[x.cc] + '</span>' : '') + '</span><span class="meta">' + esc([W27[x.wait] || W27.ready, x.size && 'الحجم: ' + x.size, x.dep && x.dep !== '—' && 'بعد: ' + x.dep].filter(Boolean).join(' · ')) + '</span></div>'; }).join('') + '</details>';
-      }).join('') + '</details>';
+    var K = D.kpi, W = K.who || {}, y = K.y2026 || {}, L = D.tools.filter(function (t) { return t.n27; });
+    if (!L.length) return '';
+    return '<div class="card" id="p2027" data-n="' + K.items + '"><h2>🗓️ خطّة 2027 — ' + K.overall_progress + '%</h2><div class="bar"><i style="width:' + K.overall_progress + '%"></i></div>' +
+      '<div class="note" style="margin:8px 0">' + L.length + ' خطّة · ' + K.items + ' بند. كبسة على أيّ واحد بتعرض بنوده بس:</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">' +
+      Object.keys(WHO).map(function (w) { var x = W[w] || { n: 0, pc: 0, ready: 0, wait: 0 }; return '<button class="btn" type="button" data-who="' + w + '" style="display:block;width:100%;text-align:start;line-height:1.7"><b>' + WHO[w] + ' — ' + x.pc + '%</b><span class="note" style="display:block">' + x.n + ' بند · ' + x.ready + ' جاهز · ' + x.wait + ' ناطر</span></button>'; }).join('') + '</div>' +
+      (y.items ? '<div class="note" style="margin-top:10px">✅ خطّة 2026: ' + y.done + ' من ' + y.items + ' بند خلصوا، وصارت أرشيف. بتلاقيها من فلتر «أرشيف 2026» أو بالبحث.</div>' : '') + '</div>';
   }
   function vPlans(el, open) {
-    var f = lsGet('cc_plan_f', { q: '', s: '', st: '' });
+    var f = lsGet('cc_plan_f', { q: '', s: '', st: '' }); if (open) f = { q: '', s: '', st: '', w: '' };
     el.innerHTML = v2027() + '<div class="card"><div class="flt"><input id="pq" type="search" placeholder="ابحث ببند أو معرّف (PUR-F12) أو ملفّ…" value="' + esc(f.q) + '">' +
       '<select id="ps"><option value="">كلّ الجلسات</option><option value="A">الجلسة A</option><option value="B">الجلسة B</option></select>' +
-      '<select id="pst"><option value="">كلّ الحالات</option>' + Object.keys(ST).map(function (k) { return '<option value="' + k + '">' + ST[k] + '</option>'; }).join('') + '<option value="deleg">🤖 ممكن لذراع خارجي (' + D.kpi.delegable + ')</option></select></div>' +
+      '<select id="pst"><option value="">كلّ الحالات</option>' + Object.keys(ST).map(function (k) { return '<option value="' + k + '">' + ST[k] + '</option>'; }).join('') + '<option value="deleg">📦 جاهز لحزمة كلاود العادي (' + D.kpi.delegable + ')</option></select>' +
+      '<select id="pw" aria-label="مين بيشتغل"><option value="">مين ما كان</option>' + Object.keys(WHO).map(function (w) { return '<option value="' + w + '">' + WHO[w] + '</option>'; }).join('') + '<option value="y26">✅ أرشيف 2026</option></select></div>' +
       '<div class="note" style="margin-bottom:8px">النسبة = بنود منجزة موزونة بحجمها (ص ¼ · و ½ · ك ١ دفعة). «منجز» هو ما كتبته الجلسة بالخطّة — جنبه رقم الإصدار إذا موجود كدليل.</div><div id="pl"></div></div>';
-    $('#ps').value = f.s; $('#pst').value = f.st;
+    $('#ps').value = f.s; $('#pst').value = f.st; $('#pw').value = f.w || '';
     function draw() {
-      f = { q: $('#pq').value.trim(), s: $('#ps').value, st: $('#pst').value }; lsSet('cc_plan_f', f);
+      f = { q: $('#pq').value.trim(), s: $('#ps').value, st: $('#pst').value, w: $('#pw').value }; lsSet('cc_plan_f', f);
       var q = f.q.toLowerCase();
       var html = D.tools.filter(function (t) { return !f.s || t.session === f.s; }).map(function (t) {
+        var arc = f.w === 'y26' || (q && !f.w);   /* البحث بيلاقي 2026 كمان */
         var items = t.items.filter(function (it) {
-          return (!f.st || it.status === f.st || (f.st === 'deleg' && it.delegable)) && (!q || (it.id + ' ' + it.title + ' ' + it.deps + ' ' + it.src).toLowerCase().indexOf(q) >= 0 || (q && (t.name + t.code + t.files).toLowerCase().indexOf(q) >= 0 && !f.st));
+          return (f.w === 'y26' ? it.y !== 27 : f.w ? it.y === 27 && it.who === f.w : it.y === 27 || arc) && (!f.st || it.status === f.st || (f.st === 'deleg' && it.delegable)) && (!q || (it.id + ' ' + it.title + ' ' + it.deps + ' ' + it.src).toLowerCase().indexOf(q) >= 0 || (q && (t.name + t.code + t.files).toLowerCase().indexOf(q) >= 0 && !f.st));
         });
-        if ((q || f.st) && !items.length) return '';
-        var c = t.counts || {};
-        return '<details class="tool" id="t-' + esc(t.code) + '"' + (open === t.code || q || f.st ? ' open' : '') + '><summary><span class="ic">' + esc(t.icon) + '</span><span class="nm">' + esc(t.name) + ' <code>' + esc(t.code) + '</code> ' + sc(t.session) +
-          '<small>' + esc(t.files) + '</small><div class="bar" style="margin-top:4px"><i style="width:' + t.progress + '%"></i></div></span><span class="pc">' + t.progress + '%<div class="note" style="font-weight:600">' + (c.done || 0) + '/' + t.items.length + '</div></span></summary>' +
+        if (!items.length && (q || f.st || f.w || open !== t.code)) return '';
+        var c = t.counts || {}, y = t.y26 || {};
+        return '<details class="tool" id="t-' + esc(t.code) + '"' + (open === t.code || q || f.st || (f.w && f.w !== 'y26') ? ' open' : '') + '><summary><span class="ic">' + esc(t.icon) + '</span><span class="nm">' + esc(t.name) + ' <code>' + esc(t.code) + '</code> ' + sc(t.session) +
+          '<small>' + esc(t.files) + '</small><div class="bar" style="margin-top:4px"><i style="width:' + t.progress + '%"></i></div></span><span class="pc">' + (f.w === 'y26' ? 100 : t.progress) + '%<div class="note" style="font-weight:600">' + (f.w === 'y26' ? (y.done || 0) + '/' + (y.all || 0) : (c.done || 0) + '/' + (t.n27 || 0)) + '</div></span></summary>' +
           '<div class="row note" style="margin:6px 0">' + Object.keys(c).map(function (k) { return chip(k) + ' ' + c[k]; }).join(' · ') + ' · متبقّي ≈ ' + t.remaining_batches + ' دفعة · <a target="_blank" rel="noopener" href="' + REPO + esc(D.meta.branch) + '/docs/%D8%A7%D9%84%D8%AE%D8%B7%D8%B7/%D8%AD%D8%B3%D8%A8_%D8%A7%D9%84%D8%A3%D8%AF%D8%A7%D8%A9.md#L' + t.line + '">القسم بالخطّة ↗</a></div>' +
           items.slice().sort(function (a, b) { return ARMO.indexOf(a.arm) - ARMO.indexOf(b.arm); }).map(function (it, i, arr) {
-            var hd = (i === 0 || arr[i - 1].arm !== it.arm) ? '<h3>ذراع «' + esc(it.arm) + '» <span class="note">(' + (t.arms[it.arm] || 0) + ')</span></h3>' : '';
-            var dg = it.delegable ? ' <span class="chip s-studied" title="' + esc(it.why) + '">🤖 ذراع خارجي ممكن</span>' : '';
+            var hd = it.y !== 27 && (i === 0 || arr[i - 1].arm !== it.arm) ? '<h3>ذراع «' + esc(it.arm) + '» <span class="note">(' + (t.arms[it.arm] || 0) + ')</span></h3>' : '';
+            var dg = it.delegable ? ' <span class="chip s-studied" title="' + esc(it.why) + '">📦 جاهز للحزمة</span>' : '';
             var ev = it.status === 'done' ? (/[ab]\d{2,3}\b|gmt-v|\d{2}a\d/.test(it.status_txt + ' ' + it.title) ? '' : ' <span class="chip" title="ما في رقم إصدار أو اختبار جنبه">بلا دليل</span>') : '';
-            return hd + '<div class="it"><span class="id">' + esc(it.id) + '</span><span>' + chip(it.status) + ev + dg + ' ' + esc(it.title) + '</span><span class="meta">' +
+            var wh = it.y === 27 ? ' <span class="chip" data-w27="' + esc(it.who) + '">' + (WHO[it.who] || '') + '</span>' : '';
+            return hd + '<div class="it"><span class="id">' + esc(it.id) + '</span><span>' + chip(it.status) + wh + ev + dg + ' ' + esc(it.title) + '</span><span class="meta">' +
               [it.src && ('المصدر: ' + esc(it.src)), it.size && ('الحجم: ' + esc(it.size)), it.deps && it.deps !== '—' && ('يعتمد/يمسّ: ' + esc(it.deps)), it.status_txt && it.status !== 'pending' && esc(it.status_txt)].filter(Boolean).join(' · ') +
               ((it.refs || []).length ? '<br>🔗 بيعتمد على: ' + it.refs.map(idLink).join(' ') : '') + ((it.dependents || []).length ? '<br>⤴️ ناطرينه: ' + it.dependents.map(idLink).join(' ') : '') +
               (it.delegable ? '<br><button class="btn" type="button" data-pkg="' + esc(it.id) + '" style="margin-top:4px">📦 جهّز حزمة لذراع خارجي</button>' : '') + '</span></div>';
@@ -501,7 +498,8 @@ textarea{width:100%;min-height:140px}
       $('#pl').innerHTML = html || '<div class="note">ما في نتائج.</div>';
       if (open) { var o = $('#t-' + open); if (o) o.scrollIntoView({ block: 'start' }); open = null; }
     }
-    $('#pq').oninput = draw; $('#ps').onchange = draw; $('#pst').onchange = draw;
+    $('#pq').oninput = draw; $('#ps').onchange = draw; $('#pst').onchange = draw; $('#pw').onchange = draw;
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-who]'); if (!b) return; $('#pw').value = b.dataset.who; draw(); $('#pw').scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     CCX.bind($('#pl'));
     $('#pl').onclick = function (e) {
       var b = e.target.closest('[data-pkg]'); if (!b) return;

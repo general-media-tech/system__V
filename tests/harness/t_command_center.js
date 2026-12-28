@@ -13,7 +13,7 @@ ok(D.tools.length >= 20 && D.tools.every(t => t.code && t.items.length), '(١) �
 ok(D.tools.every(t => t.session === 'A' || t.session === 'B'), '(١ب) كلّ أداة إلها جلسة من جدول التقسيم');
 const W = D.tools.reduce((a, t) => a + t.weight, 0), Dn = D.tools.reduce((a, t) => a + t.done_weight, 0);
 ok(Math.abs(D.kpi.overall_progress - Math.round(1000 * Dn / W) / 10) < 0.11, '(١ج) النسبة العامة موزونة = ' + D.kpi.overall_progress + '%');
-ok(D.tools.every(t => t.items.every(i => i.status !== 'cancelled' || true)) && D.kpi.items === D.tools.reduce((a, t) => a + t.items.length, 0), '(١د) عدد البنود = مجموع بنود الأدوات');
+ok(D.tools.every(t => t.items.every(i => i.status !== 'cancelled' || true)) && D.kpi.items === D.tools.reduce((a, t) => a + t.items.filter(i => i.y === 27).length, 0) && D.kpi.y2026.items > 800 && D.kpi.y2026.done === D.kpi.y2026.items, '(١د) عدد البنود = بنود 2027، و2026 أرشيف لحاله');
 ok(M.length > 1000 && M.some(m => m.seq === '1588'), '(١هـ) الأرشيف الحرفي محمّل لحدّ آخر رسالة (seq 1588): ' + M.length);
 ok(D.releases.length > 100 && D.releases[0].v >= D.releases[1].v, '(١و) الإصدارات من «شو الجديد» الأحدث فوق');
 ok(D.sessions.A && D.sessions.B, '(١ز) نشاط الجلستين من git');
@@ -140,7 +140,7 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
     }
     if (w === 1366) { // B1600: الدورة الكاملة — تنزيل حزمة ⇐ تنفيذ ⇐ رفع ⇐ فحص بالمتصفّح ⇐ فحص Claude Code (cc_review_delivery --zip)
       await pg.evaluate(() => { location.hash = '#ext'; }); await pg.waitForTimeout(800);
-      const key = await pg.evaluate(() => { const D = CCH.D, r = [...document.querySelectorAll('.ccx-row[data-key^="I-"]')].find(x => { const S = CCX.scopes(CCH.IDX()[x.dataset.key.slice(2)].t.code).find(s => s.key === x.dataset.key); return S && CCX.buildPkg(S).allowed.every(f => D.fingerprints[f]); }); if (!r) return null; let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } r.scrollIntoView(); return r.dataset.key; });
+      const key = await pg.evaluate(() => { const D = CCH.D, r = [...document.querySelectorAll('.ccx-row[data-key^="I-"]')].find(x => { const S = CCX.scopes(CCH.IDX()[x.dataset.key.slice(2)].t.code).find(s => s.key === x.dataset.key); return S && (function (p) { const nw = p.itemObjs.flatMap(o => (o.it.spec || {}).new || []); return D.fingerprints[p.allowed[0]] && p.allowed.every(f => D.fingerprints[f] || nw.includes(f)); })(CCX.buildPkg(S)); }); if (!r) return null; let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } r.scrollIntoView(); return r.dataset.key; });
       ok(!!key, '(د١) في حزمة بند جاهزة: ' + key);
       const bund = await pg.evaluate(() => { const cx = [...document.querySelectorAll('.ccx')].find(c => c.querySelectorAll('[data-pick]').length >= 2); if (!cx) return null; let d = cx.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); }
         const p = cx.querySelectorAll('[data-pick]'); p[0].click(); p[1].click(); cx.querySelector('[data-bundle]').click(); return cx.dataset.ccx; });

@@ -10,8 +10,23 @@ const MD = ['| المعرّف | البند | المصدر | الحجم | يعت�
   await H.seed();
   for (const w of [390, 1366]) {
     const { browser, pg, errs } = await H.open('مركز_القيادة.html#plans', { w, h: 900, mobile: w < 500, admin: true, wait: 3500 });
-    const t = await pg.evaluate(() => { const c = document.getElementById('p2027'), g = [...c.querySelectorAll('[data-p27]')]; return { all: +c.dataset.n, plans: g.length, items: c.querySelectorAll('.it').length, sum: g.reduce((a, x) => a + parseInt(x.querySelector('.pc').textContent), 0), txt: c.querySelector('.row').textContent, over: document.documentElement.scrollWidth - innerWidth }; });
-    ok(t.plans > 3 && t.all === t.items && t.sum === t.all && /كلاود العادي/.test(t.txt), w + ': الخريطة ومجموع الخطط = كلّ البنود ' + JSON.stringify([t.plans, t.all, t.sum])); ok(t.over <= 1 && !errs.filter(e => !/Failed to|favicon|status of|ERR_/.test(e)).length, w + ': بلا طفح ولا أخطاء'); await browser.close();
+    const read = () => pg.evaluate(() => ({ n: +document.getElementById('p2027').dataset.n, tools: document.querySelectorAll('#pl .tool').length, its: document.querySelectorAll('#pl .it').length, who: [...new Set([...document.querySelectorAll('#pl [data-w27]')].map(x => x.dataset.w27))].sort().join(), pc: [...document.querySelectorAll('#pl .pc')].map(x => parseFloat(x.textContent)).every(x => x >= 0 && x <= 100), over: document.documentElement.scrollWidth - innerWidth }));
+    const t = await read(); ok(t.its === t.n && t.tools > 10 && t.pc && t.who === 'ext,opus,owner,sonnet', w + ': كلّ بنود 2027 بخططها، ولكلّ بند مين بيشتغله ' + JSON.stringify(t));
+    await pg.click('[data-who="sonnet"]'); await pg.waitForTimeout(200); const q = await read(); ok(q.who === 'sonnet' && q.its > 5 && q.its < t.n, w + ': كبسة Sonnet بتعرض بنوده بس (' + q.its + ')');
+    await pg.selectOption('#pw', 'y26'); await pg.waitForTimeout(300); const y = await read(); ok(y.its > 500 && y.who === '', w + ': أرشيف 2026 موجود كامل (' + y.its + ')');
+    ok(t.over <= 1 && q.over <= 1 && !errs.filter(e => !/Failed to|favicon|status of|ERR_/.test(e)).length, w + ': بلا طفح ولا أخطاء ' + t.over);
+    await pg.selectOption('#pw', ''); await pg.evaluate(() => { location.hash = '#ext'; }); await pg.waitForTimeout(1500);
+    const x = await pg.evaluate(() => { const r = document.querySelector('.ccs-row[data-code="MIX"]'), D = CCH.D; return { mix: r && r.querySelectorAll('li').length, all: D.kpi.delegable, first: document.querySelector('.ccs-row') === r }; });
+    ok(x.mix === x.all && x.first, w + ': حزمة وحدة فيها كلّ الجاهز من كلّ الخطط ' + JSON.stringify(x));
+    if (w === 1366) {   // الحزمة الكبيرة فعلياً: كلّ البنود وملفّاتها، وبعدها ما بتنعرض مرّتين
+      const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 45000 }), pg.click('.ccs-row[data-code="MIX"] [data-sdl]')]), z = path.join(require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'mix_')), 'k.zip'); await d.saveAs(z);
+      const K = JSON.parse(execFileSync('python3', ['-I', '-c', 'import zipfile,json,sys\nk=zipfile.ZipFile(sys.argv[1]);N=k.namelist();m=json.loads(k.read([n for n in N if n.endswith("manifest.json")][0]));P=k.read([n for n in N if n.endswith("PLAN.md")][0]).decode()\nprint(json.dumps({"items":len(m["items"]),"miss":[k.read(n).decode()[:300] for n in N if "MISSING" in n],"plan":all(i in P for i in m["items"]),"files":sum("files/" in n for n in N)}))', z], { encoding: 'utf8' }));
+      ok(K.items === x.all && K.plan && !K.miss.length && K.files > 8, 'الحزمة الكبيرة كاملة: ' + JSON.stringify(K));
+      await pg.waitForTimeout(1500); const aft = await pg.evaluate(() => ({ fresh: CCH.D.tools.reduce((n, t) => n + CCX.planState(t.code).fresh.length, 0), open: CCX.planState('MIX').open.length, dl: document.querySelectorAll('[data-sdl]').length }));
+      ok(aft.fresh === 0 && aft.open === 1 && aft.dl === 0, 'بعد التنزيل: البنود محجوزة وناطرين نتيجة وحدة ' + JSON.stringify(aft));
+    }
+    if (process.env.SHOT) { await pg.screenshot({ path: process.env.SHOT + '/ext' + w + '.png' }); await pg.evaluate(() => { location.hash = '#plans'; }); await pg.waitForTimeout(800); await pg.screenshot({ path: process.env.SHOT + '/plans' + w + '.png' }); }
+    await browser.close();
   }
   console.log(f ? 'FAIL ' + f + ' / ' + n : 'ALL PASS (' + n + ')'); process.exit(f ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message); process.exit(2); });

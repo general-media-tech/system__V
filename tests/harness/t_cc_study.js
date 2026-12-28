@@ -9,7 +9,7 @@ let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const D = require('./cc_fixture.js').data();
   let t = D.tools.find(x => x.items.some(i => i.delegable && i.spec && (i.spec.new || []).length) && x.items.some(i => i.study_queue)) || D.tools.find(x => x.items.some(i => i.delegable) && x.items.some(i => i.study_queue));
   /* ما في خطّة فيها الاتنين بالبيانات الحالية ⇒ منزرع نسخة بند دراسة بخطّة فيها جاهز (بيانات اختبار بس) */
-  let planted = false; if (!t) { const q = D.tools.flatMap(x => x.items).find(i => i.study_queue); t = D.tools.find(x => x.items.some(i => i.delegable && i.spec && (i.spec.new || []).length)) || D.tools.find(x => x.items.some(i => i.delegable));
+  let planted = false; if (!t) { const q = D.tools.flatMap(x => x.items).find(i => i.study_queue) || { title: 'بند دراسة تجريبي', src: '', size: 'و', deps: '', status: 'pending', status_txt: '', refs: [], dependents: [], arm: 'باقي', y: 27, who: 'opus', study_queue: true, delegable: false }; t = D.tools.find(x => x.items.some(i => i.delegable && i.spec && (i.spec.new || []).length)) || D.tools.find(x => x.items.some(i => i.delegable));
     if (t && q) { t.items.push(Object.assign({}, q, { id: t.code + '-Z99', stage: false })); planted = true; } else t = undefined; }
   ok(!!t, 'في خطّة فيها بنود جاهزة وبنود ناطرة دراسة: ' + (t && t.code));
   const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 844, wait: 3000 });
