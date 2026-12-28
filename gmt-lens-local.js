@@ -54,23 +54,38 @@
 
   /* ── العين: تُحمَّل عند أوّل فتحٍ للعدسة فقط ── */
   var modelP = null, BACKEND = '';
+  /* العين بخيط لحالها (gmt-lens-worker.js) ⇒ الشاشة ما بتجمد وقت التحليل. ما اشتغل الخيط (جوال قديم/ملفّ ما نزل) ⇒ الطريقة القديمة بالصفحة نفسها */
+  var WK = null, WN = 0, WAITS = {}, WOFF = false;
+  function backsOf() { try { if (localStorage.getItem('gmt_lens_backend') === 'cpu') return ['cpu']; } catch (_) {} return ['webgl', 'cpu']; }
+  function noteBack(b) { if (!b) return; BACKEND = b; if (b === 'cpu') { try { localStorage.setItem('gmt_lens_backend', 'cpu'); } catch (_) {} } }
+  function wkOff(e) { WOFF = true; var W = WAITS; WAITS = {}; try { if (WK) WK.terminate(); } catch (_) {} WK = null; modelP = null; Object.keys(W).forEach(function (k) { W[k].bad(e); }); }
+  function wkAsk(m, tr) { return new Promise(function (ok, bad) { if (!WK) return bad(new Error('worker')); m.id = ++WN; WAITS[m.id] = { ok: ok, bad: bad }; WK.postMessage(m, tr || []); }); }
+  function wkStart() {
+    WK = new Worker('gmt-lens-worker.js?v=20261215b2141');
+    WK.onmessage = function (e) { var d = e.data || {}, w = WAITS[d.id]; if (!w) return; delete WAITS[d.id]; if (d.ok) { noteBack(d.backend); w.ok(d); } else w.bad(new Error(d.err)); };
+    WK.onerror = function (e) { try { e.preventDefault(); } catch (_) {} wkOff(new Error('worker')); };
+    return wkAsk({ op: 'init', tf: TF_SRC, model: MODEL_URL, feat: FEAT, size: S, backs: backsOf() }).then(function () { return { worker: true }; });
+  }
   function loadModel() {
     if (modelP) return modelP;
+    if (!WOFF && !global.tf && typeof Worker === 'function' && typeof OffscreenCanvas === 'function') {
+      var wp = modelP = wkStart().catch(function (e) { if (!WOFF) wkOff(e); if (modelP === wp) modelP = null; return loadModel(); });
+      modelP.catch(function () { if (modelP === wp) modelP = null; });
+      return modelP;
+    }
     modelP = (async function () {
       if (!global.tf) await loadScript(TF_SRC);
       var tf = global.tf, last = null;
       /* (seq A1006) بعض الهواتف ترفض WebGL (معالج رسوميات/ذاكرة) ⇒ كانت العين كلّها تتوقّف ⇒ «لا منتج قريب».
          الآن: WebGL أوّلاً، وإن فشل التحميل أو التسخين ⇒ المعالج (CPU) — أبطأ قليلاً لكنّه يعمل على كلّ جهاز. */
-      var backs = ['webgl', 'cpu'];
-      try { if (localStorage.getItem('gmt_lens_backend') === 'cpu') backs = ['cpu']; } catch (_) {}
+      var backs = backsOf();
       for (var i = 0; i < backs.length; i++) {
         try {
           if (!(await tf.setBackend(backs[i]))) continue;
           await tf.ready();
           var m = await tf.loadGraphModel(MODEL_URL);
           tf.tidy(function () { m.execute(tf.zeros([1, S, S, 3]), FEAT).dataSync(); });   // تسخين ⇒ أوّل لقطة فوريّة (dataSync يكشف فشل المعالج الرسوميّ الآن لا عند اللقطة)
-          BACKEND = backs[i];
-          if (BACKEND === 'cpu') { try { localStorage.setItem('gmt_lens_backend', 'cpu'); } catch (_) {} }
+          noteBack(backs[i]);
           return m;
         } catch (e) { last = e; }
       }
@@ -83,6 +98,12 @@
   async function embedRaw(src, mode) {
     var m = await loadModel(), c = src && src.tagName === 'CANVAS' && src.width === S && mode === 'ready' ? src : toCanvas(src, mode || 'catalog');
     if (!c) return null;
+    if (m.worker) {
+      var px = c.getContext('2d').getImageData(0, 0, S, S).data, rgb = new Int32Array(S * S * 3);
+      for (var i = 0, j = 0; i < px.length; i += 4) { rgb[j++] = px[i]; rgb[j++] = px[i + 1]; rgb[j++] = px[i + 2]; }
+      try { return (await wkAsk({ op: 'embed', rgb: rgb }, [rgb.buffer])).v; }
+      catch (e) { if (!WOFF) wkOff(e); m = await loadModel(); }   /* الخيط وقع ⇒ منكمّل اللقطة نفسها بالصفحة */
+    }
     var tf = global.tf;
     try {
       var out = tf.tidy(function () { return m.execute(tf.browser.fromPixels(c).toFloat().div(255).expandDims(0), FEAT).reshape([-1]); });
@@ -459,6 +480,6 @@
     return r.ok;
   }
 
-  global.GMTLensLocal = { _planFill: planFill, embed: embed, embedMulti: embedMulti, embedRaw: embedRaw, toCanvas: toCanvas, loadModel: loadModel, sim: sim, search: search, pack: pack, unpack: unpack,
+  global.GMTLensLocal = { _wkCrash: function () { wkOff(new Error('test')); }, _planFill: planFill, embed: embed, embedMulti: embedMulti, embedRaw: embedRaw, toCanvas: toCanvas, loadModel: loadModel, sim: sim, search: search, pack: pack, unpack: unpack,
     backend: function () { return BACKEND; }, warmOCR: function () { return getOCR().then(function () { getOCR2(); return true; }, function () { return false; }); }, loadIndex: loadIndex, fillMissing: fillMissing, barcode: barcode, ocr: ocr, ocrPasses: ocrPasses, textScore: textScore, setCatalog: setCatalog, textType: textType, addSample: addSample, logSearch: logSearch, logPatch: logPatch, pending: pending, review: review, imgVec: imgVec, hold: hold, VER: VER, D: D };
 })(window);

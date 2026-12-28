@@ -26,7 +26,7 @@ function cfg() {
   const b = await chromium.launch(); const pg = await b.newPage();
   await pg.goto('http://127.0.0.1:8765/robots.txt').catch(() => {});
   await pg.addScriptTag({ url: 'http://127.0.0.1:8765/gmt-lens-local.js?b=' + Date.now() });
-  console.log('backend:', await pg.evaluate(() => GMTLensLocal.loadModel().then(() => tf.getBackend())));
+  console.log('backend:', await pg.evaluate(() => GMTLensLocal.loadModel().then(() => GMTLensLocal.backend())));
   const outDir = path.join(ROOT, '.lens_raw'); fs.mkdirSync(outDir, { recursive: true });
   const ids = [], bufs = []; let ok = 0, bad = 0;
   for (let i = 0; i < jobs.length; i += 12) {
