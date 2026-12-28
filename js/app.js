@@ -684,6 +684,21 @@ ${css}
     $('btn-new').addEventListener('click', async () => {
       if (!requireAdminFor('إنشاء عقدٍ جديد')) return;
       /* (٧ ط) كانت نافذة المتصفّح confirm() — آخر واحدةٍ باقية في النظام (البند ١٦١) */
+      /* (SH-F08) فوراً + تراجع: منحفظ الخانات والملاحق والورقة ومنرجّعها. عقد اتسجّل بعدها ⇒ ما منلمسه */
+      const U = global.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;
+      if (U) {
+        const t = state.type, was = {}, paper = $('paper').innerHTML, cop = selectedCopies();
+        ['data', 'contractNo', 'barcode', 'registered', 'manualEdit', 'annex', 'annexNos', 'annexBarcodes', 'annexRegistered'].forEach((k) => { was[k] = state[k]; });
+        openType(t); const fresh = state.data;
+        U.offer('contract', { label: 'عقد جديد — انمسحت الخانات', undo: () => {
+          if (state.type !== t || state.data !== fresh || state.contractNo || !$('work').classList.contains('on')) throw new Error('في عقد تاني مفتوح، فما لمسته');
+          Object.assign(state, was);
+          document.querySelectorAll('#fields-wrap [data-k]').forEach((el) => { el.value = state.data[el.dataset.k] == null ? '' : state.data[el.dataset.k]; });
+          document.querySelectorAll('#copies-wrap input').forEach((el) => { el.checked = cop.indexOf(el.dataset.copy) >= 0; });
+          buildAnnexBox(); updateNoChip(); $('paper').innerHTML = paper;
+        } });
+        return;
+      }
       const ok = global.GMTAsk ? await GMTAsk.confirm('بدء عقد جديد من نفس النوع؟ (تُمسح الحقول)', { okText: 'عقد جديد', cancelText: 'لا' }) : false;
       if (ok) openType(state.type);
     });

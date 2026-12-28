@@ -16,7 +16,7 @@
 <script src="gmt-tools.js?v=20261215b2086"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b2091"></script>
-<script src="gmt-ask.js?v=20261215b2021"></script>
+<script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-oplog.js?v=20261215b337"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
@@ -84,7 +84,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     $('list').innerHTML = '<div class="em">جارٍ التحميل…</div>'; $('note').innerHTML = '';
     try { if (window.GMTOpLog) await GMTOpLog.flush(); } catch (_) {}
     try {
-      var r = await fetch(d.url + '/rest/v1/gmt_audit?select=at,actor,action,entity_name,entity_id,field,new_value,meta&action=in.(unmet_demand,unmet_resolved)&order=at.desc&limit=3000',
+      var r = await fetch(d.url + '/rest/v1/gmt_audit?select=at,actor,action,entity_name,entity_id,field,new_value,meta&action=in.(unmet_demand,unmet_resolved,unmet_reopened)&order=at.desc&limit=3000',
         { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }, cache: 'no-store' });
       if (!r.ok) { $('list').innerHTML = '<div class="warn">' + ((r.status === 404 || r.status === 400) ? 'جدول <b>gmt_audit</b> غير منشأ — شغّل ملف SQL الأساس («0_الأساس_الرئيسية_جزء1.sql»).' : 'تعذّرت القراءة (HTTP ' + r.status + ').') + '</div>'; return; }
       S.ev = await r.json();
@@ -98,6 +98,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
       var nv = {}; try { nv = e.new_value ? JSON.parse(e.new_value) : {}; } catch (_) {}
       var k = nv.k || e.entity_id || normKey(e.entity_name); if (!k) return;
       var it = map[k] || (map[k] = { k: k, term: e.entity_name || k, n: 0, none: 0, out: 0, last: e.at, first: e.at, actors: {}, ex: [], resolvedAt: null, terms: {}, qty: 0, br: {} });
+      if (e.action === 'unmet_reopened') { it.redo = 1; return; }   /* (SH-F08) تراجع: بيلغي «عولج» اللي قبله مباشرة */
+      if (e.action === 'unmet_resolved' && it.redo) { it.redo = 0; return; }
       if (e.action === 'unmet_resolved') { if (!it.resolvedAt && !it.seenDemand) it.resolvedAt = e.at; return; }
       it.seenDemand = true;
       if (it.resolvedAt && e.at <= it.resolvedAt) return;      // ما قبل المعالجة لا يُعدّ
@@ -184,9 +186,11 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   $('list').addEventListener('click', async function (e) {
     var b = e.target.closest('[data-done]'); if (!b) return; var row = b.closest('[data-k]'), k = row.getAttribute('data-k');
     var it = S.items.filter(function (x) { return x.k === k; })[0]; if (!it) return;
-    if (!(await GMTAsk.confirm('تعليم «' + it.term + '» كمعالَج (وفّرناه أو قرّرنا تجاهله)؟ يعود للقائمة إن طُلب من جديد.', { title: 'تمّ توفيره', okText: 'نعم' }))) return;
+    var U = window.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = { n: it.n, none: it.none, out: it.out, resolvedAt: it.resolvedAt }, ks = (it.keys || [k]).slice();   /* (SH-F08) فوراً + تراجع */
+    if (!U && !(await GMTAsk.confirm('تعليم «' + it.term + '» كمعالَج (وفّرناه أو قرّرنا تجاهله)؟ يعود للقائمة إن طُلب من جديد.', { title: 'تمّ توفيره', okText: 'نعم' }))) return;
     (it.keys || [k]).forEach(function (kk) { logEv('unmet_resolved', it.term, kk, { src: 'manual' }); });
     it.n = 0; it.none = 0; it.out = 0; it.resolvedAt = new Date().toISOString(); paint();
+    if (U) U.offer('demand', { label: 'تعلّم «' + it.term + '» تمّ توفيره', undo: async function () { ks.forEach(function (kk) { if (!logEv('unmet_reopened', it.term, kk, { src: 'undo' })) throw new Error('تأكّد من النت'); }); Object.assign(it, was); paint(); try { await GMTOpLog.flush(); } catch (_) {} } });
     try { await GMTOpLog.flush(); } catch (_) {}
   });
   $('add-b').addEventListener('click', async function () {
