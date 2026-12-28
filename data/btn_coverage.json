@@ -1,14 +1,14 @@
 {
  "summary": {
   "buttons": 1529,
-  "covered": 853,
-  "uncovered": 676,
-  "pct": 55.8
+  "covered": 854,
+  "uncovered": 675,
+  "pct": 55.9
  },
  "pages": {
   "admin_pos.html": {
    "buttons": 151,
-   "covered": 61
+   "covered": 62
   },
   "admin_site.html": {
    "buttons": 25,
