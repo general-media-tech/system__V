@@ -788,6 +788,26 @@ function _renderCompare(prod,otherId){
   const op=el.querySelector('[data-cmp-open]'); if(op) op.addEventListener('click',()=>openProductModal(op.dataset.cmpOpen));
 }
 window.gmtCompareCandidates=gmtCompareCandidates;
+/* (CAT-F34 · سجلّ المالك 3078/3079) رمز المنتج + أين يجده الزبون على غرضه ليطابقه — للبطارية والشاحن والهود والفلتر/الغطاء والمراوح فقط */
+function gmtPartCode(name, specs){
+  const n=String(name||''), rows=Array.isArray(specs)?specs:[], val=l=>rows.filter(r=>r&&String(r.label||'').trim()===l).map(r=>String(r.value||'')).join(' ');
+  if(/كومبو|combo|مع |\+|واقي|guard|holder|قبضة|grip/i.test(n)) return null;
+  const type=/مراوح|propell/i.test(n)?'prop':/شاحن|charger|\bLC-?E\d/i.test(n)?'charger':/هود|\bhood\b/i.test(n)?'hood':/فلتر|filter|غطا|\bcap\b/i.test(n)?'glass':/بطاري|battery|\b(?:LP|NP)[- ]?[EF]\d/i.test(n)?'battery':'';
+  if(!type) return null;
+  const RX={ prop:/\b\d{4}[FS]?\b/, charger:/\b(?:LC|LP)[- ]?E\d+[A-Z]*\b/i, battery:/\b(?:LP[- ]?E\d+[A-Z]*|NP[- ]?F?\d{3}|BWX\d{3}[-\d.]*\d|F5[57]0(?:\/F5[57]0)?)\b/i, hood:/\b(?:EW|ET|ES)[-－ ]?\d+[A-Z]*(?: ?I{2,3}\b)?/i, glass:null }[type];
+  let code=val('رمز القطعة').trim();
+  if(!code&&RX){ const m=(val('الموديل')+' '+n).replace(/lens|hood/gi,' ').match(RX); if(m) code=m[0].toUpperCase().replace(/^(LP|LC|NP|EW|ET|ES)[ －]/,'$1-'); }
+  let label=code?'رمز المنتج: '+code:'';
+  if(!label&&(type==='glass'||type==='hood')){ const m=(n+' '+val('الموديل')).match(/(\d{2}) ?mm\b/i); if(m) label='القياس: '+m[1]+'mm'; }
+  if(!label) return null;
+  const hint={ battery:'قارنه بالرمز المطبوع على ملصق بطاريتك الحالية.', charger:'قارن رمز البطارية المطبوع على بطاريتك بالرمز الذي يشحنه هذا الشاحن.',
+    hood:'تجد رمز الهود مطبوعاً على الهود الأصلي، أو في دليل عدستك.', glass:'تجد قطر العدسة مكتوباً على مقدّمتها أو خلف غطائها بجانب الرمز Ø.', prop:'تجد الرمز مطبوعاً على ريشة المروحة قرب المحور.' };
+  return { type, label, hint: (!code&&type==='hood')?hint.glass:hint[type] };
+}
+function _renderPartCode(name, specs){
+  const el=document.getElementById('pm-partcode'); if(!el) return; const c=gmtPartCode(name, specs);
+  el.classList.toggle('hidden',!c); el.querySelector('[data-pc-code]').textContent=c?c.label:''; el.querySelector('[data-pc-hint]').textContent=c?c.hint:'';
+}
 function escHtml(s){ /* (٨ ث) نسخةٌ واحدة: GMTUtil.esc في gmt-core.js */ return GMTUtil.esc(s); }
 
 const _sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
@@ -2835,6 +2855,7 @@ function createModals(){
                 <div id="product-modal-description" class="text-sm text-gray-600 leading-relaxed mb-4 hidden whitespace-pre-line"></div>
                 <button type="button" id="pm-desc-more" class="hidden" onclick="pmDescToggle()">عرض المزيد</button>
                 <!-- (TASK-0162) جدول المواصفات — من الجرد عبر الجسر -->
+                <!-- (CAT-F34) رمز المنتج ومكانه على غرض الزبون --><div id="pm-partcode" class="mb-3 hidden rounded-xl border border-amber-200 bg-amber-50 px-3 py-2"><div data-pc-code class="text-sm font-black text-gray-800"></div><div data-pc-hint class="text-xs font-bold text-gray-600 mt-0.5"></div></div>
                 <div id="product-modal-specs" class="mb-4 hidden"><div class="font-bold text-sm mb-2">المواصفات</div><div data-specs-body></div></div><div id="pm-net" class="mb-4 hidden"></div><div id="pm-compare" class="mb-4 hidden"></div>
                 <div id="product-modal-video-wrap" class="hidden mt-3"></div>
                 <div id="product-modal-ig-wrap"    class="hidden mt-2 mb-1"></div>
@@ -3289,6 +3310,7 @@ function openProductModal(productId, opt){
       const sh=(window.GMTSpecs&&((Array.isArray(prod.specs)&&prod.specs.length)||prod.compat))?GMTSpecs.tableHTML(Array.isArray(prod.specs)?prod.specs:[],{compat:prod.compat||'',marks:false}):'';   /* (seq 281) التوافق وحده يكفي ليظهر — «في البداية كل التوافق» */   /* (TASK-0234) بلا «≈» للزبون */
       specsEl.querySelector('[data-specs-body]').innerHTML=sh; specsEl.classList.toggle('hidden',!sh);
     }
+    _renderPartCode(prod.name, prod.specs);
     try{ _renderCompare(prod); }catch(_){}
 
     // كود المنتج (الباركود) — يظهر فقط إن وُجد، لنسخه والبحث عنه في الجرد
@@ -3533,6 +3555,7 @@ function _pmVariantInfo(prod, v){
     const sh=(Array.isArray(specs)&&specs.length)||compat?GMTSpecs.tableHTML(Array.isArray(specs)?specs:[],{compat:compat,marks:false}):'';
     const tag=(o.specs||o.compat)?`<div style="font-size:12px;font-weight:800;color:#047857;margin-bottom:6px">🎯 مواصفات الخيار: ${escHtml(o.name||'')}</div>`:'';
     specsEl.querySelector('[data-specs-body]').innerHTML=tag+sh; specsEl.classList.toggle('hidden',!sh);
+    _renderPartCode((prod.name||'')+' '+(o.name||''), specs);
     const codeEl=document.getElementById('product-modal-code'), codeWrap=document.getElementById('product-modal-code-wrap');
     if(o.barcode&&codeEl&&codeWrap){ codeEl.textContent=o.barcode; codeWrap.classList.remove('hidden'); codeWrap.style.display='flex'; }
 }
