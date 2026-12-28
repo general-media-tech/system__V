@@ -105,9 +105,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="stylesheet" href="gmt-layout.css?v=20261215b159"><!-- (SH-D09 · ORD-D08b) مكوّن تخطيط اللابتوب -->
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b1934"></script>
+<script src="gmt-tools.js?v=20261215b2086"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2024"></script>
+<script src="gmt-account.js?v=20261215b2091"></script>
 <style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
 @media (max-width:640px){
   .ord-top{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -150,7 +150,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b1644"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261215b1964"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b1941"></script><!-- (ACC-D14) سعر الصرف المركزي -->
@@ -173,7 +173,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-push.js?v=20261215b1915" defer></script>
   <script src="gmt-inbox.js?v=20261215b1402" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1522"></script>
-  <script src="gmt-auth.js?v=20261215b2021"></script>
+  <script src="gmt-auth.js?v=20261215b2091"></script>
 <script src="gmt-shipping-offices.js?v=20261215b2024"></script>
 <script src="gmt-carrier-profile.js?v=20261220a1"></script>
 <script src="gmt-satlabel.js?v=20261213ord04"></script>
@@ -198,7 +198,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-suggest.js?v=20261215b2054"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2054"></script>
+  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2091"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -1575,6 +1575,31 @@ async function rcptImgOf(o) {
         return (row && row.receipt_img) || '';
     } catch (_) { return ''; }
 }
+/* (seq 3028 «لما راح البوت القديم راحت الإيصالات») نسخة دائمة خاصّة من صورة الإيصال داخل النظام (po-docs — بتنفتح للإدارة برابط مؤقّت) */
+function rcptArch(o) { const a = o && o.receipt_meta && o.receipt_meta.archive; return Array.isArray(a) ? a.filter(x => x && x.p) : []; }
+async function ordArchiveImg(id, durl) {
+    const blob = await (await fetch(durl)).blob();
+    const sum = await crypto.subtle.digest('SHA-1', await blob.arrayBuffer());
+    const hash = Array.from(new Uint8Array(sum)).map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+    const path = 'po/rcpt-' + String(id).replace(/[^A-Za-z0-9_-]/g, '') + '/' + hash + '.jpg';
+    const r = await fetch(`${SUPA_URL}/storage/v1/object/po-docs/${path}`, { method: 'POST', body: blob,
+        headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'false' } });
+    if (!r.ok) { const t = await r.text().catch(() => ''); if (r.status !== 409 && !/Duplicate|already exists/i.test(t)) throw new Error('HTTP ' + r.status); }
+    return path;
+}
+/* بيرجّع receipt_meta مع مسارات النسخ (القديمة + الجديدة) · ok=false ⇐ صورة وحدة على الأقلّ ما انحفظت */
+async function ordKeepReceipts(id, meta, imgs, before) {
+    const list = rcptArch({ receipt_meta: before }).concat(rcptArch({ receipt_meta: meta }));
+    let ok = true;
+    for (const img of imgs) {
+        if (!img) continue;
+        try { const p = await ordArchiveImg(id, img); if (!list.some(x => x.p === p)) list.push({ p, at: new Date().toISOString() }); }
+        catch (e) { ok = false; console.warn('[GMT] تعذّر حفظ النسخة الدائمة للإيصال', e && e.message); }
+    }
+    const out = Object.assign({}, meta || before || {});
+    if (list.length) out.archive = list.filter((x, i) => list.findIndex(y => y.p === x.p) === i);
+    return { ok, meta: out };
+}
 /* (ARC-MD-06#19) قراءةٌ كاملة صفحةً صفحة — Supabase يقطع عند 1000 صفّ بصمت مهما كان limit (يرمي عند الفشل) */
 function ordersFetchAll(path, lim) {
     if (window.GMTFetchAll) return GMTFetchAll(GMTFetchAll.rest(SUPA_URL, SB_HEADERS), path);
@@ -1673,7 +1698,14 @@ function _ordersSync() {
         window.__ordersSyncApi = GMTSync.wrap({ table: TABLE, base: SUPA_URL, headers: SB_HEADERS });
     return window.__ordersSyncApi;
 }
+/* (seq 3027 «ما عم بلاقي الاسم بتيليغرام») اسم منسوخ من واتساب فيه حروف مخفية (علامات اتجاه · تطويل) ⇒ البحث ما بيلاقيه */
+const ORD_HIDDEN = /[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u061c\u0640]/g;
+function ordCleanText(d) {
+    if (d && !Array.isArray(d)) ['name', 'phone', 'address'].forEach(k => { if (typeof d[k] === 'string') d[k] = d[k].replace(ORD_HIDDEN, '').replace(/[ \t]{2,}/g, ' ').trim(); });
+    return d;
+}
 async function sbInsert(data) {
+    ordCleanText(data);
     /* (A1212) أوردر جديد من مستند (?fromdoc=) ⇐ الرابط بينحفظ معه */
     if (window.__pendingDoc && data && !Array.isArray(data)) { Object.assign(data, window.__pendingDoc.fields || {}); window.__pendingDoc = null; }
     const api = _ordersSync();
@@ -1825,6 +1857,7 @@ function ordFixed(id, data) {
     return ORD_FIX.filter(k => k in data && has(o[k]) && !_ouSame(o[k], data[k]));
 }
 async function sbUpdate(id, data, opt) {
+    ordCleanText(data);
     { const f = ordFixed(id, data); if (f.length) throw new Error('تعديل ' + f.map(k => OU_LBL[k] || k).join('، ') + ' للأدمن بس'); }
     _ouRecord(id, data);
     return _sbUpdateRaw(id, data, opt);
@@ -2665,7 +2698,7 @@ function otherButtonsHTML(o, c, actionBtn) {
                     class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors shrink-0" title="رسالة الشكر والتقييم">
                 <i data-lucide="heart-handshake" class="w-4 h-4"></i>
             </button>` : '');
-    add(hasRcpt(o) ? `<button onclick="viewReceipt(${o.id})" data-hint="صورة إيصال الشحن المرفوعة — محفوظة مؤقّتاً وتُمسح تلقائياً عند تأكيد التحصيل."
+    add((hasRcpt(o) || rcptArch(o).length) ? `<button onclick="viewReceipt(${o.id})" data-hint="صورة إيصال الشحن — بعد التحصيل بتنفتح من النسخة الدائمة للإدارة."
                     class="w-10 h-10 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center text-amber-600 hover:bg-amber-100 transition-colors shrink-0" title="عرض إيصال الشحن">
                 ${rcptIcon()}
             </button>` : '');
@@ -2744,7 +2777,7 @@ function cardMoreItems(o) {
     }
     /* (ORD-F04 · A1163 «تبليغ بلا أثر») كلّ مراسلة (المُرسِل · مكتب الوجهة · الزبون · المرتجع) بتنسجّل ⇐ مين · إيمتى · لمين · شو */
     if (later) items.push({ ic: '📜', t: 'سجلّ المراسلات', off: 'مين راسل مين وإيمتى — المُرسِل · مكتب الوجهة · الزبون', on: 'openContactLog(' + o.id + ')' });
-    if (hasRcpt(o)) items.push({ ic: '📦', t: 'عرض إيصال الشحن', on: 'viewReceipt(' + o.id + ')' });   // (TASK-0152) لا 🧾 (توحي بفاتورة)
+    if (hasRcpt(o) || rcptArch(o).length) items.push({ ic: '📦', t: 'عرض إيصال الشحن', on: 'viewReceipt(' + o.id + ')' });   // (TASK-0152) لا 🧾 (توحي بفاتورة)
     /* (برومبت «الماسح الضوئي الذكي» خامساً) مسح/إرفاق إيصالٍ لأوردرٍ موجود — لا يغيّر حالته. للمشحون فما بعد
        (قبل الشحن يُرفق الإيصال من «تأكيد الشحن» نفسه، وقائمة «قيد التجهيز» تبقى كما طلبتَ: ربط فاتورة النقل فقط) */
     if (later) items.push({ ic: '📄', t: hasRcpt(o) ? 'مسح إيصال شحنٍ جديد لهذا الأوردر' : 'مسح إيصال الشحن وإرفاقه بالأوردر',
@@ -5465,6 +5498,7 @@ async function confirmReceiptAttach() {
     const data = { receipt_img: durl, receipt_at: new Date().toISOString(), receipt_meta: await buildReceiptMeta(o, keep, company, tracking) };
     if (tracking && tracking !== String(o.tracking_number || '').trim()) data.tracking_number = tracking;
     if (company && company !== o.shipping_company) data.shipping_company = company;
+    data.receipt_meta = (await ordKeepReceipts(o.id, data.receipt_meta, [durl], o.receipt_meta)).meta;
     await sbUpdateOrThrow(o.id, data);
     orders[idx] = { ...o, ...data };
     if (company === MUFTI_CO) {
@@ -5607,6 +5641,7 @@ async function confirmShippingRun() {
             data.receipt_img = durl;
             data.receipt_at  = new Date().toISOString();
             data.receipt_meta = await buildReceiptMeta(orders[idx], _keep, company, tracking);
+            data.receipt_meta = (await ordKeepReceipts(shipOrderId, data.receipt_meta, [durl], orders[idx].receipt_meta)).meta;
         } else if (durl) {
             console.warn('[GMT] صورة الإيصال كبيرة بعد الضغط — لن تُحفظ محلياً (تبقى في تيليجرام)');
         }
@@ -6024,7 +6059,7 @@ window.executeConfirm = async () => {
     const isZero = o && ((Number(o.price) || 0) === 0 || collectOf(o) === 0);
     const newStatus = (type === 'delivered' && isZero) ? 'completed' : type;
     // (2026-08-26) صورة الإيصال مؤقّتة: تُمسح فور اكتمال الطلب — تخفيفاً على القاعدة.
-    //   النسخة الدائمة تبقى في تيليجرام.
+    //   (seq 3028) النسخة الدائمة بتنحفظ بتخزين النظام الخاصّ قبل المسح (وتيليجرام نسخة تانية).
     const _lockMsg = await ordersLockBlock(o, newStatus);
     if (_lockMsg) { ordersLockShow(_lockMsg, o); return; }
     const patch = { status: newStatus };
@@ -6032,8 +6067,15 @@ window.executeConfirm = async () => {
         patch.receipt_img = null;
         patch.receipt_at  = null;
         /* النسخ السابقة المحتفَظ بها مؤقّتةٌ مثلها — تُمسح صورها، وتبقى بيانات التحقّق ومكان الأصل في تيليغرام */
-        if (o.receipt_meta && Array.isArray(o.receipt_meta.prev) && o.receipt_meta.prev.length)
-            patch.receipt_meta = { ...o.receipt_meta, prev: o.receipt_meta.prev.map(p => ({ ...p, img: null })), cleared_at: new Date().toISOString() };
+        const prevImgs = ((o.receipt_meta && o.receipt_meta.prev) || []).map(p => p && p.img).filter(Boolean);
+        const cur = await rcptImgOf(o);
+        const kept = await ordKeepReceipts(id, null, [cur].concat(prevImgs), o.receipt_meta);
+        if (cur && kept.ok) {                                  // (seq 3028) ما بتنمسح إلا بعد ما تنحفظ النسخة الدائمة
+            patch.receipt_meta = { ...kept.meta, cleared_at: new Date().toISOString() };
+            if (prevImgs.length) patch.receipt_meta.prev = o.receipt_meta.prev.map(p => ({ ...p, img: null }));
+        } else {
+            delete patch.receipt_img; delete patch.receipt_at;
+        }
     }
     try {
         /* (SH-F12) جهازين بيأكّدوا الاستلام/التحصيل لنفس الأوردر ⇒ واحد بس (الحالة لازم تكون لسّا متل ما شفتها) ⇐ التحصيل ما بينضاف للصندوق مرّتين */
@@ -7923,11 +7965,20 @@ function receiptMetaHTML(o) {
 /* ══ عارض إيصال الشحن داخل الأوردرات (بدل البحث في تيليجرام) ══ */
 window.viewReceipt = async (id) => {
     const o = orders.find(x => x.id == id);
-    if (!hasRcpt(o)) { showToast('لا توجد صورة إيصال محفوظة لهذا الطلب', 'err'); return; }
+    if (!hasRcpt(o)) {
+        const last = rcptArch(o).slice(-1)[0];
+        if (!last || !window.GMTPoDocs) { showToast('لا توجد صورة إيصال محفوظة لهذا الطلب', 'err'); return; }
+        try { const url = await GMTPoDocs.urlOf(last.p); if (url) rcptViewerShow(o, url, 'نسخة دائمة خاصّة داخل النظام (رابط مؤقّت للإدارة).'); }
+        catch (e) { showToast(e.message, 'err'); }
+        return;
+    }
     if (!o.receipt_img) {                                         // (TASK-0179) لا تأتي مع التحديث الدوري ⇒ تُجلب الآن
         showToast('⏳ جارٍ فتح الإيصال…', 'inf');
         if (!(await rcptImgOf(o))) { showToast('تعذّر جلب صورة الإيصال — تحقّق من الاتصال وأعد المحاولة', 'err'); return; }
     }
+    rcptViewerShow(o, o.receipt_img, 'بتنمسح من الأوردر عند «تم التحصيل» بعد حفظ النسخة الدائمة.');
+};
+function rcptViewerShow(o, src, note) {
     const age = o.receipt_at ? Math.max(0, Math.round((Date.now() - new Date(o.receipt_at)) / 86400000)) : null;
     const old = document.getElementById('receiptViewer'); if (old) old.remove();
     const w = document.createElement('div');
@@ -7941,19 +7992,18 @@ window.viewReceipt = async (id) => {
           <p class="text-[11px] text-gray-400 font-bold">${escH(o.serial_code || '#' + o.id)}${age !== null ? ' · منذ ' + age + ' يوم' : ''}</p></div>
           <button onclick="document.getElementById('receiptViewer').remove()" class="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 font-black">✕</button>
         </div>
-        <img src="${o.receipt_img}" class="w-full max-h-[65vh] object-contain bg-gray-50" alt="إيصال الشحن">
+        <img src="${escH(src)}" class="w-full max-h-[65vh] object-contain bg-gray-50" alt="إيصال الشحن">
         ${receiptMetaHTML(o)}
         <div class="px-4 py-3 flex gap-2">
-          <a href="${o.receipt_img}" download="receipt-${escH(o.serial_code || o.id)}.jpg"
+          <a href="${escH(src)}" target="_blank" download="receipt-${escH(o.serial_code || o.id)}.jpg"
              class="flex-1 text-center bg-gray-800 text-white py-2.5 rounded-xl text-xs font-black">⬇️ تنزيل</a>
           <button onclick="document.getElementById('receiptViewer').remove()"
              class="px-5 bg-gray-100 text-gray-600 py-2.5 rounded-xl text-xs font-black">إغلاق</button>
         </div>
-        <p class="px-4 pb-3 text-[10px] text-amber-600 font-bold text-center">
-          نسخة مؤقّتة للتسهيل — تُمسح تلقائياً عند «تم التحصيل». النسخة الدائمة في تيليجرام.</p>
+        <p class="px-4 pb-3 text-[10px] text-amber-600 font-bold text-center">${escH(note)}</p>
       </div>`;
     document.body.appendChild(w);
-};
+}
 
 /* ══ فتح محادثة واتساب — بزنس أولاً (2026-08-26 · طلب المالك) ══
    «بكل مرّة بيسألني أي واتساب أختار» ⇒ نستهدف **واتساب بزنس** مباشرة على أندرويد
@@ -13497,14 +13547,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2054"></script>
-<script src="gmt-selfcheck.js?v=20261215b1212"></script>
+<script src="gmt-pwa.js?v=20261215b2091"></script>
+<script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2025"></script>
+<script src="gmt-brain.js?v=20261215b2081"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2054"></script>
+<script src="gmt-whatsnew.js?v=20261215b2091"></script>
 <script src="gmt-refresh.js?v=20261215b2025"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

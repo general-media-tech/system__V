@@ -346,9 +346,12 @@
   function pickInv(msg, o) {
     var p = g.GMTAsk.choose(msg, o), b = [].slice.call(doc.querySelectorAll('.gmtask-ov .gmtask-b')).pop(), r = b && b.parentNode;
     if (r) { r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch'; [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; }); }
+    /* (PUR-F99) الاسم بالأوّل ورقم النظام صغير تحته — بلاه فاتورتين من نفس المورّد بنفس اليوم بيطلعوا متل بعض */
+    if (r) (o.choices || []).forEach(function (c, i) { var e = r.querySelectorAll('.gmtask-b')[i]; if (!c.num || !e) return; var m = doc.createElement('small'); m.dir = 'ltr'; m.setAttribute('data-inv-num', c.num); m.style.cssText = 'display:block;font-size:11px;font-weight:600;opacity:.8'; m.textContent = c.num; e.appendChild(m); });
     return p;
   }
   function invTxt(x) { return (globalThis.GMTPoName?GMTPoName.of(x.inv):(x.inv.inv_number||'#'+x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+  function invNum(x) { return String(x.inv.inv_number || '#' + x.inv.id); }
   async function linkTo(s, x) {
     var R = g.GMTSerialReceive, line = Object.assign({}, x.line); await R.boughtDates([line]);
     var p = { purchase_invoice_id: x.inv.id, purchase_ref: x.inv.inv_number || null, purchased_at: R.dayOf(x.inv, line) }; if (x.cost) p.purchase_cost = x.cost;
@@ -358,7 +361,7 @@
   async function linkInvoice(s) {
     var L = await invoicesFor(String(s.product_id));
     if (!L.length) { await g.GMTAsk.alert('ما لقينا فاتورة شراء واصلة فيها هالمنتج ولسّا إلها مكان. اكتب الكلفة والتاريخ بـ«✏️ الكلفة والتاريخ».', { title: '🧾 فاتورة الشراء' }); return false; }
-    var k = await pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }) });
+    var k = await pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }) });
     if (k == null) return false; await linkTo(s, L[Number(k)]); say('🧾 انربطت بـ' + (L[Number(k)].inv.inv_number || '')); return true;
   }
   /* (PUR-F72 · seq 2537 «عندي أكتر من فلاش … السيريال نمبر يتبع لفاتورة الشراء») بعد تسجيل الأرقام: سؤال واحد «من أيّ فاتورة هالقطع؟»
@@ -367,7 +370,7 @@
     var q = codes.map(function (c) { return '"' + String(c).replace(/["\\]/g, '') + '"'; }).join(','), done = 0, pid = String(p.id);
     var S = (await api('GET', 'gmt_serials?code=in.(' + encodeURIComponent(q) + ')&status=eq.in_stock&purchase_invoice_id=is.null&select=' + SCOLS)) || [], L = S.length ? await invoicesFor(pid) : [];
     if (!L.length) return 0;
-    var ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
+    var ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
     if (S.length > 1) {
       var F = L.filter(function (x) { return x.left >= S.length; });
       if (F.length) {

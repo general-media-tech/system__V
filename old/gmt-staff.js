@@ -9668,17 +9668,75 @@ row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device
 catch (_) { }
 return row;
 }
+var batch = null;
 function log(e) {
-return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_b) {
-return [2, post(rowOf(e))];
+var _this = this;
+var row;
+try {
+row = rowOf(e);
+}
+catch (err) {
+return Promise.reject(err);
+}
+if (!batch) {
+var b_2 = batch = { rows: [], p: null };
+b_2.p = Promise.resolve().then(function () { return __awaiter(_this, void 0, void 0, function () {
+var ok, out, _b, _c, r, _e, _f, e_60_1;
+var e_60, _g;
+return __generator(this, function (_j) {
+switch (_j.label) {
+case 0:
+batch = null;
+if (!(b_2.rows.length < 2)) return [3, 2];
+return [4, post(b_2.rows[0])];
+case 1: return [2, [_j.sent()]];
+case 2: return [4, post(b_2.rows, true)];
+case 3:
+ok = _j.sent();
+if (ok !== null)
+return [2, b_2.rows.map(function () { return ok; })];
+out = [];
+_j.label = 4;
+case 4:
+_j.trys.push([4, 9, 10, 11]);
+_b = __values(b_2.rows), _c = _b.next();
+_j.label = 5;
+case 5:
+if (!!_c.done) return [3, 8];
+r = _c.value;
+_f = (_e = out).push;
+return [4, post(r)];
+case 6:
+_f.apply(_e, [_j.sent()]);
+_j.label = 7;
+case 7:
+_c = _b.next();
+return [3, 5];
+case 8: return [3, 11];
+case 9:
+e_60_1 = _j.sent();
+e_60 = { error: e_60_1 };
+return [3, 11];
+case 10:
+try {
+if (_c && !_c.done && (_g = _b.return)) _g.call(_b);
+}
+finally { if (e_60) throw e_60.error; }
+return [7];
+case 11: return [2, out];
+}
+});
 }); });
+}
+var b = batch, i = b.rows.push(row) - 1;
+return b.p.then(function (a) { return a[i]; });
 }
 function logMany(list) {
 return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_b) {
 return [2, list && list.length ? post(list.map(rowOf)) : true];
 }); });
 }
-function post(row) {
+function post(row, quiet) {
 return __awaiter(this, void 0, void 0, function () {
 var _b, url, key, r, d, err_5;
 return __generator(this, function (_c) {
@@ -9700,6 +9758,8 @@ body: JSON.stringify(row)
 case 2:
 r = _c.sent();
 if (!!r.ok) return [3, 4];
+if (quiet && r.status === 400)
+return [2, null];
 return [4, r.text().catch(function () { return ''; })];
 case 3:
 d = _c.sent();

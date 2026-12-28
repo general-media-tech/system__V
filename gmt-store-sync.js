@@ -32,25 +32,48 @@
   }
   /* تعديلات المتجر من هالصفحة ورا بعض: سوا كانوا يتصادموا على updated_at وينعاد تنزيل ورفع السجلّ كلّه */
   let _line = Promise.resolve();
-  function edit(fn) { const p = _line.then(() => editNow(fn)); _line = p.catch(() => {}); return p; }
+  function edit(fn, o) { const p = _line.then(() => editNow(fn, o || {})); _line = p.catch(() => {}); return p; }
+  /* (INV-F84) لباقي الملفات (المواصفات · صفحة التعديل · المشابهات): نفس الدور ونفس الشرط.
+     fn(المنتجات الطازجة) ⇐ { products, … } بينكتب وبيرجع هو نفسه · بلا products ⇐ ما بينكتب شي وبيرجع متل ما هو (أو null). بتنعاد fn إذا جهاز تاني كتب بالنصّ.
+     msg: { read(status) · none · conflict } نصوص الخطأ عند كلّ شاشة. ما نجح ⇐ بيرمي خطأ */
+  async function write(fn, msg) {
+    const r = await edit(async prods => { const x = await fn(prods); return x && x.products ? Object.assign({}, x, { changed: true }) : { changed: false, out: x || null }; }, Object.assign({ own: true }, msg));
+    if (!r.changed) return r.out;
+    try { localStorage.removeItem('sbc_store'); } catch (_) {}
+    return r;
+  }
+  /* شاشة كتبت قائمة بالمتجر بإيدها ⇐ قيمها هي الحكم: سعر/اسم الجرد الناطر من قبلها ما بينكتب فوق هالقائمة (باقي المنتجات بتضلّ ناطرة) */
+  let _seq = 0; const _own = new Map(), _qAt = new Map();
+  /* بس يلي الشاشة غيّرته فعلاً (سعر القائمة · سعر خيار · الاسم): حفظ صورة أو مواصفات ما بيسقّط سعر ناطر */
+  const valsOf = x => [].concat(...((x && x.options) || []).map(o => (o && o.values) || [])).filter(v => v && v.inv_id);
+  function markOwn(prev, next) {
+    const had = new Set(prev), was = new Map(prev.map(x => [String(x && x.id), x])), n = ++_seq;
+    next.forEach(x => {
+      if (!x || had.has(x)) return; const o = was.get(String(x.id)) || {}, k = x.id + '|';
+      if (Number(o.price || 0) !== Number(x.price || 0)) _own.set('p' + k, n);
+      if (String(o.name || '') !== String(x.name || '')) _own.set('n' + k, n);
+      const ov = new Map(valsOf(o).map(v => [String(v.inv_id), Number(v.price || 0)]));
+      valsOf(x).forEach(v => { if (ov.get(String(v.inv_id)) !== Number(v.price || 0)) _own.set('p' + k + v.inv_id, n); });
+    });
+  }
   /* يقرأ المتجر، يطبّق fn على القائمة، ويكتب بشرط التزامن (٣ محاولات) */
-  async function editNow(fn) {
+  async function editNow(fn, o) {
     const s = S(); if (!s) throw new Error('لا مفاتيح المتجر');
     const H = { apikey: s.key, Authorization: 'Bearer ' + s.key };
     for (let i = 0; i < 3; i++) {
       const g = await bigFetch(s.url + '/rest/v1/gmt_store?id=eq.1&select=id,updated_at,products', { headers: H });
-      if (!g.ok) throw new Error('قراءة المتجر HTTP ' + g.status);
-      const rec = ((await g.json()) || [])[0]; if (!rec) return { changed: false };   /* لا سجلّ متجر ⇒ لا شيء يُزامَن */
+      if (!g.ok) throw new Error(o.read ? o.read(g.status) : 'قراءة المتجر HTTP ' + g.status);
+      const rec = ((await g.json()) || [])[0]; if (!rec && o.none) throw new Error(o.none); if (!rec) return { changed: false };   /* لا سجلّ متجر ⇒ لا شيء يُزامَن */
       const prods = Array.isArray(rec.products) ? rec.products : [];
-      const res = fn(prods.slice());
+      const res = await fn(prods.slice());
       if (!res || !res.changed) return res || { changed: false };
       let url = s.url + '/rest/v1/gmt_store?id=eq.1&select=id'; const body = { products: res.products };
       if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
       const w = await bigFetch(url, { method: 'PATCH', __gmtSyncWrite: true, headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
       if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-      const rows = await w.json().catch(() => null); if (Array.isArray(rows) && rows.length) return res;
+      const rows = await w.json().catch(() => null); if (Array.isArray(rows) && rows.length) { if (o.own) markOwn(prods, res.products); return res; }
     }
-    throw new Error('المتجر يتغيّر من جهةٍ أخرى — أعد المحاولة');
+    throw new Error(o.conflict || 'المتجر يتغيّر من جهةٍ أخرى — أعد المحاولة');
   }
   const linked = (p, inv, sid) => (inv && String(p.inv_id || '') === String(inv)) || (sid && String(p.id) === String(sid));
 
@@ -302,12 +325,12 @@
   const _pq = new Map(), _nq = new Map(); let _pt = null;
   function queuePrice(id, price) {
     if (id == null || !(Number(price) >= 0)) return;
-    _pq.set(String(id), Number(price)); clearTimeout(_pt); _pt = setTimeout(flushPrices, 2000);
+    _pq.set(String(id), Number(price)); _qAt.set('p' + id, ++_seq); clearTimeout(_pt); _pt = setTimeout(flushPrices, 2000);
   }
   /* (TASK-0340 · المالك seq 575 «أيّ تغيير في أيّ مكان يؤدّي إلى الكلّ … الاسم أو الصورة أو ترتيب الصور أو السعر») */
   function queueName(id, name) {
     if (id == null || !String(name || '').trim()) return;
-    _nq.set(String(id), String(name).trim()); clearTimeout(_pt); _pt = setTimeout(flushPrices, 2000);
+    _nq.set(String(id), String(name).trim()); _qAt.set('n' + id, ++_seq); clearTimeout(_pt); _pt = setTimeout(flushPrices, 2000);
   }
   /* ══ (PUR-F33) المنتج يلي انسعّر وقائمته بقسم «منتجات مخفية» ⇒ بتنتقل لقسم إخوته لحالها.
      قبل: gmt_store_promote_stubs بترقّي المخفي إذا كان بلا صور بس؛ يلي إله صورة وسعره صفر كان يضلّ مخفي بعد ما ينسعّر.
@@ -339,7 +362,7 @@
   async function flushNow() {
     if (!_pq.size && !_nq.size) return { changed: false };
     const batch = new Map(_pq); _pq.clear();
-    const names = new Map(_nq); _nq.clear();
+    const names = new Map(_nq); _nq.clear(); const at = new Map(_qAt);
     const d = M(); let urls = {}; const inv = {}, sibs = {};
     try {
       const ids = [...new Set([...batch.keys(), ...names.keys()])].filter(x => /^[0-9a-f-]{8,}$/i.test(x));
@@ -357,23 +380,23 @@
         let changed = false; const touched = [], shown = [];
         const out = prods.map(sp => {
           if (!sp) return sp;
-          let next = sp;
-          const own = [...batch.keys()].find(id => String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id]));
+          let next = sp; const live = (k, id, val) => !(_own.get(k + sp.id + '|' + (val ? id : '')) > (at.get(k + id) || 0));
+          const own = [...batch.keys()].find(id => live('p', id) && (String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id])));
           if (own != null && Number(sp.price || 0) !== batch.get(own) && !famIds(sp).length) {
             next = Object.assign({}, next, { price: batch.get(own) }); changed = true; touched.push(sp.name || sp.id);
             const up = batch.get(own) > 0 && !(Number(sp.price) > 0) ? unhide(sp, inv[own], sibs[(inv[own] || {}).cat_main] || [], prods) : null;
             if (up) { Object.assign(next, up); shown.push(sp.name || sp.id); }
           }
           /* الاسم: قائمةٌ لمنتجٍ واحد فقط (العائلة اسمها اسم المجموعة «فلتر UV» — لا يُستبدل باسم أحد أقطارها) */
-          const ownN = [...names.keys()].find(id => String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id]));
+          const ownN = [...names.keys()].find(id => live('n', id) && (String(sp.inv_id || '') === id || (urls[id] && String(sp.id) === urls[id])));
           if (ownN != null && !famIds(sp).length && String(sp.name || '') !== names.get(ownN)) {
             next = Object.assign({}, next, { name: names.get(ownN) }); changed = true; touched.push(names.get(ownN));
           }
-          if (famIds(sp).some(id => batch.has(id))) {
+          if (famIds(sp).some(id => batch.has(id) && live('p', id, 1))) {
             let fc = false;
             const options = (next.options || []).map(o => {
               const values = (o.values || []).map(v => {
-                if (!v || !batch.has(String(v.inv_id || ''))) return v;
+                if (!v || !batch.has(String(v.inv_id || '')) || !live('p', String(v.inv_id), 1)) return v;
                 const np = priceFor(v, batch.get(String(v.inv_id))); if (Number(v.price || 0) === np) return v;
                 fc = true; return Object.assign({}, v, { price: np });
               });
@@ -508,5 +531,5 @@
     return n;
   }
 
-  global.GMTStoreSync = { removeFor, mergeInto, sidOf, famIds, familyOf, imgsAfter, listingImagesToInv, setValueFields, invPriced, withInvPrices, homeBuild, homeUrl, homePublish, homeRefreshIfStale, queuePrice, queueName, flushPrices, refreshIncoming, listingToInv };
+  global.GMTStoreSync = { write, removeFor, mergeInto, sidOf, famIds, familyOf, imgsAfter, listingImagesToInv, setValueFields, invPriced, withInvPrices, homeBuild, homeUrl, homePublish, homeRefreshIfStale, queuePrice, queueName, flushPrices, refreshIncoming, listingToInv };
 })(window);

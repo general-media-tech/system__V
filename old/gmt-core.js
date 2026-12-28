@@ -1489,6 +1489,16 @@ return { url: url, key: key };
 };
 var ETA_BASE_MIN = 24, ETA_BASE_MAX = 32;
 var ETA_EXTRA_H = 9;
+var ETA_DAYS = { 'سات': [3, 5], 'القدموس': [3, 5], 'الرافدين': [4, 7], 'هافال': [4, 7] };
+function etaDays(company) {
+var c = _norm(company), k;
+if (!c)
+return null;
+for (k in ETA_DAYS)
+if (k === 'سات' ? /(^|\s)سات(\s|$)|(^|[^a-z])sat([^a-z]|$)/i.test(c) : c.indexOf(_norm(k)) !== -1)
+return ETA_DAYS[k];
+return null;
+}
 var ETA_SLOW_COMPANIES = ['القدموس', 'الفاتح', 'الرافدين', 'هافال'];
 var ETA_SLOW_ROOTS = ['السويداء', 'طرطوس', 'اللاذقية'];
 var _slowCities = null;
@@ -1555,6 +1565,8 @@ return Object.keys(map).some(function (k) { return a.indexOf(k) !== -1; });
 },
 extraFor: function (o) {
 o = o || {};
+if (etaDays(o.shipping_company))
+return 0;
 if (window.GMTEta.isSlowCompany(o.shipping_company))
 return ETA_EXTRA_H;
 if (window.GMTEta.isSlowArea(o.address))
@@ -1563,6 +1575,9 @@ return 0;
 },
 windowFor: function (o) {
 o = o || {};
+var dd = etaDays(o.shipping_company);
+if (dd)
+return { min: dd[0] * 24, max: dd[1] * 24, extra: 0, why: '', days: dd.slice() };
 var byCompany = window.GMTEta.isSlowCompany(o.shipping_company);
 var byArea = !byCompany && window.GMTEta.isSlowArea(o.address);
 var extra = (byCompany || byArea) ? ETA_EXTRA_H : 0;
@@ -1576,7 +1591,7 @@ why: byCompany ? 'شركة ' + String(o.shipping_company || '').trim()
 },
 text: function (o) {
 var w = window.GMTEta.windowFor(o);
-return w.min + '–' + w.max + ' ساعة';
+return w.days ? w.days[0] + '–' + w.days[1] + ' أيام' : w.min + '–' + w.max + ' ساعة';
 }
 };
 window.GMTWaitCache = function (maxMs) {
@@ -4911,7 +4926,7 @@ net.last = started;
 if (!/gmt_telemetry/.test(url))
 sniff(url, init);
 if (isWrite && !/gmt_telemetry/.test(url)) {
-sig_1 = method + ' ' + url.split('?')[0] + ' ' + String((init && init.body) || '').slice(0, 80);
+sig_1 = method + ' ' + url.replace(/([?&])updated_at=[^&]*/g, '$1') + ' ' + (init && typeof init.body === 'string' ? init.body : '').replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?/g, '');
 prev = recentWrites.get(sig_1);
 if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url))
 add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
