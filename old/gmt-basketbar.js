@@ -4,7 +4,7 @@ if (g.GMTBasketBar)
 return;
 var doc = g.document, ready = false, prodsP = null, camOn = null;
 var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
-var LIBS = { GMTBlind: ["old/gmt-blind.js", '20261215b1262'], GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ["old/gmt-basketfile.js", '20261219a1'], GMTLazyLib: ["old/gmt-lazylib.js", '20261212a97b'], GMTScan: ["old/gmt-scan.js", '20261212a91'], GMTProdMoves: ["old/gmt-prodmoves.js", '20261212a99'], GMTCustody: ["old/gmt-custody.js", '20261215b369'] };
+var LIBS = { GMTUndoCore: ["old/gmt-undo.js", '20261220a2'], GMTBlind: ["old/gmt-blind.js", '20261215b1262'], GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ["old/gmt-basketfile.js", '20261219a1'], GMTLazyLib: ["old/gmt-lazylib.js", '20261212a97b'], GMTScan: ["old/gmt-scan.js", '20261212a91'], GMTProdMoves: ["old/gmt-prodmoves.js", '20261212a99'], GMTCustody: ["old/gmt-custody.js", '20261215b369'] };
 function isAdmin() { try {
 return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin());
 }
@@ -421,6 +421,11 @@ return [2];
 });
 });
 }
+function redraw() { if (ov) {
+view = 'list';
+syncMeta();
+paintList();
+} paintBtn(); }
 function openSaved(id) {
 return __awaiter(this, void 0, void 0, function () {
 var S, r, ok, _a;
@@ -428,22 +433,31 @@ return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 S = g.GMTBasketStore, r = S.open(id);
-if (!(!r.ok && r.why === 'dirty')) return [3, 4];
-if (!(g.GMTAsk && g.GMTAsk.confirm)) return [3, 2];
-return [4, g.GMTAsk.confirm('السلّة الحاليّة فيها بنود مو محفوظة. بدّك تستبدلها بالمحفوظة؟ (احفظ الحاليّة أوّلاً إذا بدّك ياها)', { title: '📂 سلالي' })];
+return [4, need('GMTUndoCore').catch(function () { })];
 case 1:
-_a = _b.sent();
-return [3, 3];
+_b.sent();
+if (!(!r.ok && r.why === 'dirty')) return [3, 5];
+if (g.GMTBasket.withUndo(function () { return 'انفتحت «' + (g.GMTBasket.meta().name || 'المحفوظة') + '» بدل اللي كانت بالسلّة'; }, function () { r = S.open(id, { force: true }); }, redraw)) {
+if (r.ok) {
+redraw();
+return [2];
+}
+}
+if (!(g.GMTAsk && g.GMTAsk.confirm)) return [3, 3];
+return [4, g.GMTAsk.confirm('السلّة الحاليّة فيها بنود مو محفوظة. بدّك تستبدلها بالمحفوظة؟ (احفظ الحاليّة أوّلاً إذا بدّك ياها)', { title: '📂 سلالي' })];
 case 2:
-_a = true;
-_b.label = 3;
+_a = _b.sent();
+return [3, 4];
 case 3:
+_a = true;
+_b.label = 4;
+case 4:
 ok = _a;
 if (!ok)
 return [2];
 r = S.open(id, { force: true });
-_b.label = 4;
-case 4:
+_b.label = 5;
+case 5:
 if (!r.ok) {
 say('تعذّر الفتح (' + r.why + ')', 'bad');
 return [2];
@@ -504,7 +518,7 @@ case 9: return [2];
 }
 function doImport(file) {
 return __awaiter(this, void 0, void 0, function () {
-var e_8, B, P, _a, _b, _c, unk;
+var e_8, B, P, _a, _b, had, U, _c, unk, fill;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -537,16 +551,20 @@ if (!P.ok) {
 say('الملف مرفوض: ' + ((P.errors[0] || {}).why || ''), 'bad');
 return [2];
 }
-_c = B.count() && g.GMTAsk && g.GMTAsk.confirm;
-if (!_c) return [3, 10];
-return [4, g.GMTAsk.confirm('الاستيراد بيضيف بنود الملف فوق السلّة الحاليّة. متابعة؟', { title: '⬆️ استيراد' })];
+return [4, need('GMTUndoCore').catch(function () { })];
 case 9:
-_c = !(_d.sent());
-_d.label = 10;
+_d.sent();
+had = B.count(), U = had && B.canUndo();
+_c = had && !U && g.GMTAsk && g.GMTAsk.confirm;
+if (!_c) return [3, 11];
+return [4, g.GMTAsk.confirm('الاستيراد بيضيف بنود الملف فوق السلّة الحاليّة. متابعة؟', { title: '⬆️ استيراد' })];
 case 10:
+_c = !(_d.sent());
+_d.label = 11;
+case 11:
 if (_c)
 return [2];
-unk = 0;
+unk = 0, fill = function () {
 P.items.forEach(function (i) {
 var r = B.add(i.barcode, i.qty, 'file');
 if (!(r && r.ok)) {
@@ -563,6 +581,9 @@ if (P.meta.name && !B.meta().name)
 B.setMeta({ name: P.meta.name });
 if (P.meta.purpose && PURPOSES[P.meta.purpose] && !B.meta().purpose)
 B.setMeta({ purpose: P.meta.purpose });
+};
+if (!U || !B.withUndo('انضاف الملف فوق السلّة: ' + P.items.length + ' صنف', fill, redraw))
+fill();
 syncMeta();
 paintList();
 paintBtn();
@@ -785,7 +806,14 @@ openSaved(d.getAttribute('data-bb-sopen'));
 return;
 }
 if ((d = t.closest('[data-bb-sdel]'))) {
-var sid = d.getAttribute('data-bb-sdel');
+var sid = d.getAttribute('data-bb-sdel'), sr = g.GMTBasketStore.list().filter(function (x) { return x.id === sid; })[0];
+if (sr && g.GMTUndoCore && g.GMTUndoCore.offer) {
+g.GMTBasketStore.remove(sid);
+savedView();
+g.GMTUndoCore.offer('basket', { label: 'انحذفت السلّة «' + sr.name + '»', undo: function () { g.GMTBasketStore.put(sr); if (ov && view === 'saved')
+savedView(); } });
+return;
+}
 (g.GMTAsk && g.GMTAsk.confirm ? g.GMTAsk.confirm('حذف هالسلّة المحفوظة؟', { title: '📂 سلالي' }) : Promise.resolve(true)).then(function (ok) { if (ok) {
 g.GMTBasketStore.remove(sid);
 savedView();
@@ -840,6 +868,10 @@ toast('ما في شي للتراجع');
 else if (t.closest('[data-bb-clear]')) {
 if (!B.count())
 return;
+if (B.withUndo('فضيت السلّة (' + B.count() + ' قطعة)', B.clear, redraw)) {
+redraw();
+return;
+}
 if (g.GMTAsk && g.GMTAsk.confirm) {
 g.GMTAsk.confirm('تفريغ السلّة كلّها؟', { title: '🗑️ سلّة المسح' }).then(function (ok) { if (ok) {
 B.clear();
@@ -926,7 +958,7 @@ return [2];
 });
 });
 }
-g.GMTBasketBar = { init: init, open: open, close: close, _actions: actionsView, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
+g.GMTBasketBar = { init: init, open: open, close: close, refresh: redraw, _actions: actionsView, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
 if (doc.readyState === 'loading')
 doc.addEventListener('DOMContentLoaded', function () { setTimeout(init, 600); });
 else
