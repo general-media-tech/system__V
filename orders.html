@@ -12260,7 +12260,7 @@ function storeInvoiceHTML(o, opts) {
     /* 🔴 (ملاحظات ١٣ ت١ ١٢:٤٣م) «فاتورة المتجر حطّلها قالب نفس فاتورة المبيع» — القالب مصدرٌ واحد (gmt-invoice-tpl.js)
        تشاركه نقطة البيع. كان هنا تصميمٌ خاصّ (A5 بسيط). الأسعار كما طلبها الزبون، والإجمالي = قيمة الأوردر المسجَّلة. */
     return GMTInvoiceTpl.storeHTML({
-        ref: String(ref), name: o.name, phone: o.phone, address: o.address, notes: '',
+        ref: String(ref), branch: opts && opts.thermal ? (o.branch || '') : '', name: o.name, phone: o.phone, address: o.address, notes: '',
         items: items.map(x => ({ name: x.name_en || x.name || x.product_name || x.product, qty: x.qty, price: x.price, noPrice: !(Number(x.price) > 0) })),
         subtotal: sum || ordR2(total + disc), discount: disc, total: total, created_at: o.created_at,
         currency: (opts && opts.cur) || 'usd', rate: window.GMTOrdCur ? (GMTOrdCur.noteRate(o) || GMTOrdCur.rate()) : 0
@@ -12481,7 +12481,7 @@ setTimeout(prnLoad, 6000);
 const sheetRate = async () => { await prnLoad(); try { if (window.GMTFx) await Promise.race([GMTFx.ready, new Promise(r => setTimeout(r, 4000))]); } catch (_) {} };
 const curOpts = '<option value="syp">المبلغ بالليرة</option><option value="usd">المبلغ بالدولار</option>';
 /* نافذة صغيرة قبل طباعة/مشاركة ورقة أوردر واحد: العملة (ليرة تلقائياً) والمبلغ كما سينطبع */
-async function askSheetCur(o, label) {
+async function askSheetCur(o, label, thermal) {
     await sheetRate();
     const old = document.getElementById('sheetCur'); if (old) old.remove();
     return new Promise(res => {
@@ -12492,7 +12492,7 @@ async function askSheetCur(o, label) {
             '<button type="button" id="sc-x" aria-label="إغلاق" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 font-black">✕</button></div>' +
             '<select id="sc-cur" aria-label="عملة المبلغ" class="border border-gray-200 rounded-lg px-2 py-2.5 bg-white text-[13px] font-black">' + curOpts + '</select>' +
             '<p id="sc-amt" dir="ltr" class="text-center text-xl font-black text-red"></p>' +
-            '<button type="button" id="sc-go" class="bg-red text-white py-3 rounded-xl text-[13px] font-black">' + label + '</button></div>';
+            '<button type="button" id="sc-go" class="bg-red text-white py-3 rounded-xl text-[13px] font-black">' + label + '</button>' + (thermal ? '<button type="button" id="sc-th" class="bg-white border border-gray-200 text-gray-800 py-3 rounded-xl text-[13px] font-black">🧾 فاتورة حرارية (رول)</button>' : '') + '</div>';
         document.body.appendChild(w);
         const sel = w.querySelector('#sc-cur'), show = () => { w.querySelector('#sc-amt').textContent = sheetAmount(o, sel.value); };
         const end = v => { w.remove(); res(v); };
@@ -12500,6 +12500,7 @@ async function askSheetCur(o, label) {
         w.onclick = e => { if (e.target === w) end(null); };
         w.querySelector('#sc-x').onclick = () => end(null);
         w.querySelector('#sc-go').onclick = () => end(sel.value);
+        if (thermal) w.querySelector('#sc-th').onclick = () => { const c = sel.value; end(null); printOrderThermal(o, c); };
     });
 }
 
@@ -13430,10 +13431,12 @@ const openSlips = async (sel, single) => {   /* single = من زرّ بطاقة 
               (t.turn ? '<select id="sp-roll" aria-label="نوع الرول" class="border border-gray-200 rounded-lg px-2 py-1.5 bg-white"><option value="cont">رول متّصل</option><option value="cut">رول مقطّع</option></select>' : '') +
               '<label class="flex items-center gap-1"' + (single ? ' style="display:none"' : '') + '><input id="sp-skip" type="checkbox" class="accent-[#D5001C]"> تخطّي ما طُبع سابقاً</label>' +
               '<button id="sp-clear"' + (single ? ' style="display:none"' : '') + ' class="ms-auto text-[10px] text-gray-400 underline">مسح ذاكرة المطبوع</button></div>' +
+            '<div data-prbar class="px-4 py-2 border-b border-gray-100 flex flex-wrap gap-2 items-center text-[11px] text-gray-600"></div>' +
             '<div id="slipPrevBody" class="overflow-auto flex-1 p-3 bg-gray-100 flex flex-wrap gap-3 justify-center"></div>' +
             '<div class="px-4 py-3 border-t border-gray-100 grid grid-cols-3 gap-2"><button id="slipGo" class="col-span-2 bg-red text-white py-3 rounded-xl text-[13px] font-black"></button><button id="slipSkip" class="bg-gray-100 text-gray-600 py-3 rounded-xl text-[12px] font-black" style="display:none">تخطّي هذا</button></div></div>';
         document.body.appendChild(w);
         const $ = s => w.querySelector(s), body = $('#slipPrevBody'), go = $('#slipGo');
+        try { if (GMTPrint.bar) GMTPrint.bar($('[data-prbar]')); else { const u = document.createElement('script'); u.src = 'gmt-print-ui.js?v=20261215b2021'; u.onload = () => { const h = $('[data-prbar]'); if (h && GMTPrint.bar) GMTPrint.bar(h); }; document.head.appendChild(u); } } catch (_) {}
         const queue = () => all.filter(o => !(st.skip && slipDone()[o.id]));
         const paint = () => {
             const q = queue(), skipped = all.length - q.length;
@@ -13470,10 +13473,19 @@ const openSlips = async (sel, single) => {   /* single = من زرّ بطاقة 
     } catch (e) { showToast('❌ ' + (e && e.message || e), 'err'); }
 };
 
+/* 🧾 (PRT-F96 · seq 3055) فاتورة الأوردر على رول حراري: معاينة، وبكبسة بتروح عالطابعة بالبلوتوث (القطّة · M102 · M110) أو طابعة الكبل */
+window.printOrderThermal = async (o, cur) => {
+    if (!window.GMTInvoiceTpl) { showToast('قالب الفاتورة لم يُحمَّل — حدّث الصفحة', 'err'); return; }
+    if (!(await ordInvReady(o))) return;
+    const make = paper => storeInvoiceHTML(o, { thermal: true, paper: paper, cur });
+    const go = () => GMTReceiptPrint.open({ make, title: 'فاتورة أوردر ' + (o.serial_code || '#' + o.id), ref: String(o.serial_code || o.id), system: p => printHTMLDoc(make(p || 80)) });
+    if (window.GMTReceiptPrint) return go();
+    const sc = document.createElement('script'); sc.src = 'gmt-receipt-print.js?v=20261215b2021'; sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); document.head.appendChild(sc);
+};
 window.printOrder = async (id) => {
     const o = orders.find(x => x.id == id);
     if (!o) return;
-    const cur = await askSheetCur(o, '🖨️ اطبع الورقة'); if (!cur) return;
+    const cur = await askSheetCur(o, '🖨️ اطبع الورقة', true); if (!cur) return;
     const fullHTML = buildOrderSheetHTML(o, false, cur);
 
     // استخدم iframe مخفي لتجنب مشاكل الـ popup blocker والـ CSS
