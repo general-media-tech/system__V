@@ -901,13 +901,14 @@ const SRC = {
   stockMoves:   { t: 'نقل المخزون',        f: () => loadStockTransfersAdmin() }     /* تبويبه بيعيد القراءة بكلّ فتح */
 };
 const SRC_ALL = Object.keys(SRC);
-const TAB_SRC = { customers: ['invoices', 'customers'], users: [], assets: [], offers: [], coupons: [] };
+const SRC_SOFT = ['tgConfig', 'customers', 'stockMoves'];   /* إلهم رسالتهم بشاشتهم — فشلهم ما بيوقف شاشات المال */
+const TAB_SRC = { customers: ['invoices', 'customers'], users: [], assets: [], offers: [], coupons: [], closings: [], stocktransfers: [] };
 let _srcLazy = false, _srcOk = {}, _srcP = {}, _srcAllP = null;
 /* المنفردة بس (شريط التبويبات مخفي ⇐ ما في مؤشّر مبيعات ولا شارات)، وبلا رابط بيفتح نافذة مال فوقها، ومسموحة للمستخدم */
 function _lazyBoot(solo) {
   if (!solo) return false;
   const q = new URLSearchParams(location.search), tab = q.get('tab');
-  if (!TAB_SRC[tab] || ['withdraw', 'books', 'counts', 'add'].some(k => q.has(k))) return false;
+  if (!TAB_SRC[tab] || tab === 'closings' || tab === 'stocktransfers' || ['withdraw', 'books', 'counts', 'add'].some(k => q.has(k))) return false;
   const g = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null;
   return !(g && g.length && g.indexOf(tab) < 0);
 }
@@ -928,8 +929,8 @@ async function ensureSources(keys) {
 }
 /* من أداة منفردة لشاشة مال: كلّ المصادر سوا من جديد (لقطة وحدة — مو فواتير من ربع ساعة مع حوالات هلّق) */
 function _srcLoadAll() {
-  if (!_srcAllP) { _srcOk = {}; _srcAllP = ensureSources(SRC_ALL).then(bad => {
-    _srcAllP = null;
+  if (!_srcAllP) { _srcOk = {}; _srcAllP = ensureSources(SRC_ALL).then(all => {
+    _srcAllP = null; const bad = all.filter(k => SRC_SOFT.indexOf(k) < 0);
     if (!bad.length) { _srcLazy = false; try { gmtRefreshBox(); } catch (_) {} _loadCostThenRender(); }
     return bad;
   }); }
@@ -972,7 +973,9 @@ async function bootApp() {
     branches = Array.isArray(cols) ? cols : [];
     /* (ADMIN-F04c) أداة منفردة معروفة المصادر ⇐ بتحمّل مصادرها بس (switchTab بيستنّاها) · غير هيك: كلّ المصادر متل ما كان */
     _srcOk = {}; _srcLazy = _lazyBoot(_solo);
-    if (!_srcLazy) await Promise.all(SRC_ALL.map(k => SRC[k].f()));
+    /* 🐞 (ADMIN-Y02 · seq 3076) كانت بتتجاهل المصدر الفاشل ⇒ 0.00$ و«لا فاتورة تنتظر»، وبينكتب cash_live ناقص. هلّق: الناقص بينعاد لحاله،
+       وإذا ضلّ فاشل بتطلع رسالة وزرّ إعادة بدل الأرقام */
+    if (!_srcLazy) _srcLazy = (await ensureSources(SRC_ALL)).some(k => SRC_SOFT.indexOf(k) < 0);
     try { gmtRefreshBox(); } catch (_) {}   /* (A1203) الكاش الفعلي ⇐ نوافذ الدفع بتسأل «من وين؟» إذا ما بيكفّي */
     /* (٨ ت) رابطٌ مباشر لتبويب: admin_pos.html?tab=customers (أداة «العملاء» من الرئيسيّة) */
     { let _t0 = 'overview'; try { const _tg0 = window.GMTPerm && GMTPerm.tabGrants ? GMTPerm.tabGrants('admin_pos.html') : null; if (_tg0 && _tg0.length) _t0 = _tg0[0]; } catch (_) {} try { const q = new URLSearchParams(location.search).get('tab'); if (q && /^[a-zA-Z]+$/.test(q) && document.querySelector(`.main-tab[onclick="switchTab('${q}')"]`)) _t0 = q; } catch (_) {}
@@ -1017,22 +1020,17 @@ async function loadInvoices() {
     }
     if (lastErr) throw lastErr;
     allInvoices = rows; return true;
-  } catch(e) {
-    try {
-      const rows = await sb('GET', '/rest/v1/invoices?order=created_at.desc&limit=500&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at');
-      allInvoices = Array.isArray(rows) ? rows : [];
-    } catch(e2) { allInvoices = []; return false; }
-  }
+  } catch(e) { allInvoices = allInvoices || []; return false; }   /* (ADMIN-Y02) كان في احتياط بآخر 500 فاتورة بلا الدفع ونوع البيع ⇒ صندوق غلط */
 }
 async function loadTransfers() {
   try {
     allTransfers = await _sbAll('/rest/v1/branch_transfers?order=created_at.desc');   /* (٨ ث) كلّها — الصندوق يُحسب من أوّل حركة */
-  } catch(e) { allTransfers = []; return false; }
+  } catch(e) { allTransfers = allTransfers || []; return false; }
 }
 async function loadCommissions() {
   try {
     allComm = await _sbAll('/rest/v1/invoice_commissions?order=created_at.desc');   /* (٨ ث) كلّها */
-  } catch(e) { allComm = []; return false; }
+  } catch(e) { allComm = allComm || []; return false; }
 }
 /* (11 ت١ · B1) «فواتير غير محصَّلة» كانت تضمّ كل فاتورة بيعها «آجل» حتى المسدَّدة بالكامل (المتبقّي 0) فيتضخّم العدّ وتُعرَض للتحصيل ثانيةً.
    المفتوح = متبقٍّ > 0، أو قديمةٌ بلا حقول دفع (لا remaining ولا حالة) فنفترضها مفتوحة حتى يُراجعها المالك. */
@@ -1071,7 +1069,7 @@ async function loadDebts() {
         (r.payment_status && r.payment_status !== 'paid') ||
         (r.remaining_amount && Number(r.remaining_amount) > 0)
       );
-    } catch(e2) { allDebts = []; return false; }
+    } catch(e2) { allDebts = allDebts || []; return false; }
   }
 }
 
@@ -1089,10 +1087,9 @@ async function renderClosings() {
     const q = activeBranch === 'all' ? '' : `branch_key=eq.${encodeURIComponent(activeBranch)}&`;
     rows = await sb('GET', `/rest/v1/gmt_daily_closes?${q}select=*&order=close_date.desc&limit=200`) || [];
   } catch (e) {
-    c.innerHTML = `<div class="empty-state"><div style="font-size:32px;">🔒</div>
-      <p style="margin-top:8px;font-weight:800;">تعذّر قراءة سجل التقفيلات</p>
-      <p style="font-size:12px;color:#526077;margin-top:6px;">تأكّد من تشغيل <b>_SQL_2️⃣5️⃣_تقفيل_يومي.sql</b> على القاعدة الرئيسية.</p>
-      <p style="font-size:11px;color:#5b6472;margin-top:6px;">${String(e && e.message || e)}</p></div>`;
+    console.warn('[closings]', e);
+    if (activeTab !== 'closings') return;
+    c.innerHTML = '<div role="alert" data-src-err style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:800;color:#991b1b;line-height:1.8;">ما قدرنا نحمّل سجلّ التقفيلات. تأكّد من النت وجرّب.<br><button class="btn btn-sm" data-src-retry style="margin-top:8px;background:#991b1b;color:#fff;border:0;" onclick="switchTab(\'closings\')">🔄 جرّب مرّة تانية</button></div>';
     return;
   }
   if (!rows.length) {
@@ -1536,7 +1533,7 @@ function renderOverview() {
   const trans = filteredTransfers();
   const comms = filteredComm();
 
-  const totalSales    = invs.reduce((s,i) => s+(Number(i.total)||0), 0);
+  const _sp = salesSplit(invs), totalSales = _sp.net;
   const totalTransf   = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(trans) : trans.filter(t => t.type !== 'expense').reduce((s,t) => s+(Number(t.amount)||0), 0);
   const sentAdm       = sentToAdmin(trans, totalTransf);   /* (seq 2450) */
   // (2026-08-26) الصندوق موحّد عبر GMTCash — يُصحّح إضافة المصاريف واحتساب total بدل المقبوض
@@ -1558,14 +1555,14 @@ function renderOverview() {
     const bInvs  = allInvoices.filter(i=>i.branch_key===b.key_name);
     const bTrans = allTransfers.filter(t=>t.branch_key===b.key_name);
     const bComm  = allComm.filter(c=>c.branch_key===b.key_name&&!c.paid);
-    const bSales = bInvs.reduce((s,i)=>s+(Number(i.total)||0),0);
+    const _bs = salesSplit(bInvs), bSales = _bs.net;
     const bTr    = (window.GMTCash && GMTCash.outSum) ? GMTCash.outSum(bTrans) : bTrans.filter(t=>t.type!=='expense').reduce((s,t)=>s+(Number(t.amount)||0),0);
     const bPend  = window.GMTCash ? GMTCash.expected(bInvs, bTrans).expected : Math.max(0, bSales - bTr);
     const bCom   = bComm.reduce((s,c)=>s+(Number(c.amount)||0),0);
-    if (bSales === 0 && bPend === 0) return '';
+    if (_bs.sales === 0 && bSales === 0 && bPend === 0) return '';
     return `<div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr 80px 80px 80px;gap:8px;align-items:center;margin-bottom:8px;">
       <div style="font-size:13px;font-weight:800;">${b.icon||'🏪'} ${escH(b.display_name)}</div>
-      <div style="text-align:center;"><div style="font-size:13px;font-weight:900;color:var(--red);">${bSales.toFixed(0)}$</div><div style="font-size:9px;color:var(--text3);">مبيعات</div></div>
+      <div style="text-align:center;"><div style="font-size:13px;font-weight:900;color:var(--red);">${_bs.sales.toFixed(0)}$</div><div style="font-size:9px;color:var(--text3);">مبيعات${_bs.nRet ? ' · مرتجع ' + _bs.ret.toFixed(0) + '$' : ''}</div></div>
       <div style="text-align:center;"><div style="font-size:13px;font-weight:900;color:var(--warning);">${bPend.toFixed(0)}$</div><div style="font-size:9px;color:var(--text3);">غير مرحّل</div></div>
       <div style="text-align:center;"><div style="font-size:13px;font-weight:900;color:var(--purple);">${bCom.toFixed(0)}$</div><div style="font-size:9px;color:var(--text3);">عمولة</div></div>
     </div>`;
@@ -1611,9 +1608,9 @@ function renderOverview() {
     ${reviewHtml}
     <div class="overview-grid">
       <div class="ov-card red">
-        <div class="val">${totalSales.toFixed(2)}$</div>
+        <div class="val">${_sp.sales.toFixed(2)}$</div>
         <div class="lbl">إجمالي المبيعات</div>
-        <div class="sub">${invs.length} فاتورة</div>
+        <div class="sub">${_sp.n} فاتورة${_sp.nRet ? ' · ' + _sp.nRet + ' مرتجع بـ' + _sp.ret.toFixed(2) + '$ · الصافي ' + _sp.net.toFixed(2) + '$' : ''}</div>
       </div>
       ${frozenCard}
       <div class="ov-card warn" data-acct-open="${escH(activeBranch)}" role="button" tabindex="0" style="cursor:pointer">
@@ -1746,6 +1743,12 @@ window.addEventListener('resize', () => {
 });
 
 
+/* (ADMIN-Y02) المرتجع مو فاتورة بيع: المبيعات لحالها والمرتجع لحاله والصافي — حساب العرض بس، الصندوق ما بيتغيّر */
+function salesSplit(list) {
+  const o = { sales: 0, ret: 0, n: 0, nRet: 0 };
+  (list || []).forEach(i => { const t = Number(i.total) || 0; if (t < 0 || /مرتجع/.test(String(i.sale_type || ''))) { o.ret += Math.abs(t); o.nRet++; } else { o.sales += t; o.n++; } });
+  o.net = o.sales - o.ret; return o;
+}
 function renderInvList() {
   const q        = (document.getElementById('inv-search')?.value||'').toLowerCase();
   const sort     = document.getElementById('inv-sort')?.value || 'date_desc';
@@ -1766,8 +1769,8 @@ function renderInvList() {
     if (fBranch && inv.branch_key !== fBranch) return false;
     if (fUser   && inv.cashier_name !== fUser) return false;
     if (fSale   && !(inv.sale_type||'').includes(fSale)) return false;
-    if (fFrom) { const d = new Date(inv.created_at); if (d < new Date(fFrom)) return false; }
-    if (fTo)   { const d = new Date(inv.created_at); if (d > new Date(fTo + 'T23:59:59')) return false; }
+    if (fFrom) { const d = new Date(inv.created_at); if (d < new Date(fFrom + 'T00:00:00+03:00')) return false; }
+    if (fTo)   { const d = new Date(inv.created_at); if (d > new Date(fTo + 'T23:59:59.999+03:00')) return false; }
     if (fComm) {
       const comm = invComm(inv.id);
       if (fComm === 'no_comm'  && comm) return false;
@@ -1794,7 +1797,7 @@ function renderInvList() {
   });
 
   // ── ملخص أعلى ──
-  const totSales   = list.reduce((s,i) => s+(Number(i.total)||0), 0);
+  const _sp = salesSplit(list), totSales = _sp.net;
   const totComm    = list.reduce((s,i) => { const c=invComm(i.id); return s+(c?Number(c.amount)||0:0); }, 0);
   const pendCount  = list.filter(i => { const c=invComm(i.id); return c && !c.approved; }).length;
   const estProfit  = totSales - totComm; // تقديري
@@ -1820,8 +1823,8 @@ function renderInvList() {
 
   const sb = document.getElementById('inv-summary-bar');
   if (sb) sb.innerHTML = [
-    ['📦', list.length + ' فاتورة', 'عدد الفواتير', '#64748b'],
-    ['💵', totSales.toFixed(2) + '$', 'إجمالي المبيعات', '#D5001C'],
+    ['📦', _sp.n + ' فاتورة', _sp.nRet ? 'و' + _sp.nRet + ' مرتجع' : 'عدد الفواتير', '#64748b'],
+    ['💵', _sp.sales.toFixed(2) + '$', _sp.nRet ? 'المبيعات · مرتجع ' + _sp.ret.toFixed(2) + '$ · صافي ' + _sp.net.toFixed(2) + '$' : 'إجمالي المبيعات', '#D5001C'],
     ['💰', totComm.toFixed(2) + '$', 'إجمالي العمولات', '#D5001C'],
     ['⏳', pendCount, 'عمولات معلقة', '#b45309'],
   ].map(([ico, val, lbl, clr]) => `
@@ -1832,7 +1835,7 @@ function renderInvList() {
     </div>`).join('');
 
   document.getElementById('inv-count-lbl').textContent =
-    `${list.length} فاتورة · ${totSales.toFixed(2)}$`;
+    `${_sp.n} فاتورة${_sp.nRet ? ' + ' + _sp.nRet + ' مرتجع · الصافي ' : ' · '}${totSales.toFixed(2)}$`;
 
   const container = document.getElementById('inv-list');
   if (!list.length) {
@@ -3675,7 +3678,8 @@ function setColType(type, full, comm) {
   if (amtEl)   amtEl.value = type==='full' ? full.toFixed(2) : (full-comm).toFixed(2);
 }
 
-async function savePartialTransfer(branchKey, pendingFull) {
+function savePartialTransfer(branchKey, pendingFull) { return _saveOnce('savePartialTransfer', opId => _savePartialTransfer(branchKey, pendingFull, opId)); }
+async function _savePartialTransfer(branchKey, pendingFull, opId) {
   const amount = parseFloat(document.getElementById('col-amount')?.value||0);
   const note   = document.getElementById('col-note')?.value.trim()||'';
   if (isNaN(amount)||amount<=0) { showToast('أدخل مبلغاً صحيحاً','err'); return; }
@@ -3684,13 +3688,14 @@ async function savePartialTransfer(branchKey, pendingFull) {
 
   const b = branches.find(x=>x.key_name===branchKey);
   try {
-    const res = await adminCashPost({
+    const res = await _postOnce('branch_transfers', {
+      id           : opId,
       branch_key   : branchKey,
       amount,
       note         : note || (remaining>0.01?`تحصيل جزئي — متبقي ${remaining.toFixed(2)}$`:'تحصيل كامل'),
       transfer_date: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
       confirmed_by : 'admin',
-    });
+    }, adminCashPost);
     const newT = Array.isArray(res)?res[0]:res;
     if (newT) allTransfers.push(newT);
     sendTelegram(
@@ -3755,7 +3760,8 @@ function transferCardHtml(t) {
   </div>`;
 }
 
-async function saveTransfer() {
+function saveTransfer() { return _saveOnce('saveTransfer', _saveTransfer); }
+async function _saveTransfer(opId) {
   const branchKey = document.getElementById('tr-branch').value;
   const amount    = parseFloat(document.getElementById('tr-amount').value);
   const note      = document.getElementById('tr-note').value.trim();
@@ -3778,13 +3784,14 @@ async function saveTransfer() {
   }
 
   try {
-    const res = await adminCashPost({
+    const res = await _postOnce('branch_transfers', {
+      id          : opId,
       branch_key  : branchKey,
       amount,
       note        : note || null,
       transfer_date: (window.GMTClock ? GMTClock.today() : new Date().toISOString().slice(0, 10)),
       confirmed_by: 'admin',
-    });
+    }, adminCashPost);
     const newT = Array.isArray(res) ? res[0] : res;
     if (newT) allTransfers.push(newT);
     // إشعار تلغرام
@@ -4082,7 +4089,31 @@ function setManualDebtDirection(dir) {
   }
 }
 
-async function saveManualDebt() {
+/* 🐞 (ADMIN-Y02 · seq 3076) كبستين ورا بعض = تسجيلين. القفل: عملية وحدة بالمرّة · والرقم الفريد (id) ثابت لنفس النافذة ⇒
+   لو النت قطع بعد ما انحفظت، إعادة المحاولة بترجّع نفس السجلّ مو سجلّ تاني */
+const _saving = {}, _saveIds = new WeakMap();
+const _uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+async function _saveOnce(name, run) {
+  if (_saving[name]) return;
+  const btn = document.querySelector('#modal-body button[onclick^="' + name + '("]');
+  const id = (btn && _saveIds.get(btn)) || _uuid(), html = btn && btn.innerHTML;
+  _saving[name] = true;
+  if (btn) { _saveIds.set(btn, id); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = 'جارٍ الحفظ…'; }
+  try { return await run(id); }
+  finally { delete _saving[name]; if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = html; } }
+}
+async function _postOnce(table, row, post) {
+  try { return await post(row); }
+  catch (e) {
+    if (!/duplicate key/i.test(String(e && e.message)) || !/pkey/i.test(String(e && e.message))) throw e;
+    const r = await sb('GET', '/rest/v1/' + table + '?id=eq.' + encodeURIComponent(row.id) + '&select=*');
+    if (!Array.isArray(r) || !r.length) throw e;
+    if (row.amount != null && Math.abs(Number(r[0].amount) - Number(row.amount)) > 0.004) GMTAsk.alert('انحفظت من أوّل محاولة بمبلغ ' + Number(r[0].amount) + '. إذا بدّك تغيّر المبلغ، عدّلها من القائمة.');
+    return r;
+  }
+}
+function saveManualDebt() { return _saveOnce('saveManualDebt', _saveManualDebt); }
+async function _saveManualDebt(opId) {
   const direction = document.getElementById('mdebt-direction')?.value || 'owed_to_me';
   const name       = document.getElementById('mdebt-name')?.value.trim();
   const amount     = parseFloat(document.getElementById('mdebt-amount')?.value);
@@ -4092,11 +4123,11 @@ async function saveManualDebt() {
   if (isNaN(amount) || amount <= 0) { showToast('أدخل مبلغاً صحيحاً', 'err'); return; }
 
   try {
-    const res = await sb('POST', '/rest/v1/gmt_manual_debts', {
-      direction, person_name: name, amount, note: note || null,
+    const res = await _postOnce('gmt_manual_debts', {
+      id: opId, direction, person_name: name, amount, note: note || null,
       linked_invoice_number: linkedInv || null,
       settled: false, created_at: new Date().toISOString(),
-    });
+    }, r => sb('POST', '/rest/v1/gmt_manual_debts', r));
     const rec = Array.isArray(res) ? res[0] : res;
     if (rec) allManualDebts.unshift(rec);
     showToast('✅ تم تسجيل الدين', 'ok');
@@ -4360,7 +4391,7 @@ async function loadExpenses() {
   try {
     const rows = await _sbAll('/rest/v1/gmt_expenses?order=created_at.desc');   /* (مراجعة ACCT-13) كلّها صفحةً صفحة — الصندوق المتراكم يحتاج كل المصاريف */
     allExpenses = (Array.isArray(rows) ? rows : []).filter(r => !r.voided);   // إخفاء المُبطَل (يبقى بالقاعدة للتدقيق)
-  } catch(e) { allExpenses = []; return false; }
+  } catch(e) { allExpenses = allExpenses || []; return false; }
 }
 
 function renderExpenses() {
@@ -4651,7 +4682,8 @@ function toggleExpenseExchangeRate() {
   if (wrap) wrap.style.display = cur === 'syp' ? '' : 'none';
 }
 
-async function saveExpense(isGeneral) {
+function saveExpense(isGeneral) { return _saveOnce('saveExpense', opId => _saveExpense(isGeneral, opId)); }
+async function _saveExpense(isGeneral, opId) {
   const isDrawing = isGeneral === 'drawing'; if (isDrawing) isGeneral = true;
   const branchKey = isGeneral ? null : document.getElementById('exp-branch')?.value;
   const dateStr   = document.getElementById('exp-date')?.value || '';
@@ -4682,7 +4714,7 @@ async function saveExpense(isGeneral) {
 
   try {
     const _row = {
-      branch_key: branchKey, title, amount, currency,
+      id: opId, branch_key: branchKey, title, amount, currency,
       exchange_rate: exchangeRate, note: note || null,
       approved: autoApprove, approved_at: autoApprove ? new Date().toISOString() : null,
       is_general: isGeneral, created_at: createdAt, kind: isDrawing ? 'مسحوبات شخصية للمدير' : kind, requested_by: 'الإدارة',
@@ -4690,13 +4722,13 @@ async function saveExpense(isGeneral) {
     const _nat = isDrawing ? 'personal_draw' : (isGeneral && !/^رأسمالي/.test(kind) ? _expNature : null);
     if (_nat) _row.nature = _nat;
     let res;
-    try { res = await accPostNat('gmt_expenses', _row); }
+    try { res = await _postOnce('gmt_expenses', _row, r => accPostNat('gmt_expenses', r)); }
     catch (e1) {
       if (!/kind|requested_by/i.test(String(e1 && e1.message))) throw e1;
       /* SQL ٢٣ لم يُشغَّل ⇒ النوع في الملاحظة */
       const r2 = Object.assign({}, _row); delete r2.kind; delete r2.requested_by; delete r2.nature;
       r2.note = ['النوع: ' + kind, note].filter(Boolean).join(' · ');
-      res = await sb('POST', '/rest/v1/gmt_expenses', r2);
+      res = await _postOnce('gmt_expenses', r2, r => sb('POST', '/rest/v1/gmt_expenses', r));
     }
     const rec = Array.isArray(res) ? res[0] : res;
     if (rec) allExpenses.unshift(rec);
@@ -6270,7 +6302,8 @@ function setOfferType(type) {
   if (singleSec) singleSec.style.display = type === 'single' ? 'block' : 'none';
 }
 
-async function saveOffer() {
+function saveOffer() { return _saveOnce('saveOffer', _saveOffer); }
+async function _saveOffer(opId) {
   const name  = document.getElementById('of-name')?.value.trim();
   const desc  = document.getElementById('of-desc')?.value.trim();
   const img   = document.getElementById('of-img')?.value.trim();
@@ -6298,15 +6331,15 @@ async function saveOffer() {
   }
 
   try {
-    await sb('POST', '/rest/v1/gmt_offers', {
-      name, description: desc || null, image_url: img || null, reel_url: reel || null,
+    await _postOnce('gmt_offers', {
+      id: opId, name, description: desc || null, image_url: img || null, reel_url: reel || null,
       offer_price: price, offer_type: _offerType,
       products: products.length ? JSON.stringify(products) : null,
       product_id: productId,
       original_price: originalPrice,
       ends_at: endsAt,
       is_active: true,
-    });
+    }, r => sb('POST', '/rest/v1/gmt_offers', r));
     showToast('✅ تم حفظ العرض بنجاح', 'ok');
     closeModal();
     renderOffers();
@@ -6321,7 +6354,7 @@ ${endsAt ? `<b>ينتهي:</b> ${new Date(endsAt).toLocaleString('ar-SY')}` : ''
 ${desc ? `<b>الوصف:</b> ${desc}` : ''}
 <b>التوقيت:</b> ${new Date().toLocaleString('ar-SY')}`
     );
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message) + ' — تأكد من وجود جدول gmt_offers في Supabase', 'err'); }
+  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
 }
 
 /* (TASK-0321 · seq 514) الباقة: منتجات بكمّيات · «سعر خاص» أو «خصم % / $» · تظهر في نقاط البيع و/أو المتجر (gmt-packages.js) */
@@ -7116,10 +7149,10 @@ const ONBOARD_KEY = 'gmt_admin_onboard_v2'; // v2: أُضيفت خطوة الت�
 const ONBOARD_STEPS = [
   { icon:'📊', title:'نظرة عامة', text:'تُظهر إجمالي المبيعات وملخص كل فرع والفواتير الأخيرة مع ألوان تدل على حالة العمولة.' },
   { icon:'🧾', title:'الفواتير', text:'بطاقات مرتبة من الأحدث. الحد الأيمن الأخضر = تمت مراجعة العمولة. الأصفر = بانتظار. الرمادي = بدون عمولة.' },
-  { icon:'💼', title:'العمولات', text:'على الجوال: اضغط على أي فاتورة لتفتح تفاصيلها بالأسفل. الألوان حسب هامش الربح. يمكنك الموافقة مباشرة.' },
+  { icon:'💼', title:'الموافقة على العمولات', text:'العمولات ضمن تبويب «الفواتير»: افتح الفاتورة لترى عمولتها ووافق عليها منها. وما ينتظر موافقتك يظهر أيضاً في «نظرة عامة».' },
   { icon:'💰', title:'الصندوق والتسويات', text:'كل فرع له صندوق. من هذا التبويب اضغط اللافتة البنفسجية «الحساب الجاري والتسويات» لترى بشاشة واحدة: كم بصندوقه الآن، كم بذمتك له عمولات، وكم بانتظار موافقتك.' },
   { icon:'🧾', title:'التسوية الشهرية', text:'ثلاث عمليات فقط: 💵 سحب من الصندوق (تكتب كم سحبت فيريك ماذا يبقى وهل عمولاته مغطاة) · 🧾 تسوية الفترة (تدفع عمولات الشهر كلها أو جزءاً — الباقي يبقى بذمتك تلقائياً) · 💜 دفع عمولة فاتورة مفردة. كل عملية تأخذ رقماً (GMT-S-…) وتُختم فواتيرها فلا تُدفع مرتين أبداً.' },
-  { icon:'🎁', title:'العروض والكوبونات', text:'أنشئ عروضاً فردية أو باقات. العروض تظهر تلقائياً في أول نقطة البيع. الكوبونات للزبائن بخصومات محددة.' },
+  { icon:'🎁', title:'العروض والكوبونات', text:'لهما صفحتان مستقلتان: من الرئيسية افتح «الإدارة» ثم «العروض» أو «الكوبونات». العروض تظهر تلقائياً في أول نقطة البيع.' },
   { icon:'⚙️', title:'الفروع المخفية', text:'ألمانيا والصين مخازن فقط — لا تظهر في الترحيلات ولا الفواتير. جميع فروعهم تحول لصندوق حلب.' },
 ];
 
@@ -7189,13 +7222,14 @@ let allStockTransfersAdmin = [];
 let stAdminFilter = 'all';
 
 let stAdminSetupMissing = false;
+let stAdminErr = false;
 async function loadStockTransfersAdmin() {
-  stAdminSetupMissing = false;
+  stAdminSetupMissing = false; stAdminErr = false;
   try {
     allStockTransfersAdmin = await sb('GET', '/rest/v1/branch_stock_transfers?select=*&order=created_at.desc&limit=500');
     if (!Array.isArray(allStockTransfersAdmin)) allStockTransfersAdmin = [];
   } catch (e) {
-    allStockTransfersAdmin = [];
+    allStockTransfersAdmin = allStockTransfersAdmin || []; stAdminErr = true;
     // فحص دفاعي: إذا كان الخطأ بسبب عدم تشغيل transfer_setup.sql
     if (/does not exist|relation .* does not exist|42P01/i.test(e.message || '')) {
       stAdminSetupMissing = true;
@@ -7214,14 +7248,14 @@ async function loadOrdersForAccounting() {
   try {
     allOrdersAcc = await _sbAll('/rest/v1/gmt_orders?select=id,branch,status,price,collect_amount,shipping_company,ship_from_office,transfer_state,name,serial_code,order_number,shipped_at,created_at,is_deleted,notes,delivered_at');
     if (!Array.isArray(allOrdersAcc)) allOrdersAcc = [];
-  } catch(e) { allOrdersAcc = []; return false; }
+  } catch(e) { allOrdersAcc = allOrdersAcc || []; return false; }
 }
 
 async function loadReservationsForAccounting() {
   try {
     allReservationsAcc = await _sbAll('/rest/v1/gmt_reservations?select=*');
     if (!Array.isArray(allReservationsAcc)) allReservationsAcc = [];
-  } catch(e) { allReservationsAcc = []; return false; }
+  } catch(e) { allReservationsAcc = allReservationsAcc || []; return false; }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -8202,6 +8236,7 @@ window.openTransferTool = openTransferTool;
 async function renderStockTransfersAdmin() {
   const c = document.getElementById('app-content');
   await loadStockTransfersAdmin();
+  if (stAdminErr && !stAdminSetupMissing) { if (activeTab === 'stocktransfers') c.innerHTML = _srcErrHtml(['stockMoves']); return; }
 
   const filtered = stAdminFilter === 'all' ? allStockTransfersAdmin : allStockTransfersAdmin.filter(t => t.status === stAdminFilter);
   const statusMap = {
