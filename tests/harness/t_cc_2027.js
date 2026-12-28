@@ -7,11 +7,17 @@ const MD = ['| المعرّف | البند | المصدر | الحجم | يعت�
   const L = run(MD, '## أ) قرارات\n- [ ] **Q-01 — سؤال.** نصّ\n## ب) إجراءات يدويّة\n- [x] **Q-02 — خطوة.** نصّ');
   ok(L.map(x => [x.id, x.plan, x.wait, x.cc].join(':')).join('|') === 'WEB-F20:WEB:hand:after|STO-D01e:STO:ask:yes|ACC-F01:ACC:ready:no|Q-01:Q:ask:no|Q-02:Q:done:no', 'كلّ بند بخطّته وحالته وكلاود العادي: ' + L.map(x => x.id + ':' + x.wait + ':' + x.cc).join(' '));
   ok(run(MD.replace(/ كلاود العادي \|/, '').replace('|---|---|---|---|---|---|---|', '|---|---|---|---|---|---|'), '').every(x => x.cc === 'no'), 'جدول بلا العمود ⇐ ما بيخترع تصنيف');
+  const G = JSON.parse(execFileSync('python3', ['tests/harness/log27_fixture.py'], { cwd: ROOT, encoding: 'utf8' }));
+  ok(G.open.join() === '2026-12-26,3,0' && G.ev.join('|') === '12-27 INV-Y01 ask>ready  0>0|12-27 INV-Y02 ready>done b2200 0>33.3|12-27 POS-Y02 >ready  33.3>25|now INV-Y01 ready>partial  25>37.5', 'سجلّ التقدّم: كلّ تغيير بتاريخه ونسبته، واللي رجع انفتح ما بينحسب ' + JSON.stringify(G));
+  const C = JSON.parse(require('fs').readFileSync(ROOT + '/data/command_center.json', 'utf8')), last = C.log27.events.slice(-1)[0];
+  ok((last ? last.a1 : C.log27.all0) === C.kpi.overall_progress, 'آخر نسبة بالسجلّ = نسبة الخطّة ' + C.kpi.overall_progress + '%');
   await H.seed();
   for (const w of [390, 1366]) {
     const { browser, pg, errs } = await H.open('مركز_القيادة.html#plans', { w, h: 900, mobile: w < 500, admin: true, wait: 3500 });
     const read = () => pg.evaluate(() => ({ n: +document.getElementById('p2027').dataset.n, tools: document.querySelectorAll('#pl .tool').length, its: document.querySelectorAll('#pl .it').length, who: [...new Set([...document.querySelectorAll('#pl [data-w27]')].map(x => x.dataset.w27))].sort().join(), pc: [...document.querySelectorAll('#pl .pc')].map(x => parseFloat(x.textContent)).every(x => x >= 0 && x <= 100), over: document.documentElement.scrollWidth - innerWidth }));
     const t = await read(); ok(t.its === t.n && t.tools > 10 && t.pc && t.who === 'ext,opus,owner,sonnet', w + ': كلّ بنود 2027 بخططها، ولكلّ بند مين بيشتغله ' + JSON.stringify(t));
+    const lg = await pg.evaluate(() => ({ all: !!document.querySelector('#p2027 [data-log="ALL"][open] .ev'), per: document.querySelectorAll('#pl [data-log]').length, tools: CCH.D.tools.filter(t => t.n27).length, ev: document.querySelectorAll('#p2027 [data-ev]').length, n: CCH.D.log27.events.length, link: document.querySelector('#t-INV a[target]').href }));
+    ok(lg.all && lg.per === lg.tools && lg.ev === lg.n && /2027\.md\?plain=1#L\d+$/.test(decodeURIComponent(lg.link)), w + ': سجلّ تقدّم عام + سجلّ بكلّ خطّة ' + JSON.stringify(lg));
     await pg.click('[data-who="sonnet"]'); await pg.waitForTimeout(200); const q = await read(); ok(q.who === 'sonnet' && q.its > 5 && q.its < t.n, w + ': كبسة Sonnet بتعرض بنوده بس (' + q.its + ')');
     await pg.selectOption('#pw', 'y26'); await pg.waitForTimeout(300); const y = await read(); ok(y.its > 500 && y.who === '', w + ': أرشيف 2026 موجود كامل (' + y.its + ')');
     ok(t.over <= 1 && q.over <= 1 && !errs.filter(e => !/Failed to|favicon|status of|ERR_/.test(e)).length, w + ': بلا طفح ولا أخطاء ' + t.over);

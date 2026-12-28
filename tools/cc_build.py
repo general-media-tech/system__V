@@ -629,7 +629,7 @@ def parse_2027(text=None, qtext=None):
     s = text if text is not None else (read(f) if os.path.exists(f) else '')
     q = qtext if qtext is not None else (read(qf) if text is None and os.path.exists(qf) else '')
     out, cc, wc = [], None, None
-    for line in s.split('\n'):
+    for ln, line in enumerate(s.split('\n'), 1):
         c = [x.strip() for x in line.strip().strip('|').split('|')] if line.startswith('|') else []
         if len(c) >= 6 and c[0] == 'المعرّف':
             cc = c.index('كلاود العادي') if 'كلاود العادي' in c else None
@@ -638,7 +638,7 @@ def parse_2027(text=None, qtext=None):
             st = c[-1]
             v = c[cc] if cc is not None and len(c) > cc else ''
             w = c[wc] if wc is not None and len(c) > wc else ''
-            out.append({'id': c[0], 'plan': c[0].split('-')[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'dep': clean(c[4], 60), 'status_txt': clean(st, 60),
+            out.append({'id': c[0], 'plan': c[0].split('-')[0], 'title': clean(c[1], 260), 'full': clean(c[1]), 'line': ln, 'src': clean(c[2], 80), 'size': c[3], 'dep': clean(c[4], 60), 'status_txt': clean(st, 60),
                         'who': 'ext' if 'العادي' in w else 'sonnet' if 'Sonnet' in w else 'owner' if 'إنت' in w else 'opus' if 'Opus' in w else '', 'half': '◐' in st[:3],
                         'wait': 'done' if '✅' in st[:3] else 'ask' if '❓' in st else 'hand' if '🖐' in st else 'ready', 'cc': 'yes' if v.startswith('نعم') else 'after' if v.startswith('بعد') else 'no', 'cc_txt': clean(v, 90)})
     part = ''
@@ -674,8 +674,62 @@ def open_2027(tools):
             tools.append(t)
         t['items'].append({'id': r['id'], 'title': r['title'], 'src': r['src'], 'size': r['size'] if r['size'] in SIZE_W else '', 'deps': '' if r['dep'] == '—' else r['dep'],
                            'status': 'done' if r['wait'] == 'done' else 'partial' if r['half'] else 'pending' if r['wait'] == 'ready' else 'owner',
-                           'status_txt': '' if r['wait'] == 'ready' else r['status_txt'], 'line': 0, 'y': 27, 'who': r['who'], 'wait': r['wait']})
+                           'status_txt': '' if r['wait'] == 'ready' else r['status_txt'], 'line': r['line'], 'y': 27, 'who': r['who'], 'wait': r['wait'], **({'full': r['full']} if len(r['full']) > len(r['title']) else {})})
+        t['line27'] = min(t.get('line27') or r['line'], r['line'])
     return tools
+
+
+def log27(tools):
+    """(seq 3068 «متل الخطط القديمة الها سجل تقدم») سجلّ التقدّم من تاريخ ملفّ الخطّة نفسه (git) — ما في ملفّ سجلّ ينكتب بالإيد ولا يضيع بالدمج.
+    لكلّ بند: أوّل مرّة ظهر وأوّل مرّة وصل لكلّ حالة ⇒ حدث بتاريخه، ومعه نسبة الخطّة والنسبة العامّة قبله وبعده."""
+    f = 'docs/الخطط/خطط_2027.md'
+    items = {i['id']: (t['code'], i) for t in tools for i in t['items'] if i.get('y') == 27 and i['status'] != 'cancelled'}
+    st = lambda r: 'done' if r['wait'] == 'done' else 'partial' if r.get('half') else r['wait']
+    vers = []
+    for line in git('log', '--format=%h|%aI', '--since=2026-12-26T00:00:00Z', '--', f).split('\n'):
+        if '|' in line:
+            h, at = line.split('|')
+            txt = git('show', h + ':' + f)
+            if 'مين بيشتغل' in txt:
+                vers.append((datetime.datetime.fromisoformat(at).astimezone(datetime.timezone.utc).isoformat(timespec='seconds'), h, {r['id']: st(r) for r in parse_2027(txt, '')}))
+    vers.sort(key=lambda v: v[0])
+    now = {k: st(dict(i, half=i['status'] == 'partial')) for k, (_, i) in items.items()}
+    vers.append((datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), '', now))
+    opened, base = vers[0][0], vers[0][2]
+    first, ev = {}, []
+    for at, h, m in vers:
+        for k, v in m.items():
+            if k in items and v not in first.setdefault(k, collections.OrderedDict()):
+                first[k][v] = (at, h)
+    for k, seen in first.items():
+        prev = None
+        for v, (at, h) in seen.items():
+            if prev is None and k in base:
+                prev = v; continue          # حالته يوم الفتح
+            if v in ('done', 'partial') and now[k] not in (('done',) if v == 'done' else ('done', 'partial')):
+                continue                    # رجع انفتح ⇐ ما بينحسب إنجاز
+            ev.append({'at': at, 'c': h, 'tool': items[k][0], 'id': k, 'from': prev or '', 'to': v, 'ver': (re.search(r'\bb\d{3,5}\b', items[k][1].get('status_txt') or '') or [''])[0] if v == 'done' else ''})
+            prev = v
+    ev.sort(key=lambda e: (e['at'], e['tool'], e['id']))
+    cur = {k: base[k] for k in items if k in base}
+    # بند عنده مراحل من 2026: نسبة مراحله الخالصة محسوبة من يوم الفتح، متل حساب الخطّة نفسها
+    sub = {}
+    for t in tools:
+        for k in [i['id'] for i in t['items'] if i['id'] in items]:
+            g = [x for x in t['items'] if x.get('parent') == k]
+            if g:
+                sub[k] = sum(CREDIT.get(x['status'], 0.0) for x in g) / len(g)
+    def pct(code=None):
+        L = [(SIZE_W.get(items[k][1]['size'], 0.5), 1.0 if v == 'done' else sub.get(k, CREDIT.get(v, 0.0))) for k, v in cur.items() if code in (None, items[k][0])]
+        w = sum(a for a, _ in L)
+        return round(100 * sum(a * b for a, b in L) / w, 1) if w else 0.0
+    out = {'opened': opened, 'all0': pct(), 'n0': len(cur), 'tools0': {c: pct(c) for c in {v[0] for v in items.values()}}, 'done0': sorted(k for k, v in cur.items() if v == 'done')}
+    for e in ev:
+        a, b = pct(e['tool']), pct()
+        cur[e['id']] = e['to']
+        e.update({'p0': a, 'p1': pct(e['tool']), 'a0': b, 'a1': pct()})
+    out['events'] = ev
+    return out
 
 
 # ─────────────────────────── ٢) المهام (TASK_REGISTRY)
@@ -982,7 +1036,7 @@ def repeats(msgs):
 
 
 # ─────────────────────────── م٤) التقرير الأسبوعي (من السجلّ — مو من الذاكرة · B1575 §١٠)
-def weekly(tools, rels, msgs, commits):
+def weekly(tools, rels, msgs, commits, L27=None):
     now = datetime.datetime.now(datetime.timezone.utc)
     since = now - datetime.timedelta(days=7)
     base_commit = git('log', '-1', '--format=%h|%ad', '--date=iso-strict', '--before=' + since.isoformat(), '--', 'docs/الخطط/حسب_الأداة.md').strip()
@@ -1001,8 +1055,6 @@ def weekly(tools, rels, msgs, commits):
                 prev_tools = []
     pmap = {t['code']: t for t in prev_tools}
     prev_status = {it['id']: it['status'] for t in prev_tools for it in t['items']}
-    if prev_tools and any(it.get('y') == 27 for t in tools for it in t['items']) and not git('show', base_commit.split('|')[0] + ':docs/الخطط/خطط_2027.md').count('مين بيشتغل'):
-        for t in prev_tools: t['progress'], t['done_weight'] = 0.0, 0.0   # (seq 3063) أسبوع فتح السنة: المقارنة من صفر، مو من 100٪ تبع 2026
     W = sum(t['weight'] for t in prev_tools) or 1
     prev_overall = round(100 * sum(t['done_weight'] for t in prev_tools) / W, 1) if prev_tools else None
     per_tool, done_now, new_items = [], [], []
@@ -1016,6 +1068,15 @@ def weekly(tools, rels, msgs, commits):
             if ps is None and prev_tools:
                 new_items.append({'id': it['id'], 'tool': t['code'], 'status': it['status'], 'title': it['title'][:140]})
     iso = since.isoformat()
+    if L27:   # (seq 3068) السنة الشغّالة: المقارنة من سجلّ التقدّم (قبل أسبوع، أو يوم الفتح إذا أقرب)
+        E, name = L27['events'], {i['id']: (t['code'], i) for t in tools for i in t['items']}
+        old, new = [e for e in E if e['at'] < iso], [e for e in E if e['at'] >= iso]
+        prev_overall = old[-1]['a1'] if old else L27['all0']
+        bt = dict(L27['tools0']); bt.update({e['tool']: e['p1'] for e in old})
+        per_tool = [{'code': t['code'], 'name': t['name'], 'session': t['session'], 'now': t['progress'], 'before': bt.get(t['code'], 0.0)} for t in tools if t.get('n27')]
+        row = lambda e: {'id': e['id'], 'tool': e['tool'], 'status': name[e['id']][1]['status'], 'title': name[e['id']][1]['title'][:140]}
+        done_now, new_items = [row(e) for e in new if e['to'] == 'done'], [row(e) for e in new if not e['from']]
+        base_commit = '|' + L27['opened']
     week_rels = [r for r in rels if r['at'] >= iso]
     week_msgs = [m for m in msgs if m['date'] >= since.date().isoformat()]
     week_commits = collections.Counter(c['session'] for c in commits if c['at'] >= iso)
@@ -1103,6 +1164,8 @@ def item_details(t, tools):
                 k = j
                 continue
             k += 1
+        if it.get('y') == 27:   # بند السنة الشغّالة: وصفه الكامل من جدوله، وتحته أيّ دراسة قديمة
+            chunks.insert(0, '%s · المصدر: %s · الحجم: %s%s' % (it.get('full') or it['title'], it['src'] or '—', it['size'] or '—', ' · بعد: ' + it['deps'] if it['deps'] else ''))
         if chunks:
             out[iid] = '\n\n'.join(chunks)
     return out
@@ -1549,7 +1612,8 @@ def main():
     commits, sessions, shared, tot = parse_git()
     lessons = parse_lessons()
     reps = repeats(msgs)
-    wk = weekly(tools, rels, msgs, commits)
+    L27 = log27(tools) if any(i.get('y') == 27 for t in tools for i in t['items']) else None
+    wk = weekly(tools, rels, msgs, commits, L27)
     inprog = parse_inprogress()
     ready = readiness(tools)
     ws = workstreams(tools, ready)
@@ -1658,7 +1722,7 @@ def main():
             'pkgs_verified': sum(1 for p in PKGS if p['state'] == 'verified'),
             'lessons': len(lessons), 'releases': len(rels), 'commits_total': tot,
         },
-        'tools': tools, 'plans_2027': parse_2027(), 'tasks': tasks, 'releases': rels[:400],
+        'tools': tools, 'plans_2027': parse_2027(), 'log27': L27, 'tasks': tasks, 'releases': rels[:400],
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
         'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,

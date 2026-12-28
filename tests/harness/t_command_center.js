@@ -16,7 +16,7 @@ ok(Math.abs(D.kpi.overall_progress - Math.round(1000 * Dn / W) / 10) < 0.11, '(�
 ok(D.tools.every(t => t.items.every(i => i.status !== 'cancelled' || true)) && D.kpi.items === D.tools.reduce((a, t) => a + t.items.filter(i => i.y === 27).length, 0) && D.kpi.y2026.items > 800 && D.kpi.y2026.done === D.kpi.y2026.items, '(١د) عدد البنود = بنود 2027، و2026 أرشيف لحاله');
 ok(M.length > 1000 && M.some(m => m.seq === '1588'), '(١هـ) الأرشيف الحرفي محمّل لحدّ آخر رسالة (seq 1588): ' + M.length);
 ok(D.releases.length > 100 && D.releases[0].v >= D.releases[1].v, '(١و) الإصدارات من «شو الجديد» الأحدث فوق');
-ok(D.sessions.A && D.sessions.B, '(١ز) نشاط الجلستين من git');
+ok(Object.keys(D.sessions).length > 0 && Object.values(D.sessions).every(v => Object.keys(v).length), '(١ز) نشاط الجلسات من git (B القديمة وقفت)');
 ok(Object.keys(D.meta.method).length >= 5, '(١ح) طريقة الحساب مكتوبة');
 const src = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
 // (seq 3052) خريطة 2027: كلّ بند إله خطّة وحالة وخانة كلاود العادي
