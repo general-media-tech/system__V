@@ -2374,7 +2374,7 @@ window.GMT_INTERNAL = 1;</script>
                     : '<span class="px-2 py-1 rounded text-xs font-bold bg-yellow-100 text-yellow-700"><i class="fas fa-clock ml-1"></i>بانتظار التفعيل</span>';
 
                 return `<tr class="hover:bg-gray-50 transition-colors ${isCancelled ? 'opacity-60' : ''}">
-                    <td class="px-4 py-3 font-bold text-sm">${row.customer_name || '---'}</td>
+                    <td class="px-4 py-3 font-bold text-sm">${row.customer_name || '---'}${window.GMTCustFile ? GMTCustFile.icon(row.phone_no, row.customer_name) : ''}</td>
                     <td class="px-4 py-3 text-sm text-gray-600">${row.product_name || '---'}</td>
                     <td class="px-4 py-3 text-xs text-gray-500">${row.invoice_no || '---'}</td>
                     <td class="px-4 py-3 text-xs text-gray-600">${row.expiry_date ? formatDate(row.expiry_date) : '---'}</td>

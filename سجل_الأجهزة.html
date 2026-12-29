@@ -138,7 +138,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         piece += '<div class="card ' + st[1] + '" data-dev="' + esc(s.code) + '"><div class="hd"><span dir="ltr">' + esc(s.code) + '</span> · ' + (s.kind === 'imei' ? 'IMEI' : 'S/N') + ' · ' + esc(st[0]) + '</div><div class="kv">' +
           '📦 <b>' + esc(s.product_name || '—') + '</b>' + (s.product_id ? ' <a href="inventory.html?pid=' + encodeURIComponent(s.product_id) + '&view=mov" target="_blank" rel="noopener">📜</a>' : '') + '<br>' +
           (s.sale_inv_number ? '🧾 فاتورة البيع: <b dir="ltr">' + esc(s.sale_inv_number) + '</b> · ' + dt(s.sold_at) + '<br>' : '') +
-          (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
+          (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(s.customer_phone, s.customer_name) : '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
           (s.branch_key ? '🏪 ' + esc(BR[s.branch_key] || s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + (s.purchased_at ? ' · ' + new Date(s.purchased_at).toLocaleDateString('ar-SY') : '') + '<br>' : '') +
           (s.status === 'void' && s.void_reason ? '🚫 سبب الإلغاء: ' + esc(s.void_reason) + '<br>' : '') +
           '</div><div data-dev-x="' + esc(s.id) + '"></div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ purchase_received: 'وصل من الشراء', sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة', purchase_received: '📦 وصل من الشراء', purchase_linked: '🧾 انربط بفاتورة شرائه', registered: '🔢 تسجّل رقمه', missing: '🧩 النواقص', cost: '💰 بيانات الشراء', void: '🚫 انلغى الرقم' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
@@ -151,7 +151,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
           var claims = CL.filter(function (c) { return String(c.warranty_short_id) === String(w.short_id); }).map(function (c) {
             return '<div>🛠️ ' + dt(c.received_at) + ' · ' + esc(RES[c.resolution] || c.resolution || '—') + (c.replacement_serial ? ' · البديل: <span dir="ltr">' + esc(c.replacement_serial) + '</span>' : '') + (c.delivered_at ? ' · تسلّمه الزبون ' + dt(c.delivered_at) : '') + '</div>';
           }).join('');
-          return '<div style="padding:3px 0">' + link + ' · ' + esc(w.product_name || '') + ' · ' + esc(w.customer_name || '') + ' · ' + esc(status) + ' · حتى ' + esc(w.expiry_date || '—') + (w.invoice_no ? ' · فاتورة ' + esc(w.invoice_no) : '') + (claims ? '<div class="tl">' + claims + '</div>' : '') + '</div>';
+          return '<div style="padding:3px 0">' + link + ' · ' + esc(w.product_name || '') + ' · ' + esc(w.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(w.phone_no || w.customer_phone, w.customer_name) : '') + ' · ' + esc(status) + ' · حتى ' + esc(w.expiry_date || '—') + (w.invoice_no ? ' · فاتورة ' + esc(w.invoice_no) : '') + (claims ? '<div class="tl">' + claims + '</div>' : '') + '</div>';
         }).join('') + '</div></div>';
       }
       if (RP.length) piece += RP.map(function (x) {

@@ -2793,7 +2793,7 @@ function _cv3_renderTable() {
               <span style="font-size:13px;font-weight:900;color:#111;">#${_cv3_esc(inv.inv_number||'000000')}</span>
               ${badge}
             </div>
-            <div style="font-size:11px;color:#5b6472;font-weight:700;">${_cv3_esc(inv.date||'--')} · ${_cv3_esc(inv.customer_name||'—')}</div>
+            <div style="font-size:11px;color:#5b6472;font-weight:700;">${_cv3_esc(inv.date||'--')} · ${_cv3_esc(inv.customer_name||'—')}${window.GMTCustFile ? GMTCustFile.icon(inv.customer_phone, inv.customer_name) : ''}</div>
           </div>
           <div style="text-align:left;flex-shrink:0;">
             <div style="font-size:16px;font-weight:900;color:#d5001c;">${_cv3_fmtUSD(total)}</div>
@@ -2832,7 +2832,7 @@ function _cv3_renderTable() {
     return `<tr class="${rc}${isSel}" onclick="_cv3_selInv('${inv.id}')">
       <td>${start+i+1}</td>
       <td><span class="inv-num">#${_cv3_esc(inv.inv_number||'000000')}</span></td>
-      <td>${_cv3_esc(inv.customer_name||'--')}</td>
+      <td>${_cv3_esc(inv.customer_name||'--')}${window.GMTCustFile ? GMTCustFile.icon(inv.customer_phone, inv.customer_name) : ''}</td>
       <td style="font-size:11px;white-space:nowrap;">${_cv3_esc(inv.date||'--')}<br><span style="color:#5b6472;font-size:10px;">${_cv3_esc(inv.time||'--')}</span></td>
       <td style="font-weight:700;">${_cv3_fmtUSD(total)}</td>
       <td><div style="font-weight:700;">${_cv3_fmtUSD(comm)}</div><div style="font-size:10px;color:#5b6472;">${_cv3_pct(comm,total)}</div></td>
@@ -4308,7 +4308,7 @@ function branchDebtInvoiceRowHtml(d) {
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
       <div>
         <div style="font-size:12px;font-weight:900;">#${d.inv_number}</div>
-        <div style="font-size:10px;color:var(--text3);font-weight:700;">${escH(d.customer_name||'—')} · ${dateStr}</div>
+        <div style="font-size:10px;color:var(--text3);font-weight:700;">${escH(d.customer_name||'—')}${window.GMTCustFile ? GMTCustFile.icon(d.customer_phone, d.customer_name) : ''} · ${dateStr}</div>
       </div>
       <div style="font-size:15px;font-weight:900;color:#dc2626;">${remaining.toFixed(2)}$</div>
     </div>
@@ -5285,7 +5285,7 @@ function renderCustomerList(searchId) {
       <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
         <div>
           <div style="font-size:14px;font-weight:900;${isBlocked?'color:var(--danger);':''}">
-            ${isBlocked?'🚫 ':''} ${escH(cust.name||'—')}${cust.is_regular ? ' <span data-cust-regular style="font-size:10.5px;background:#0f172a;color:#fff;border-radius:999px;padding:1px 8px;">⭐ دائم</span>' : ''}
+            ${isBlocked?'🚫 ':''} ${escH(cust.name||'—')}${window.GMTCustFile ? GMTCustFile.icon(cust.phone, cust.name) : ''}${cust.is_regular ? ' <span data-cust-regular style="font-size:10.5px;background:#0f172a;color:#fff;border-radius:999px;padding:1px 8px;">⭐ دائم</span>' : ''}
           </div>
           <div style="font-size:12px;font-weight:700;color:var(--text3);direction:ltr;">${escH(cust.phone||'—')}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px;">📍 ${escH(branchInfo)}
