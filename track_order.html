@@ -648,6 +648,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 return;
             }
 
+            if (document.getElementById('searchBtn').disabled) return;   /* (seq 3095) في بحث ماشي — Enter مع الزرّ كان يبعت نفس السؤال مرّتين */
+
             const resultCard = document.getElementById('resultCard');
             const layer2 = document.getElementById('layer2');
             const errorMsg = document.getElementById('errorMsg');
