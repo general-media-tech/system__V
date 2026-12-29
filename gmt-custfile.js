@@ -68,32 +68,44 @@ var _gmtM_SH_D04r_3 = GMTModal.open({ bare: true, id: 'cust-profile' });
 
   /* (ADMIN-F06-R1) البحث بآخر 8 أرقام صار مفتاح اكتشاف فقط؛ لا نعرض أي سجلّ قبل مطابقة الرقم كاملاً بعد التطبيع.
      كما تُقرأ الصفوف صفحةً صفحةً بدل حدّ 30/60 الذي كان يُسقط السجلّات القديمة من ملف العميل. */
-  const errors = [], suffix = key.slice(-8);
+  const errors = [];
+  /* (SH-Y10) رقمين لنفس الزبون ⇒ الملفّ بيجمع الاتنين */
+  const keys = new Set([key]);
+  if (key && key.length >= 8) {
+    try {
+      const sfx = encodeURIComponent(key.slice(-8));
+      (await sbAll('/rest/v1/gmt_customers?or=(phone.ilike.*' + sfx + '*,phone2.ilike.*' + sfx + '*)&select=phone,phone2'))
+        .filter(c => norm(c.phone) === key || (c.phone2 && norm(c.phone2) === key))
+        .forEach(c => [c.phone, c.phone2].forEach(p => { if (p && norm(p).length >= 8) keys.add(norm(p)); }));
+    } catch (e) { errors.push('الرقم التاني: ' + ((e && e.message) || 'تعذّر التحميل')); }
+  }
+  const sameP = p => keys.has(norm(p));
+  const many = async (make) => { const out = []; for (const k of keys) out.push(...await make(encodeURIComponent(k.slice(-8)))); return [...new Map(out.map(r => [r.id || r.short_id || JSON.stringify(r), r])).values()]; };
   let invs = [], items = [], orders = [], warr = [];
   if (!key || key.length < 8) errors.push('رقم الهاتف غير صالح لفتح ملف العميل.');
   else {
     try {
-      const rawInvs = await sbAll('/rest/v1/invoices?customer_phone=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at,sale_type,payment_status,paid_amount,remaining_amount,cashier_name');
+      const rawInvs = await many(suffix => sbAll('/rest/v1/invoices?customer_phone=ilike.*' + suffix +
+        '*&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at,sale_type,payment_status,paid_amount,remaining_amount,cashier_name'));
       if (rawInvs.length >= 60000) throw new Error('تجاوزت الفواتير حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-      invs = rawInvs.filter(i => norm(i.customer_phone) === key)
+      invs = rawInvs.filter(i => sameP(i.customer_phone))
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     } catch (e) { errors.push('فواتير نقطة البيع: ' + ((e && e.message) || 'تعذّر التحميل')); }
     try {
-      const rawOrders = await sbAll('/rest/v1/gmt_orders?phone=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=id,phone,serial_code,status,price,product,qty,shipping_company,tracking_number,created_at,entered_by,created_by,branch,invoice_id,invoice_number,receipt_img&order=created_at.desc');
+      const rawOrders = await many(suffix => sbAll('/rest/v1/gmt_orders?phone=ilike.*' + suffix +
+        '*&select=id,phone,serial_code,status,price,product,qty,shipping_company,tracking_number,created_at,entered_by,created_by,branch,invoice_id,invoice_number,receipt_img&order=created_at.desc'));
       if (rawOrders.length >= 60000) throw new Error('تجاوزت الأوردرات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-      orders = rawOrders.filter(o => norm(o.phone) === key)
+      orders = rawOrders.filter(o => sameP(o.phone))
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     } catch (e) { errors.push('أوردرات الشحن: ' + ((e && e.message) || 'تعذّر التحميل')); }
     try {
       const W = window.GMT_DB && GMT_DB.WARRANTY;
       if (!W || !W.url || !W.key) throw new Error('اتصال قاعدة الكفالات غير مهيّأ');
       const getW = GMTFetchAll.rest(W.url, { apikey: W.key, Authorization: 'Bearer ' + W.key });
-      const rawWarr = await GMTFetchAll(getW, '/rest/v1/warranties?phone_no=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry_date,created_at&order=created_at.desc');
+      const rawWarr = await many(suffix => GMTFetchAll(getW, '/rest/v1/warranties?phone_no=ilike.*' + suffix +
+        '*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry_date,created_at&order=created_at.desc'));
       if (rawWarr.length >= 60000) throw new Error('تجاوزت الكفالات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-      warr = rawWarr.filter(x => norm(x.phone_no) === key)
+      warr = rawWarr.filter(x => sameP(x.phone_no))
         .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     } catch (e) { errors.push('الكفالات: ' + ((e && e.message) || 'تعذّر التحميل')); }
     if (invs.length) {

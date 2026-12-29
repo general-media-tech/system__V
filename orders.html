@@ -3041,7 +3041,7 @@ async function custSuggest(val){
       try {
         const [r, rc] = await Promise.all([
           fetch(url, { headers: SB_HEADERS }),
-          fetch(`${SUPA_URL}/rest/v1/gmt_customers?or=(name.ilike.${enc},phone.ilike.${enc})&select=*&limit=8`, { headers: SB_HEADERS }).catch(() => null)
+          fetch(`${SUPA_URL}/rest/v1/gmt_customers?or=(name.ilike.${enc},phone.ilike.${enc},phone2.ilike.${enc})&select=*&limit=8`, { headers: SB_HEADERS }).catch(() => null)
         ]);
         if(!r.ok && !(rc && rc.ok)) throw new Error('http ' + r.status);
         rows = r.ok ? await r.json() : [];
@@ -6183,7 +6183,7 @@ async function custLookup() {
     if (ph === _custLast) return; _custLast = ph;
     let c = null, count = 0, lastAt = null;
     try {
-        const r = await fetch(SUPA_URL + '/rest/v1/gmt_customers?phone=eq.' + encodeURIComponent(ph) + '&select=*&limit=1', { headers: SB_HEADERS });
+        const r = await fetch(SUPA_URL + '/rest/v1/gmt_customers?or=(phone.eq.' + encodeURIComponent(ph) + ',phone2.eq.' + encodeURIComponent(ph) + ')&select=*&limit=1', { headers: SB_HEADERS });
         if (r.ok) { const rows = await r.json(); if (rows && rows[0]) c = { name: rows[0].name, address: rows[0].address || rows[0].city || '' }; }
     } catch (_) {}
     try {
