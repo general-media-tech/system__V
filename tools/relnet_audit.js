@@ -10,8 +10,8 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
     for (let o = 0; ; o += 1000) { const r = await (await fetch(c[1] + '/rest/v1/products?select=id,name,price,cat_main,cat_sub,category,group_name,compat,alt_names,brand,specs,image_url&order=id.asc&limit=1000&offset=' + o, { headers: { apikey: c[2], Authorization: 'Bearer ' + c[2] } })).json(); all.push(...r); if (r.length < 1000) break; } }
   const show = arg('--show'), none = [], by = {}, bad = []; let edges = 0;
   for (const p of all) {
-    const r = N.relate(p, all), e = N._ent(p), n = r.acc.length + r.host.length + r.same.length + r.alt.length; edges += r.acc.length; (by[e.t] = by[e.t] || [0, 0])[0]++; if (!n) { by[e.t][1]++; none.push(p); }
-    if (e.t === 'cam') r.acc.forEach(x => { if (x.t === 'lens' && !N._cams(x.p.compat).includes(e.key)) bad.push([p.name, x.p.name]); });
+    const r = N.relate(p, all), e = N._ent(p), n = r.acc.length + r.host.length + r.same.length + r.alt.length + r.near.length; edges += r.acc.length; (by[e.t] = by[e.t] || [0, 0])[0]++; if (!n) { by[e.t][1]++; none.push(p); }
+    if (e.t === 'cam' && e.key) r.acc.forEach(x => { if (x.t === 'lens' && !N._cams(x.p.compat).includes(e.key)) bad.push([p.name, x.p.name]); });
     if (e.t === 'drone') r.acc.forEach(x => { if (x.t === 'dacc' && !/لأيّ درون/.test(x.why) && !N._ent(x.p).on.includes(e.key)) bad.push([p.name, x.p.name]); });
     if (show && p.name.includes(show)) { console.log('■ ' + p.name + ' [' + e.t + ' ' + (e.key || (e.L && JSON.stringify(e.L)) || '') + ']'); for (const g of ['acc', 'host', 'same', 'alt']) if (r[g].length) console.log('   ' + g + ' (' + r[g].length + '): ' + r[g].slice(0, 40).map(x => x.p.name.slice(0, 34) + ' ‹' + x.why + '›').join(' | ')); }
   }
