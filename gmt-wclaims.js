@@ -227,7 +227,7 @@
     try { who = (global.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) {}
     var root = doc.createElement('div'); root.id = 'gmt-wc'; root.setAttribute('data-keep-fab', '1');
     root.innerHTML = '<div class="wc-box" role="dialog" aria-modal="true" aria-label="استخدام الضمان">' +
-      '<div class="wc-h"><b>🛠 استخدام الضمان</b><small>' + esc(row.customer_name || '') + ' · ' + esc(row.product_name || '') + (row.serial_no ? ' · <span dir="ltr">' + esc(row.serial_no) + '</span>' : '') + ' · كفالة ' + esc(sid) + '</small></div>' +
+      '<div class="wc-h"><b>🛠 استخدام الضمان</b><small>' + esc(row.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(row.phone_no, row.customer_name) : '') + ' · ' + esc(row.product_name || '') + (row.serial_no ? ' · <span dir="ltr">' + esc(row.serial_no) + '</span>' : '') + ' · كفالة ' + esc(sid) + '</small></div>' +
       '<div class="wc-b">' +
         '<div data-wc-stats style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">' + [['إجمالي السجلّ', list.length], ['استُخدم الضمان', list.filter(function (c) { return c.consumed; }).length], ['قيد الفحص', list.filter(function (c) { return c.resolution === 'pending'; }).length]].map(function (x) { return '<div style="flex:1;min-width:130px;background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:7px 10px"><div style="font-size:11px;color:#64748b;font-weight:800">' + x[0] + '</div><b dir="ltr" style="font-size:18px;font-weight:900">' + x[1] + '</b></div>'; }).join('') + '</div>' + /* (SH-D16d) */
         (ERR ? '<div class="wc-warn" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">تعذّرت قراءة سجلّ الاستخدام: ' + esc(ERR) + '</div>' : '') +

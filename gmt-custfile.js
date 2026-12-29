@@ -1,6 +1,6 @@
 /* gmt-custfile.js — (SH-Y04 · المالك seq 3025) «أيقونة شخص جنب اسم كلّ عميل» ⇐ ملفّه وأوردراته وفواتيره وكفالاته.
    مكوّن واحد مشترك (كان جوّا admin_pos.html). قراءة فقط. المفتاح: رقم الهاتف. للأدمن.
-   GMTCustFile.open(phone, name) · GMTCustFile.icon(phone, name) ⇒ HTML زرّ (فاضي لغير الأدمن أو بلا رقم) */
+   GMTCustFile.open(phone, name) — بلا رقم بيدوّر بالاسم · GMTCustFile.icon(phone, name) ⇒ HTML زرّ (فاضي لغير الأدمن أو بلا رقم) */
 (function () {
   'use strict';
   if (window.GMTCustFile) return;
@@ -17,9 +17,29 @@
   }
   function thumb(src) { return window.admThumb ? window.admThumb(src) : ''; }
   function isAdmin() { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } }
+  function realName(n) { n = String(n == null ? '' : n).trim(); return n && !/^(—|-+|بلا اسم|زبون نقدي|نقدي)$/.test(n) ? n : ''; }
+  /* بلا رقم (الديون · بعض الإيداعات): بندوّر على رقمه بالاسم المطابق؛ وإذا في أكتر من رقم بيختار الأدمن */
+  async function openByName(phone, name) {
+    if (norm(phone).length >= 8) return openCustomerProfile(phone, name);
+    var n = realName(name), seen = {}, list = [];
+    try {
+      var q = encodeURIComponent(n);
+      var res = await Promise.all([
+        sbAll('/rest/v1/gmt_customers?select=phone&name=eq.' + q),
+        sbAll('/rest/v1/invoices?select=customer_phone&customer_name=eq.' + q),
+        sbAll('/rest/v1/gmt_orders?select=phone&name=eq.' + q)
+      ]);
+      res.forEach(function (rows) { (rows || []).forEach(function (r) { var p = r.phone || r.customer_phone, k = norm(p); if (k.length >= 8 && !seen[k]) { seen[k] = 1; list.push(p); } }); });
+    } catch (e) { if (window.GMTAsk) await GMTAsk.alert('تعذّر البحث عن رقم «' + n + '» — جرّب مرّة تانية'); return; }
+    if (!list.length) { if (window.GMTAsk) await GMTAsk.alert('«' + n + '» ما إله رقم هاتف مسجّل، فما في ملف نفتحه.'); return; }
+    if (list.length === 1) return openCustomerProfile(list[0], n);
+    if (!window.GMTAsk) return;
+    var k = await GMTAsk.choose('في أكتر من رقم باسم «' + n + '» — أيّ واحد؟', { title: '👤 ملف العميل', choices: list.slice(0, 8).map(function (p) { return { k: p, t: p }; }), cancelText: 'إغلاق' });
+    if (k) return openCustomerProfile(k, n);
+  }
   function icon(phone, name) {
-    if (!isAdmin() || norm(phone).length < 8) return '';
-    return '<button type="button" data-cust-file="' + esc(phone) + '" data-cust-name="' + esc(name || '') + '" title="ملف العميل" aria-label="ملف العميل ' + esc(name || '') + '" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:28px;height:28px;padding:0;cursor:pointer;vertical-align:middle;margin-inline-start:4px">👤</button>';
+    if (!isAdmin() || (norm(phone).length < 8 && !realName(name))) return '';
+    return '<button type="button" data-cust-file="' + esc(phone || '') + '" data-cust-name="' + esc(name || '') + '" title="ملف العميل" aria-label="ملف العميل ' + esc(name || '') + '" style="border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:28px;height:28px;padding:0;cursor:pointer;vertical-align:middle;margin-inline-start:4px">👤</button>';
   }
 
 /* ══ ملف الزبون الموحّد (2026-08-26 · طلب المالك: «موجود بس مو موسّع — زبّطه») ══
@@ -212,7 +232,7 @@ window.custProfileOrder = custProfileOrder;
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-cust-file]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    openCustomerProfile(b.getAttribute('data-cust-file'), b.getAttribute('data-cust-name'));
+    openByName(b.getAttribute('data-cust-file'), b.getAttribute('data-cust-name'));
   }, true);
-  window.GMTCustFile = { open: openCustomerProfile, icon: icon, norm: norm };
+  window.GMTCustFile = { open: openByName, icon: icon, norm: norm };
 })();
