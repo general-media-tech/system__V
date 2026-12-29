@@ -83,9 +83,39 @@ if (!isAdmin() || (norm(phone).length < 8 && !realName(name)))
 return '';
 return '<button type="button" data-cust-file="' + esc(phone || '') + '" data-cust-name="' + esc(name || '') + '" title="ملف العميل" aria-label="ملف العميل ' + esc(name || '') + "\" style=\"border:1px solid #cbd5e1;background:#fff;border-radius:8px;width:28px;height:28px;padding:0;cursor:pointer;vertical-align:middle;-webkit-margin-start:4px;margin-inline-start:4px\">👤</button>";
 }
+function voucherBal(phone) {
+return __awaiter(this, void 0, void 0, function () {
+var _a, _1;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+_b.trys.push([0, 6, , 7]);
+if (!!window.GMTVoucher) return [3, 2];
+return [4, new Promise(function (res) { var s = document.createElement('script'); s.src = "old/gmt-voucher.js?v=20261215b2423"; s.onload = s.onerror = res; document.head.appendChild(s); })];
+case 1:
+_b.sent();
+_b.label = 2;
+case 2:
+if (!window.GMTVoucher) return [3, 4];
+return [4, GMTVoucher.balanceOf(phone)];
+case 3:
+_a = (_b.sent()) || 0;
+return [3, 5];
+case 4:
+_a = 0;
+_b.label = 5;
+case 5: return [2, _a];
+case 6:
+_1 = _b.sent();
+return [2, 0];
+case 7: return [2];
+}
+});
+});
+}
 function openCustomerProfile(phone, name) {
 return __awaiter(this, void 0, void 0, function () {
-var key, old, _gmtM_SH_D04r_3, w, shell, errors, keys, sfx, e_2, sameP, many, invs, items, orders, warr, rawInvs, e_3, rawOrders, e_4, W, getW_1, rawWarr, e_5, ids, k, part, rows, e_6, _cpImgMap, _a, f, sales, refunds, spent, refunded, unpaid, ordTotal, first, last, byProd, top, now, activeW, stat, sec, d, stAr, row, invById, html, bought;
+var key, old, _gmtM_SH_D04r_3, w, shell, errors, keys, sfx, e_2, sameP, many, invs, items, orders, warr, rawInvs, e_3, rawOrders, e_4, W, getW_1, rawWarr, e_5, ids, k, part, rows, e_6, _cpImgMap, _a, f, sales, refunds, spent, refunded, unpaid, ordTotal, first, last, byProd, top, now, activeW, stat, sec, d, stAr, row, invById, voucher, html, bought;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -291,12 +321,16 @@ row = function (attr, left, right, sub) { return '<button type="button" ' + attr
 '<span style="display:flex;justify-content:space-between;gap:8px"><span>' + left + '</span><b>' + right + '</b></span>' + (sub ? '<span style="display:block;font-size:10.5px;color:#526077;font-weight:700;margin-top:2px">' + sub + '</span>' : '') + '</button>'; };
 invById = {};
 invs.forEach(function (i) { invById[i.id] = i; });
+return [4, voucherBal(phone)];
+case 25:
+voucher = _b.sent();
 html = (errors.length ? '<div role="status" style="padding:9px 11px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;font-size:11px;font-weight:800;margin-bottom:10px">تعذّر تحميل بعض بيانات الملف؛ النتائج أدناه جزئية ولا تعتبر كشفاً كاملاً:<br>' + errors.map(escH).join('<br>') + '</div>' : '') +
 '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
 stat('إجمالي مشترياته (نقطة البيع)', f(spent) + ' $', '#047857') +
 stat('أوردرات الشحن', orders.length + ' · ' + f(ordTotal) + ' $', '#334155') +
 stat('عدد الفواتير', sales.length + (refunds.length ? ' · ' + refunds.length + ' مرتجع' : ''), '#0f172a') +
 stat('عليه (آجل غير مدفوع)', f(unpaid) + ' $', unpaid > 0 ? '#dc2626' : '#94a3b8') +
+(voucher > 0 ? stat('🎫 إله (رصيد قسيمة)', f(voucher) + ' $', '#854d0e') : '') +
 stat('الكفالات', warr.length + (activeW ? ' · ' + activeW + ' سارية' : ''), '#D5001C') +
 stat('زبون منذ', d(first), '#475569') +
 '</div>' +

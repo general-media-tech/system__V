@@ -150,7 +150,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2249"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2423"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261215b1964"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b1941"></script><!-- (ACC-D14) سعر الصرف المركزي -->
@@ -187,7 +187,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-labels.js?v=20261215b2349" defer></script><script src="gmt-poreceive.js?v=20261215b2349" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261215b2024" defer></script><script src="gmt-repairs.js?v=20261215b2418" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
 <script src="gmt-serial.js?v=20261215b878" defer></script>
-<script src="gmt-voucher.js?v=20261215b2413" defer></script><script src="gmt-refund.js?v=20261215b2413" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
+<script src="gmt-voucher.js?v=20261215b2423" defer></script><script src="gmt-refund.js?v=20261215b2413" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
 <script src="gmt-receipt.js?v=20261215b2283" defer></script>
 <script src="gmt-receipt-shape.js?v=20261221a1" defer></script>
@@ -2624,7 +2624,7 @@ function cardHTML(o) {
                 <h4 class="font-black text-gray-800 text-sm flex items-center gap-1.5 flex-wrap">${escH(o.name)}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}${notifyDots(o)}${window.GMTOrderPick ? GMTOrderPick.chip(o) : ''}</h4>
                 <p class="text-[10px] text-gray-400 font-bold">${escH(o.phone||'')}</p>
             </div>
-            <div class="shrink-0 text-left">${orderAmountHTML(o, c.text)}${window.GMTPrepaid ? GMTPrepaid.chip(o) : ''}</div>
+            <div class="shrink-0 text-left">${orderAmountHTML(o, c.text)}${window.GMTPrepaid ? GMTPrepaid.chip(o) : ''}${window.GMTVoucher ? GMTVoucher.orderChip(o) : ''}</div>
         </div>
         ${orderNotesLineHTML(o)}
         <div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">
@@ -12969,7 +12969,7 @@ function buildOrderSheetHTML(o, withPrint, cur) {
           /* (2026-09-27 · طلب المالك) «خلّي النصّ يبدو أصغر — طبعاً عدا الاسم
              والرقم، هذول أساسيات ما لازم يصغروا». الوسم `keep` يُعفيهما من كل
              مستويات الضغط: من يقرأ الملصق على الطرد يحتاجهما قبل كل شيء. */
-          cell(ico.user,  'اسم الزبون',    escH(o.name || '—') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''), 'keep') +
+          cell(ico.user,  'اسم الزبون',    escH(o.name || '—') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : '') + (window.GMTVoucher ? ' ' + GMTVoucher.orderChip(o) : ''), 'keep') +
           cell(ico.phone, 'رقم الهاتف',    '<span class="ltr">' + escH(o.phone || '—') + '</span>', 'keep') +
           cell(ico.pin,   'عنوان التسليم', escH(orderArea(o) || '—')) +
           cell(ico.bldg,  'فرع الإرسال',   escH(o.branch || '—')) +
@@ -13658,14 +13658,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2418"></script>
+<script src="gmt-pwa.js?v=20261215b2423"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2412"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2418"></script>
+<script src="gmt-whatsnew.js?v=20261215b2423"></script>
 <script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

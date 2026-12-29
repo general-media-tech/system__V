@@ -1191,7 +1191,8 @@ async function insertOrderToSupabase(orderData) {
             branch:          orderData.branch || 'المتجر الإلكتروني',
             shipping_company:orderData.shipping_company || '',
             notes:           (orderData.notes || '') + (orderData.coupon ? ((orderData.notes ? '\n' : '') + (/^W-/.test(orderData.coupon.code || '') ? '🎁 هديّة الترحيب ' : '🎟️ كوبون ') + orderData.coupon.code + ' − ' + orderData.coupon.discount + '$') : '')
-                             + (orderData.tier ? (((orderData.notes || orderData.coupon) ? '\n' : '') + '🪜 خصم الدرجات (فوق ' + orderData.tier.min + '$) − ' + orderData.tier.off + '$') : ''),   // (seq B1298 · B1325) الكوبون/الدرجة بيبيّنوا للموظّف بالأوردر
+                             + (orderData.tier ? (((orderData.notes || orderData.coupon) ? '\n' : '') + '🪜 خصم الدرجات (فوق ' + orderData.tier.min + '$) − ' + orderData.tier.off + '$') : '')
+                             + (orderData.useVoucher ? '\n🎫 طلب استعمال رصيد القسيمة — يراجعه الموظّف' : ''),   // (seq B1298 · B1325) الكوبون/الدرجة بيبيّنوا للموظّف بالأوردر
             items_json:      JSON.stringify(itemsForJson),
         };
         const r = await fetch(SUPA_URL + '/rest/v1/gmt_orders', {
@@ -2176,10 +2177,11 @@ async function submitOrder(name, phone, address, notes, payment) {
         if (item.selectedVariants?.length) { const vs=item.selectedVariants.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', '); if(vs) line+=` (${vs})`; }
         return line;
     }).join(' + ');
-    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',shipping_company:_shipCo(address),notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo};
+    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',shipping_company:_shipCo(address),notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo,useVoucher:!!document.getElementById('store-use-voucher')?.checked};
     /* (17 ت1) ما يكتبه الزبون يُهرَّب قبل وضعه في رسالة HTML — كان يستطيع حقن رابطٍ في قناة الطلبات */
     const _e = (window.GMTUtil && GMTUtil.esc) ? GMTUtil.esc : (x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     let msg = `🛍️ <b>طلب جديد! ${_e(orderId)}</b>\n👤 ${_e(name)}\n📱 ${_e(phone)}\n📍 ${_e(address)}\n━━━━━━━━\n`;
+    if (orderData.useVoucher) msg += `🎫 <b>يطلب استعمال رصيد قسيمته</b> — راجعوه قبل التسليم\n`;
     store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';msg+=`• ${_e(i.name + _pkgText(i))}${vs?` [${_e(vs)}]`:''}${_cartState(i)==='order'?' (بالطلب)':''} x${i.qty} — ${parseFloat(i.price).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
     if(couponInfo) msg+=`━━━━━━━━\n🎟️ كوبون: ${_e(couponInfo.code)} — خصم ${couponInfo.discount} ${CONFIG.CURRENCY}\n`;
     if(tierInfo) msg+=`━━━━━━━━\n🪜 خصم الدرجات (فوق ${tierInfo.min} ${CONFIG.CURRENCY}) — ${tierInfo.off} ${CONFIG.CURRENCY}\n`;
@@ -2758,6 +2760,11 @@ function createModals(into){
                     <button onclick="validateStoreCoupon()" style="background:#15803d;border:none;border-radius:7px;padding:7px 14px;color:#fff;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;">تطبيق</button>
                 </div>
                 <div id="store-coupon-status" style="font-size:11px;font-weight:700;margin-top:5px;display:none;"></div>
+            <!-- (ADMIN-Y13 · seq 3139) رصيد القسيمة: الطلب بيتعلّم ويراجعه موظّف — ولا خصم تلقائي ولا عرض رصيد بلا تحقّق -->
+            <label style="display:flex;gap:8px;align-items:flex-start;background:#fffbeb;border:1px solid #e7cf8f;border-radius:10px;padding:9px 11px;margin-top:9px;cursor:pointer;">
+                <input type="checkbox" id="store-use-voucher" style="margin-top:3px;width:16px;height:16px;accent-color:#D5001C;">
+                <span style="font-size:12px;font-weight:800;color:#713f12;">🎫 لديّ قسيمة شراء، وأرغب باستعمال رصيدها<br><span style="font-size:11px;font-weight:700;color:#92702a;">يراجع موظّفنا رصيدكم المسجَّل على رقم هاتفكم ويخصمه قبل التسليم.</span></span>
+            </label>
             </div>
             <button id="checkout-btn" onclick="processCheckout()" class="w-full bg-primary text-white rounded-[10px] py-3.5 font-bold flex justify-between items-center px-5 hover:bg-red-800 transition-colors active:scale-[0.98] disabled:opacity-60">
                 <span id="checkout-btn-label">تأكيد الطلب</span><span id="cart-total" class="font-bold text-white/80 text-sm"></span>
@@ -5078,7 +5085,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2418"></script>
+<script src="gmt-pwa.js?v=20261215b2423"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
