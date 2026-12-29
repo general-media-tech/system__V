@@ -245,7 +245,7 @@
   function lazy(src, name) { return global[name] ? Promise.resolve(global[name]) : new Promise(function (ok) { var sc = document.createElement('script'); sc.src = src; sc.onload = function () { ok(global[name] || null); }; sc.onerror = function () { ok(null); }; document.head.appendChild(sc); }); }
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب/.test(qn)) return null;
-    var P = await lazy('gmt-brain-prep.js?v=20261215b2332', 'GMTBrainPrep'); if (!P) return null;
+    var P = await lazy('gmt-brain-prep.js?v=20261215b2352', 'GMTBrainPrep'); if (!P) return null;
     var want = P.intent(qn); if (!want) return null;
     var S = want.kind === 'quote' && want.items.length ? await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest') : global.GMTSuggest;
     return await P.answer(want, { admin: isAdm(), products: async function () { var r = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return Array.isArray(r) ? r : await q('MAIN', 'products?select=*&limit=3000'); },
