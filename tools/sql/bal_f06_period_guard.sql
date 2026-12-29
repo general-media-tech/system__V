@@ -119,5 +119,5 @@ begin
   execute replace(regexp_replace(d, a, ''), b, b || E'\n  perform set_config(''gmt.reason'', why, true);');
 end $mig$;
 
--- سطر القفل نفسه (بيتنفّذ لحاله بعد ما تنتشر نافذة السبب بالواجهة):
+-- سطر القفل نفسه ⛔ ما بينتنفّذ لحتى المالك يقول (سجلّ 3099):
 -- insert into public.period_locks (branch_key, locked_upto, locked_by, note) values ('*', date '2026-12-31', 'المالك', 'إقفال 2026 · سجلّ 3097');
