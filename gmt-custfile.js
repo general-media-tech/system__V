@@ -49,6 +49,13 @@
      • الكفالات (warranties)                  — قاعدة WARRANTY
    المفتاح: رقم الهاتف. قراءة فقط. */
 
+/* (ADMIN-Y13 · seq 3139) رصيد قسائم الزبون — بجلسة موظّف · ما قدرنا ⇒ ما منعرض شي */
+async function voucherBal(phone) {
+  try {
+    if (!window.GMTVoucher) await new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-voucher.js?v=20261229a'; s.onload = s.onerror = res; document.head.appendChild(s); });
+    return window.GMTVoucher ? (await GMTVoucher.balanceOf(phone)) || 0 : 0;
+  } catch (_) { return 0; }
+}
 async function openCustomerProfile(phone, name) {
   const key = norm(phone);
   const old = document.getElementById('cust-profile'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
@@ -159,12 +166,14 @@ var _gmtM_SH_D04r_3 = GMTModal.open({ bare: true, id: 'cust-profile' });
     '<span style="display:flex;justify-content:space-between;gap:8px"><span>' + left + '</span><b>' + right + '</b></span>' + (sub ? '<span style="display:block;font-size:10.5px;color:#526077;font-weight:700;margin-top:2px">' + sub + '</span>' : '') + '</button>';
   const invById = {}; invs.forEach(i => { invById[i.id] = i; });
 
+  const voucher = await voucherBal(phone);
   let html = (errors.length ? '<div role="status" style="padding:9px 11px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;font-size:11px;font-weight:800;margin-bottom:10px">تعذّر تحميل بعض بيانات الملف؛ النتائج أدناه جزئية ولا تعتبر كشفاً كاملاً:<br>' + errors.map(escH).join('<br>') + '</div>' : '') +
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
       stat('إجمالي مشترياته (نقطة البيع)', f(spent) + ' $', '#047857') +
       stat('أوردرات الشحن', orders.length + ' · ' + f(ordTotal) + ' $', '#334155') +
       stat('عدد الفواتير', sales.length + (refunds.length ? ' · ' + refunds.length + ' مرتجع' : ''), '#0f172a') +
       stat('عليه (آجل غير مدفوع)', f(unpaid) + ' $', unpaid > 0 ? '#dc2626' : '#94a3b8') +
+      (voucher > 0 ? stat('🎫 إله (رصيد قسيمة)', f(voucher) + ' $', '#854d0e') : '') +   /* (ADMIN-Y13) */
       stat('الكفالات', warr.length + (activeW ? ' · ' + activeW + ' سارية' : ''), '#D5001C') +
       stat('زبون منذ', d(first), '#475569') +
     '</div>' +
