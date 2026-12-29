@@ -89,7 +89,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var GS = window.GMTSerialStock, seq = 0, BR = {}, brP = null;   /* أسماء الفروع بدل مفاتيحها */
   function brNames() { return brP || (brP = get(GMT_DB.MAIN, 'inv_columns?select=key_name,display_name').then(function (r) { r.forEach(function (c) { BR[c.key_name] = c.display_name || c.key_name; }); }).catch(function () { brP = null; })); }
   async function search(raw) {
-    raw = String(raw || '').trim(); if (!raw) return; tab('find'); var my = ++seq, devs = [], prods = [];
+    raw = String(raw || '').trim(); if (!raw) return; if (window.GMTUnits && GMTUnits.isCode(raw)) return tab('units', { open: GMTUnits.norm(raw), pending: 1 });   /* (SH-Y01) رقم صيانة أو رقم قطعة ⇒ تاريخها */
+    tab('find'); var my = ++seq, devs = [], prods = [];
     var p = GMTSerial.parse(raw), codes = p.candidates.map(function (c) { return c.code; });
     if (!codes.length) codes = [GMTSerial.norm(raw)];
     var M = GMT_DB.MAIN, W = GMT_DB.WARRANTY;
