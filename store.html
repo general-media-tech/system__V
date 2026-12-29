@@ -347,6 +347,7 @@ window.GMT_PUBLIC = 1;</script>
     h2[data-cat-head]{cursor:pointer}
     /* ══ (STO-F40) تصميم الكمبيوتر — من ١٠٢٤ وطالع · الموبايل والتابلت كما هم ══ */
     #desk-head,#desk-tools{display:none}
+    .sb-tools{margin-top:10px;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff}.sb-tools button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;padding:0 14px;color:#111;font:700 14px Cairo,sans-serif;text-align:start;cursor:pointer}.sb-tools button+button{border-top:1px solid #eef0f3}.sb-tools i{font-size:20px;color:#D5001C}
     /* (STO-F69) */
     #store-top-search{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;border:1px solid #e1e4e8;background:#f5f6f8;color:#5b6472;border-radius:14px;padding:0 14px;min-height:48px;font:600 14.5px Cairo,sans-serif;cursor:pointer;text-align:right}#store-top-search i{font-size:19px}#store-top-search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     /* (STO-F95 · seq 2610) العملة صارت بسطر البحث وبنفس شكله (كانت سطرين بإطار أسود) */
@@ -378,7 +379,7 @@ window.GMT_PUBLIC = 1;</script>
       #dh-search #search-bar>div:first-child:focus-within{border-color:#111;background:#fff}
       #dh-search #search-input{font-size:16px}
       #dh-search #search-input:placeholder-shown~button[onclick^="closeSearch"]{display:none}
-      #dh-search #camfinder-btn,#dh-search #dronefinder-btn,#dh-search #studio-btn{display:none!important}
+      #dh-search .sb-tools{display:none!important}
       .dh-acts{display:flex;align-items:center;gap:4px;flex:none}
       .dh-acts>button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;height:56px;padding:0 6px;background:none;border:0;border-radius:10px;font:500 12px/1 Tajawal,Cairo,sans-serif;color:#333;cursor:pointer}
       #dh-app{display:flex;gap:6px}#dh-app>i:not([hidden]){display:grid;place-items:center;width:44px;height:48px}
@@ -395,9 +396,10 @@ window.GMT_PUBLIC = 1;</script>
       #main-banner-section{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:20px}
       #main-banner-slider{height:clamp(300px,25vw,380px)!important}
       #desk-tools{display:grid;gap:16px}
-      #desk-tools button{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:4px;border:0;border-radius:15px;padding:20px;text-align:start;cursor:pointer;font-family:Tajawal,Cairo,sans-serif;background:#14171d;color:#fff}
-      #desk-tools button+button{background:#f1f2f4;color:#111}
-      #desk-tools i{font-size:30px;margin-bottom:auto}#desk-tools b{font-size:18px;line-height:1.4}#desk-tools span{font-size:13px;opacity:.8}
+      #desk-tools .dt-dev,#desk-tools .dt-t{border:0;border-radius:15px;padding:18px 20px;text-align:start;font-family:Tajawal,Cairo,sans-serif}
+      #desk-tools .dt-t{display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;column-gap:14px;cursor:pointer;background:#f1f2f4;color:#111;text-decoration:none}
+      #desk-tools .dt-t i{font-size:28px;grid-row:1/3}#desk-tools b{font-size:18px;line-height:1.4}#desk-tools .dt-t span{font-size:13px;color:#4b5563}
+      #desk-tools .dt-dev{display:flex;flex-direction:column;gap:8px;background:#14171d;color:#fff}#desk-tools .dt-dev button{display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:0 14px;background:transparent;color:#fff;font:700 15px Tajawal,Cairo,sans-serif;cursor:pointer}#desk-tools .dt-dev button:hover{background:#fff;color:#111}#desk-tools .dt-dev i{font-size:21px}
       [data-container="categories"]{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));overflow:visible!important}
       [data-container="categories"]>*{height:auto!important;width:auto!important;min-width:0!important}[data-container="categories"]>* span{font-size:14px!important;font-weight:700;padding:8px 6px 10px!important}
       #main-content h3{font-size:21px}#main-content h2[data-cat-head]{font-size:24px}
@@ -615,7 +617,7 @@ window.GMT_PUBLIC = 1;</script>
         <div class="relative w-full h-44 bg-light rounded-[15px] overflow-hidden" id="main-banner-slider">
             <div id="main-banner-dots" class="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex gap-1.5 z-20"></div>
         </div>
-        <div id="desk-tools"><button type="button" onclick="window.GMTCamFinder&&GMTCamFinder.open()"><i class="ph ph-camera"></i><b>اعثر على إكسسوارات كاميرتك</b><span>اختر الكاميرا وشاهد ما يناسبها</span></button><button type="button" onclick="openDroneFinder()"><i class="ph ph-drone"></i><b>اختر طائرتك</b><span>شاهد الملحقات المتوافقة مع طائرتك</span></button><button type="button" onclick="window.GMTStudio&&GMTStudio.open()"><i class="ph ph-film-slate"></i><b>جهّز استوديوك</b><span>تجهيزات مقترحة حسب نوع التصوير</span></button></div>
+        <div id="desk-tools"><div class="dt-dev"><b>ما يناسب جهازك</b><button type="button" onclick="openFit('',{focus:'cam'})"><i class="ph ph-camera"></i><span>اختر كاميرتك</span></button><button type="button" onclick="openFit('',{focus:'drone'})"><i class="ph ph-drone"></i><span>اختر طائرتك</span></button></div><button type="button" class="dt-t" onclick="window.GMTStudio&&GMTStudio.open()"><i class="ph ph-film-slate"></i><b>جهّز استوديوك</b><span>تجهيزات مقترحة حسب نوع التصوير</span></button><a class="dt-t" href="guide/index.html"><i class="ph ph-book-open"></i><b>نصائح الشراء</b><span>للكاميرات والدرونات وملحقاتها</span></a></div>
     </section>
 
     <!-- [2] Category Cards -->
@@ -695,10 +697,8 @@ window.GMT_PUBLIC = 1;</script>
             <i class="ph ph-x text-base"></i>
         </button>
     </div>
-    <!-- (TASK-A0518 · المالك seq 744) اعثر على إكسسوارات كاميرتك -->
-    <button type="button" id="camfinder-btn" onclick="window.GMTCamFinder&&GMTCamFinder.open()" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #fecaca;background:#fff5f5;color:#b91c1c;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎯 إكسسوارات كاميرتك — اختر كاميرتك لعرض الملحقات المتوافقة معها</button>
-    <button type="button" id="dronefinder-btn" onclick="openFit('')" style="margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #e5e7eb;background:#fff;color:#111;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🛸 كلّ ما يتوافق مع طائرتك أو كاميرتك</button>
-    <button type="button" id="studio-btn" onclick="window.GMTStudio&&GMTStudio.open()" style="margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #e5e7eb;background:#fff;color:#111;border-radius:12px;padding:8px 10px;font:800 13px Cairo,sans-serif;cursor:pointer">🎬 جهّز استوديوك — بودكاست · تصوير منتجات · أشخاص · موبايل</button>
+    <!-- (المالك seq 744 · 3146) مدخل واحد لملحقات الجهاز: الكاميرا أوّلاً وبعدها الطائرة -->
+    <div class="sb-tools"><button type="button" id="camfinder-btn" onclick="openFit('',{focus:'cam'})"><i class="ph ph-camera"></i>اختر كاميرتك لعرض ما يناسبها</button><button type="button" id="dronefinder-btn" onclick="openFit('',{focus:'drone'})"><i class="ph ph-drone"></i>اختر طائرتك لعرض ما يناسبها</button><button type="button" id="studio-btn" onclick="window.GMTStudio&&GMTStudio.open()"><i class="ph ph-film-slate"></i>جهّز استوديوك حسب نوع التصوير</button></div>
 </div>
 
 <div id="dynamic-modals-container"></div>
@@ -2923,15 +2923,13 @@ function createModals(into){
             <a href="track_order.html" target="_blank" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-map-pin" style="font-size:20px;color:#3b82f6;"></i><span>تتبع الطلب</span></a>
             <a href="repair.html?from=store" id="sidebar-repair-link" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-wrench" style="font-size:20px;color:#D5001C;"></i><span>طلب صيانة</span></a>   <!-- (WEB-F30 · seq 2892) -->
             <a href="ابق_على_اطلاع.html" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-bell-ringing" style="font-size:20px;color:#D5001C;"></i><span>ابقَ على اطلاع (العروض والجديد)</span></a>
-            <a href="#" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTCamFinder&&GMTCamFinder.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-camera" style="font-size:20px;color:#D5001C;"></i><span>إكسسوارات كاميرتك</span></a>
-            <a href="#" onclick="event.preventDefault();closeSidebar();setTimeout(openFit,250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;"><i class="ph ph-drone" style="font-size:20px;color:#D5001C;"></i><span>كلّ ما يتوافق مع جهازك</span></a>
-            <a href="#" id="sidebar-droneguide-link" onclick="event.preventDefault();closeSidebar();setTimeout(openDroneGuide,250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;"><i class="ph ph-video" style="font-size:20px;color:#D5001C;"></i><span>دليل محترف الدرون</span></a>
+            <a href="#" id="sidebar-fit-link" onclick="event.preventDefault();closeSidebar();setTimeout(openFit,250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-camera" style="font-size:20px;color:#D5001C;"></i><span>اختر كاميرتك أو طائرتك</span></a>
             <a href="#" id="sidebar-studio-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTStudio&&GMTStudio.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-film-slate" style="font-size:20px;color:#D5001C;"></i><span>جهّز استوديوك</span></a>
             <a href="#" id="sidebar-lists-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTLists&&GMTLists.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><span style="font-size:20px;width:20px;text-align:center;line-height:1">📋</span><span>قوائمي</span></a>
             <a href="#" id="sidebar-fav-link" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTFav&&GMTFav.open(),250);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500"><i class="ph ph-heart" style="font-size:20px"></i> المفضّلة وما شاهدته</a>   <!-- (STO-F70) -->
             <!-- (STO-F61 · seq A1727) -->
             <a href="#" onclick="event.preventDefault();closeSidebar();setTimeout(()=>window.GMTStoreInfo&&GMTStoreInfo.open(),300);" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-info" style="font-size:20px;color:#D5001C;"></i><span>التوصيل والكفالة</span></a>
-            <a href="guide/index.html" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-book-open" style="font-size:20px;color:#0f172a;"></i><span>أدلّة الشراء</span></a>
+            <a href="guide/index.html" onclick="closeSidebar();" style="display:flex;align-items:center;gap:12px;padding:14px 20px;color:#111;text-decoration:none;font-size:14px;font-weight:500;transition:background 0.2s;" onmouseover="this.style.background='#F5F5F5'" onmouseout="this.style.background=''"><i class="ph ph-book-open" style="font-size:20px;color:#0f172a;"></i><span>نصائح الشراء</span></a>
             <!-- (2026-10-05 ش) البند ٩٥: «الفروع والوكلاء والأخبار لا وجود لها في المتجر» — من صفحات الموقع نفسها (مصدرٌ واحد) -->
             <!-- (٨ ث — تدقيق المطابقة) كان رابطاً لقسم الوكلاء في الموقع وحده (ويختفي بلا وكلاء)، بلا قائمةٍ لفروعنا.
                  الآن نافذةٌ هنا: فروعنا (كما تُضاف في أدمن المتجر ⇠ الفروع) مجمّعةً بالمحافظة، ومنها رابط الوكلاء المعتمدين. -->
@@ -3016,12 +3014,12 @@ function _applyDeepLink() {
     { const qm = hash.match(/^#q=([^&]+)/); if (qm) { let q = ''; try { q = decodeURIComponent(qm[1]); } catch (_) {} const inp = document.getElementById('search-input'); if (q) { if (inp) inp.value = q; performSearch(q); } history.replaceState(null, '', location.pathname + location.search); return; } }
     const sm = hash.match(/^#studio=([a-z]+)(?:&t=([a-z]+))?/);
     if (sm) { setTimeout(() => { try { window.GMTStudio && GMTStudio.open({ type: sm[1], tier: sm[2] || 'mid' }); } catch (_) {} }, 400); return; }
-    if (hash === '#drone') { setTimeout(openDroneFinder, 400); return; }
+    if (hash === '#drone') { openFit('', { focus: 'drone' }); return; }
     { const gm = hash.match(/^#drone10(?:=([a-z0-9]+))?$/); if (gm) { setTimeout(() => openDroneGuide(gm[1]), 300); return; } }   /* (STO-Y12 · seq 3113) رابط الفيديو */
     const fm = hash.match(/^#fit(?:=([^&]*))?$/);
     if (fm) { let k = ''; try { k = decodeURIComponent(fm[1] || ''); } catch (_) {} openFit(k); return; }
     const cm = hash.match(/^#cam=([^&]+)(?:&k=([a-z]+))?/);
-    if (cm) { setTimeout(() => { try { window.GMTCamFinder && GMTCamFinder.open({ cam: decodeURIComponent(cm[1]), kind: cm[2] || 'all' }); } catch (_) {} }, 400); return; }
+    if (cm) { let k = ''; try { k = decodeURIComponent(cm[1]); } catch (_) {} openFit(k, { kind: cm[2] || '' }); return; }   /* (seq 3146) روابط الكاميرا القديمة بتفتح بالشاشة الموحّدة */
     /* store.html#list=<اسم>~<id>.<qty>,… ⇒ قائمة مشتريات مشاركة (للقراءة) مع «احفظها عندي» و«أضف الكلّ للسلّة» */
     const lm = hash.match(/^#list=(.*)$/);
     if (lm) { setTimeout(() => { try { window.GMTLists && GMTLists.openShared(lm[1]); } catch (_) {} }, 400); return; }
@@ -3447,10 +3445,10 @@ function openDroneGuide(d){
       .then(()=>GMTDroneGuide.open({ drone: typeof d==='string'?d:'', load: ()=>_rnWarm().then(_rnAll), openFit }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الدليل. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
-/* (المالك seq 3112) «كلّ ما يتوافق مع جهازك» — رابطه store.html#fit أو #fit=avata2 */
-function openFit(key){
-    _lazyJs('gmt-relnet.js?v=20261215b2343',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2353',()=>!!window.GMTStoreFit)).then(_rnWarm)
-      .then(()=>GMTStoreFit.open({ key:key||'', rows:_rnAll(), price:_rnPrice, show:x=>openProductModal(x) }))
+/* (المالك seq 3112) «ما يناسب جهازك» — كاميرا أو طائرة · رابطه store.html#fit أو #fit=avata2 · o: {kind, focus:'cam'|'drone'} */
+function openFit(key,o){
+    _lazyJs('gmt-relnet.js?v=20261215b2343',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2438',()=>!!window.GMTStoreFit)).then(_rnWarm)
+      .then(()=>GMTStoreFit.open({ key:typeof key==='string'?key:'', kind:(o&&o.kind)||'', focus:(o&&o.focus)||'', rows:_rnAll(), products:store.products, price:_rnPrice, show:x=>openProductModal(x) }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 function _drawRelNet(net,me,L){
@@ -3459,11 +3457,8 @@ function _drawRelNet(net,me,L){
     net.classList.remove('hidden');
     net.onclick=e=>{ const x=e.target.closest('[data-rn]'); if(x){ openProductModal(x.getAttribute('data-rn')); return; } if(e.target.closest('[data-net-all]')) openRelNet(); else if(e.target.closest('[data-net-share]')) GMTRelNet.share(me,L,{store:true,price:_rnPrice,link:_rnLink}); };
 }
-/* (المالك) «اختر طائرتك» — متل «اختر كاميرتك» · رابطه store.html#drone */
-function openDroneFinder(){
-    _lazyJs('gmt-relnet.js?v=20261215b2343',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(_rnWarm).then(()=>{ GMTRelNet.chooseDrone(_rnAll(),{ store:true, price:_rnPrice, link:_rnLink, show:x=>{ const m=document.querySelector('#gmt-drones [data-gmt-modal-x]'); if(m) m.click(); openProductModal(x); } }); })
-      .catch(()=>{ if(window.showToast) showToast('تعذّر فتح قائمة الطائرات. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
-}
+/* (المالك · seq 3146) «اختر طائرتك» — نفس شاشة «ما يناسب جهازك» عند الطائرات · رابطه store.html#drone */
+function openDroneFinder(){ openFit('',{ focus:'drone' }); }
 /* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
 async function _rnWarm(){ if(_rnOf===store.products&&_rnRows) return; const src=store.products, P=(src||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)), out=[]; let t=performance.now();
     for(const p of P){ const r=GMTRelNet.fromStore(p,_catPath); if(GMTRelNet.warm) GMTRelNet.warm(r); out.push(r); if(performance.now()-t>10){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); } }
@@ -5085,7 +5080,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2437"></script>
+<script src="gmt-pwa.js?v=20261215b2439"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
