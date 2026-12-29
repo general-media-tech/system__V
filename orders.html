@@ -105,7 +105,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <link rel="stylesheet" href="gmt-layout.css?v=20261215b159"><!-- (SH-D09 · ORD-D08b) مكوّن تخطيط اللابتوب -->
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="gmt-tools.js?v=20261215b2224"></script>
+<script src="gmt-tools.js?v=20261215b2262"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b2114"></script>
 <style>/* (CRIT-D03) ترتيب الشاشة عالموبايل: رصّ بس — ولا زرّ انشال ولا انخفى */
@@ -150,7 +150,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2249"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2249"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261215b1964"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b1941"></script><!-- (ACC-D14) سعر الصرف المركزي -->
@@ -198,7 +198,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-suggest.js?v=20261215b2054"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
-  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2091"></script>
+  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2258"></script>
 
 
 <!-- ════════ HEADER ════════ -->
@@ -841,7 +841,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                      class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold border border-transparent transition-all">
               <div id="edit-addr-sug" class="hidden absolute z-[110] left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl max-h-64 overflow-auto"></div>
             </div>
-            <!-- ══ قائمة المنتجات: اسم + كمية فقط ══ -->
+            <!-- ══ قائمة المنتجات: اسم + كمية فقط ══ · (seq 3090) نفس مفتاح «التعرّف» تبع الأوردر الجديد: كان ينطفي هنيك وما في وين يشتغل من هون -->
+            <div class="flex items-center justify-between gap-2 -mb-1"><span class="text-[11px] font-black text-gray-500">المنتجات</span><button type="button" data-recog-toggle onclick="gmtToggleRecog()"></button></div>
             <div id="edit-items-container" class="space-y-2"></div>
             <button type="button" onclick="addItemRow('edit')" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-gray-200 text-gray-400 text-xs font-black hover:border-red hover:text-red transition-colors">
                 <i data-lucide="plus" class="w-4 h-4"></i> إضافة منتج آخر
@@ -1983,7 +1984,8 @@ function escHtmlOrders(s){ return String(s||'').replace(/&/g,'&amp;').replace(/<
 loadBranchesFromDB();
 loadOrders();
 /* (TASK-A0527) «بينفحص كلّ ما أدخل على صفحة الأوردرات» — بعد التحميل الأوّل، وعند العودة للصفحة؛ مهلة 30 د بين الفحوص (البوت كلّ ٤ ساعات والصفحة مغلقة) */
-setTimeout(() => { try { carrierCheckNow(false); } catch (_) {} }, 2500);
+setTimeout(() => { try { carrierCheckNow(false); } catch (_) {} try { shipDestSweep().catch(() => {}); } catch (_) {} }, 2500);
+setTimeout(() => { try { shipDestSweep().catch(() => {}); } catch (_) {} }, 12000);   /* تحميل بطيء: الأوردرات لسّا ما وصلت بالمرّة الأولى */
 window.addEventListener('load', () => { try { render(); } catch (_) {} });
 /* (ORD-F17) الآذان بعد كلّ رسم — نفس الأوردرات اللي رسمها */
 { const _r0 = render; render = function () { const out = _r0.apply(this, arguments); try { paintEars(); } catch (_) {} try { if (window.GMTInbound) GMTInbound.strip(document.getElementById('inbound-strip')); } catch (_) {} return out; }; }   /* (B1267) مربّع «📥 لازم نستلم» بيتحدّث مع كلّ رسم (المرتجعات بتتغيّر هون) */   /* شريط المفتي على البطاقات يحتاج gmt-mufti-live.js المؤجَّل */
@@ -2628,6 +2630,7 @@ function cardHTML(o) {
         <div class="text-[11px] text-gray-500 mb-4 pt-3 border-t border-gray-50 space-y-1">
             <div class="font-bold">${buildProductLine(o)}</div>
             <p>📍 ${escH(o.address||'')}</p>
+            ${o.status === 'shipped' && shipAddrClash(o) ? `<p data-addr-clash class="font-black text-amber-700">⚠️ العنوان مكتوب لـ${escH(shipAddrClash(o))} والشحن مع ${escH(o.shipping_company)} — عم جيب الوجهة من موقعهم</p>` : ''}
             ${o.branch ? `<p>🏭 شُحن من: <span style="font-weight:900">${escH(o.branch)}</span>${orderCo(o) ? ` — <span class="text-orange-500">${escH(orderCo(o))}</span>` : ''}</p>` : orderCo(o) ? `<p>🚚 الشحن: <span class="text-orange-500">${escH(orderCo(o))}</span></p>` : ''}
             ${senderInfoHTML(o)}
             ${transferInvoiceOf(o) ? `<p data-transfer-link>🔗 فاتورة نقل: <span class="font-black text-gray-700" dir="ltr">#${escH(transferInvoiceOf(o))}</span></p>` : ''}
@@ -3094,14 +3097,54 @@ function gmtInferCompany(addr) {
     const s = String(addr || '').trim(); if (s.length < 2 || !window.GMTOffices) return '';
     try {
         const byPhone = officeCompanyOf(s); if (byPhone) return byPhone;
-        const t = s.replace(/(^|\s)(بجانب|جانب|جنب|مقابل|قرب|خلف|بجوار|عند)\s+(مكتب\s+|شركة\s+|شركه\s+)?\S+/g, ' ');
-        const c = GMTOffices.companyInText ? GMTOffices.companyInText(t) : '';
-        if (c && (!/^(القدموس|بابل)$/.test(c) || /(^|\s)(مع|عبر|على|شركة|شركه|مكتب|فرع|شحن|توصيل)\s+(ال)?(قدموس|كدموس|بابل)/.test(t))) return c;
+        const c = gmtCompanyNamed(s); if (c) return c;
         const q = gmtRegionWord(s); if (q.length < 2) return '';
         const cos = [...new Set((GMTOffices.search(q, null, 30) || []).map(o => o.company).filter(Boolean))];
         return cos.length === 1 ? cos[0] : '';
     } catch (_) { return ''; }
 }
+/* شركة شحن مذكورة بالاسم بالعنوان («دمشق المزرعة سات توصيل» ⇒ سات). المعلَم مو شركة · القدموس/بابل بلدات كمان */
+function gmtCompanyNamed(s) {
+    try {
+        const t = String(s || '').replace(/(^|\s)(بجانب|جانب|جنب|مقابل|قرب|خلف|بجوار|عند)\s+(مكتب\s+|شركة\s+|شركه\s+)?\S+/g, ' ');
+        const c = GMTOffices.companyInText ? GMTOffices.companyInText(t) : '';
+        if (c && (!/^(القدموس|بابل)$/.test(c) || /(^|\s)(مع|عبر|على|شركة|شركه|مكتب|فرع|شحن|توصيل)\s+(ال)?(قدموس|كدموس|بابل)/.test(t))) return c;
+    } catch (_) {}
+    return '';
+}
+/* ══ (seq 3089 «حطيناها بسات بعدين شحنّا بالمفتي وتعرّف على الإيصال بس ما غيّر الوجهة») ══
+   العنوان بيسمّي شركة غير اللي انشحن معها ⇒ وجهته قديمة. الوجهة الصحيحة من موقع الشركة نفسه (بطاقة «المستلم»: «دمشق - البرامكة»)،
+   وبتنكتب بعنوان مكتبها الكامل إذا بنعرفه. الموقع ما ردّ ⇒ ما منخمّن: بيضلّ العنوان وبتبيّن شارة، وبيعيد المحاولة مع الفحص الدوري. */
+function shipAddrClash(o) {
+    const co = String((o && o.shipping_company) || '').trim(), a = String((o && o.address) || '').trim();
+    if (!co || !a || isDriverCo(co) || /توصيل للمنزل/.test(a)) return '';
+    const c = gmtCompanyNamed(a); return c && c !== co ? c : '';
+}
+function carrierDestAddr(info, co) {
+    const p = String(info || '').split(/\s*[-–—]\s*/).map(x => x.trim()).filter(Boolean); if (p.length < 2) return '';
+    const city = p[0], br = p.slice(1).join(' '), n = x => rbNorm(x).join(' ');
+    let h = null; try { h = (GMTOffices.search(br, co, 30) || []).find(o => o.company === co && n(o.city) === n(city) && n(o.name) === n(br)); } catch (_) {}
+    return city + ' — ' + br + (h && h.addr ? ' · ' + h.addr : '') + (h && h.phone ? ' ☎ ' + h.phone : '');
+}
+const _shipDest = {};   // رقم التتبّع ⇐ وجهة الشحنة متل ما هي عند الشركة
+async function shipDestFix(o) {
+    const was = shipAddrClash(o); if (!was) return false;
+    const n = carrierNum(o), pv = carrierProvider(o); if (!n || !pv) return false;
+    let info = _shipDest[pv + ':' + n] || '';
+    if (!info) { try { const m = await carrierFetch(pv, [n]), r = m && m[n]; info = (r && r.found && r.receiver && r.receiver.info) || ''; } catch (_) {} }
+    const to = carrierDestAddr(info, o.shipping_company); if (!to || !shipAddrClash(o)) return false;
+    const old = o.address;
+    try { await sbUpdate(o.id, { address: to }); } catch (_) { return false; }
+    [o, orders.find(x => x.id == o.id)].forEach(x => { if (x) x.address = to; });
+    try { window.GMTAudit && GMTAudit.log({ action: 'order_dest_fix', entity: 'gmt_orders', entityId: String(o.id), entityName: o.name || '', field: 'address', oldValue: old, newValue: to, reason: 'الوجهة من موقع ' + o.shipping_company + ' (كانت مكتوبة لـ' + was + ')' }); } catch (_) {}
+    showToast('📍 تعدّلت وجهة ' + (o.name || 'الأوردر') + ': ' + to.split(' · ')[0] + ' (' + o.shipping_company + ')', 'ok');
+    return true;
+}
+async function shipDestSweep() {
+    let n = 0; for (const o of orders.filter(o => !o.is_deleted && o.status === 'shipped' && shipAddrClash(o)).slice(0, 10)) if (await shipDestFix(o)) n++;
+    if (n) render(); return n;
+}
+window.shipDestSweep = shipDestSweep;
 /* أوّل جزء من العنوان بلا «مدينة/ناحية/قرية…» — «مدينة معبدا» كانت ما بتلاقي ولا مكتب و«معبدا» بتلاقي */
 function gmtRegionWord(s) { return String(s || '').trim().split(/[—\-·,،.]/)[0].trim().replace(/^(مدينة|مدينه|محافظة|محافظه|منطقة|منطقه|ناحية|ناحيه|قرية|قريه|بلدة|بلده)\s+/, '').trim(); }
 window.gmtInferCompany = gmtInferCompany;
@@ -4958,6 +5001,7 @@ function shipReadHooks(isMine, typed, force) {
         const _so = orders.find(x => x.id == shipOrderId);   /* (🐞 A1392) المفتي بدّه آخر ٤ أرقام من جوال المستلم = الزبون */
         GMTMuftiLive.fetch([{ n: num, phone4: (_so && _so.phone) || '' }], { timeoutMs: 25000 }).then(m => {
             const r = m && m[num], info = r && r.found && r.sender && r.sender.info;
+            if (r && r.found && r.receiver && r.receiver.info) _shipDest['mufti:' + num] = r.receiver.info;   /* (seq 3089) الوجهة كمان */
             if (!info || !isMine() || String(inp.value).trim() !== num) return;
             const mb = GMTReceipt._matchBranch(String(info).replace(/\s*-\s*/g, '-'));
             if (!mb || !mb.key || !mb.confident) return;
@@ -5629,6 +5673,8 @@ async function confirmShippingRun() {
         shipped_at:       new Date().toISOString(),
         shipping_company: company,
     };
+    { const _d = company === MUFTI_CO && _shipDest['mufti:' + tracking], _n = { ...orders[idx], ...data };   /* (seq 3089) العنوان لشركة تانية والوجهة معروفة ⇒ بتنكتب مع الشحن نفسه (فالكليشة والتبليغ صحّ) */
+      const _to = _d && shipAddrClash(_n) ? carrierDestAddr(_d, company) : ''; if (_to) data.address = _to; }
     if (_driver) {   // (TASK-0230) «تكتبهم ايضا في الملاحظات»: رقم الشوفير والنمرة/الفانوس
         const line = '🚐 شوفير: ' + tracking + (_plate ? ' · النمرة/الفانوس: ' + _plate : '');
         const prevN = String(orders[idx].notes || '').split('\n').filter(l => !/^🚐 شوفير:/.test(l)).join('\n').trim();
@@ -5674,6 +5720,7 @@ async function confirmShippingRun() {
            المتصفّح لا يعدّها من ضغطتك فيمنع فتح واتساب بزنس (أحياناً بصفحةٍ فارغة بلا خطأ — فتُوسم «بُلِّغ» ولم يُبلَّغ).
            الآن: الرفع يبدأ بالخلفية، والتبليغ فوراً (openShipNotice): ضغطتك ما زالت حيّة ⇒ يُفتح واتساب · انتهت ⇒ سؤالٌ بزرّ «بلّغه الآن»
            (ضغطتُه تفتحه أكيداً) — والعلامة لا تُوضع إلّا حين يُفتح فعلاً. ويبقى «📲 تبليغ الشحن» في ⋮ للإعادة يدوياً. */
+        if (shipAddrClash(_o)) setTimeout(() => { shipDestSweep().catch(() => {}); }, 4000);
         const _lbl = sendShippingLabel(_o);
         showToast('🚚 تم اعتماد الشحن — جارٍ إرسال الكليشيه...', 'ok');
         openShipNotice(_o, true);
@@ -9182,11 +9229,17 @@ async function resolveExtras(cont) {
 }
 window.resolveExtras = resolveExtras;
 async function prodSuggest(input) {
-    if (typeof gmtRecogOn === 'function' && !gmtRecogOn()) { try { hideProdSug(); } catch (_) {} return; }   /* (ق) التعرّف مطفأ */
     const box = input.parentElement && input.parentElement.querySelector('[data-field="sug"]');
     if (!box) return;
     _prodSugBox = box;
     const q = String(input.value || '').trim();
+    /* (ق) التعرّف مطفأ ⇒ الاسم بينكتب حرفياً · (seq 3090) بس ما بيسكت: سطر واحد بيشغّل الاقتراح من مكانه */
+    if (typeof gmtRecogOn === 'function' && !gmtRecogOn()) {
+        if (q.length < 2) { hideProdSug(); return; }
+        box.innerHTML = '<button type="button" data-recog-here class="w-full text-right px-4 py-3 text-[12px] font-black text-gray-700 bg-white hover:bg-emerald-50">🔎 اقتراح المنتجات مطفأ — اكبس لتشغّله</button>';
+        box.querySelector('[data-recog-here]').onclick = () => { gmtToggleRecog(); prodSuggest(input); };
+        box.classList.remove('hidden'); raiseRowFor(box, true); return;
+    }
     if (q.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; raiseRowFor(box, false); return; }
     if (!window.GMTSuggest) return;
     let catalog = [];
@@ -11131,6 +11184,7 @@ function initAddModal() {
 
 function initEditModal(o) {
     editItemCounter = 0;
+    try { paintRecogToggle(); } catch (_) {}
     document.getElementById('edit-items-container').innerHTML = '';
     const items = parseItemsFromOrder(o);
     items.forEach(it => {
@@ -13569,14 +13623,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2249"></script>
+<script src="gmt-pwa.js?v=20261215b2269"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2114"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2249"></script>
+<script src="gmt-whatsnew.js?v=20261215b2269"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

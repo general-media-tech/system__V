@@ -1454,7 +1454,7 @@ body.pos-side-open{overflow:hidden}
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="old/gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="old/gmt-tools.js?v=20261215b2224"></script>
+<script src="old/gmt-tools.js?v=20261215b2262"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="old/gmt-account.js?v=20261215b2114"></script>
 <style id="gmt-cv-grid">
@@ -1486,7 +1486,7 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-core.js?v=20261215b2239"></script><script src="old/gmt-custfile.js?v=20261215b2249"></script><script src="old/gmt-dbmove.js?v=20261215b1575"></script>
+      <script src="old/gmt-core.js?v=20261215b2239"></script><script src="old/gmt-custfile.js?v=20261215b2249"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
   <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
@@ -1528,13 +1528,13 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
       <script src="old/gmt-labels.js?v=20261215b2114"></script>
-<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2091"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2258"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="old/gmt-scanbasket.js?v=20261215b2141" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261215b2239" defer></script>
-<script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b785"></script>
+<script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b2269"></script>
 <script src="old/gmt-quotes.js?v=20261215b1047"></script>
 <script src="old/gmt-serial.js?v=20261215b878"></script>
 <script src="old/gmt-warranty-auto.js?v=20261215b785" defer></script>
@@ -14398,7 +14398,7 @@ _f.label = 1;
 case 1:
 _f.trys.push([1, 8, , 9]);
 if (!!_posRegulars) return [3, 6];
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?is_regular=eq.true&select=id,name,phone,credit_limit,branch_key,is_regular&limit=1000"), { headers: sbHeaders() }, 8000)];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?is_regular=eq.true&select=id,name,phone,phone2,credit_limit,branch_key,is_regular&limit=1000"), { headers: sbHeaders() }, 8000)];
 case 2:
 r = _f.sent();
 if (!r.ok) return [3, 4];
@@ -14413,7 +14413,7 @@ case 5:
 _posRegulars = _b;
 _f.label = 6;
 case 6:
-c = (_posRegulars || []).find(function (x) { return (window.GMTPhone ? GMTPhone.norm(x.phone) : x.phone) === k; });
+c = (_posRegulars || []).find(function (x) { return [x.phone, x.phone2].some(function (p) { return p && (window.GMTPhone ? GMTPhone.norm(p) : p) === k; }); });
 if (!c) {
 box.style.display = 'none';
 return [2];

@@ -79,11 +79,16 @@
     var tx = await r.text(); return tx ? JSON.parse(tx) : null;
   }
   async function load(c) {
-    var k = norm(c && c.phone);
-    /* الهاتف بالفواتير بصيغٍ شتّى («+963 944 555 666» · «0944555666» · «944-555-666») ⇒ نمطٌ يسمح بأيّ فاصل بين الأرقام ثمّ مطابقةٌ دقيقة بـnorm */
-    var pat = '*' + k.split('').join('*');
-    var invoices = k.length >= 6 ? (await rest('GET', 'invoices?customer_phone=ilike.' + encodeURIComponent(pat) + '&select=id,inv_number,invoice_number,created_at,total,paid_amount,remaining_amount,payment_status,sale_type,is_refund,original_invoice_id,branch_key,branch_name,items_json,customer_name,customer_phone&order=created_at.asc&limit=2000') || []) : [];
-    invoices = invoices.filter(function (i) { return norm(i.customer_phone) === k; });   /* ilike قد يطابق ذيلاً أطول */
+    /* (SH-Y10) للزبون رقمين (phone · phone2) ⇒ كشف الحساب بيجمع فواتير الاتنين */
+    var keys = [c && c.phone, c && c.phone2].map(function (p) { return p ? norm(p) : ''; }).filter(function (k, i, a) { return k.length >= 6 && a.indexOf(k) === i; });
+    var invoices = [], seen = {};
+    for (var n = 0; n < keys.length; n++) {
+      /* الهاتف بالفواتير بصيغٍ شتّى («+963 944 555 666» · «0944555666» · «944-555-666») ⇒ نمطٌ يسمح بأيّ فاصل بين الأرقام ثمّ مطابقةٌ دقيقة بـnorm */
+      var pat = '*' + keys[n].split('').join('*');
+      var part = (await rest('GET', 'invoices?customer_phone=ilike.' + encodeURIComponent(pat) + '&select=id,inv_number,invoice_number,created_at,total,paid_amount,remaining_amount,payment_status,sale_type,is_refund,original_invoice_id,branch_key,branch_name,items_json,customer_name,customer_phone&order=created_at.asc&limit=2000') || []) ;
+      part.filter(function (i) { return norm(i.customer_phone) === keys[n] && !seen[i.id]; }).forEach(function (i) { seen[i.id] = 1; invoices.push(i); });   /* ilike قد يطابق ذيلاً أطول */
+    }
+    if (keys.length > 1) invoices.sort(function (a, b) { return new Date(a.created_at || 0) - new Date(b.created_at || 0); });
     var receipts = c && c.id ? (await rest('GET', 'gmt_receipts?customer_id=eq.' + encodeURIComponent(c.id) + '&order=created_at.asc&limit=2000') || []) : [];
     return { invoices: invoices, receipts: receipts, st: statement(invoices, receipts) };
   }
