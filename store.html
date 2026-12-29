@@ -1304,7 +1304,8 @@ function _goToBanner(idx) {
    الشريط العلوي «تصفح الأقسام» = الرئيسية فقط · المنتجات تُرسم تحت كل رئيسي صفّاً لكل فرعي.
    قسمٌ بلا parent_id يبقى كما كان تماماً (المتجر الحالي لا يتغيّر حتى تُضاف الشجرة). */
 function _catOrd(a,b){ return (a.order||0)-(b.order||0); }
-function _catHasParent(c){ return !!(c && c.parent_id && store.categories.some(x=>String(x.id)===String(c.parent_id))); }
+let _chL=null,_chN=0,_chS=null;
+function _catHasParent(c){ if(!c||!c.parent_id) return false; if(_chL!==store.categories||_chN!==_chL.length){ _chL=store.categories; _chN=_chL.length; _chS=new Set(_chL.map(x=>String(x.id))); } return _chS.has(String(c.parent_id)); }
 /* (TASK-B0400 · المالك seq B702 «لا تخلي التكرار يعميني عن منتجات اللي تحت — في البداية اعرض كل المنتجات ثم الأقسام اللي فيها تكرارات أو خلط»)
    قسمٌ رئيسيّ «جامع» = أغلب منتجاته (≥٦٠٪) موجودة في قسمٍ رئيسيّ آخر (الإضاءة حسب الاستخدام · كلّ الحقائب · كلّ الفلاتر…) ⇒ يُرسم بعد كلّ الأقسام الأصلية. يُحسب آلياً فيشمل أيّ قسم جامع جديد. */
 function _catMixedSet(){
@@ -1444,11 +1445,13 @@ function _rowNav(row) {
     [...n.children].forEach((b, i) => { b.onclick = () => row.scrollBy({ left: (i ? -1 : 1) * row.clientWidth * .9, behavior: 'smooth' }); });
     return n;
 }
-function _homeRow(row, cat, prods) { _homeCards(row, prods, 0, prods.length); }
+/* (STO-F108 · seq 3115) الصفوف صارت كاملة (seq 3083) ⇐ أوّل ٣ صفوف كانوا ينرسموا كلّهم دفعة وحدة وبيعلّقوا الموبايل: اللي بيبيّن بالشاشة فوراً والباقي بدفعات */
+const HOME_NOW = 4;
+function _homeRow(row, cat, prods) { _homeCards(row, prods, 0, Math.min(HOME_NOW, prods.length)); _homeRowLazy(row, cat, prods, HOME_NOW); }
 function _homeCards(row, prods, a, z) { for (let i = a; i < z; i++) row.appendChild(_buildProductCard(_cur(prods[i]))); }
 /* (CRIT-F14) الصفّ المؤجَّل: كلّ ٣ بطاقات بدفعة (كان الصفّ كلّه دفعة وحدة) — نفس الترتيب ونفس النتيجة */
-function _homeRowLazy(row, cat, prods) {
-    for (let a = 0; a < prods.length; a += 3) _slice(() => _homeCards(row, prods, a, Math.min(prods.length, a + 3)), 'row');
+function _homeRowLazy(row, cat, prods, from) {
+    for (let a = from || 0; a < prods.length; a += 3) _slice(() => _homeCards(row, prods, a, Math.min(prods.length, a + 3)), 'row');
 }
 function renderProducts() {
     _slQ = _slQ.filter(f => f.k !== 'row'); let _nRow = 0;
@@ -1466,7 +1469,7 @@ function renderProducts() {
             const ns = document.createElement('section'); ns.className = 'mt-6'; ns.dataset.categorySection = '__new';
             ns.innerHTML = '<h3 class="font-medium text-[18px] px-4 mb-4">🆕 وصل حديثاً</h3>';
             const nr = document.createElement('div'); nr.className = 'flex overflow-x-auto hide-scrollbar gap-4 px-4 pb-6';
-            fresh.forEach(p => nr.appendChild(_buildProductCard(p))); ns.appendChild(nr); ns.appendChild(_rowNav(nr)); _newSec = ns;   /* (seq B702) يُوضع بعد الأقسام الأصلية لا في أوّلها */
+            _homeRow(nr, null, fresh); ns.appendChild(nr); ns.appendChild(_rowNav(nr)); _newSec = ns;   /* (seq B702) يُوضع بعد الأقسام الأصلية لا في أوّلها */
         }
     } catch (_) {}
 
@@ -4346,7 +4349,7 @@ async function initStore(){
 
     const cached=_cache.get('store');
     if(cached){ await new Promise(r=>setTimeout(r,0));   /* (CRIT-F12) الشاشة بترسم قبل ما نبلّش الشغل التقيل */
-        _applyRecord(cached); renderAll(); _contentReady=true;_storeStallClear(); _tryCloseIntro(); if(!window._deepLinkApplied) setTimeout(_applyDeepLink, window.__gmtDirect?0:500); _refreshBackground(); return; }
+        _applyRecord(cached); await new Promise(r=>setTimeout(r,0)); renderAll(); _contentReady=true;_storeStallClear(); _tryCloseIntro(); if(!window._deepLinkApplied) setTimeout(_applyDeepLink, window.__gmtDirect?0:500); _refreshBackground(); return; }
 
     /* (TASK-0300 · المالك seq 322) «لازم يحمل له أثناء الانترو، يفتح له الواجهة فوراً … وفي الخلفية تنزل»:
        الزائر الجديد (من إنستغرام مثلاً — لا نسخة على جهازه) كان ينتظر الكتالوج كاملاً (~١٫١ م.ب) فيُغلق الانترو على مربّعات فارغة.
@@ -4359,10 +4362,10 @@ async function initStore(){
     if (_last && _last.rec && Array.isArray(_last.rec.products) && _last.rec.products.length && Date.now() - _last.at < 14 * 864e5) {
         _applyRecord(Object.assign({}, _last.rec, { __fromCache: true }));
         window.__gmtCatWait = true;   /* (STO-F100) نسخة محفوظة: قسم جديد ممكن ما يكون فيها */
-        renderAll(); _contentReady = true; _tryCloseIntro();
+        await new Promise(r=>setTimeout(r,0)); renderAll(); _contentReady = true; _tryCloseIntro();
         let ua = null;
         try { const r = await _sb.from(CONFIG.TABLE_STORE).select('updated_at').eq('id', 1).single(); ua = r && r.data && r.data.updated_at; } catch (_) {}
-        if (ua && ua === _last.rec.updated_at) { window.__gmtCatWait = false; _cache.set('store', _last.rec); setTimeout(_applyDeepLink, 500); return; }
+        if (ua && ua === _last.rec.updated_at) { window.__gmtCatWait = false; { const L = _last.rec, sv = () => _cache.set('store', L); window.requestIdleCallback ? requestIdleCallback(sv, { timeout: 5000 }) : setTimeout(sv, 1500); } setTimeout(_applyDeepLink, 500); return; }
         const fresh = await fetchStoreRecord().catch(() => null);
         if (fresh) { const y0 = window.scrollY; _applyFresh(fresh, _last.rec); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
         window.__gmtCatWait = false; setTimeout(_applyDeepLink, 500);
