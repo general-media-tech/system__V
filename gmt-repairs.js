@@ -97,7 +97,7 @@
   /* (PRT-Y05 · seq 3132) ورقة صغيرة على طابعة الفواتير. اللي للزبون فصحى، وورقة الجهاز داخلية وبلا أسعار. قراءة بس — ما بتغيّر حالة الطلب */
   function slip(x, kind) {
     var R = x.report || {}, day = new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' }), dev = { name: x.device, barcode: x.serial || '', note: x.problem }, inHand = ['new', 'shipped'].indexOf(x.status) < 0;
-    var o = { ref: x.code, list: true, sum: [], items: [dev], info: [['الاسم', x.name], ['الهاتف', x.phone], ['التاريخ', day]] };
+    var o = { ref: x.code, bar: /^R-\d+$/.test(x.code || '') ? x.code : '', list: true, sum: [], items: [dev], info: [['الاسم', x.name], ['الهاتف', x.phone], ['التاريخ', day]] };
     if (kind === 'tag') return Object.assign(o, { title: 'جهاز صيانة', info: [['الزبون', x.name], ['الهاتف', x.phone], ['معه', x.extras], ['التاريخ', day]] });
     if (kind === 'rep') return Object.assign(o, { title: 'تقرير فحص', foot: (R.text || '') + (R.fixable !== false && R.total != null ? '\n\nالكلفة الإجمالية: $' + R.total : '') + (R.fixable !== false && R.days ? '\nالمدة المتوقعة: ' + R.days : '') });
     dev.note = 'الشكوى: ' + x.problem; o.info.push(['المرفقات', x.extras]);

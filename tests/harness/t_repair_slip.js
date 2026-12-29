@@ -16,6 +16,10 @@ const read = async (pg, shot) => { await pg.waitForSelector('#gmt-receipt [data-
   await go(1, 'إيصال للزبون'); let r = await read(pg, 'rp-in'); ok(r.h === 'إيصال استلام جهاز' && ['R-00001', 'SN-77', 'الشكوى: الفلاش', 'المرفقات: شاحن', '600 ليرة'].every(x => r.t.includes(x)) && r.sg === 1 && !r.q && r.seen, 'إيصال الاستلام: الرقم والجهاز والشكوى والمرفقات والأجرة'); ok(!r.b && r.t.includes('<b>'), 'اسم الزبون مأمّن');
   await go(2, 'إيصال للزبون'); r = await read(pg, 'rp-new'); ok(r.h === 'طلب صيانة' && !r.sg, 'الجهاز لسا ما وصل ⇒ ما بيقول «استلام»');
   await go(1, 'ورقة تنحطّ مع الجهاز'); r = await read(pg, 'rp-tag'); ok(r.h === 'جهاز صيانة' && !/600|\$|أجرة/.test(r.t) && /R-00001/.test(r.t), 'ورقة الجهاز بلا أسعار');
+  /* (SH-Y01 · المالك 2713) باركود رقم الصيانة مرسوم فعلاً بالصورة اللي بتنطبع، وبينقرا */
+  await go(1, 'ورقة تنحطّ مع الجهاز'); await pg.waitForSelector('#gmt-receipt [data-r-prev] canvas', { timeout: 25000 }); const png = await pg.evaluate(() => [/data-code="R-00001"/.test(window.__slip), document.querySelector('#gmt-receipt [data-r-prev] canvas').toDataURL()]);
+  if (process.env.PNG) require('fs').writeFileSync(process.env.PNG, Buffer.from(png[1].split(',')[1], 'base64')); ok(png[0], 'ورقة الجهاز عليها باركود R-00001');
+  await pg.goBack().catch(() => {}); await pg.waitForFunction(() => !document.getElementById('gmt-receipt'), null, { timeout: 4000 });
   await go(3, 'تقرير الفحص'); r = await read(pg, 'rp-rep'); ok(/مكثّف الفلاش/.test(r.t) && /الكلفة الإجمالية: \$25/.test(r.t) && /7 أيام/.test(r.t), 'التقرير والكلفة والمدّة');
   await go(5, 'تقرير الفحص'); r = await read(pg, 'rp-no'); ok(!/99/.test(r.t), 'ما بيتصلّح ⇒ بلا كلفة إصلاح');
   await go(4, 'تقرير الفحص'); await pg.waitForTimeout(700); ok(!await pg.$('#gmt-receipt'), 'تقرير ناقص سعر ⇒ ما بينطبع');
