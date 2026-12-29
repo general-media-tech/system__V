@@ -157,7 +157,7 @@
       top.map(function (r, i) { return line(r.item, i + 1); }).join('\n') +
       '\nالأسماء قد تختلف كلّياً بين المتجر والجرد — اعتمد على ما تراه في الصور أوّلاً ثمّ الأسماء. أيّ رقمٍ هو المنتج نفسه؟ ' +
       'أعد JSON فقط: {"pick": رقم أو null, "confidence": 0-100, "why": "سبب قصير بالعربية"}';
-    var r = await fetch(visionURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q.slice(0, 5800), system: VSYS, image: bd.b64, image_type: 'image/jpeg' }) });
+    var r = await fetch(visionURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q.slice(0, 5800), system: VSYS, image: bd.b64, image_type: 'image/jpeg' }), signal: global.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
     var j = {}; try { j = await r.json(); } catch (_) {}
     if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
     var t = String(j.answer || ''), a = t.indexOf('{'), b = t.lastIndexOf('}'), o = null;

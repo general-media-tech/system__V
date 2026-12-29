@@ -76,7 +76,7 @@
     '"compat":"لأيّ جهاز إن كان مكتوباً","texts":["كلّ سطرٍ مقروء مهمّ"],"arabic_name":"اسمٌ عربيّ قصير للمنتج","query":"أفضل عبارة بحث قصيرة"}';
   async function readImage(dataUrl) {
     var b64 = String(dataUrl).split(',')[1] || '';
-    var r = await fetch(visionURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: RQ, system: RSYS, image: b64, image_type: 'image/jpeg' }) });
+    var r = await fetch(visionURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: RQ, system: RSYS, image: b64, image_type: 'image/jpeg' }), signal: global.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
     var j = {}; try { j = await r.json(); } catch (_) {}
     if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
     var t = String(j.answer || ''), a = t.indexOf('{'), b = t.lastIndexOf('}');

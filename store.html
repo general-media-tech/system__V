@@ -832,7 +832,11 @@ function _refreshCartView(){
 async function _storeMainRpc(fn, body) {
   try {
     const M = (window.GMT_DB && GMT_DB.MAIN) || {}; if (!M.url) return null;
-    const r = await fetch(`${M.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    /* (STO-F106 · seq 3101) عدّاد الزيارات وقراءة العروض بالخلفية: نت الزبون الضعيف ما بيضيّع شي ⇐ ما بينبعت للموظّفين «خطأ حرج» */
+    const bg = (fn === 'gmt_store_track' || fn === 'gmt_store_tiers') && window.__gmtRealFetch, ctl = bg && window.AbortController ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), 20000) : 0;
+    const r = await (bg || fetch)(`${M.url}/rest/v1/rpc/${fn}`, Object.assign({ method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }, ctl ? { signal: ctl.signal } : {}));
+    if (tm) clearTimeout(tm);
     return r.ok ? await r.json() : null;
   } catch (_) { return null; }
 }
@@ -1005,6 +1009,7 @@ let _storeTiers = null, _storeTiersAt = 0;
 async function storeLoadTiers() {
   if (_storeTiers && Date.now() - _storeTiersAt < 10 * 60000) return _storeTiers;
   const r = await _storeMainRpc('gmt_store_tiers', {});
+  if (r === null) return _storeTiers || { on: false };   /* (STO-F106) ما وصل الجواب ⇐ منعيد السؤال بالمرّة الجاية (كان العرض يختفي ١٠ دقايق) */
   _storeTiers = (r && r.on && Array.isArray(r.tiers) && r.tiers.length) ? r : { on: false }; _storeTiersAt = Date.now();
   return _storeTiers;
 }
@@ -3156,21 +3161,41 @@ function _srType(v){ clearTimeout(_srT); if(!String(v).trim()){ window.performSe
 function _srWarm(){
     const S=window.GMTSuggest, L=(store.products||[]).filter(p=>!_srC.has(p)); if(_srWarm.on||!S||!S.hitsProduct||!L.length) return;
     _srWarm.on=true; let i=0;
-    (function step(){ const t=performance.now(); try{ while(i<L.length&&performance.now()-t<12) S.hitsProduct('canon',_srBase(L[i++])); }catch(_){ i=L.length; } if(i<L.length) setTimeout(step,16); else _srWarm.on=false; })();
+    (function step(){ const t=performance.now(); try{ while(i<L.length&&performance.now()-t<8){ const p=L[i++]; _srHit('zq',p); if(S.rankScore) S.rankScore('canon',p); } }catch(_){ i=L.length; } if(i<L.length) setTimeout(step,24); else _srWarm.on=false; })();
 }
 document.getElementById('search-input').addEventListener('focus',_srWarm);
+/* (STO-F107 · seq 3101 «تجمّدت الواجهة») التحضير بيصير لحاله بعد ما تهدا الصفحة ⇐ أوّل بحث ما بيوقّف الموبايل */
+setTimeout(function w(){ if(!(store.products||[]).length||!window.GMTSuggest) return setTimeout(w,3000); window.requestIdleCallback?requestIdleCallback(_srWarm,{timeout:8000}):_srWarm(); },7000);
 /* (STO-F102) أسماء المتجر بالإملاء الصحيح، والزبون بيكتب متل ما بيحكي ⇐ «ريمونت · اضائة · كمرا · شنتاية · دبل» بتلاقي نفس المنتجات */
 const _SR_SPELL=[['ا?ضا[ئء]?[ةه]|إضا[ئء][ةه]|أضا[ئء][ةه]','إضاءة'],['ريمو?نت','ريموت'],['كمر[اةه]|كمير[اةه]|كيمرا','كاميرا'],['شنتاي[ةه]|شنت[ةه]|جنط[ةه]','حقيبة'],['دبل','مزدوج']].map(x=>[new RegExp('(^|\\s)(و?(?:ال)?)(?:'+x[0]+')(?=\\s|$)','g'),'$1$2'+x[1]]);
 function _srSpell(t){ return _SR_SPELL.reduce((r,x)=>r.replace(x[0],x[1]),t); }
+/* (STO-F107) البحث بيمشي على دفعات قصيرة: السريع بيخلص بنفس اللحظة متل قبل، والموبايل الضعيف (أو رابط #q= من الموقع) ما بيعلّق ٣–٦ ثواني */
+var _srTok=0;
 window.performSearch=function(query){
     clearTimeout(_srT);
-    const q=_srSpell(query.trim());
-    const area=document.querySelector('[data-container="products-area"]');
+    const q=_srSpell(query.trim()), tok=++_srTok;
     if(!q){showAllProducts();return;}
+    const P=store.products, hits=new Map(), G=window.GMTSuggest; let i=0, max=30;
+    (function step(){
+        if(tok!==_srTok) return;
+        if(store.products!==P) return window.performSearch(query);   /* الكتالوج تحدّث بالنصّ */
+        const t0=performance.now();
+        while(i<P.length&&performance.now()-t0<max){ const p=P[i++], h=_srHit(q,p); if(h.hit){ if(G&&G.rankScore) h.r=G.rankScore(q,p); hits.set(p.id,h); } }
+        if(i>=P.length) return _srShow(query,q,hits);
+        if(max===30){ max=12; if(!document.getElementById('search-results-section')) _srWait(); }
+        setTimeout(step,0);
+    })();
+};
+function _srWait(){
+    const area=document.querySelector('[data-container="products-area"]'), w=document.createElement('section');
+    w.id='search-results-section'; w.className='mt-6'; w.innerHTML='<p role="status" class="text-center py-10 text-gray-500 text-sm">جارٍ البحث…</p>'; area.prepend(w);
+    document.getElementById('main-content').classList.add('gmt-searching');
+}
+function _srShow(query,q,hits){
+    const area=document.querySelector('[data-container="products-area"]');
 document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-F32) */
     area.querySelectorAll('section[data-category-section]').forEach(s=>s.style.display='none');
     { const ew=document.getElementById('store-endless'); if(ew) ew.style.display='none'; }
-    const hits=new Map(); store.products.forEach(p=>{ const h=_srHit(q,p); if(h.hit) hits.set(p.id,h); });
     const all=store.products.filter(p=>hits.has(p.id));
     /* (المالك seq 261) «نضيف فلاتر للبحث في المتجر» ⇒ فوق النتائج: القسم · الماركة
        (seq 286: «ما بدي فلتر متوفّر والسعر» ⇒ أُزيلت «المتوفّر فقط» و«بسعر فقط» والترتيب بالسعر) */
@@ -3182,7 +3207,7 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
     { const nz=t=>String(t||'').toLowerCase().replace(/[\s\-_–—.]+/g,''), qn=nz(q), ws=q.toLowerCase().split(/\s+/).filter(Boolean);
       const sc=p=>{ const nm=String(p.name||'').toLowerCase(), sh=String(p.short_name||'').toLowerCase(), al=String(p.alt_names||'').toLowerCase();
         let v=nz(nm).startsWith(qn)?120:nz(nm).includes(qn)?100:ws.every(w=>nm.includes(w))?70:nz(sh).includes(qn)?60:nz(al).includes(qn)?45:ws.every(w=>al.includes(w))?30:10;
-        const G=window.GMTSuggest; if(G&&G.rankScore) v=Math.max(G.rankScore(q,p),nz(sh).includes(qn)?60:0);   /* (CAT-F03) الترتيب المشترك: النوع بيغلب («ترايبود» ⇐ الترايبودات قبل حقيبة الترايبود) */
+        const G=window.GMTSuggest; if(G&&G.rankScore) v=Math.max(hits.get(p.id).r==null?G.rankScore(q,p):hits.get(p.id).r,nz(sh).includes(qn)?60:0);   /* (CAT-F03) الترتيب المشترك: النوع بيغلب («ترايبود» ⇐ الترايبودات قبل حقيبة الترايبود) */
         if((+p.stock||0)>0||p.incoming) v+=3; return v; };
       const idx=new Map(matched.map((p,i)=>[p.id,i])), sv=new Map(matched.map(p=>[p.id,sc(p)])); matched.sort((a,b)=>(sv.get(b.id)-sv.get(a.id))||(idx.get(a.id)-idx.get(b.id))); }
     const cats=[...new Set(all.flatMap(catIds).map(String))].map(id=>store.categories.find(c=>String(c.id)===id)).filter(Boolean);
@@ -3215,14 +3240,14 @@ document.getElementById('main-content').classList.add('gmt-searching'); /* (STO-
     [...area.children].forEach(el=>{ if(el!==temp&&el.style.display!=='none'){ el.dataset.srHid='1'; el.style.display='none'; } });
     area.prepend(temp);
     try{ const y=temp.getBoundingClientRect().top+window.scrollY-260; if(Math.abs(window.scrollY-y)>40) window.scrollTo({top:Math.max(0,y),behavior:'smooth'}); }catch(_){}
-};
+}
 
 
 /* حُذفت 2026-07-12 (فحص عميق): كانت هنا نسخة أولى من openOffersModal تمرّر
    لقسم #offers-section (وهو غير موجود بالصفحة أصلاً) — وكانت تُلغى بصمت بالنسخة
    الثانية المعرَّفة لاحقاً بنفس الاسم. فخّ صيانة: أي تعديل عليها لا يظهر له أثر. */
 function showAllProducts(){
-    clearTimeout(_srT);
+    clearTimeout(_srT); _srTok++;
     document.getElementById('main-content').classList.remove('gmt-searching'); /* (STO-F32) */
     document.querySelector('[data-container="products-area"]').querySelectorAll('section[data-category-section]').forEach(s=>s.style.display='');
     const t=document.getElementById('search-results-section'); if(t)t.remove();
