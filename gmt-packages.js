@@ -28,6 +28,12 @@
   function rawTargets(o) { var t = o && o.targets; if (typeof t === 'string') { try { t = JSON.parse(t); } catch (_) { t = null; } } return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {}; }
   /* (seq A1431 «الاضاءه بالاول … بعده باقه صناعه المحتوى … ال 500 واط ثم البكج المنتجات · العروض للكاميرات اخر شيء»)
      ترتيب المتجر: targets.rank (الأصغر أوّل) · بلا rank = 0 ⇐ الباقة الجديدة فوق (seq A1428) · ثمّ الأحدث */
+  /* (seq 3088) نقاط المنتجات فوق بوستر الباقة: targets.scene = {img, ratio, points:[{x,y,id}]} — id = رقم القطعة بالجرد.
+     البوستر تبدّل ⇒ النقاط لصورة تانية ⇒ ما بتبيّن (المقارنة باسم الملفّ) */
+  function sceneOf(o, first) {
+    var s = rawTargets(o).scene, f = function (u) { return String(u || '').split(/[?#]/)[0].split('/').pop(); };
+    return s && Array.isArray(s.points) && s.points.length && first && f(s.img) === f(first) ? s : null;
+  }
   function rankOf(o) { var r = Number(rawTargets(o).rank); return isFinite(r) ? r : 0; }
   function targetsOf(o) {
     var t = o && o.targets; if (typeof t === 'string') { try { t = JSON.parse(t); } catch (_) { t = null; } }
@@ -145,7 +151,7 @@
         items.forEach(function (x) { if (x.image_url && imgs.indexOf(x.image_url) === -1) imgs.push(x.image_url); });
         var t = targetsOf(o);
         items = liveItems(items, inv); items.forEach(function (x) { if (sid[x.id]) x.sid = sid[x.id]; });
-        return { id: String(o.id), name: o.name, description: o.description || '', images: imgs.slice(0, 16), ownImgs: own.slice(0, 8), items: items, video_url: o.reel_url || '',   /* (seq B703) فيديو الباقة داخل المتجر */
+        return { id: String(o.id), name: o.name, description: o.description || '', images: imgs.slice(0, 16), ownImgs: own.slice(0, 8), scene: sceneOf(o, own[0]), items: items, video_url: o.reel_url || '',   /* (seq B703) فيديو الباقة داخل المتجر */
           price: Number(o.offer_price) || 0,
           /* «قبل الخصم» = مجموع أسعار منتجاتها الحالية إن عُرفت كلّها، وإلّا الرقم المحفوظ */
           original: wasOf(o, items), wasSet: Number(rawTargets(o).was) > 0,
