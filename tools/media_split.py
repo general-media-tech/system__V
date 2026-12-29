@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import img_to_site as I
 ROOT, OLD = I.ROOT, I.SITE[:-len('img/p/')]
+TABLES = dict(I.TABLES, gmt_offers=I.TABLES['gmt_offers'] + ['reel_url', 'targets'])   # gmt_campaigns (سطر واحد) مقفول ⇐ الجلسة بتبدّله بأداة القاعدة · السجلّات القديمة ما بتنلمس (gmt-image-guard.js بيلاقي صورتها)
 KINDS = {'images': ('img/p/', 'img/t/'), 'videos': ('img/v/',)}
 def files(kind):
     out = subprocess.run(['git', 'ls-files', '-z', '--'] + [d for d in KINDS[kind]], cwd=ROOT, capture_output=True).stdout.decode().split('\0')
@@ -21,11 +22,23 @@ def sha(p):
     with open(p, 'rb') as f:
         for b in iter(lambda: f.read(1 << 20), b''): h.update(b)
     return h.hexdigest()
+def rows():
+    for t, cols in TABLES.items():
+        off = 0
+        while True:
+            a = I.rq(I.MAIN, 'GET', f'{t}?select=id,{",".join(cols)}&order=id&limit=1000&offset={off}')
+            for r in a: yield t, r
+            if len(a) < 1000: break
+            off += 1000
 def swap(kind, old, new):
     pre = tuple(old + d for d in KINDS[kind])
-    return lambda x: new + x[len(old):] if x.startswith(pre) else x
+    def g(x):
+        if x.startswith(pre): return new + x[len(old):]
+        m = kind == 'videos' and x.startswith('http') and ' ' not in x and I.SOCIAL.search(x)      # رابط إنستغرام وفيديوه عنّا
+        return f'{new}img/v/{m.group(1)}.mp4' if m and os.path.isfile(f'{ROOT}/img/v/{m.group(1)}.mp4') else x
+    return g
 def changes(g):
-    for t, r in list(I.rows()):
+    for t, r in list(rows()):
         d = {k: I.walk(v, g) for k, v in r.items() if k != 'id'}
         d = {k: v for k, v in d.items() if v != r[k]}
         if d: yield t, r, d
