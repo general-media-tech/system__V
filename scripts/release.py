@@ -287,6 +287,8 @@ def main():
         try:
             o = subprocess.run(['python3', 'tools/img_to_site.py', 'fetch'], cwd=ROOT, capture_output=True, text=True, timeout=150)
             print('   ' + (o.stdout.strip().split('\n')[-1] if o.returncode == 0 else '⚠ الصور ما انسحبت: ' + (o.stderr or '')[-120:]))
+            for l in o.stdout.split('\n'):
+                if l.startswith('🎬'): print('   ' + l)   # (seq 3087) فيديو لسّا من إنستغرام
             subprocess.run(['python3', 'tools/make_thumbs.py'], cwd=ROOT, capture_output=True, timeout=120)
         except Exception as x: print('   ⚠ الصور ما انسحبت:', x)
         # (SH-F67) نقطة البيع لآيباد 2 · 3 · 4 بتتولّد من نفس الكود مع كلّ نشر (فشلها ما بيوقف: بتضلّ النسخة اللي قبلها شغّالة)

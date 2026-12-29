@@ -142,7 +142,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
         '<span style="flex:1"></span><button type="button" data-sp-paycancel style="' + BTN + '">إلغاء</button><button type="button" data-sp-paygo style="border:0;background:#15803d;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:900;cursor:pointer">✅ سجّل المعلّم</button></div></div>';
     }
     /* (B1115) زرّ الرجوع بالهاتف: بملفّ المورّد ⇐ القائمة · بالقائمة ⇐ بيسكّر النافذة (gmt-back.js) */
-    w._gmtBack = function () { if (cur) { cur = null; list(); return true; } return false; };
+    w._gmtBack = function () { if (cur && !o.start) { cur = null; list(); return true; } return false; };
     var q = '';
     var BTN = 'border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer';
     /* (seq B1112 «خلّيها مفهومة أكتر وأسهل») قائمة الموردين: بحث · اللي إلهم باقي فوق · مجموع اللي علينا */
@@ -299,7 +299,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
     w.addEventListener('click', async function (e) {
       try {
         if (e.target === w || e.target.closest('[data-sp-x]')) { _gmtM_SH_D04i_5.close(); return; }
-        if (e.target.closest('[data-sp-back]')) { cur = null; list(); return; }
+        if (e.target.closest('[data-sp-back]')) { if (o.start) { _gmtM_SH_D04i_5.close(); return; } cur = null; list(); return; }
         var k = e.target.closest('[data-sp-key]'); if (k) { var G = groups(ships(), SUPS, payOf), x = G.find(function (y) { return y.key === k.getAttribute('data-sp-key'); }); if (x) profile(x); return; }
         var nbl = e.target.closest('[data-sp-nblink]'); if (nbl) { await linkFlow(nbl.getAttribute('data-sp-nblink')); return; }
         var nbu = e.target.closest('[data-sp-nbun]'); if (nbu) { await unlinkBasis(nbu.getAttribute('data-sp-nbun')); return; }
@@ -348,7 +348,8 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
         }
       } catch (er) { if (g.GMTAsk) GMTAsk.alert('تعذّر: ' + (er && er.message || er), { title: 'الموردون' }); }
     });
-    list();
+    var first = o.start && groups(ships(), SUPS, payOf).find(function (y) { return y.key === o.start; });   /* (PUR-Y01) من قسم «الموردون» ⇐ ملفّه مباشرةً، والرجوع بيسكّر */
+    if (first) profile(first); else { o.start = ''; list(); }
     return w;
   }
   /* (seq B1097) الاسم الموحّد للمورّد: من supplier_id أو من أسمائه البديلة — «Shenzhen Shixin» و«وايمن شنزن» مورّد واحد
@@ -362,6 +363,6 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
   }
   function loaded() { return SUPS.length > 0; }
   function _setSups(l) { SUPS = l || []; }
-  g.GMTSuppliers = { groups: groups, statement: statement, similar: similar, key: key, open: open, load: load, register: register, link: link, canon: canon, loaded: loaded, _setSups: _setSups };
+  g.GMTSuppliers = { groups: groups, current: function (ships) { return groups(ships, SUPS, g.GMTPoPay ? GMTPoPay.of : null); }, statement: statement, similar: similar, key: key, open: open, load: load, register: register, link: link, canon: canon, loaded: loaded, _setSups: _setSups };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTSuppliers;
 })(typeof window !== 'undefined' ? window : globalThis);

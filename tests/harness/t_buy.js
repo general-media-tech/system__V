@@ -78,6 +78,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9A
 
   // ═ الاستيراد في المشتريات ═
   ({ browser, ctx, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1100, h: 900, wait: 6000, mobile: false }));
+  await pg.click('#hdr-more>summary');   /* (PUR-Y01) صار جوّا «المزيد» */
   const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('#rfq-btn')]);
   await fc.setFiles(OUT + 'rfq_filled.xlsx');
   await pg.waitForSelector('.gmtask-ov', { timeout: 10000 });

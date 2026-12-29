@@ -26,7 +26,7 @@ if (!M)
 throw new Error('no db');
 enc = encodeURIComponent('*' + q.replace(/[(),*]/g, ' ').trim() + '*');
 ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 6000) : null;
-return [4, fetch(M.url + '/rest/v1/gmt_customers?or=(name.ilike.' + enc + ',phone.ilike.' + enc + ')&select=name,phone,address,is_blocked&order=updated_at.desc.nullslast&limit=10', { headers: headers(), signal: ctl ? ctl.signal : undefined })];
+return [4, fetch(M.url + '/rest/v1/gmt_customers?or=(name.ilike.' + enc + ',phone.ilike.' + enc + ',phone2.ilike.' + enc + ')&select=name,phone,phone2,address,is_blocked&order=updated_at.desc.nullslast&limit=10', { headers: headers(), signal: ctl ? ctl.signal : undefined })];
 case 2:
 r = _a.sent();
 if (tm)
@@ -115,7 +115,7 @@ box.innerHTML = (res.offline ? '<div style="padding:5px 10px;font-size:10px;font
 res.rows.map(function (c, i) {
 return '<button type="button" data-i="' + i + '" style="display:flex;flex-direction:column;gap:1px;width:100%;text-align:right;padding:8px 11px;border:0;border-bottom:1px solid #f3f4f6;background:#fff;cursor:pointer;font-family:inherit">' +
 '<span style="font-size:13.5px;font-weight:900;color:#111">' + esc(c.name) + '</span>' +
-'<span style="font-size:11px;font-weight:700;color:#6b7280" dir="auto">' + esc(c.phone || '') + (c.address ? ' · ' + esc(c.address) : '') + '</span></button>';
+'<span style="font-size:11px;font-weight:700;color:#6b7280" dir="auto">' + esc(c.phone || '') + (c.phone2 ? ' · ' + esc(c.phone2) : '') + (c.address ? ' · ' + esc(c.address) : '') + '</span></button>';
 }).join('');
 position(st.inp);
 box.style.display = 'block';
