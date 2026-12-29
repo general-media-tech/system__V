@@ -244,11 +244,11 @@
   /* (BRAIN-Y03) «جهّز …» ⇐ معاينة ورابط للصفحة معبّاية — بلا أيّ كتابة */
   function lazy(src, name) { return global[name] ? Promise.resolve(global[name]) : new Promise(function (ok) { var sc = document.createElement('script'); sc.src = src; sc.onload = function () { ok(global[name] || null); }; sc.onerror = function () { ok(null); }; document.head.appendChild(sc); }); }
   async function prepFirst(qn) {
-    if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب/.test(qn)) return null;
-    var P = await lazy('gmt-brain-prep.js?v=20261215b2352', 'GMTBrainPrep'); if (!P) return null;
+    if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
+    var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
     var want = P.intent(qn); if (!want) return null;
-    var S = want.kind === 'quote' && want.items.length ? await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest') : global.GMTSuggest;
-    return await P.answer(want, { admin: isAdm(), products: async function () { var r = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return Array.isArray(r) ? r : await q('MAIN', 'products?select=*&limit=3000'); },
+    var S = want.kind === 'move' || want.kind === 'quote' && want.items.length ? await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest') : global.GMTSuggest;
+    return await P.answer(want, { admin: isAdm(), products: async function (cols) { var r = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names' + (cols ? ',' + cols : '') + '&limit=3000'); return Array.isArray(r) ? r : await q('MAIN', 'products?select=*&limit=3000'); },
       search: function (t, list, n) { return S.search(t, list, n); }, branches: function () { return q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'); } }, h);
   }
   async function moneyFirst(qn) {
@@ -2726,4 +2726,6 @@ b.type = 'button';
     isReady: function () { return !!endpoint(); },
     telegramReady: function () { return !!tg(); }
   };
+  /* (BRAIN-Y04) رابط «افتح فاتورة النقل معبّاية» — بصفحة الجرد بس */
+  if (/[?&]trf=/.test(String(global.location.search))) lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] trf', e); });
 })(window);
