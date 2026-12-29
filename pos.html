@@ -4649,7 +4649,7 @@ window.refreshCustOwed = refreshCustOwed;
 
 /* (POS-D02 · seq A1436 · المالك س874 «كوبون من اداره العميل مباشره») كوبونات الزبون الصالحة بتطلع تحت حقل الكوبون
    لمّا ينكتب/ينختار رقمه (أو اسمه بالضبط لكوبون بلا رقم) — RPC للموظّف بس `gmt_customer_coupons` · نقرة ⇐ الكود بالحقل + تحقّق. */
-var _custCpSeq = 0;
+var _custCpSeq = 0, _custCpLast = { k: '', at: 0, p: null };
 async function refreshCustCoupons(phone) {
   const box = document.getElementById('custCoupons'); if (!box) return;
   const my = ++_custCpSeq;
@@ -4657,11 +4657,17 @@ async function refreshCustCoupons(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   if (digits.length < 9 && nm.length < 3) { box.style.display = 'none'; box.innerHTML = ''; return; }
   let list = [];
-  try {
+  /* (seq 3149 «تكرّرت خلال ثانيتين») نفس الزبون انسأل عنه من ثواني ⇐ نفس الجواب بلا طلب تاني */
+  const key = digits + '|' + nm, L = _custCpLast;
+  if (L.k !== key || Date.now() - L.at > 10000) { L.k = key; L.at = Date.now(); L.p = (async () => {
     const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/gmt_customer_coupons`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, sbHeaders()), body: JSON.stringify({ p_phone: digits, p_name: nm }) }, 5000);
-    const j = r.ok ? await r.json() : null;
+    return r.ok ? r.json() : null;
+  })(); }
+  try {
+    const j = await L.p;
     list = j && j.ok && Array.isArray(j.coupons) ? j.coupons : [];
-  } catch (_) { list = []; }
+    if (!j && L.k === key) L.at = 0;
+  } catch (_) { list = []; if (L.k === key) L.at = 0; }   /* فشل ⇐ المرّة الجاية طلب جديد */
   if (my !== _custCpSeq) return;   /* ردّ قديم (الكاشير غيّر الرقم) */
   const cur = (document.getElementById('couponCode')?.value || '').trim().toUpperCase();
   list = list.filter(c => String(c.code || '').toUpperCase() !== cur);
