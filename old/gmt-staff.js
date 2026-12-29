@@ -377,7 +377,7 @@ catch (e) { }
 sig = method + '|' + url + '|' + bodyStr.slice(0, 300);
 now = Date.now();
 recentWrites = recentWrites.filter(function (w) { return now - w.t < 3000; });
-guarded = /[?&]updated_at=(eq\.|is\.null)/.test(url);
+guarded = /[?&]updated_at=(eq\.|is\.null)/.test(url) || /\/rpc\/gmt_(track_order|welcome_info|server_now|customer_coupons)(\?|$)/.test(url);
 dup = res && res.ok && !guarded ? recentWrites.filter(function (w) { return w.sig === sig && w.ok; }).length : 0;
 recentWrites.push({ sig: sig, t: now, ok: !!(res && res.ok) });
 if (dup >= 1) {
