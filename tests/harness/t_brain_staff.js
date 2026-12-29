@@ -53,7 +53,7 @@ const SECRET = /7711|7712|7713|7714|7715|7716|7717|سرّ الإدارة/;
   await R.o.pg.evaluate(() => { openBranchPage('home'); }); await new Promise(r => setTimeout(r, 1500));
   const tool = await R.o.pg.evaluate(() => { const b = [...document.querySelectorAll('button')].filter(x => /عقل|اسأل/.test(x.innerText || '') && x.offsetParent && !x.closest('#hdr-more-menu'))[0]; if (b) b.click(); return b ? b.innerText.replace(/\s+/g, ' ') : ''; }); await new Promise(r => setTimeout(r, 1200));
   const hello = await R.o.pg.evaluate(() => { const c = document.querySelector('#gb-chips'); return c ? c.parentElement.parentElement.innerText : ''; });
-  ok(!!tool && /كم معك بالصندوق/.test(hello) && !/نوع خطأ|علي بابا|صحة النظام|الأخطاء الحالية|شو فيه يتطوّر/.test(hello) && /صندوقي وعمولتي/.test(hello), '«صفحتي» فيها العقل والترحيب لشغله: ' + tool);
+  ok(!!tool && /كم معك بالصندوق/.test(hello) && !/نوع خطأ|علي بابا|صحة النظام|الأخطاء الحالية|شو فيه يتطوّر/.test(hello) && /صندوقي وربحي/.test(hello), '«صفحتي» فيها العقل والترحيب لشغله: ' + tool);
   if (process.env.SHOT) await R.o.pg.screenshot({ path: process.env.SHOT + '-brain.png' });
   const real = R.o.errs.filter(e => !/status of|Failed to load|favicon/.test(e)); ok(!real.length, 'بلا أخطاء ' + real.slice(0, 2).join('|')); await R.o.browser.close();
   R = await run(H.ADMIN_INIT, ['شو اعلى سعر دفعناه ب 430', 'شو سعر الجملة لفلاش 430', 'وين وصل أوردر رامي', 'قديش ربحنا هالشهر', 'كم بعنا مبارح', 'كم بعنا فلاش 430 هالشهر']);
