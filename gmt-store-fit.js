@@ -75,8 +75,8 @@
     css(); if (ROWS !== o.rows || !DEVS) { ROWS = o.rows; DEVS = g.GMTRelNet.devices(ROWS); }
     key = k;
     if (fresh) {
-      el = document.createElement('div'); el.id = 'gmt-fit'; el.setAttribute('role', 'dialog'); el.setAttribute('data-gmt-modal', 'static'); el.setAttribute('aria-label', 'ما يتوافق مع جهازك');
-      el.innerHTML = '<div class="fit-top"><div class="fit-w"><div class="fit-h"><h2>ما يتوافق مع جهازك</h2><button type="button" class="fit-b" data-fit-x data-gmt-modal-x="1" aria-label="إغلاق">✕</button></div><input class="fit-in" type="search" autocomplete="off" placeholder="اكتب اسم الطائرة أو الكاميرا أو أيّ منتج، مثل: Avata 2 أو R50" aria-label="اسم الجهاز أو المنتج"></div></div><div class="fit-body"><div class="fit-w"></div></div>';
+      el = document.createElement('div'); el.id = 'gmt-fit'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'ما يتوافق مع جهازك');
+      el.innerHTML = '<div class="fit-top"><div class="fit-w"><div class="fit-h"><h2>ما يتوافق مع جهازك</h2><button type="button" class="fit-b" data-fit-x aria-label="إغلاق">✕</button></div><input class="fit-in" type="search" autocomplete="off" placeholder="اكتب اسم الطائرة أو الكاميرا أو أيّ منتج، مثل: Avata 2 أو R50" aria-label="اسم الجهاز أو المنتج"></div></div><div class="fit-body"><div class="fit-w"></div></div>';
       document.body.appendChild(el); document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('gmt-fit-open');
       pushed = !/^#fit/.test(location.hash); setHash(pushed);
       el.addEventListener('input', function (e) { if (e.target.classList.contains('fit-in')) { q = e.target.value; draw(); } });
