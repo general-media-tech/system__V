@@ -5228,6 +5228,58 @@ function openCustLedger(id) {
   if (!window.GMTCustLedger) { showToast('أداة الحساب لم تُحمَّل بعد — أعد المحاولة', 'err'); return; }
   GMTCustLedger.open(c, { branchKey: c.branch_key, onChange: () => { try { renderCustomers(); } catch (_) {} } });
 }
+/* (SH-Y10) دمج زبونين (طلب المالك): السجلّ الباقي بياخد رقم التاني بـphone2 وبياناته الناقصة، والتاني بينحذف (نسخته بالسلّة + تراجع).
+   ما بيتغيّر ولا سجلّ مالي: الفواتير والأوردرات والكفالات بتضلّ على أرقامها · اللي إله سندات قبض هو اللي بيبقى، وإذا الاتنين إلهم ⇒ ما بندمج */
+async function mergeCustomers(id) {
+  const mine = allCustomers.find(x => String(x.id) === String(id)); if (!mine) return;
+  if (mergeCustomers._busy) return;
+  mergeCustomers._busy = true;
+  try {
+    const q = String(await GMTAsk.prompt('مع أيّ زبون بدّك تدمج «' + (mine.name || mine.phone) + '»؟ اكتب اسمه أو رقمه:', { title: '🔗 دمج زبونين', value: mine.name || '', defaultValue: mine.name || '' }) || '').trim();
+    if (q.length < 2) return;
+    const qk = /\d{5,}/.test(q) ? _normPhone(q) : '';
+    const hits = allCustomers.filter(x => String(x.id) !== String(mine.id) && (/^\d+$|^[0-9a-f-]{36}$/i.test(String(x.id)) && String(x.id) !== String(x.phone)) &&
+      ((x.name || '').includes(q) || (qk && [x.phone, x.phone2].some(p => p && _normPhone(p).includes(qk))))).slice(0, 8);
+    if (!hits.length) { await GMTAsk.alert('ما في زبون تاني بهالاسم أو الرقم.'); return; }
+    const pick = await GMTAsk.choose('أيّ واحد هو نفس الزبون؟', { title: '🔗 دمج زبونين', choices: hits.map(x => ({ k: String(x.id), t: (x.name || '—') + ' · ' + (x.phone || '—') })), cancelText: 'إلغاء' });
+    if (!pick) return;
+    const read = async cid => ((await sb('GET', '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(cid) + '&select=*')) || [])[0];
+    const hasRcpt = async cid => ((await sb('GET', '/rest/v1/gmt_receipts?customer_id=eq.' + encodeURIComponent(cid) + '&select=id&limit=1')) || []).length > 0;
+    let keep = await read(mine.id), drop = await read(pick);
+    if (!keep || !drop) throw new Error('تعذّر قراءة السجلّين');
+    const [rk, rd] = [await hasRcpt(keep.id), await hasRcpt(drop.id)];
+    if (rk && rd) { await GMTAsk.alert('الاتنين إلهم سندات قبض بحسابهم الجاري، فما بندمجهم من هون حتى ما تتخربط الحسابات.'); return; }
+    if (rd) [keep, drop] = [drop, keep];
+    const nums = [];
+    [keep.phone, keep.phone2, drop.phone, drop.phone2].forEach(p => { if (p && !nums.some(n => _normPhone(n) === _normPhone(p))) nums.push(p); });
+    if (nums.length > 2) { await GMTAsk.alert('مجموع أرقامهم أكتر من رقمين:\n' + nums.join('\n') + '\nالسجلّ بيتّسع لرقمين بس — امسح رقم زايد وجرّب.'); return; }
+    const patch = { phone2: nums.find(n => _normPhone(n) !== _normPhone(keep.phone)) || null };
+    ['name', 'address', 'city', 'branch_key', 'branch_name', 'customer_type', 'source', 'note', 'credit_limit'].forEach(k => { if ((keep[k] == null || keep[k] === '') && drop[k] != null && drop[k] !== '') patch[k] = drop[k]; });
+    if (drop.notes && drop.notes !== keep.notes) patch.notes = [keep.notes, drop.notes].filter(Boolean).join(' · ');
+    if (drop.is_regular && !keep.is_regular) patch.is_regular = true;
+    if (drop.is_blocked && !keep.is_blocked) { patch.is_blocked = true; patch.block_reason = drop.block_reason || null; }
+    if (!(await GMTAsk.confirm('يبقى: «' + (keep.name || '—') + '»\nأرقامه: ' + nums.join(' + ') + '\n\nينحذف سجلّ: «' + (drop.name || '—') + ' · ' + (drop.phone || '—') + '» (نسخته بسلّة المحذوفات).\nالفواتير والأوردرات ما بتتغيّر، وبتظهر بملفّه.' + (patch.is_blocked ? '\n⚠️ السجلّ التاني محظور ⇒ الزبون المدموج بيصير محظور.' : ''), { title: '🔗 تأكيد الدمج', okText: 'ادمج' }))) return;
+    if (window.GMTAuth && GMTAuth.ask) { if (!(await GMTAuth.ask('sovereign', '🔗 دمج زبونين'))) return; }
+    else if (window.GMTRole && GMTRole.requireAdmin) { if (!(await GMTRole.requireAdmin('دمج زبونين'))) return; }
+    const url = cid => '/rest/v1/gmt_customers?id=eq.' + encodeURIComponent(cid), min = { Prefer: 'return=minimal' };
+    const back = {}; Object.keys(patch).forEach(k => { back[k] = keep[k] === undefined ? null : keep[k]; });
+    await sb('PATCH', url(keep.id), patch, min);
+    try { await sb('DELETE', url(drop.id), null, min); }
+    catch (e) { await sb('PATCH', url(keep.id), back, min); throw e; }
+    try { if (window.GMTAudit) GMTAudit.log({ action: 'customer_merge', entity: 'gmt_customers', entityId: String(keep.id), entityName: keep.name || keep.phone, oldValue: drop.phone || '', newValue: nums.join(' + ') }); } catch (_) {}
+    await loadCustomers(); renderCustomers();
+    showToast('🔗 اندمجوا: ' + nums.join(' + '), 'ok');
+    if (window.GMTUndoCore && GMTUndoCore.offer) GMTUndoCore.offer('admin', { label: 'اندمج «' + (drop.name || drop.phone) + '»', undo: async () => {
+      await sb('PATCH', url(keep.id), back, min);
+      await sb('POST', '/rest/v1/gmt_customers', drop, min);
+      try { await sb('PATCH', '/rest/v1/gmt_trash?tbl=eq.gmt_customers&row_id=eq.' + encodeURIComponent(drop.id) + '&restored_at=is.null', { restored_at: new Date().toISOString() }, min); } catch (_) {}
+      await loadCustomers(); renderCustomers();
+    } });
+  } catch (e) { showToast('تعذّر الدمج: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+  finally { mergeCustomers._busy = false; }
+}
+window.mergeCustomers = mergeCustomers;
+
 async function deleteCustomerSovereign(id, name) {
   /* (TASK-B0533) زبونٌ له سندات قبض ⇒ لا يُحذف (حسابه مرجعٌ مالي) */
   try { const r = await sb('GET', '/rest/v1/gmt_receipts?customer_id=eq.' + encodeURIComponent(id) + '&select=id&limit=1'); if (Array.isArray(r) && r.length) { showToast('لا يُحذف «' + (name || '') + '»: له سندات قبض بحسابه الجاري — احظره بدل الحذف', 'err'); return; } } catch (_) {}
@@ -5281,12 +5333,11 @@ function renderCustomerList(searchId) {
   }
 
   // نحسب عدد فواتير كل عميل
-  const invCount = (phone) => allInvoices.filter(i => i.customer_phone === phone).length;
-  const totalSpent = (phone) => allInvoices.filter(i => i.customer_phone === phone).reduce((s,i)=>s+(Number(i.total)||0),0);
+  const invsOf = (cu) => allInvoices.filter(i => i.customer_phone === cu.phone || (cu.phone2 && i.customer_phone && _normPhone(i.customer_phone) === _normPhone(cu.phone2)));
 
   container.innerHTML = list.map(cust => {
-    const cnt   = invCount(cust.phone);
-    const spent = totalSpent(cust.phone);
+    const cnt   = invsOf(cust).length;
+    const spent = invsOf(cust).reduce((s,i)=>s+(Number(i.total)||0),0);
     const branchInfo = cust.branch_name || branches.find(b=>b.key_name===cust.branch_key)?.display_name || cust.branch_key || '—';
     const isBlocked = cust.is_blocked;
     const sourceLabel = window.GMTCustSrc ? GMTCustSrc.label(cust.source) : '';
@@ -5320,6 +5371,7 @@ function renderCustomerList(searchId) {
         ${isBlocked ? '' : `<button class="btn btn-sm" data-cust-coupon style="background:#fef2f2;color:#b91c1c;border:1.5px solid #fecaca;" onclick="openCouponForCustomer('${escH(cust.name)}','${escH(String(cust.phone||'').replace(/[^\d+]/g,''))}')">🎟️ كوبون خصم</button>`}
         ${isBlocked || String(cust.phone||'').replace(/\D/g,'').length < 9 ? '' : `<button class="btn btn-sm" data-cust-story style="background:#fdf2f8;color:#9d174d;border:1.5px solid #fbcfe8;" onclick="openStoryForCustomer('${escH(cust.name)}','${escH(String(cust.phone||'').replace(/[^\d+]/g,''))}')">📸 ستوري</button>`}
         <button class="btn btn-sm" style="background:#0f172a;color:#fff;border:0;" onclick="openCustomerProfile('${escH(cust.phone)}','${escH(cust.name)}')">👤 الملف الكامل</button>
+        <button class="btn btn-ghost btn-sm" data-cust-merge onclick="mergeCustomers('${escH(String(cust.id))}')">🔗 دمج</button>
         <button class="btn btn-sm" data-cust-ledger style="background:#15803d;color:#fff;border:0;" onclick="openCustLedger('${escH(String(cust.id))}')">📒 الحساب والدين</button>
       </div>
     </div>`;
@@ -5343,7 +5395,7 @@ async function syncCustomersEverywhere() {
     const loc = p => { const n = _normPhone(p); return /^9\d{8}$/.test(n) ? '0' + n : ''; };
     /* اقرأ السجلّ الحالي وكلّ المصادر مباشرةً وبترقيم كامل؛ لا تعتمد على قوائم الواجهة التي قد تكون جزئية. */
     const [customerRows, ords, invRows] = await Promise.all([
-      _sbAll('/rest/v1/gmt_customers?select=id,phone'),
+      _sbAll('/rest/v1/gmt_customers?select=id,phone,phone2'),
       _sbAll('/rest/v1/gmt_orders?select=name,phone,address,branch,created_at,is_deleted&order=created_at.asc'),
       _sbAll('/rest/v1/invoices?select=customer_name,customer_phone,branch_name,branch_key,created_at&order=created_at.asc')
     ]);
@@ -5353,7 +5405,7 @@ async function syncCustomersEverywhere() {
     const warrantyRows = await GMTFetchAll(getW, '/rest/v1/warranties?select=customer_name,customer_typed_name,phone_no,created_at&order=created_at.asc');
     if ([customerRows, ords, invRows, warrantyRows].some(rows => rows.length >= 60000)) throw new Error('أحد مصادر العملاء تجاوز حدّ القراءة الآمن 60,000 صف؛ أُوقفت المزامنة قبل أيّ كتابة.');
 
-    const have = new Set((customerRows || []).map(c => loc(c.phone)).filter(Boolean));
+    const have = new Set((customerRows || []).flatMap(c => [loc(c.phone), c.phone2 ? loc(c.phone2) : '']).filter(Boolean));
     const found = new Map(), bySrc = { orders: 0, invoices: 0, warranties: 0 }; let bad = 0;
     const add = (src, name, phone, at, extra) => {
       const ph = loc(phone); name = String(name || '').trim();
@@ -5412,7 +5464,8 @@ async function toggleBlockCustomer(custId, block, name) {
 
 function viewCustomerInvoices(phone, name) {
   if (_srcMiss('invoices')) { showToast('الفواتير ما تحمّلت — اضغط «جرّب مرّة تانية»', 'err'); return; }   /* (ADMIN-F04c) */
-  const invs = allInvoices.filter(i => i.customer_phone === phone);
+  const p2 = (allCustomers.find(c => c.phone === phone) || {}).phone2;
+  const invs = allInvoices.filter(i => i.customer_phone === phone || (p2 && i.customer_phone && _normPhone(i.customer_phone) === _normPhone(p2)));
   document.getElementById('modal-title').textContent = `فواتير: ${name}`;
   if (!invs.length) {
     document.getElementById('modal-body').innerHTML = '<div class="empty-state"><div class="ico">📭</div><p>لا توجد فواتير</p></div>';

@@ -9973,8 +9973,8 @@ async function posCustAcct() {
   if (k === _posAcctKey) return; _posAcctKey = k;
   if (k.length < 8 || !window.GMTCustLedger) { box.style.display = 'none'; return; }
   try {
-    if (!_posRegulars) { const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_customers?is_regular=eq.true&select=id,name,phone,credit_limit,branch_key,is_regular&limit=1000`, { headers: sbHeaders() }, 8000); _posRegulars = r.ok ? await r.json() : []; }
-    const c = (_posRegulars || []).find(x => (window.GMTPhone ? GMTPhone.norm(x.phone) : x.phone) === k);
+    if (!_posRegulars) { const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_customers?is_regular=eq.true&select=id,name,phone,phone2,credit_limit,branch_key,is_regular&limit=1000`, { headers: sbHeaders() }, 8000); _posRegulars = r.ok ? await r.json() : []; }
+    const c = (_posRegulars || []).find(x => [x.phone, x.phone2].some(p => p && (window.GMTPhone ? GMTPhone.norm(p) : p) === k));
     if (!c) { box.style.display = 'none'; return; }
     box.style.display = 'block'; box.style.background = '#f1f5f9'; box.style.color = '#0f172a'; box.textContent = '⭐ عميل دائم «' + (c.name || '') + '» — جارٍ حساب رصيده…';
     const bal = await GMTCustLedger.balance(c); if (_posAcctKey !== k) return;
