@@ -189,7 +189,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-serial.js?v=20261215b878" defer></script>
 <script src="gmt-refund.js?v=20261215b857" defer></script><!-- (TASK-0261) مرتجع الفاتورة تلقائياً عند تأكيد استلام المرتجع -->
 
-<script src="gmt-receipt.js?v=20261215b1447" defer></script>
+<script src="gmt-receipt.js?v=20261215b2283" defer></script>
 <script src="gmt-receipt-shape.js?v=20261221a1" defer></script>
 <script src="gmt-docscan.js?v=20261128a2" defer></script><!-- (19 ت1) الماسح الضوئي الداخلي لإشعارات الشحن -->
 <script src="gmt-custcache.js?v=20261016a" defer></script>
@@ -5509,6 +5509,23 @@ async function saveReceiptTg(id, msgId) {
     const r = await orderPatchChecked(id, { receipt_meta: meta });
     if (r.ok) orders[i].receipt_meta = meta;
 }
+/* (ORD-Y01 · سجلّ المالك 3037) مبالغ إيصال المفتي ⇐ مطابقة مع الأوردر. بعد الحفظ وبالخلفية: ما بتأخّر الشحن وما بتغيّر أيّ مبلغ.
+   طابق ⇒ تأكيد قصير · قراءتين متّفقتين على رقم تاني ⇒ تنبيه · ما انقرا ⇒ ولا شي. */
+async function shipMoneyCheck(id, file) {
+    try {
+        if (!file || !window.GMTReceipt || !GMTReceipt.readMoney) return;
+        const m = await GMTReceipt.readMoney(file); if (!m) return;
+        const o = orders.find(x => x.id == id); if (!o || !o.receipt_meta) return;
+        const rate = Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || 0;
+        const chk = GMTReceipt.moneyCheck(m, [collectOf(o), Number(o.price)], rate);
+        const meta = { ...o.receipt_meta, money: { value: m.value, seen: m.seen, fee: m.fee, ok: chk ? chk.ok : null, rate: rate || null } };
+        if ((await orderPatchChecked(id, { receipt_meta: meta })).ok) o.receipt_meta = meta;
+        const n = v => Number(v).toLocaleString('en-US'), fee = m.fee ? ' · أجرة التحصيل ' + n(m.fee) + ' ل.س' : '';
+        if (chk && chk.ok) showToast('🧾 مبلغ الإيصال مطابق: ' + n(chk.value) + ' ل.س' + fee, 'ok');
+        else if (chk) GMTAsk.alert('المكتوب على الإيصال: ' + n(chk.value) + ' ل.س\nالمطلوب بالأوردر: ' + n(Math.round(collectOf(o) * rate)) + ' ل.س (بسعر ' + n(rate) + ')' + fee + '\n\nتأكّد من الإيصال قبل ما يمشي الطرد.',
+            { title: '🧾 مبلغ الإيصال ما طابق الأوردر ' + (o.serial_code || ''), icon: 'danger' });
+    } catch (_) {}
+}
 /* أرشفة الإيصال (النسخة الممسوحة — TASK-0124) في تيليغرام لإيصالٍ مُرفقٍ لاحقاً (وضع «إرفاق») — يُرجع رقم الرسالة أو null */
 async function sendReceiptArchive(o, file) {
     if (!file) return null;
@@ -5545,6 +5562,7 @@ async function confirmReceiptAttach() {
     data.receipt_meta = (await ordKeepReceipts(o.id, data.receipt_meta, [durl], o.receipt_meta)).meta;
     await sbUpdateOrThrow(o.id, data);
     orders[idx] = { ...o, ...data };
+    if (company === MUFTI_CO) shipMoneyCheck(o.id, file);
     if (company === MUFTI_CO) {
         const sel = document.getElementById('ship-from'), k = sel && sel.value, src = sel && sel.getAttribute('data-src');
         /* (19 ت1 · TASK-0051) قائمة مراجعة التصحيحات: قرأ الإيصال نصّاً للمصدر واختار الموظّف فرعاً غيره (أو القراءة لم تكن واثقة) */
@@ -5709,6 +5727,7 @@ async function confirmShippingRun() {
         }
         orders[idx] = { ...orders[idx], ...data };
         try { if (isStoreOrder(orders[idx])) upsertCustomerFromOrder(orders[idx]).catch(() => {}); } catch (_) {}   // (TASK-B0415) زبون المتجر يُحفظ باسمه عند الشحن أيضاً
+        if (company === MUFTI_CO && data.receipt_img) shipMoneyCheck(orders[idx].id, _file);
         try { storeStockToast(await deductStoreOrderStock(orders[idx])); } catch (e) { showToast('⚠️ تعذّر خصم المخزون: ' + ((e && e.message) || e), 'err'); }   // (TASK-B0414)
         /* الفرع المُرسِل (المفتي فقط) — حفظٌ منفصل لا يكسر الشحن إن غاب العمود */
         /* (ORD-F03) انحفظ مع الشحن نفسه ⇐ بس النسخة المحلية الاحتياطية (TASK-0159: القدموس/مسارات اختياري) */
@@ -13623,14 +13642,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2279"></script>
+<script src="gmt-pwa.js?v=20261215b2283"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2114"></script>
+<script src="gmt-brain.js?v=20261215b2283"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2279"></script>
+<script src="gmt-whatsnew.js?v=20261215b2283"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
