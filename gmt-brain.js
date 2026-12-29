@@ -2150,6 +2150,29 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     try { var a = await askCore(question); if (!sys) UNANS = unanswered(a, LAST_SRC) ? u : null; return a; }
     catch (e) { if (!sys) UNANS = u; throw e; }
   }
+  /* (BRAIN-Y01 · seq 3108) السياق حسب السؤال: كان كلّ سؤال يبعت القواعد كلّها (٤٠ ألف حرف) والدليل و«الجديد» والأخطاء
+     ولو السؤال «اكتب بوست» ⇒ كلّ جزء بينبعت بس إذا السؤال بيخصّه · ومن القواعد اللي بتطابق كلام السؤال. البيانات الحيّة ما بتنمسّ. */
+  var SLIM_STOP = /^(?:كيف|شلون|شو|وين|ليش|هل|كم|قديش|من|في|على|عن|الى|مع|او|بدي|فيني|يعني|هلق|كل|شي|شيء|هاد|هاي|هذا|هذه|اللي|عنا|عندنا|النظام|طيب)$/;
+  function slimWords(s) { return normAr(s).split(/[^\p{L}\p{N}]+/u).map(stripAl).filter(function (w) { return w.length >= 3 && !SLIM_STOP.test(w); }); }
+  function slimCtx(ctx, question, intent) {
+    var t = normAr(question), has = function (re) { return re.test(t); }, drop = function () { [].forEach.call(arguments, function (k) { delete ctx[k]; }); };
+    if (intent === 'post') { drop('rules', 'guide', 'newFeatures', 'errors', 'warden', 'money', 'shippingTracking', 'shippingOffices'); return ctx; }
+    var how = has(/كيف|شلون|وين|منين|طريقه|خطوات|زر|صفحه|شاشه|بحسن|بقدر|فيني|علمني|دلني|دليل|استخدم|بعمل|اعمل|اسوي/);
+    var err = has(/خطا|خطر|اخطاء|مشكل|مشاكل|عطل|خراب|ما عم|ما بيشتغل|معلق|علق|بطي|فحص|تقرير|تقارير|صلح|error|404|400|500/);
+    if (!how) drop('guide');
+    if (!how && !has(/جديد|تحديث|اخر|انضاف|ميزه|ميزات|شو صار|تغير|زياده/)) drop('newFeatures');
+    if (!err) drop('errors', 'warden');
+    if (!err && !has(/مصاري|فلوس|صندوق|مبلغ|حساب|دين|ديون|عموله|خساره|ربح|مبيعات|مصروف/)) drop('money');
+    if (!has(/شحن|توصيل|مكتب|مفتي|تتبع|شركه|بريد/)) drop('shippingTracking', 'shippingOffices');
+    if (ctx.rules && !has(/قاعده|قواعد|قانون|ممنوع|مسموح|شرط/)) {
+      var w = slimWords(question);   /* أعلى ٦ قواعد فيها من كلام السؤال */
+      var top = w.length ? ctx.rules.map(function (r) { var n = normAr(r); return { r: r, n: w.filter(function (x) { return n.indexOf(x) >= 0; }).length }; })
+        .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 6).map(function (x) { return x.r; }) : [];
+      if (top.length) ctx.rules = top; else delete ctx.rules;
+    }
+    ctx.howto = how;
+    return ctx;
+  }
   async function askCore(question) {
     question = forceAI(question);
     var RT = null, slots = null, rr = null, cc = null, byAI = /^__LLM__/.test(question), raw = question.replace(/^__LLM__/, '');   /* raw: «طيب و…» بتفيد المتابعة */
@@ -2199,6 +2222,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     if (!url) throw new Error('not-configured');
     try { var pb = global.GMTEndpoint && GMTEndpoint.problem && GMTEndpoint.problem(url); if (pb) { var e0 = new Error('رابط الوسيط المضبوط لا يصلح: ' + pb + '. صحّحه من «أدخل رابط الوسيط».'); e0.fixEndpoint = true; throw e0; } } catch (e1) { if (e1 && e1.fixEndpoint) throw e1; }
     var ctx = collectContext(), staffQ = srcCtx().role !== 'admin'; if (staffQ) staffCtx(ctx);
+    slimCtx(ctx, question, slots && slots.intent); var howQ = !!ctx.howto; delete ctx.howto;
     // أرفق البيانات الحيّة المتعلّقة بالسؤال — كي يجيب من بياناتك لا من معرفته
     try { ctx.liveData = await collectLiveData(question); } catch (e) { ctx.liveData = { error: 'تعذّر جلب البيانات الحيّة' }; }
     /* (19 ك1) سؤال مشتريات/شحنات ما لقى له جواب محلّي ⇒ الذكاء الاصطناعي يشوف قائمة الشحنات الأوروبية الحيّة بدل «ما لقيت بالسياق» */
@@ -2210,7 +2234,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     if (comp) { ctx.liveData = ctx.liveData || {}; ctx.liveData.computedAnswer = compTxt; ctx.liveData.computedNote = 'هاد الجواب حسبه النظام نفسه وهو المرجع الوحيد للأرقام. جاوب السؤال مباشرةً بجملة لثلاث جمل منه، وما تعدّ من أيّ قائمة تانية ولا تعيد القائمة كاملة (بتنعرض تحت جوابك).'; }
     var compOut = function (txt) { LAST_SRC = txt ? 'llm' : rr.src || 'route'; histAdd(question, (txt ? txt + '\n' : '') + comp, rr.slots); return asHtml((txt ? '<div data-gb-say>' + fmt(txt) + '</div><hr style="border:0;border-top:1px solid #e5e7eb;margin:10px 0">' : '') + comp); };
     /* (TASK-B0546) صفحات النظام المتعلّقة بالسؤال — كي يعرف «وين» كلّ شي بدل «ما لقيت بالسياق» */
-    try { if (global.GMTTools) { var pm = (GMTTools.match ? GMTTools.match(question, staffQ ? 'staff' : 'admin') : []).slice(0, 8); ctx.systemPages = (pm.length ? pm : GMTTools.all.filter(function (x) { return !x.p && (!staffQ || x.a === 'staff'); })).slice(0, 40).map(function (x) { return x.t + ' ⇐ ' + x.f + ' — ' + (x.d || ''); }); } } catch (_) {}
+    try { if (global.GMTTools) { var pm = (GMTTools.match ? GMTTools.match(question, staffQ ? 'staff' : 'admin') : []).slice(0, 8); ctx.systemPages = (pm.length || !howQ ? pm : GMTTools.all.filter(function (x) { return !x.p && (!staffQ || x.a === 'staff'); })).slice(0, 40).map(function (x) { return x.t + ' ⇐ ' + x.f + ' — ' + (x.d || ''); }); } } catch (_) {}
     /* (BRAIN-D06) بوست/ردّ عن منتجنا ⇐ اسمه وسعره الحقيقيين من الجرد مع الطلب */
     var isPost = !!(slots && slots.intent === 'post'), post = null;
     if (isPost && slots.product) try { post = global.GMTBrainSources && GMTBrainSources.searchProducts ? await GMTBrainSources.searchProducts(slots, srcCtx()) : null; } catch (_) {}
@@ -2650,7 +2674,7 @@ b.type = 'button';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask, learned: learned, learn: learn, _canLearn: canLearn,
     configure: configure,

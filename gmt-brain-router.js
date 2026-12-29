@@ -67,6 +67,7 @@
     if (has(/نواقص|ناقص|خلصان|قرب يخلص|تحت الحد|لازم نشتري|شو نشتري/, t)) return ['shortage', 0.85];
     if (has(/اوردر|طلبيه|رقم التتبع|رقم تتبع/, t)) return ['order', 0.85];
     if (has(/ و?(?:بعنا|بعت|بعتو|انباع|انباعت|المبيعات|مبيعات|مبيوع) /, t)) return ['sales', 0.85];
+    if (has(/ [وبف]?(?:ال)?مانيا /, t) && has(/ (?:ال)?مجموع | كل ?شي| الكل /, t)) return ['inbound', 0.9];   /* (BRAIN-Y01) «اعطيني مجموع كلّ شي بألمانيا» كان يروح للذكاء */
     var road = has(/(?:عال|بال|في ال|علي ال|ع ال)طريق/, t);
     if (road && has(/مخزون| سواء | عنا .* او | او .* عنا /, t)) return ['stock', 0.9];   /* «سواء عنا أو عالطريق» ⇐ الاتنين */
     if (road || has(/شحنات|شحنه|شحنتنا|مشتريات| اشترينا| اشتريت| شرينا| جاي(?:ه|ين|ينا)? | واصل(?:ه|ين)? |لس[اه] ما وصل| انبعت| اوروبا|باوروبا| و?وصل(?:ت|و|وا)? /, t)) return ['inbound', 0.9];
@@ -168,6 +169,10 @@
         s.followUp = true; s.intent = LIVE.indexOf(P.intent) >= 0 ? P.intent : 'stock';
         if (s.intent === 'inbound' && !s.status) s.status = P.status || 'any'; s.product = s.terms.join(' '); s.confidence = 0.85; return s;
       }
+    }
+    /* (BRAIN-Y01) «مجموع كلّ شي بألمانيا» بلا منتج ⇒ كلّ اللي لسّا ما وصل من هنيك، من النظام */
+    if (s.intent === 'inbound' && /^(?:المانيا|صين)$/.test(s.branch || '') && !s.kind && has(/ (?:ال)?مجموع | كل ?شي| الكل /, t) && !strongs.length) {
+      s.terms = []; s.raw = []; s.product = null; if (!s.status || s.status === 'any') s.status = 'on_way'; s.confidence = 0.85; return s;
     }
     s.product = s.terms.join(' ') || null;
     if (s.intent === 'inbound' && !s.status) s.status = 'any';
