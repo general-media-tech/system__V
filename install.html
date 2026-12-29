@@ -55,6 +55,7 @@ ol li i{flex:none;font-style:normal;width:30px;height:30px;line-height:30px;text
     else if (AND && INAPP) h += '<p>افتح الصفحة في متصفح Chrome ليبدأ التثبيت.</p><a class="b" href="intent://' + url().replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end">افتح في Chrome</a><button type="button" class="b s" data-c>انسخ الرابط</button>';
     else if (!late) h += '<p>جارٍ تجهيز التثبيت…</p>';
     else h += '<p>إذا كان التطبيق مثبتاً من قبل فافتحه من أيقونته. وإلا:</p>' + steps(AND ? [['اضغط قائمة المتصفح', DT], ['اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', PL]] : [['افتح هذه الصفحة في Chrome أو Edge'], ['من قائمة المتصفح اختر «تثبيت الصفحة كتطبيق»', DT]]);
+    if (AND && !ST && !INAPP && !window.DONE && !window.WAIT && !alone()) h += APK;
     if (note) h += '<div class="ok" style="margin-top:10px">' + note + '</div>';
     if (!window.DONE && !window.WAIT && !alone()) h += '<a class="b s" href="' + HOME + '">المتابعة من المتصفح دون تثبيت</a>';
     v.innerHTML = h;
@@ -66,8 +67,11 @@ ol li i{flex:none;font-style:normal;width:30px;height:30px;line-height:30px;text
   /* (SH-Y08) ملف تثبيت ويندوز: بيعمل اختصار بنافذة مستقلّة (مو تثبيت PWA مسجّل بالمتصفّح) — تطبيق الموظّفين بس */
   var WIN = '<a class="b s" href="gmt-install-windows.bat" download="GMT-Install-Windows.bat" data-win>نزّل ملف التثبيت لويندوز</a>' +
     '<p style="font-size:13px;margin:8px 0 0">أرسل الملف للموظّف: يفتحه فيظهر اختصار النظام على سطح المكتب وقائمة «ابدأ» ويُفتح في نافذة مستقلّة. قد يعرض ويندوز تحذيراً لأنه ملف منزَّل من الإنترنت: «مزيد من المعلومات» ثم «التشغيل على أي حال».</p>';
+  /* (SH-Y03) ملف APK لأندرويد — تطبيق الموظّفين بس */
+  var APK = '<a class="b s" href="gmt-android.apk" download="General-Media-Tech.apk" data-apk>نزّل تطبيق أندرويد (ملف APK)</a>' +
+    '<p style="font-size:13px;margin:8px 0 0">افتح الملف بعد التنزيل ثم اضغط «تثبيت». إن طلب أندرويد السماح بالتثبيت من هذا المصدر فوافق مرة واحدة. يلزم وجود Chrome على الجهاز.</p>';
   function share() {
-    v.innerHTML = '<h1>أرسل التطبيق لشخص</h1><p>يمسح الرمز بالكاميرا أو يفتح الرابط، ثم يضغط «ثبّت التطبيق».</p><div class="t"><button type="button" data-k="0" aria-pressed="' + !pick + '">تطبيق الموظفين</button><button type="button" data-k="1" aria-pressed="' + !!pick + '">تطبيق المتجر</button></div><div id="qr" style="min-height:240px"></div><div id="u"></div><button type="button" class="b" data-s>أرسل الرابط</button><button type="button" class="b s" data-c>انسخ الرابط</button><div id="n"></div>' + (pick ? '' : WIN) + '<a class="b s" href="home.html">رجوع</a>';
+    v.innerHTML = '<h1>أرسل التطبيق لشخص</h1><p>يمسح الرمز بالكاميرا أو يفتح الرابط، ثم يضغط «ثبّت التطبيق».</p><div class="t"><button type="button" data-k="0" aria-pressed="' + !pick + '">تطبيق الموظفين</button><button type="button" data-k="1" aria-pressed="' + !!pick + '">تطبيق المتجر</button></div><div id="qr" style="min-height:240px"></div><div id="u"></div><button type="button" class="b" data-s>أرسل الرابط</button><button type="button" class="b s" data-c>انسخ الرابط</button><div id="n"></div>' + (pick ? '' : APK + WIN) + '<a class="b s" href="home.html">رجوع</a>';
     document.getElementById('u').textContent = url();
     var q = document.getElementById('qr'), go = function () {
       try { var Z = window.ZXing, hs = new Map(); hs.set(Z.EncodeHintType.MARGIN, 0); var m = new Z.QRCodeWriter().encode(url(), Z.BarcodeFormat.QR_CODE, 0, 0, hs), n = m.getWidth(), d = ''; for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (m.get(x, y)) d += 'M' + (x + 2) + ' ' + (y + 2) + 'h1v1h-1z'; q.innerHTML = '<svg viewBox="0 0 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" role="img" aria-label="رمز التثبيت"><path fill="#fff" d="M0 0h' + (n + 4) + 'v' + (n + 4) + 'H0z"/><path d="' + d + '"/></svg>'; }

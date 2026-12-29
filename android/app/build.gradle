@@ -1,0 +1,35 @@
+/* (SH-Y03) تطبيق أندرويد: غلاف رسمي (Trusted Web Activity) بيفتح النظام بمحرّك Chrome ⇒ الطباعة والكاميرا متل ما هنّي.
+   المحتوى من الموقع ⇒ أيّ نشر بيوصل للتطبيق لحاله بلا APK جديد.
+   التوقيع من متغيّرات البيئة بس — المفتاح عند المالك، ممنوع ينحطّ بالمستودع (عامّ). */
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.generalmediatech.system'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'com.generalmediatech.system'
+    minSdk 23
+    targetSdk 36
+    versionCode 1
+    versionName '1.0'
+  }
+  signingConfigs {
+    release {
+      if (System.getenv('GMT_KEYSTORE')) {
+        storeFile file(System.getenv('GMT_KEYSTORE'))
+        storePassword System.getenv('GMT_KEYSTORE_PASS')
+        keyAlias 'gmt'
+        keyPassword System.getenv('GMT_KEYSTORE_PASS')
+      }
+    }
+  }
+  buildTypes {
+    release {
+      minifyEnabled true
+      shrinkResources true
+      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+      if (System.getenv('GMT_KEYSTORE')) signingConfig signingConfigs.release
+    }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }
