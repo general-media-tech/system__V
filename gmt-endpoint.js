@@ -202,7 +202,9 @@
 
   /* رفعُ ما ضُبط محلّياً قبل اليوم إلى القاعدة — مرّةً، بلا إزعاج المالك */
   async function migrateLocal() {
+    if (!ls('gmt_session') && !isAdmin()) return;   /* (CRIT-F20 · seq 3101) صفحات الزبائن بتقرا بس */
     var c = await load();
+    if (!c || !Object.keys(c).length) return;   /* القراءة ما وصلت (نت ضعيف) مو يعني «ما في إعداد» ⇐ ما منكتب */
     for (var kind in KINDS) {
       var k = KINDS[kind];
       var local = ls(k.local);
