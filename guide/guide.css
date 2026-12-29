@@ -39,3 +39,7 @@ li::marker{color:#D5001C;font-weight:700}
 .card span{color:#b80018;font-weight:800}
 :focus-visible{outline:3px solid #111;outline-offset:2px}
 @media(min-width:680px){article{padding:32px 36px}.card{padding:24px 28px}h1{font-size:32px}.models{grid-template-columns:1fr 1fr}}
+/* (سجلّ 3146) فهرس بقسمين: كاميرات ودرونات */
+.sec{margin-top:30px}
+.card.pic{display:table;width:100%}.card.pic>img,.card.pic>div{display:table-cell;vertical-align:middle}.card.pic>img{width:120px;height:90px;object-fit:contain;margin-left:16px;float:right;border-radius:10px}.card.pic>div{overflow:hidden;display:block}
+@media(max-width:479px){.card.pic>img{width:84px;height:64px;margin-left:12px}.card.pic h2{font-size:18px}}
