@@ -6055,9 +6055,11 @@ rem = null;
 if (total <= -0.004) {
 if (paid !== null && Math.abs(paid) > 0.004)
 return paid;
-var dm = /أُلغي من الدين:\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(i.notes || ''));
-if (dm)
-return Math.min(0, total + Number(dm[1]));
+var dm, noCash = 0, re = /(?:أُلغي من الدين|قسيمة شراء):\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/g;
+while ((dm = re.exec(String(i.notes || ''))))
+noCash += Number(dm[1]);
+if (noCash)
+return Math.min(0, total + noCash);
 return total;
 }
 if (total <= 0.004)
