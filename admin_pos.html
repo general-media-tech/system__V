@@ -583,7 +583,8 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-order-to-invoice.js?v=20261127b45"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-ledger.js?v=20261215b1158"></script>
-  <script src="gmt-boxcount.js?v=20261215b1032"></script>
+  <script src="gmt-boxcount.js?v=20261215b2328"></script>
+  <script src="gmt-cashplaces.js?v=20261215b2328"></script>   <!-- (ACC-F28) صندوق الإدارة موزّع حسب المكان -->
   <script src="gmt-debts.js?v=20261215b2312"></script><!-- (F2 · seq A1178) الديون v2: أشخاص · دفعات بالاتجاهين · سجلّ · فلاتر -->
   <script src="gmt-wedge.js?v=20261215b2141" defer></script> <!-- (LNS-F41 · seq 2580) قارئ الباركود المربوط -->
   <script src="gmt-modal.js?v=20261215b1565"></script> <!-- (SH-D04f/g/h) -->
@@ -7283,8 +7284,13 @@ async function accLoadOpening() {
     const fr = (Array.isArray(f) ? f : (f && f.data) || [])[0];
     if (fr && fr.value) { try { window.GMT_FIN = JSON.parse(fr.value); } catch (_) {} }
   } catch (_) { bad = true; }
+  try { await GMTCashPlaces.load(_placesCtx()); } catch (_) {}   /* (ACC-F28) توزيع الصندوق: عرض بس ⇒ فشله ما بيوقف المحاسبة */
   return !bad;
 }
+/* (ACC-F28 · seq 2910) «افتح صندوق الاداره اعرف شو معي وين موزعين» */
+function _placesCtx() { return { sb, toast: showToast, rate: () => Number(window.GMTFx && GMTFx.rate()) || 0, audit: (action, a, b) => window.GMTAudit && GMTAudit.log({ action, entity: 'gmt_settings', entityId: 'cash_places', field: 'التوزيع', oldValue: a, newValue: b }) }; }
+async function accCashPlaces() { const B = gmtRefreshBox(); await GMTCashPlaces.open({ ctx: _placesCtx(), total: B ? B.cash : null, saved: () => { try { renderAccounting(); } catch (_) {} } }); }
+window.accCashPlaces = accCashPlaces;
 /* (A1200) «علّمني الطريقة: لمّا يدخل مال للكاش — ضخّ · دين · إضافات — لحتى الدفع ما يكون برّا الكاش أو ينعرف من وين اندفع» */
 /* (ACC-D01 م٣) سياق الدفتر الواحد (بطاقات المحاسبة · «شو بيصير؟») */
 function accLctx() {
@@ -7432,6 +7438,7 @@ async function _saveFinCfg(patch) {
 function accBoxCount(o) {
   o = o || {}; const mg = (window.GMTBranch && GMTBranch.findMgmt ? GMTBranch.findMgmt(branches) : null) || { key: 'haleb' };
   return GMTBoxCount.open({ sb, now: o.now, toast: showToast, rate: () => Number(window.GMTFx && GMTFx.rate()) || 0, post: adminCashPost,
+    places: (saved) => GMTCashPlaces.open({ ctx: _placesCtx(), total: null, count: true, saved }),
     boxes: () => [{ key: '_main', mg: true, name: 'صندوق الإدارة (حلب)', reg: () => GMTLedger.liveCash(accLctx()).cash }]
       .concat(branches.filter(b => !isExcludedBranch(b.key_name) && b.key_name !== mg.key).map(b => ({ key: b.key_name, name: b.display_name || b.key_name, reg: () => GMTSettlements.statementRows(b.key_name, '').box }))),
     /* خانة الجرد = «أوّل اليوم» ⇒ منطرح حركات نفس اليوم اللي صارت قبل العدّ، فبيطلع الرصيد هلّق = المعدود بالزبط */
@@ -7849,7 +7856,7 @@ function renderAccounting() {
 
     <!-- صندوق الإدارة المركزي — رصيدٌ متراكم (لا حركة شهر) -->
     <!-- (ACC-F01 · seq 2487) الكاش الفعلي مفسَّر: كان + داخل − طالع = هلّق · والدفتري القديم منطوي تحت -->
-    ${(() => { const B = gmtRefreshBox(); return B ? GMTLedger.boxUI(B, GMTLedger.boxDays(accLctx())) + `<details data-box-days ontoggle="if(this.open)this.lastElementChild.innerHTML=GMTLedger.boxDaysUI(accLctx())" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;margin-bottom:12px;"><summary style="cursor:pointer;min-height:32px;font-size:14px;font-weight:900;">الحساب يوم بيوم <small style="color:#475569;font-weight:800;">كيف طلع رقم الصندوق</small></summary><div></div></details>`
+    ${(() => { const B = gmtRefreshBox(); return B ? GMTLedger.boxUI(B, GMTLedger.boxDays(accLctx())) + (window.GMTCashPlaces ? GMTCashPlaces.html(B.cash) : '') + `<details data-box-days ontoggle="if(this.open)this.lastElementChild.innerHTML=GMTLedger.boxDaysUI(accLctx())" style="background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:10px 12px;margin-bottom:12px;"><summary style="cursor:pointer;min-height:32px;font-size:14px;font-weight:900;">الحساب يوم بيوم <small style="color:#475569;font-weight:800;">كيف طلع رقم الصندوق</small></summary><div></div></details>`
       : `<div style="font-size:13px;font-weight:900;margin-bottom:10px;">صندوق الإدارة المركزي — رصيد متراكم${_firstDate ? ' منذ ' + _firstDate : ''}: <span dir="ltr">${_m(LC.total)}</span></div>`; })()}
     <div style="background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:12px 14px;margin-bottom:16px;color:#0f172a;">
       <div style="margin:10px 0 2px;display:flex;gap:6px;flex-wrap:wrap"><button onclick="accFinMove('in')" data-fin-in style="background:#047857;color:#fff;border:0;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer">دخل مال للصندوق</button><button onclick="accFinMove('out')" data-fin-out style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">طلع مال</button><button onclick="accBoxCount()" data-box-count style="background:#0f172a;border:1px solid #0f172a;color:#fff;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer">جرد الصناديق</button><button onclick="accEditOpening()" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">رصيد افتتاحيّ</button>${allFinMoves.filter(f => !f.voided).length ? `<button onclick="accFinMovesList()" style="background:#f1f5f9;border:1px solid #e2e8f0;color:#0f172a;border-radius:8px;padding:9px 12px;min-height:40px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer">حركات الصندوق (${allFinMoves.filter(f => !f.voided).length})</button>` : ''}</div>
@@ -8599,14 +8606,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2322"></script>
+<script src="gmt-pwa.js?v=20261215b2328"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2322"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b2322"></script>
+<script src="gmt-whatsnew.js?v=20261215b2328"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
