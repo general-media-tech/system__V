@@ -8,6 +8,7 @@ declare it invoice_items; v invoices; op text := nullif(p->>'op',''); np numeric
 begin
   if op is null or length(op) < 8 then raise exception 'رقم العملية ناقص'; end if;
   if why is null then raise exception 'اكتب سبب رفع السعر'; end if;
+  perform set_config('gmt.reason', why, true);   -- BAL-F06: سنة مقفولة ⇐ السبب والأثر بيكفوا
   np := round((p->>'price')::numeric, 2);
   select * into it from invoice_items where id = (p->>'item_id')::uuid;
   if not found then raise exception 'القطعة مو موجودة بالفاتورة'; end if;
@@ -20,8 +21,7 @@ begin
   if v.order_id is not null or v.order_serial is not null then raise exception 'فاتورة أوردر: السعر بيتعدّل من الأوردر نفسه'; end if;
   if coalesce(v.customer_name,'') like '[تدريب]%' then raise exception 'هي فاتورة تدريب'; end if;
   mon := to_char(v.created_at at time zone 'Asia/Damascus', 'YYYY-MM');
-  if exists (select 1 from gmt_settlements s where s.branch_key = v.branch_key and s.kind = 'month_close' and left(s.period_from::text,7) = mon)
-     or gmt_is_locked(v.branch_key, (v.created_at at time zone 'Asia/Damascus')::date) then raise exception 'شهر % مقفول، ما بيتغيّر سعر فيه', mon; end if;
+  if exists (select 1 from gmt_settlements s where s.branch_key = v.branch_key and s.kind = 'month_close' and left(s.period_from::text,7) = mon) then raise exception 'شهر % مقفول، ما بيتغيّر سعر فيه', mon; end if;
   if exists (select 1 from invoices r join invoice_items x on x.invoice_id = r.id
        where r.total < 0 and (r.original_invoice_id = v.id::text or (r.original_invoice_id is null and coalesce(r.notes,'') ~ ('فاتورة أصل: #' || regexp_replace(coalesce(v.inv_number,'-'), '([^0-9A-Za-z])', '\\\1', 'g') || '([^0-9]|$)')))
          and ((x.product_id is not null and x.product_id = it.product_id) or x.product_name = it.product_name)) then raise exception 'القطعة رجع منها مرتجع، ما بيترفع سعرها'; end if;
