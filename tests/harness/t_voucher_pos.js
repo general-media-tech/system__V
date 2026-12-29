@@ -19,7 +19,7 @@ const dump = async () => H.call('/__dump', undefined, 'GET');
   });
   const press = async t => { await pg.waitForSelector('.gmtask-ov', { timeout: 6000 }); await pg.evaluate(t => { const L = [...document.querySelectorAll('.gmtask-ov button')], b = L.find(b => b.textContent.trim() === t); if (!b) throw new Error('ما في زرّ «' + t + '» · الموجود: ' + L.map(x => x.textContent.trim()).join(' | ')); b.click(); }, t); await pg.waitForTimeout(400); };
   const prep = async cust => { await pg.evaluate(([pid, cust]) => { newInvoice(); addToCartFromDetail(pid); saleType = 'نقدي'; document.getElementById('custName').value = cust; document.getElementById('custPhone').value = ''; }, [p.id, cust]); };
-  const pickV = async () => { await pg.evaluate(() => { posVoucherBtn(); }); await pg.waitForSelector('.gmtask-ov input'); await pg.fill('.gmtask-ov input', 'V-TEST01'); await press('دوّر'); };
+  const pickV = async () => { await pg.evaluate(() => { posVoucherBtn(); }); await pg.waitForSelector('.gmtask-ov'); if (!(await pg.$('.gmtask-ov input'))) await press('اكتب الرقم أو الهاتف'); await pg.waitForSelector('.gmtask-ov input'); await pg.fill('.gmtask-ov input', 'V-TEST01'); await press('دوّر'); };
   const inv = async n => ((await dump()).invoices || []).filter(i => i.customer_name === n);
 
   await prep('زبون القسيمة'); await pickV();

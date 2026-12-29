@@ -14,8 +14,15 @@ let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? 
   for (const f of ['gmt-ask.js', 'gmt-modal.js', 'gmt-voucher.js']) await pg.addScriptTag({ url: 'http://t.local/' + f });
   await pg.evaluate(() => GMTVoucher.show({ code: 'V-K7M2QP', name: 'أحمد المحمد', phone: '0933000000', amount: 525, balance: 525 }));
   await pg.waitForSelector('#gmt-voucher-card img');
-  ok(await pg.evaluate(() => { const i = document.querySelector('#gmt-voucher-card img'); return i.src.startsWith('data:image/png') && i.naturalWidth === 1080; }), 'بطاقة القسيمة صورة ١٠٨٠ بكسل');
+  ok(await pg.evaluate(() => { const i = document.querySelector('#gmt-voucher-card img'); return i.src.startsWith('data:image/png') && i.naturalWidth === 1720 && i.naturalHeight === 2198; }), 'بطاقة الرصيد: وجه وظهر بصورة وحدة');
   if (process.env.SHOT) fs.writeFileSync(process.env.SHOT, Buffer.from((await pg.getAttribute('#gmt-voucher-card img', 'src')).split(',')[1], 'base64'));
+  const C = await pg.evaluate(() => { const C = GMTCard, n = C.numberOf('V-K7M2QP'); return { n, back: C.codeOf(n), url: C.idOf(C.link({ code: 'V-K7M2QP' })), typed: C.idOf(C.group(n)), bad: C.idOf(n.slice(0, 15) + ((+n[15] + 1) % 10)), phone: C.idOf('0933000000') }; });
+  ok(/^900010\d{10}$/.test(C.n) && C.back === 'V-K7M2QP' && C.url === 'V-K7M2QP' && C.typed === 'V-K7M2QP', 'رقم البطاقة ورابط الـQR بيرجعوا لنفس القسيمة');
+  ok(C.bad === null && C.phone === '', 'رقم فيه غلطة بينرفض · رقم الهاتف ما بينحسب بطاقة');
+  const qr = await pg.evaluate(async () => { const v = { code: 'V-K7M2QP', name: 'أ', balance: 5 }, c = GMTCard.back(v), Z = ZXing;
+    const src = new Z.HTMLCanvasElementLuminanceSource(c), bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(src)), h = new Map(); h.set(Z.DecodeHintType.TRY_HARDER, true);
+    try { return new Z.QRCodeReader().decode(bmp, h).getText(); } catch (e) { return 'ERR ' + e.name; } });
+  ok(/store\.html#card=900010\d{10}$/.test(qr), 'الـQR على ظهر البطاقة بينقرا: ' + qr.slice(-30));
   const chips = await pg.evaluate(async () => {
     const d = document.createElement('div'); d.id = 'x'; document.body.appendChild(d);
     const mk = (phone, notes) => GMTVoucher.orderChip({ phone, notes });
@@ -23,7 +30,7 @@ let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? 
     await new Promise(r => setTimeout(r, 900)); return [...d.querySelectorAll('span')].map(s => s.textContent); });
   ok(chips.length === 2, 'الشارة بس للطلب اللي طلب رصيده');
   ok(/525\.00\$/.test(chips[0]), 'وبتعرض رصيد رقمه (مجموع قسائمه)');
-  ok(/ما إله رصيد/.test(chips[1]), 'واللي ما إله رصيد بينقال');
+  ok(/ما في رصيد على رقم الطلب/.test(chips[1]), 'واللي ما إله رصيد بينقال');
   const st = fs.readFileSync(path.join(root, 'store.html'), 'utf8'), m = st.match(/\(orderData\.useVoucher \? '\\n([^']*)' : ''\)/);
   ok(/id="store-use-voucher"/.test(st) && m && await pg.evaluate(t => GMTVoucher.ASK.test(t), m[1]), 'المتجر بيكتب نفس العلامة اللي بتقراها الأوردرات');
   ok(!errs.length, 'بلا أخطاء' + (errs.length ? ': ' + errs[0] : ''));
