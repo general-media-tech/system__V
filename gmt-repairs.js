@@ -106,7 +106,7 @@
     var R = x.report || {}, C = [{ k: 'in', t: 'إيصال للزبون' }, { k: 'tag', t: 'ورقة تنحطّ مع الجهاز' }]; if (R.text) C.push({ k: 'rep', t: 'تقرير الفحص' });
     var k = await g.GMTAsk.choose('شو بدّك تطبع لـ' + x.code + '؟', { title: 'اطبع ورقة', cancelText: 'رجوع', choices: C }); if (!k) return;
     if (k === 'rep' && R.need) { say('التقرير ناقص سعر القطع. الإدارة بتفتحه وبتسعّره أوّل', 'warn'); return; }
-    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2399'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
+    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2409'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
     await g.GMTStockSlip.open(slip(x, k));
   }
   async function set(x, p) { var r = await rpc('set', Object.assign({ id: x.id }, p)); Object.assign(x, r); if (m) draw(); say(x.code + ': ' + ST[x.status]); return x; }

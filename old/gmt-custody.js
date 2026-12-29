@@ -659,7 +659,7 @@ var due = dueOf(r), op = r.status === 'open', o = openEv(r), c = conEv(r), adm =
 V.W.body.innerHTML = '<div data-cu-view="' + esc(r.no) + '"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:17px;flex:1 1 140px">' + esc(r.holder_name) + '</b><span style="font-size:12.5px;font-weight:900;color:' + (!op ? '#15803d' : isLate(r) ? '#b91c1c' : '#0e7490') + '">' + (!op ? '✅ مسكّرة' : isLate(r) ? '⏰ متأخّرة' : 'لسّا عنده') + '</span></div>' +
 '<div style="font-size:12.5px;color:#64748b;font-weight:700;line-height:1.9">' + esc((KIND[kindOf(r)] || ['', r.kind])[1]) + ' · من ' + esc(brn(r.branch_key)) + ' · <span dir="ltr">' + esc(givenOf(r)) + '</span>' + (due ? ' · بيرجع <span dir="ltr">' + esc(due) + '</span>' : '') + (r.holder_phone ? ' · <span dir="ltr">' + esc(r.holder_phone) + '</span>' : '') + (o.before ? '' : '') + (o.value ? ' · القيمة المتّفق عليها <span dir="ltr">' + esc(o.value) + '$</span>' : '') + (r.note ? '<br>' + esc(r.note) : '') + '</div>' +
 (r.items || []).map(function (i) { var b = Number(i.back) || 0, s = Number(i.sold) || 0; return '<div style="display:flex;gap:8px;border-top:1px solid #eef2f7;padding:7px 0;font-size:13.5px"><span style="flex:1;min-width:0">' + esc(i.name || i.barcode) + (b || s ? '<br><small style="color:#64748b">' + (b ? 'رجع ' + b : '') + (b && s ? ' · ' : '') + (s ? 'انباع ' + s : '') + ' · باقي عنده ' + left(i) + '</small>' : '') + '</span><b>× ' + i.qty + '</b></div>'; }).join('') +
-'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" data-doc-print style="' + BTN + 'flex:1 1 130px;background:#0f1219;color:#fff">🖨️ اطبع الفاتورة</button>' +
+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" data-doc-print style="' + BTN + 'flex:1 1 130px;background:#0f1219;color:#fff">🖨️ اطبع الفاتورة</button><button type="button" data-doc-slip style="' + BTN + 'flex:1 1 130px">🧾 ورقة صغيرة</button>' +
 (r.kind !== 'maintenance' && (adm || c) ? '<button type="button" data-doc-con style="' + BTN + 'flex:1 1 130px"' + (adm ? '' : ' disabled title="العقود للإدارة"') + '>📜 ' + (c ? 'اطبع العقد' : hasCon(r) ? 'اعمل العقد واطبعه' : 'اعمله عقد') + '</button>' : '') + '</div>' +
 (c ? '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:5px">رقم العقد <span dir="ltr" data-doc-conno>' + esc(c.no) + '</span></div>' : '') +
 (op ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + actBtns(r) + '</div>' : '') +
@@ -672,7 +672,7 @@ DOCV = V;
 paint();
 V.W.body.addEventListener('click', function (e) {
 return __awaiter(this, void 0, void 0, function () {
-var v, cur, er_2, p, win, er_3;
+var v, cur, er_2, ps, er_3, p, win, er_4;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -701,6 +701,26 @@ toast('ما انحفظ: ' + er_2.message, 'error');
 return [3, 6];
 case 6: return [2];
 case 7:
+ps = e.target.closest && e.target.closest('[data-doc-slip]');
+if (!ps) return [3, 12];
+if (ps.disabled)
+return [2];
+ps.disabled = true;
+_a.label = 8;
+case 8:
+_a.trys.push([8, 10, , 11]);
+return [4, printSlip(r)];
+case 9:
+_a.sent();
+return [3, 11];
+case 10:
+er_3 = _a.sent();
+toast('تعذّر: ' + er_3.message, 'error');
+return [3, 11];
+case 11:
+ps.disabled = false;
+return [2];
+case 12:
 p = e.target.closest && e.target.closest('[data-doc-print],[data-doc-con]');
 if (!p)
 return [2, act(e)];
@@ -713,34 +733,34 @@ try {
 win = g.open('', '_blank');
 }
 catch (_) { }
-_a.label = 8;
-case 8:
-_a.trys.push([8, 14, , 15]);
-if (!p.hasAttribute('data-doc-print')) return [3, 10];
+_a.label = 13;
+case 13:
+_a.trys.push([13, 19, , 20]);
+if (!p.hasAttribute('data-doc-print')) return [3, 15];
 return [4, printDoc(r, win)];
-case 9:
+case 14:
 _a.sent();
-return [3, 13];
-case 10: return [4, makeContract(r)];
-case 11:
+return [3, 18];
+case 15: return [4, makeContract(r)];
+case 16:
 r = _a.sent();
 return [4, printContract(r, win)];
-case 12:
+case 17:
 _a.sent();
 paint();
 refresh();
-_a.label = 13;
-case 13: return [3, 15];
-case 14:
-er_3 = _a.sent();
+_a.label = 18;
+case 18: return [3, 20];
+case 19:
+er_4 = _a.sent();
 try {
 if (win)
 win.close();
 }
 catch (_) { }
-toast('تعذّر: ' + er_3.message, 'error');
-return [3, 15];
-case 15:
+toast('تعذّر: ' + er_4.message, 'error');
+return [3, 20];
+case 20:
 p._busy = false;
 p.disabled = false;
 return [2];
@@ -838,6 +858,21 @@ return [4, bar(r.no)];
 case 1: return [2, _a.apply(void 0, _b.concat([_c.apply(void 0, _d.concat([_e.sent()]))]))];
 }
 }); });
+}
+function printSlip(r) {
+return __awaiter(this, void 0, void 0, function () {
+var k, mt;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, lib('gmt-stock-slip.js?v=20261215b2409', function () { return !!g.GMTStockSlip; })];
+case 1:
+_a.sent();
+k = kindOf(r), mt = k === 'maintenance';
+return [2, g.GMTStockSlip.open({ title: docName(r), ref: r.no, info: [[mt ? 'جهة الصيانة' : 'المستلِم', r.holder_name], ['الهاتف', r.holder_phone], ['سُلّمت من', brn(r.branch_key)], ['التاريخ', givenOf(r)], ['موعد الإعادة', dueOf(r)]],
+items: (r.items || []).map(function (i) { return { name: i.name || i.barcode, barcode: i.barcode, qty: i.qty }; }), foot: mt ? '' : 'هذه القطع مُلك لشركة جنرال ميديا تيك، وهي أمانة عند المستلِم حتى إعادتها' + (k === 'loan' ? '' : ' أو تسديد ثمنها') + '.', sign: ['توقيع المستلِم', 'عن الشركة'] })];
+}
+});
+});
 }
 function contractHTML(r) {
 return __awaiter(this, void 0, void 0, function () {
@@ -1151,7 +1186,7 @@ find();
 });
 W.body.addEventListener('click', function (e) {
 return __awaiter(this, void 0, void 0, function () {
-var b, id, p, nm, kind, over, r, er_4;
+var b, id, p, nm, kind, over, r, er_5;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -1211,11 +1246,11 @@ if ((r.rec.items || []).length)
 openDoc(r.rec);
 return [3, 4];
 case 3:
-er_4 = _a.sent();
+er_5 = _a.sent();
 S.busy = false;
 b.disabled = false;
 b.textContent = SV();
-err('ما انحفظ: ' + er_4.message);
+err('ما انحفظ: ' + er_5.message);
 return [3, 4];
 case 4: return [2];
 }

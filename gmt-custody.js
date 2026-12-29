@@ -293,7 +293,7 @@
   async function printDoc(r, win) { return out(win, docName(r) + ' ' + r.no, docHTML(r, await bar(r.no))); }
   /* (PRT-Y05 · seq 3132) نفس الفاتورة/سند الصيانة على طابعة الفواتير الصغيرة — بلا أيّ سعر، والنصّ متل الورقة الكبيرة */
   async function printSlip(r) {
-    await lib('gmt-stock-slip.js?v=20261215b2399', function () { return !!g.GMTStockSlip; }); var k = kindOf(r), mt = k === 'maintenance';
+    await lib('gmt-stock-slip.js?v=20261215b2409', function () { return !!g.GMTStockSlip; }); var k = kindOf(r), mt = k === 'maintenance';
     return g.GMTStockSlip.open({ title: docName(r), ref: r.no, info: [[mt ? 'جهة الصيانة' : 'المستلِم', r.holder_name], ['الهاتف', r.holder_phone], ['سُلّمت من', brn(r.branch_key)], ['التاريخ', givenOf(r)], ['موعد الإعادة', dueOf(r)]],
       items: (r.items || []).map(function (i) { return { name: i.name || i.barcode, barcode: i.barcode, qty: i.qty }; }), foot: mt ? '' : 'هذه القطع مُلك لشركة جنرال ميديا تيك، وهي أمانة عند المستلِم حتى إعادتها' + (k === 'loan' ? '' : ' أو تسديد ثمنها') + '.', sign: ['توقيع المستلِم', 'عن الشركة'] });
   }
