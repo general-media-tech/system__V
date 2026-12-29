@@ -206,6 +206,18 @@
     try { nativeSet.call(im, new URL('img/p/' + m[1].split('/').map((x) => (/^[_.]/.test(x) ? 'x' + x : x)).join('/'), document.baseURI).href); } catch (_) {}
   }, true);
 
+  /* (سجلّ 3134 · CRIT-Y07) الصور القديمة بتنتقل لمستودع لحالها: سجلّ قديم رابطه من هون وصورته انتقلت ⇒ نفس المسار من مستودع الصور.
+     مطفي لحتى ينعمل المستودع وتنطبق كلّ الملفّات (tools/media_split.py live) */
+  const MEDIA_ON = false, MEDIA = 'https://general-media-tech.github.io/gmt-images/';
+  global.addEventListener('error', function (e) {
+    if (!(MEDIA_ON || global.GMT_MEDIA_ON)) return;
+    const im = e.target; if (!im || im.tagName !== 'IMG') return;
+    const m = /^(https?:\/\/[^/]+(?:\/system__V)?)\/(img\/[pt]\/[^?#]+)/.exec(im.currentSrc || nativeGet.call(im) || '');
+    if (!m || (m[1] !== location.origin && m[1] !== location.origin + '/system__V' && m[1] !== 'https://general-media-tech.github.io/system__V') || im.dataset.gimgRepo === m[2]) return;
+    im.dataset.gimgRepo = m[2]; e.stopImmediatePropagation();      // ما لقاها هنيك كمان ⇒ الخطأ التاني بيكمّل لمعالج الصورة متل ما كان
+    try { nativeSet.call(im, (global.GMT_MEDIA_BASE || MEDIA) + m[2]); } catch (_) {}
+  }, true);
+
   if (document.readyState !== 'loading') init();
   else document.addEventListener('DOMContentLoaded', init);
 })(window);
