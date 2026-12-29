@@ -224,6 +224,8 @@
     var yhk = /^YHK/i.test(S.dev.name || ''), svc = null; if (yhk) { try { svc = await lim(gatt.getPrimaryService(ISSC), 10000, 'service'); } catch (ye) { if (ye && ye.lim) { try { gatt.disconnect(); } catch (_) {} throw ye; } } }
     if (!svc) try { svc = await lim(gatt.getPrimaryService(SVC), 10000, 'service'); } catch (se) { if (se && se.lim) { try { gatt.disconnect(); } catch (_) {} throw se; } for (var i = 0; i < ALT_SVC.length && !svc; i++) { try { svc = await gatt.getPrimaryService(ALT_SVC[i]); } catch (_) {} } }
     if (!svc) { var cut = !gatt.connected, we = new Error(cut ? 'انقطع الاتّصال بالطابعة' : yhk ? 'طابعة القطّة انوصلت بس ما فتحت قناة الطباعة. جرّب «🐱 طابعة القطّة بالبلوتوث العادي»' : 'الطابعة لا تعرض خدمة الطباعة المعروفة (0xFF00)'); we.alt = yhk && !cut; we.clean = true; we.raw = cut ? 'cut-before-service' : 'no-service'; throw we; }
+    /* (PRT-Y02) عيلة AE30/AF30 إلها أوامر تانية ⇒ أوامرنا بتطلّع عليها خربشة. كانت الفاتورة بس تتأكّد؛ هلّق كلّ الشاشات، وقبل ما ينبعت شي */
+    if (!yhk && /^0000a[ef]30-/i.test(String(svc.uuid || ''))) { S.got = false; var odd = S.dev; S.dev = null; S.ch = null; try { odd.gatt.disconnect(); } catch (_) {} throw new Error('هالطابعة نوع تاني، ولسّا ما ضفنا أوامرها. ما انبعت إلها شي.'); }
     var ch = null; try { ch = await lim(svc.getCharacteristic(WR), 10000, 'channel'); } catch (_) { var all = await svc.getCharacteristics(); ch = all.find(function (x) { return String(x.uuid || '').indexOf(ISSC_TX) === 0; }) || all.find(function (x) { return x.properties.write || x.properties.writeWithoutResponse; }); }
     if (!ch) throw new Error('لا قناة كتابة في الطابعة');
     /* (PRT-F30 · فيديو المالك 22 ك1: ملصقان ثمّ فاضية ثمّ نصّ ملصق) طابعات QUIN/Print Master بتبعت على FF03 «إذن»: 01 N = فيك تبعت N دفعات · 02 lo hi = أكبر دفعة.
@@ -232,7 +234,7 @@
     try { var nt = await svc.getCharacteristic(NT); if (nt.addEventListener) nt.addEventListener('characteristicvaluechanged', function (e) { if (S.fc === fc) onFlow(e.target.value); }); await lim(nt.startNotifications(), 5000, 'notify'); await sleep(200); } catch (_) {}
     S.cat = yhk || String(svc.uuid || '') === ISSC; if (S.cat) catMem({ via: 'ble', at: Date.now() });
     S.ch = ch;
-    if (!S.cat) try { var pe = global.GMTPrint, ap = pe && pe.active && pe.active().printer, md = pe && pe.modelFromName && pe.modelFromName(S.dev.name || ''); if (!S.find && ap && md && md !== ap.model && pe.MODELS[ap.model] && pe.MODELS[ap.model].protocol === 'phomemo' && pe.MODELS[md].protocol === 'phomemo') pe.updatePrinter(ap.id, { model: md, name: /^Phomemo M110$/.test(ap.name) ? pe.MODELS[md].name : ap.name }); } catch (_) {}   /* الاسم الحقيقي للطابعة بدل M110 الافتراضي */
+    if (!S.cat) try { var pe = global.GMTPrint, ap = pe && pe.active && pe.active().printer, md = pe && pe.modelFromName && pe.modelFromName(S.dev.name || ''); if (!S.find && ap && md && md !== ap.model && ap.model !== 'yhk-58' && md !== 'yhk-58' && pe.MODELS[ap.model] && pe.MODELS[ap.model].protocol === 'phomemo' && pe.MODELS[md].protocol === 'phomemo') pe.updatePrinter(ap.id, { model: md, name: /^Phomemo M110$/.test(ap.name) ? pe.MODELS[md].name : ap.name }); } catch (_) {}   /* الاسم الحقيقي للطابعة بدل M110 الافتراضي */
     return ch;
   }
   function onFlow(v) {

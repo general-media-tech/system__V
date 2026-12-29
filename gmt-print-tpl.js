@@ -322,7 +322,7 @@
     var rendered = await renderTemplate(tpl, data || {}, { dpm: opts.dpm || 8 });
     if (rendered.errors.length) return { ok: false, errors: rendered.errors, warnings: rendered.warnings, canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
     var P = global.GMTPrint; if (!P || typeof P.printCanvas !== 'function') throw new Error('محرّك GMTPrint غير محمّل');
-    var A = P.active(), printerId = opts.printerId || (A.printer && A.printer.id), mediaId = opts.mediaId || '';
+    var A = P.active(), bp = P.pick && P.pick('label').printer || A.printer, printerId = opts.printerId || (bp && bp.id), mediaId = opts.mediaId || '';
     /* (PRT-F44 · C2356) الورق المركّب بالطابعة هو المرجع — كان يُفترض رول بقياس القالب (أو يُخترع) فينطبع الأوردر/الكفالة على رول الباركود ومزاح */
     if (!mediaId) { var have = A.media, fitHave = have && P.paperFit ? P.paperFit(have, tpl.w, tpl.h, tpl) : null;
       if (have && fitHave && !fitHave.ok) return { ok: false, needPaper: fitHave, errors: [fitHave.msg], warnings: [], canvas: rendered.canvas, render: rendered, template: tpl, preview: true };
