@@ -8,6 +8,8 @@ const H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0; const ok = (c
     const J = (v, s = 200) => x.fulfill({ status: s, headers: h, contentType: 'application/json', body: JSON.stringify(v) }); if (mode) return J({ ok: false, error: mode }, 401);
     if (b.a === 'list') return J({ ok: true, list: [{ k: 'orders', t: 'الأوردرات', can: true }, { k: 'store', t: 'طلبات المتجر', can: true }, { k: 'admin', t: 'الإدارة', can: false }] });
     return J({ ok: true, days: 3, links: b.ks.map(z => ({ k: z, t: z === 'orders' ? 'الأوردرات' : 'طلبات المتجر', url: z === 'orders' ? 'https://t.me/+abc' : '' })) }); });
+  /* gmt-admin الوهمي ما بيعرف جلستنا فبيمسحها بأيّ لحظة ⇐ منمنع المسح، ومنفحص الجلسة المنتهية بردّ السيرفر */
+  await pg.evaluate(() => { const o = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (k !== 'gmt_adm_sess') return o.apply(this, arguments); }; });
   await pg.fill('#gate-pw', '2003'); await pg.evaluate(() => unlock()); await pg.waitForSelector(`[data-u-chan="${a}"]`, { timeout: 9000 }); const sess = () => pg.evaluate(() => sessionStorage.setItem('gmt_adm_sess', 'f'.repeat(64))); await sess();   /* الجلسة الوهمية بيمسحها النظام لمّا gmt-admin يرفضها ⇐ منحطّها قبل كلّ فتحة */
   ok(!await pg.$(`[data-u-chan="${k}"]`) && await pg.$(`[data-u-appr="${k}"]`), 'الحساب المعلّق ما إله زرّ قنوات');
   await sess(); await pg.click(`[data-u-chan="${a}"]`); await pg.waitForSelector('[data-ch="orders"]'); if (SHOT) await pg.screenshot({ path: SHOT + '/ch1.png' });
