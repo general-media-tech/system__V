@@ -254,7 +254,7 @@
     /* (PRT-Y05) نفس السلّة على طابعة الفواتير الصغيرة — بلا أسعار */
     async function doPrint() {
       if (!B.items().length) { say('السلّة فارغة', 'warn'); return; }
-      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2349'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
+      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2379'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
       if (!g.GMTStockSlip) { say('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'bad'); return; }
       var sb = $('branch'), who = ''; try { who = (opts.who && opts.who()) || ''; } catch (_) {}
       await g.GMTStockSlip.open({ title: F.PURPOSES[selP.value] || 'جرد سريع', ref: '', sign: ['التوقيع'], info: [['الاسم', $('name').value.trim()], ['الفرع', sb && sb.selectedIndex >= 0 && sb.value ? sb.options[sb.selectedIndex].text : ''], ['بإيد', who], ['التاريخ', new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })]],
