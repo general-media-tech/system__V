@@ -4544,6 +4544,8 @@ function _posRowCur(cur) {
   var unit = function (it) { if (!cur) return posSypUnit(it); try { if (window.GMTFx && GMTFx.sypOf) return GMTFx.sypOf(Number(it.price) || 0, it.prod && it.prod.id, rate); } catch (_) {} return Math.round((Number(it.price) || 0) * rate); };
   return { price: function (it) { return syp ? unit(it).toLocaleString('en-US') : it.price.toFixed(2); }, line: function (it) { return syp ? (unit(it) * it.qty).toLocaleString('en-US') : (it.price * it.qty).toFixed(2); } };
 }
+/* (PRT-F61 · seq 2792) اسم القطعة على الفاتورة بالإنجليزي — بالشاشة والسلّة بيضلّ متل ما هو */
+function _invName(p) { try { return GMTInvoiceTpl.en(p.name, p.id) || p.name; } catch (_) { return p.name; } }
 function buildRowsB(items, cur) {
   /* الليرة: سعر الوحدة مقرَّب ثم × الكمية = إجمالي السطر، ومجموع الأسطر = إجمالي الفاتورة (Y2) */
   var _c = _posRowCur(cur), _p = _c.price, _line = _c.line;
@@ -4554,7 +4556,7 @@ function buildRowsB(items, cur) {
     if (_comps) {
       return '<tr style="background:#fff7f7">'
         + '<td style="font-size:11px;text-align:center;color:#555;">' + (i+1) + '</td>'
-        + '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(item.prod.name) + '</td>'
+        + '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(_invName(item.prod)) + '</td>'
         + '<td>' + item.qty + '</td>'
         + '<td>باقة</td>'
         + '<td>' + _p(item) + '</td>'
@@ -4564,7 +4566,7 @@ function buildRowsB(items, cur) {
         + _comps.map(function (c) {
           return '<tr class="pkg-sub">'
             + '<td></td>'
-            + '<td style="padding-inline-start:18px;font-size:12px;color:#333">↳ ' + escH(c.prod.name) + '</td>'
+            + '<td style="padding-inline-start:18px;font-size:12px;color:#333">↳ ' + escH(_invName(c.prod)) + '</td>'
             + '<td style="font-size:12px">' + c.qty + '</td>'
             + '<td style="font-size:12px">قطعة</td>'
             + '<td></td><td></td>'
@@ -4574,7 +4576,7 @@ function buildRowsB(items, cur) {
     }
     return '<tr>'
       + '<td style="font-size:11px;text-align:center;color:#555;">' + (i+1) + '</td>'
-      + '<td>' + escH(item.prod.name) + posSerialLine(item) + '</td>'
+      + '<td>' + escH(_invName(item.prod)) + posSerialLine(item) + '</td>'
       + '<td>' + item.qty + '</td>'
       + '<td>قطعة</td>'
       + '<td>' + _p(item) + '</td>'
@@ -4591,7 +4593,7 @@ function buildRowsCanon(items, cur) {
   return items.map(function(item, i) {
     return '<tr>'
       + '<td class="col-no">' + (i+1) + '</td>'
-      + '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>' /* (WAR-D01a) */
+      + '<td class="col-desc">' + escH(_invName(item.prod)) + posSerialLine(item) + '</td>' /* (WAR-D01a) */
       + '<td class="col-qty">' + item.qty + '</td>'
       + td('col-price', _c.price(item))
       + td('col-total', _c.line(item))
@@ -5032,6 +5034,7 @@ async function printHistoricalInvoice(invoiceRow, format) {
   if (_w) try { _w.document.write('<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>جارٍ التجهيز…</title></head><body style="font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;height:90vh;color:#526077">جارٍ تجهيز الفاتورة…</body></html>'); } catch (_) {}
   try {
     showToast('⏳ جارٍ تجهيز الطباعة...', 'inf');
+    try { await GMTInvoiceTpl.enReady(); } catch (_) {}
     let itemsRows = [];
     try {
       const r = await sbFetchTimeout(

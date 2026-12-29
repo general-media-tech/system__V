@@ -21,6 +21,15 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  /* (PRT-F61 · seq 2792) اسم المنتج بالإنجليزي على كلّ فاتورة — gmt-names-en.js بينحمّل لحاله بعد فتح الصفحة */
+  var SELF = (function () { try { return document.currentScript.src.replace(/gmt-invoice-tpl\.js.*$/, ''); } catch (_) { return ''; } })(), _enP = null;
+  function en(name, id) { return global.GMTNameEn ? global.GMTNameEn.of(name, id) : name; }
+  function enReady() {
+    if (global.GMTNameEn) return global.GMTNameEn.ready();
+    return _enP = _enP || new Promise(function (ok) { var s = document.createElement('script'); s.src = SELF + 'gmt-names-en.js?v=20261215b1517'; s.onload = function () { global.GMTNameEn ? global.GMTNameEn.ready().then(ok) : ok(); }; s.onerror = function () { _enP = null; ok(); }; document.head.appendChild(s); });
+  }
+  try { global.addEventListener('load', function () { setTimeout(enReady, 2500); }); } catch (_) {}
+
   /* يملأ القالب — نفس منطق fillTpl في pos.html (شعار الشركة مضمَّن دائماً لأنّ الفاتورة تُطبع في نافذةٍ جديدة) */
   /* (LNS-F49) باركود رقم الفاتورة: مسحة وحدة بتفتحها بالنظام */
   function barcode(no) { var C = global.GMTCode128, c = C && C.sale(no); return c ? C.svg(c, { style: 'width:44mm;max-width:100%;height:7mm;margin:1.2mm auto 0' }) : ''; }
@@ -65,7 +74,7 @@
     fmt = fmt || function (v) { return v.toFixed(2); };
     var html = (items || []).map(function (it, i) {
       var q = Number(it.qty) || 1, p = Number(it.price) || 0;
-      return '<tr><td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td><td>' + esc(it.name || '—') + '</td><td>' + q +
+      return '<tr><td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td><td>' + esc(en(it.name, it.id) || '—') + '</td><td>' + q +
              '</td><td>قطعة</td><td>' + fmt(p) + '</td><td>' + fmt(p * q) + '</td><td>' + esc(it.note || '') + '</td></tr>';
     }).join('');
     /* (المالك seq B678) لا صفوف فارغة: عدد الأسطر = عدد المنتجات */
@@ -120,7 +129,7 @@
      المال هنا **عرضٌ فقط** — لا يُكتب شيءٌ في أي قاعدة. */
   function storeHTML(order, o) {
     order = order || {}; o = o || {};
-    var items = (order.items || []).map(function (x) { return { name: x.name || x.product_name || x.product || '—', qty: Number(x.qty) || 1, price: Number(x.price) || 0 }; });
+    var items = (order.items || []).map(function (x) { return { name: x.name || x.product_name || x.product || '—', id: x.product_id, qty: Number(x.qty) || 1, price: Number(x.price) || 0 }; });
     var sub = order.subtotal != null ? Number(order.subtotal) : items.reduce(function (s, x) { return s + x.price * x.qty; }, 0);
     var delivery = Number(order.delivery) || 0, disc = Number(order.discount) || 0;
     var total = order.total != null ? Number(order.total) : Math.max(0, sub + delivery - disc);
@@ -166,7 +175,7 @@
     var syp = q.currency === 'syp', rate = Number(q.rate) || 1, cv = function (v) { return syp ? Math.round(v * rate) : v; };
     var fmt = syp ? function (v) { return Math.round(v).toLocaleString('en-US'); } : function (v) { return v.toFixed(2); };
     var money = function (v) { return fmt(Math.abs(v)) + (syp ? ' S.P' : ' $'); };   /* (seq 2076) رمز الليرة S.P */
-    var items = (q.items || []).map(function (x) { return { name: x.name || '—', qty: Number(x.qty) || 1, price: cv(Number(x.price) || 0), note: x.note || '' }; });
+    var items = (q.items || []).map(function (x) { return { name: x.name || '—', id: x.product_id, qty: Number(x.qty) || 1, price: cv(Number(x.price) || 0), note: x.note || '' }; });
     var sub = items.reduce(function (t, x) { return t + x.price * x.qty; }, 0), disc = cv(Number(q.discount) || 0), total = Math.max(0, sub - disc);
     var d = q.created_at ? new Date(q.created_at) : new Date(), pad = function (n) { return n < 10 ? '0' + n : String(n); }, ds = function (x) { return pad(x.getDate()) + '/' + pad(x.getMonth() + 1) + '/' + x.getFullYear(); };
     var days = Math.max(1, Number(q.valid_days) || 7), until = new Date(d.getTime() + days * 864e5);
@@ -242,5 +251,5 @@
     } catch (_) { return 0; }
   }
 
-  global.GMTInvoiceTpl = { B: B, CANON: CANON, thermal: thermal, fitPaper: fitPaper, finish: finish, fill: fill, rows: rows, qr: qr, barcode: barcode, publicBase: publicBase, storeHTML: storeHTML, quoteHTML: quoteHTML };
+  global.GMTInvoiceTpl = { B: B, CANON: CANON, en: en, enReady: enReady, thermal: thermal, fitPaper: fitPaper, finish: finish, fill: fill, rows: rows, qr: qr, barcode: barcode, publicBase: publicBase, storeHTML: storeHTML, quoteHTML: quoteHTML };
 })(window);

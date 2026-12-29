@@ -171,6 +171,12 @@
     (doc.head || doc.documentElement).appendChild(s);
   }
 
+  /* (PRT-F61) الاسم الإنجليزي المقترح للفواتير (gmt-names-en.js بينحمّل مع أوّل فتح) */
+  function enOf(p) { return global.GMTNameEn && p && p.name ? global.GMTNameEn.of(p.name, p.id) : ''; }
+  function enHint(inp, p) {
+    if (!inp || global.GMTNameEn) return; var sc = doc.createElement('script'); sc.src = 'gmt-names-en.js?v=20261215b1517';
+    sc.onload = function () { if (inp.isConnected) inp.placeholder = enOf(p); }; doc.head.appendChild(sc);
+  }
   function open(p, ctx) {
     ctx = ctx || {};
     if (!p) return null;
@@ -195,6 +201,7 @@
           '<label>الاسم<input data-f="name" value="' + esc(p.name) + '"></label>' +
           /* (CAT-F08 · A1779) الحالة مكتوبة بالاسم ⇐ البحث والفاتورة بيفرّقوا بين الجديد والأوبن بوكس · كبسة وحدة بدل كتابتها بطرق مختلفة */
           '<div class="pe-btns" data-pe-condrow style="align-items:center"><button type="button" data-pe-cond aria-pressed="false">🔓 أوبن بوكس / مستعمل</button><span class="pe-note" data-pe-condnote style="flex:1 1 180px;margin:0"></span></div>' +
+          '<label>الاسم بالإنجليزي — بينكتب على الفواتير<input data-f="__name_en" dir="ltr" maxlength="120" placeholder="' + esc(enOf(p)) + '" value="' + esc(sp0.__name_en || '') + '"></label>' +   /* (PRT-F61 · seq 2792) فاضي ⇐ الاسم المقترح الظاهر بالخانة */
           '<div class="pe-2"><label>الاسم المختصر<input data-f="short" value="' + esc(p.short) + '"></label><label>الباركود<input data-f="barcode" dir="ltr" value="' + esc(p.barcode) + '"></label></div>' +
           '<div class="pe-2"><label>المجموعة<input data-f="group_name" list="pe-groups" value="' + esc(p.group_name) + '"></label><label>التصنيف<input data-f="category" list="pe-cats" value="' + esc(p.category) + '"></label></div>' +
           dl('pe-groups', ctx.groups) + dl('pe-cats', ctx.categories) +
@@ -295,6 +302,7 @@
     }
     brandEl.addEventListener('input', function () { brandEl.dataset.auto = ''; brandNote.hidden = true; });
     autoBrand();
+    enHint($('[data-f="__name_en"]'), p);
     $('[data-f="name"]').addEventListener('change', function () { autoBrand({ name: this.value, alt_names: $('[data-f="alt_names"]').value, specs: p.specs }); });
     var imgIn = $('[data-f="image_url"]');
     var INV = { imgs: (Array.isArray(p.images) ? p.images : []).map(String).filter(Boolean), hidden: (Array.isArray(p.images_hidden) ? p.images_hidden : []).map(String).filter(Boolean) };
@@ -909,6 +917,7 @@
       if (f('__desc')) specs.__desc = f('__desc').slice(0, 2000);
       if (f('brand')) specs.__brand = f('brand');
       if (f('__model')) specs.__model = f('__model');
+      if (f('__name_en')) specs.__name_en = f('__name_en').replace(/\s+/g, ' ').slice(0, 120);
       var inv = { name: f('name'), short: f('short'), barcode: f('barcode'), group_name: f('group_name'), category: f('category') || null, brand: f('brand') || null,
         alt_names: f('alt_names') || null, serial_req: f('serial_req') || null, maker_barcode: (f('maker_barcode') || '').replace(/\s+/g, '') || null, price: num(f('price')), wholesale_price: num(f('wholesale_price')), min_stock: parseInt(f('min_stock'), 10) || 0, specs: specs, compat: f('compat') || null,
         image_url: INV.imgs[0] || null, images: INV.imgs.length ? INV.imgs.slice() : null, images_hidden: INV.hidden.length ? INV.hidden.slice() : null };

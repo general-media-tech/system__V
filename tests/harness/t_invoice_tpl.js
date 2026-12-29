@@ -12,7 +12,7 @@ const CAP = ' window.__bufs=[]; window.open=function(){ var b=[]; var w={closed:
   await p.pg.evaluate((row) => printHistoricalInvoice(row, 'a4'), inv[0]);
   await p.pg.waitForTimeout(1500);
   const html = await p.pg.evaluate(() => (window.__bufs || []).map(b => b.join('')).join('\n====\n'));
-  ok(/فاتورة مبيع/.test(html) && /زبون اختبار/.test(html) && /INV-T1/.test(html) && /كاميرا تجربة 1/.test(html), 'إعادة طباعة فاتورة مبيع A4 تعمل بالقالب المشترك (اسم الزبون · الرقم · البند)');
+  ok(/فاتورة مبيع/.test(html) && /زبون اختبار/.test(html) && /INV-T1/.test(html) && /Camera/.test(html), 'إعادة طباعة فاتورة مبيع A4 تعمل بالقالب المشترك (اسم الزبون · الرقم · البند)');
   ok(!/{{[a-z_]+}}/i.test(html.replace(/\{\{ITEMS_ROWS\}\}/g, '')), 'لا مفاتيح {{...}} متروكة بلا ملء');
   ok(/src="data:image\/svg\+xml/.test(html) && !/api\.qrserver\.com/.test(html), 'رموز QR في الفاتورة تُولَّد محلّياً (بلا خدمة خارجية)');
   const qrOk = await p.pg.evaluate(async () => {
@@ -32,7 +32,7 @@ const CAP = ' window.__bufs=[]; window.open=function(){ var b=[]; var w={closed:
   if (sid) {
     await o.pg.evaluate((id) => storeOrderInvoice(id), sid); await o.pg.waitForTimeout(600);
     const h2 = await o.pg.evaluate(() => (window.__bufs || []).map(b => b.join('')).join(''));
-    ok(/فاتورة طلب/.test(h2) && /ST-77/.test(h2) && /عدسة 50mm/.test(h2) && /240\.00/.test(h2), 'أوردر المتجر: فاتورته بنفس قالب المبيع (الرقم ST-77 · البنود · 240.00)');
+    ok(/فاتورة طلب/.test(h2) && /ST-77/.test(h2) && /Lens 50mm/.test(h2) && /240\.00/.test(h2), 'أوردر المتجر: فاتورته بنفس قالب المبيع (الرقم ST-77 · البنود · 240.00)');
     ok(/__gmtPrintReady\(function\(\)\{window\.print\(\)\}\)/.test(h2), 'تُطبَع تلقائياً — بعد اكتمال الصور والخطوط (TASK-A0535)');
   } else ok(false, 'لم أجد أوردر المتجر في الصفحة');
   await o.browser.close();

@@ -18,7 +18,7 @@ const H = require('./h.js'); let bad = 0; const ok = (c, m) => { console.log((c 
   for (const paper of [80, 58]) {
     await pg.evaluate(v => localStorage.setItem('gmt_printer_profile', v), 'th' + paper);
     const good = (r, n) => ok(r.pages === 1 && r.pw === paper && !r.out && !r.brk && !/\{\{/.test(r.t), paper + ' · ' + n + ': ورقة وحدة بعرض ' + r.pw + ' مم، ولا شي مقصوص، أصغر خطّ ' + r.min + ' [' + [r.pages, r.pw, r.out, r.brk] + ']');
-    let r = await read(await sale([[P[0], 3], [P[1], 2]], { name: 'شركة <A&B> للتصوير', notes: 'مقاس <30 سم' })); good(r, 'صنفين واسم طويل'); ok(/25074\.98 \$/.test(r.t) && /شركة <A&B> للتصوير/.test(r.t) && /مقاس <30 سم/.test(r.t) && /حقيبة/.test(r.t), paper + ' · المجموع والاسم والملاحظة كاملين');
+    let r = await read(await sale([[P[0], 3], [P[1], 2]], { name: 'شركة <A&B> للتصوير', notes: 'مقاس <30 سم' })); good(r, 'صنفين واسم طويل'); ok(/25074\.98 \$/.test(r.t) && /شركة <A&B> للتصوير/.test(r.t) && /مقاس <30 سم/.test(r.t) && /EOS R6 Mark II/.test(r.t), paper + ' · المجموع والاسم والملاحظة كاملين');
     r = await read(await sale(P.slice(2).map(x => [x, 2]))); good(r, 'فاتورة ٤٠ صنف');
     r = await read(await sale([[P[1], 2]], { cur: 'syp', rate: 13000 })); good(r, 'ليرة بأرقام كبيرة'); { const m = /2 ([\d,]{6,}) ([\d,]{6,})/.exec(r.t) || [], n = s => Number(String(s).replace(/,/g, '')); ok(n(m[1]) * 2 === n(m[2]), paper + ' · سعر القطعة × الكمّية = مجموع السطر: ' + m[0]); }
     r = await read(await sale([[P[0], 4]], { type: 'آجل (شحن)', part: '40' })); good(r, 'عليها باقي'); ok(/المدفوع 40\.00/.test(r.t) && /المتبقي 60\.00/.test(r.t), paper + ' · المدفوع ٤٠ والمتبقّي ٦٠ مكتوبين');

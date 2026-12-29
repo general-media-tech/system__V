@@ -5188,6 +5188,8 @@ async function doPrint(){
   clone.querySelectorAll('[id^="inv-img-"]').forEach(el=>{el.style.background='#f3f4f6';el.style.border='none';el.style.cursor='default';el.removeAttribute('onclick');el.innerHTML='<div style="font-size:18px;text-align:center;">📦</div>';});
   clone.querySelectorAll('[title="تغيير الصورة"],[title="تغيير"]').forEach(el=>el.remove());
   clone.querySelectorAll('td[onclick]').forEach(el=>el.removeAttribute('onclick'));
+  /* (PRT-F61 · seq 2792) أسماء المنتجات على الفاتورة المطبوعة بالإنجليزي — الشاشة ما بتتغيّر */
+  try{ if(!window.GMTNameEn) await new Promise(ok=>{const s=document.createElement('script');s.src='gmt-names-en.js?v=20261215b1517';s.onload=s.onerror=ok;document.head.appendChild(s);}); if(window.GMTNameEn){ await GMTNameEn.ready(); clone.querySelectorAll('.inv-name').forEach(el=>{el.textContent=GMTNameEn.of(el.textContent.trim());}); } }catch(_){}
   toast('⏳ عم جهّز صور الطباعة…','ok');
   await _printImgs(clone);
   const invHTML=clone.innerHTML;

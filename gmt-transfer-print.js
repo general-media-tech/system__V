@@ -17,6 +17,7 @@
   function _H() { try { if (global.hideLoading) global.hideLoading(); } catch (_) {} }
   function _T(m, t) { try { if (global.showToast) global.showToast(m, t); } catch (_) {} }
 
+var _BASE = (function () { try { return document.currentScript.src.replace(/gmt-transfer-print\.js.*$/, ''); } catch (_) { return ''; } })();
 function print(t, o) {
   o = o || {};
   if (!t || !t.id) return;
@@ -48,6 +49,9 @@ function print(t, o) {
   }
 
   const list = items;
+  /* (PRT-F61 · seq 2792) أسماء المنتجات على الورقة بالإنجليزي */
+  try { if (!window.GMTNameEn) await new Promise(ok => { const s = document.createElement('script'); s.src = _BASE + 'gmt-names-en.js?v=20261215b1517'; s.onload = s.onerror = ok; document.head.appendChild(s); }); if (window.GMTNameEn) await GMTNameEn.ready(); } catch (_) {}
+  const _nm = i => window.GMTNameEn ? GMTNameEn.of(i.product_name, i.product_id) : i.product_name;
   /* (TASK-A0533 · المالك seq 898) «فاتورة نقص … نفس شكل فواتير النقل · حطّ كلّ قطعة تاريخها في ملاحظات ايمت تم إدخالها»:
      o.kind === 'shortage' ⇒ القالب نفسه بعناوين النواقص + ملاحظة كلّ بند تحت اسمه. فاتورة النقل العادية لا تتغيّر. */
   const SH = o.kind === 'shortage';
@@ -91,7 +95,7 @@ function print(t, o) {
     return `<tr>
       <td style="border:2px solid #222;text-align:center;padding:3px 2px;font-size:11px;vertical-align:middle;">${idx+1}</td>
       <td style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;">${imgEl}</td>
-      <td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;">${escHtml(item.product_name||'')}${SH && item.notes ? `<div style="margin-top:2px;font-size:9.5px;font-weight:700;color:#7c2d12;line-height:1.35;">📝 ${escHtml(item.notes)}</div>` : ''}</td>
+      <td style="border:2px solid #222;padding:3px 5px;font-size:${fs};text-align:right;vertical-align:middle;">${escHtml(_nm(item)||'')}${SH && item.notes ? `<div style="margin-top:2px;font-size:9.5px;font-weight:700;color:#7c2d12;line-height:1.35;">📝 ${escHtml(item.notes)}</div>` : ''}</td>
       <td style="border:2px solid #222;text-align:center;padding:2px 1px;vertical-align:middle;overflow:hidden;">${
         item.barcode
           ? `<svg class="bc-svg" data-code="${escHtml(item.barcode)}" style="width:96%;max-width:96px;height:20px;display:block;margin:0 auto"></svg>`
