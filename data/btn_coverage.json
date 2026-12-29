@@ -1,9 +1,9 @@
 {
  "summary": {
-  "buttons": 1540,
-  "covered": 862,
-  "uncovered": 678,
-  "pct": 56.0
+  "buttons": 1541,
+  "covered": 861,
+  "uncovered": 680,
+  "pct": 55.9
  },
  "pages": {
   "admin_pos.html": {
@@ -71,8 +71,8 @@
    "covered": 31
   },
   "inventory.html": {
-   "buttons": 266,
-   "covered": 173
+   "buttons": 267,
+   "covered": 174
   },
   "labels.html": {
    "buttons": 7,
@@ -96,7 +96,7 @@
   },
   "pos.html": {
    "buttons": 213,
-   "covered": 162
+   "covered": 161
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -148,7 +148,7 @@
   },
   "إدارة_الإشعارات.html": {
    "buttons": 14,
-   "covered": 6
+   "covered": 5
   },
   "إعدادات_الأجهزة.html": {
    "buttons": 24,

@@ -394,7 +394,7 @@
       '<div class="bp-tools"><button class="btn p" type="button" data-a="add">➕ بند</button><button class="btn" type="button" data-a="inv">📦 من الجرد</button><button class="btn" type="button" data-a="paste">📋 لصق قائمة / إكسل</button>' +
         (function () { var u = all.filter(function (x) { return !x.product_id; }), au = u.filter(function (x) { var m = prodOf(x); return m && m.auto; }).length; return u.length ? '<button class="btn" type="button" data-a="autolink" title="البنود بلا منتج ما إلها دراسة مخزون">🔗 ربط البنود بالجرد (' + au + ' مقترح · ' + u.length + ' بلا منتج)</button>' : ''; })() +
       '<button class="btn" type="button" data-a="impq">📥 رجّع عرض المورّد</button><span style="flex:1"></span>' +
-      '<button class="btn k" type="button" data-a="xl">⬇️ Excel</button><button class="btn" type="button" data-a="pdf">🖨️ PDF</button><button class="btn" type="button" data-a="send">📤 ابعت للمورّد</button><button class="btn" type="button" data-a="copy">نسخ نصّ</button></div>' +
+      '<button class="btn k" type="button" data-a="xl">⬇️ Excel</button><button class="btn" type="button" data-a="pdf">🖨️ PDF</button><button class="btn" type="button" data-a="slip">🧾 ورقة صغيرة</button><button class="btn" type="button" data-a="send">📤 ابعت للمورّد</button><button class="btn" type="button" data-a="copy">نسخ نصّ</button></div>' +
       '<div class="bp-tools"><input class="in" id="bp-iq" type="search" style="flex:1;min-width:170px" placeholder="🔎 دوّر بالبنود" value="' + esc(S.iq) + '">' +
       '<button class="chip' + (!S.st ? ' on' : '') + '" type="button" data-st="">الكلّ ' + all.length + '</button>' +
       Object.keys(STS).filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip' + (S.st === k ? ' on' : '') + '" type="button" data-st="' + k + '">' + STS[k].t + ' ' + cnt[k] + '</button>'; }).join('') +
@@ -509,6 +509,7 @@
       if (a === 'xl') return exportXlsx(exportSet());
       if (a === 'bxl') return exportXlsx(itemsOf(S.cur).filter(function (y) { return (y.batch || 1) === bn && y.status !== 'dropped'; }), batchName(pl, bn));
       if (a === 'pdf') return printPlan(exportSet());
+      if (a === 'slip') return printSlip(exportSet());
       if (a === 'send') return sendSupplier(exportSet());
       if (a === 'copy') return copyText(exportSet());
       if (a === 'bysec') { try { localStorage.setItem('gmt_bp_bysec', bySecOn() ? '0' : '1'); } catch (_) {} return paintPlan(); }
@@ -845,6 +846,13 @@
     });
     html += '</body></html>'; g.__lastBuyPlanPrint = html;
     g.GMTPrintOpen(html, { frame: true });   /* (PRT-D01d) */
+  }
+  /* (PRT-Y05) الخطّة على طابعة الفواتير الصغيرة — بلا أسعار، دفعة دفعة */
+  function printSlip(items) {
+    if (!items.length) return GMTAsk.alert('ما في بنود.', { title: 'فاضي' });
+    if (!g.GMTStockSlip) return GMTAsk.alert('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', { title: 'الطباعة' });
+    var pl = planOf(S.cur), L = items.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return (a[0].batch || 1) - (b[0].batch || 1) || a[1] - b[1]; }), many = L.some(function (r) { return (r[0].batch || 1) !== (L[0][0].batch || 1); });
+    return g.GMTStockSlip.open({ title: 'خطّة شراء', info: [['الخطّة', pl.name], ['التاريخ', new Date().toLocaleDateString('ar-SY')]], items: L.map(function (r) { var x = r[0]; return { name: x.name, qty: x.qty, note: x.spec, group: many ? batchName(pl, x.batch || 1) : '' }; }) });
   }
   function copyText(items) {
     var pl = planOf(S.cur), t = pl.name + ' — ' + (g.GMTClock && GMTClock.today ? GMTClock.today() : new Date().toISOString().slice(0, 10)) + '\n';

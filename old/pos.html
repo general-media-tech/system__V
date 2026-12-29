@@ -1495,7 +1495,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="old/gmt-bidi.js?v=20261007z"></script>
   <script src="old/gmt-sound.js?v=20261215b1624" defer></script>
-  <script src="old/gmt-icons.js?v=20261125b23" defer></script>
+  <script src="old/gmt-icons.js?v=20261215b2368" defer></script>
   <script src="old/gmt-longpress.js?v=20261004" defer></script>
   <script src="old/gmt-gallery.js?v=20261127b45" defer></script>
   <script src="old/gmt-specs.js?v=20261215b2081" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
@@ -1514,7 +1514,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-scan.js?v=20261215b2343" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b2349" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b2409" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b2121" defer></script>
   <script src="old/gmt-auth.js?v=20261215b2091"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1528,7 +1528,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
       <script src="old/gmt-labels.js?v=20261215b2349"></script>
-<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2277"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2398"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="old/gmt-scanbasket.js?v=20261215b2343" defer></script>
@@ -4271,7 +4271,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2349"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2409"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -5125,6 +5125,9 @@ showLoad('⚡ تحميل البيانات المحفوظة...');
 return [4, _attachCachedImages(cached)];
 case 8:
 allProducts = _d.sent();
+return [4, new Promise(function (r) { return setTimeout(r, 0); })];
+case 9:
+_d.sent();
 _finalizeProductsUI();
 hideLoad();
 showToast(navigator.onLine ? '⚡ فتحٌ سريع — جارٍ التحديث من الخادم…' : '📴 بلا إنترنت — تعمل من ذاكرة الجهاز', 'inf');
@@ -6691,7 +6694,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2349";
+s.src = "old/gmt-invsearch.js?v=20261215b2409";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -7756,7 +7759,13 @@ return [2];
 });
 }
 window.openExpenseRequest = openExpenseRequest;
-function _cashFeedText(t) {
+function _cashFeedText(t, all) {
+var amt = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', dOf = function (v) { var d = new Date(new Date(v).getTime() + 3 * 36e5); return isNaN(d) ? '' : d.toISOString().slice(8, 10) + '/' + d.toISOString().slice(5, 7); };
+var rv = (all || []).find(function (r) { return r.type === 'reversal' && r.status !== 'cancelled' && String(r.reversed_of || String(r.kind || '').replace(/^reversal:/, '')) === String(t.id); });
+if (rv && (t.type === 'remit' || t.type === 'drawing') && t.kind !== 'pos_sent' && t.status !== 'cancelled')
+return { i: '•', x: 'الإدارة سحبت ' + amt + ' من صندوقك — <b>' + (rv.method === 'cash_back' ? 'ورجّعتها ' : 'وانلغت ') + '<span dir="ltr">' + dOf(rv.created_at) + '</span></b>' };
+if (t.type === 'reversal' && t.method === 'cash_back' && t.status !== 'cancelled')
+return { i: '✅', x: 'الإدارة رجّعت ' + amt + ' لصندوقك — ما عاد إلك شي منها عند الإدارة', n: true, k: ':back' };
 var a = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', m = t.method ? ' (' + escH(t.method) + ')' : '';
 var note = t.note ? String(t.note) : '';
 if (t.kind === 'pos_sent') {
@@ -7799,8 +7808,8 @@ sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoice_commissions?branch_key=eq
 case 1:
 _b = __read.apply(void 0, [_d.sent(), 2]), rt = _b[0], rc = _b[1];
 ev = [];
-(Array.isArray(rt) ? rt : []).forEach(function (t) { var f = _cashFeedText(t); if (f)
-ev.push({ key: 't' + t.id + ':' + t.status, at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
+(Array.isArray(rt) ? rt : []).forEach(function (t) { var f = _cashFeedText(t, rt); if (f)
+ev.push({ key: 't' + t.id + ':' + t.status + (f.k || ''), at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
 byDay = {};
 (Array.isArray(rc) ? rc : []).forEach(function (c) { var d = String(c.approved_at).slice(0, 10); (byDay[d] = byDay[d] || { at: String(c.approved_at), sum: 0, n: 0 }); byDay[d].sum += Number(c.amount) || 0; byDay[d].n++; if (String(c.approved_at) > byDay[d].at)
 byDay[d].at = String(c.approved_at); });
@@ -8534,7 +8543,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b2349";
+sc.src = "old/gmt-custody.js?v=20261215b2409";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -12996,16 +13005,16 @@ var addBtn = decBtn + (!isExternal ? "\n      <button title=\"\u0625\u0636\u0627
 if (p._is_offer) {
 var offerBorderColor = inCart ? 'var(--red)' : '#f59e0b';
 return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\"\n        style=\"border:2px solid ").concat(offerBorderColor, ";background:linear-gradient(145deg,#fffbeb,#fff);position:relative;grid-column:span 1;\"\n        onclick=\"openProductDetail('").concat(p.id, "')\">\n        <div style=\"position:absolute;top:5px;right:5px;background:#f59e0b;color:white;font-size:9px;font-weight:900;padding:2px 6px;border-radius:6px;z-index:3;\">\uD83D\uDD25 \u0639\u0631\u0636</div>\n        ").concat(inCart ? '<div class="prod-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' : '', "\n        ").concat(imgSrc(p)
-? "<div class=\"prod-icon\" style=\"border:2px solid #fbbf24;\"><img src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph>\uD83C\uDF81</div>'\"></div>")
+? "<div class=\"prod-icon\" style=\"border:2px solid #fbbf24;\"><img loading=\"lazy\" decoding=\"async\" src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph>\uD83C\uDF81</div>'\"></div>")
 : "<div class=\"prod-icon-ph\" style=\"font-size:28px;\">\uD83C\uDF81</div>", "\n        <div class=\"prod-name\" style=\"color:#92400e;font-weight:900;\">").concat(escH(p.name), "</div>\n        ").concat(p._offer_desc ? "<div style=\"font-size:9px;color:#5b6472;font-weight:600;line-height:1.4;margin-bottom:3px;\">".concat(escH(p._offer_desc.substring(0, 60)), "</div>") : '', "\n        <div class=\"prod-price\" style=\"color:#b45309;\">\n          ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '', "\n        </div>\n        ").concat(p._offer_type === 'bundle' && ((_b = p._offer_items) === null || _b === void 0 ? void 0 : _b.length)
 ? "<div style=\"font-size:9px;color:#5b6472;margin-top:2px;\">".concat(p._offer_items.length, " \u0645\u0646\u062A\u062C\u0627\u062A</div>")
 : '', "\n        <button class=\"prod-quick-add\" onclick=\"event.stopPropagation();toggleProd('").concat(p.id, "')\" title=\"\u0625\u0636\u0627\u0641\u0629 \u0644\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" aria-label=\"\u0625\u0636\u0627\u0641\u0629 \u0644\u0644\u0641\u0627\u062A\u0648\u0631\u0629\">\n          ").concat(inCart ? '✓' : '+', "\n        </button>\n      </div>");
 }
 return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\" style=\"").concat(cardStyle, ";position:relative;\"\n      onclick=\"openProductDetail('").concat(p.id, "')\">\n      <div class=\"prod-check\"><svg viewBox=\"0 0 24 24\"><polyline points=\"20 6 9 17 4 12\"/></svg></div>\n      ").concat(badge, "\n      ").concat(imgSrc(p)
-? "<div class=\"prod-icon\"><img src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>'\"></div>")
+? "<div class=\"prod-icon\"><img loading=\"lazy\" decoding=\"async\" src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>'\"></div>")
 : "<div class=\"prod-icon-ph\"><span class=\"ph-cam\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-2h6l2 2h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>", "\n      <div class=\"prod-name\">").concat(escH(p.name), "</div>").concat(heldTag, "\n      <div class=\"prod-price\">\n        ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>', "\n      </div>\n      ").concat(addBtn, "\n    </div>");
 });
-var FIRST = 90, STEP = 240;
+var FIRST = 36, STEP = 48;
 var _ids = list.map(function (p) { return String(p.id); });
 var _view = JSON.stringify([branch.key, activeStock, activeTopCat, activeCat, q, posSort]);
 var _keep = g._posView === _view && g._posIds && g.children.length && g.children.length <= g._posIds.length;
@@ -17423,7 +17432,7 @@ document.addEventListener('gmt-fx-disp', function () { if (_bpTab === 'goods' &&
 _bpGoods(); });
 function posMyNumbers(R) {
 var ym = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 7), M = GMTSettlements.statementMonth(R, ym), wd = function (c) { return Math.abs((c && c.sum) || 0); };
-return { box: R.box, sent: wd(M.cats.wd), sentAll: Math.abs(R.B.filter(function (x) { return x.cat === 'wd'; }).reduce(function (s, x) { return s + x.eff; }, 0)), way: R.B.filter(function (x) { return x.sent && x.status === 'pending'; }).reduce(function (s, x) { return s + Math.abs(x.eff); }, 0),
+return { box: R.box, sent: Math.abs(((M.cats.wd || {}).sum || 0) + ((M.cats.back || {}).sum || 0)), sentAll: Math.abs(R.B.filter(function (x) { return x.cat === 'wd' || x.cat === 'back'; }).reduce(function (s, x) { return s + x.eff; }, 0)), way: R.B.filter(function (x) { return x.sent && x.status === 'pending'; }).reduce(function (s, x) { return s + Math.abs(x.eff); }, 0),
 owed: R.owed, wait: (R.pend || []).filter(function (x) { return /عمولة/.test(x.t); }).reduce(function (s, x) { return s + (Number(x.v) || 0); }, 0) };
 }
 var _CB = { wait: ['ناطرة سحب', '#6d28d9', '#f5f3ff', '#7c3aed', '#7c3aed'], got: ['قبضتها', '#047857', '#ecfdf5', '#6ee7b7', '#10b981'],
@@ -17494,7 +17503,7 @@ var k = year + '-' + String(m).padStart(2, '0');
 if (k > now || k < first)
 return "continue";
 var M = GMTSettlements.statementMonth(R, k), c = function (x) { return n2((M.cats[x] || {}).sum); };
-rows.push({ k: k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: c('wd'), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
+rows.push({ k: k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: n2(c('wd') + c('back')), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
 };
 for (var m = 1; m <= 12; m++) {
 _loop_6(m);
@@ -20367,10 +20376,10 @@ return [2];
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="old/gmt-learn.js?v=20261007z5"></script>
 <script src="old/gmt-lessons.js?v=20261215b2224"></script>
-<script src="old/gmt-nofab.js?v=20261029z4"></script>
+<script src="old/gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b2343"></script>
+<script src="old/gmt-refresh.js?v=20261215b2377"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {

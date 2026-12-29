@@ -224,11 +224,11 @@ a.btn{text-decoration:none}
   .qa .qai{flex:0 0 64px}
   .qa-g{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;overflow:visible}
   .qa-g .qai{flex:none}
-  .k1{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
-  .k1 .tool{padding:12px 6px 10px!important;text-align:center;align-items:center;min-height:0}
-  .k1 .tool .mu{display:none}
-  .k1 .tool .ico{margin:0 auto 6px}
-  .k1 .tool b{font-size:12px;line-height:1.35}
+  .k1{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}   /* (HOME-Y01) عمودين مع سطر «شو بتعمل» */
+  .k1 .tool{padding:12px!important;min-height:0}
+  .k1 .tool .mu{font-size:12px;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .k1 .tool .ico{margin:0 0 4px}
+  .k1 .tool b{font-size:13.5px;line-height:1.35}
   .pill{align-items:center}
 }
 
@@ -332,11 +332,11 @@ a.btn{text-decoration:none}
 <script src="gmt-tools.js?v=20261215b2262"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="gmt-account.js?v=20261215b2114"></script>
-<script src="gmt-icons.js?v=20261125b23"></script>
+<script src="gmt-icons.js?v=20261215b2368"></script>
 <script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <script src="gmt-share.js?v=20261206a49" defer></script>
-<script src="gmt-notify.js?v=20261215b2349" defer></script>
+<script src="gmt-notify.js?v=20261215b2409" defer></script>
 <script src="gmt-push.js?v=20261215b1915" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
 <script src="gmt-inbox.js?v=20261215b2121" defer></script>
@@ -545,6 +545,8 @@ a.btn{text-decoration:none}
     { f: 'admin_pos.html', q: '?tab=closings', t: 'تقفيل', ic: 'clipboard' }
   ];
   function qaList() { var l = QA.slice(); if (isAdmin()) { var at = l.findIndex(function (a) { return a.exp; }) + 1; l.splice.apply(l, [at, 0].concat(QA_ADMIN_EXTRA)); } return l; }
+  /* (HOME-Y01 · seq 2910 «ليش كثير مكررات») القاعدة: الأداة بتبيّن مرّة وحدة بالاختصارات — اللي بـ«إجراءات سريعة» أو بالشريط السفلي ما بترجع تنعرض بـ«أدوات تستعملها» ولا بـ«أدواتي» (إلا إذا إنت ثبّتها) */
+  function onTop() { var o = {}; qaList().forEach(function (a) { if (!/tab=/.test(a.q || '')) o[a.f] = 1; }); if (phone()) pillCfg().s.forEach(function (f) { o[f] = 1; }); return o; }
   function qaRow() {
     var QL = qaList();
     return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div id="qa-row" class="qa' + (QL.length > 10 ? ' qa12' : QL.length > 8 ? ' qa10' : QL.length > 7 ? ' qa8' : '') + '">' + QL.map(function (a) {
@@ -638,7 +640,7 @@ a.btn{text-decoration:none}
     var tot = G.reduce(function (a, r) { return a + r.i.length; }, 0);
     return '<section class="card allp" style="margin-top:14px" id="allp"><div class="row" style="margin-bottom:4px"><b style="font-size:16px">كل صفحات النظام</b><span class="chip">' + tot + '</span><span class="sp"></span><span class="mu">' + G.length + ' مجموعات · اضغط المجموعة لفتحها</span></div>' +
       G.map(function (r) {
-        return '<details class="grp" id="g-' + r.g.id + '"' + (r.g.id === 'sell' && st.role !== 'admin' ? ' open' : '') + '><summary class="gt">' + ic(r.g.ic, 16) + esc(r.g.t) + ' <span class="chip">' + r.i.length + '</span><span class="sp"></span><span class="chev">' + (ic('chevron', 15) || '▾') + '</span></summary><div class="lr-grid">' +
+        return '<details class="grp" id="g-' + r.g.id + '"' + (r.g.id === 'sell' && st.role === 'guest' ? ' open' : '') + '><summary class="gt">' + ic(r.g.ic, 16) + esc(r.g.t) + ' <span class="chip">' + r.i.length + '</span><span class="sp"></span><span class="chev">' + (ic('chevron', 15) || '▾') + '</span></summary><div class="lr-grid">' +
           r.i.map(function (x) { var K = kids[x.f] || []; if (!K.length) return line(x);
             return '<div class="lrw">' + line(x) + '<details class="insd" data-in="' + esc(x.f) + '"><summary>جوّاها ' + K.length + (ic('chevron', 13) || ' ▾') + '</summary><div>' + K.map(line).join('') + '</div></details></div>';
           }).join('') + '</div></details>';
@@ -649,13 +651,14 @@ a.btn{text-decoration:none}
   function usedRow() {
     if (st.role === 'guest') return '';
     var u = {}; try { u = JSON.parse(lsGet('gmt_home_use_v1', '{}')) || {}; } catch (_) {}
-    var skip = { 'pos.html': 1, 'orders.html': 1, 'inventory.html': 1, 'guarantee.html': 1, 'track_order.html': 1 };
+    var skip = Object.assign({ 'pos.html': 1, 'orders.html': 1, 'inventory.html': 1, 'guarantee.html': 1, 'track_order.html': 1 }, onTop()), grid = toolsOpen();
+    if (grid) shownTools().forEach(function (x) { skip[x.f] = 1; });   /* الشبكة ظاهرة تحت ⇒ اللي فيها ما بينعاد هون */
     var cand = T.all.filter(function (x) { return !x.p && !skip[x.f] && x.a !== 'public' && canOpen(x.f) && !/^admin_pos\.html\?tab=/.test(x.f); });
     var top = cand.filter(function (x) { return u[x.f] > 0; }).sort(function (a, b) { return (u[b.f] || 0) - (u[a.f] || 0); }).slice(0, 8);
-    if (top.length < 4) {
+    if (top.length < 4 && !grid) {   /* الشبكة ظاهرة ⇒ هي الاقتراحات */
       var DEF = A() ? ['الإدارة.html', 'sales_log.html', 'purchase.html', 'العروض_والتسعير.html', 'morning.html', 'ما_يجب_شراؤه.html', 'ردود_سريعة.html', 'الأمان_والمستخدمون.html']
                     : ['sales_log.html', 'ردود_سريعة.html', 'labels.html', 'أماكن_الوصول.html', 'دليل_التوافقيات_والمواصفات.html', 'المنتجات.html', 'scanner.html', 'quote.html'];
-      DEF.map(T.find).filter(function (x) { return x && canOpen(x.f) && !top.some(function (y) { return y.f === x.f; }); }).slice(0, 8 - top.length).forEach(function (x) { top.push(x); });
+      DEF.map(T.find).filter(function (x) { return x && canOpen(x.f) && !skip[x.f] && !top.some(function (y) { return y.f === x.f; }); }).slice(0, 8 - top.length).forEach(function (x) { top.push(x); });
     }
     if (!top.length) return '';
     return '<div class="qa-h used-h"><h3>أدوات تستعملها</h3></div><div class="used">' + top.map(function (x) {
@@ -667,13 +670,14 @@ a.btn{text-decoration:none}
     var q = quick().map(T.find).filter(Boolean);
     if (phone()) {
       var PILL = pillCfg().s;
-      var shown = q.filter(function (x) { return PILL.indexOf(x.f) < 0; });
+      var UP = onTop();
       /* (18 ت1 · لقطتك ٦ «زرّ التخصيص لا يعمل») كانت تُكمَّل بأدواتٍ افتراضيّة **دائماً** — فإذا أزلتَ أداةً حلّت محلّها أخرى
          فبدا أنّ شيئاً لم يتغيّر. التكميل الآن فقط لمن لم يخصّص أدواته بعد. */
       var customized = lsGet(LS_Q + (A() ? 'admin' : 'staff'), 'null') !== 'null';
+      var shown = q.filter(function (x) { return PILL.indexOf(x.f) < 0 && (customized || !UP[x.f]); });
       if (!customized && shown.length < 6) {
-        ['sales_log.html', 'أماكن_الوصول.html', 'دليل_التوافقيات_والمواصفات.html', 'ردود_سريعة.html', 'labels.html', 'guarantee.html', 'track_order.html']
-          .map(T.find).filter(function (x) { return x && PILL.indexOf(x.f) < 0 && canOpen(x.f) && !shown.some(function (y) { return y.f === x.f; }); })
+        ['sales_log.html', 'أماكن_الوصول.html', 'دليل_التوافقيات_والمواصفات.html', 'المنتجات.html', 'quote.html', 'scanner.html', 'ردود_سريعة.html', 'labels.html', 'guarantee.html', 'track_order.html']
+          .map(T.find).filter(function (x) { return x && !UP[x.f] && canOpen(x.f) && !shown.some(function (y) { return y.f === x.f; }); })
           .slice(0, 6 - shown.length).forEach(function (x) { shown.push(x); });
       }
       q = shown;
@@ -697,7 +701,7 @@ a.btn{text-decoration:none}
     var top3 = A() ? fxCard + waitSec + kpis() + qaRow() : qaRow() + kpis() + waitSec;
     return top3 + hero() + brainEntry + usedRow() +
       '<div class="notes-slot"><div id="dev-slot"></div>' + wn + '</div>' +
-      '<div class="row wr" style="margin-bottom:10px"><h3 style="margin:0">' + (A() ? 'كل أدواتك' : 'أدواتي') + '</h3><span class="sp"></span>' +
+      '<div class="row wr" style="margin-bottom:10px"><h3 style="margin:0">' + (A() ? 'أدواتك المثبّتة' : 'أدواتي') + '</h3><span class="sp"></span>' +
       (A() && !st.editing ? '<button class="btn sm" type="button" data-act="tools" id="hm-tools-tg" aria-expanded="' + (toolsOpen() ? 'true' : 'false') + '">' + (toolsOpen() ? 'إخفاء' : 'إظهار') + '</button>' : '') +
       '<button class="btn sm" type="button" data-act="edit">' + (st.editing ? ic('check', 16) + 'تمّ' : ic('edit', 16) + 'تخصيص') + '</button>' +
       '<button class="btn sm hd-news" type="button" data-act="news">' + ic('star', 16) + ' ما الجديد</button></div>' +
@@ -1599,22 +1603,22 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b2362"></script>
-<script src="gmt-selfcheck.js?v=20261215b2091"></script>
+<script src="gmt-pwa.js?v=20261215b2409"></script>
+<script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2352"></script>
+<script src="gmt-brain.js?v=20261215b2409"></script>
 <script src="gmt-scanbasket.js?v=20261215b2343"></script>
 <script src="gmt-basketbar.js?v=20261215b2114"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b2362"></script>
+<script src="gmt-whatsnew.js?v=20261215b2409"></script>
 <script src="gmt-store-sync.js?v=20261215b2091" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-merge-review.js?v=20261215b2081" defer></script>
-<script src="gmt-refresh.js?v=20261215b2343"></script>
+<script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- (١٨ ت1) روابط «تتبّع» من الرئيسيّة تنتقل بانطلاق الشاحنة (gmt-launch.js) كما في الموقع -->
 <script src="gmt-road.js?v=20261110c" defer></script><script src="gmt-launch.js?v=20261119f" defer></script>
 <script>document.addEventListener('DOMContentLoaded',function(){try{if(window.GMTLaunch)GMTLaunch.bind(document,function(a){return /(^|\/)track_order\.html([?#]|$)/.test(a.getAttribute('href')||'')})}catch(e){}});</script>
-<script src="gmt-nofab.js?v=20261029z4"></script>
+<script src="gmt-nofab.js?v=20261215b2377"></script>
 <script>setTimeout(function () { try { GMTShell.repaint(); } catch (_) {} }, 1200);</script>
 <script src="gmt-autobackup.js?v=20261215b797"></script>
 <script>
