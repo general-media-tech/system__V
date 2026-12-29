@@ -202,7 +202,7 @@ k: 'توظيف تقديم وظيفة' }
 ];
 var PAGE_KIND = {
 'home.html': 'gate', 'index.html': 'gate', 'pos.html': 'gate',
-'ابق_على_اطلاع.html': 'customer', '404.html': 'customer',
+'ابق_على_اطلاع.html': 'customer', '404.html': 'customer', 'drone.html': 'customer', 'install.html': 'customer',
 'plan.html': 'staff', 'guard_bots_19.html': 'staff', 'دراسة_الرئيسية.html': 'staff', 'معاينة_فاتورة.html': 'staff'
 };
 var CUSTOMER_FACE = { 'guarantee.html': /[?&]w=[^&#]/, 'أماكن_الوصول.html': /[?&]public=1/ };
