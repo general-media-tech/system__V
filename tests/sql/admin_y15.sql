@@ -88,8 +88,39 @@ select staff();
 create temp table l2 as select gmt_card_link((select c1 from v)) j;
 select cust();
 select ok(gmt_card_activate((select j->>'token' from l2), k('c'))->>'ok' = 'true' and (gmt_card_me(k('c'))->>'balance')::numeric = 10, 'رابط جديد بيرجّع البطاقة برصيدها');
+-- بالفرع (الرصيد 10)
+create temp table w as select gmt_card_show(k('c')) j;
+grant select on w to anon;
+select ok(j->>'code' ~ '^[0-9]{8}$', 'الزبون بيعرض رمز الفرع') from w;
+select ok(gmt_card_take((select j->>'code' from w))->>'why' = 'staff_only' and gmt_card_sale(1, 1, 'sale:daraa#5')->>'why' = 'staff_only' and gmt_card_ask(5, 'x')->>'why' = 'staff_only', 'الرمز والخصم بالفرع للموظّف بس');
+select staff();
+create temp table tk as select gmt_card_take((select j->>'code' from w)) j;
+select ok(j->>'name' = 'زبون' and (j->>'balance')::numeric = 10, 'الموظّف مسحه ⇒ الاسم والرصيد') from tk;
+select ok(gmt_card_sale((j->>'id')::bigint, 11, 'sale:daraa#5')->>'why' = 'balance' and bal() = 10, 'أكتر من الرصيد ⇒ ولا شي') from tk;
+select ok((gmt_card_sale((j->>'id')::bigint, 9, 'sale:daraa#5')->>'balance')::numeric = 1, 'الخصم من كذا قسيمة سوا') from tk;
+select ok(gmt_card_sale((j->>'id')::bigint, 9, 'sale:daraa#5')->>'dup' = 'true' and gmt_card_sale((j->>'id')::bigint, 1, 'sale:daraa#6')->>'why' = 'used' and bal() = 1, 'الإذن لفاتورة وحدة وما بينخصم مرّتين') from tk;
+select ok(((gmt_voucher_restore('{"ref":"sale:daraa#5","amount":9,"op":"back-card-001"}'))->>'restored')::numeric = 9 and bal() = 10, 'مرتجع الفاتورة بيرجّع للبطاقة بالدالّة الموجودة');
+select ok(gmt_card_take('00000000')->>'why' = 'code', 'رمز غلط');
+create temp table a1 as select gmt_card_ask(25, 'فاتورة درعا') j;
+select ok(gmt_card_ask_state((j->>'id')::bigint)->>'wait' = 'true' and gmt_card_sale((j->>'id')::bigint, 5, 'sale:daraa#7')->>'why' = 'expired', 'قبل موافقة الزبون ما في خصم') from a1;
+select cust();
+select ok(gmt_card_ask_see(k('b'), j->>'token', true)->>'why' = 'card', 'جهاز غير مفعّل ما بيوافق') from a1;
+select ok((gmt_card_ask_see(k('c'), j->>'token')->>'pay')::numeric = 10 and (gmt_card_ask_see(k('c'), j->>'token')->>'total')::numeric = 25, 'الزبون مسح الفاتورة: 25، من البطاقة 10 والباقي كاش') from a1;
+select ok(gmt_card_ask_see(k('c'), j->>'token', true)->>'done' = 'true' and bal() = 10, 'وافق (الخصم مع حفظ الفاتورة)') from a1;
+select staff();
+select ok((gmt_card_ask_state((j->>'id')::bigint)->>'pay')::numeric = 10 and gmt_card_sale((j->>'id')::bigint, 12, 'sale:daraa#7')->>'why' = 'over', 'الموظّف ما بيخصم أكتر من اللي وافق عليه') from a1;
+update gmt_card_oks set exp = now() - interval '1 second' where kind = 'ask';
+select ok(gmt_card_sale((j->>'id')::bigint, 10, 'sale:daraa#7')->>'why' = 'expired' and bal() = 10, 'الموافقة بتخلص بوقتها') from a1;
+select cust();
+select ok((select count(*) from gmt_customer_events where data->>'title' like '%جهاز جديد%') = 0, 'بعد الإيقاف ما في جهاز قديم ينتبه');
+select gmt_card_subscribe(k('c'), 'https://fcm.googleapis.com/fcm/send/abc', repeat('p',87), repeat('q',22)) \g /dev/null
+select staff();
+create temp table l3 as select gmt_card_link((select c1 from v)) j;
+select cust();
+select gmt_card_activate((select j->>'token' from l3), k('d')) \g /dev/null
+select ok((select count(*) from gmt_customer_events where data->>'title' like '%جهاز جديد%') = 1, 'جهاز جديد ⇒ تنبيه للجهاز القديم');
 set role anon;
-do $$ declare t text; begin foreach t in array array['gmt_cards','gmt_card_keys','gmt_card_tokens','gmt_card_pays','gmt_card_push'] loop
+do $$ declare t text; begin foreach t in array array['gmt_cards','gmt_card_keys','gmt_card_tokens','gmt_card_pays','gmt_card_push','gmt_card_oks'] loop
   begin execute 'select 1 from public.' || t; raise notice '✘ FAIL  anon قرا %', t; exception when insufficient_privilege then null; end; end loop; raise notice '✔  anon ما بيقرا جداول البطاقة'; end $$;
 do $$ begin perform public.gmt_card_reverse('ORD-1000000003','x'); raise notice '✘ FAIL  anon نادى الإرجاع'; exception when insufficient_privilege then raise notice '✔  الدوالّ الداخليّة مقفولة'; end $$;
 reset role;

@@ -78,7 +78,7 @@
   var refOf = function (inv) { return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
 
   /* ── البطاقة (gmt-voucher-card.js بتتحمّل عند الحاجة) ── */
-  var CARD_V = '20261215b2457', cardP = null;
+  var CARD_V = '20261229y18', cardP = null;
   function card() {
     if (g.GMTCard) return g.GMTCard.ready().then(function () { return g.GMTCard; });
     return cardP || (cardP = new Promise(function (res) {

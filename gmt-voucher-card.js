@@ -1,4 +1,4 @@
-/* gmt-voucher-card.js — بطاقة رصيد الشراء (وجه · ظهر · صورة للحفظ) — ADMIN-Y14 مرحلة ١ (بلا قاعدة)
+/* gmt-voucher-card.js — بطاقة رصيد الشراء (وجه · ظهر · صورة للحفظ) — ADMIN-Y14 · الشكل ADMIN-Y18 (seq 3159: لون واحد، بلا زينة ملوّنة)
    ready() ⇐ بيحمّل الخطّ واللوغو ومولّد الـQR (lib/zxing.min.js) · بعدها الرسم متزامن: front(v) · back(v) · draw(v)
    v = { code, name, balance, asOf }. رقم البطاقة بيتحسب من رمز القسيمة وبيرجع له (numberOf/codeOf) — معرّف مو سرّ: ما بيصرف لحاله.
    idOf(نصّ) ⇐ رمز القسيمة من رقم البطاقة أو رابط الـQR · '' = مو رقم بطاقة · null = رقم بطاقة فيه غلطة كتابة */
@@ -6,7 +6,7 @@
   'use strict';
   var W = 1600, H = 1009, R = 66;           /* CR80: 85.60×53.98 مم */
   var ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PRE = '900010';  /* 9000 خارج مدى فيزا/ماستركارد/أكواد الدول */
-  var A = { logo: 'genrallogo.png', zxing: 'lib/zxing.min.js', store: 'https://general-media-tech.github.io/system__V/store.html' };
+  var A = { logo: 'genrallogo.png', font: 'lib/fonts/Cairo-var-', zxing: 'lib/zxing.min.js', store: 'https://general-media-tech.github.io/system__V/store.html' };
   var logo = null, word = null, p = null;
 
   /* ── الرقم ── */
@@ -39,15 +39,18 @@
   function ready(o) {
     if (o) for (var k in o) A[k] = o[k];
     if (p) return p;
-    var F = document.fonts, f = F ? Promise.all(['500', '700', '800'].map(function (w) { return F.load(w + ' 40px Cairo', 'أب12'); })).catch(function () {}) : 0;
+    /* الخطّ من المشروع نفسه: نفس الشكل على كلّ جهاز وبلا ما نستنّى نت */
+    var F = document.fonts, f = F && g.FontFace ? Promise.all([['arabic', 'U+0600-06FF, U+0750-077F, U+200C-200E, U+2066-2069, U+FB50-FDFF, U+FE70-FEFC'], ['latin', 'U+0000-00FF, U+2000-206F, U+20AC']].map(function (a) {
+      return new FontFace('GMTCardFont', 'url(' + A.font + a[0] + '.woff2)', { weight: '200 1000', unicodeRange: a[1] }).load().then(function (z) { F.add(z); });
+    })).catch(function () {}) : 0;
     return (p = Promise.all([img(A.logo), js(A.zxing), f]).then(function (r) { logo = r[0]; try { word = white(logo); } catch (_) { word = null; } }));
   }
-  /* كتابة اللوغو الأصلي (سوداء على أبيض) ⇐ بيضاء شفّافة الخلفية. العين والمستطيل الأحمر بينرسموا بألوانهم الأصلية */
+  /* كتابة اللوغو الأصلي (سوداء على أبيض) ⇐ فاتحة شفّافة الخلفية */
   function white(im) {
     if (!im) return null;
     var w = im.naturalWidth, h = im.naturalHeight, x0 = Math.round(w * .25), c = cv(w - x0, h), x = c.getContext('2d');
     x.drawImage(im, -x0, 0); var d = x.getImageData(0, 0, c.width, h), a = d.data;
-    for (var i = 0; i < a.length; i += 4) { var l = (a[i] + a[i + 1] + a[i + 2]) / 3; a[i] = a[i + 1] = a[i + 2] = 255; a[i + 3] = Math.max(0, Math.min(255, (235 - l) * 1.25)); }
+    for (var i = 0; i < a.length; i += 4) { var l = (a[i] + a[i + 1] + a[i + 2]) / 3; a[i] = 242; a[i + 1] = 243; a[i + 2] = 245; a[i + 3] = Math.max(0, Math.min(255, (235 - l) * 1.25)); }
     x.putImageData(d, 0, 0); return c;
   }
 
@@ -57,85 +60,61 @@
   function lin(x, a, b, c, d, st) { var q = x.createLinearGradient(a, b, c, d); st.forEach(function (s) { q.addColorStop(s[0], s[1]); }); return q; }
   function rad(x, a, b, r0, r1, st, a2, b2) { var q = x.createRadialGradient(a2 == null ? a : a2, b2 == null ? b : b2, r0, a, b, r1); st.forEach(function (s) { q.addColorStop(s[0], s[1]); }); return q; }
   function t(x, s, a, b, px, w, col, al, dir) {
-    x.font = w + ' ' + px + 'px Cairo, Tajawal, "Segoe UI", sans-serif'; x.fillStyle = col; x.textAlign = al || 'right'; x.direction = dir || 'rtl'; x.fillText(s, a, b);
+    x.font = w + ' ' + px + 'px GMTCardFont, Cairo, Tajawal, "Segoe UI", sans-serif'; x.fillStyle = col; x.textAlign = al || 'right'; x.direction = dir || 'rtl'; x.fillText(s, a, b);
   }
-  function fit(x, s, max, px, w) { do { x.font = w + ' ' + px + 'px Cairo, Tajawal, sans-serif'; if (x.measureText(s).width <= max) break; px -= 2; } while (px > 30); return px; }
+  function fit(x, s, max, px, w) { do { x.font = w + ' ' + px + 'px GMTCardFont, Cairo, Tajawal, sans-serif'; if (x.measureText(s).width <= max) break; px -= 2; } while (px > 30); return px; }
   /* أرقام بعرض ثابت (متل النقش): كلّ خانة بمكانها */
   function digits(x, s, a, b, px, cell, gap, col) {
-    x.font = '700 ' + px + 'px Cairo, sans-serif'; x.textAlign = 'center'; x.direction = 'ltr';
+    x.font = '600 ' + px + 'px GMTCardFont, Cairo, sans-serif'; x.textAlign = 'center'; x.direction = 'ltr';
     for (var i = 0, q = a; i < s.length; i++) {
       if (s[i] === ' ') { q += gap; continue; }
-      x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(s[i], q + cell / 2 + 1, b + 4);
+      x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s[i], q + cell / 2, b + 3);
       x.fillStyle = col; x.fillText(s[i], q + cell / 2, b); q += cell;
     }
   }
+  /* الخامة: فحمي مطفي بلون واحد + ضوّ خفيف من فوق */
   function body() {
     var c = cv(W, H), x = c.getContext('2d'); x.textBaseline = 'alphabetic';
     rr(x, 0, 0, W, H, R); x.clip();
-    x.fillStyle = lin(x, 0, 0, W, H, [[0, '#2b2f37'], [.45, '#191c22'], [1, '#0c0e12']]); x.fillRect(0, 0, W, H);
-    for (var i = 0; i < H; i += 3) { x.fillStyle = 'rgba(255,255,255,' + (.006 + .012 * ((i * 7919) % 13) / 13) + ')'; x.fillRect(0, i, W, 1); }   /* معدن مسحوب */
+    x.fillStyle = lin(x, 0, 0, W * .55, H, [[0, '#26282c'], [.5, '#1b1c1f'], [1, '#131416']]); x.fillRect(0, 0, W, H);
+    x.fillStyle = rad(x, W * .72, -H * .1, 0, W * .8, [[0, 'rgba(255,255,255,.075)'], [1, 'rgba(255,255,255,0)']]); x.fillRect(0, 0, W, H);
     return { c: c, x: x };
   }
-  function edge(x) { rr(x, 1.5, 1.5, W - 3, H - 3, R - 1); x.lineWidth = 3; x.strokeStyle = lin(x, 0, 0, 0, H, [[0, 'rgba(255,255,255,.34)'], [.3, 'rgba(255,255,255,.08)'], [1, 'rgba(255,255,255,.05)']]); x.stroke(); }
+  function edge(x) { rr(x, 1.5, 1.5, W - 3, H - 3, R - 1); x.lineWidth = 3; x.strokeStyle = lin(x, 0, 0, 0, H, [[0, 'rgba(255,255,255,.28)'], [.3, 'rgba(255,255,255,.07)'], [1, 'rgba(255,255,255,.04)']]); x.stroke(); }
 
-  /* العدسة: حلقات الجسم · تدريج البعد البؤري · شفرات الفتحة · انعكاس الطلاء */
-  function lens(x, cx, cy, r) {
-    x.save(); x.translate(cx, cy);
-    [[1, '#2c3038', '#0e1014'], [.93, '#0d0f13', '#1d2026'], [.74, '#30343d', '#0b0d11'], [.70, '#08090c', '#15181d'], [.60, '#23262d', '#07080a'], [.56, '#050608', '#101318']].forEach(function (k) {
-      x.beginPath(); x.arc(0, 0, r * k[0], 0, 7); x.fillStyle = lin(x, -r, -r, r, r, [[0, k[1]], [1, k[2]]]); x.fill();
-      x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,.07)'; x.stroke();
-    });
-    for (var i = 0; i < 180; i++) {   /* تدريج محفور */
-      x.save(); x.rotate(i * Math.PI / 90); x.fillStyle = i % 5 ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.34)'; x.fillRect(-1.5, -r * .915, 3, i % 5 ? r * .022 : r * .042); x.restore();
+  /* النقشة: فتحة عدسة من مضلّعات متداخلة، كلّ واحد جوّا اللي قبله ومدوّر شوي — خطوط رفيعة بلون البطاقة نفسه */
+  function engrave(x, cx, cy, r) {
+    var n = 7, f = .045, k = Math.cos(Math.PI / n) / Math.cos(Math.PI / n - f), c = cv(W, H), y = c.getContext('2d'), i, j, q = r;
+    y.translate(cx, cy); y.lineWidth = 1.5; y.strokeStyle = '#fff';
+    for (j = 0; q > r * .13; j++, q *= k) {
+      y.globalAlpha = .13; y.beginPath();
+      for (i = 0; i < n; i++) y[i ? 'lineTo' : 'moveTo'](q * Math.cos(j * f + i * 2 * Math.PI / n), q * Math.sin(j * f + i * 2 * Math.PI / n));
+      y.closePath(); y.stroke();
     }
-    ['24', '35', '50', '70', '85', '105', '135', '200'].forEach(function (s, j) {
-      if (s === '24' || s === '200') return;   /* بيوقعوا تحت الكتابة */
-      x.save(); x.rotate((-150 + j * 45) * Math.PI / 180); x.font = '700 ' + Math.round(r * .068) + 'px Cairo, sans-serif'; x.textAlign = 'center'; x.direction = 'ltr'; x.fillStyle = s === '50' ? '#ff5a4d' : 'rgba(255,255,255,.42)'; x.fillText(s, 0, -r * .80); x.restore();
-    });
-    var q = r * .53; x.beginPath(); x.arc(0, 0, q, 0, 7); x.save(); x.clip();
-    x.fillStyle = rad(x, 0, 0, 0, q, [[0, '#04070c'], [.42, '#0a2340'], [.72, '#1b5e93'], [.9, '#123a63'], [1, '#060a10']]); x.fillRect(-q, -q, 2 * q, 2 * q);
-    var n = 9, ap = q * .40;   /* فتحة ٩ شفرات */
-    for (i = 0; i < n; i++) {
-      x.save(); x.rotate(i * 2 * Math.PI / n); x.beginPath(); x.moveTo(ap, 0); x.lineTo(ap * Math.cos(2 * Math.PI / n), ap * Math.sin(2 * Math.PI / n)); x.lineTo(q * 1.1 * Math.cos(1.25), q * 1.1 * Math.sin(1.25)); x.lineTo(q * 1.1 * Math.cos(.5), q * 1.1 * Math.sin(.5)); x.closePath();
-      x.fillStyle = 'rgba(6,10,16,.40)'; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(150,205,255,.20)'; x.stroke(); x.restore();
-    }
-    x.globalCompositeOperation = 'screen';
-    x.fillStyle = rad(x, -q * .34, -q * .42, 0, q * .62, [[0, 'rgba(150,215,255,.75)'], [.35, 'rgba(60,140,205,.32)'], [1, 'rgba(0,0,0,0)']]); x.fillRect(-q, -q, 2 * q, 2 * q);
-    x.fillStyle = rad(x, q * .42, q * .46, 0, q * .5, [[0, 'rgba(170,95,220,.50)'], [1, 'rgba(0,0,0,0)']]); x.fillRect(-q, -q, 2 * q, 2 * q);
-    x.restore();
-    x.beginPath(); x.arc(-q * .40, -q * .46, q * .10, 0, 7); x.fillStyle = rad(x, -q * .40, -q * .46, 0, q * .10, [[0, '#fff'], [.7, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]); x.fill();
-    x.restore();
+    y.setTransform(1, 0, 0, 1, 0, 0); y.globalAlpha = 1; y.globalCompositeOperation = 'destination-in';   /* بتختفي تحت الكتابة */
+    y.fillStyle = rad(y, cx, cy, r * .10, r * .98, [[0, 'rgba(0,0,0,1)'], [.55, 'rgba(0,0,0,.75)'], [1, 'rgba(0,0,0,0)']]); y.fillRect(0, 0, W, H);
+    y.fillStyle = lin(y, 0, 520, 0, 860, [[0, 'rgba(0,0,0,1)'], [1, 'rgba(0,0,0,.18)']]); y.fillRect(0, 0, W, H);
+    y.fillStyle = lin(y, 0, 90, 0, 270, [[0, 'rgba(0,0,0,.30)'], [1, 'rgba(0,0,0,1)']]); y.fillRect(0, 0, W, H);
+    x.drawImage(c, 0, 0);
   }
-  /* بمكان شريحة البنك: حسّاس كاميرا بأطراف ذهبية (زينة — مو شريحة دفع) */
-  function sensor(x, a, b, w, h) {
-    rr(x, a, b, w, h, 20); x.fillStyle = lin(x, a, b, a + w, b + h, [[0, '#f0d48a'], [.5, '#b98d3c'], [1, '#e9cc84']]); x.fill();
-    var i, m = 24; x.fillStyle = 'rgba(40,26,4,.55)';
-    for (i = 0; i < 8; i++) { var px = a + 26 + i * (w - 52 - 8) / 7; x.fillRect(px, b + 5, 8, 12); x.fillRect(px, b + h - 17, 8, 12); }
-    for (i = 0; i < 5; i++) { var py = b + 28 + i * (h - 56 - 8) / 4; x.fillRect(a + 5, py, 12, 8); x.fillRect(a + w - 17, py, 12, 8); }
-    rr(x, a + m, b + m, w - 2 * m, h - 2 * m, 6); x.fillStyle = lin(x, a + m, b + m, a + w - m, b + h - m, [[0, '#123a5e'], [.3, '#2c7a86'], [.5, '#5d4f9c'], [.72, '#a2476f'], [1, '#1b2f58']]); x.fill();
-    x.strokeStyle = 'rgba(255,255,255,.10)'; x.lineWidth = 1; for (i = 1; i < 12; i++) { var gx = a + m + i * (w - 2 * m) / 12; x.beginPath(); x.moveTo(gx, b + m); x.lineTo(gx, b + h - m); x.stroke(); }
-  }
-  function brand(x, a, b, h) {   /* العين والأحمر من ملفّ اللوغو نفسه · الكتابة نفسها بالأبيض */
-    if (!logo || !word) { t(x, 'General Media Tech', a, b + h * .62, h * .4, 800, '#fff', 'left', 'ltr'); return; }
-    var k = h / logo.naturalHeight, ex = 181 * k, ey = 182 * k, er = 139 * k;
-    x.save(); x.beginPath(); x.arc(a + ex, b + ey, er, 0, 7); x.closePath(); x.rect(a + 287 * k, b + 67 * k, 67 * k, 51 * k); x.clip(); x.drawImage(logo, a, b, logo.naturalWidth * k, h); x.restore();
-    x.beginPath(); x.arc(a + ex, b + ey, er + 1.5, 0, 7); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.55)'; x.stroke();
+  function brand(x, a, b, h) {   /* اللوغو بلون واحد؛ الأحمر الصغير بس بيضلّ متل الأصل */
+    if (!word) { t(x, 'General Media Tech', a, b + h * .62, h * .4, 700, '#f2f3f5', 'left', 'ltr'); return; }
+    var k = h / logo.naturalHeight, ex = a + 181 * k, ey = b + 182 * k, hi = '#f2f3f5';
+    [[139, hi], [106, '#1b1c1f'], [89, hi], [71, '#83878e'], [36, '#1b1c1f']].forEach(function (c) { x.beginPath(); x.arc(ex, ey, c[0] * k, 0, 7); x.fillStyle = c[1]; x.fill(); });
+    x.beginPath(); x.arc(a + 150 * k, b + 147 * k, 19 * k, 0, 7); x.fillStyle = hi; x.fill();
+    rr(x, a + 288 * k, b + 68 * k, 65 * k, 49 * k, 6 * k); x.fillStyle = '#d9262b'; x.fill();
     x.drawImage(word, a + Math.round(logo.naturalWidth * .25) * k, b, word.width * k, h);
   }
 
   function front(v) {
-    var o = body(), x = o.x, num = group(v.number || numberOf(v.code));
-    lens(x, 1255, 330, 600);
-    x.fillStyle = lin(x, 0, 470, 0, H, [[0, 'rgba(12,14,18,0)'], [.35, 'rgba(12,14,18,.80)'], [1, 'rgba(12,14,18,.96)']]); x.fillRect(0, 470, W, H - 470);
-    brand(x, 78, 68, 168);
-    sensor(x, 96, 330, 214, 160);
-    t(x, 'بطاقة', 344, 400, 44, 500, '#c6cbd4', 'left'); t(x, 'رصيد الشراء', 344, 462, 50, 700, '#fff', 'left');
-    digits(x, num, 88, 716, 116, 78, 58, '#ffffff');
-    x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(96, 778, W - 192, 2);
-    t(x, 'حامل البطاقة', W - 96, 842, 38, 500, '#aab0bb');
-    var nm = v.name || 'حامل هذه البطاقة'; t(x, nm, W - 96, 916, fit(x, nm, 640, 62, 700), 700, '#fff');
-    t(x, 'المعرّف', 96, 842, 38, 500, '#aab0bb', 'left'); t(x, String(v.code || ''), 96, 916, 58, 700, '#fff', 'left', 'ltr');
-    t(x, 'مدّة الصلاحية', 610, 842, 38, 500, '#aab0bb', 'center'); t(x, 'مفتوحة', 610, 916, 58, 700, '#fff', 'center');
+    var o = body(), x = o.x, num = group(v.number || numberOf(v.code)), L = 100, RX = W - 100, dim = '#9a9da4', hi = '#f2f3f5';
+    engrave(x, 1130, 400, 800);
+    brand(x, L - 14, 84, 142);
+    t(x, 'بطاقة رصيد الشراء', RX, 158, 50, 600, hi);
+    digits(x, num, L - 8, 668, 92, 64, 50, hi);
+    var nm = v.name || 'حامل هذه البطاقة';
+    t(x, 'حامل البطاقة', RX, 812, 34, 500, dim); t(x, nm, RX, 880, fit(x, nm, 800, 56, 600), 600, hi);
+    t(x, 'الصلاحية', L, 812, 34, 500, dim, 'left'); t(x, 'بلا تاريخ انتهاء', L, 880, 46, 600, hi, 'left');
     edge(x); return o.c;
   }
   function qr(x, s, a, b, w) {
@@ -146,21 +125,16 @@
     x.fillStyle = '#0c0e12'; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) if (m.get(i, j)) x.fillRect(a + z + i * u, b + z + j * u, u, u);
   }
   function back(v) {
-    var o = body(), x = o.x, num = group(v.number || numberOf(v.code)), i, qs = 470;
-    x.fillStyle = '#06070a'; x.fillRect(0, 74, W, 150);   /* شريط: تدريج عدسة بدل الشريط الممغنط */
-    for (i = 0; i <= 100; i++) { x.fillStyle = i % 5 ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.42)'; x.fillRect(i * W / 100 - 1, 74, 3, i % 5 ? 20 : 36); }
-    ['24', '35', '50', '70', '85', '105', '135', '200'].forEach(function (s, j) { t(x, s, 120 + j * 194, 178, 46, 700, s === '50' ? '#ff5a4d' : 'rgba(255,255,255,.40)', 'center', 'ltr'); });
-    qr(x, link(v), 96, 290, qs);
-    t(x, 'امسح الرمز لإضافة البطاقة', 96 + qs / 2, 818, 31, 700, '#dfe3ea', 'center');
-    var RX = W - 96;
-    t(x, 'رقم البطاقة', RX, 330, 38, 500, '#aab0bb'); t(x, num, RX, 400, 66, 700, '#fff', 'right', 'ltr');
-    t(x, 'المعرّف', RX, 482, 38, 500, '#aab0bb'); t(x, String(v.code || ''), RX, 548, 58, 700, '#fff', 'right', 'ltr');
-    t(x, 'الرصيد', 1010, 482, 38, 500, '#aab0bb'); t(x, Number(v.balance || 0).toFixed(2) + ' $', 1010, 548, 58, 700, '#fff', 'right', 'ltr');
-    if (v.asOf) t(x, 'بتاريخ \u2066' + v.asOf + '\u2069', 1010, 596, 32, 500, '#aab0bb');
-    ['رصيد شراء لدى General Media Tech، بلا تاريخ انتهاء.', 'يُخصم منه ما تستعملونه، ويبقى المتبقّي محفوظًا لكم.', 'يتحقّق موظّفنا من صاحب البطاقة قبل أيّ خصم.'].forEach(function (s, j) { t(x, s, RX, 672 + j * 56, 37, 500, '#dfe3ea'); });
-    x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(96, 862, W - 192, 2);
-    t(x, 'ليست بطاقة مصرفية، ولا تُستعمل خارج متاجر General Media Tech.', RX, 930, 34, 500, '#aab0bb');
-    brand(x, 90, 880, 84);
+    var o = body(), x = o.x, num = group(v.number || numberOf(v.code)), L = 100, RX = W - 100, dim = '#9a9da4', hi = '#f2f3f5', qs = 500;
+    qr(x, link(v), L, 100, qs);
+    t(x, 'امسح الرمز لإضافة البطاقة', L + qs / 2, 660, 32, 600, hi, 'center');
+    t(x, 'رقم البطاقة', RX, 136, 34, 500, dim); t(x, num, RX, 204, 62, 600, hi, 'right', 'ltr');
+    t(x, 'المعرّف', RX, 292, 34, 500, dim); t(x, String(v.code || ''), RX, 356, 54, 600, hi, 'right', 'ltr');
+    t(x, 'الرصيد' + (v.asOf ? ' بتاريخ \u2066' + v.asOf + '\u2069' : ''), 1130, 292, 34, 500, dim); t(x, Number(v.balance || 0).toFixed(2) + ' $', 1130, 356, 54, 600, hi, 'right', 'ltr');
+    ['رصيد شراء لدى General Media Tech، بلا تاريخ انتهاء.', 'يُخصم منه ما تستعملونه، ويبقى المتبقّي محفوظًا لكم.', 'يتحقّق موظّفنا من صاحب البطاقة قبل أيّ خصم.', 'عند فقدان البطاقة يُرجى إبلاغنا فورًا.'].forEach(function (s, j) { t(x, s, RX, 462 + j * 60, 36, 500, '#d6d8dc'); });
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(L, 760, W - 200, 2);
+    t(x, 'ليست بطاقة مصرفية، ولا تُستعمل خارج متاجرنا.', RX, 872, 34, 500, dim);
+    brand(x, L - 9, 806, 100);
     edge(x); return o.c;
   }
   function draw(v) {   /* صورة الحفظ والإرسال: الوجه فوق الظهر */
