@@ -8,15 +8,16 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'p');
 const SITE = 'https://general-media-tech.github.io/system__V/';
+const MP = require('./media_path.js');   /* (CRIT-Y07) الصورة هون أو بمستودع الصور */
 const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
 const noImg = [];   /* (🐞 A1388) منتجات بلا صورة بالنسخة الخفيفة ⇐ رابطها بيطلع بشعار المتجر */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* واتساب ما بيعرض معاينة لصورة أكبر من ~٦٠٠ ك.ب ⇐ صورة المنتج الكبيرة بتنعمل نسخة jpg خفيفة img/share/<المعرّف>.jpg */
 const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 60 * 1024, usedImg = new Set();
 function light(id, url) {
-  if (url.indexOf(SITE) !== 0) return url;
-  const local = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0]));
-  if (!fs.existsSync(local) || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local) && dims(url))) return url;   /* dims فاضي = webp باسم png ⇐ نسخة jpg */
+  if (!MP.ours(url)) return url;
+  const local = MP.local(url);
+  if (!local || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local) && dims(url))) return url;   /* dims فاضي = webp باسم png ⇐ نسخة jpg */
   const name = safe(id) + '.jpg', out = path.join(SHARE_IMG, name); usedImg.add(name);
   if (!CHECK && (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs)) {
     fs.mkdirSync(SHARE_IMG, { recursive: true });
@@ -27,7 +28,7 @@ function light(id, url) {
 /* (المالك 22 ك1 «لما مشارك الرابط ما عم تطلع صورة المنتج») الصورة كانت صح بس تقيلة/webp وبلا مقاس ⇒ على نت بطيء واتساب بيبعت الرسالة قبل ما ينزّلها.
    ⇐ كلّ صورة فوق ٦٠ ك.ب أو webp بتصير jpg مربّعة ٦٠٠×٦٠٠ (≈٢٥ ك.ب)، والصفحة بتكتب المقاس والنوع. */
 function dims(url) {
-  if (url.indexOf(SITE) !== 0) return ''; const f = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0])); if (!fs.existsSync(f)) return ''; const b = fs.readFileSync(f); let w = 0, h = 0, t = '';
+  const f = MP.local(url); if (!f) return ''; const b = fs.readFileSync(f); let w = 0, h = 0, t = '';
   if (b[0] === 0x89 && b[1] === 0x50) { w = b.readUInt32BE(16); h = b.readUInt32BE(20); t = 'image/png'; }
   else if (b[0] === 0xff && b[1] === 0xd8) { t = 'image/jpeg'; for (let i = 2; i + 9 < b.length;) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; } if (m === 0xff) { i++; continue; } i += 2 + b.readUInt16BE(i + 2); } }
   return w && h ? '<meta property="og:image:type" content="' + t + '"><meta property="og:image:width" content="' + w + '"><meta property="og:image:height" content="' + h + '">' : '';
@@ -68,7 +69,7 @@ function rich(p) {
 function page(p) {
   if (!(Array.isArray(p.images) ? p.images : []).some(u => /^https:\/\//.test(String(u || '')))) noImg.push(String(p.name || p.id));   /* (🐞 A1388) */
   const id = String(p.id), name = String(p.name || 'منتج').trim(), imgs = (Array.isArray(p.images) ? p.images : []).filter(u => /^https:\/\//.test(String(u || '')));
-  const img = light(id, (p.__pkg && imgs.find(u => String(u).indexOf(SITE) === 0)) || imgs[0] || (SITE + 'gmt-icon-512.png'));   /* الباقة: صورة الموقع أوّلاً (صور القاعدة ممكن توقف) */
+  const img = light(id, (p.__pkg && imgs.find(u => MP.ours(u))) || imgs[0] || (SITE + 'gmt-icon-512.png'));   /* الباقة: صورة الموقع أوّلاً (صور القاعدة ممكن توقف) */
   const target = p.__pkg ? '../store.html#package=' + encodeURIComponent(p.__pkg) : '../store.html#product=' + encodeURIComponent(id), abs = SITE + 'p/' + safe(id) + '.html';
   const desc = (p.description ? String(p.description).replace(/\s+/g, ' ').slice(0, 150) + ' · ' : '') + 'متجر General Media Tech';
   /* الباقة: عرض مؤقّت ⇐ بتضلّ تحويل فوري وبلا فهرسة */

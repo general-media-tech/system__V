@@ -12,7 +12,7 @@ const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 
 const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const du = f => 'data:' + (/\.png$/i.test(f) ? 'image/png' : /\.webp$/i.test(f) ? 'image/webp' : /\.woff2$/.test(f) ? 'font/woff2' : 'image/jpeg') + ';base64,' + fs.readFileSync(f).toString('base64');
-const local = u => { u = String(u || ''); if (u.indexOf(SITE) !== 0) return ''; const f = path.join(ROOT, decodeURIComponent(u.slice(SITE.length).split('?')[0])); return fs.existsSync(f) ? f : ''; };
+const local = require('./media_path.js').local;
 const imgsOf = o => { let a = o.images; try { if (typeof a === 'string') a = JSON.parse(a); } catch (_) { a = []; } a = Array.isArray(a) ? a.slice() : []; if (o.image_url && a.indexOf(o.image_url) === -1) a.unshift(o.image_url); return a.filter(Boolean); };
 /* البوستر التاني = صورة الشبكة (المنتجات مجمّعة) — إذا ما في غير صورة وحدة بتنستعمل هي */
 const gridOf = imgs => imgs.find(u => /pkg_grid_|\/grid_|pkg_content_creator/.test(u)) || imgs[1] || imgs[0] || '';
