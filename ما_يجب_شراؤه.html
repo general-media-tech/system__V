@@ -20,7 +20,7 @@
 <script src="gmt-ask.js?v=20261215b2021"></script>
 <script src="gmt-lazylib.js?v=20261215b1292"></script>
 <script src="gmt-undo.js?v=20261220a2"></script>
-<script src="gmt-print-open.js?v=20261215b337"></script>
+<script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-stock-slip.js?v=20261215b2379" defer></script><!-- (PRT-Y05) ورقة صغيرة على طابعة الفواتير -->
 <script src="gmt-buytrend.js?v=20261215b785"></script>
 <script src="gmt-buyplans.js?v=20261215b2114"></script>
 <script src="gmt-icons.js?v=20261215b2368" defer></script>
@@ -111,6 +111,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   <div class="bar" id="bar">
     <button class="btn p" id="b-xl">ملف طلب عرض سعر (Excel)</button>
     <button class="btn k" id="b-pr">طباعة / PDF</button>
+    <button class="btn" id="b-sl">🧾 ورقة صغيرة</button>
     <button class="btn" id="b-cp">نسخ كنصّ</button>
     <button class="btn" id="b-im">استيراد عرض السعر ←</button>
     <button class="btn p" id="b-plan" type="button">🛒 لخطّة شراء</button>
@@ -506,6 +507,14 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     window.__lastBuyPrint = html;
     GMTPrintOpen(html, { frame: true });   /* (PRT-D01d) */
   }
+  /* (PRT-Y05) قائمة الشراء على طابعة الفواتير الصغيرة — بلا أسعار */
+  function printSlip() {
+    var items = selected(), extra = freeSel(); if (!items.length && !extra.length) { GMTAsk.alert('حدّد منتجاً واحداً على الأقلّ.', { title: 'لا شيء محدّد' }); return; }
+    if (!window.GMTStockSlip) { GMTAsk.alert('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', { title: 'الطباعة' }); return; }
+    var L = []; byOrigin(items).forEach(function (g) { g.items.forEach(function (it) { L.push({ name: it.p.name, barcode: it.p.barcode, qty: it.qty, group: g.org.n, note: 'عنّا ' + it.st }); }); });
+    extra.forEach(function (x) { L.push({ name: x.name, qty: +x.qty || 1, group: 'منتجات جديدة', note: x.note }); });
+    return GMTStockSlip.open({ title: 'قائمة الشراء', info: [['التاريخ', today()]], items: L });
+  }
   function copyText() {
     var items = selected(), extra = freeSel(); if (!items.length && !extra.length) { GMTAsk.alert('حدّد منتجاً واحداً على الأقلّ.', { title: 'لا شيء محدّد' }); return; }
     var t = 'المنتجات التي يجب أن نشتريها — ' + today() + '\n';
@@ -529,7 +538,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   document.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-tab')); }); });
   (function () { var q = /[?&]tab=(\w+)/.exec(location.search), t = q ? q[1] : ''; if (!t) { try { t = localStorage.getItem('gmt_buy_tab') || ''; } catch (_) {} } tab(t === 'low' ? 'low' : 'plans'); })();
   if (window.GMTBuyPlans) GMTBuyPlans.mount($('bp-root'));
-  bind('b-xl', 'click', exportXlsx); bind('b-pr', 'click', printDoc); bind('b-cp', 'click', copyText);
+  bind('b-xl', 'click', exportXlsx); bind('b-pr', 'click', printDoc); bind('b-sl', 'click', printSlip); bind('b-cp', 'click', copyText);
   bind('b-im', 'click', function () { location.href = 'purchase.html?rfq=1'; });
 
   load();
