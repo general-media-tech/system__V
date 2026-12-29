@@ -1,5 +1,5 @@
-/* gmt-stock-slip.js — GMTStockSlip: ورقة المستودع الصغيرة (نقل · جرد سريع) على طابعة الفواتير الحرارية (PRT-Y05 · seq 3121)
-     GMTStockSlip.transfer(النقل, { fetchItems, a4 }) · GMTStockSlip.open({ title, ref, info: [[اسم, قيمة]], items: [{name, barcode, qty, note}], sign: [أسماء التواقيع], a4: دالّة طباعة الجهاز })
+/* gmt-stock-slip.js — GMTStockSlip: ورقة المستودع والمشتريات الصغيرة (نقل · جرد سريع · بضاعة فاتورة الشراء · العجز · قائمة الشراء) على طابعة الفواتير الحرارية (PRT-Y05 · seq 3121)
+     GMTStockSlip.transfer(النقل, { fetchItems, a4 }) · GMTStockSlip.open({ title, ref, info: [[اسم, قيمة]], items: [{name, barcode, qty, note, group}], sign: [أسماء التواقيع], a4: دالّة طباعة الجهاز })
    المعاينة والاتّصال والسجلّ واختيار الطابعة كلّهم من GMTReceiptPrint الموجود — ما في محرّك تاني هون.
    ⛔ بلا أيّ سعر: الورقة بتمرق بإيد الموظّف والسائق. */
 (function (g) {
@@ -14,10 +14,10 @@
     var it = o.items || [], q = it.reduce(function (s, x) { return s + num(x.qty); }, 0), nm = function (x) { return g.GMTNameEnHTML ? g.GMTNameEnHTML(x.name || '', esc) : esc(x.name); }, f = "'Cairo',Tahoma,Arial,sans-serif";
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(o.title) + '</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font:700 13px/1.45 ' + f + ';color:#000;background:#fff;padding:2px 3px;overflow-wrap:anywhere}h1{font-size:18px;text-align:center;font-weight:900}' +
       '.ref{text-align:center;font-size:15px;font-weight:900;direction:ltr}.in{border-top:2px solid #000;border-bottom:2px solid #000;margin:5px 0;padding:3px 0}table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #000;padding:4px 0;vertical-align:middle}td.q{width:44px;text-align:center;font-size:19px;font-weight:900;border-right:1px solid #000}' +
-      '.bc{direction:ltr;text-align:right;font-size:12px}.nt{font-size:12px}.sum{font-size:16px;font-weight:900;text-align:center;margin:6px 0}.sg{margin-top:14px;border-bottom:1px solid #000;padding-bottom:16px}</style></head><body>' +
+      '.g td{background:#000;color:#fff;font-size:15px;font-weight:900;padding:4px 6px}.bc{direction:ltr;text-align:right;font-size:12px}.nt{font-size:12px}.sum{font-size:16px;font-weight:900;text-align:center;margin:6px 0}.sg{margin-top:14px;border-bottom:1px solid #000;padding-bottom:16px}</style></head><body>' +
       '<h1>' + esc(o.title) + '</h1>' + (o.ref ? '<div class="ref">' + esc(o.ref) + '</div>' : '') +
       '<div class="in">' + (o.info || []).filter(function (r) { return r[1]; }).map(function (r) { return '<div>' + esc(r[0]) + ': ' + esc(r[1]) + '</div>'; }).join('') + '</div><table>' +
-      it.map(function (x) { return '<tr><td><div>' + nm(x) + '</div>' + (x.barcode ? '<div class="bc">' + esc(x.barcode) + '</div>' : '') + (x.note ? '<div class="nt">' + esc(x.note) + '</div>' : '') + '</td><td class="q">' + num(x.qty) + '</td></tr>'; }).join('') +
+      it.map(function (x, i) { return (x.group && (!i || it[i - 1].group !== x.group) ? '<tr class="g"><td colspan="2">' + esc(x.group) + ' — ' + it.filter(function (y) { return y.group === x.group; }).reduce(function (s, y) { return s + num(y.qty); }, 0) + ' قطعة</td></tr>' : '') + '<tr><td><div>' + nm(x) + '</div>' + (x.barcode ? '<div class="bc">' + esc(x.barcode) + '</div>' : '') + (x.note ? '<div class="nt">' + esc(x.note) + '</div>' : '') + '</td><td class="q">' + num(x.qty) + '</td></tr>'; }).join('') +
       '</table><div class="sum">' + it.length + ' صنف · ' + q + ' قطعة</div>' + (o.sign || []).map(function (s) { return '<div class="sg">' + esc(s) + ':</div>'; }).join('') + '</body></html>';
   }
   async function open(o) {
