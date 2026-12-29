@@ -305,7 +305,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   document.addEventListener('visibilitychange', function () { if (document.hidden) _dcAway++; });
   /* (23 ك1 «صوّر الباركود» بلاغ كاذب) فتح الكاميرا/اختيار ملفّ أثر برّا الصفحة: input مخفي type=file بينكبس من الكود */
   /* (seq 3101 «تصدير السجلّ») تنزيل ملفّ من الكود (a[download].click) أثره برّا الصفحة كمان */
-  try { var _ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) _dcAway++; return _ac.apply(this, arguments); }; } catch (_) {}
+  try { var _ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { _dcAway++; try { document.documentElement.setAttribute('data-gmt-dl', Date.now()); } catch (_) {} } return _ac.apply(this, arguments); }; } catch (_) {}
   try { var _fc = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') _dcAway++; return _fc.apply(this, arguments); }; } catch (_) {}
 
   document.addEventListener('click', function (e) {
@@ -313,6 +313,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     if (!b) return;
     if (b.closest('.gg4,.gg4-idx,#gmt-bug-panel,#gmt-inspect-panel')) return;
     if (b.disabled) return;
+    /* (seq 3149 · بلاغ درعا «input onclick=this.select()») خانة كتابة: أثر الضغط تحديد الرقم — مو زرّ */
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName) && !/^(button|submit|reset|image)$/i.test(b.type || '')) return;
     /* (seq A1178) بلاغ «تسجيل دين جديد مدين لي (دائن) أنا مدين…» كاذب: الضغط على فراغ داخل نافذة ⇒ أقرب [onclick] هو غلاف النافذة
        (يُغلق عند الضغط خارجها) لا زرّ ⇒ لا تغيّر ⇒ «زر ميّت». الحاوية التي فيها أزرار ليست زرّاً — نمطٌ يمسّ كلّ النوافذ. */
     if (b !== e.target.closest('button,[role=button]') && b.querySelector && b.querySelector('button,[role=button],input,select,textarea')) return;
@@ -7741,12 +7743,39 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     try {
       var _dv = localStorage.getItem('gmt_device_fp') || localStorage.getItem('gmt_device_id') || null;
       var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
-      row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
+      row.meta = Object.assign({ cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
     } catch (_) {}
     return row;
   }
   /* (سجلّ الأخطاء «نفس عملية الكتابة تكرّرت» · gmt_audit) كلّ حقل كان طلب لحاله بنفس اللحظة ⇒ السطور اللي بتجي سوا بتروح بطلب واحد.
      القاعدة رفضت الدفعة (400) ⇒ ما انكتب منها شي ⇒ كلّ سطر لحاله حتى سطر غلط ما يضيّع الباقي · انقطاع/5xx ⇒ ما منعيد (ممكن تكون انكتبت) */
+  /* (POS-F62 · seq 3149) انقطع النت والسطر بالطريق ⇐ كان يضيع. هلّق بينحفظ عالجهاز وبيرجع ينبعت؛ وقبل الإعادة منسأل القاعدة برقمه (meta.cid) ⇒ ما بينكتب مرّتين */
+  const QK = 'gmt_audit_q';
+  const qGet = () => { try { const q = JSON.parse(localStorage.getItem(QK) || '[]'); return Array.isArray(q) ? q : []; } catch (_) { return []; } };
+  const qSet = (q) => { try { if (q.length) localStorage.setItem(QK, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QK); } catch (_) {} };
+  function keep(rows) { rows = rows.filter((r) => r && r.meta && r.meta.cid); if (rows.length) qSet(qGet().concat(rows)); }
+  let flushing = false;
+  async function flush() {
+    if (flushing || navigator.onLine === false || !qGet().length) return;
+    const { url, key } = creds(); if (!url || !key) return;
+    flushing = true;
+    const run = async () => {
+      const h = { apikey: key, Authorization: 'Bearer ' + key };
+      for (const row of qGet()) {
+        const cid = row.meta.cid, drop = () => qSet(qGet().filter((x) => x.meta.cid !== cid));
+        if (Date.now() - new Date(row.at).getTime() > 14 * 864e5) { drop(); continue; }
+        const g = await fetch(url + '/rest/v1/gmt_audit?select=id&limit=1&meta->>cid=eq.' + encodeURIComponent(cid), { headers: h });
+        if (!g.ok) return;
+        if ((await g.json()).length) { drop(); continue; }
+        const r = await fetch(url + '/rest/v1/gmt_audit', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, h), body: JSON.stringify(row) });
+        if (r.ok || r.status === 400) drop(); else return;
+      }
+    };
+    try { if (navigator.locks && navigator.locks.request) await navigator.locks.request(QK, { ifAvailable: true }, (l) => l ? run() : null); else await run(); }
+    catch (_) {} finally { flushing = false; }
+  }
+  global.addEventListener('online', () => setTimeout(flush, 3000));
+  setTimeout(flush, 12000);
   let batch = null;
   function log(e) {
     let row; try { row = rowOf(e); } catch (err) { return Promise.reject(err); }
@@ -7783,8 +7812,9 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
               (/does not exist|schema cache/i.test(d) ? 'السبب المرجّح: جدول gmt_audit غير منشأ — شغّل ملف SQL ‏1️⃣7️⃣.' : ''));
         return false;
       }
+      if (qGet().length) setTimeout(flush, 1500);
       return true;
-    } catch (err) { console.error('[GMTAudit]', err); return false; }
+    } catch (err) { console.error('[GMTAudit]', err); keep([].concat(row)); return false; }
   }
 
   /* البوّابة: كلمة سر + سبب إجباري + تسجيل */
