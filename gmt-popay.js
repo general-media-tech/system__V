@@ -331,7 +331,7 @@
           if (!_sr) return; v.src = _sr.src; v.lender = _sr.lender;
           await add(p, v); var _act = { kind: 'add' };
         } else {
-          var why = await GMTAsk.prompt('سبب إلغاء الدفعة (بتضلّ مسجّلة للتدقيق ولا بتنحذف):', { title: 'إلغاء دفعة' });
+          var why = await GMTAsk.prompt('سبب إلغاء الدفعة (بتضلّ مسجّلة للتدقيق ولا بتنحذف):', { title: 'إلغاء دفعة', must: true, suggest: ['انسجّلت بالغلط', 'مكرّرة', 'المبلغ غلط', 'المورّد رجّعها'] });
           if (!why || !String(why).trim()) return;
           await voidPay(p, b.getAttribute('data-popay-void'), String(why).trim());
           _act = { kind: 'void', reason: String(why).trim() };   /* (PUR-F16 · A1202) الدفتر بينزل بس بإلغاء دفعة حقيقي */

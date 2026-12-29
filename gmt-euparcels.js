@@ -166,6 +166,8 @@
   }
   async function loadAll() { loadDefaultZip(); var e0 = null, rows = await req('GET', 'gmt_eu_parcels?select=*&order=created_at.desc&limit=2000').catch(function (e) { e0 = e; return null; }); if (rows) { LIST = rows; LOADERR = ''; autoCarriers(); } else LOADERR = (e0 && e0.message) || 'تعذّر الاتصال'; return LIST; }
   function ask(msg, def) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, { value: def == null ? '' : String(def) }) : Promise.resolve(g.prompt(msg, def == null ? '' : String(def))); }
+  /* (SH-Y02) سبب إلزامي بكبسة */
+  function askWhy(msg) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, { title: 'سبب الإلغاء', must: true, suggest: ['انلغى من البائع', 'انطلب بالغلط', 'مكرّر', 'رجّعوا المصاري'] }) : ask(msg); }
   function sure(msg) { return g.GMTAsk && GMTAsk.confirm ? GMTAsk.confirm(msg) : Promise.resolve(g.confirm(msg)); }
   /* (B1541 · المالك B1541 «الادمن بس بيحقله») الاستلام = للأدمن بس */
   function isAdm() { try { return !!(g.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -817,7 +819,7 @@
     async function patchStatus(s, k) {
       if (k === 'arrived' && !isAdm()) { toast('تأكيد «وصلتني» للأدمن بس', 'err'); return false; }
       var patch = { status: k, updated_at: new Date().toISOString(), updated_by: who() || null };
-      if (k === 'cancelled') { var why = await ask('سبب إلغاء القطعة؟ (ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) { toast('لازم تكتب سبب الإلغاء', 'err'); return false; } patch.cancel_reason = String(why).trim(); }
+      if (k === 'cancelled') { var why = await askWhy('سبب إلغاء القطعة؟ (ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) { toast('لازم تكتب سبب الإلغاء', 'err'); return false; } patch.cancel_reason = String(why).trim(); }
       /* (B1541) مشروط على الحالة اللي شايفها — إذا البوت غيّرها بالأثناء ما منكتب فوقها */
       var r = await req('PATCH', 'gmt_eu_parcels?id=eq.' + encodeURIComponent(s.id) + '&status=eq.' + encodeURIComponent(s.status), patch);
       if (!r || !r.length) { toast('الحالة انتغيّرت من مكان تاني (البوت أو جهاز تاني) — حدّثتلك القائمة، جرّب مرّة تانية', 'err'); await loadAll(); return false; }
@@ -1082,7 +1084,7 @@
         var v = readForm(); if (!v.title) { toast('اكتب اسم القطعة', 'err'); return; }
         var isNew = st.edit === 'new', cur = isNew ? null : LIST.find(function (s) { return String(s.id) === String(st.edit); });
         var d2 = v.status !== 'cancelled' ? dupTrack(v.tracking, isNew ? null : st.edit) : null; if (d2) { toast(dupMsg(d2), 'err'); return; }
-        if (v.status === 'cancelled' && (!cur || cur.status !== 'cancelled')) { var why = await ask('سبب إلغاء القطعة؟ (ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) { toast('لازم تكتب سبب الإلغاء', 'err'); return; } v.cancel_reason = String(why).trim(); }
+        if (v.status === 'cancelled' && (!cur || cur.status !== 'cancelled')) { var why = await askWhy('سبب إلغاء القطعة؟ (ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) { toast('لازم تكتب سبب الإلغاء', 'err'); return; } v.cancel_reason = String(why).trim(); }
         try {
           var r, ch = {};
           if (v.status === 'arrived' && (!cur || cur.status !== 'arrived') && !isAdm()) { toast('تأكيد «وصلتني» للأدمن بس', 'err'); return; }

@@ -371,7 +371,7 @@ switch (_a.label) {
 case 0:
 if (!global.GMTAsk)
 return [2, false];
-return [4, GMTAsk.prompt('سبب إلغاء السند (يبقى مسجَّلاً للتدقيق ولا يُحذف):', { title: 'إلغاء سند قبض' })];
+return [4, GMTAsk.prompt('سبب إلغاء السند (يبقى مسجَّلاً للتدقيق ولا يُحذف):', { title: 'إلغاء سند قبض', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'رجّعنا المصاري للزبون'] })];
 case 1:
 why = _a.sent();
 if (!why || !String(why).trim())

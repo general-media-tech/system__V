@@ -181,7 +181,7 @@
   }
   async function voidReceipt(id) {
     if (!global.GMTAsk) return false;
-    var why = await GMTAsk.prompt('سبب إلغاء السند (يبقى مسجَّلاً للتدقيق ولا يُحذف):', { title: 'إلغاء سند قبض' });
+    var why = await GMTAsk.prompt('سبب إلغاء السند (يبقى مسجَّلاً للتدقيق ولا يُحذف):', { title: 'إلغاء سند قبض', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'رجّعنا المصاري للزبون'] });
     if (!why || !String(why).trim()) return false;
     var cur = ((await rest('GET', 'gmt_receipts?id=eq.' + encodeURIComponent(id) + '&select=id,voided,allocations')) || [])[0];
     var done = await rest('PATCH', 'gmt_receipts?id=eq.' + encodeURIComponent(id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: who(), void_reason: String(why).trim() }, 'return=representation');
