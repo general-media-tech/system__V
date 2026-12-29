@@ -62,17 +62,47 @@
   }
 
   var QUESTION = /^\s*(?:كيف|شلون|شو|قديش|قدي\s|كم|ليش|وين|هل|مين|ايمت|امتى|متى|اي[ةه]?\s)|[؟?]\s*$/;
-  var ACT = /^\s*(?:مصروف|مصاريف|مسحوبات)\s|(?:^|\s)(?:اله\s+عندي|الي\s+عند)(?=\s)|(?:^|\s)و?(?:سجل(?:لي)?|دفعت|دفعنا|دفعلي|دفعولي|سددت|عطيت|اعطيت|عطينا|سحبت|سحبنا|اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|صرفت|صرفنا|رجعت|رجعنا|استلفت|استدنت|سلفت|دين(?:\s+جديد)?\s+(?:على|علي|ل))/;
+  var ACT = /^\s*(?:مصروف|مصاريف|مصروفي|مسحوبات)\s|(?:^|\s)(?:اله\s+عندي|الي\s+عند|اعطاني|عطاني|سلفني|داينني|دينني|صار\s+علي[ه]?|مديون|(?:بدو|بده|بدها)\s+مني|بيطلعلي|حولت?\s+لي|حولي|وصلني|وصلتني|بعتلي|كلفني|كلفتني|(?:اخد|اخذ)\s+مني|رجع\s?لي|سدد)(?=\s|$)|(?:^|\s)و?(?:داينت|دينت|تداينت|طلعت|حطيت|اشتريت|وفيت|سجل(?:لي)?|دفعت|دفعنا|دفعلي|دفعولي|سددت|عطيت|اعطيت|عطينا|سحبت|سحبنا|اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|صرفت|صرفنا|رجعت|رجعنا|استلفت|استدنت|سلفت|دين(?:\s+جديد)?\s+(?:على|علي|ل))/;
   /* فعل ماضي + (مبلغ أو «سجل … دين») ⇒ أمر تسجيل؛ السؤال مو أمر */
   function isCommand(text) {
-    var t = norm(text).trim();
-    return !QUESTION.test(t) && ACT.test(t) && (!!amountOf(t) || /دفع[ةه](?:\s|$)/.test(t) || /سجل/.test(t) && /دين|مصروف|سحب|دفع/.test(t));
+    var t = norm(String(text).replace(TRY, '')).trim();
+    return !QUESTION.test(t) && ACT.test(t) && (!!amountOf(t) || /دفع[ةه](?:\s|$)|سدد\s+(?:كامل\s+)?(?:ال)?دين/.test(t) || /سجل/.test(t) && /دين|مصروف|سحب|دفع/.test(t));
   }
   function split(text) {
     return norm(text).split(/\n|[،؛]|,(?!\d)|\.(?!\d)|(?:^|\s)(?:وبعدين|بعدين|وكمان|ثم|وبعدها)(?=\s)|\s+و(?=(?:سجل|دفعت|دفعنا|عطيت|اعطيت|سحبت|اخدت|اخذت|استلمت|قبضت|صرفت|رجعت|رجعنا|استلفت|سلفت)(?:\s|$))/)
       .map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 2; }).slice(0, 8);
   }
 
+  /* صيغ «مين أعطى مين» بلهجتنا — الاسم قبل الفعل أو بعده. [regex, op, direction, cash] */
+  var NM = '((?:(?:ابو|ام|ابن|عبد)\\s+)?[\\u0621-\\u064A]{2,})', ST = '^\\s*(?:(?:سجل(?:لي)?|انه)\\s+)*', NUM = '(?:\\S*\\d\\S*\\s+(?:دولار\\s+)?)?', E = '(?=\\s|$)';
+  var RULES = [
+    [ST + NM + '\\s+(?:رجع(?:\\s?لي)?|سدد(?:\\s?لي)?|وفاني)' + E, 'debt.pay', 'owed_to_me'],
+    ['(?:^|\\s)(?:رجع\\s?لي|سدد\\s?لي)\\s+' + NUM + NM, 'debt.pay', 'owed_to_me'],
+    ['(?:^|\\s)(?:رجعت|رجعنا|سددت|وفيت)\\s+' + NUM + 'ل(?!ي\\s)\\s*' + NM, 'debt.pay', 'i_owe'],
+    [ST + NM + '\\s+(?:اعطاني|عطاني|سلفني|داينني|دينني)' + E, 'debt.new', 'i_owe', 'admin'],
+    ['(?:^|\\s)(?:اعطاني|عطاني|سلفني|داينني|دينني|تداينت\\s+من)\\s+' + NUM + NM, 'debt.new', 'i_owe', 'admin'],
+    ['(?:^|\\s)(?:اخد|اخذ)\\s+مني\\s+' + NUM + NM, 'debt.new', 'owed_to_me', 'admin'],
+    [ST + NM + '\\s+(?:اخد|اخذ)\\s+مني' + E, 'debt.new', 'owed_to_me', 'admin'],
+    ['(?:^|\\s)(?:داينت|دينت)\\s+' + NUM + NM, 'debt.new', 'owed_to_me', 'admin'],
+    ['(?:^|\\s)سجل(?:لي)?\\s+علي\\s+' + NUM + NM, 'debt.new', 'owed_to_me', ''],
+    ['(?:^|\\s)سجل(?:لي)?\\s+ل(?!ي\\s)' + NM + '.*(?:^|\\s)علي[ي]?' + E, 'debt.new', 'i_owe', ''],
+    [ST + NM + '\\s+صار\\s+عليه' + E, 'debt.new', 'owed_to_me', ''],
+    ['(?:^|\\s)مديون\\s+ل\\s*' + NM, 'debt.new', 'i_owe', ''],
+    [ST + NM + '\\s+(?:بدو|بده|بدها)\\s+مني' + E, 'debt.new', 'i_owe', ''],
+    [ST + NM + '\\s+بيطلعلي\\s+(?:منه|منو|معو)' + E, 'debt.new', 'owed_to_me', '']
+  ].map(function (r) { return { re: new RegExp(r[0]), op: r[1], dir: r[2], cash: r[3] }; });
+  var NOTNAME = /^(?:سجل|من|مني|علي|عليه|لي|الي|انا|احنا|نحن|هو|هي|اليوم|مبارح|كامل|دين|صندوق)$/;
+  /* كلمات بتدلّ على مصروف تشغيل مو بضاعة */
+  var EXP = /(?:^|\s)(?:ال|لل|عل|عال)?(?:ضياف[ةه]|قهو[ةه]|شاي|بنزين|مازوت|كهربا\S*|انترنت|نت|اجار|ايجار|توصيل|شحن|اكل|غدا|فطور|قرطاسي[ةه]|نظاف[ةه]|تصليح|مواصلات|تكسي)(?=\s|$)/;
+
+  /* عنوان المصروف: الجملة بلا أفعال وحشو */
+  function title(t) {
+    var own = /من\s+جيبي/.test(t);
+    var x = t.replace(/من\s+(?:جيبي|(?:ال)?صندوق)/g, ' ').replace(/(?:^|\s)(?:سجل(?:لي)?|انه|دفعت|دفعنا|صرفت|صرفنا|طلعت|حطيت|اشتريت|كلفني|كلفتني|مصروف|مصاريف|مصروفي|اليوم|عام|دولار|\$|ليره|ليرة|سوري|ل\.?س|علي|حق|ب|مسحوبات|شخصي|لفرع|فرع)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    return own && x ? x + ' (من جيبي)' : x;
+  }
+  /* «وصلني من حلب ٢ بطارية» بضاعة مو مصاري */
+  var GOODS = /(?:^|\s)(?:ال)?(?:كاميرا|كاميرات|عدس\S*|بطاري\S*|فلاش\S*|درون\S*|قطع[ةه]?|قطعتين|منتج\S*|كرتون\S*|كراتين|شنط\S*|حب[ةه]|حبات|بضاع[ةه]|ميكروفون\S*|شاحن\S*)(?=\s|$)/;
   /* جملة وحدة ⇒ عملية أو null */
   function one(c, brs, prev) {
     var am = amountOf(c), a = am ? am.v : null, rest = am ? c.replace(am.raw, ' ') : c, br = branchIn(rest, brs), cur = SYP.test(c) ? 'syp' : 'usd', m;
@@ -81,14 +111,25 @@
 
     var paid = /(?:^|\s)و?(?:دفعت|دفعنا|سددت|عطيت|اعطيت|عطينا)/.test(c), got = /(?:^|\s)و?(?:اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|دفعلي|دفعولي)/.test(c);
     var pulled = /(?:^|\s)و?(?:سحبت|سحبنا)/.test(c), back = /(?:^|\s)و?(?:رجعت|رجعنا)/.test(c);
+    var goods = GOODS.test(c) && !/دولار|\$|مصاري|دين/.test(c);
+    if (goods && (br && (pulled || got || /(?:^|\s)(?:حولت?\s+لي|حولي|وصلني|وصلتني|بعتت?\s+لي|بعتلي)(?=\s|$)/.test(c)) || /رجع|اخد|اخذ|اعطا|عطا|بدو|بده/.test(c))) return null;
+    if (br && /(?:^|\s)(?:حولت?\s+لي|حولي|وصلني|وصلتني|بعتت?\s+لي|بعتلي)(?=\s|$)/.test(c)) return O('branch.withdraw', { branch: br.key, note: '' });
+    if (br && paid && EXP.test(c)) pulled = false;
+    else if (!br) for (var j = 0; j < RULES.length; j++) {
+      var hit = RULES[j].re.exec(c); if (!hit || NOTNAME.test(hit[1]) || EXP.test(hit[1])) continue;
+      var R = RULES[j], sure = R.op !== 'debt.new' || R.cash !== 'admin' || R.dir !== 'i_owe' || /دين|سلف|داين/.test(c);
+      return O(R.op, R.op === 'debt.pay' ? { person: hit[1], direction: R.dir } : { person: hit[1], direction: sure ? R.dir : '', cash: R.cash, unsure: sure ? 0 : 1 });
+    }
     /* دفعة المورّد والعمولة إلهم شاشاتهم — ما بيتسجّلوا مصروف حتى ما ينحسبوا مرّتين */
     if (paid && /مورد|شرك[ةه]\s+(?:ال)?شحن/.test(c)) return { op: 'supplier.pay', text: c };
     if (paid && !br && /عمول/.test(c)) return { op: 'commission', text: c };
 
-    /* مصروف صريح */
-    if (/مصروف|مصاريف|مسحوبات/.test(c)) {
-      var kind = /مسحوبات|شخصي|الي(?:\s|$)/.test(c) ? 'drawing' : br ? 'branch' : 'general';
-      var ttl = rest.replace(br ? br.raw : '', ' ').replace(/(?:^|\s)(?:سجل(?:لي)?|انه|دفعت|دفعنا|صرفت|صرفنا|مصروف|مصاريف|عام|دولار|\$|ليره|ليرة|سوري|ل\.?س|على|علي|حق|مسحوبات|شخصي|لفرع|فرع)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    /* مصروف صريح · أو دفعة على شغلة تشغيل لفرع («دفعت كهربا الفاخوري») */
+    var spent = /(?:^|\s)و?(?:طلعت|حطيت|اشتريت)(?=\s)|(?:^|\s)(?:كلفني|كلفتني)(?=\s)/.test(c);
+    if (spent && /اشتريت/.test(c) && !EXP.test(c)) return { op: 'purchase', text: c };
+    if (/مصروف|مصاريف|مسحوبات/.test(c) || br && paid && EXP.test(c) || spent && a && (EXP.test(c) || /صندوق/.test(c))) {
+      var kind = /مسحوبات|مصروفي|شخصي|الي(?:\s|$)/.test(c) ? 'drawing' : br ? 'branch' : 'general';
+      var ttl = title(rest.replace(br ? br.raw : '', ' '));
       return O('expense', { kind: kind, branch: kind === 'branch' ? br.key : '', title: ttl });
     }
     /* فرع: سحب منه · مصاري إله */
@@ -97,8 +138,8 @@
     if (br && (paid || back)) return O('branch.pay', { branch: br.key, type: back ? 'return' : /عمول/.test(c) ? 'commission' : /سلف/.test(c) ? 'advance' : '' });
 
     /* دفعة من دين */
-    if ((m = /(?:من|على)\s+(?:ال)?دين(?:\s+|$)/.exec(c)) && (paid || got || /(?:^|\s)دفع/.test(c))) {
-      var who = nameAfter(c, /(?:من|على)\s+(?:ال)?دين\s+/) || nameAfter(c, /(?:^|\s)(?:دفعت|عطيت|استلمت|اخدت|قبضت)\s+(?:ل|لـ)/) || (prev && prev.person) || '';
+    if ((m = /(?:من|علي)\s+(?:ال)?(?:دين(?:و|ه|ها)?|حساب(?:و|ه|ها))(?=\s|$)/.exec(c)) && (paid || got || /(?:^|\s)دفع/.test(c))) {
+      var who = nameAfter(c, /(?:من|علي)\s+(?:ال)?دين\s+/) || nameAfter(c, /(?:^|\s)(?:دفعت|عطيت|استلمت|اخدت|قبضت)\s+(?:ل|لـ)/) || nameAfter(c, /(?:استلمت|اخدت|اخذت|قبضت)\s+(?:\S*\d\S*\s+)?من\s+(?!(?:ال)?(?:دين|حساب))/) || (prev && prev.person) || '';
       var dir = paid ? 'i_owe' : got ? 'owed_to_me' : '';
       if (/دفعلي|دفعولي/.test(c)) dir = 'owed_to_me';
       return O('debt.pay', { person: who, direction: dir });
@@ -106,7 +147,7 @@
     if (/(?:دفعلي|دفعولي)/.test(c)) return O('debt.pay', { person: nameAfter(c, /^(?:\s*(?:سجل(?:لي)?|انه)\s+)*/), direction: 'owed_to_me' });
 
     /* دين جديد */
-    var debtWord = /(?:^|\s)(?:ال)?(?:دين|بالدين|سلف[ةه])(?:\s|$)|استلفت|استدنت|سلفت|(?:^|\s)اله\s+(?:عندي|علي)|(?:^|\s)الي\s+(?:عند|علي)/.test(c);
+    var debtWord = /(?:^|\s)(?:ال)?(?:دين|بالدين|سلف[ةه])(?:\s|$)|استلفت|استدنت|سلفت|(?:^|\s)اله\s+(?:عندي|علي)|(?:^|\s)الي\s+(?:عند|علي)/.test(c) || paid && /(?:^|\s)عليه(?=\s|$)/.test(c);
     if (debtWord) {
       var dirn = '', person = '', cash = 'admin';
       if (/استلفت|استدنت/.test(c)) { dirn = 'i_owe'; person = nameAfter(c, /(?:^|\s)من\s+/); }
@@ -124,7 +165,7 @@
     if (got && !br) { var p2 = nameAfter(c, /(?:^|\s)من\s+/); if (p2) return O('debt.new', { person: p2, direction: '', cash: 'admin', unsure: 1 }); }
     /* دفعت/صرفت على شي ⇒ مصروف عام */
     if ((paid || /(?:^|\s)و?صرف/.test(c)) && a) {
-      var t2 = rest.replace(/(?:^|\s)(?:سجل(?:لي)?|انه|دفعت|دفعنا|صرفت|صرفنا|دولار|\$|ليره|ليرة|سوري|ل\.?س|على|علي|حق)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+      var t2 = title(rest);
       /* «دفعت لفلان ١٠٠» ⇒ ما منخمّن: دين ولا سلفة ولا مصروف */
       var to = /^(?:ل|لـ)\s*(?!ي\s)\S/.test(t2) && nameAfter(c, /(?:^|\s)و?(?:دفعت|دفعنا|عطيت|اعطيت|عطينا|سددت)\s+(?:\S*\d\S*\s+(?:دولار\s+|\$\s*)?)?(?:ل|لـ)\s*/);
       if (to) return O('ask.paid', { person: to, as: '' });
@@ -188,14 +229,26 @@
     return [];
   }
   var TITLE = { 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'branch.pay': '🏪 مصاري لفرع' };
-  function card(o, warn) {
+  /* (BRAIN-Y08) «بيتعلّم من تصحيحك»: غيّرت الاسم بالبطاقة وفتحتها ⇒ بيتذكّر على هالجهاز، ورجّعته متل ما كان ⇒ بينسى */
+  var AKEY = 'gmt_bop_alias';
+  function aliases() { try { return JSON.parse(g.localStorage.getItem(AKEY)) || {}; } catch (_) { return {}; } }
+  function learn(heard, now) {
+    var A = aliases(), k = norm(heard).trim(); if (!k || !String(now || '').trim()) return;
+    if (norm(now).trim() === k) delete A[k]; else A[k] = String(now).trim();
+    try { g.localStorage.setItem(AKEY, JSON.stringify(A)); } catch (_) {}
+  }
+  /* (BRAIN-Y08) «جرّب: …» ⇒ بيفرجيك شو فهم بلا ما يفتح شي */
+  var TRY = /^\s*(?:جر[ّ]?ب|تجربة|تجربه|وضع التجربة)(?:\s*[:：،\-]\s*|\s+)/;
+  function card(o, warn, dry) {
     var def = CATALOG.filter(function (c) { return c.op === o.op; })[0];
     if (!def.ready && o.op !== 'branch.pay') return '<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b> — لسّا ما بقدر أعبّيها، سجّلها من شاشتها.<br><small style="color:#64748b">' + H(o.text) + '</small></div>';
-    return '<div data-bop-card="' + H(o.op) + '" data-cur="' + H(o.currency || '') + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + TITLE[o.op] + '</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + body(o).join('') + '</div>' +
+    var foot = dry ? '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-bop-ok style="' + IN + ';background:#f0fdf4">✓ فهمت صح</button><button type="button" data-bop-bad style="' + IN + ';background:#fef2f2">✗ غلط</button></div>' : '<a data-bop-go href="#" style="' + BTN + '"></a>';
+    return '<div data-bop-card="' + H(o.op) + '" data-heard="' + H(o.heard || o.person || '') + '" data-cur="' + H(o.currency || '') + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + TITLE[o.op] + '</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + body(o).join('') + '</div>' +
       (o.unsure ? '<div style="color:#b45309;font-size:12px;margin-top:4px">ما قلت «دين» — إذا هو عم يدفعلك من دين قديم اكتب «من دين ' + H(o.person) + '».</div>' : '') +
       (o.note === 'debt' ? '<div style="color:#b45309;font-size:12px;margin-top:4px">قلت إنها دين عليك: بنافذة السحب اختار «بتضلّ دين عليّ» — وما تسجّلها دين لحالها حتى ما تنحسب مرّتين.</div>' : '') +
+      (o.heard ? '<div style="color:#1f348f;font-size:12px;margin-top:4px">«' + H(o.heard) + '» بتقصد فيها «' + H(o.person) + '» (من تصحيحك) — غيّرها إذا لأ.</div>' : '') +
       (warn ? '<div style="color:#b91c1c;font-size:12px;font-weight:800;margin-top:4px">⚠️ ' + H(warn) + '</div>' : '') +
-      '<div data-bop-miss style="color:#b91c1c;font-size:12px;margin-top:4px"></div><a data-bop-go href="#" style="' + BTN + '"></a><div style="font-size:11px;color:#64748b">«' + H(o.text) + '»</div></div>';
+      '<div data-bop-miss style="color:#b91c1c;font-size:12px;margin-top:4px"></div>' + foot + '<div style="font-size:11px;color:#64748b">«<span data-bop-text>' + H(o.text) + '</span>»</div></div>';
   }
   function read(c) {
     var o = { op: c.getAttribute('data-bop-card') }; if (c.getAttribute('data-cur')) o.currency = c.getAttribute('data-cur');
@@ -216,33 +269,48 @@
     var o = resolve(read(c)), bad = check(o, BRS), a = c.querySelector('[data-bop-go]'), br = c.querySelector('[data-bk="branch"]');
     if (o.op === 'expense' && br) br.style.display = o.kind === 'branch' ? '' : 'none';
     c.querySelector('[data-bop-miss]').textContent = bad.length ? 'ناقص: ' + bad.map(function (k) { return WHY[k] || k; }).join(' · ') : '';
+    if (!a) return o;
     var manual = o.op === 'branch.pay' && o.type && o.type !== 'commission';
     a.textContent = o.op === 'branch.pay' ? (o.type === 'commission' ? 'افتح نافذة السحب (العمولة فيها)' : 'افتح صفحة الفرع (سجّلها بإيدك)') : 'افتح معبّاية';
     if (bad.length && !manual) { a.removeAttribute('href'); a.style.opacity = '.4'; } else { a.setAttribute('href', url(o)); a.style.opacity = '1'; }
     return o;
   }
+  var REPORT = null;   /* (BRAIN-Y08) «ما فهمت» والـ✗ ⇒ سجلّ «أسئلة ما عرف يجاوبها» */
+  function clicked(e) {
+    var t = e.target, c = t.closest && t.closest('[data-bop-card]'); if (!c) return;
+    var go = t.closest('[data-bop-go]');
+    if (go) { var h0 = c.getAttribute('data-heard'), p = c.querySelector('[data-bk="person"]'); if (go.hasAttribute('href') && h0 && p) learn(h0, p.value); return; }
+    var ok = t.closest('[data-bop-ok]'), bad = t.closest('[data-bop-bad]'); if (!ok && !bad) return;
+    e.preventDefault();
+    if (bad && REPORT) { var q = c.querySelector('[data-bop-text]').textContent; REPORT(q, 'فهمها غلط: ' + JSON.stringify(read(c))); }
+    var box = (ok || bad).parentNode; box.textContent = ok ? '✓ تمام' : '✗ انسجّلت بقائمة «ما فهمت» ليتعلّمها';
+  }
   function wire() {
     if (wired) return; wired = true;
     var on = function (e) { var c = e.target.closest && e.target.closest('[data-bop-card]'); if (c) sync(c); };
-    g.document.addEventListener('input', on); g.document.addEventListener('change', on);
+    /* capture: لوحة العقل بتوقّف انتشار الضغطة */
+    g.document.addEventListener('input', on, true); g.document.addEventListener('change', on, true); g.document.addEventListener('click', clicked, true);
   }
 
-  /* io = { branches(): Promise<[]>, admin: bool, recent(op): Promise<نصّ تنبيه | ''> } */
+  /* io = { branches(): Promise<[]>, admin: bool, recent(op): Promise<نصّ تنبيه | ''>, report(q, a) } */
   async function answer(text, io, h) {
-    H = h;
+    H = h; REPORT = io.report || null;
+    var dry = TRY.test(text); if (dry) text = text.replace(TRY, '');
     BRS = await io.branches() || [];
     var p = plan(text, BRS); if (!p.ops.length) return null;
     if (!io.admin) return '🔒 تسجيل المصاري للإدارة.';
-    var cards = [];
+    var cards = [], A = aliases();
     for (var i = 0; i < p.ops.length; i++) {
-      var o = p.ops[i], warn = '';
-      if (io.recent && Number(o.amount) > 0) try { warn = await io.recent(o) || ''; } catch (_) {}
-      cards.push(card(o, warn));
+      var o = p.ops[i], warn = '', real = o.person && A[norm(o.person).trim()];
+      if (real) { o.heard = o.person; o.person = real; }
+      if (!dry && io.recent && Number(o.amount) > 0) try { warn = await io.recent(o) || ''; } catch (_) {}
+      cards.push(card(o, warn, dry));
     }
     wire();
-    var html = '<div data-bops>🗂️ <b>فهمت ' + p.ops.length + (p.ops.length === 1 ? ' عملية' : ' عمليات') + '</b> — راجعها وافتحها وحدة وحدة:' + cards.join('') +
+    if (p.left.length && REPORT) REPORT(p.left.join(' · '), 'ما فهمت هالجزء من: ' + text);
+    var html = '<div data-bops>' + (dry ? '🧪 <b>وضع التجربة</b> — ما رح يفتح شي ولا ينسجّل. ' : '🗂️ ') + '<b>فهمت ' + p.ops.length + (p.ops.length === 1 ? ' عملية' : ' عمليات') + '</b>' + (dry ? ':' : ' — راجعها وافتحها وحدة وحدة:') + cards.join('') +
       (p.left.length ? '<div style="color:#b91c1c;font-size:12.5px;margin-top:8px">ما فهمت: ' + p.left.map(h).join(' · ') + '</div>' : '') +
-      '<div style="font-size:11px;color:#64748b;margin-top:6px">ما بينحفظ شي لحدّ ما تكبس حفظ بالشاشة.</div></div>';
+      (dry ? '' : '<div style="font-size:11px;color:#64748b;margin-top:6px">ما بينحفظ شي لحدّ ما تكبس حفظ بالشاشة.</div>') + '</div>';
     /* الأزرار بتتفعّل أوّل ما تنرسم البطاقات باللوحة */
     var n = 0, t = setInterval(function () { var L = g.document.querySelectorAll('[data-bop-card]:not([data-ready])'); L.forEach(function (c) { c.setAttribute('data-ready', '1'); sync(c); }); if (L.length || ++n > 40) clearInterval(t); }, 60);
     return html;
@@ -293,5 +361,5 @@
     return false;
   }
 
-  g.GMTBrainOps = { CATALOG: CATALOG, plan: plan, check: check, isCommand: isCommand, url: url, answer: answer, fill: fill };
+  g.GMTBrainOps = { CATALOG: CATALOG, plan: plan, check: check, isCommand: isCommand, url: url, answer: answer, fill: fill, TRY: TRY };
 })(window);
