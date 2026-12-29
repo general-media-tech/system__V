@@ -4,7 +4,7 @@ if (g.GMTBasket)
 return;
 if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b2141';
+_w.src = 'gmt-wedge.js?v=20261215b2343';
 document.head.appendChild(_w);
 }
 var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];

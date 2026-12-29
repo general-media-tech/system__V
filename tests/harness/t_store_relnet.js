@@ -15,7 +15,7 @@ const prods = [Pr('cam', 'Canon EOS R50 body only', 620, 'a1', { compat: 'بطا
   ok(why('rf') === 'عدسة متوافقة' && why('ef') === 'متوافقة عبر محوّل EF-RF', 'عدسة RF مباشرة · عدسة EF على جسم R ⇒ «عبر محوّل»');
   ok(why('bat') && !why('bat6') && why('sd') && !why('box') && !why('snd'), 'البطارية الصحيحة والذاكرة بس — لا علبة ذواكر ولا كرت صوت');
   const bk = R.acc.filter(x => x.k === 'بطاريات وشواحن').map(x => x.p.id); ok(bk.join() === 'bat,chg', 'المسعّر قبل اللي بلا سعر');
-  ok(N.count(g('mug'), A) === 0, '«متفرقات» مو علاقة');
+  { const M = N.relateStore(g('mug'), A); ok(!M.acc.length && !M.alt.length && M.near.map(x => x.p.id + x.why).join() === 'mug2من القسم نفسه', '(seq 3118) «متفرقات» ⇒ «من القسم نفسه» بس، مو توافق ولا بديل'); }
   ok(!A.some(x => 'stock' in x || 'cost' in x || 'barcode' in x || 'inv_id' in x), 'ولا رقم داخلي بينتقل للواجهة');
   await H.seed(); await H.call('/rest/v1/gmt_store', [{ id: 1, updated_at: '2026-11-13T10:00:00Z', categories: cats, banners: [], offers: [], branches: [], products: prods }]);
   const o = await H.open('logo.jpg', { init: VISITOR, w: 390, h: 844, mobile: true, wait: 0 }); const pg = o.pg;
@@ -23,7 +23,7 @@ const prods = [Pr('cam', 'Canon EOS R50 body only', 620, 'a1', { compat: 'بطا
   await pg.goto(H.BASE + 'store.html', { waitUntil: 'domcontentloaded' }); await pg.waitForFunction(() => window.store ? store.products.length > 5 : (typeof store !== 'undefined' && store.products.length > 5), null, { timeout: 20000 });
   ok(await pg.evaluate(() => !window.GMTRelNet), 'الملفّ ما بينزل مع المتجر');
   await pg.evaluate(() => openProductModal('mug')); await pg.waitForFunction(() => !!window.GMTRelNet, null, { timeout: 9000 }); await pg.waitForTimeout(500);
-  ok(await pg.evaluate(() => document.getElementById('pm-relnet').classList.contains('hidden')), 'منتج بلا علاقات ⇒ لا زرّ');
+  ok(await pg.evaluate(() => !document.getElementById('pm-relnet').classList.contains('hidden')), '(seq 3118) كلّ منتج إله زرّ الارتباطات');
   await pg.evaluate(() => openProductModal('cam')); await pg.waitForSelector('#pm-relnet:not(.hidden)', { timeout: 9000 });
   await pg.waitForTimeout(3500); await pg.locator('#pm-relnet').scrollIntoViewIfNeeded(); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '_btn.png' });
   await pg.click('#pm-relnet'); await pg.waitForSelector('[data-relnet="cam"] [data-rn-map]', { timeout: 9000 }); await pg.waitForTimeout(500);
