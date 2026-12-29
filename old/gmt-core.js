@@ -6464,6 +6464,19 @@ load();
 catch (_) { }
 })();
 (function () {
+try {
+if (typeof document === 'undefined' || /(^|\/)(store|quote|home|index|site|track_order|w)(\.html)?$/i.test(location.pathname))
+return;
+if (window.GMTCustFile || document.querySelector("script[src*=\"old/gmt-custfile.js\"]"))
+return;
+var m = document.createElement('script');
+m.src = "old/gmt-custfile.js?v=20261215b2229";
+m.async = false;
+(document.head || document.documentElement).appendChild(m);
+}
+catch (_) { }
+})();
+(function () {
 if (window.GMTCamera)
 return;
 var live = [], state = 'idle';
