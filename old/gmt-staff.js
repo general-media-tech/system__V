@@ -5333,74 +5333,89 @@ return "<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:6px;padd
 }
 function reverseMove(id) {
 return __awaiter(this, void 0, void 0, function () {
-var t, ask, why, _b, fresh, r, r0, stamped, first, row, c, c0, e_38;
-return __generator(this, function (_c) {
-switch (_c.label) {
+var t, back, k, ask, why, _b, _c, fresh, r, r0, stamped, first, row, c, c0, e_38;
+return __generator(this, function (_e) {
+switch (_e.label) {
 case 0:
 t = (window.allTransfers || []).find(function (x) { return String(x.id) === String(id); });
 if (!t)
 return [2];
 if (t.type === 'reversal' || t.status !== 'received')
 return [2, say('هالحركة ما بتنعكس (ناطرة أو عكس أصلاً)')];
-ask = window.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt : function (m) { return Promise.resolve(window.prompt(m)); };
-_b = String;
-return [4, ask('↩️ عكس «' + (TYPE_AR[t.type] || t.type) + '» ' + money(t.amount) + '\nليش؟ (إجباري — الأصل بيضلّ بالسجلّ مشطوب)')];
+back = false;
+if (!((t.type === 'remit' || t.type === 'drawing') && t.kind !== 'pos_sent' && window.GMTAsk && GMTAsk.choose)) return [3, 2];
+return [4, GMTAsk.choose('الإدارة سحبت ' + money(t.amount) + ' من الصندوق. شو صار فيهن؟', { title: 'عكس سحبة', choices: [{ k: 'back', t: 'رجّعت المصاري لصندوق النقطة', pri: 1 }, { k: 'fix', t: 'السحبة انكتبت بالغلط' }] })];
 case 1:
-why = _b.apply(void 0, [(_c.sent()) || '']).trim();
+k = _e.sent();
+if (!k)
+return [2];
+back = k === 'back';
+_e.label = 2;
+case 2:
+ask = window.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt : function (m) { return Promise.resolve(window.prompt(m)); };
+if (!back) return [3, 3];
+_b = 'رجعت المصاري لصندوق النقطة';
+return [3, 5];
+case 3:
+_c = String;
+return [4, ask('↩️ عكس «' + (TYPE_AR[t.type] || t.type) + '» ' + money(t.amount) + '\nليش؟ (إجباري — الأصل بيضلّ بالسجلّ مشطوب)')];
+case 4:
+_b = _c.apply(void 0, [(_e.sent()) || '']).trim();
+_e.label = 5;
+case 5:
+why = _b;
 if (!why)
 return [2];
 if (S.busy)
 return [2];
 S.busy = true;
-_c.label = 2;
-case 2:
-_c.trys.push([2, 8, 10, 11]);
+_e.label = 6;
+case 6:
+_e.trys.push([6, 12, 14, 15]);
 return [4, window.sb('GET', "/rest/v1/branch_transfers?branch_key=eq.".concat(encodeURIComponent(t.branch_key), "&type=eq.reversal&select=id,kind,reversed_of"))];
-case 3:
-fresh = _c.sent();
+case 7:
+fresh = _e.sent();
 if (reversedSet(Array.isArray(fresh) ? fresh.map(function (x) { return Object.assign({ type: 'reversal' }, x); }) : []).has(String(t.id)))
 throw new Error('هالحركة انعكست قبل (من جهاز تاني) — حدّث الصفحة');
-return [4, cashPost({ branch_key: t.branch_key, type: 'reversal', kind: 'reversal:' + t.id, status: 'received', amount: Math.abs(Number(t.amount) || 0),
-note: '↩️ عكس ' + (TYPE_AR[t.type] || t.type) + ' ' + money(t.amount) + ' — ' + why, transfer_date: today(), confirmed_by: 'admin', settlement_id: t.settlement_id || null,
-transfer_number: 'REV-' + String(t.id).slice(0, 8) + '-' + Date.now().toString(36) })];
-case 4:
-r = _c.sent();
+return [4, cashPost(__assign(__assign({ branch_key: t.branch_key, type: 'reversal', kind: 'reversal:' + t.id, status: 'received', amount: Math.abs(Number(t.amount) || 0) }, (back ? { method: 'cash_back' } : {})), { note: back ? 'الإدارة رجّعت ' + money(t.amount) + ' لصندوق النقطة' : '↩️ عكس ' + (TYPE_AR[t.type] || t.type) + ' ' + money(t.amount) + ' — ' + why, transfer_date: today(), confirmed_by: 'admin', settlement_id: t.settlement_id || null, transfer_number: 'REV-' + String(t.id).slice(0, 8) + '-' + Date.now().toString(36) }))];
+case 8:
+r = _e.sent();
 r0 = Array.isArray(r) ? r[0] : r;
 if (r0)
 (window.allTransfers = window.allTransfers || []).push(r0);
-if (!(t.type === 'comm_box')) return [3, 6];
+if (!(t.type === 'comm_box')) return [3, 10];
 stamped = (window.allComm || []).filter(function (c) { return t.settlement_id && String(c.settlement_id) === String(t.settlement_id) && c.paid; });
 first = stamped[0];
-if (!first) return [3, 6];
+if (!first) return [3, 10];
 row = { invoice_id: first.invoice_id, branch_key: t.branch_key, amount: Math.abs(Number(t.amount) || 0), approved: true, approved_at: new Date().toISOString(), paid: false, zeroed: false,
 cashier_name: first.cashier_name || null, origin_key: 'unpay:' + t.id, note: '↩️ رجعت العمولة دين — عكس دفعها من الصندوق · ' + why, created_by: 'admin' };
 return [4, window.sb('POST', '/rest/v1/invoice_commissions', row, { Prefer: 'return=representation' })];
-case 5:
-c = _c.sent();
+case 9:
+c = _e.sent();
 c0 = Array.isArray(c) ? c[0] : c;
 if (c0)
 (window.allComm = window.allComm || []).push(c0);
-_c.label = 6;
-case 6:
+_e.label = 10;
+case 10:
 try {
 window.GMTAudit && GMTAudit.log && GMTAudit.log({ action: 'pos_cash_reverse', target: t.branch_key, detail: (t.type || '') + ' ' + money(t.amount) + ' · ' + why });
 }
 catch (_) { }
 return [4, say('↩️ انعكست — ' + money(t.amount))];
-case 7:
-_c.sent();
+case 11:
+_e.sent();
 render();
-return [3, 11];
-case 8:
-e_38 = _c.sent();
+return [3, 15];
+case 12:
+e_38 = _e.sent();
 return [4, say('تعذّر العكس: ' + ((e_38 && e_38.message) || e_38))];
-case 9:
-_c.sent();
-return [3, 11];
-case 10:
+case 13:
+_e.sent();
+return [3, 15];
+case 14:
 S.busy = false;
 return [7];
-case 11: return [2];
+case 15: return [2];
 }
 });
 });
@@ -6106,7 +6121,7 @@ function statementRows(branchKey, cashier) {
 return statementCore({ invoices: (window.allInvoices || []).filter(function (i) { return i.branch_key === branchKey; }),
 branchKey: branchKey, comms: (window.allComm || []).filter(function (c) { return c.branch_key === branchKey; }), transfers: (window.allTransfers || []).filter(function (t) { return t.branch_key === branchKey; }), cashier: cashier });
 }
-var STMT_TN = { wd: '📤 سحب للإدارة', drawing: '👤 مسحوبات شخصية', comm: '💜 عمولة قبضها الموظّف من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', fix: '↩️ تصحيح', other: '± حركة' };
+var STMT_TN = { wd: '📤 سحب للإدارة', back: '📥 رجّعته الإدارة للصندوق', drawing: '👤 مسحوبات شخصية', comm: '💜 عمولة قبضها الموظّف من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', fix: '↩️ تصحيح', other: '± حركة' };
 var cleanNote = function (n) { return String(n || '').replace(/\(?\b[AB]\d{3,4}\b\)?/g, '').replace(/المالك\s*:?/g, '').replace(/⟲\s*معكوس/g, '').replace(/\bCASH-[\w-]+/g, '').replace(/«[^»]*»/g, '').replace(/\s*[·—-]\s*(?=[·—]|$)/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 60); };
 var invShort = function (n) { n = String(n || ''); var h = n.lastIndexOf('#'); return h >= 0 ? n.slice(h).replace(/-[A-Z0-9]{6,}$/, '') : n; };
 function statementCore(D) {
@@ -6156,6 +6171,9 @@ revd[o] = String(t.id); });
 var revBy = function (t) { var id = String(t.id); if (revd[id])
 return revd[id]; var k = Object.keys(revd).find(function (x) { return x.length >= 8 && x.length < id.length && id.startsWith(x); }); return k ? revd[k] : ''; };
 var isFix = function (t) { return t.type === 'reversal' || !!t.reversed_of || !!revBy(t); };
+var isBack = function (t) { return t.type === 'reversal' && t.method === 'cash_back' && t.status !== 'cancelled'; };
+var backAt = {};
+trans.filter(isBack).forEach(function (t) { backAt[revOf(t)] = String(t.created_at || t.transfer_date || ''); });
 var CAT = { remit: 'wd', drawing: 'drawing', comm_box: 'comm', kasr: 'other', emp_debt: 'other', collection: 'collection', expense: 'expense', reversal: 'fix' };
 var TN = STMT_TN;
 trans.filter(function (t) { return t.status !== 'cancelled'; }).forEach(function (t) {
@@ -6163,9 +6181,9 @@ var eff = window.GMTCash ? GMTCash.effect(t, byId) : -(Number(t.amount) || 0);
 if (!eff)
 return;
 var k = window.GMTCash ? GMTCash.kindOf(t) : t.type;
-var base = CAT[k] || 'other', cat = isFix(t) ? 'fix' : base;
+var back = isBack(t), was = backAt[String(t.id)] || '', base = back ? 'back' : CAT[k] || 'other', cat = back || was ? base : isFix(t) ? 'fix' : base;
 var st = t.settlement_id != null ? ' — GMT-S-' + String(t.settlement_id).padStart(5, '0') : '';
-var row = { id: 't' + t.id, src: 'tr', base: base, k: k, pair: base === 'fix' ? revOf(t) : revBy(t), sent: t.kind === 'pos_sent', status: t.status || '', method: t.method || '', by: t.sent_by || '', no: t.settlement_id != null ? 'GMT-S-' + String(t.settlement_id).padStart(5, '0') : '', at: String(t.created_at || t.transfer_date || ''), cat: cat, t: TN[cat] + (cat === 'other' ? ' (' + k + ')' : '') + (t.status === 'pending' && t.kind === 'pos_sent' ? ' (بالطريق)' : '') + st + (t.method ? ' · ' + t.method : ''), note: cleanNote(t.note), eff: r2(eff) };
+var row = { id: 't' + t.id, src: 'tr', base: base, k: k, pair: base === 'fix' ? revOf(t) : revBy(t), sent: t.kind === 'pos_sent', status: t.status || '', back: was, method: back ? '' : t.method || '', by: t.sent_by || '', no: t.settlement_id != null ? 'GMT-S-' + String(t.settlement_id).padStart(5, '0') : '', at: String(t.created_at || t.transfer_date || ''), cat: cat, t: TN[cat] + (cat === 'other' ? ' (' + k + ')' : '') + (t.status === 'pending' && t.kind === 'pos_sent' ? ' (بالطريق)' : '') + st + (t.method ? ' · ' + t.method : ''), note: cleanNote(t.note), eff: r2(eff) };
 B.push(row);
 if (t.status === 'pending' && t.kind === 'pos_sent')
 pend.push({ at: row.at, t: '🚚 ' + row.t, v: row.eff });
@@ -6351,7 +6369,7 @@ else if (owed < -0.004)
 L.push(why(self ? 'عمولة قبضتها ورجعت بيعتها' : 'عمولة قبضها الموظّف ورجعت بيعتها', owed, false, ' data-cash-owed'));
 return "<div data-cash-hero style=\"background:".concat(bg, ";border:2px solid ").concat(c, "33;border-radius:18px;padding:12px 14px;text-align:center;\">\n        ").concat(extra || '', "<div style=\"font-size:16px;font-weight:900;color:").concat(c, ";\">").concat(t, "</div>\n        <div data-hero-net style=\"font-size:36px;font-weight:900;line-height:1.3;color:").concat(c, ";\" dir=\"ltr\">").concat(F(Math.abs(net)), "</div>\n        ").concat(pay || get ? "<div data-hero-way style=\"display:flex;justify-content:center;align-items:center;gap:8px;margin:2px 0 10px;\">".concat(pill(from), "<svg aria-label=\"\u0628\u064A\u062F\u0641\u0639 \u0644\u0640\" width=\"46\" height=\"16\" viewBox=\"0 0 46 16\" fill=\"none\" stroke=\"").concat(c, "\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M44 8H4M10 2 4 8l6 6\"/></svg>").concat(pill(to), "</div>") : '', "\n        <div style=\"background:#fff;border-radius:12px;padding:2px 10px;\">").concat(L.join('<div style="border-top:1px solid #eef2f7;"></div>'), "</div>\n      </div>");
 }
-var FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
+var FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', back: 'رجّعت الإدارة', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
 function flowUI(M, self, F, fil, A, isNow, per) {
 var side = function (inn) {
 var g = {};
@@ -6427,6 +6445,8 @@ if (cat === 'comm')
 return out === !!self ? 'green' : 'red';
 if (cat === 'wd')
 return self ? (out ? 'violet' : 'green') : (out ? 'green' : 'red');
+if (cat === 'back')
+return self ? 'green' : 'red';
 if (cat === 'drawing')
 return self ? 'violet' : (out ? 'green' : 'red');
 return out ? 'red' : 'green';
@@ -6558,7 +6578,9 @@ return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no +
 if (x.cat === 'fix')
 return x.base === 'fix' ? (x.loose ? 'تصحيح حركة من فترة سابقة' : 'تصحيح — رجع مبلغ حركة غلط') : 'حركة غلط انعكست';
 if (x.cat === 'wd')
-return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق';
+return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق' + (x.back ? ' — ورجّعتها ' + dm(damDay(x.back)) : '');
+if (x.cat === 'back')
+return self ? 'الإدارة رجّعت المصاري لصندوقك' : 'رجّعت المصاري لصندوق النقطة';
 if (x.cat === 'comm')
 return self ? 'أخدت عمولتك من الصندوق' : 'أخد عمولته من الصندوق';
 if (x.cat === 'collection')
@@ -6566,7 +6588,7 @@ return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر ش
 if (x.cat === 'expense')
 return x.eff < 0 ? 'مصروف من الصندوق' : 'رجع مصروف للصندوق';
 if (x.cat === 'drawing')
-return 'المالك سحب لحاله (شخصي)';
+return 'المالك سحب لحاله (شخصي)' + (x.back ? ' — ورجّعها ' + dm(damDay(x.back)) : '');
 if (/^فرق افتتاحي/.test(x.note || ''))
 return 'فرق افتتاحي — جرد بداية السنة';
 return x.k === 'kasr' ? 'فرق صغير بالصندوق (كسر)' : x.k === 'emp_debt' ? 'من جيب الموظّف' : 'حركة تانية';
@@ -6720,7 +6742,7 @@ function boardData(keys) {
 var ym = today10().slice(0, 7), brs = window.branches || [], mgK = String((window.GMTBranch && GMTBranch.findMgmt ? GMTBranch.findMgmt(brs) || {} : {}).key || 'haleb'), days = function (x) { return Math.floor((Date.now() - new Date(x)) / 864e5); };
 var L = (keys || []).map(function (k) {
 var A = acctOf(k), R = A.R, M = statementMonth(R, ym), open = (R.sales || []).filter(function (x) { return x.rem > 0.004; });
-return { k: k, name: (brs.find(function (x) { return x.key_name === k; }) || {}).display_name || k, mg: k === mgK, A: A, R: R, mine: A.mine, his: A.his, got: M.cats.wd ? r2(-M.cats.wd.sum) : 0, way: r2(R.inTransit), wait: r2(open.reduce(function (t, x) { return t + x.rem; }, 0)), open: open };
+return { k: k, name: (brs.find(function (x) { return x.key_name === k; }) || {}).display_name || k, mg: k === mgK, A: A, R: R, mine: A.mine, his: A.his, got: r2(-((M.cats.wd || {}).sum || 0) - ((M.cats.back || {}).sum || 0)), way: r2(R.inTransit), wait: r2(open.reduce(function (t, x) { return t + x.rem; }, 0)), open: open };
 })
 .filter(function (x) { return x.R.B.length || x.R.C.length || x.open.length; });
 var F = function (v) { return '<b dir="ltr">' + money(v) + '</b>'; }, gaps = [];

@@ -1516,7 +1516,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261215b2343" defer></script>
   <script src="gmt-labels.js?v=20261215b2349"></script>
-<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2277"></script>
+<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2398"></script>
 <script src="gmt-commbox.js?v=20261215b2239"></script>
 <script src="gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="gmt-scanbasket.js?v=20261215b2343" defer></script>
@@ -5815,7 +5815,12 @@ window.openExpenseRequest = openExpenseRequest;
 /* ══ (A1842 «ما عملت سجل التحويل مثلا شلون حول 250 · لازم يطلع عنده اشعار … وافقت له على العموله … وافقت على ترحيله
    للاموال … او … اسجل انا انه سحبت من صندوق فيطلع عنده … انه رحل اموال») سجلّ حركات الصندوق + إشعارات الإدارة للموظّف.
    بلا جدول جديد: الأحداث مشتقّة من branch_transfers + invoice_commissions، و«شو جديد» بعلامة محلّية لكلّ فرع. ══ */
-function _cashFeedText(t) {
+function _cashFeedText(t, all) {
+  /* (seq 3126 «لسّا بيطلع عنده إنّا ساحبين منه») سحبة رجعت أو انعكست ⇒ ما بتضلّ مكتوبة «دين على الإدارة»؛ وترجيع المصاري مو «تصحيح» */
+  const amt = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', dOf = v => { const d = new Date(new Date(v).getTime() + 3 * 36e5); return isNaN(d) ? '' : d.toISOString().slice(8, 10) + '/' + d.toISOString().slice(5, 7); };
+  const rv = (all || []).find(r => r.type === 'reversal' && r.status !== 'cancelled' && String(r.reversed_of || String(r.kind || '').replace(/^reversal:/, '')) === String(t.id));
+  if (rv && (t.type === 'remit' || t.type === 'drawing') && t.kind !== 'pos_sent' && t.status !== 'cancelled') return { i: '•', x: 'الإدارة سحبت ' + amt + ' من صندوقك — <b>' + (rv.method === 'cash_back' ? 'ورجّعتها ' : 'وانلغت ') + '<span dir="ltr">' + dOf(rv.created_at) + '</span></b>' };
+  if (t.type === 'reversal' && t.method === 'cash_back' && t.status !== 'cancelled') return { i: '✅', x: 'الإدارة رجّعت ' + amt + ' لصندوقك — ما عاد إلك شي منها عند الإدارة', n: true, k: ':back' };
   const a = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', m = t.method ? ' (' + escH(t.method) + ')' : '';
   const note = t.note ? String(t.note) : '';
   if (t.kind === 'pos_sent') {
@@ -5846,7 +5851,7 @@ async function _posCashFeed() {
     sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoice_commissions?branch_key=eq.' + bk + '&approved=is.true&approved_at=not.is.null&select=id,amount,approved_at,cashier_name&order=approved_at.desc&limit=40', { headers: sbHeaders() }, 8000).then(r => r.ok ? r.json() : []).catch(() => []),
   ]);
   const ev = [];
-  (Array.isArray(rt) ? rt : []).forEach(t => { const f = _cashFeedText(t); if (f) ev.push({ key: 't' + t.id + ':' + t.status, at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
+  (Array.isArray(rt) ? rt : []).forEach(t => { const f = _cashFeedText(t, rt); if (f) ev.push({ key: 't' + t.id + ':' + t.status + (f.k || ''), at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
   /* اعتماد العمولات: مجمّع حسب اليوم */
   const byDay = {};
   (Array.isArray(rc) ? rc : []).forEach(c => { const d = String(c.approved_at).slice(0, 10); (byDay[d] = byDay[d] || { at: String(c.approved_at), sum: 0, n: 0 }); byDay[d].sum += Number(c.amount) || 0; byDay[d].n++; if (String(c.approved_at) > byDay[d].at) byDay[d].at = String(c.approved_at); });
@@ -12245,7 +12250,7 @@ document.addEventListener('gmt-fx-disp', () => { if (_bpTab === 'goods' && _bpOp
    الأرقام من statementCore نفسها («كشفي» · «فرعي» · كشف الأدمن) — ولا حساب تاني. الأدوات من قائمة ☰ نفسها. */
 function posMyNumbers(R) {
   const ym = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 7), M = GMTSettlements.statementMonth(R, ym), wd = c => Math.abs((c && c.sum) || 0);
-  return { box: R.box, sent: wd(M.cats.wd), sentAll: Math.abs(R.B.filter(x => x.cat === 'wd').reduce((s, x) => s + x.eff, 0)), way: R.B.filter(x => x.sent && x.status === 'pending').reduce((s, x) => s + Math.abs(x.eff), 0),
+  return { box: R.box, sent: Math.abs(((M.cats.wd || {}).sum || 0) + ((M.cats.back || {}).sum || 0)), sentAll: Math.abs(R.B.filter(x => x.cat === 'wd' || x.cat === 'back').reduce((s, x) => s + x.eff, 0)), way: R.B.filter(x => x.sent && x.status === 'pending').reduce((s, x) => s + Math.abs(x.eff), 0),
     owed: R.owed, wait: (R.pend || []).filter(x => /عمولة/.test(x.t)).reduce((s, x) => s + (Number(x.v) || 0), 0) };
 }
 /* ══ (POS-F41 · المالك seq 2513 «العمولة لازم تتلوّن … شو العمولات اللي سحبها أو ما سحبها بانتظار سحب، لازم يكون كلّها مربّع») ══
@@ -12289,7 +12294,7 @@ function posYearRows(R, year) {
   for (let m = 1; m <= 12; m++) {
     const k = year + '-' + String(m).padStart(2, '0'); if (k > now || k < first) continue;
     const M = GMTSettlements.statementMonth(R, k), c = x => n2((M.cats[x] || {}).sum);
-    rows.push({ k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: c('wd'), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
+    rows.push({ k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: n2(c('wd') + c('back')), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
   }
   const T = {}; ['inn', 'out', 'fix', 'sale', 'refund', 'col', 'comm', 'exp', 'wd', 'other', 'n', 'earned', 'got'].forEach(k => { T[k] = n2(rows.reduce((t, x) => t + x[k], 0)); });
   T.open = rows.length ? rows[0].open : 0; T.close = rows.length ? rows[rows.length - 1].close : 0; T.left = rows.length ? rows[rows.length - 1].left : 0;
@@ -14201,14 +14206,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2389"></script>
+<script src="gmt-pwa.js?v=20261215b2398"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b2382"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2389"></script>
+<script src="gmt-whatsnew.js?v=20261215b2398"></script>
 <script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
