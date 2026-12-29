@@ -12,6 +12,7 @@
   /* ── شو المطلوب؟ n = السؤال موحَّد الحروف (ا · ه · ي) ── */
   function intent(n) {
     n = ' ' + n + ' ';
+    if (/^ (?:اعطيني |بدي )?(?:ملخص|خلاصه)(?: اليوم| يومي| مبارح| الشغل)? $|^ شو (?:الوضع|وضع الشغل) (?:اليوم |هلق )?$/.test(n)) return { brief: true };
     if (/ (?:كيف|شلون|وين|ليش|اكتب|سجل|ضيف|اضف|سدد|ادفع|حط|حطلي|قيد|الغي|احذف|صلح|اعمل) /.test(n)) return null;
     if (/صندوق (?:ال)?(?:اداره|مركزي|مركز)|(?:كاش|سيوله|مصاري) (?:ال)?اداره/.test(n) || /^ (?:كم|قديش|قدي|اديش|شو) (?:في |عنا |عندي |مجود |موجود )?(?:بال|ب)?صندوق (?:هلق |هلا |اليوم |حاليا )?$/.test(n)) return { box: true };
     if (!/ [وبل]{0,2}(?:ال)?(?:دين|ديون|الديون|مديون|مديونين)(?:ه|ها|هم|نا|ي|ك|كم)? | عليه دين | عليهم دين | مين عليه | مين (?:اله|له|الو) /.test(n)) return null;
@@ -39,7 +40,7 @@
     var credit = R[0].filter(function (v) { return v.sale_type === 'آجل (شحن)' || num(v.remaining_amount) > 0; });
     var sale = D.lessCollected(credit, D.invColBy(R[1])).filter(D.isOpenSale).map(D.fromSale);
     var debts = manual.filter(function (d) { return !D.isJam(d); }).concat(sale, D.purchaseRows(R[6])).filter(D.isOpen);
-    CACHE = { at: Date.now(), box: g.GMTLedger.liveCash(ctx), debts: debts };
+    CACHE = { at: Date.now(), box: g.GMTLedger.liveCash(ctx), debts: debts, way: R[6].filter(function (p) { return p.status === 'transit' && p.inv_type !== 'instant'; }).length };
     return CACHE;
   }
 
@@ -48,6 +49,15 @@
     if (!X) return '⚠️ ما قدرت أقرا كلّ مصادر المحاسبة هلّق، فما رح أعطيك رقم ناقص. جرّب كمان مرّة.';
     var $ = function (v) { return '<b dir="ltr">$' + Math.abs(r2(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b>'; };
     var foot = function (tab, name) { return '<br><span style="font-size:11px;color:#526077">⚡ نفس حساب <a href="admin_pos.html?tab=' + tab + '">' + name + '</a> — بلا استهلاك رصيد</span>'; };
+    if (want.brief) {
+      var now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), y0 = new Date(d0); y0.setDate(y0.getDate() - 1);
+      var S = io.sales ? await Promise.all([io.sales({ a: d0, b: null }), io.sales({ a: y0, b: d0 })]) : [null, null];
+      var sum = function (dir) { return X.debts.reduce(function (s, d) { return s + (d.direction === dir ? g.GMTDebts.remainOf(d) : 0); }, 0); };
+      var line = function (t, v) { return '• ' + t + ': ' + v; }, sales = function (s) { return s ? $(s.total) + ' (' + s.inv + ' فاتورة · ' + s.ord + ' أوردر)' : 'ما انقرت'; };
+      return '🌅 <b>ملخّص اليوم</b><br>' + [line('مبيعات اليوم', sales(S[0])), line('مبيعات مبارح', sales(S[1])),
+        line('صندوق الإدارة', X.box.cash < -0.004 ? 'ناقص تسجيل ' + $(X.box.cash) : $(X.box.cash)), line('إلك عند الناس', $(sum('owed_to_me'))), line('عليك للناس', $(sum('i_owe'))),
+        line('فواتير شراء بالطريق', X.way)].join('<br>') + foot('accounting', 'المحاسبة');
+    }
     if (want.box) {
       var B = X.box;
       return '🏦 <b>صندوق الإدارة</b>: ' + (B.cash < -0.004 ? 'ناقص تسجيل ' + $(B.cash) + '<br>الصندوق ما بينزل تحت الصفر بالواقع ⇐ في مال دخل وما تسجّل.' : 'موجود ' + $(B.cash)) +
