@@ -209,7 +209,7 @@
     /* (INV-F36e · المالك seq 2089/2090) صيانة · أمانة ⇒ عهدة (القطع بتطلع من مخزون الفرع لحدّ ما ترجع/تنباع) */
     function needCustody() {
       if (g.GMTCustody) return Promise.resolve();
-      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2349'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2409'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
     }
     /* (seq 2439/2445) عدّ الكراتين الفارغة لنفس الفرع (أدمن) — مو بضاعة، ما بتدخل بالجرد نفسه */
     async function countBoxes() {
@@ -254,7 +254,7 @@
     /* (PRT-Y05) نفس السلّة على طابعة الفواتير الصغيرة — بلا أسعار */
     async function doPrint() {
       if (!B.items().length) { say('السلّة فارغة', 'warn'); return; }
-      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2389'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
+      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2409'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
       if (!g.GMTStockSlip) { say('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'bad'); return; }
       var sb = $('branch'), who = ''; try { who = (opts.who && opts.who()) || ''; } catch (_) {}
       await g.GMTStockSlip.open({ title: F.PURPOSES[selP.value] || 'جرد سريع', ref: '', sign: ['التوقيع'], info: [['الاسم', $('name').value.trim()], ['الفرع', sb && sb.selectedIndex >= 0 && sb.value ? sb.options[sb.selectedIndex].text : ''], ['بإيد', who], ['التاريخ', new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })]],
