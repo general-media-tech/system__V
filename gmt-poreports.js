@@ -64,7 +64,7 @@
         var k = it.id != null && it.id !== '' ? 'p:' + it.id : 'n:' + String(it.name || '').trim().toLowerCase(); if (k === 'n:') return;
         var p = P[k] || (P[k] = { id: it.id != null ? it.id : null, name: it.name || '', qty: 0, spend: 0, n: 0, buys: [] });
         p.qty += q; p.spend += u * q; p.n++; if (it.name) p.name = it.name;
-        if (u > 0 && !_ph) p.buys.push({ at: d, u: u, inv: (globalThis.GMTPoName?GMTPoName.of(inv):(inv.inv_number||'#'+inv.id)), sup: canonSup(inv) });
+        if (u > 0 && !_ph) p.buys.push({ id: inv.id, type: inv.inv_type || '', q: q, at: d, u: u, inv: (globalThis.GMTPoName?GMTPoName.of(inv):(inv.inv_number||'#'+inv.id)), sup: canonSup(inv) });
         /* (PUR-D01 · seq 1176 «قارن سعر الشراء بسوريا والصين وأوروبا … وقارن التكلفة») آخر شراء من كلّ مصدر: السعر + الكلفة الواصلة
            (= السعر × (1 + تكاليف الفاتورة ÷ بضاعتها) — بسوريا التكاليف محلّية بس، بلا جمارك) */
         if (u > 0 && !_ph) { var _src = inv.inv_type === 'instant' ? 'sy' : inv.inv_type === 'china' ? 'cn' : inv.inv_type === 'germany' ? 'eu' : '';
@@ -87,7 +87,7 @@
     Object.keys(P).forEach(function (k) {
       var p = P[k]; p.buys.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
       var f = p.buys[0], l = p.buys[p.buys.length - 1];
-      products.push({ id: p.id, name: p.name, qty: p.qty, spend: r2(p.spend), n: p.n, first: f ? r2(f.u) : null, last: l ? r2(l.u) : null, change: f && l && f.u > 0 && p.buys.length > 1 ? Math.round((l.u - f.u) / f.u * 1000) / 10 : null });
+      products.push({ buys: p.buys, id: p.id, name: p.name, qty: p.qty, spend: r2(p.spend), n: p.n, first: f ? r2(f.u) : null, last: l ? r2(l.u) : null, change: f && l && f.u > 0 && p.buys.length > 1 ? Math.round((l.u - f.u) / f.u * 1000) / 10 : null });
       if (p.buys.length > 1) { var pv = p.buys[p.buys.length - 2]; var pct = pv.u > 0 ? (l.u - pv.u) / pv.u * 100 : 0;
         if (pct >= 5) rises.push({ id: p.id, name: p.name, prev: r2(pv.u), last: r2(l.u), pct: Math.round(pct * 10) / 10, prevInv: pv.inv, lastInv: l.inv, prevSup: pv.sup, lastSup: l.sup, at: l.at }); }
     });

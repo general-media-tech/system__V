@@ -377,6 +377,8 @@ out.push({ el: el, label: label, desc: ti !== label ? ti : h });
 return out;
 }
 function flash(el, label, desc) {
+if (el && el.offsetParent === null)
+revealBtn(el);
 var vis = el && el.offsetParent !== null && el.getClientRects().length;
 if (!vis) {
 banner('«' + label + '» موجود بهالصفحة جوّا نافذة أو تبويب' + (desc ? ' — ' + desc : '') + '. افتح النافذة/التبويب يلي فيه وبتلاقيه.');
@@ -515,6 +517,15 @@ loadIndex().then(function () { if (document.body.contains(w))
 draw(); });
 return w;
 }
+function revealBtn(el) {
+try {
+el.dispatchEvent(new CustomEvent('gmt:reveal', { bubbles: true }));
+}
+catch (_) { }
+for (var p = el.parentElement; p && p !== document.body; p = p.parentElement)
+if (p.tagName === 'DETAILS' && !p.open)
+p.open = true;
+}
 function gofind() {
 var p = null;
 try {
@@ -545,6 +556,8 @@ hidden = el;
 });
 if (hit)
 return flash(hit, t, hint);
+if (hidden && tries > 1)
+revealBtn(hidden);
 if (++tries < 16)
 return setTimeout(look, 500);
 banner('«' + t + '» بهالصفحة جوّا نافذة أو بيطلع بعد ما تفتح شي' + (hint ? ' — ' + hint : '') + '.');
