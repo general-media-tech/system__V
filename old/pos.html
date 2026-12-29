@@ -5125,6 +5125,9 @@ showLoad('⚡ تحميل البيانات المحفوظة...');
 return [4, _attachCachedImages(cached)];
 case 8:
 allProducts = _d.sent();
+return [4, new Promise(function (r) { return setTimeout(r, 0); })];
+case 9:
+_d.sent();
 _finalizeProductsUI();
 hideLoad();
 showToast(navigator.onLine ? '⚡ فتحٌ سريع — جارٍ التحديث من الخادم…' : '📴 بلا إنترنت — تعمل من ذاكرة الجهاز', 'inf');
@@ -12996,16 +12999,16 @@ var addBtn = decBtn + (!isExternal ? "\n      <button title=\"\u0625\u0636\u0627
 if (p._is_offer) {
 var offerBorderColor = inCart ? 'var(--red)' : '#f59e0b';
 return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\"\n        style=\"border:2px solid ").concat(offerBorderColor, ";background:linear-gradient(145deg,#fffbeb,#fff);position:relative;grid-column:span 1;\"\n        onclick=\"openProductDetail('").concat(p.id, "')\">\n        <div style=\"position:absolute;top:5px;right:5px;background:#f59e0b;color:white;font-size:9px;font-weight:900;padding:2px 6px;border-radius:6px;z-index:3;\">\uD83D\uDD25 \u0639\u0631\u0636</div>\n        ").concat(inCart ? '<div class="prod-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' : '', "\n        ").concat(imgSrc(p)
-? "<div class=\"prod-icon\" style=\"border:2px solid #fbbf24;\"><img src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph>\uD83C\uDF81</div>'\"></div>")
+? "<div class=\"prod-icon\" style=\"border:2px solid #fbbf24;\"><img loading=\"lazy\" decoding=\"async\" src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph>\uD83C\uDF81</div>'\"></div>")
 : "<div class=\"prod-icon-ph\" style=\"font-size:28px;\">\uD83C\uDF81</div>", "\n        <div class=\"prod-name\" style=\"color:#92400e;font-weight:900;\">").concat(escH(p.name), "</div>\n        ").concat(p._offer_desc ? "<div style=\"font-size:9px;color:#5b6472;font-weight:600;line-height:1.4;margin-bottom:3px;\">".concat(escH(p._offer_desc.substring(0, 60)), "</div>") : '', "\n        <div class=\"prod-price\" style=\"color:#b45309;\">\n          ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '', "\n        </div>\n        ").concat(p._offer_type === 'bundle' && ((_b = p._offer_items) === null || _b === void 0 ? void 0 : _b.length)
 ? "<div style=\"font-size:9px;color:#5b6472;margin-top:2px;\">".concat(p._offer_items.length, " \u0645\u0646\u062A\u062C\u0627\u062A</div>")
 : '', "\n        <button class=\"prod-quick-add\" onclick=\"event.stopPropagation();toggleProd('").concat(p.id, "')\" title=\"\u0625\u0636\u0627\u0641\u0629 \u0644\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" aria-label=\"\u0625\u0636\u0627\u0641\u0629 \u0644\u0644\u0641\u0627\u062A\u0648\u0631\u0629\">\n          ").concat(inCart ? '✓' : '+', "\n        </button>\n      </div>");
 }
 return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\" style=\"").concat(cardStyle, ";position:relative;\"\n      onclick=\"openProductDetail('").concat(p.id, "')\">\n      <div class=\"prod-check\"><svg viewBox=\"0 0 24 24\"><polyline points=\"20 6 9 17 4 12\"/></svg></div>\n      ").concat(badge, "\n      ").concat(imgSrc(p)
-? "<div class=\"prod-icon\"><img src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>'\"></div>")
+? "<div class=\"prod-icon\"><img loading=\"lazy\" decoding=\"async\" src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>'\"></div>")
 : "<div class=\"prod-icon-ph\"><span class=\"ph-cam\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-2h6l2 2h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>", "\n      <div class=\"prod-name\">").concat(escH(p.name), "</div>").concat(heldTag, "\n      <div class=\"prod-price\">\n        ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>', "\n      </div>\n      ").concat(addBtn, "\n    </div>");
 });
-var FIRST = 90, STEP = 240;
+var FIRST = 36, STEP = 48;
 var _ids = list.map(function (p) { return String(p.id); });
 var _view = JSON.stringify([branch.key, activeStock, activeTopCat, activeCat, q, posSort]);
 var _keep = g._posView === _view && g._posIds && g.children.length && g.children.length <= g._posIds.length;
@@ -20367,10 +20370,10 @@ return [2];
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="old/gmt-learn.js?v=20261007z5"></script>
 <script src="old/gmt-lessons.js?v=20261215b2224"></script>
-<script src="old/gmt-nofab.js?v=20261029z4"></script>
+<script src="old/gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b2343"></script>
+<script src="old/gmt-refresh.js?v=20261215b2377"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {

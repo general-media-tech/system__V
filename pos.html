@@ -4153,6 +4153,7 @@ async function loadProducts() {
   }
   showLoad('⚡ تحميل البيانات المحفوظة...');
   allProducts = await _attachCachedImages(cached);
+  await new Promise(r => setTimeout(r, 0));   /* (POS-F58) الرسم بمهمّة لحاله */
   _finalizeProductsUI();
   hideLoad();
   /* (TASK-A0571 · المالك seq 970 «ما عم تشتغل إلا من بيانات الكاش المحلي») الذاكرة للفتح السريع فقط — والتحديث من الخادم فوراً ثمّ دورياً */
@@ -8902,7 +8903,7 @@ function renderProds() {
         <div style="position:absolute;top:5px;right:5px;background:#f59e0b;color:white;font-size:9px;font-weight:900;padding:2px 6px;border-radius:6px;z-index:3;">🔥 عرض</div>
         ${inCart ? '<div class="prod-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' : ''}
         ${imgSrc(p)
-          ? `<div class="prod-icon" style="border:2px solid #fbbf24;"><img src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph>🎁</div>'"></div>`
+          ? `<div class="prod-icon" style="border:2px solid #fbbf24;"><img loading="lazy" decoding="async" src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph>🎁</div>'"></div>`
           : `<div class="prod-icon-ph" style="font-size:28px;">🎁</div>`}
         <div class="prod-name" style="color:#92400e;font-weight:900;">${escH(p.name)}</div>
         ${p._offer_desc ? `<div style="font-size:9px;color:#5b6472;font-weight:600;line-height:1.4;margin-bottom:3px;">${escH(p._offer_desc.substring(0,60))}</div>` : ''}
@@ -8923,7 +8924,7 @@ function renderProds() {
       <div class="prod-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
       ${badge}
       ${imgSrc(p)
-        ? `<div class="prod-icon"><img src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>مكان الصورة</small></span></div>'"></div>`
+        ? `<div class="prod-icon"><img loading="lazy" decoding="async" src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>مكان الصورة</small></span></div>'"></div>`
         : `<div class="prod-icon-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>`}
       <div class="prod-name">${escH(p.name)}</div>${heldTag}
       <div class="prod-price">
@@ -8932,7 +8933,8 @@ function renderProds() {
       ${addBtn}
     </div>`;
   });
-  const FIRST = 90, STEP = 240;
+  /* (POS-F58 · seq 3120 «تعليق نقطة البيع») ٩٠ بطاقة ثمّ ٢٤٠ دفعة وحدة، وصورهم المحفوظة كلّها بتنفكّ سوا ⇐ الموبايل بيعلّق ٥ ثواني عند الدخول. هلّق اللي بالشاشة والباقي شوي شوي */
+  const FIRST = 36, STEP = 48;
   /* (B1860 «كل ما احدد منتج طيّرني لبرا» · سجلّ التجميد) كلّ «+» ومزامنة (٩٠ث) كانت تمسح الشبكة وترسمها من أوّل: القائمة بتنكمش لـ٩٠ بطاقة
      ⇐ الشاشة بتنطّ لمحلّ تاني، والصور كلّها بتنفكّ من جديد. نفس الفلتر ⇐ منبدّل البطاقات اللي تغيّرت بس، والباقي بيضلّ بمكانه. */
   const _ids = list.map(p => String(p.id));
@@ -14199,15 +14201,15 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2368"></script>
-<script src="gmt-selfcheck.js?v=20261215b2091"></script>
+<script src="gmt-pwa.js?v=20261215b2379"></script>
+<script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b2352"></script>
-<script src="gmt-nofab.js?v=20261029z4"></script>
+<script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2368"></script>
-<script src="gmt-refresh.js?v=20261215b2343"></script>
+<script src="gmt-whatsnew.js?v=20261215b2379"></script>
+<script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
 <script>
