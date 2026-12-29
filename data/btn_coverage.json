@@ -1,8 +1,8 @@
 {
  "summary": {
-  "buttons": 1541,
-  "covered": 861,
-  "uncovered": 680,
+  "buttons": 1544,
+  "covered": 863,
+  "uncovered": 681,
   "pct": 55.9
  },
  "pages": {
@@ -83,7 +83,7 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 192,
+   "buttons": 193,
    "covered": 110
   },
   "passwords.html": {
@@ -103,8 +103,8 @@
    "covered": 1
   },
   "purchase.html": {
-   "buttons": 103,
-   "covered": 45
+   "buttons": 104,
+   "covered": 46
   },
   "quote.html": {
    "buttons": 23,
@@ -211,8 +211,8 @@
    "covered": 14
   },
   "ما_يجب_شراؤه.html": {
-   "buttons": 16,
-   "covered": 12
+   "buttons": 17,
+   "covered": 13
   },
   "مراجعة_الأسعار_والمشتريات.html": {
    "buttons": 13,
