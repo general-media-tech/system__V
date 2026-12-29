@@ -30,6 +30,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(JSON.stringify(r.ch) === '["print","receipt","open"]' && r.op === 'orders.html?order=' + o1.id + '&do=receipt', 'أوردرٌ بإيصال ⇒ «📦 إيصال الشحن» (والملصق): ' + JSON.stringify(r));
   await ask(null); await pg.evaluate(() => document.querySelector('#cust-profile [data-cp-inv]').click()); await sleep(200);
   ok(/^pos\.html\?view=.*inv=INV-501/.test(await pg.evaluate(() => window.__opened.slice(-1)[0])), 'الضغط على فاتورة ⇒ تُفتح في نقطة البيع');
+  /* (SH-Y04) أيقونة 👤 المشتركة بتفتح نفس الملفّ، وبلا رقم ما بتطلع */
+  await pg.evaluate(() => { const p = document.getElementById('cust-profile'); if (p && p._gmtClose) p._gmtClose(); const d = document.createElement('div'); d.id = 'y04'; d.innerHTML = GMTCustFile.icon('+963933900001', 'نور'); document.body.appendChild(d); d.querySelector('[data-cust-file]').click(); });
+  await pg.waitForFunction(() => document.querySelector('#cust-profile [data-cp-ord]'), null, { timeout: 15000 }).catch(() => {});
+  ok(await pg.evaluate(() => !!document.querySelector('#cust-profile [data-cp-ord]')), '(SH-Y04) الأيقونة بتفتح ملف العميل (+963 = 09)');
+  ok(await pg.evaluate(() => GMTCustFile.icon('', 'x') === '' && GMTCustFile.icon('12', 'x') === ''), '(SH-Y04) بلا رقم صالح ما في أيقونة');
   const real = errs.filter(e => !/status of (400|401|404|406|409)|Failed to load resource/.test(e));
   ok(!real.length, 'ملف العميل: لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await browser.close();

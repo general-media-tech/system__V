@@ -549,7 +549,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-custfile.js?v=20261215b2229"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-invnote.js?v=20261215b1342" defer></script><!-- (LNS-F55 م١ · seq 2682) ملاحظات على الفاتورة -->
   <script src="gmt-invraise.js?v=20261215b1402" defer></script><!-- (LNS-F55 م٢ · seq 2727) رفع سعر قطعة -->
   <script src="gmt-invsearch.js?v=20261215b2141" defer></script><!-- (SH-F52 · seq 2671) بحث جوّا الفاتورة -->
@@ -2051,7 +2051,7 @@ function invoiceCardHtml(inv) {
           ${profitLabel ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:5px;background:${rc === 'rc-na' ? '#f1f5f9' : commBg};color:${rc === 'rc-na' ? '#475569' : borderColor};">${profitLabel}</span>` : ''}
         </div>
         <div style="font-size:11px;color:var(--text3);font-weight:700;">${dateStr} · ${timeStr}</div>
-        ${inv.customer_name ? `<div style="font-size:12px;font-weight:800;color:var(--text);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${escH(inv.customer_name)}</div>` : ''}
+        ${inv.customer_name ? `<div style="font-size:12px;font-weight:800;color:var(--text);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${escH(inv.customer_name)}${window.GMTCustFile ? GMTCustFile.icon(inv.customer_phone, inv.customer_name) : ''}</div>` : ''}
         ${inv.sale_type ? `<div style="font-size:10px;color:var(--text3);margin-top:1px;">🏷️ ${escH(inv.sale_type)}</div>` : ''}
         ${inv.cashier_name ? `<div style="font-size:10px;color:var(--text3);margin-top:1px;">👨‍💼 ${escH(inv.cashier_name)}</div>` : ''}
       </div>
@@ -2088,7 +2088,7 @@ function invoiceTableRowHtml(inv) {
   return `<tr onclick="openInvoiceDetail('${inv.id}')" style="cursor:pointer;border-right:3px solid ${borderColor};border-bottom:1px solid var(--border);"
     onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
     <td style="padding:9px 12px;font-weight:900;color:var(--red);">#${inv.inv_number}</td>
-    <td style="padding:9px 12px;font-weight:700;">${escH(inv.customer_name||'—')}</td>
+    <td style="padding:9px 12px;font-weight:700;">${escH(inv.customer_name||'—')}${window.GMTCustFile ? GMTCustFile.icon(inv.customer_phone, inv.customer_name) : ''}</td>
     <td style="padding:9px 12px;color:var(--text3);font-weight:700;">${dateStr}</td>
     <td style="padding:9px 12px;font-weight:700;">${escH(b?.display_name||inv.branch_name||inv.branch_key||'')}</td>
     <td style="padding:9px 12px;font-weight:900;">${Number(inv.total).toFixed(2)}$</td>
@@ -2150,7 +2150,7 @@ async function openInvoiceDetail(invId) {
 
   document.getElementById('modal-body').innerHTML = `
     <div data-adm-inv-head>
-      <div><small>الزبون</small><b>${inv.customer_name ? escH(inv.customer_name) : 'بلا اسم'}</b>${inv.customer_phone ? `<div dir="ltr" style="font-size:12px;color:var(--text2);text-align:right">${escH(inv.customer_phone)}</div>` : ''}</div>
+      <div><small>الزبون</small><b>${inv.customer_name ? escH(inv.customer_name) : 'بلا اسم'}</b>${window.GMTCustFile ? GMTCustFile.icon(inv.customer_phone, inv.customer_name) : ''}${inv.customer_phone ? `<div dir="ltr" style="font-size:12px;color:var(--text2);text-align:right">${escH(inv.customer_phone)}</div>` : ''}</div>
       <div><small>نقطة البيع</small><b>${escH(inv.branch_name||inv.branch_key)}</b>${inv.cashier_name ? `<div style="font-size:12px;color:var(--text2)">${escH(inv.cashier_name)}</div>` : ''}</div>
       <div><small>التاريخ</small><b>${dateStr}</b></div>
       ${(() => { const p = invProfit(inv), t = Math.abs(Number(inv.total)) || 0;   /* (POS-F52) نفس حساب الربح الوحيد — كلفة ناقصة ⇒ منقولها، ما منخترع رقم */
@@ -5316,177 +5316,8 @@ function renderCustomerList(searchId) {
   }).join('');
 }
 
-/* ══ ملف الزبون الموحّد (2026-08-26 · طلب المالك: «موجود بس مو موسّع — زبّطه») ══
-   كان يعرض عدد الفواتير والمجموع فقط. الآن يجمع **كل** ما يخصّ الزبون من:
-     • نقطة البيع (invoices + invoice_items)  — قاعدة MAIN
-     • الأوردرات (gmt_orders)                 — قاعدة MAIN
-     • الكفالات (warranties)                  — قاعدة WARRANTY
-   المفتاح: رقم الهاتف. قراءة فقط. */
+/* (SH-Y04) ملف الزبون الموحّد صار مكوّناً مشتركاً: gmt-custfile.js (openCustomerProfile · custProfileOrder) */
 function _normPhone(p){ return (window.GMTPhone ? GMTPhone.norm(p) : String(p||'').replace(/\D/g,'').replace(/^(00963|963|0)/,'')); }  /* يفوّض لـGMTPhone (المصدر الوحيد) */
-
-async function openCustomerProfile(phone, name) {
-  const key = _normPhone(phone);
-  const old = document.getElementById('cust-profile'); if (old) { if (old._gmtClose) old._gmtClose(); else old.remove(); }
-var _gmtM_SH_D04r_3 = GMTModal.open({ bare: true, id: 'cust-profile' });
-  const w = _gmtM_SH_D04r_3.el;
-  w.id = 'cust-profile';
-  /* GMTModal supplies the overlay wrapper. */
-  w.onclick = e => { if (e.target === w) _gmtM_SH_D04r_3.close(); };
-  const shell = (inner) => '<div style="background:var(--bg,#f8fafc);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0">' +
-    '<div style="background:#0f172a;color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:2">' +
-    '<div><div style="font-size:16px;font-weight:900">👤 ' + escH(name || '—') + '</div>' +
-    '<div style="font-size:11px;opacity:.7;font-weight:700;direction:ltr;text-align:right">' + escH(phone || '') + '</div></div>' +
-    '<button onclick="document.getElementById(\'cust-profile\')._gmtClose()" style="background:rgba(255,255,255,.15);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button></div>' +
-    '<div style="padding:14px 16px">' + inner + '</div></div>';
-  _gmtM_SH_D04r_3.body.innerHTML = shell('<div style="text-align:center;padding:30px;color:#5b6472;font-weight:700">⏳ جارٍ جمع ملف الزبون من كل الأقسام…</div>');
-  
-
-  /* (ADMIN-F06-R1) البحث بآخر 8 أرقام صار مفتاح اكتشاف فقط؛ لا نعرض أي سجلّ قبل مطابقة الرقم كاملاً بعد التطبيع.
-     كما تُقرأ الصفوف صفحةً صفحةً بدل حدّ 30/60 الذي كان يُسقط السجلّات القديمة من ملف العميل. */
-  const errors = [], suffix = key.slice(-8);
-  let invs = [], items = [], orders = [], warr = [];
-  if (!key || key.length < 8) errors.push('رقم الهاتف غير صالح لفتح ملف العميل.');
-  else {
-    try {
-      const rawInvs = await _sbAll('/rest/v1/invoices?customer_phone=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at,sale_type,payment_status,paid_amount,remaining_amount,cashier_name');
-      if (rawInvs.length >= 60000) throw new Error('تجاوزت الفواتير حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-      invs = rawInvs.filter(i => _normPhone(i.customer_phone) === key)
-        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-    } catch (e) { errors.push('فواتير نقطة البيع: ' + ((e && e.message) || 'تعذّر التحميل')); }
-    try {
-      const rawOrders = await _sbAll('/rest/v1/gmt_orders?phone=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=id,phone,serial_code,status,price,product,qty,shipping_company,tracking_number,created_at,entered_by,created_by,branch,invoice_id,invoice_number,receipt_img&order=created_at.desc');
-      if (rawOrders.length >= 60000) throw new Error('تجاوزت الأوردرات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-      orders = rawOrders.filter(o => _normPhone(o.phone) === key)
-        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-    } catch (e) { errors.push('أوردرات الشحن: ' + ((e && e.message) || 'تعذّر التحميل')); }
-    try {
-      const W = window.GMT_DB && GMT_DB.WARRANTY;
-      if (!W || !W.url || !W.key) throw new Error('اتصال قاعدة الكفالات غير مهيّأ');
-      const getW = GMTFetchAll.rest(W.url, { apikey: W.key, Authorization: 'Bearer ' + W.key });
-      const rawWarr = await GMTFetchAll(getW, '/rest/v1/warranties?phone_no=ilike.*' + encodeURIComponent(suffix) +
-        '*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry_date,created_at&order=created_at.desc');
-      if (rawWarr.length >= 60000) throw new Error('تجاوزت الكفالات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-      warr = rawWarr.filter(x => _normPhone(x.phone_no) === key)
-        .sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-    } catch (e) { errors.push('الكفالات: ' + ((e && e.message) || 'تعذّر التحميل')); }
-    if (invs.length) {
-      try {
-        const ids = invs.map(i => i.id);
-        for (let k = 0; k < ids.length; k += 80) {
-          const part = ids.slice(k, k + 80).map(encodeURIComponent).join(',');
-          const rows = await _sbAll('/rest/v1/invoice_items?invoice_id=in.(' + part + ')&select=invoice_id,product_id,product_name,qty,unit_price,total');
-          if (rows.length >= 60000) throw new Error('تجاوزت بنود الفواتير حدّ القراءة الآمن 60,000 صف؛ المشتريات غير مكتملة.');
-          items.push(...rows);
-        }
-      } catch (e) { errors.push('بنود الفواتير: ' + ((e && e.message) || 'تعذّر التحميل')); }
-    }
-  }
-
-  /* (ADM-X04) صور المنتجات تُقرأ بعد جلب البنود، بلا تأثير على الإجماليات أو الترتيب المالي. */
-  const _cpImgMap = await window.admProdImgs(items.map(it => it.product_id));
-
-  // ── الحساب ──
-  const f = n => (Number(n) || 0).toFixed(2);
-  const sales   = invs.filter(i => Number(i.total) > 0);
-  const refunds = invs.filter(i => Number(i.total) < 0);
-  const spent   = sales.reduce((s, i) => s + (Number(i.total) || 0), 0);
-  const refunded= Math.abs(refunds.reduce((s, i) => s + (Number(i.total) || 0), 0));
-  const unpaid  = invs.reduce((s, i) => s + (Number(i.remaining_amount) || 0), 0);
-  const ordTotal= orders.reduce((s, o) => s + (Number(o.price) || 0), 0);
-  const first   = [...invs, ...orders].map(x => x.created_at).filter(Boolean).sort()[0];
-  const last    = [...invs, ...orders].map(x => x.created_at).filter(Boolean).sort().pop();
-  // أكثر ما يشتريه
-  const byProd = {};
-  items.forEach(it => {
-    const k = it.product_name || '—';
-    byProd[k] = byProd[k] || { qty: 0, total: 0 };
-    byProd[k].qty += Number(it.qty) || 0; byProd[k].total += Number(it.total) || 0;
-  });
-  const top = Object.entries(byProd).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
-  const now = Date.now();
-  const activeW = warr.filter(x => x.expiry_date && new Date(x.expiry_date) > now).length;
-
-  const stat = (lbl, val, col) => '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px">' +
-    '<div style="font-size:10px;color:#5b6472;font-weight:800">' + lbl + '</div>' +
-    '<div style="font-size:16px;font-weight:900;color:' + col + '">' + val + '</div></div>';
-  const sec = (t) => '<div style="font-size:12px;font-weight:900;color:#0f172a;margin:16px 0 8px">' + t + '</div>';
-  const d = s => s ? new Date(s).toLocaleDateString('ar-SY') : '—';
-  const stAr = { pending:'⏳ بالانتظار', prepared:'📦 جاهز', shipped:'🚚 بالطريق', delivered:'📍 للتحصيل', completed:'✅ مكتمل', returned:'↩️ مرتجع' };
-  /* (TASK-0242 · المالك seq 164) «ملف العميل لازم يطلع عندي اوردرات وكل اوردر اكبس عليه يعطيني الفاتوره تبعيت الاوردر او الملصق ·
-     اذا مرتبط بفاتوره فيعطيني الفاتوره · ايصال شحن · شو اشترى من عندنا ومين ادخله انا مستخدم او اي نقطه تبيع»:
-     الصفوف قابلة للضغط · «أدخله: …» لكل فاتورة وأوردر · «🧾 كل ما اشتراه» بنداً بنداً بتاريخه ومن أدخله. */
-  window.__cpOrders = orders; window.__cpInvs = invs;
-  const row = (attr, left, right, sub) => '<button type="button" ' + attr + ' style="display:block;width:100%;text-align:right;padding:8px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font:inherit;font-size:12px;font-weight:700;cursor:pointer">' +
-    '<span style="display:flex;justify-content:space-between;gap:8px"><span>' + left + '</span><b>' + right + '</b></span>' + (sub ? '<span style="display:block;font-size:10.5px;color:#526077;font-weight:700;margin-top:2px">' + sub + '</span>' : '') + '</button>';
-  const invById = {}; invs.forEach(i => { invById[i.id] = i; });
-
-  let html = (errors.length ? '<div role="status" style="padding:9px 11px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;font-size:11px;font-weight:800;margin-bottom:10px">تعذّر تحميل بعض بيانات الملف؛ النتائج أدناه جزئية ولا تعتبر كشفاً كاملاً:<br>' + errors.map(escH).join('<br>') + '</div>' : '') +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-      stat('إجمالي مشترياته (نقطة البيع)', f(spent) + ' $', '#047857') +
-      stat('أوردرات الشحن', orders.length + ' · ' + f(ordTotal) + ' $', '#334155') +
-      stat('عدد الفواتير', sales.length + (refunds.length ? ' · ' + refunds.length + ' مرتجع' : ''), '#0f172a') +
-      stat('عليه (آجل غير مدفوع)', f(unpaid) + ' $', unpaid > 0 ? '#dc2626' : '#94a3b8') +
-      stat('الكفالات', warr.length + (activeW ? ' · ' + activeW + ' سارية' : ''), '#D5001C') +
-      stat('زبون منذ', d(first), '#475569') +
-    '</div>' +
-    (refunded > 0 ? '<div style="font-size:11px;color:#b91c1c;font-weight:800;margin-top:8px">↩️ مرتجعات بقيمة ' + f(refunded) + ' $</div>' : '') +
-    (last ? '<div style="font-size:11px;color:#526077;font-weight:700;margin-top:4px">آخر نشاط: ' + d(last) + '</div>' : '');
-
-  if (top.length) {
-    html += sec('🛍️ أكثر ما يشتريه');
-    html += top.map(([n, v]) => '<div style="display:flex;justify-content:space-between;padding:7px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font-size:12px;font-weight:700">' +
-      '<span>' + escH(n) + ' <span style="color:#526077">×' + v.qty + '</span></span><b>' + f(v.total) + ' $</b></div>').join('');
-  }
-  if (invs.length) {
-    html += sec('🧾 فواتير نقطة البيع (' + invs.length + ')');
-    html += invs.map(i => row('data-cp-inv="' + escH(i.id) + '"',
-      d(i.created_at) + ' · #' + escH(i.inv_number || '') + ' · ' + escH(i.sale_type || ''),
-      '<span style="color:' + (Number(i.total) < 0 ? '#dc2626' : '#0f172a') + '">' + f(i.total) + ' $</span>',
-      'أدخلها: ' + escH(i.cashier_name || '—') + ' · نقطة البيع: ' + escH(i.branch_name || i.branch_key || '—') + ' · اضغط لفتحها')).join('');
-  }
-  if (orders.length) {
-    html += sec('🚚 أوردرات الشحن (' + orders.length + ')');
-    html += orders.map(o => row('data-cp-ord="' + escH(o.id) + '"',
-      d(o.created_at) + ' · ' + escH(o.serial_code || '#' + o.id) + ' · ' + (stAr[o.status] || escH(o.status || '')),
-      f(o.price) + ' $',
-      escH(o.product || '') + (o.shipping_company ? ' · ' + escH(o.shipping_company) : '') + ' · أدخله: ' + escH(o.entered_by || o.created_by || '—') +
-      (o.invoice_number || o.invoice_id ? ' · 🧾 فاتورة #' + escH(o.invoice_number || '') : '') + ' · اضغط: الفاتورة · الملصق · الإيصال')).join('');
-  }
-  /* «شو اشترى من عندنا ومين ادخله» — كل بندٍ بتاريخه وفاتورته ومن أدخله (نقطة البيع) + أوردرات الشحن غير المفوترة */
-  const bought = items.map(it => { const i = invById[it.invoice_id] || {}; return { at: i.created_at, what: it.product_name || '—', qty: Number(it.qty) || 0, total: Number(it.total) || 0,
-      image: _cpImgMap[String(it.product_id)] || '', who: (i.cashier_name || '—') + ' · ' + (i.branch_name || i.branch_key || ''), ref: '#' + (i.inv_number || ''), refund: Number(i.total) < 0 }; })
-    .concat(orders.filter(o => !o.invoice_id && !o.invoice_number && o.status !== 'returned').map(o => ({ at: o.created_at, what: o.product || '—', qty: Number(o.qty) || 1, total: Number(o.price) || 0,
-      image: '', who: (o.entered_by || o.created_by || '—') + ' · أوردر شحن', ref: o.serial_code || '#' + o.id, refund: false })))
-    .sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
-  if (bought.length) {
-    html += sec('🧾 كل ما اشتراه (' + bought.length + ')');
-    html += bought.map(x => '<div data-cp-bought style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font-size:12px;font-weight:700">' +
-      window.admThumb(x.image) + '<div style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><span>' + escH(x.what) + ' <span style="color:#526077">×' + x.qty + '</span>' + (x.refund ? ' <span style="color:#dc2626">(مرتجع)</span>' : '') + '</span><b>' + f(x.total) + ' $</b></span>' +
-      '<span style="display:block;font-size:10.5px;color:#526077;margin-top:2px">' + d(x.at) + ' · ' + escH(x.ref) + ' · أدخله: ' + escH(x.who) + '</span></div></div>').join('');
-  }
-  if (warr.length) {
-    html += sec('🛡️ الكفالات (' + warr.length + ')');
-    html += warr.map(x => {
-      const alive = x.expiry_date && new Date(x.expiry_date) > now;
-      return '<div style="padding:7px 10px;background:#fff;border:1px solid #f1f5f9;border-radius:9px;margin-bottom:4px;font-size:12px;font-weight:700">' +
-        escH(x.product_name || '—') + (x.serial_no ? ' <span style="color:#526077">· ' + escH(x.serial_no) + '</span>' : '') +
-        '<div style="font-size:10px;margin-top:2px;color:' + (alive ? '#047857' : '#94a3b8') + '">' +
-        (alive ? '✅ سارية حتى ' : '⏹️ منتهية ') + d(x.expiry_date) + ' · ' + escH(x.short_id || '') + '</div></div>';
-    }).join('');
-  }
-  if (!invs.length && !orders.length && !warr.length && !errors.length) {
-    html += '<div style="text-align:center;padding:24px;color:#5b6472;font-weight:700">لا توجد مشتريات أو أوردرات أو كفالات مسجّلة لهذا الرقم</div>';
-  }
-  _gmtM_SH_D04r_3.body.innerHTML = shell(html);
-  w.addEventListener('click', e => {
-    const bi = e.target.closest('[data-cp-inv]');
-    if (bi) { const i = invById[bi.getAttribute('data-cp-inv')]; if (i) window.open('pos.html?' + new URLSearchParams({ view: String(i.id), inv: String(i.inv_number || '') }).toString(), '_blank'); return; }
-    const bo = e.target.closest('[data-cp-ord]'); if (bo) custProfileOrder(bo.getAttribute('data-cp-ord'));
-  }, true);   // التقاط: محتوى الملف يوقف الانتشار (كي لا يُغلقه الضغط داخله)
-}
-window.openCustomerProfile = openCustomerProfile;
 /* (TASK-0244 · المالك seq 164) «زامن جهات الاتصال من كل مكان … الاوردرات القديمه او في الفواتير القديمه … كل شيء ناقص رجع ضيفه … لازم
    نحتفظ في العملاء يكون عندنا قاعده»: يجمع الزبائن من أوردرات الشحن (كلّها) وفواتير نقطة البيع (كلّها) والكفالات (قاعدة الكفالات)،
    ويضيف لسجلّ العملاء من ليس فيه برقمه — بالاسم الأحدث وآخر عنوان شحن ونقطة البيع. لا يحذف ولا يكتب فوق عميلٍ موجود (ignore-duplicates).
@@ -5549,22 +5380,6 @@ async function syncCustomersEverywhere() {
   }
 }
 window.syncCustomersEverywhere = syncCustomersEverywhere;
-/* (TASK-0242) الضغط على أوردر في ملف العميل: فاتورته (إن كان مرتبطاً) · الملصق/ورقة الأوردر للطباعة · إيصال الشحن · فتح الأوردر */
-async function custProfileOrder(id) {
-  const o = (window.__cpOrders || []).find(x => String(x.id) === String(id)); if (!o) return;
-  const ch = [];
-  if (o.invoice_id || o.invoice_number) ch.push({ k: 'inv', t: '🧾 فاتورته #' + (o.invoice_number || ''), pri: 1 });
-  ch.push({ k: 'print', t: '🏷️ الملصق / ورقة الأوردر — طباعة' });
-  if (o.receipt_img) ch.push({ k: 'receipt', t: '📦 إيصال الشحن' });
-  ch.push({ k: 'open', t: '📂 افتح الأوردر في الأوردرات' });
-  const k = await GMTAsk.choose((o.serial_code || '#' + o.id) + ' · ' + (o.product || '') + '\n' + (o.shipping_company || '') + (o.tracking_number ? ' · ' + o.tracking_number : '') + ' · أدخله: ' + (o.entered_by || o.created_by || '—'),
-    { title: '🚚 أوردر الشحن', choices: ch, cancelText: 'إغلاق' });
-  if (!k) return;
-  if (k === 'inv') { window.open('pos.html?' + new URLSearchParams({ view: String(o.invoice_id || ''), inv: String(o.invoice_number || ''), order: String(o.id) }).toString(), '_blank'); return; }
-  window.open('orders.html?' + new URLSearchParams({ order: String(o.id), do: k }).toString(), '_blank');
-}
-window.custProfileOrder = custProfileOrder;
-
 async function toggleBlockCustomer(custId, block, name) {
   /* SH-F08: حظر/رفع الحظر قابل للعكس تماماً (حقل واحد) ⇒ فوراً + «↶ تراجع ١٠ث»؛ بدون المكوّن ⇒ التأكيد القديم عبر _adminAct */
   const c = allCustomers.find(x => String(x.id) === String(custId));
@@ -8742,14 +8557,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2227"></script>
+<script src="gmt-pwa.js?v=20261215b2229"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2114"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b2227"></script>
+<script src="gmt-whatsnew.js?v=20261215b2229"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
