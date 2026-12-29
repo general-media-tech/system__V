@@ -4749,10 +4749,10 @@ function _pkgScene(p){
         const x = by[String(pt.id)]; if (!x) return;   /* القطعة انشالت من الباقة ⇒ نقطتها ما بتبيّن */
         const sid = _pkgItemSid(x), sp = sid && (store.products || []).find(q => String(q.id) === sid), id = sid || 'inv:' + x.id;
         if (!list.some(q => String(q.id) === id)) list.push(Object.assign({}, sp || {}, { id, name: x.name, short_name: '', price: x.price, images: [_pkgItemImg(x)], _x: x, _sp: sp || null, options: (sp && sp.options) || [] }));
-        pts.push({ x: pt.x, y: pt.y, id });
+        pts.push({ x: pt.x, y: pt.y, r: pt.r, id });
     });
     const keep = host.innerHTML, img = (p.ownImgs || p.images)[0];
-    const n = GMTScene.view(host, { on: true, title: p.name, img, ratio: p.scene.ratio, points: pts }, { products: list, cardHost, lone: q => !q._sp,
+    const n = GMTScene.view(host, { on: true, title: p.name, img, ratio: p.scene.ratio, points: pts }, { products: list, cardHost, tour: String(p.id), lone: q => !q._sp,
         price: q => smU(q.price, pidOfId(q._sp ? q.id : '')) + (q._x.qty > 1 ? ' × ' + q._x.qty : ''), hint: 'اضغط على أيّ قطعة في الصورة',
         open: id => _openPkgItem(id), add: q => _quickAddToCart(q._sp), state: q => q._sp ? gmtStockState(q._sp) : '', tap: () => _pkgZoom(0),
         all: { label: 'أضف الباقة للسلّة — ' + _pkgMoney(p.price), run: () => addPackageToCart(p.id) } });
