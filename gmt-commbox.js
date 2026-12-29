@@ -46,7 +46,7 @@
       m.setBody(squares(G.sum, f) + (X.length ? X.map(function (x) {
         var c = C[x.st], i = x.inv;
         return '<div data-cb-row="' + x.st + '" style="display:flex;gap:10px;align-items:center;border:1.5px solid ' + c[3] + ';background:' + c[2] + ';border-radius:12px;padding:9px 12px;margin-bottom:7px"><span style="flex:1;min-width:0;font-weight:800;font-size:13px;overflow-wrap:anywhere">' +
-          esc(bn(x.branch)) + ' · ' + (i ? 'فاتورة ' + esc(i.inv_number || '') : 'عمولة بلا فاتورة') + (i && i.customer_name ? ' · ' + esc(i.customer_name) : '') +
+          esc(bn(x.branch)) + ' · ' + (i ? 'فاتورة ' + esc(i.inv_number || '') : 'عمولة بلا فاتورة') + (i && i.customer_name ? ' · ' + esc(i.customer_name) + (window.GMTCustFile ? GMTCustFile.icon(i.customer_phone, i.customer_name) : '') : '') +
           '<small style="display:block;font-size:11.5px;font-weight:700;color:' + c[1] + '">' + c[0] + (x.from ? ' ' + x.from : '') + ' · ' + esc(x.at ? new Date(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' }) : '') + (x.who ? ' · ' + esc(x.who) : '') + '</small></span><b dir="ltr" style="color:' + c[1] + ';white-space:nowrap">' + money(x.sum) + '</b></div>';
       }).join('') : '<div style="padding:18px;text-align:center;font-weight:800;color:#64748b">ما في عمولات هون</div>'));
       [].forEach.call(m.body.querySelectorAll('[data-commsq]'), function (b) { b.onclick = function (e) { e.stopPropagation(); var k = b.dataset.commsq; f = f === k ? '' : k; draw(); var n = m.body.querySelector('[data-commsq="' + k + '"]'); if (n) n.focus({ preventScroll: true }); }; });

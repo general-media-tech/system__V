@@ -150,7 +150,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2239"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
 <script src="gmt-fx.js?v=20261215b1964"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b1941"></script><!-- (ACC-D14) سعر الصرف المركزي -->
@@ -169,7 +169,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
-  <script src="gmt-notify.js?v=20261215b2114" defer></script>
+  <script src="gmt-notify.js?v=20261215b2239" defer></script>
   <script src="gmt-push.js?v=20261215b1915" defer></script>
   <script src="gmt-inbox.js?v=20261215b2121" defer></script>
 <script src="gmt-endpoint.js?v=20261215b1522"></script>
@@ -178,9 +178,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-carrier-profile.js?v=20261220a1"></script>
 <script src="gmt-satlabel.js?v=20261213ord04"></script>
 <script src="gmt-trackfix.js?v=20261214ord46"></script>
-<script src="gmt-mufti-bank.js?v=20261127b45"></script>
+<script src="gmt-mufti-bank.js?v=20261215b2239"></script>
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
-<script src="gmt-mufti-review.js?v=20261215b785" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
+<script src="gmt-mufti-review.js?v=20261215b2239" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
 <script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
@@ -2241,7 +2241,7 @@ function render() {
         lateList.innerHTML = lateOrders.map(({o, days, type, reason}) => `
             <div class="flex justify-between items-center bg-white rounded-xl px-3 py-2 border border-amber-100 cursor-pointer hover:border-amber-300 transition-colors" onclick="closeModal('followUpModal'); openEditModal(${o.id})">
                 <div>
-                    <span class="text-xs font-black text-gray-700">${escH(o.name)}</span>
+                    <span class="text-xs font-black text-gray-700">${escH(o.name)}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}</span>
                     <span class="text-[10px] text-gray-400 mr-2">${escH(o.phone||'')}</span>
                     <div class="text-[10px] text-amber-700 font-bold">سبب المتابعة: ${escH(reason||'')}</div>
                 </div>
@@ -2621,7 +2621,7 @@ function cardHTML(o) {
             : (o.entered_by ? `<div class="mb-1"><span style="background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;padding:2px 7px;font-size:9px;font-weight:800;color:#374151;">👨‍💼 ${escH(o.entered_by)}</span></div>` : '')}
         <div class="flex justify-between items-start mb-3 pl-6">
             <div>
-                <h4 class="font-black text-gray-800 text-sm flex items-center gap-1.5 flex-wrap">${escH(o.name)}${notifyDots(o)}${window.GMTOrderPick ? GMTOrderPick.chip(o) : ''}</h4>
+                <h4 class="font-black text-gray-800 text-sm flex items-center gap-1.5 flex-wrap">${escH(o.name)}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}${notifyDots(o)}${window.GMTOrderPick ? GMTOrderPick.chip(o) : ''}</h4>
                 <p class="text-[10px] text-gray-400 font-bold">${escH(o.phone||'')}</p>
             </div>
             <div class="shrink-0 text-left">${orderAmountHTML(o, c.text)}${window.GMTPrepaid ? GMTPrepaid.chip(o) : ''}</div>
@@ -3070,7 +3070,7 @@ async function custSuggest(val){
       if(!uniq.length){ box.classList.add('hidden'); box.innerHTML=''; return; }
       box.innerHTML = (offline ? '<div class="px-3 py-1.5 text-[10px] font-black text-amber-700 bg-amber-50 border-b border-amber-100">📴 لا اتصال — اقتراحات من الذاكرة المحلية</div>' : '') + uniq.map((o,i) =>
         `<button type="button" onclick="pickCust(${i})" class="w-full text-right px-3 py-2.5 hover:bg-red-50 border-b border-gray-50 last:border-0 flex flex-col gap-0.5">
-           <span class="text-sm font-black text-gray-800">${escHtmlOrders(o.name||'—')}</span>
+           <span class="text-sm font-black text-gray-800">${escHtmlOrders(o.name||'—')}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}</span>
            <span class="text-[11px] text-gray-400 font-bold">${escHtmlOrders(o.phone||'')}${o.address?' · '+escHtmlOrders(o.address):''}</span>
          </button>`).join('');
       box.classList.remove('hidden');
@@ -4447,7 +4447,7 @@ window.renderSelectEditList = () => {
         ? filtered.map(o => `
             <div onclick="openEditModal(${o.id})" class="bg-white p-4 rounded-xl cursor-pointer border border-gray-100 shadow-sm hover:border-red hover:shadow-md transition-all flex justify-between items-center group">
                 <div>
-                    <p class="font-black text-sm text-gray-800 group-hover:text-red transition-colors">${escH(o.name)}</p>
+                    <p class="font-black text-sm text-gray-800 group-hover:text-red transition-colors">${escH(o.name)}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}</p>
                     <p class="text-[11px] font-bold text-gray-500">${escH(o.phone||'')} · ${escH(o.product||'')}</p>
                 </div>
                 <div class="text-left">
@@ -6683,7 +6683,7 @@ window.openCarrierRemits = async (company0) => {
             <select data-rm-co class="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold bg-white">${allCo.length ? allCo.map(c => `<option ${c === cur ? 'selected' : ''}>${esc2(c)}</option>`).join('') : '<option>— ما في شركة —</option>'}</select>
             <div class="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
               <p class="text-[11px] font-black text-gray-700">أوردرات «بانتظار التحصيل» لهالشركة (${cand.length}) — علّم اللي غطّتها الحوالة:</p>
-              ${cand.length ? cand.map(o => `<label class="flex items-center justify-between gap-2 text-[11px] font-bold border-b border-gray-50 pb-1"><span><input type="checkbox" data-rm-o="${o.id}" ${sel[o.id] ? 'checked' : ''}> #${esc2(o.serial_code || o.order_number || o.id)} · ${esc2(o.name || '')}</span><span>$${f2(orderDue(o))}</span></label>`).join('') : '<p class="text-[11px] text-gray-400 font-bold">ما في أوردرات بانتظار حوالة لهالشركة.</p>'}
+              ${cand.length ? cand.map(o => `<label class="flex items-center justify-between gap-2 text-[11px] font-bold border-b border-gray-50 pb-1"><span><input type="checkbox" data-rm-o="${o.id}" ${sel[o.id] ? 'checked' : ''}> #${esc2(o.serial_code || o.order_number || o.id)} · ${esc2(o.name || '')}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}</span><span>$${f2(orderDue(o))}</span></label>`).join('') : '<p class="text-[11px] text-gray-400 font-bold">ما في أوردرات بانتظار حوالة لهالشركة.</p>'}
               ${cand.length ? '<button type="button" data-rm-all class="text-[10px] font-black text-blue-600">تحديد الكلّ</button>' : ''}
             </div>
             <div class="bg-white rounded-xl border border-gray-100 p-3 space-y-2">
@@ -6807,7 +6807,7 @@ function stuckReservations(now) {
     return (reservations || []).map(x => { const ar = x.status === 'arrived', d = Math.floor((now - new Date((ar && (x.notified_arrival_at || x.updated_at)) || x.created_at).getTime()) / 86400000);
         if (!((ar && d >= 3) || (x.status === 'reserved' && d >= 14))) return null;
         return { days: d, html: '<div class="order-card card-shadow relative" data-stuck-res="' + escH(x.id) + '">' + lateStripHTML(d, ar ? 'القطعة وصلت والزبون ما استلمها' : 'محجوزة بعربون والقطعة ما وصلت', ar ? 'اتّصل بالزبون يستلمها ويدفع الباقي' : 'شوف إيمت بتوصل القطعة وخبّر الزبون') +
-            '<h4 class="font-black text-gray-800 text-sm">' + escH(x.name || x.customer_name || '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(x.item || x.product_name || '') + '</p><button type="button" onclick="openReservationsPanel()" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">🔖 افتح الحجوزات</button></div>' }; }).filter(Boolean).sort((a, b) => b.days - a.days);
+            '<h4 class="font-black text-gray-800 text-sm">' + escH(x.name || x.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(x.phone || x.customer_phone, x.name || x.customer_name) : '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(x.item || x.product_name || '') + '</p><button type="button" onclick="openReservationsPanel()" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">🔖 افتح الحجوزات</button></div>' }; }).filter(Boolean).sort((a, b) => b.days - a.days);
 }
 function paintKinds(groups, late, now) {
     if (!_resLoaded) { _resLoaded = true; setTimeout(() => sbGetReservations().then(r => { reservations = r || []; renderBg(); }).catch(() => {}), 1500); }
@@ -6949,7 +6949,7 @@ function renderFollowUpList() {
             <div onclick="openFollowUpDetail(${o.id})" class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm cursor-pointer hover:border-amber-400 hover:shadow-md transition-all active:scale-[0.98]">
                 <div class="flex justify-between items-start gap-3">
                     <div class="flex-1 min-w-0">
-                        <p class="font-black text-sm text-gray-800">${escH(o.name)}</p>
+                        <p class="font-black text-sm text-gray-800">${escH(o.name)}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''}</p>
                         <p class="text-[11px] font-bold text-gray-500 mt-0.5">${escH(o.phone||'')}</p>
                         <p class="text-[10px] text-gray-400 mt-0.5 truncate">📦 ${escH(prodSummary)}</p>
                         ${o.tracking_number ? `<p class="text-[10px] font-black text-amber-600 mt-0.5">${isDriverCo(o.shipping_company) ? '📞 ' : '🔖 '}${escH(o.tracking_number)}</p>` : ''}
@@ -7507,7 +7507,7 @@ async function collMissLoad() {
 }
 function collMissCards() {
     return _collMiss.map(id => orders.find(o => o.id == id)).filter(o => o && o.status === 'completed').map(o => '<div class="order-card card-shadow relative" data-coll-miss="' + escH(o.id) + '">' + lateStripHTML(0, 'مكتوب «تم التحصيل» و' + fxM(collectOf(o)) + ' ما دخلت الصندوق', 'اكبس «سجّلها بالصندوق»') +
-        '<h4 class="font-black text-gray-800 text-sm">' + escH(o.name || '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(o.serial_code || '#' + o.id) + (o.branch ? ' · ' + escH(o.branch) : '') + '</p><button type="button" onclick="collFix(this,' + Number(o.id) + ')" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">سجّلها بالصندوق</button></div>');
+        '<h4 class="font-black text-gray-800 text-sm">' + escH(o.name || '') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(o.serial_code || '#' + o.id) + (o.branch ? ' · ' + escH(o.branch) : '') + '</p><button type="button" onclick="collFix(this,' + Number(o.id) + ')" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">سجّلها بالصندوق</button></div>');
 }
 window.collFix = async (b, id) => {
     const o = orders.find(x => x.id == id);
@@ -9062,7 +9062,7 @@ function vsCardHTML(o) {
     const when = o.shipped_at ? new Date(o.shipped_at).toLocaleDateString('en-GB') : '—';
     const st = { pending: 'جديد', prepared: 'محضّرة', shipped: 'في الطريق', delivered: 'بانتظار التحصيل', completed: 'تم التحصيل', returned: 'مرتجع' }[o.status] || o.status;
     return '<div class="border border-gray-200 rounded-2xl p-3 bg-white">' +
-        '<div class="flex justify-between items-start gap-2"><p class="font-black text-sm text-gray-800">' + escH(o.name || '') + '</p>' +
+        '<div class="flex justify-between items-start gap-2"><p class="font-black text-sm text-gray-800">' + escH(o.name || '') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : '') + '</p>' +
         '<span class="text-[10px] font-black bg-gray-100 text-gray-600 rounded-full px-2 py-0.5 shrink-0">' + escH(st) + '</span></div>' +
         '<p class="text-[11px] font-bold text-gray-500 mt-0.5">' + escH(orderDestination(o) || '—') + '</p>' +
         '<p class="text-[11px] font-bold text-gray-500">📅 ' + escH(when) + ' · 💵 $' + escH(collectOf(o).toLocaleString()) +
@@ -11782,7 +11782,7 @@ var _gmtM_SH_D04p_4 = GMTModal.open({ bare: true, id: 'gmt-linked-sheet' });
     _gmtM_SH_D04p_4.body.innerHTML = `<div style="width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -14px 44px rgba(2,6,23,.2)">
         <div style="width:40px;height:4px;border-radius:2px;background:rgba(15,18,25,.14);margin:0 auto 10px"></div>
         <div style="font-size:16px;font-weight:900;color:#0f1219">🔗 مرتبط بفاتورة #${escH(String(inv))}</div>
-        <div style="font-size:12.5px;color:#5b6472;margin:2px 0 8px">${escH(o.name || '')} · كلّ خيار يمرّ بمرتجع الفاتورة في نقطة البيع، فيعود المخزون وتنعكس العمولة.</div>
+        <div style="font-size:12.5px;color:#5b6472;margin:2px 0 8px">${escH(o.name || '')}${window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''} · كلّ خيار يمرّ بمرتجع الفاتورة في نقطة البيع، فيعود المخزون وتنعكس العمولة.</div>
         ${btn('none', '↩︎ مرتجع الفاتورة', 'كلّياً أو جزئياً — ولو كان الأوردر قد شُحن')}
         ${btn('edit', '✎ مرتجع + فكّ الارتباط ⇐ تعديل', 'بعد المرتجع الكامل يُفتح الأوردر لتعديل الاسم أو الرقم أو أيّ شيء')}
         ${btn('reinvoice', '🧾 مرتجع + فكّ الارتباط ⇐ فاتورة جديدة', 'الفاتورة القديمة تصير مرتجعاً، والأوردر يعود جاهزاً لفاتورةٍ جديدة')}
@@ -12950,7 +12950,7 @@ function buildOrderSheetHTML(o, withPrint, cur) {
           /* (2026-09-27 · طلب المالك) «خلّي النصّ يبدو أصغر — طبعاً عدا الاسم
              والرقم، هذول أساسيات ما لازم يصغروا». الوسم `keep` يُعفيهما من كل
              مستويات الضغط: من يقرأ الملصق على الطرد يحتاجهما قبل كل شيء. */
-          cell(ico.user,  'اسم الزبون',    escH(o.name || '—'), 'keep') +
+          cell(ico.user,  'اسم الزبون',    escH(o.name || '—') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : ''), 'keep') +
           cell(ico.phone, 'رقم الهاتف',    '<span class="ltr">' + escH(o.phone || '—') + '</span>', 'keep') +
           cell(ico.pin,   'عنوان التسليم', escH(orderArea(o) || '—')) +
           cell(ico.bldg,  'فرع الإرسال',   escH(o.branch || '—')) +
@@ -13079,7 +13079,7 @@ window.openBulkPrint = () => {
     var rows = list.map(function (o) {
         return '<label class="flex items-center gap-3 px-4 py-3 border-b border-gray-50 cursor-pointer hover:bg-gray-50">' +
             '<input type="checkbox" class="bp-chk w-4 h-4 accent-[#D5001C]" value="' + o.id + '" checked>' +
-            '<span class="flex-1"><span class="block text-[13px] font-black text-gray-800">' + escH(o.name || '—') + '</span>' +
+            '<span class="flex-1"><span class="block text-[13px] font-black text-gray-800">' + escH(o.name || '—') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : '') + '</span>' +
             '<span class="block text-[10px] text-gray-400 font-bold">' + escH(o.serial_code || '#' + o.id) +
             ' · ' + escH(o.branch || '') + ' · ' + fxM(orderValue(o)) + (slipDone()[o.id] ? ' · 🏷️ طُبع ملصقه' : '') + '</span></span>' +
             '<span class="text-[10px] font-black px-2 py-1 rounded-lg ' +
@@ -13623,14 +13623,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2237"></script>
+<script src="gmt-pwa.js?v=20261215b2239"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2114"></script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2237"></script>
+<script src="gmt-whatsnew.js?v=20261215b2239"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

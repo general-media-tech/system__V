@@ -452,7 +452,7 @@ say('اختار فاتورة المبيع (الأكتر تطابقاً أوّل�
 box.innerHTML = '<div style="display:grid;gap:6px;margin-top:6px">' + rows.map(function (x) {
 var v = x.v, d = String(v.created_at || '').slice(0, 10);
 return '<button type="button" data-r="ret-pick" data-inv="' + esc(v.id) + '" style="text-align:right;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-family:inherit;cursor:pointer">' +
-'<b>فاتورة #' + esc(v.inv_number || v.id) + '</b> · ' + esc(v.customer_name || 'زبون نقدي') + ' · ' + esc(d) +
+'<b>فاتورة #' + esc(v.inv_number || v.id) + '</b> · ' + esc(v.customer_name || 'زبون نقدي') + (window.GMTCustFile ? GMTCustFile.icon(v.customer_phone, v.customer_name) : '') + ' · ' + esc(d) +
 '<div style="font-size:12px;color:#5b6472">فيها ' + x.kinds + ' من ' + ids.length + ' صنف · ' + x.pcs + ' قطعة بترجع · الإجمالي $' + (Number(v.total) || 0).toFixed(2) + '</div></button>';
 }).join('') + '</div>';
 return [3, 8];
