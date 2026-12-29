@@ -1486,11 +1486,11 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-core.js?v=20261215b2239"></script><script src="old/gmt-custfile.js?v=20261215b2239"></script><script src="old/gmt-dbmove.js?v=20261215b1575"></script>
+      <script src="old/gmt-core.js?v=20261215b2239"></script><script src="old/gmt-custfile.js?v=20261215b2249"></script><script src="old/gmt-dbmove.js?v=20261215b1575"></script>
   <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
-<script src="old/gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
+<script src="old/gmt-custpick.js?v=20261215b2249" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-names-en.js?v=20261215b2227"></script><script src="old/gmt-invoice-tpl.js?v=20261215b2104"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
 <script src="old/gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="old/gmt-bidi.js?v=20261007z"></script>
@@ -1505,7 +1505,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-undo.js?v=20261220a2" defer></script>
   <script src="old/gmt-custcache.js?v=20261016a" defer></script>
 <script src="old/gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09b) قاموس مصادر الزبائن -->
-<script src="old/gmt-custsync.js?v=20261213a114"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
+<script src="old/gmt-custsync.js?v=20261215b2249"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
 <script src="old/gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="old/gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
@@ -18841,11 +18841,11 @@ return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
 _d.trys.push([0, 5, , 12]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?or=(name.ilike.*").concat(encodeURIComponent(val), "*,phone.ilike.*").concat(encodeURIComponent(val), "*)&select=id,name,phone,is_blocked,branch_key&order=name&limit=30"), { headers: sbHeaders() }, 4000)];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?or=(name.ilike.*").concat(encodeURIComponent(val), "*,phone.ilike.*").concat(encodeURIComponent(val), "*,phone2.ilike.*").concat(encodeURIComponent(val), "*)&select=id,name,phone,phone2,is_blocked,branch_key&order=name&limit=30"), { headers: sbHeaders() }, 4000)];
 case 1:
 r = _d.sent();
 if (!!r.ok) return [3, 3];
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?or=(name.ilike.*").concat(encodeURIComponent(val), "*,phone.ilike.*").concat(encodeURIComponent(val), "*)&select=id,name,phone,is_blocked&order=name&limit=8"), { headers: sbHeaders() }, 4000)];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?or=(name.ilike.*").concat(encodeURIComponent(val), "*,phone.ilike.*").concat(encodeURIComponent(val), "*,phone2.ilike.*").concat(encodeURIComponent(val), "*)&select=id,name,phone,phone2,is_blocked&order=name&limit=8"), { headers: sbHeaders() }, 4000)];
 case 2:
 r = _d.sent();
 _d.label = 3;
@@ -18960,14 +18960,14 @@ return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 _b.trys.push([0, 4, , 5]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?is_blocked=eq.true&select=phone"), { headers: sbHeaders() }, 6000)];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?is_blocked=eq.true&select=phone,phone2"), { headers: sbHeaders() }, 6000)];
 case 1:
 r = _b.sent();
 if (!r.ok) return [3, 3];
 return [4, r.json()];
 case 2:
 data = _b.sent();
-_blockedCustomers = new Set((data || []).map(function (c) { return _normPhoneBL(c.phone); }).filter(Boolean));
+_blockedCustomers = new Set((data || []).flatMap(function (c) { return [c.phone, c.phone2]; }).filter(Boolean).map(_normPhoneBL).filter(Boolean));
 _b.label = 3;
 case 3:
 _customersLoaded = true;
@@ -19019,7 +19019,7 @@ case 2:
 _b.sent();
 _p09 = GMTCust.phone09(phone);
 if (!(_p09 && invoiceId)) return [3, 4];
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?phone=eq.").concat(_p09), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }), body: JSON.stringify({ last_invoice: invoiceId }) }, 6000).catch(function () { })];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?or=(phone.eq.").concat(_p09, ",phone2.eq.").concat(_p09, ")"), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }), body: JSON.stringify({ last_invoice: invoiceId }) }, 6000).catch(function () { })];
 case 3:
 _b.sent();
 _b.label = 4;
@@ -19090,14 +19090,14 @@ return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
 _d.trys.push([0, 3, , 4]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?phone=ilike.*").concat(encodeURIComponent(key), "*&select=name,phone,is_blocked&limit=5"), { headers: sbHeaders() }, 4000)];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_customers?or=(phone.ilike.*").concat(encodeURIComponent(key), "*,phone2.ilike.*").concat(encodeURIComponent(key), "*)&select=name,phone,phone2,is_blocked&limit=5"), { headers: sbHeaders() }, 4000)];
 case 1:
 r = _d.sent();
 if (!r.ok)
 return [2];
 return [4, r.json()];
 case 2:
-data = ((_d.sent()) || []).filter(function (c) { return _d9(c.phone) === key; });
+data = ((_d.sent()) || []).filter(function (c) { return _d9(c.phone) === key || (c.phone2 && _d9(c.phone2) === key); });
 if (!(data === null || data === void 0 ? void 0 : data.length))
 return [2];
 try {

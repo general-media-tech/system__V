@@ -85,7 +85,8 @@ return '<button type="button" data-cust-file="' + esc(phone || '') + '" data-cus
 }
 function openCustomerProfile(phone, name) {
 return __awaiter(this, void 0, void 0, function () {
-var key, old, _gmtM_SH_D04r_3, w, shell, errors, suffix, invs, items, orders, warr, rawInvs, e_2, rawOrders, e_3, W, getW, rawWarr, e_4, ids, k, part, rows, e_5, _cpImgMap, _a, f, sales, refunds, spent, refunded, unpaid, ordTotal, first, last, byProd, top, now, activeW, stat, sec, d, stAr, row, invById, html, bought;
+var key, old, _gmtM_SH_D04r_3, w, shell, errors, keys, sfx, e_2, sameP, many, invs, items, orders, warr, rawInvs, e_3, rawOrders, e_4, W, getW_1, rawWarr, e_5, ids, k, part, rows, e_6, _cpImgMap, _a, f, sales, refunds, spent, refunded, unpaid, ordTotal, first, last, byProd, top, now, activeW, stat, sec, d, stAr, row, invById, html, bought;
+var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -109,96 +110,155 @@ shell = function (inner) { return '<div style="background:var(--bg,#f8fafc);widt
 '<button onclick="document.getElementById(\'cust-profile\')._gmtClose()" style="background:rgba(255,255,255,.15);border:0;color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px;cursor:pointer">✕</button></div>' +
 '<div style="padding:14px 16px">' + inner + '</div></div>'; };
 _gmtM_SH_D04r_3.body.innerHTML = shell('<div style="text-align:center;padding:30px;color:#5b6472;font-weight:700">⏳ جارٍ جمع ملف الزبون من كل الأقسام…</div>');
-errors = [], suffix = key.slice(-8);
-invs = [], items = [], orders = [], warr = [];
-if (!(!key || key.length < 8)) return [3, 1];
-errors.push('رقم الهاتف غير صالح لفتح ملف العميل.');
-return [3, 17];
+errors = [];
+keys = new Set([key]);
+if (!(key && key.length >= 8)) return [3, 4];
+_b.label = 1;
 case 1:
 _b.trys.push([1, 3, , 4]);
-return [4, sbAll('/rest/v1/invoices?customer_phone=ilike.*' + encodeURIComponent(suffix) +
-'*&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at,sale_type,payment_status,paid_amount,remaining_amount,cashier_name')];
+sfx = encodeURIComponent(key.slice(-8));
+return [4, sbAll('/rest/v1/gmt_customers?or=(phone.ilike.*' + sfx + '*,phone2.ilike.*' + sfx + '*)&select=phone,phone2')];
 case 2:
-rawInvs = _b.sent();
-if (rawInvs.length >= 60000)
-throw new Error('تجاوزت الفواتير حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-invs = rawInvs.filter(function (i) { return norm(i.customer_phone) === key; })
-.sort(function (a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
+(_b.sent())
+.filter(function (c) { return norm(c.phone) === key || (c.phone2 && norm(c.phone2) === key); })
+.forEach(function (c) { return [c.phone, c.phone2].forEach(function (p) { if (p && norm(p).length >= 8)
+keys.add(norm(p)); }); });
 return [3, 4];
 case 3:
 e_2 = _b.sent();
-errors.push('فواتير نقطة البيع: ' + ((e_2 && e_2.message) || 'تعذّر التحميل'));
+errors.push('الرقم التاني: ' + ((e_2 && e_2.message) || 'تعذّر التحميل'));
 return [3, 4];
 case 4:
-_b.trys.push([4, 6, , 7]);
-return [4, sbAll('/rest/v1/gmt_orders?phone=ilike.*' + encodeURIComponent(suffix) +
-'*&select=id,phone,serial_code,status,price,product,qty,shipping_company,tracking_number,created_at,entered_by,created_by,branch,invoice_id,invoice_number,receipt_img&order=created_at.desc')];
+sameP = function (p) { return keys.has(norm(p)); };
+many = function (make) { return __awaiter(_this, void 0, void 0, function () {
+var out, keys_1, keys_1_1, k, _a, _b, _c, _d, e_7_1;
+var e_7, _e;
+return __generator(this, function (_f) {
+switch (_f.label) {
+case 0:
+out = [];
+_f.label = 1;
+case 1:
+_f.trys.push([1, 6, 7, 8]);
+keys_1 = __values(keys), keys_1_1 = keys_1.next();
+_f.label = 2;
+case 2:
+if (!!keys_1_1.done) return [3, 5];
+k = keys_1_1.value;
+_b = (_a = out.push).apply;
+_c = [out];
+_d = [[]];
+return [4, make(encodeURIComponent(k.slice(-8)))];
+case 3:
+_b.apply(_a, _c.concat([__spreadArray.apply(void 0, _d.concat([__read.apply(void 0, [_f.sent()]), false]))]));
+_f.label = 4;
+case 4:
+keys_1_1 = keys_1.next();
+return [3, 2];
+case 5: return [3, 8];
+case 6:
+e_7_1 = _f.sent();
+e_7 = { error: e_7_1 };
+return [3, 8];
+case 7:
+try {
+if (keys_1_1 && !keys_1_1.done && (_e = keys_1.return)) _e.call(keys_1);
+}
+finally { if (e_7) throw e_7.error; }
+return [7];
+case 8: return [2, __spreadArray([], __read(new Map(out.map(function (r) { return [r.id || r.short_id || JSON.stringify(r), r]; })).values()), false)];
+}
+});
+}); };
+invs = [], items = [], orders = [], warr = [];
+if (!(!key || key.length < 8)) return [3, 5];
+errors.push('رقم الهاتف غير صالح لفتح ملف العميل.');
+return [3, 21];
 case 5:
+_b.trys.push([5, 7, , 8]);
+return [4, many(function (suffix) { return sbAll('/rest/v1/invoices?customer_phone=ilike.*' + suffix +
+'*&select=id,inv_number,branch_key,branch_name,total,items_count,customer_name,customer_phone,created_at,sale_type,payment_status,paid_amount,remaining_amount,cashier_name'); })];
+case 6:
+rawInvs = _b.sent();
+if (rawInvs.length >= 60000)
+throw new Error('تجاوزت الفواتير حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
+invs = rawInvs.filter(function (i) { return sameP(i.customer_phone); })
+.sort(function (a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
+return [3, 8];
+case 7:
+e_3 = _b.sent();
+errors.push('فواتير نقطة البيع: ' + ((e_3 && e_3.message) || 'تعذّر التحميل'));
+return [3, 8];
+case 8:
+_b.trys.push([8, 10, , 11]);
+return [4, many(function (suffix) { return sbAll('/rest/v1/gmt_orders?phone=ilike.*' + suffix +
+'*&select=id,phone,serial_code,status,price,product,qty,shipping_company,tracking_number,created_at,entered_by,created_by,branch,invoice_id,invoice_number,receipt_img&order=created_at.desc'); })];
+case 9:
 rawOrders = _b.sent();
 if (rawOrders.length >= 60000)
 throw new Error('تجاوزت الأوردرات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-orders = rawOrders.filter(function (o) { return norm(o.phone) === key; })
+orders = rawOrders.filter(function (o) { return sameP(o.phone); })
 .sort(function (a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
-return [3, 7];
-case 6:
-e_3 = _b.sent();
-errors.push('أوردرات الشحن: ' + ((e_3 && e_3.message) || 'تعذّر التحميل'));
-return [3, 7];
-case 7:
-_b.trys.push([7, 9, , 10]);
+return [3, 11];
+case 10:
+e_4 = _b.sent();
+errors.push('أوردرات الشحن: ' + ((e_4 && e_4.message) || 'تعذّر التحميل'));
+return [3, 11];
+case 11:
+_b.trys.push([11, 13, , 14]);
 W = window.GMT_DB && GMT_DB.WARRANTY;
 if (!W || !W.url || !W.key)
 throw new Error('اتصال قاعدة الكفالات غير مهيّأ');
-getW = GMTFetchAll.rest(W.url, { apikey: W.key, Authorization: 'Bearer ' + W.key });
-return [4, GMTFetchAll(getW, '/rest/v1/warranties?phone_no=ilike.*' + encodeURIComponent(suffix) +
-'*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry_date,created_at&order=created_at.desc')];
-case 8:
+getW_1 = GMTFetchAll.rest(W.url, { apikey: W.key, Authorization: 'Bearer ' + W.key });
+return [4, many(function (suffix) { return GMTFetchAll(getW_1, '/rest/v1/warranties?phone_no=ilike.*' + suffix +
+'*&select=short_id,phone_no,product_name,serial_no,warranty_type,expiry_date,created_at&order=created_at.desc'); })];
+case 12:
 rawWarr = _b.sent();
 if (rawWarr.length >= 60000)
 throw new Error('تجاوزت الكفالات حدّ القراءة الآمن 60,000 صف؛ الملفّ غير مكتمل.');
-warr = rawWarr.filter(function (x) { return norm(x.phone_no) === key; })
+warr = rawWarr.filter(function (x) { return sameP(x.phone_no); })
 .sort(function (a, b) { return new Date(b.created_at || 0) - new Date(a.created_at || 0); });
-return [3, 10];
-case 9:
-e_4 = _b.sent();
-errors.push('الكفالات: ' + ((e_4 && e_4.message) || 'تعذّر التحميل'));
-return [3, 10];
-case 10:
-if (!invs.length) return [3, 17];
-_b.label = 11;
-case 11:
-_b.trys.push([11, 16, , 17]);
+return [3, 14];
+case 13:
+e_5 = _b.sent();
+errors.push('الكفالات: ' + ((e_5 && e_5.message) || 'تعذّر التحميل'));
+return [3, 14];
+case 14:
+if (!invs.length) return [3, 21];
+_b.label = 15;
+case 15:
+_b.trys.push([15, 20, , 21]);
 ids = invs.map(function (i) { return i.id; });
 k = 0;
-_b.label = 12;
-case 12:
-if (!(k < ids.length)) return [3, 15];
+_b.label = 16;
+case 16:
+if (!(k < ids.length)) return [3, 19];
 part = ids.slice(k, k + 80).map(encodeURIComponent).join(',');
 return [4, sbAll('/rest/v1/invoice_items?invoice_id=in.(' + part + ')&select=invoice_id,product_id,product_name,qty,unit_price,total')];
-case 13:
+case 17:
 rows = _b.sent();
 if (rows.length >= 60000)
 throw new Error('تجاوزت بنود الفواتير حدّ القراءة الآمن 60,000 صف؛ المشتريات غير مكتملة.');
 items.push.apply(items, __spreadArray([], __read(rows), false));
-_b.label = 14;
-case 14:
-k += 80;
-return [3, 12];
-case 15: return [3, 17];
-case 16:
-e_5 = _b.sent();
-errors.push('بنود الفواتير: ' + ((e_5 && e_5.message) || 'تعذّر التحميل'));
-return [3, 17];
-case 17:
-if (!window.admProdImgs) return [3, 19];
-return [4, window.admProdImgs(items.map(function (it) { return it.product_id; }))];
+_b.label = 18;
 case 18:
-_a = _b.sent();
-return [3, 20];
-case 19:
-_a = {};
-_b.label = 20;
+k += 80;
+return [3, 16];
+case 19: return [3, 21];
 case 20:
+e_6 = _b.sent();
+errors.push('بنود الفواتير: ' + ((e_6 && e_6.message) || 'تعذّر التحميل'));
+return [3, 21];
+case 21:
+if (!window.admProdImgs) return [3, 23];
+return [4, window.admProdImgs(items.map(function (it) { return it.product_id; }))];
+case 22:
+_a = _b.sent();
+return [3, 24];
+case 23:
+_a = {};
+_b.label = 24;
+case 24:
 _cpImgMap = _a;
 f = function (n) { return (Number(n) || 0).toFixed(2); };
 sales = invs.filter(function (i) { return Number(i.total) > 0; });
