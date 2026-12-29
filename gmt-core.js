@@ -5372,8 +5372,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       /* مرتجع: paid_amount = −المردود نقداً. صفرٌ بلا أثر ⇒ مرتجعٌ قديم رُدّ نقدُه كاملاً (يُنقص). صفرٌ مع «أُلغي من الدين: $X» في الملاحظة
          (كاتب المرتجع الحالي يدوّنها) ⇒ جزءٌ X منه خُصم من دين الزبون فلم يخرج نقد: النقد الخارج = |الإجمالي| − X. */
       if (paid !== null && Math.abs(paid) > 0.004) return paid;
-      var dm = /أُلغي من الدين:\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(i.notes || ''));
-      if (dm) return Math.min(0, total + Number(dm[1]));
+      /* (ADMIN-Y12) «قسيمة شراء: $Z» = رُدّ للزبون رصيداً لا نقداً ⇒ مثل المخصوم من الدين */
+      var dm, noCash = 0, re = /(?:أُلغي من الدين|قسيمة شراء):\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/g;
+      while ((dm = re.exec(String(i.notes || '')))) noCash += Number(dm[1]);
+      if (noCash) return Math.min(0, total + noCash);
       return total;
     }
     if (total <= 0.004) return paid !== null ? paid : total;

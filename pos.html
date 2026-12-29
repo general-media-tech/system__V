@@ -1469,7 +1469,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2249"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-voucher.js?v=20261215b2413" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2249"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -2001,6 +2001,7 @@ window.GMT_FEATURES = [
             </div>
             <!-- POS-D08b (seq B1472 «كل فاتوره سواء النقل او المبيع … انا بحددها كشحن») -->
             <button type="button" id="cashShipBtn" class="sale-type-btn" style="width:100%;margin-top:8px;" data-hint="📦 شحن: الفاتورة نقدي (مدفوعة) وبينعمل إلها أوردر شحن — ما في تحصيل عند التسليم." onclick="toggleCashShip()">📦 شحن (مدفوعة نقداً)</button>
+            <button type="button" id="voucherPayBtn" class="sale-type-btn" style="width:100%;margin-top:8px;" data-hint="🎫 الزبون معه قسيمة شراء: اكتب رقمها أو رقم هاتفه، والمبلغ بينخصم من رصيدها." onclick="posVoucherBtn()">🎫 الدفع بقسيمة</button>
           </div>
           <!-- حقل الدفعة النقدية الجزئية (يظهر فقط للبيع الآجل) -->
           <div id="partialPaymentBox" style="display:none;margin-top:12px;">
@@ -8287,6 +8288,11 @@ async function _confirmRefundInner() {
     _paidNow = (window.GMTCash && GMTCash.invCash) ? GMTCash.invCash(_srcInv) : ((_srcInv.paid_amount != null && isFinite(Number(_srcInv.paid_amount))) ? Number(_srcInv.paid_amount) : Number(_srcInv.total) || 0) + _colPaid;
     const debtCancelled = round2(Math.min(_debtRem, totalRefund));           // يُلغى من الدين أولاً
     const cashBack = round2(Math.max(0, totalRefund - debtCancelled));       // الباقي نقداً (≤ المقبوض)
+    /* (ADMIN-Y12 · seq 3112) قسيمة شراء بدل ردّ المصاري · والمدفوع أصلاً بقسيمة بيرجع لها · بالاستبدال ما منعرض */
+    if (!window.GMTVoucher && /دفع بقسيمة /.test(String(_srcInv.notes || refundInvoice.notes || ''))) throw new Error('هالفاتورة مدفوعة بقسيمة — حدّث الصفحة وجرّب');
+    const _vp = window.GMTVoucher ? await GMTVoucher.refundPlan({ inv: Object.assign({}, refundInvoice, _srcInv), cashBack, name: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '', offer: !window.__refundFromExchange }) : null;
+    if (window.GMTVoucher && !_vp) { hideLoad(); showToast('أُلغي الإرجاع — ما انكتب شي', 'inf'); return; }
+    const cashOut = _vp ? _vp.cashOut : cashBack;                              // اللي بيطلع من الدرج فعلاً
 
     // ─── ١. حفظ فاتورة الإرجاع — لازم نتأكد من نجاحها فعلياً قبل أي خطوة تانية ───
     const refundRes = await sbPostAdaptive('/rest/v1/invoices', {
@@ -8296,10 +8302,10 @@ async function _confirmRefundInner() {
       total              : -totalRefund,
       items_count        : refundedItems.reduce((s,i) => s + i.refundQty, 0),
       customer_name      : refundInvoice.customer_name || null,
-      notes              : 'مرتجع: ' + reason + ' | فاتورة أصل: #' + refundInvoice.inv_number + (debtCancelled > 0 ? ' | أُلغي من الدين: $' + debtCancelled.toFixed(2) : ''),
+      notes              : 'مرتجع: ' + reason + ' | فاتورة أصل: #' + refundInvoice.inv_number + (debtCancelled > 0 ? ' | أُلغي من الدين: $' + debtCancelled.toFixed(2) : '') + (_vp && _vp.note ? ' | ' + _vp.note : ''),
       sale_type          : 'مرتجع',
       payment_status     : 'paid',
-      paid_amount        : -cashBack,
+      paid_amount        : -cashOut,
       remaining_amount   : 0,
       cashier_name       : currentUser?.display_name || null,
       user_id            : currentUser?.id || null,
@@ -8313,6 +8319,11 @@ async function _confirmRefundInner() {
     }
     const savedRefundInv = refundRes.data[0];
     const _refundIssues = [];
+    let _vIssued = null;
+    if (_vp && (_vp.restore > 0 || _vp.base > 0)) {
+      const vr = await GMTVoucher.refundDone(_vp, { inv: refundInvoice, refundId: savedRefundInv.id, branch: _bk, by: currentUser?.display_name || '' });
+      _refundIssues.push(...vr.issues); _vIssued = vr.voucher;
+    }
     /* (POS-F06) كلّ مرتجع ⇐ سطر بسجلّ العمليات (الفاتورة الأصليّة · القطع · الجهاز) */
     try { window.GMTAudit && GMTAudit.log({ action: 'pos_refund', entity: 'invoices', entityId: savedRefundInv && savedRefundInv.id,
       entityName: 'مرتجع من #' + (refundInvoice.inv_number || refundInvoice.id) + ' · ' + (branch && branch.name || _bk), sovereign: false,
@@ -8431,10 +8442,11 @@ async function _confirmRefundInner() {
     hideLoad();
     /* (POS-D01) نتيجة المرتجع لـ«🔁 استبدال» — الرصيد = النقد الراجع فعلاً (اللي انلغى من الدين ما بيصير رصيد) */
     window.__lastRefund = { syp: refundSypOf(totalRefund) || 0, at: Date.now(), refundNo: (savedRefundInv && savedRefundInv.inv_number) || '', refundId: savedRefundInv && savedRefundInv.id, origNo: refundInvoice.inv_number || refundInvoice.id,
-      origId: refundInvoice.id, credit: cashBack, debt: debtCancelled, total: totalRefund, customer: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '',
+      origId: refundInvoice.id, credit: cashOut, debt: debtCancelled, total: totalRefund, customer: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '',
       items: refundedItems.map(i => (i.product_name || i.name || '—') + ' ×' + i.refundQty), damaged: _damaged };
     if (window.__offqRefund && String(window.__offqRefund.invoiceId) === String(refundInvoice.id)) { GMTOfflineOps.remove(window.__offqRefund.id).catch(() => {}); window.__offqRefund = null; }
     showToast('✅ تم تنفيذ الإرجاع بنجاح — المبلغ: $' + totalRefund.toFixed(2), 'ok');
+    if (_vIssued) GMTVoucher.show(_vIssued);
     /* (2026-10-04 ن) جاء المرتجع من خيارات الأوردر المرتبط؟ ⇒ الفكّ والمتابعة */
     try { if (window.__gmtAfterRefund) window.__gmtAfterRefund(refundInvoice, refundType, totalRefund); } catch (_) {}
     /* (٨ ت — تدقيق المطابقة) «المرتجع يلغي الكفالة» — لم يكن شيءٌ يلمس الكفالات */
@@ -8663,6 +8675,7 @@ function newInvoice() {
   { const _md = document.getElementById('haleb-manual-discount'); if (_md) _md.value = ''; }   // الخصم اليدوي لا يبقى للفاتورة التالية (M2)
   saleType = 'نقدي';
   _cashShip = false; try { _applyShipUi(); } catch (_) {}   // POS-D08b
+  try { window.GMTVoucher && GMTVoucher.saleClear(); } catch (_) {}   // (ADMIN-Y12)
   /* (seq 2079–2080) عملة الواجهة يلي اختارها الكاشير بتضلّ للفاتورة الجديدة — الواجهة كلّها بنفس العملة */
   invoiceCurrency = posDispCur();
   exchangeRate    = (window.GMTFx && GMTFx.rate) ? GMTFx.rate() : (window.GMT_DEFAULT_RATE||140);
@@ -10271,6 +10284,13 @@ function _applyShipUi() {
   const btn = document.getElementById('cashShipBtn');
   if (btn) { btn.style.display = saleType === 'نقدي' ? '' : 'none'; btn.classList.toggle('active', saleType === 'نقدي' && _cashShip); }
 }
+/* (ADMIN-Y12) الدفع بقسيمة شراء */
+function posVoucherBtn() {
+  if (!window.GMTVoucher) { showToast('القسيمة لسّا عم تتحمّل — جرّب بعد ثانية', 'err'); return; }
+  if (isSaved) return;
+  GMTVoucher.saleToggle(computeOrderLinkedTotal().finalTotal).catch(e => showToast('🎫 ' + e.message, 'err'));
+}
+window.posVoucherBtn = posVoucherBtn;
 function toggleCashShip() {
   _cashShip = !_cashShip;
   if (!_cashShip) { setOrderMode(null); clearSelectedOrder(); }
@@ -10917,6 +10937,14 @@ async function _saveAndFinishInner() {
   if (saveBtn)    { saveBtn.disabled    = true; saveBtn.innerHTML    = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>'; }
   if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.innerHTML = '<div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>'; }
 
+  /* (ADMIN-Y12) القسيمة المختارة: تأكيد «قدّيش منها وقدّيش كاش» قبل أيّ كتابة */
+  let _vch = null, _vchDone = null;
+  if (window.GMTVoucher && GMTVoucher.sale()) {
+    if (!navigator.onLine) { showToast('🎫 القسيمة بدها نت — شيلها أو استنّى الاتصال', 'err'); return; }
+    const _credit = saleType === 'آجل (شحن)';
+    _vch = await GMTVoucher.salePlan(computeOrderLinkedTotal().finalTotal, _credit ? (parseFloat(document.getElementById('partialPaymentAmount')?.value || '0') || 0) : 0, _credit);
+    if (!_vch) return;
+  }
   showLoad('جارٍ حفظ الفاتورة...');
   if (!_saleRef) _saleRef = mkSaleRef();     // (TASK-0010) ثابتةٌ لهذه السلّة عبر كل محاولات الحفظ
 
@@ -11013,7 +11041,7 @@ async function _saveAndFinishInner() {
     const _actNote = (currentUser && currentUser.acting_admin) ? ('أنشأها الأدمن ' + (currentUser.acting_admin_name || '') + ' نيابةً عن نقطة «' + (branch ? branch.name : '') + '»' +
       (_actCommAmt > 0 ? ' · بعمولة $' + _actCommAmt.toFixed(2) + ' حدّدها الأدمن' : '')) : null;
     const _exchNote = (window.GMTExchange && GMTExchange.active()) ? GMTExchange.note(grandTotal) : '';   /* (POS-D01) 🔁 الاستبدال */
-    const _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote, _exchNote].filter(Boolean);
+    const _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote, _exchNote, _vch ? GMTVoucher.saleNote(_vch.code, _vch.amount) : ''].filter(Boolean);
     const _notesWithOfferFlag = _notesParts.length ? _notesParts.join(' | ') : null;
 
     // ─── حساب حقول الدفع (مقرَّبة للسنت، والدفعة محصورة بين 0 والإجمالي) ───
@@ -11022,6 +11050,8 @@ async function _saveAndFinishInner() {
       : grandTotal;
     /* (POS-D01) استبدال بفاتورة آجل: رصيد الزبون (النقد اللي ما رجعله) مدفوع فعلاً ⇐ أقلّه بيتسجّل مدفوع */
     if (saleType === 'آجل (شحن)' && window.GMTExchange && GMTExchange.credit() > 0) _partialPaid = round2(Math.min(grandTotal, Math.max(_partialPaid, GMTExchange.credit())));
+    /* (ADMIN-Y12) بالآجل القسيمة دفعة فوق الكاش المقدَّم */
+    if (_vch && saleType === 'آجل (شحن)') _partialPaid = round2(Math.min(grandTotal, _partialPaid + _vch.amount));
     var _remaining   = saleType === 'آجل (شحن)' ? round2(Math.max(0, grandTotal - _partialPaid)) : 0;
     var _payStatus   = 'paid';
     if (saleType === 'آجل (شحن)') {
@@ -11051,8 +11081,8 @@ async function _saveAndFinishInner() {
       order_id        : (_orderMode === 'existing' && _selectedOrder) ? _selectedOrder.id : null,
       order_serial    : (_orderMode === 'existing' && _selectedOrder) ? (_selectedOrder.serial_code || String(_selectedOrder.id)) : null,
       /* 🔴 (2026-09-26 · مراجعة مالية) قناة الدفعة المقدَّمة والمبلغ المقبوض خارج درج الفرع — يستبعدهما GMTCash من الصندوق. */
-      prepaid_channel : _prepaidChannel,
-      paid_external   : _paidExternal || 0,
+      prepaid_channel : _prepaidChannel || (_vch ? 'voucher' : null),
+      paid_external   : round2((_paidExternal || 0) + (_vch ? _vch.amount : 0)),   /* القسيمة ما بتدخل الدرج */
       /* (11 ت١) العملة وسعر الصرف لحظة البيع: إعادة الطباعة والتدقيق بنفس السعر. يحتاجان عمودين في invoices (SQL 36) وتُسقطان وحدهما إن غابا. */
       currency        : invoiceCurrency === 'syp' ? 'SYP' : 'USD',
       exchange_rate   : invoiceCurrency === 'syp' ? exchangeRate : null,
@@ -11183,6 +11213,16 @@ async function _saveAndFinishInner() {
       }
       if (cl !== 'ok') throw new Error('تعذّر حجز الكوبون: ' + cl);
       _couponClaimed = true; _claimedCode = _couponCode; _progress.couponDone = true;
+    }
+    /* (ADMIN-Y12) الصرف قبل الإدراج — فشل ⇒ ولا فاتورة */
+    if (_vch) {
+      _vchDone = await GMTVoucher.saleSpend(_vch, _saleRef, currentUser?.display_name || '');
+      if (!_vchDone.ok) {
+        if (_couponClaimed) { try { await releaseCoupon(_claimedCode); } catch (_) {} }
+        if (_orderClaimedId != null) { try { await releaseOrder(_orderClaimedId); } catch (_) {} }
+        hideLoad(); showToast('🎫 ' + _vchDone.msg + ' — ما انحفظت الفاتورة', 'err');
+        GMTVoucher.saleClear(); return;
+      }
     }
     /* إسقاطٌ دقيق للعمود الناقص وحده (لا الحمولة كلّها): الـFallbacks القديمة الثلاثة كانت تُسقط الخصم والدفعة والكوبون
        وحالة الدفع معاً بصمت فيضيع الدَّين (F3/G1) — وتعيد المحاولة بلا فحص فتتكرّر الفاتورة إن ضاع الردّ بعد الإدراج (G1). */
@@ -11463,6 +11503,10 @@ ${escH(offerShortageNote)}
     /* فشل قبل إنشاء الفاتورة وقد حُجز الكوبون ⇒ يُحرَّر كي لا يضيع على الزبون (والنسخة الأوفلاين تحجزه عند المزامنة) */
     if (_couponClaimed && !_invoiceCreated) { try { await releaseCoupon(_claimedCode); } catch (_) {} }
     if (_orderClaimedId != null && !_invoiceCreated) { try { await releaseOrder(_orderClaimedId); } catch (_) {} }
+    /* (ADMIN-Y12) ما انكتبت فاتورة بهالقسيمة ⇒ يرجع رصيدها · (انقطاع ⇒ الفاتورة بتنحفظ للمزامنة والصرف بيضلّ) */
+    if (_vchDone && _vchDone.ok && (e.resumeInvoice || (!_invoiceCreated && navigator.onLine && !/fetch|network|Failed|timeout|abort|Load failed/i.test(String(e.message))))) {
+      try { const u = await _vchDone.undo(); if (!u || !u.ok) throw 0; } catch (_) { showToast('⚠️ رصيد القسيمة انخصم وما رجع — خبّر الإدارة (' + _vch.code + ' · ' + _vch.amount + '$)', 'err'); }
+    }
     /* ══ (TASK-0010) الفاتورة موجودة في القاعدة ⇒ لا تبقى السلّة «غير محفوظة» فيُعاد حفظها فاتورةً ثانية ══
        كان أيّ خطأٍ غير شبكيّ بعد الإدراج (بنودٌ تعذّر حفظها وإلغاء الفاتورة، أو خطأ عرضٍ بعد الحفظ) يترك isSaved=false،
        فيضغط الكاشير «حفظ» ثانيةً ⇒ فاتورةٌ ثانية برقمٍ جديد وخصم مخزونٍ مرّتين. */
@@ -14206,14 +14250,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2412"></script>
+<script src="gmt-pwa.js?v=20261215b2413"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b2412"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2412"></script>
+<script src="gmt-whatsnew.js?v=20261215b2413"></script>
 <script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
