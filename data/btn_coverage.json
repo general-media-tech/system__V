@@ -1,7 +1,7 @@
 {
  "summary": {
-  "buttons": 1540,
-  "covered": 862,
+  "buttons": 1541,
+  "covered": 863,
   "uncovered": 678,
   "pct": 56.0
  },
@@ -71,8 +71,8 @@
    "covered": 31
   },
   "inventory.html": {
-   "buttons": 266,
-   "covered": 173
+   "buttons": 267,
+   "covered": 174
   },
   "labels.html": {
    "buttons": 7,
