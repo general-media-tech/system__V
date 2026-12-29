@@ -13127,6 +13127,8 @@ window.openBulkPrint = () => {
             '📤 مشاركة PDF</button>' +
           '<button onclick="bulkSlipPrint()" data-bulk-slips class="col-span-2 bg-gray-900 text-white py-3 rounded-xl text-[13px] font-black">' +
             '🏷️ ملصقات صغيرة للطابعة الحرارية (معاينة ثمّ طباعة)</button>' +
+          '<button onclick="bulkHandover()" data-bulk-hand class="col-span-2 bg-white border border-gray-300 text-gray-800 py-3 rounded-xl text-[13px] font-black">' +
+            '🚚 كشف تسليم لشركة الشحن (ورقة صغيرة للتوقيع)</button>' +
           (shipPrinter() ? '<button onclick="bulkShipmentPrint()" data-bulk-ship class="col-span-2 bg-white border-2 border-gray-900 text-gray-900 py-3 rounded-xl text-[13px] font-black">📦 ملصقات شحنة 100×150 (طابعة عريضة)</button>' : '') +
         '</div>' +
       '</div>';
@@ -13486,6 +13488,20 @@ window.printShipmentLabels = async (list) => {
 };
 window.printShipmentLabel = (id) => printShipmentLabels(orders.filter(x => x.id == id));
 window.bulkShipmentPrint = () => { const ids = [].map.call(document.querySelectorAll('.bp-chk:checked'), c => c.value); return ids.length ? printShipmentLabels(ids.map(i => orders.find(x => x.id == i)).filter(Boolean)) : showToast('حدّد أوردراً واحداً على الأقل', 'err'); };
+
+/* 🚚 (PRT-Y05 · seq 3129) كشف تسليم: المحدّد لشركة وحدة على طابعة الفواتير الصغيرة، والمندوب بيوقّع إنّه استلمهم. قراءة بس — ما بيغيّر حالة أيّ أوردر */
+window.bulkHandover = async () => {
+    const all = [].map.call(document.querySelectorAll('.bp-chk:checked'), c => orders.find(x => x.id == c.value)).filter(Boolean), L = all.filter(shipmentCanPrint), cur = (document.getElementById('bp-cur') || {}).value || 'syp';
+    if (!L.length) return showToast(all.length ? 'المحدّد مرتجع أو مجمَّد أو مقفول' : 'حدّد أوردراً واحداً على الأقل', 'err');
+    const by = {}; L.forEach(o => { const k = orderCo(o) || 'بلا شركة شحن'; (by[k] = by[k] || []).push(o); });
+    const ks = Object.keys(by); let co = ks[0];
+    if (ks.length > 1) { co = await GMTAsk.choose('المحدّد لأكتر من شركة. كلّ شركة إلها كشف لحالها:', { title: '🚚 كشف تسليم', cancelText: 'رجوع', choices: ks.map(k => ({ k, t: k + ' — ' + by[k].length + ' أوردر' })) }); if (!co) return; }
+    try { await sheetRate(); await slipLoad(); if (!window.GMTStockSlip) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2389'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); } catch (_) { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); }
+    const R = by[co], usd = R.reduce((s, o) => s + collectOf(o), 0), lira = cur === 'syp' && window.GMTOrdCur && R.every(o => (GMTOrdCur.noteRate(o) || GMTOrdCur.rate()) > 0);   /* المجموع = جمع الأرقام المطبوعة نفسها */
+    const tot = lira ? R.reduce((s, o) => s + GMTOrdCur.syp(o, collectOf(o)), 0).toLocaleString('en-US') + ' S.P' : '$' + (Math.round(usd * 100) / 100).toLocaleString('en-US'), show = o => slipAmount(o, lira ? 'syp' : 'usd');
+    return GMTStockSlip.open({ title: 'كشف تسليم', list: true, info: [['الشركة', co], ['التاريخ', new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })]], sum: ['عدد الطلبات: ' + R.length, 'المطلوب تحصيله: ' + tot], sign: ['المسلِّم', 'اسم المستلم وتوقيعه'],
+        items: R.map(o => ({ name: o.name || '—', barcode: [o.serial_code || '#' + o.id, o.phone].filter(Boolean).join(' · '), note: orderArea(o), big: collectOf(o) > 0 ? show(o) : 'مدفوع — لا يوجد مبلغ للتحصيل' })) });
+};
 
 /* 🏷️ ملصقات جماعية (seq 2229): معاينة الرول ثمّ الطباعة — رول متّصل = شريط واحد بفاصل/علامة قصّ بين كلّ أوردر وأوردر ·
    رول مقطّع جاهز (die-cut) = ملصق لكلّ أوردر بحجم الرول */
