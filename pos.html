@@ -1507,6 +1507,7 @@ window.GMT_FEATURES = [
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
   <script src="gmt-suggest.js?v=20261215b2054"></script>
+<script src="gmt-invphoto.js?v=1"></script>
   <script src="gmt-compat-kb.js?v=20261215b2005"></script>
   <script src="gmt-kit.js?v=20261215b1900"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="gmt-poskit.js?v=20261125b43"></script>
@@ -5094,7 +5095,9 @@ async function printHistoricalInvoice(invoiceRow, format) {
 }
 
 // ── تصدير PNG ──
-function exportPNG(mode, sendToTelegram=false) {
+/* onBlob (POS-F61): لتيليغرام — بيرجّع الصورة، أو null إذا ما طلعت خلال ٢٥ ثانية */
+function exportPNG(mode, onBlob) {
+  const sendToTelegram = typeof onBlob === 'function';
   if (!sendToTelegram) showToast('⏳ جارٍ إنشاء PNG...', 'inf');
   var data      = getInvoiceData();
   var itemsHtml = mode === 'thermal' ? buildRowsCanon(Object.values(cart)) : buildRowsB(Object.values(cart));
@@ -5136,22 +5139,11 @@ function exportPNG(mode, sendToTelegram=false) {
 
   function onPngMsg(evt) {
     if (!evt.data || evt.data.type !== 'png_ready') return;
+    if (sendToTelegram ? !(_pngIframe && evt.source === _pngIframe.contentWindow) : evt.data.sendToTelegram) return;   /* رسالة صورة تانية */
     window.removeEventListener('message', onPngMsg);
 
-    if (evt.data.sendToTelegram) {
-      // إرسال للتيليجرام
-      fetch(evt.data.dataUrl)
-        .then(r => r.blob())
-        .then(blob => {
-          var fd = new FormData();
-          fd.append('chat_id', TG_CHAT_ID);
-          fd.append('photo', blob, evt.data.filename);
-          fd.append('caption', window._tgInvoiceCaption || `📄 فاتورة #${invNum} · ${branch?.name || ''}`);
-          return fetch('https://api.telegram.org/bot' + TG_BOT_TOKEN + '/sendPhoto', { method:'POST', body:fd });
-        })
-        .then(r => { if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status)); showToast('📤 تم إرسال الفاتورة للتيليجرام', 'ok'); })   // (17 ت1) لا «تمّ» على ردٍّ فاشل
-        .catch(() => showToast('⚠️ فشل إرسال الصورة للتيليجرام', 'err'))
-        .finally(() => { if (_pngIframe && _pngIframe.parentNode) _pngIframe.parentNode.removeChild(_pngIframe); });
+    if (sendToTelegram) {
+      fetch(evt.data.dataUrl).then(r => r.blob()).catch(() => null).then(finish);
     } else {
       // تنزيل عادي
       var a = document.createElement('a');
@@ -5167,17 +5159,21 @@ function exportPNG(mode, sendToTelegram=false) {
 
   // ── الإرسال التلقائي للتيليجرام: iframe مخفي (لا يُحجب بمانع النوافذ المنبثقة) ──
   // التصدير اليدوي (بضغطة مستخدم) يبقى بنافذة منبثقة عادية لأنه لا يُحجب.
-  var _pngIframe = null;
+  var _pngIframe = null, _pngDone = false;
+  function finish(blob) {
+    if (_pngDone) return; _pngDone = true; window.removeEventListener('message', onPngMsg);
+    if (_pngIframe && _pngIframe.parentNode) _pngIframe.parentNode.removeChild(_pngIframe);
+    onBlob(blob || null);
+  }
   if (sendToTelegram) {
-    _pngIframe = document.createElement('iframe');
-    _pngIframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:' + (captureWidth+40) + 'px;height:1200px;border:0;opacity:0;pointer-events:none;';
-    document.body.appendChild(_pngIframe);
-    const idoc = _pngIframe.contentWindow.document;
-    idoc.open();
-    idoc.write(capture_html);
-    idoc.close();
-    // احتياط: لو ما وصلت الرسالة خلال 12 ثانية، ننظّف الـ iframe
-    setTimeout(() => { if (_pngIframe && _pngIframe.parentNode) _pngIframe.parentNode.removeChild(_pngIframe); }, 12000);
+    setTimeout(() => { try {
+      _pngIframe = document.createElement('iframe');
+      _pngIframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:' + (captureWidth+40) + 'px;height:1200px;border:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(_pngIframe);
+      const idoc = _pngIframe.contentWindow.document;
+      idoc.open(); idoc.write(capture_html); idoc.close();
+    } catch (_) { finish(null); } }, 1500);
+    setTimeout(() => finish(null), 26500);
     return;
   }
 
@@ -11349,19 +11345,23 @@ async function _saveAndFinishInner() {
       const _tgSaleType = saleType;
       const _tgCoupon   = _couponCode || null;
       const _tgDisc     = _couponDisc  || 0;
-      setTimeout(() => {
-        try {
-          window._tgInvoiceCaption = [
-            `📄 فاتورة #${_tgInvNum}`,
-            `🏪 ${_tgBranch}  |  👤 ${_tgSeller}`,
-            `💰 الإجمالي: $${_tgTotal.toFixed(2)}`,
-            _tgCoupon ? `🎟️ كوبون: ${_tgCoupon}  (خصم: $${_tgDisc.toFixed(2)})` : '',
-            `🛍️ نوع البيع: ${_tgSaleType}`,
-            `📦 ${_tgItems.length} منتج — ${_tgItems.map(i=>i.prod.name+' ×'+i.qty).join(' · ')}`,
-          ].filter(Boolean).join('\n');
-          exportPNG('a4', true);
-        } catch(e) {}
-      }, 1500);
+      try {
+        const _cap = [
+          `📄 فاتورة #${_tgInvNum}`,
+          `🏪 ${_tgBranch}  |  👤 ${_tgSeller}`,
+          `💰 الإجمالي: $${_tgTotal.toFixed(2)}`,
+          _tgCoupon ? `🎟️ كوبون: ${_tgCoupon}  (خصم: $${_tgDisc.toFixed(2)})` : '',
+          `🛍️ نوع البيع: ${_tgSaleType}`,
+          `📦 ${_tgItems.length} منتج — ${_tgItems.map(i=>i.prod.name+' ×'+i.qty).join(' · ')}`,
+          invoice && invoice.id ? '✅ افتحها ووافق عالعمولة: ' + posInvReviewUrl(invoice.id) : '',
+        ].filter(Boolean).join('\n');
+        const _v = id => (document.getElementById(id)?.value || '').trim();
+        const _snap = { id: String(invoice.id || _tgInvNum), no: String(_tgInvNum), branch: _tgBranch, seller: _tgSeller, type: _tgSaleType, total: _tgTotal, cust: _v('custName'), phone: _v('custPhone'), note: _v('custNotes'),
+          date: new Date().toLocaleDateString('en-GB'), items: _tgItems.map(i => ({ n: i.prod.name, q: i.qty, p: Number(i.price) || 0 })), caption: _cap, at: Date.now() };
+        /* نصّ الفاتورة بينتاخد هلّق (مو بعد ثانية ونصّ) ⇐ إذا بلّش فاتورة جديدة بسرعة ما بتنبعت فاضية */
+        const _shot = new Promise(res => { try { exportPNG('a4', res); } catch (_) { res(null); } });
+        if (window.GMTInvPhoto) GMTInvPhoto.start(_snap, () => _shot).then(ok => { if (ok) showToast('📤 تم إرسال الفاتورة للتيليجرام', 'ok'); }).catch(() => {});
+      } catch(e) { console.warn('صورة الفاتورة لتيليغرام:', e && e.message); }
     }
 
     // ─── (TASK-B0541) عرض السعر يلي انعبّت منه السلّة ⇒ «صار فاتورة» برقمها ───
@@ -12673,143 +12673,12 @@ async function loadNotifConfig() {
    ═══════════════════════════════════════════════════════════════════════════ */
 const TG_TIMEOUT_MS = 6000;
 
+/* (POS-F61) رابط الفاتورة عند الإدارة: بتفتح عليها فوراً ومعها العمولة */
+function posInvReviewUrl(id) { return 'https://general-media-tech.github.io/system__V/admin_pos.html?invoice=' + encodeURIComponent(id); }
+try { window.GMTInvPhoto && GMTInvPhoto.init({ token: TG_BOT_TOKEN, chat: TG_CHAT_ID }); } catch (_) {}
 async function sendTelegram(text) {
   /* (٨ ث) الإرسال نفسه نسخةٌ واحدة: GMTUtil.tg (مهلة · لا يُفشل العملية) — الصفحة تمرّر مفاتيحها فقط */
   return GMTUtil.tg(text, { token: TG_BOT_TOKEN, chat: TG_CHAT_ID, timeout: TG_TIMEOUT_MS });
-}
-
-// ══════════════════════════════════════════════
-// INVOICE PNG → TELEGRAM
-// ══════════════════════════════════════════════
-async function sendInvoiceImageToTelegram(invoice, grandTotal, items) {
-  try {
-    const W = 794, PADDING = 40;
-    const rowsCount = items.length;
-    const H = Math.max(1123, 320 + (rowsCount * 44) + 180);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d');
-
-    // ضبط اتجاه النص من اليمين لليسار
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-
-    // خلفية
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
-
-    // هيدر أحمر
-    ctx.fillStyle = '#D5001C';
-    ctx.fillRect(0, 0, W, 110);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 26px Cairo, Arial';
-    ctx.textAlign = 'center';
-    ctx.direction = 'ltr';
-    ctx.fillText('General Media Tech', W / 2, 46);
-    ctx.direction = 'rtl';
-    ctx.font = '15px Cairo, Arial';
-    ctx.fillText('نقطة البيع — فاتورة مبيعات', W / 2, 70);
-    ctx.font = '13px Cairo, Arial';
-    ctx.fillText(`${branch?.name || ''} · ${new Date().toLocaleDateString('ar-SY')}`, W / 2, 94);
-
-    // رقم الفاتورة + الكاشير + العميل
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 19px Cairo, Arial';
-    ctx.textAlign = 'right';
-    ctx.fillText(`فاتورة رقم #${invoice.inv_number}`, W - PADDING, 140);
-    ctx.font = '13px Cairo, Arial';
-    ctx.fillStyle = '#555';
-    ctx.fillText(`الكاشير: ${currentUser?.display_name || branch?.name || '—'}`, W - PADDING, 162);
-    const custName  = document.getElementById('custName')?.value.trim()  || '—';
-    const custPhone = document.getElementById('custPhone')?.value.trim() || '—';
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 14px Cairo, Arial';
-    ctx.fillText(`العميل: ${custName}`, W - PADDING, 186);
-    ctx.font = '13px Cairo, Arial';
-    ctx.fillStyle = '#555';
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'right';
-    ctx.fillText(custPhone, PADDING + 120, 206);
-    ctx.direction = 'rtl';
-    ctx.fillText('الجوال: ', W - PADDING, 206);
-
-    // فاصل
-    let y = 228;
-    const drawLine = (yy, color = '#e5e7eb', thick = 1) => {
-      ctx.strokeStyle = color; ctx.lineWidth = thick;
-      ctx.beginPath(); ctx.moveTo(PADDING, yy); ctx.lineTo(W - PADDING, yy); ctx.stroke();
-    };
-    drawLine(y); y += 14;
-
-    // رأس الجدول
-    ctx.fillStyle = '#f3f4f6';
-    ctx.fillRect(PADDING, y, W - PADDING * 2, 30);
-    ctx.fillStyle = '#374151';
-    ctx.font = 'bold 12px Cairo, Arial';
-    ctx.textAlign = 'right';
-    ctx.direction = 'rtl';
-    ctx.fillText('المنتج',    W - PADDING - 8, y + 20);
-    ctx.textAlign = 'center';
-    ctx.fillText('الكمية',   W / 2 + 50, y + 20);
-    ctx.direction = 'ltr';
-    ctx.textAlign = 'left';
-    ctx.fillText('Price',    PADDING + 8, y + 20);
-    ctx.fillText('Total',    PADDING + 100, y + 20);
-    y += 34;
-
-    // صفوف المنتجات
-    items.forEach((item, idx) => {
-      if (idx % 2 === 0) { ctx.fillStyle = '#fafafa'; ctx.fillRect(PADDING, y - 4, W - PADDING * 2, 34); }
-      ctx.fillStyle = '#111'; ctx.font = '14px Cairo, Arial';
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.fillText(item.prod.name.substring(0, 34), W - PADDING - 8, y + 16);
-      ctx.textAlign = 'center'; ctx.font = '13px Cairo, Arial'; ctx.fillStyle = '#444';
-      ctx.fillText(`× ${item.qty}`, W / 2 + 50, y + 16);
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'left'; ctx.fillStyle = '#666';
-      ctx.fillText(`$${item.price.toFixed(2)}`, PADDING + 8, y + 16);
-      ctx.fillStyle = '#111'; ctx.font = 'bold 14px Cairo, Arial';
-      ctx.fillText(`$${(item.price * item.qty).toFixed(2)}`, PADDING + 100, y + 16);
-      y += 36;
-    });
-
-    // فاصل + إجمالي
-    drawLine(y, '#d1d5db', 1.5); y += 12;
-    ctx.fillStyle = '#D5001C';
-    ctx.fillRect(PADDING, y, W - PADDING * 2, 50);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 22px Cairo, Arial';
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'right';
-    ctx.fillText(`الإجمالي: $${grandTotal.toFixed(2)}`, W - PADDING - 12, y + 34);
-    y += 66;
-
-    // نوع البيع + ملاحظات
-    ctx.fillStyle = '#374151'; ctx.font = '13px Cairo, Arial'; ctx.textAlign = 'right'; ctx.direction = 'rtl';
-    ctx.fillText(`نوع البيع: ${saleType}`, W - PADDING, y); y += 22;
-    const custNotes = document.getElementById('custNotes')?.value.trim();
-    if (custNotes) { ctx.fillText(`ملاحظات: ${custNotes}`, W - PADDING, y); y += 22; }
-
-    // تذييل
-    drawLine(H - 52, '#e5e7eb');
-    ctx.fillStyle = '#9ca3af'; ctx.font = '12px Cairo, Arial'; ctx.textAlign = 'center'; ctx.direction = 'rtl';
-    ctx.fillText('شكراً لتعاملكم معنا — General Media Tech', W / 2, H - 30);
-    ctx.direction = 'ltr';
-    ctx.fillText('+963 939773715', W / 2, H - 14);
-
-    // إرسال
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const fd = new FormData();
-      fd.append('chat_id', TG_CHAT_ID);
-      fd.append('photo',   blob, `invoice_${invoice.inv_number}.png`);
-      fd.append('caption', `📄 فاتورة #${invoice.inv_number} · ${branch?.name} · $${grandTotal.toFixed(2)}`);
-      await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendPhoto`, { method:'POST', body:fd });
-    }, 'image/png');
-
-  } catch(e) { console.warn('PNG TG error:', e.message); }
 }
 
 // ══════════════════════════════════════════════
@@ -13679,7 +13548,7 @@ async function notifyNewInvoice(invoice, total, itemsCount) {
 <b>المنتجات:</b>
 ${itemsLines}
 ━━━━━━━━━━━━━━━${discLine}
-<b>الإجمالي:</b> ${Number(total).toFixed(2)} $${commLine}`
+<b>الإجمالي:</b> ${Number(total).toFixed(2)} $${commLine}${invoice.id ? '\n\n✅ <a href="' + posInvReviewUrl(invoice.id) + '">افتح الفاتورة ووافق عالعمولة</a>' : ''}`
   );
 
   sendBrowserNotif(
