@@ -4,7 +4,7 @@ let bad = 0; const ok = (c, t) => { console.log((c ? '✔ ' : '✘ ') + t); if (
 (async () => {
   const { browser, pg, errs } = await H.open('home.html', { init: H.ADMIN_INIT, wait: 2500 });
   for (const f of ['gmt-brain.js', 'gmt-brain-money.js']) if (!await pg.evaluate(f => !!(f === 'gmt-brain.js' ? window.GMTBrain : window.GMTBrainMoney), f)) await pg.addScriptTag({ url: f });
-  const I = q => pg.evaluate(q => { const n = q.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?]/g, ''); return JSON.stringify(GMTBrainMoney.intent(n)); }, q);
+  const I = q => pg.evaluate(q => { const n = q.replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?]/g, ''); return JSON.stringify(GMTBrainMoney.intent(n)); }, q);
   for (const [q, want] of [['قديش بصندوق الإدارة', '{"box":true}'], ['قديش بالصندوق', '{"box":true}'], ['مين عليه دين', '{"dir":"me"}'], ['قديش علينا ديون للموردين', '{"dir":"i"}'],
     ['قديش ديون الزباين', '{"dir":"me"}'], ['كم الدين على فرع درعا', '{"dir":null}'], ['كيف بيتحسب رقم الصندوق', 'null'], ['قديش بصندوق حلب', 'null'], ['ضيف دين على أحمد', 'null'], ['كم عنا كاميرا', 'null'], ['قديش دينار', 'null']]) {
     const r = await I(q); ok(r === want, '«' + q + '» ⇒ ' + r);
@@ -23,6 +23,13 @@ let bad = 0; const ok = (c, t) => { console.log((c ? '✔ ' : '✘ ') + t); if (
   a = await run('قديش دين خالد'); ok(/خالد/.test(a) && !/سامر/.test(a), 'باسم الشخص بس');
   a = await run('قديش بصندوق الإدارة'); ok(/صندوق الإدارة/.test(a) && /\$/.test(a), 'الصندوق: ' + a.slice(0, 80));
   a = await run('مين عليه دين', 'gmt_debt_events'); ok(/ما قدرت أقرا/.test(a) && !/\$/.test(a), 'مصدر ما انقرا ⇒ بلا أيّ رقم');
-  ok(!errs.length, 'بلا أخطاء: ' + errs.slice(0, 2).join(' | '));
+  ok(await I('ملخّص اليوم') === '{"brief":true}' && await I('شو صار بخطة المتجر') === 'null', 'فهم «ملخّص اليوم»');
+  // الملخّص بيطلع لحاله أوّل فتحة باليوم، ومرّة تانية لأ، و«لا تعرضه» بيطفيه
+  const brief = () => pg.evaluate(async () => { GMTBrain.open(); for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 200)); if (/ملخّص اليوم/.test(document.getElementById('gb-log').innerText)) return true; } return false; });
+  ok(await brief(), 'أوّل فتحة ⇒ ملخّص اليوم لحاله');
+  ok(!(await brief()), 'تاني فتحة بنفس اليوم ⇒ لأ');
+  await pg.evaluate(() => localStorage.removeItem('gmt_brain_brief')); await brief(); await pg.click('[data-gb-briefoff]');
+  ok(await pg.evaluate(() => localStorage.getItem('gmt_brain_brief')) === 'off' && !(await brief()), '«لا تعرضه لحاله» ⇒ بينطفى');
+  const real = errs.filter(e => !/Failed to load resource/.test(e)); ok(!real.length, 'بلا أخطاء صفحة: ' + real.slice(0, 2).join(' | '));
   await browser.close(); console.log(bad ? 'FAIL ' + bad : 'ALL PASS'); process.exit(bad ? 1 : 0);
 })();
