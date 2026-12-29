@@ -3106,7 +3106,7 @@ let searchOpen=false;
 /* (STO-F69) ارتفاع الهيدر الحقيقي ⇒ شريط العملة الثابت بيقعد تحته تماماً */
 function _hdH(){ const h=document.querySelector('body>header'); if(h&&h.offsetHeight) document.documentElement.style.setProperty('--hd-h',h.offsetHeight+'px'); }
 _hdH(); addEventListener('resize',_hdH); addEventListener('load',_hdH);
-function openSearchBar(){ searchOpen=true; document.getElementById('search-bar').style.transform='translateY(0)'; setTimeout(()=>document.getElementById('search-input')?.focus(),350); }
+function openSearchBar(){ const was=searchOpen; searchOpen=true; document.getElementById('search-bar').style.transform='translateY(0)'; const f=()=>document.getElementById('search-input')?.focus(); if(was) f(); else setTimeout(f,350); }   /* الشريط مفتوح ⇒ المؤشّر فوراً */
 function closeSearch(){ searchOpen=false; document.getElementById('search-bar').style.transform='translateY(-100%)'; document.getElementById('search-input').value=''; showAllProducts(); }
 window.closeSearch=closeSearch;
 // (seq B693 · اقتراحات المتجر ٥) بحث صوتيّ بالعربي — زرّ الميكروفون يظهر فقط حيث يدعمه المتصفّح (مجاني · لا خادم)
