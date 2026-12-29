@@ -50,7 +50,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-custfile.js?v=20261215b2224"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
@@ -474,7 +474,7 @@ window.GMT_INTERNAL = 1;</script>
                     : '<span class="px-2 py-1 rounded text-xs font-bold bg-yellow-100 text-yellow-700"><i class="fas fa-clock ml-1"></i>بانتظار</span>';
                 const viewBtn = `<a href="${esc(viewBase)}?w=${encodeURIComponent(row.short_id || '')}" target="_blank" rel="noopener" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-2 py-1 rounded" title="عرض شهادة الكفالة"><i class="fas fa-eye"></i></a>`;
                 return `<tr class="hover:bg-gray-50 ${isCancelled ? 'opacity-60' : ''}">
-                    <td class="px-4 py-3 font-bold text-sm">${esc(row.customer_name) || '---'}</td>
+                    <td class="px-4 py-3 font-bold text-sm">${esc(row.customer_name) || '---'}${window.GMTCustFile ? GMTCustFile.icon(row.phone_no || row.customer_phone, row.customer_name) : ''}</td>
                     <td class="px-4 py-3 text-sm text-gray-600">${esc(row.product_name) || '---'}</td>
                     <td class="px-4 py-3 text-xs text-gray-500">${esc(row.invoice_no) || '---'}</td>
                     <td class="px-4 py-3 text-xs text-gray-600">${esc(row.created_by) || '---'}</td>
