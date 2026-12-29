@@ -26,14 +26,16 @@
   var KIND = { sale: ['🧾', 'مبيع'], ret: ['↩️', 'مرتجع'], collect: ['💵', 'تحصيل من زبون'], expense: ['💸', 'مصروف'], asset: ['🏗️', 'أصل (شراء معدّات/تجهيز)'],
     drawing: ['👤', 'سحب شخصي'], supplier: ['🏭', 'دفعة لمورّد'], costs: ['🛃', 'شحن وجمارك'], comm: ['🤝', 'عمولة'] };
 
+  function voucherSpent(n) { var re = /دفع بقسيمة [A-Z0-9-]+: \$\s*([0-9]+(?:\.[0-9]+)?)/g, m, s = 0; while ((m = re.exec(String(n || '')))) s += Number(m[1]); return r2(s); }
   /* ── كلّ حركة مال لحالها ── */
   function journal(ctx, range) {
     var out = [], Lg = L(), PO = poOf(ctx);
     realInv(ctx).forEach(function (i) {
       if (!inR(i.created_at, range)) return;
-      var t = num(i.total), cash = invCash(i), credit = r2(t - cash);
+      var t = num(i.total), got = invCash(i), credit = r2(t - got);
+      var vch = voucherSpent(i.notes), cash = r2(got - vch);   /* (ADMIN-Y12) القسيمة مو نقد */
       out.push({ at: i.created_at, kind: t < 0 ? 'ret' : 'sale', title: (t < 0 ? 'مرتجع' : 'فاتورة مبيع') + ' #' + (i.inv_number || i.id) + (i.customer_name ? ' · ' + i.customer_name : '') + (credit > 0.005 && t > 0 ? ' · آجل ' + credit.toFixed(2) + '$' : ''),
-        ref: i.inv_number || i.id, amount: r2(cash), total: r2(t), branch: i.branch_name || i.branch_key || '', by: i.cashier_name || i.created_by || '' });
+        ref: i.inv_number || i.id, amount: r2(cash), voucher: vch, total: r2(t), branch: i.branch_name || i.branch_key || '', by: i.cashier_name || i.created_by || '' });
     });
     (ctx.receipts || []).forEach(function (x) {
       if (!x || x.voided || !inR(x.created_at, range)) return;
@@ -81,7 +83,7 @@
     J.forEach(function (e) {
       var m = ymd(e.at).slice(0, 7), mm = M[m] || (M[m] = { m: m, sales: 0, in: 0, out: 0, expenses: 0, supplier: 0 });
       if (e.amount > 0) mm.in += e.amount; else mm.out -= e.amount;
-      if (e.kind === 'sale') { s.sales += e.total; s.cash += e.amount; s.credit += Math.max(0, e.total - e.amount); mm.sales += e.total; }
+      if (e.kind === 'sale') { s.sales += e.total; s.cash += e.amount; s.credit += Math.max(0, e.total - e.amount - (e.voucher || 0)); mm.sales += e.total; }
       else if (e.kind === 'ret') { s.returns += -e.total; s.cash += e.amount; mm.sales += e.total; }
       else if (e.kind === 'collect') s.collections += e.amount;
       else if (e.kind === 'expense') { s.expenses -= e.amount; mm.expenses -= e.amount; }
