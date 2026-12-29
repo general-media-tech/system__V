@@ -738,6 +738,38 @@
     return { src: 'sale', id: 'sale:' + i.id, invId: i.id, direction: 'owed_to_me', person_name: String(i.customer_name || '').trim() || ('زبون ' + (i.branch_name || i.branch_key || '')),
              amount: r2(i.total), remaining: r2(rem), _paid: r2(Math.max(0, num(i.total) - rem)), created_at: i.created_at, ref: '#' + (i.inv_number || i.id), branch: i.branch_name || i.branch_key || '', branch_key: i.branch_key, note: i.customer_phone ? '📞 ' + i.customer_phone : '' };
   }
+  /* (BRAIN-Y02) فواتير البيع والشراء المفتوحة — كانت جوّا صفحة الإدارة، صارت هون لحتى العقل والصفحة يحسبوا من مكان واحد */
+  function isOpenSale(r) {
+    if (!r) return false;
+    var rem = r.remaining_amount;
+    if (rem != null && rem !== '') return Number(rem) > 0.004;
+    return String(r.payment_status || '') !== 'paid';
+  }
+  /* (CRIT-D06d) التحصيل المربوط برقم الفاتورة (branch_transfers type='collection') بينطرح من الباقي — عرض بس */
+  function invColBy(trs) {
+    var rev = {}, m = {}, ref = function (t) { return String(t.reversed_of || (t.type === 'reversal' ? (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1] : '') || ''); };
+    (trs || []).forEach(function (t) { var x = t.status !== 'cancelled' && ref(t); if (x) rev[x] = 1; });
+    (trs || []).forEach(function (t) { if (t.type !== 'collection' || t.status === 'cancelled' || ref(t) || rev[String(t.id)]) return;
+      var k = String(t.invoice_id || (/invoice_id=([\w-]+)/.exec(String(t.note || '')) || [])[1] || ''); if (k) m[k] = Math.round(((m[k] || 0) + Math.abs(Number(t.amount) || 0)) * 100) / 100; });
+    return m;
+  }
+  function lessCollected(rows, by) {
+    return rows.map(function (r) { var c = by[String(r.id)]; if (!c) return r;
+      var rem = r.remaining_amount != null && r.remaining_amount !== '' ? Number(r.remaining_amount) : Math.max(0, (Number(r.total) || 0) - (Number(r.paid_amount) || 0));
+      return Object.assign({}, r, { remaining_amount: Math.max(0, Math.round((rem - c) * 100) / 100) }); });
+  }
+  function purchaseRows(purchases) {
+    var out = [], P = global.GMTPoPay, L = global.GMTLedger;
+    if (P && P.summary) (purchases || []).forEach(function (p) {
+      if (!p || /cancel/i.test(String(p.status || ''))) return;
+      if (L && L.isArchival && L.isArchival(p)) return;
+      if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.inv_number || ''))) return;   /* (seq 2755) المورّد أو الرقم بس — كلمة «تسوية» بالملاحظات كانت تخفي دين مورّد حقيقي */
+      var S = P.summary(p, P.of(p.id)), r = fromPurchase(p, S);
+      if (r.remaining > 0.005) out.push(r);   /* (seq A1236) بالطريق ⇐ باقي البضاعة بس (التكاليف عند الوصول مو دين هلّق) */
+      var fw = forwarderRow(p, S); if (fw) out.push(fw);   /* (seq A1237) تكاليف الصين ⇐ سوريا لكيو كارجو */
+    });
+    return out;
+  }
   function fromPurchase(p, S) {
     /* (seq A1235–A1236 «ديون شينزن ما عرفتها» · «إذا لسّا على الطريق ما في شي مدفوع») فاتورة بالطريق: تكاليف الوصول (شحن لسوريا · جمارك · داخلي)
        بتندفع عند الوصول ⇐ مو دين هلّق — الدين الحالي = باقي البضاعة بس، والتكاليف بتنكتب «عند الوصول» */
@@ -772,7 +804,7 @@
              amount: due, remaining: due, _paid: 0, created_at: o.shipped_at || o.created_at, ref: ref, ref_q: o.serial_code || o.order_number || String(o.id),
              note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
   }
-  global.GMTDebts = { custodyMatch: custodyMatch, _docHTML: docHTML, _personHTML: personHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
+  global.GMTDebts = { isOpenSale: isOpenSale, invColBy: invColBy, lessCollected: lessCollected, purchaseRows: purchaseRows, isJam: isJam, custodyMatch: custodyMatch, _docHTML: docHTML, _personHTML: personHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
     loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
     init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);
