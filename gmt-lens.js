@@ -27,7 +27,7 @@
   }
   function curCode(c) { return global.GMTOldCodes ? String(global.GMTOldCodes.to(c)) : String(c); }   /* (A1948) ملصق قديم ⇒ الباركود الحاليّ */
   function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b2141').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
-  function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b391'); }
+  function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b2277'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261215b2054'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261215b2141'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
     return new Promise(function (res) {
