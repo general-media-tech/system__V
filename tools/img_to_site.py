@@ -67,6 +67,19 @@ def fetch(u):
             if tot + len(z[1]) > LIMIT: print('⚠️ الموقع قرّب من حدّ GitHub (١GB) — وقفت النقل'); break
             f = f'{ROOT}/img/p/{z[0]}'; os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(z[1]); tot += len(z[1]); got += 1
     print(f'🖼️ صور انسحبت للموقع: {got} من {len(need)} · حجم الموقع {tot/1048576:.0f}MB'); return got
+SOCIAL = re.compile(r'(?:instagram\.com/(?:[^/?#]+/)?(?:p|reels?|tv)/|tiktok\.com/[^?#]*/video/|facebook\.com/(?:reel/|watch/?\?v=)|fb\.watch/)([A-Za-z0-9_-]+)', re.I)
+def videos():
+    """(seq 3087 «الفيديو عم يطلع من الإنستغرام مو كأنه جوّا المتجر») رابط إنستغرام بمنتج أو باقة وما إله نسخة عنّا ⇒ بننزّلها لـimg/v؛
+    ما نزلت ⇒ بنقولها بصوت عالي (بدّها ملفّ الفيديو من المالك ⇐ tools/host_video.sh). الرابط بيتحوّل بـrelink بعد ما تبيّن بالموقع."""
+    s = store() or {}; miss = {}
+    for t in list(s.get('products') or []) + [{'name': r.get('name'), 'video_url': r.get('reel_url')} for r in rq(MAIN, 'GET', 'gmt_offers?is_active=eq.true&select=name,reel_url') or []]:
+        m = SOCIAL.search(str(t.get('video_url') or ''))
+        if m and not os.path.exists(f'{ROOT}/img/v/{m.group(1)}.mp4'): miss[m.group(1)] = (t.get('name'), t['video_url'].split('?')[0])
+    for k, (n, u) in miss.items():
+        r = subprocess.run(['bash', 'tools/host_video.sh', u, k], cwd=ROOT, capture_output=True, text=True, timeout=150)
+        ok = r.returncode == 0 and os.path.exists(f'{ROOT}/img/v/{k}.mp4')
+        print(f'🎬 {n}: ' + ('نزل الفيديو لعنّا' if ok else 'فيديوه لسّا من إنستغرام وما نزل — اطلب ملفّ الفيديو من المالك وشغّل: tools/host_video.sh <الملفّ> ' + k))
+    return miss
 def home():
     """نسخة المتجر الخفيفة مع الموقع ⇒ المتجر بيفتح حتى لو القاعدتين واقفين (seq 2784)"""
     try:
@@ -74,6 +87,12 @@ def home():
         d = json.loads(b)
         if len(d.get('products') or []) > 100 and d.get('__light'): open(ROOT + '/data/store_home.json', 'wb').write(b)
     except Exception as e: print('⚠ نسخة المتجر ما تجدّدت:', str(e)[:80])
+def vlive(k):
+    f = f'{ROOT}/img/v/{k}.mp4'
+    if not os.path.exists(f): return False
+    try:
+        with urllib.request.urlopen(urllib.request.Request(SITE.replace('/img/p/', '/img/v/') + k + '.mp4', method='HEAD'), timeout=30) as r: return r.status == 200 and int(r.headers.get('Content-Length') or -1) == os.path.getsize(f)
+    except Exception: return False
 def relink(u):
     def live(it):
         x, p = it; f = f'{ROOT}/img/p/{p}'
@@ -93,7 +112,8 @@ def relink(u):
         except Exception as e: bad += 1; print('  ⚠', t, r['id'], str(e)[:80])
     s = store(); sn = 0
     if s:
-        d = {k: walk(v, g) for k, v in s.items() if isinstance(v, (list, dict))}; d = {k: v for k, v in d.items() if v != s[k]}
+        vid = lambda x: (lambda m: SITE.replace('/img/p/', '/img/v/') + m.group(1) + '.mp4' if m and x.startswith('http') and ' ' not in x and vlive(m.group(1)) else g(x))(SOCIAL.search(x))
+        d = {k: walk(v, vid if k == 'products' else g) for k, v in s.items() if isinstance(v, (list, dict))}; d = {k: v for k, v in d.items() if v != s[k]}
         if d:
             json.dump(s, open('/tmp/gmt_store_before.json', 'w'), ensure_ascii=False)
             import datetime
@@ -104,6 +124,10 @@ def relink(u):
     print(f'🔗 روابط تحوّلت للموقع: {n} سطر · المتجر {sn} · مشاكل {bad} · صور جاهزة {len(mp)}/{len(u)}'); return bad
 if __name__ == '__main__':
     m = sys.argv[1] if len(sys.argv) > 1 else ''; U = wanted()
-    if m == 'fetch': home(); fetch(U)
+    if m == 'fetch':
+        try: videos()
+        except Exception as e: print('⚠ الفيديوهات ما انفحصت:', str(e)[:80])
+        home(); fetch(U)
+    elif m == 'videos': videos()
     elif m == 'relink': sys.exit(1 if relink(U) else 0)
     else: print(f'روابط تخزين بالأسطر الحيّة: {len(U)} · موجودة بالموقع: {sum(os.path.exists(f"{ROOT}/img/p/{p}") for p in U.values())}')
