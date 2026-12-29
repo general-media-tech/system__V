@@ -398,7 +398,46 @@ admin: true,
 title: 'عمولاتٌ بانتظار مراجعتك',
 why: 'فواتير بيعٍ عمولتها لم تُعتمد بعد.',
 go: { label: 'أدمن نقاط البيع', href: 'admin_pos.html' },
-run: function () { return countOf('invoice_commissions', 'approved=is.false&paid=is.false'); },
+run: function () {
+return __awaiter(this, void 0, void 0, function () {
+var q, c, d, r, x, _a, _1;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+q = 'approved=is.false&paid=is.false';
+return [4, countOf('invoice_commissions', q)];
+case 1:
+c = _b.sent();
+if (c.err || !(c.n > 0))
+return [2, c];
+_b.label = 2;
+case 2:
+_b.trys.push([2, 7, , 8]);
+d = db();
+return [4, fetch(d.url + '/rest/v1/invoice_commissions?select=invoice_id&invoice_id=not.is.null&order=created_at.desc&limit=1&' + q, { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })];
+case 3:
+r = _b.sent();
+if (!r.ok) return [3, 5];
+return [4, r.json()];
+case 4:
+_a = (_b.sent())[0];
+return [3, 6];
+case 5:
+_a = null;
+_b.label = 6;
+case 6:
+x = _a;
+if (x && x.invoice_id)
+c.href = 'admin_pos.html?invoice=' + encodeURIComponent(x.invoice_id);
+return [3, 8];
+case 7:
+_1 = _b.sent();
+return [3, 8];
+case 8: return [2, c];
+}
+});
+});
+},
 tone: 'info'
 }, {
 id: 'transfers_received_today',
@@ -698,7 +737,7 @@ r = { err: (e_10 && e_10.message) || 'خطأ' };
 return [3, 4];
 case 4:
 r = r || {};
-out[k] = { item: list[k], n: r.n, err: r.err };
+out[k] = { item: list[k], n: r.n, err: r.err, href: r.href };
 return [3, 0];
 case 5: return [2];
 }
@@ -803,7 +842,7 @@ html += '<div class="gn-row ' + cls + '">' +
 '<div style="flex:1;min-width:0">' +
 '<div class="gn-t">' + esc(r.item.title) + '</div>' +
 '<div class="gn-w">' + esc(r.err ? ('تعذّرت القراءة: ' + r.err + ' — لا أكتب «صفر» لأنّي لا أعرف.') : r.item.why) + '</div>' +
-((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
+((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.href || r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
 '</div></div>';
 });
 if (!anyAction) {

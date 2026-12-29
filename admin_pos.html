@@ -549,7 +549,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2249"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-voucher.js?v=20261215b2413" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2249"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-invnote.js?v=20261215b1342" defer></script><!-- (LNS-F55 م١ · seq 2682) ملاحظات على الفاتورة -->
   <script src="gmt-invraise.js?v=20261215b1402" defer></script><!-- (LNS-F55 م٢ · seq 2727) رفع سعر قطعة -->
   <script src="gmt-invsearch.js?v=20261215b2409" defer></script><!-- (SH-F52 · seq 2671) بحث جوّا الفاتورة -->
@@ -569,7 +569,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-reconcile.js?v=20261215b1292" defer></script><!-- (TASK-A0574) مراجعة جرود نقاط البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b2409" defer></script>
+  <script src="gmt-notify.js?v=20261215b2417" defer></script>
   <script src="gmt-inbox.js?v=20261215b2121" defer></script>
   <script src="gmt-custsrc.js?v=20261213a111"></script><!-- (POS-D09e) تسميات مصادر العملاء -->
   <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) وحدة vCard المشتركة -->
@@ -595,7 +595,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
   <script src="gmt-carrierstmt.js?v=20261215b2409" defer></script><!-- (ACC-D13) احتياط المرتجعات بالمحاسبة --><!-- (B1101) مستحقّ المورّد والتكاليف «لسّا عليها» بنفس القاعدة -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-books.js?v=20261215b2409"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
+  <script src="gmt-books.js?v=20261215b2413"></script><!-- (TASK-B0563 · seq B1101) السجلّ المالي الكامل + إقفال السنة -->
   <script src="gmt-staff.js?v=20261215b2398"></script>
   <script src="gmt-podocs.js?v=20261212a97b"></script><!-- (POS-S01f) إيصال «📤 بعت للإدارة» من التخزين الخاصّ -->
   <script src="gmt-custledger.js?v=20261215b2269"></script>
@@ -1010,7 +1010,7 @@ async function bootApp() {
       /* (TASK-0204 · المالك seq 135) «مصروف» من الرئيسيّة للأدمن ⇒ هنا (لا نقطة البيع): ?tab=expenses&add=general|drawing|branch */
       /* (B1880) «تسجيل السحب صعب الوصول» ⇐ رابط مباشر من نقطة البيع: ?tab=transfers&withdraw=<فرع> */
       try { const _wd = new URLSearchParams(location.search).get('withdraw'); if (_wd && /^[\w-]+$/.test(_wd)) { let _n = 0; const _ti = setInterval(() => { _n++; const _b = (window.branches || []).find(x => x.key_name === _wd); if ((_b && window.GMTSettlements && window.GMTBoxOps) || _n > 40) { clearInterval(_ti); if (_b) openPartialCollectModal(_wd, _b.display_name || _wd, 0, 0); } }, 250); } } catch (_) {}
-      try { const _iv = new URLSearchParams(location.search).get('invoice'); if (_iv && /^[\w-]{1,40}$/.test(_iv)) { let _n = 0; const _ti = setInterval(() => { _n++; const _x = (allInvoices || []).some(x => String(x.id) === _iv); if (_x || _n > 40) { clearInterval(_ti); if (_x) openInvoiceDetail(_iv); else showToast('ما لقينا الفاتورة', 'err'); } }, 250); } } catch (_) {}   /* (LNS-F57) من رسالة النقطة */
+      try { const _iv = new URLSearchParams(location.search).get('invoice'); if (_iv && /^[\w-]{1,40}$/.test(_iv)) { let _n = 0; const _ti = setInterval(() => { _n++; const _x = (allInvoices || []).some(x => String(x.id) === _iv); if (_x || _n > 40) { clearInterval(_ti); if (_x) { openInvoiceDetail(_iv); setTimeout(() => { const _a = document.querySelector('#modal button[onclick^="approveCommission("], .modal button[onclick^="approveCommission("]'); if (_a) _a.scrollIntoView({ block: 'center' }); }, 500); } else showToast('ما لقينا الفاتورة', 'err'); } }, 250); } } catch (_) {}   /* (LNS-F57) من رسالة النقطة */
       try { const _ad = new URLSearchParams(location.search).get('add'); if (_t0 === 'expenses' && /^(general|drawing|branch)$/.test(_ad || '')) openAddExpenseModal(_ad === 'drawing' ? 'drawing' : _ad === 'general'); } catch (_) {}
       if (!_srcLazy) _loadCostThenRender();
       if (_t0 !== 'overview') try { document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('active', (b.getAttribute('onclick') || '').indexOf("'" + _t0 + "'") >= 0)); } catch (_) {} }
@@ -6379,6 +6379,7 @@ async function renderCoupons() {
         <button class="btn btn-ghost btn-sm" data-tiers-open onclick="openStoreTiers()">🪜 عرض الدرجات</button>
         <button class="btn btn-ghost btn-sm" data-ref-cfg-open onclick="openStoreReferral()">👥 رشّح لصديق</button>
         <button class="btn btn-ghost btn-sm" data-story-cfg-open onclick="openStoreStory()">📸 ستوري وخذ كوبون</button>
+        <button class="btn btn-ghost btn-sm" data-voucher-open onclick="GMTVoucher.open()">🎫 قسائم الشراء</button>
         <button class="btn btn-red btn-sm" onclick="openCreateCouponModal()">＋ إنشاء كوبون</button>
       </div>
     </div>
@@ -8606,14 +8607,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2412"></script>
+<script src="gmt-pwa.js?v=20261215b2417"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2412"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b2412"></script>
+<script src="gmt-whatsnew.js?v=20261215b2417"></script>
 <script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

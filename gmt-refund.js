@@ -100,17 +100,25 @@
     var debtRem = r2(Math.max(0, remRaw - colPaid)), paidNow = invCash(inv) + colPaid;
     var debtCancelled = r2(Math.min(debtRem, total)), cashBack = r2(Math.max(0, total - debtCancelled));
     var reason = o.reason || 'مرتجع شحن';
+    /* (ADMIN-Y12) اللي اندفع بقسيمة بيرجع لقسيمته — مو كاش من الصندوق */
+    var vp = null;
+    if (/دفع بقسيمة /.test(String(inv.notes || ''))) {
+      if (!global.GMTVoucher) throw new Error('هالفاتورة مدفوعة بقسيمة — حدّث الصفحة وجرّب');
+      vp = await GMTVoucher.refundPlan({ inv: inv, cashBack: cashBack, offer: false });
+      cashBack = vp.cashOut;
+    }
     /* ③ فاتورة الإرجاع — لا شيء قبلها */
     var res = await postAdaptive(o, '/rest/v1/invoices', {
       inv_number: 'R-' + (inv.inv_number || inv.id) + '-' + Date.now().toString(36).toUpperCase(),
       branch_key: bk, branch_name: inv.branch_name || bk, total: -total,
       items_count: refunded.reduce(function (s, i) { return s + i.refundQty; }, 0), customer_name: inv.customer_name || null,
-      notes: 'مرتجع: ' + reason + ' | فاتورة أصل: #' + inv.inv_number + (debtCancelled > 0 ? ' | أُلغي من الدين: $' + debtCancelled.toFixed(2) : '') + ' | تلقائي من الأوردرات (تأكيد استلام المرتجع)',
+      notes: 'مرتجع: ' + reason + ' | فاتورة أصل: #' + inv.inv_number + (debtCancelled > 0 ? ' | أُلغي من الدين: $' + debtCancelled.toFixed(2) : '') + (vp && vp.note ? ' | ' + vp.note : '') + ' | تلقائي من الأوردرات (تأكيد استلام المرتجع)',
       sale_type: 'مرتجع', payment_status: 'paid', paid_amount: -cashBack, remaining_amount: 0,
       cashier_name: o.cashier || null, original_invoice_id: String(inv.id)
     }, ['inv_number', 'branch_key', 'total']);
     if (res.error) throw new Error('فشل حفظ فاتورة الإرجاع: ' + res.error + ' — لم يتغيّر مخزونٌ ولا صندوق');
     var rinv = res.data[0], issues = [];
+    if (vp && vp.restore > 0) issues = issues.concat((await GMTVoucher.refundDone(vp, { inv: inv, refundId: rinv.id, branch: bk, by: o.cashier || '' })).issues);
     var ir = await postAdaptive(o, '/rest/v1/invoice_items', refunded.map(function (i) {
       return { invoice_id: rinv.id, product_id: i.product_id || null, product_name: i.product_name || i.name || '—', branch_key: stockBk, qty: i.refundQty,
         unit_price: r2(Number(i.unit_price || i.price || 0) * ratio), wholesale_price: Number(i.wholesale_price || 0), total: r2(Number(i.unit_price || i.price || 0) * i.refundQty * ratio) };

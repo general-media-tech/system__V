@@ -291,7 +291,15 @@
       title: 'عمولاتٌ بانتظار مراجعتك',
       why: 'فواتير بيعٍ عمولتها لم تُعتمد بعد.',
       go: { label: 'أدمن نقاط البيع', href: 'admin_pos.html' },
-      run: function () { return countOf('invoice_commissions', 'approved=is.false&paid=is.false'); },
+      /* (POS-F61 · seq 3128 «ادخل فورا واوافق على الفاتوره») بيفتح على أحدث فاتورة ناطرة موافقتك، مو على الصفحة العامّة */
+      run: async function () {
+        var q = 'approved=is.false&paid=is.false', c = await countOf('invoice_commissions', q); if (c.err || !(c.n > 0)) return c;
+        try {
+          var d = db(), r = await fetch(d.url + '/rest/v1/invoice_commissions?select=invoice_id&invoice_id=not.is.null&order=created_at.desc&limit=1&' + q, { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+          var x = r.ok ? (await r.json())[0] : null; if (x && x.invoice_id) c.href = 'admin_pos.html?invoice=' + encodeURIComponent(x.invoice_id);
+        } catch (_) {}
+        return c;
+      },
       tone: 'info'
     },
     {
@@ -474,7 +482,7 @@
   function collect() {
     if (_collecting) return _collecting;
     var list = visibleItems(), out = new Array(list.length), i = 0;
-    async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err }; } }
+    async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err, href: r.href }; } }
     _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
     return _collecting;
   }
@@ -574,7 +582,7 @@
           '<div style="flex:1;min-width:0">' +
             '<div class="gn-t">' + esc(r.item.title) + '</div>' +
             '<div class="gn-w">' + esc(r.err ? ('تعذّرت القراءة: ' + r.err + ' — لا أكتب «صفر» لأنّي لا أعرف.') : r.item.why) + '</div>' +
-            ((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
+            ((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.href || r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
           '</div></div>';
       });
       if (!anyAction) {
