@@ -61,7 +61,7 @@
       '<div class="tot"><span data-q="t-lines">0 صنف</span><span data-q="t-qty">0 قطعة</span></div>' +
       '<div class="row"><button data-act="undo">تراجع عن آخر مسحة</button><button data-act="save">حفظ باسم</button><button data-act="clear">تفريغ</button></div>' +
       '<div class="row"><button type="button" data-act="cust_list">📋 سجلّ الودائع — شو برّا ومع مين</button></div>' +
-      '<div class="row"><button data-act="export" class="pri">تصدير إكسل</button><button data-act="import">استيراد ملف</button><button data-act="submit" class="red" style="display:none">إرسال للإدارة للمراجعة</button></div>' +
+      '<div class="row"><button data-act="export" class="pri">تصدير إكسل</button><button data-act="print">🧾 اطبعها</button><button data-act="import">استيراد ملف</button><button data-act="submit" class="red" style="display:none">إرسال للإدارة للمراجعة</button></div>' +
       (isAdm() ? '<div class="row" data-q="adm"><a href="inventory.html?basket=1" style="text-decoration:none"><button style="width:100%">قارن مع المخزون (إدارة)</button></a><a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button style="width:100%">حوّل لفاتورة نقل</button></a><a href="pos.html?go=basket" style="text-decoration:none"><button style="width:100%">أضف لسلّة البيع</button></a></div>' : '') +
       '<input type="file" data-q="file" accept=".xlsx,.xls,.csv" style="display:none">' +
       '<div style="font-weight:900;margin-top:14px">سلالي المحفوظة <span data-q="n-saved"></span></div><div data-q="saved"></div>' +
@@ -138,6 +138,7 @@
       if (!B.items().length) { say('السلّة فاضية — امسح شي أوّلاً', 'warn'); return; }
       var A = {
         export: '<button type="button" data-act="export" class="pri">⬇️ تصدير إكسل</button>',
+        print: '<button type="button" data-act="print">🧾 اطبعها ورقة صغيرة</button>',
         save: '<button type="button" data-act="save">💾 حفظ باسم وكمّل بعدين</button>',
         submit: '<button type="button" data-act="submit" class="red">📤 إرسال للإدارة للمراجعة</button>',
         count: adm ? '<a href="inventory.html?basket=1" style="text-decoration:none"><button type="button" style="width:100%">🧮 قارن مع المخزون وأنشئ تسوية</button></a>' : '',
@@ -152,7 +153,7 @@
         ret: adm ? '<a href="pos.html?go=basket&as=return" style="text-decoration:none"><button type="button" style="width:100%">↩️ مرتجع على فاتورة المبيع</button></a>' : ''
       };
       var ORD = { count: ['count', 'submit', 'boxes', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'], maintenance: ['cust_m', 'export', 'save', 'cust_list'], shortage: ['short_loss', 'short_buy', 'export', 'save'], deposit: ['cust_c', 'export', 'save', 'cust_list'] }[m.purpose] || ['export', 'save', 'submit'];
-      var rest = ['export', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
+      var rest = ['export', 'print', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
       if (m.purpose !== 'count') rest = rest.filter(function (k) { return k !== 'submit'; });
       box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">' + (m.purpose ? 'الغرض: ' + esc(F.PURPOSES[m.purpose]) + ' · ' : '') + B.items().length + ' صنف — شو بدّك تعمل فيها؟</div>' +
         '<div style="display:grid;gap:6px">' + ORD.concat(rest).map(function (k) { return A[k]; }).filter(Boolean).join('') + '</div>';
@@ -194,6 +195,7 @@
       else if (act === 'rm' && srow) { var rid = srow.getAttribute('data-sid'), rr = ST.list().filter(function (x) { return x.id === rid; })[0]; if (rr && B.canUndo()) { ST.remove(rid); renderSaved(); GMTUndoCore.offer('basket', { label: 'انحذفت السلّة «' + rr.name + '»', undo: function () { ST.put(rr); renderSaved(); } }); return; } if (await ask().confirm('حذف هذه السلّة المحفوظة؟', { title: 'حذف' })) { ST.remove(srow.getAttribute('data-sid')); renderSaved(); } }
       else if (act === 'cam') camera();
       else if (act === 'done') showActs();
+      else if (act === 'print') await doPrint();
       else if (act === 'export') await doExport();
       else if (act === 'import') $('file').click();
       else if (act === 'submit') await doSubmit(b);
@@ -248,6 +250,15 @@
       if (!B.items().length) { say('السلّة فارغة', 'warn'); return; }
       B.setMeta({ name: $('name').value, purpose: selP.value, branch: S.branch });
       try { var nm = await F.download(B.snapshot(), meta()); say('نُزِّل الملف: ' + esc(nm) + ' — أرسله للإدارة.', ''); } catch (e) { say('تعذّر التصدير: ' + esc(e.message), 'bad'); }
+    }
+    /* (PRT-Y05) نفس السلّة على طابعة الفواتير الصغيرة — بلا أسعار */
+    async function doPrint() {
+      if (!B.items().length) { say('السلّة فارغة', 'warn'); return; }
+      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2349'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
+      if (!g.GMTStockSlip) { say('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'bad'); return; }
+      var sb = $('branch'), who = ''; try { who = (opts.who && opts.who()) || ''; } catch (_) {}
+      await g.GMTStockSlip.open({ title: F.PURPOSES[selP.value] || 'جرد سريع', ref: '', sign: ['التوقيع'], info: [['الاسم', $('name').value.trim()], ['الفرع', sb && sb.selectedIndex >= 0 && sb.value ? sb.options[sb.selectedIndex].text : ''], ['بإيد', who], ['التاريخ', new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })]],
+        items: B.items().map(function (i) { return { name: i.unknown || !i.name ? 'باركود غير معروف' : i.name, barcode: i.barcode, qty: i.qty, note: i.note }; }) });
     }
     async function doImport(file) {
       try { if (g.GMTLazyLib && g.GMTLazyLib.need) await g.GMTLazyLib.need('xlsx'); } catch (_) {}

@@ -4170,6 +4170,9 @@ window.pm2Sync=pm2Sync;
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           طباعة
         </button>
+        <button class="btn btn-ghost btn-sm" data-st-slip onclick="printStockTransferSlip(stCurrentDetail?.id)" title="ورقة صغيرة بلا أسعار على طابعة الفواتير">
+          🧾 ورقة صغيرة
+        </button>
         <button class="btn-icon" title="تصدير PNG" onclick="exportStockTransferPNG(stCurrentDetail?.id)">🖼️</button>
         <button class="btn-icon" onclick="closeModal('st-detail-modal')">✕</button>
       </div>
@@ -16269,6 +16272,19 @@ async function printStockTransferInvoice(transferId) {
   });
 }
 window.printStockTransferInvoice = printStockTransferInvoice;
+/* (PRT-Y05) نفس النقل على طابعة الفواتير الصغيرة — بلا أسعار. «موصولة بكبل» جوّا الشاشة ⇐ ورقة الجهاز */
+async function printStockTransferSlip(transferId) {
+  const t = transferId && (allStockTransfers.find(x => String(x.id) === String(transferId)) || stCurrentDetail);
+  if (!t) return;
+  if (!window.GMTStockSlip) await new Promise(ok => { const s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2349'; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.GMTStockSlip) { showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'error'); return; }
+  return GMTStockSlip.transfer(t, { fetchItems: async (id) => {
+    const res = await sbFetch('GET', `/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=*`), rows = Array.isArray(res) ? res : res && res.data;
+    if (!Array.isArray(rows)) throw new Error('no data');
+    return rows;
+  } });
+}
+window.printStockTransferSlip = printStockTransferSlip;
 
 // ─────────────────────────────────────────────
 // فلاتر المجموعات في نافذة النقل
