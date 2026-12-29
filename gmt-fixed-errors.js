@@ -47,4 +47,7 @@ window.GMT_FIXED_ERRORS = [
   { re: 'زر بلا أثر: «تصدير السجلّ»', type: 'dead_click', page: '', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'تنزيل ملفّ أثره برّا الصفحة ⇒ ما بينحسب زرّ ميّت' },
   { re: 'PATCH .*gmt_store\\?id=eq', type: 'شبكة', page: 'الجرد', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'حفظ المتجر صار بينطر ٦٠ ثانية ودفعة وحدة (INV-F84)' },
   { re: 'sw\\.js\\?vc=', type: 'بطء', page: '', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'فحص التحديث بالخلفية ما عاد ينكتب «بطء»' },
+  { re: 'rpc/gmt_customer_coupons', type: 'تكرار', page: '', at: '2026-12-29T20:30:00Z', task: 'POS-F62 · seq 3149', what: 'كوبونات نفس الزبون: طلب واحد بدل التكرار' },
+  { re: 'POST .*gmt_audit', type: 'شبكة', page: '', at: '2026-12-29T20:30:00Z', task: 'POS-F62 · seq 3149', what: 'سطر التدقيق اللي انقطع نتّه بينحفظ عالجهاز وبيرجع ينبعت بلا تكرار' },
+  { re: 'onclick=this\\.select', type: 'dead_click', page: '', at: '2026-12-29T20:30:00Z', task: 'POS-F62 · seq 3149', what: 'خانة كتابة مو زرّ ⇒ ما بتنحسب بلا أثر' },
 ];

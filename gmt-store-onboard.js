@@ -164,7 +164,13 @@
       var sc = doc.createElement('script'); sc.src = 'gmt-store-verify.js?v=20261215b2094'; sc.onload = go; sc.onerror = function () { sc.remove(); go(); }; doc.head.appendChild(sc);
     });
   }
-  async function register(name, phone, city, login) {
+  /* (seq 3149 «gmt_store_register تكرّرت خلال ثانيتين») نفس الرقم وطلبه لسّا بالطريق ⇒ نفس الجواب، بلا تسجيل تاني */
+  var REG = {};
+  function register(name, phone, city, login) {
+    var k = digits(phone) + '|' + !!login; if (REG[k]) return REG[k];
+    var p = REG[k] = register_(name, phone, city, login), off = function () { delete REG[k]; }; p.then(off, off); return p;
+  }
+  async function register_(name, phone, city, login) {
     name = String(name || '').trim(); var d = digits(phone);
     if (!login && name.length < 2) return { ok: false, why: 'name' };
     if (d.length < 9) return { ok: false, why: 'phone' };
