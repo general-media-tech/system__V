@@ -14,7 +14,8 @@ const EXEMPT = {
   'gmt-screen.js': 'قفل الشاشة', 'gmt-warmup.js': 'شاشة تحميل', 'gmt-intro.js': 'جولة تعريف', 'gmt-hints.js': 'تلميح عابر',
   'gmt-signpad.js': 'لوح توقيع — الرجوع ما يمسح التوقيع', 'gmt-refresh.js': 'تنبيه تحديث', 'gmt-push.js': 'طلب إذن إشعارات',
   'gmt-sound.js': 'تفعيل الصوت', 'gmt-nofab.js': 'زرّ عائم', 'gmt-notify.js': 'إشعار عابر', 'gmt-launch.js': 'إطلاق', 'gmt-layers.js': 'إلها تاريخها الخاص',
-  'gmt-core.js': 'طبقات عامّة صغيرة (تحميل/تنبيه)', 'gmt-endpoint.js': 'تنبيه اتصال', 'gmt-whatsnew.js': 'بطاقة شو الجديد'
+  'gmt-core.js': 'طبقات عامّة صغيرة (تحميل/تنبيه)', 'gmt-endpoint.js': 'تنبيه اتصال', 'gmt-whatsnew.js': 'بطاقة شو الجديد',
+  'gmt-store-fit.js': 'صفحة كاملة برابطها وتاريخها الخاصّ (#fit) — الرجوع مفحوص بـt_store_fit'
 };
 /* الدَّين القديم (قبل الدستور) — ممنوع تزيد. كلّ ما وحدة صارت تحمل الوسم انشيلها من هون. */
 const LEGACY = [];   /* (SH-X07..X09 · 16 ك1) الدَّين القديم صفر: كلّ النوافذ بـdata-gmt-modal أو مُعفاة */
