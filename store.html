@@ -3447,7 +3447,7 @@ function openDroneGuide(d){
 }
 /* (المالك seq 3112) «ما يناسب جهازك» — كاميرا أو طائرة · رابطه store.html#fit أو #fit=avata2 · o: {kind, focus:'cam'|'drone'} */
 function openFit(key,o){
-    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2438',()=>!!window.GMTStoreFit)).then(_rnWarm)
+    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2468',()=>!!window.GMTStoreFit)).then(_rnWarm)
       .then(()=>GMTStoreFit.open({ key:typeof key==='string'?key:'', kind:(o&&o.kind)||'', focus:(o&&o.focus)||'', rows:_rnAll(), products:store.products, price:_rnPrice, show:x=>openProductModal(x) }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
@@ -5080,7 +5080,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2463"></script>
+<script src="gmt-pwa.js?v=20261215b2468"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

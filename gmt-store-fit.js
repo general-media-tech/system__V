@@ -8,7 +8,7 @@
   var el = null, O = null, key = '', q = '', pushed = false, DEVS = null, ROWS = null, F = '', all = {}, focus = '', LSC = 'gmt_my_cam', LSD = 'gmt_my_drone', FEW = g.innerWidth >= 768 ? 12 : 8;
   var KINDS = [['cam', 'الكاميرات', 'عرض كل الكاميرات'], ['drone', 'الطائرات', 'عرض كل الطائرات'], ['rc', 'أجهزة التحكّم', 'عرض كل أجهزة التحكّم']];
   /* أقسام الكاميرا من محرّكها، والباقي (أحزمة · مثبّتات…) من الشبكة — أقسام الشبكة اللي محرّك الكاميرا بيحسبها أدقّ بتنترك له */
-  var CAMK = [['battery', 'بطاريات'], ['charger', 'شواحن'], ['grip', 'قبضات'], ['lens', 'عدسات'], ['adapter', 'محوّلات'], ['cover', 'كفرات وأغطية'], ['general', 'ذواكر وحقائب']], COVERED = /بطاري|شاحن|شواحن|قبض|عدس|محو[ّ]?ل|كفر|غطا|أغطية|ذاكر|ذواكر|حقائب|حوافظ/;
+  var CAMK = [['battery', 'بطاريات'], ['charger', 'شواحن'], ['grip', 'قبضات'], ['lens', 'عدسات'], ['adapter', 'محوّلات'], ['cover', 'كفرات وأغطية'], ['general', '']], COVERED = /بطاري|شاحن|شواحن|قبض|عدس|محو[ّ]?ل|كفر|غطا|أغطية|ذاكر|ذواكر|حقائب|حوافظ/;
   var AR = [[/افاتا|افتار/g, 'avata'], [/ميني|مينى/g, 'mini'], [/برو/g, 'pro'], [/اير/g, 'air'], [/نيو/g, 'neo'], [/فليب/g, 'flip'], [/مافيك|مافك/g, 'mavic'], [/كانون|كنون/g, 'canon'], [/تيلو/g, 'tello']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function latin(s) { s = String(s == null ? '' : s).toLowerCase().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[أإآ]/g, 'ا'); AR.forEach(function (a) { s = s.replace(a[0], ' ' + a[1] + ' '); }); return s; }
@@ -51,11 +51,16 @@
     var pics = function (L) { return L.map(function (d, i) { return [d, i]; }).sort(function (a, b) { return (!!(b[0].p && b[0].p.image_url)) - (!!(a[0].p && a[0].p.image_url)) || a[1] - b[1]; }).map(function (x) { return x[0]; }); };   /* اللي منبيعه أوّل */
     return pics(cams).concat(pics(D.filter(function (d) { return d.kind === 'drone'; })), D.filter(function (d) { return d.kind === 'rc'; }));
   }
+  /* «يناسب كلّ الكاميرات»: كلّ قطعة بقسمها (كانت الفلاشات والترايبودات مكوّمة تحت «ذواكر وحقائب») */
+  var GEN = [['بطاقات ذاكرة', /ذاكر|memory|\bsd\b|cfexpress/i], ['حقائب', /حقيب|شنط|شنت/], ['ترايبودات وحوامل', /ترايبود|tripod|مونوبود|monopod|ستاند/i], ['فلاشات وملحقاتها', /فلاش|flash|speedlite|سبيدلايت|تريغر|trigger|godox (v|x|ad|tt)/i]];
+  function genOf(p, k) { var n = p.name || ''; for (var i = 0; i < GEN.length; i++) if (GEN[i][1].test(n)) return GEN[i][0]; try { if (/فلاش/.test((g._catPath((p.category_ids || [p.category_id])[0]) || [])[1] || '')) return GEN[3][0]; } catch (_) {} return k && k !== 'أخرى' ? k : 'لوازم أخرى'; }
   function camGroups(d, acc) {
-    var seen = {}, out = [], CF = g.GMTCamFinder;
-    CAMK.forEach(function (k) { var L = CF.match(d.cam, k[0]).filter(function (p) { return p && !seen[p.id] && (seen[p.id] = 1); }).map(function (p) { return { p: p, why: '', k: k[1] }; }); if (L.length) out.push({ t: k[1], L: L, last: k[0] === 'general' }); });
-    var more = group(acc.filter(function (r) { return !seen[r.p.id] && !COVERED.test(r.k); }));
-    return out.filter(function (x) { return !x.last; }).concat(more, out.filter(function (x) { return x.last; }));
+    var seen = {}, out = [], CF = g.GMTCamFinder, by = {}; acc.forEach(function (r) { by[String(r.p.id)] = r.k; });
+    CAMK.forEach(function (k) { var L = CF.match(d.cam, k[0]).filter(function (p) { return p && !seen[p.id] && (seen[p.id] = 1); }).map(function (p) { return { p: p, why: '', k: k[1] || genOf(p, by[String(p.id)]) }; }); if (L.length) out = out.concat(group(L)); });
+    /* الباقي من الشبكة بينضمّ لنفس القسم إذا موجود */
+    var more = group(acc.filter(function (r) { return !seen[r.p.id] && !COVERED.test(r.k); }).map(function (r) { return { p: r.p, why: r.why, k: genOf(r.p, r.k) }; })).filter(function (x) { var o = out.filter(function (y) { return y.t === x.t; })[0]; if (o) o.L = o.L.concat(x.L); return !o; });
+    var ord = CAMK.map(function (k) { return k[1]; }).filter(Boolean).concat(GEN.map(function (x) { return x[0]; })), at = function (x) { var n = ord.indexOf(x.t); return x.t === 'لوازم أخرى' ? 99 : n < 0 ? 50 : n; };
+    return out.concat(more).map(function (x, n) { return [x, at(x), n]; }).sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; }).map(function (x) { return x[0]; });
   }
   function devBtn(k, p, name) { return '<button type="button" class="fit-card fit-dev" data-fit-d="' + esc(k) + '">' + pic(p) + '<b>' + esc(name) + '</b></button>'; }
   /* (seq 3118) أيّ منتج بالمتجر — مو بس الأجهزة — إله صفحة ارتباطاته */

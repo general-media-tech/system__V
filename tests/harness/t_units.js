@@ -40,7 +40,11 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
 
   o = await open(P, H.ADMIN_INIT, 1366, {}, false); pg = o.pg; await pg.evaluate(() => GMTDeviceLookup.search('ABC12345')); await pg.waitForSelector('#units [data-unit]');
   ok(!(await pg.$('#units [data-fix]')) && /U-000001/.test(await pg.innerText('#units')), 'البحث برقم الجهاز بيبيّن تاريخه، وبلا زرّ تصحيح لغير الإدارة'); await pg.screenshot({ path: process.env.SHOT ? process.env.SHOT + '_1366.png' : '/tmp/t_units_1366.png', fullPage: true });
+  await pg.evaluate(() => GMTDeviceLookup.search('r3')); await pg.waitForSelector('#pane [data-unit="2"]'); ok(/ناطر يشحن/.test(await pg.innerText('#pane')), 'رقم الصيانة بخانة البحث (حتى «r3») ⇒ تاريخ الجهاز');
   await o.browser.close();
+  /* مسحة باركود ورقة الصيانة من أيّ صفحة */
+  o = await open('home.html', H.STAFF_INIT, 390, {}, false); pg = o.pg; await pg.waitForTimeout(3500); await pg.evaluate(eval('`' + /const SCAN = `([\s\S]*?)`;/.exec(require('fs').readFileSync(__dirname + '/t_wedge.js', 'utf8'))[1] + '`')); await pg.evaluate(() => __scan('R-00003', {}));
+  await pg.waitForSelector('[data-sc-unit]', { timeout: 12000 }); t = await pg.innerText('[data-scan-card]'); ok(/Canon 70D/.test(t) && /ناطر يشحن/.test(t) && !/0933|0944/.test(t), 'مسحة R-00003 ⇒ الجهاز ووين وصل'); await pg.click('[data-sc-unit]'); await pg.waitForSelector('[data-hs] [data-unit="2"]', { timeout: 9000 }); ok(true, 'وكبسة «تاريخ الجهاز» بتفتح تاريخه'); await o.browser.close();
   o = await open(P + '?tab=units', H.ADMIN_INIT, 390, { off: true }, true); pg = o.pg; await pg.waitForTimeout(800); await pg.evaluate(() => { const b = document.querySelector('[data-k=""]'); b.click(); }); await pg.waitForTimeout(600);
   ok(/لسّا ما اشتغل بالقاعدة/.test(await pg.innerText('#pane')), 'القاعدة مو مفعّلة ⇒ رسالة واضحة'); await pg.evaluate(() => GMTDeviceLookup.search('ABC12345')); await pg.waitForTimeout(900);
   ok((await pg.innerHTML('#units')) === '', 'والبحث العادي متل ما كان'); await o.browser.close();

@@ -19,12 +19,12 @@
 <script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-oplog.js?v=20261215b2114"></script>
 <script src="gmt-serial.js?v=20261215b878"></script>
-<script src="gmt-scan.js?v=20261215b2457"></script>
+<script src="gmt-scan.js?v=20261215b2468"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
 <script src="gmt-serial-entry.js?v=20261215b833"></script>
 <script src="gmt-serial-receive.js?v=20261215b785"></script>
 <script src="gmt-serial-stock.js?v=20261215b2349"></script><!-- (INV-F40c/F41a) أجهزة بلا أرقام · النواقص · كلفة القطعة -->
-<script src="gmt-units.js?v=20261215b2418"></script><!-- (SH-Y01) سجلّ القطع اللي ما بينمسح -->
+<script src="gmt-units.js?v=20261215b2468"></script><!-- (SH-Y01) سجلّ القطع اللي ما بينمسح -->
 <script src="gmt-icons.js?v=20261215b2368" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <!-- ══ TASK-B0538 · المالك seq B1038 §٩: «لكل جهاز سجل تسلسلي مستقل … ويجب أن نستطيع البحث عن أي جهاز باستخدام رقمه والوصول إلى تاريخه الكامل».
@@ -89,7 +89,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var GS = window.GMTSerialStock, seq = 0, BR = {}, brP = null;   /* أسماء الفروع بدل مفاتيحها */
   function brNames() { return brP || (brP = get(GMT_DB.MAIN, 'inv_columns?select=key_name,display_name').then(function (r) { r.forEach(function (c) { BR[c.key_name] = c.display_name || c.key_name; }); }).catch(function () { brP = null; })); }
   async function search(raw) {
-    raw = String(raw || '').trim(); if (!raw) return; tab('find'); var my = ++seq, devs = [], prods = [];
+    raw = String(raw || '').trim(); if (!raw) return; if (window.GMTUnits && GMTUnits.isCode(raw)) return tab('units', { open: GMTUnits.norm(raw), pending: 1 });   /* (SH-Y01) رقم صيانة أو رقم قطعة ⇒ تاريخها */
+    tab('find'); var my = ++seq, devs = [], prods = [];
     var p = GMTSerial.parse(raw), codes = p.candidates.map(function (c) { return c.code; });
     if (!codes.length) codes = [GMTSerial.norm(raw)];
     var M = GMT_DB.MAIN, W = GMT_DB.WARRANTY;
@@ -197,8 +198,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
 <script src="gmt-notify.js?v=20261215b2417" defer></script>
-<script src="gmt-pwa.js?v=20261215b2463"></script>
-<script src="gmt-whatsnew.js?v=20261215b2463"></script>
-<script src="gmt-refresh.js?v=20261215b2457"></script>
+<script src="gmt-pwa.js?v=20261215b2468"></script>
+<script src="gmt-whatsnew.js?v=20261215b2468"></script>
+<script src="gmt-refresh.js?v=20261215b2468"></script>
 </body>
 </html>

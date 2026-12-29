@@ -105,9 +105,8 @@
   }
   /* (SH-Y01) تاريخ الجهاز من سجلّ القطع: كلّ خطوة ومين عملها، وإذا نفس السيريال انباع من عنّا بيطلع معه */
   async function hist(x) {
-    if (!g.GMTUnits) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-units.js?v=20261215b2418'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّل سجلّ القطع. تأكّد من النت وجرّب من جديد')); }; doc.head.appendChild(s); });
-    var w = g.GMTModal.open({ title: 'تاريخ الجهاز ' + x.code, size: 'md', body: '<div data-hs><p style="text-align:center;padding:20px">عم حمّل التاريخ…</p></div>' }), box = w.body.querySelector('[data-hs]');
-    if (!await g.GMTUnits.mountHistory(box, x.code)) box.innerHTML = '<p style="text-align:center;padding:20px">ما في تاريخ لهالجهاز لسّا</p>';
+    if (!g.GMTUnits) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-units.js?v=20261215b2468'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّل سجلّ القطع. تأكّد من النت وجرّب من جديد')); }; doc.head.appendChild(s); });
+    await g.GMTUnits.open(x.code);
   }
   async function paper(x) {
     var R = x.report || {}, C = [{ k: 'in', t: 'إيصال للزبون' }, { k: 'tag', t: 'ورقة تنحطّ مع الجهاز' }]; if (R.text) C.push({ k: 'rep', t: 'تقرير الفحص' });

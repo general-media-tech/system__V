@@ -1,7 +1,7 @@
 /* ═══ gmt-units.js — «سجلّ القطع» (SH-Y01 · المالك seq 2714 · موافقة 3141) ═══
    كلّ جهاز إله رقم عنّا (U-000123) وتاريخ ما بينمسح: وصل · انباع · انتقل · رجع · تصلّح، ومين عملها. الغلط بيتصحّح بسطر جديد مربوط بالقديم.
    القراءة والكتابة من باب واحد بالقاعدة (gmt_unit) وبجلسة الموظّف؛ الجداول نفسها مسكّرة. ما بتعرض كلفة. تجربة القاعدة: tests/sql/run_sh_y01.sh
-   GMTUnits.mount(عنصر, {q}) — القائمة والبحث · GMTUnits.mountHistory(عنصر, رقم) — تاريخ جهاز واحد (بيسكت إذا ما في شي) */
+   GMTUnits.open(رقم) — نافذة تاريخ جهاز (من المسحة أو الصيانة) · GMTUnits.mount(عنصر, {q}) — القائمة والبحث · GMTUnits.mountHistory(عنصر, رقم) — تاريخ جهاز واحد (بيسكت إذا ما في شي) */
 (function (g) {
   'use strict';
   if (g.GMTUnits) return;
@@ -74,8 +74,11 @@
       else if (b.dataset.fix) form(b.parentNode.querySelector('[data-form]'), true, async function (p) { await rpc('correct', Object.assign({ unit: id, event: Number(b.dataset.fix) }, p)); say('انكتب التصحيح'); await reload(); });
     };
   }
+  /* الماسح أو الكتابة بلا أصفار وشرطة: r3 ⇒ R-00003 · u12 ⇒ U-000012 */
+  function norm(q) { q = String(q == null ? '' : q).trim(); var m = /^([ru])[-\s]?(\d{1,9})$/i.exec(q); if (!m) return q; var k = m[1].toUpperCase(), n = String(Number(m[2])), w = k === 'R' ? 5 : 6; while (n.length < w) n = '0' + n; return k + '-' + n; }
+  function isCode(q) { return /^(R-\d{5,}|U-\d{6,})$/.test(norm(q)); }
   async function history(el, q, quiet) {
-    css(); var go = async function () { var r = await rpc('track', { q: q }); await branches(); var U = (r && r.units) || []; el.innerHTML = U.length ? U.map(function (u) { return unitHtml(u, r.admin); }).join('') : quiet ? '' : '<div class="gun-em">ما لقينا قطعة بهالرقم</div>'; return U.length; };
+    q = norm(q); css(); var go = async function () { var r = await rpc('track', { q: q }); await branches(); var U = (r && r.units) || []; el.innerHTML = U.length ? U.map(function (u) { return unitHtml(u, r.admin); }).join('') : quiet ? '' : '<div class="gun-em">ما لقينا قطعة بهالرقم</div>'; return U.length; };
     wire(el, go);
     async function first() { try { return await go(); } catch (e) { if (quiet) { el.innerHTML = ''; return 0; } el.innerHTML = err(e); var a = el.querySelector('[data-again]'); if (a) a.onclick = function () { this.disabled = true; first(); }; return 0; } }
     return first();
@@ -106,5 +109,9 @@
     el.querySelector('.gun-f').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; F = b.dataset.k; [].forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', x === b); }); load(); };
     if (o && o.open) { one(o.open); } else load();
   }
-  g.GMTUnits = { mount: mount, mountHistory: function (el, q) { return history(el, q, true); } };
+  async function open(code) {
+    var w = g.GMTModal.open({ title: 'تاريخ الجهاز ' + norm(code), size: 'md', body: '<div data-hs><div class="gun-em">عم حمّل التاريخ…</div></div>' }); css();
+    await history(w.body.querySelector('[data-hs]'), code); return w;
+  }
+  g.GMTUnits = { open: open, norm: norm, isCode: isCode, rpc: rpc, st: st, mount: mount, mountHistory: function (el, q) { return history(el, q, true); } };
 })(window);
