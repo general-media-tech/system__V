@@ -69,6 +69,10 @@ const dump = async () => H.call('/__dump', undefined, 'GET');
   ok(await pg.evaluate(r => GMTCash.invCash(r) === 0, rr), 'وحساب الصندوق بيقراه صفر');
   const is = calls.find(c => c[0] === 'gmt_voucher_issue');
   ok(is && is[1].p.base === 100 && is[1].p.return_ref === String(rr.id), 'وانصدرت القسيمة على هالمرتجع');
+  /* (ADMIN-Y13) ملفّ الزبون */
+  await pg.evaluate(() => { document.querySelectorAll('.gmt-modal-ov,.gmtask-ov').forEach(x => x.remove()); GMTCustFile.open('0933000000', 'زبون'); });
+  await pg.waitForFunction(() => /رصيد قسيمة/.test((document.getElementById('cust-profile') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  ok(/إله \(رصيد قسيمة\)60\.00 \$/.test(await pg.evaluate(() => (document.getElementById('cust-profile') || {}).textContent || '')), 'ملفّ الزبون: «إله (رصيد قسيمة) 60$» جنب «عليه»');
   if (bad.length) console.log('   ⓘ ' + [...new Set(bad)].slice(0, 4).join('\n   ⓘ '));
   const real = errs.filter(e => !/Failed to load resource/.test(String(e)));
   ok(!real.length, 'بلا أخطاء' + (real.length ? ': ' + String(real[0]).slice(0, 120) : ''));

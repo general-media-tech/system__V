@@ -37,6 +37,29 @@
     catch (_) { return 0; }
   }
 
+  /* رصيد رقم ⇒ مجموع قسائمه المفتوحة (جلسة موظّف) · null = ما قدرنا نعرف */
+  async function balanceOf(phone) {
+    if (digits(phone).length < 9) return 0;
+    try { var r = await find(digits(phone)); return r && r.ok ? r2((r.list || []).reduce(function (s, v) { return s + Number(v.balance || 0); }, 0)) : null; } catch (_) { return null; }
+  }
+  var ASK = /🎫 طلب استعمال رصيد القسيمة/;
+  /* (ADMIN-Y13) الأوردرات: الطلب اللي فيه العلامة ⇒ شارة برصيد رقمه ليراجعه الموظّف */
+  async function chips(root) {
+    var els = (root || g.document).querySelectorAll('[data-vch-phone]:not([data-vch-done])');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i]; el.setAttribute('data-vch-done', '1');
+      var b = await balanceOf(el.getAttribute('data-vch-phone'));
+      el.textContent = b === null ? '🎫 طلب رصيد قسيمة — راجعه' : b > 0 ? '🎫 له رصيد قسيمة ' + money(b) + ' — اخصمه بالفاتورة' : '🎫 طلب رصيد قسيمة — ما إله رصيد';
+    }
+  }
+
+  var tmr = 0;
+  function orderChip(o) {
+    if (!o || !ASK.test(String(o.notes || ''))) return '';
+    g.clearTimeout(tmr); tmr = g.setTimeout(function () { chips(); }, 300);
+    return '<span data-vch-phone="' + esc(o.phone || '') + '" style="display:inline-block;margin-top:4px;border:1px solid #d6b25e;background:#fffbeb;color:#854d0e;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:900">🎫 طلب رصيد قسيمة</span>';
+  }
+
   /* ── قراءة الفاتورة ── */
   function spentOf(notes) {
     var re = /دفع بقسيمة [A-Z0-9-]+: \$\s*([0-9]+(?:\.[0-9]+)?)/g, m, s = 0;
@@ -59,10 +82,46 @@
     if (g.GMTWhatsApp) g.GMTWhatsApp.open(v.phone || '', text(v));
     else g.open('https://wa.me/?text=' + encodeURIComponent(text(v)), '_blank');
   }
+  /* ── بطاقة القسيمة (صورة للزبون) — النصّ فصحى ── */
+  function draw(v) {
+    var c = g.document.createElement('canvas'), W = 1080, H = 640; c.width = W; c.height = H;
+    var x = c.getContext('2d'), F = function (w, px) { return w + ' ' + px + 'px Cairo, Tajawal, "Segoe UI", sans-serif'; };
+    var bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b0d12'); bg.addColorStop(1, '#1d222d'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#D5001C'; x.beginPath(); x.moveTo(0, 0); x.lineTo(250, 0); x.lineTo(110, H); x.lineTo(0, H); x.closePath(); x.fill();
+    x.fillStyle = 'rgba(213,0,28,.35)'; x.beginPath(); x.moveTo(250, 0); x.lineTo(290, 0); x.lineTo(150, H); x.lineTo(110, H); x.closePath(); x.fill();
+    x.strokeStyle = 'rgba(214,178,94,.85)'; x.lineWidth = 3; x.strokeRect(26, 26, W - 52, H - 52);
+    x.textBaseline = 'alphabetic'; x.direction = 'rtl'; x.textAlign = 'right';
+    x.fillStyle = '#d6b25e'; x.font = F(800, 58); x.fillText('قسيمة شراء', W - 70, 118);
+    x.fillStyle = '#e5e7eb'; x.font = F(700, 30); x.fillText('General Media Tech', W - 70, 166);
+    x.fillStyle = '#9ca3af'; x.font = F(700, 28); x.fillText('الرصيد المتاح', W - 70, 252);
+    x.fillStyle = '#ffffff'; x.font = F(900, 132); x.direction = 'ltr'; x.fillText('$' + r2(v.balance).toFixed(2), W - 70, 382);
+    x.direction = 'rtl'; x.fillStyle = '#e5e7eb'; x.font = F(700, 30);
+    var line = (v.name ? 'باسم: ' + v.name : '') + (r2(v.balance) < r2(v.amount) ? (v.name ? ' · ' : '') + 'قيمتها الأصلية ' + money(v.amount) : ''); if (line) x.fillText(line, W - 70, 442);
+    x.fillStyle = '#9ca3af'; x.font = F(600, 24); x.fillText('تُستعمل في أيّ وقت، ويبقى المتبقّي من رصيدها محفوظًا لكم.', W - 70, 560);
+    x.fillText('يُرجى إبراز رقم القسيمة أو رقم الهاتف المسجَّل.', W - 70, 594);
+    x.direction = 'ltr'; x.textAlign = 'left';
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(W - 400, 466, 330, 66);
+    x.fillStyle = '#d6b25e'; x.font = '900 42px "Courier New", monospace'; x.fillText(String(v.code || ''), W - 378, 513);
+    return c;
+  }
   async function show(v) {
-    var k = await g.GMTAsk.choose('رقم القسيمة: ' + v.code + '\nالرصيد: ' + money(v.balance) + (v.bonus_pct ? ' (فيها زيادة ' + v.bonus_pct + '%)' : ''),
-      { title: '🎫 قسيمة الزبون', choices: [{ k: 'wa', t: '📲 ابعتها للزبون', pri: 1 }, { k: 'ok', t: 'تمّ' }] });
-    if (k === 'wa') send(v);
+    var c = draw(v), url = c.toDataURL('image/png');
+    var m = g.GMTModal.open({ id: 'gmt-voucher-card', title: '🎫 قسيمة الزبون', size: 'md', body:
+      '<img alt="قسيمة ' + esc(v.code) + '" src="' + url + '" style="width:100%;border-radius:14px;display:block">' +
+      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="share">📲 ابعت الصورة</button>' +
+      '<a class="btn btn-ghost btn-sm" data-vc="save" download="' + esc(v.code) + '.png" href="' + url + '">⬇️ احفظها</a>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-vc="text">💬 واتساب نصّ</button></div>' });
+    m.body.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-vc]'); if (!t) return;
+      var k = t.getAttribute('data-vc');
+      if (k === 'text') { send(v); return; }
+      if (k !== 'share') return;
+      c.toBlob(function (b) {
+        var f = b && g.File ? new g.File([b], v.code + '.png', { type: 'image/png' }) : null;
+        if (f && g.navigator.canShare && g.navigator.canShare({ files: [f] })) g.navigator.share({ files: [f], text: text(v) }).catch(function () {});
+        else { t.parentNode.querySelector('[data-vc="save"]').click(); send(v); }
+      }, 'image/png');
+    });
   }
 
   /* ── المرتجع ──
@@ -127,7 +186,7 @@
   /* ── الدفع بقسيمة ── ⇒ { code, amount, balance, name } أو null */
   async function pick(due) {
     if (!(due > 0)) return null;
-    var list = [], f = await g.GMTAsk.form('اكتب رقم القسيمة أو رقم هاتف الزبون.', { title: '🎫 الدفع بقسيمة', okText: 'دوّر', fields: [{ k: 'q', label: 'القسيمة أو الهاتف', dir: 'ltr' }],
+    var list = [], f = await g.GMTAsk.form('اكتب رقم القسيمة أو رقم هاتف الزبون.', { title: '🎫 الدفع بقسيمة', okText: 'دوّر', fields: [{ k: 'q', label: 'القسيمة أو الهاتف', dir: 'ltr', value: (g.document.getElementById('custPhone') || {}).value || '' }],
       submit: async function (x) {
         var q = String(x.q || '').trim(); if (q.length < 3) return { error: 'اكتب الرقم' };
         try { var r = await find(/^[0-9٠-٩+ ]+$/.test(q) ? digits(q) : q.toUpperCase()); if (!r || !r.ok) return { error: why(r) }; list = r.list || []; }
@@ -185,7 +244,7 @@
         '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:900;"><span dir="ltr">' + esc(v.code) + '</span><span>' + (v.voided ? 'ملغاة' : money(v.balance) + ' من ' + money(v.amount)) + '</span></div>' +
         '<div style="font-size:12px;color:#64748b;font-weight:700;">' + esc(v.name || '—') + ' · <span dir="ltr">' + esc(v.phone || '') + '</span> · ' + esc(String(v.at || '').slice(0, 10)) +
         (v.return_ref ? ' · عن مرتجع' : ' · يدويّة') + (v.by ? ' · ' + esc(v.by) : '') + (v.note ? ' · ' + esc(v.note) : '') + '</div>' +
-        (v.voided || v.balance <= 0 ? '' : '<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-ghost btn-sm" data-vsend="' + esc(v.code) + '">📲 ابعت</button>' +
+        (v.voided || v.balance <= 0 ? '' : '<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-ghost btn-sm" data-vsend="' + esc(v.code) + '">🎫 البطاقة</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-vvoid="' + esc(v.code) + '">إلغاء</button></div>') + '</div>';
     }).join('');
     var m = g.GMTModal.open({ id: 'gmt-vouchers', title: '🎫 قسائم الشراء', size: 'md', body:
@@ -194,7 +253,7 @@
       (rows || '<p style="text-align:center;color:#64748b;font-weight:700;">لا توجد قسائم بعد</p>') });
     m.body.addEventListener('click', async function (e) {
       var t = e.target.closest('button'); if (!t) return;
-      if (t.hasAttribute('data-vsend')) { var v = r.list.filter(function (x) { return x.code === t.getAttribute('data-vsend'); })[0]; if (v) send(v); return; }
+      if (t.hasAttribute('data-vsend')) { var v = r.list.filter(function (x) { return x.code === t.getAttribute('data-vsend'); })[0]; if (v) show(v); return; }
       if (t.hasAttribute('data-vvoid')) {
         var reason = await g.GMTAsk.prompt('سبب إلغاء القسيمة ' + t.getAttribute('data-vvoid') + '؟', { title: 'إلغاء قسيمة' });
         if (!reason) return;
@@ -225,5 +284,5 @@
   }
 
   g.GMTVoucher = { spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
-    pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
+    draw: draw, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
 })(typeof window !== 'undefined' ? window : globalThis);
