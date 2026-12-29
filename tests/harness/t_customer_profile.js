@@ -38,6 +38,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { const p = document.getElementById('cust-profile'); if (p && p._gmtClose) p._gmtClose(); const d = document.createElement('div'); d.innerHTML = GMTCustFile.icon('', 'نور'); document.body.appendChild(d); d.firstChild.click(); });
   await pg.waitForFunction(() => document.querySelector('#cust-profile [data-cp-ord]'), null, { timeout: 15000 }).catch(() => {});
   ok(await pg.evaluate(() => !!document.querySelector('#cust-profile [data-cp-ord]')), '(SH-Y04) بلا رقم ⇒ بيلاقي الملف بالاسم');
+  /* (SH-Y10) رقم تاني: أوردر بالرقم التاني بيظهر بملفّ الرقم الأول، والملفّ بيفتح من أيّ رقم */
+  const cid = (await H.call('/rest/v1/gmt_customers?phone=eq.0933900001&select=id', undefined, 'GET'))[0].id;
+  await H.call('/rest/v1/gmt_customers?id=eq.' + cid, { phone2: '0944111222' }, 'PATCH');
+  await H.call('/rest/v1/gmt_orders', [{ name: 'نور', phone: '0944111222', product: 'بطارية', qty: 1, price: 9, status: 'pending', serial_code: 'ORD-99' }]);
+  for (const ph of ['0933900001', '0944111222']) {
+    await pg.evaluate(p => { const o = document.getElementById('cust-profile'); if (o && o._gmtClose) o._gmtClose(); openCustomerProfile(p, 'نور'); }, ph);
+    await pg.waitForFunction(() => /ORD-99/.test((document.getElementById('cust-profile') || {}).innerText || ''), null, { timeout: 15000 }).catch(() => {});
+    const tx = await pg.evaluate(() => document.getElementById('cust-profile').innerText);
+    ok(/ORD-99/.test(tx) && /ORD-71/.test(tx) && /INV-501/.test(tx), '(SH-Y10) الملفّ من ' + ph + ' بيجمع الرقمين');
+  }
   const real = errs.filter(e => !/status of (400|401|404|406|409)|Failed to load resource/.test(e));
   ok(!real.length, 'ملف العميل: لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await browser.close();

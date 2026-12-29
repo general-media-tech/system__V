@@ -549,7 +549,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2239"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2239"></script><script src="gmt-custfile.js?v=20261215b2249"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-invnote.js?v=20261215b1342" defer></script><!-- (LNS-F55 م١ · seq 2682) ملاحظات على الفاتورة -->
   <script src="gmt-invraise.js?v=20261215b1402" defer></script><!-- (LNS-F55 م٢ · seq 2727) رفع سعر قطعة -->
   <script src="gmt-invsearch.js?v=20261215b2141" defer></script><!-- (SH-F52 · seq 2671) بحث جوّا الفاتورة -->
@@ -558,7 +558,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custcache.js?v=20261016a" defer></script>
-<script src="gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
+<script src="gmt-custpick.js?v=20261215b2249" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
   <script src="gmt-packages.js?v=20261215b391" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
@@ -5134,11 +5134,21 @@ async function _saveCustField(c, patch) {
 async function editCustomerInfo(id) {
   const c = allCustomers.find(x => String(x.id) === String(id)); if (!c) return;
   const v = await GMTAsk.form('بيانات «' + (c.name || c.phone || '') + '» — تُستعمل في نقطة البيع والأوردرات والكفالات:', { title: 'الاسم والعنوان', okText: 'حفظ',
-    fields: [{ k: 'name', label: 'الاسم', value: c.name || '' }, { k: 'address', label: 'العنوان / مكتب الشحن', value: c.address || '', placeholder: 'المحافظة · المنطقة · أو مكتب الشحن' }] });
+    fields: [{ k: 'name', label: 'الاسم', value: c.name || '' }, { k: 'phone2', label: '📞 رقم تاني (اختياري)', value: c.phone2 || '' }, { k: 'address', label: 'العنوان / مكتب الشحن', value: c.address || '', placeholder: 'المحافظة · المنطقة · أو مكتب الشحن' }] });
   if (!v) return;
   const patch = {};
   if (String(v.name || '').trim() && String(v.name).trim() !== (c.name || '')) patch.name = String(v.name).trim();
   if (String(v.address || '').trim() && String(v.address).trim() !== (c.address || '')) patch.address = String(v.address).trim();
+  /* (SH-Y10) رقم تاني لنفس الزبون — ما بينقبل إذا هو رقم زبون تاني · تفريغ الخانة بيمسحه */
+  const raw2 = String(v.phone2 || '').trim(), p2 = raw2 ? ((window.GMTCust && GMTCust.phone09(raw2)) || raw2.replace(/[^\d+]/g, '')) : '';
+  if (p2 !== (c.phone2 || '')) {
+    const k2 = _normPhone(p2);
+    if (p2 && k2.length < 8) { showToast('الرقم التاني ناقص', 'err'); return; }
+    if (p2 && k2 === _normPhone(c.phone)) { showToast('الرقم التاني هو نفس الأول', 'err'); return; }
+    const other = p2 && allCustomers.find(x => String(x.id) !== String(c.id) && (_normPhone(x.phone) === k2 || (x.phone2 && _normPhone(x.phone2) === k2)));
+    if (other) { showToast('هالرقم مسجّل لزبون تاني: ' + (other.name || other.phone), 'err'); return; }
+    patch.phone2 = p2 || null;
+  }
   if (!Object.keys(patch).length) { showToast('لا تغيير', 'ok'); return; }
   await _saveCustField(c, patch);
 }
@@ -5255,7 +5265,7 @@ function renderCustomerList(searchId) {
   else if (_custSourceFlt) list = list.filter(c => String(c.source || '') === _custSourceFlt);
   if (q) list = list.filter(c =>
     (c.name||'').toLowerCase().includes(q) ||
-    (c.phone||'').includes(q) ||
+    (c.phone||'').includes(q) || (c.phone2||'').includes(q) ||
     (c.notes||'').toLowerCase().includes(q) ||
     (c.address||'').toLowerCase().includes(q)
   );
@@ -5287,7 +5297,7 @@ function renderCustomerList(searchId) {
           <div style="font-size:14px;font-weight:900;${isBlocked?'color:var(--danger);':''}">
             ${isBlocked?'🚫 ':''} ${escH(cust.name||'—')}${window.GMTCustFile ? GMTCustFile.icon(cust.phone, cust.name) : ''}${cust.is_regular ? ' <span data-cust-regular style="font-size:10.5px;background:#0f172a;color:#fff;border-radius:999px;padding:1px 8px;">⭐ دائم</span>' : ''}
           </div>
-          <div style="font-size:12px;font-weight:700;color:var(--text3);direction:ltr;">${escH(cust.phone||'—')}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--text3);direction:ltr;">${escH(cust.phone||'—')}${cust.phone2 ? ' · ' + escH(cust.phone2) : ''}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:2px;">📍 ${escH(branchInfo)}
             <button onclick="setCustomerType('${escH(String(cust.id))}')" style="margin-inline-start:6px;border:1px solid ${cust.customer_type ? '#0f172a' : 'var(--border)'};background:${cust.customer_type === 'wholesale' ? '#0f172a' : '#fff'};color:${cust.customer_type === 'wholesale' ? '#fff' : 'var(--text2)'};border-radius:999px;padding:1px 9px;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;">${_CUST_T[cust.customer_type] || 'صنّف: جملة/مفرق'}</button></div>
           <div style="font-size:11px;color:#334155;margin-top:4px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;"><span data-cust-source="${escH(String(cust.source || ''))}" style="padding:2px 8px;border-radius:999px;background:#f1f5f9;font-weight:800;">${sourceLabel ? escH(sourceLabel) : 'بلا مصدر'}</span><button class="btn btn-ghost btn-sm" style="padding:1px 7px;font-size:10px;" onclick="setCustomerSource('${escH(String(cust.id))}')">تعيين المصدر</button></div>
@@ -8557,14 +8567,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2247"></script>
+<script src="gmt-pwa.js?v=20261215b2249"></script>
 <script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2114"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b2247"></script>
+<script src="gmt-whatsnew.js?v=20261215b2249"></script>
 <script src="gmt-refresh.js?v=20261215b2141"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
