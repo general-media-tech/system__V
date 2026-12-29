@@ -1060,26 +1060,12 @@ async function loadCommissions() {
 }
 /* (11 ت١ · B1) «فواتير غير محصَّلة» كانت تضمّ كل فاتورة بيعها «آجل» حتى المسدَّدة بالكامل (المتبقّي 0) فيتضخّم العدّ وتُعرَض للتحصيل ثانيةً.
    المفتوح = متبقٍّ > 0، أو قديمةٌ بلا حقول دفع (لا remaining ولا حالة) فنفترضها مفتوحة حتى يُراجعها المالك. */
-function isOpenDebt(r) {
-  if (!r) return false;
-  const rem = r.remaining_amount;
-  if (rem != null && rem !== '') return Number(rem) > 0.004;
-  return String(r.payment_status || '') !== 'paid';
-}
+function isOpenDebt(r) { return GMTDebts.isOpenSale(r); }
 /* 🐞 (CRIT-D06d) أوردر الشحن المرتبط بفاتورة لمّا ينقبض بيدخل الصندوق (type='collection') بلا ما يعدّل الفاتورة ⇒ كانت تضلّ «غير محصّلة» و«مجمّدة» هون
    ومحصّلة بنقطة البيع. نفس قاعدة «كشفي» (statementCore.colBy): المتبقّي − التحصيل المربوط برقمها. عرض بس — الفاتورة بالقاعدة ما بتتغيّر. */
-function invColBy(trs) {
-  const rev = {}, m = {}, ref = t => String(t.reversed_of || (t.type === 'reversal' ? (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1] : '') || '');
-  (trs || []).forEach(t => { const x = t.status !== 'cancelled' && ref(t); if (x) rev[x] = 1; });
-  (trs || []).forEach(t => { if (t.type !== 'collection' || t.status === 'cancelled' || ref(t) || rev[String(t.id)]) return;
-    const k = String(t.invoice_id || (/invoice_id=([\w-]+)/.exec(String(t.note || '')) || [])[1] || ''); if (k) m[k] = Math.round(((m[k] || 0) + Math.abs(Number(t.amount) || 0)) * 100) / 100; });
-  return m;
-}
-function lessCollected(rows, by) {
-  return rows.map(r => { const c = by[String(r.id)]; if (!c) return r;
-    const rem = r.remaining_amount != null && r.remaining_amount !== '' ? Number(r.remaining_amount) : Math.max(0, (Number(r.total) || 0) - (Number(r.paid_amount) || 0));
-    return Object.assign({}, r, { remaining_amount: Math.max(0, Math.round((rem - c) * 100) / 100) }); });
-}
+/* (BRAIN-Y02) الحساب بـgmt-debts.js — نفسه اللي بيقرا منه العقل */
+function invColBy(trs) { return GMTDebts.invColBy(trs); }
+function lessCollected(rows, by) { return GMTDebts.lessCollected(rows, by); }
 async function loadDebts() {
   try {
     const _trs = (allTransfers || []).length ? allTransfers : await _sbAll('/rest/v1/branch_transfers?or=(type.eq.collection,type.eq.reversal)&select=id,type,kind,status,amount,note,invoice_id,reversed_of').catch(() => []);
@@ -3972,14 +3958,7 @@ function debtInvoiceRows() {
   /* (seq A1235 «المفتي ليش حاطط إنّو إلي عنده بالدين … سات: هاد أوردر ما لازم ينحطّ هيك») أوردرات الزباين بالطريق مو ديون على شركة الشحن
      ⇐ انشالت من تبويب الديون · مكانها: بطاقة «🚚 معلّق عند شركات الشحن» ⇐ «📑 كشف شركات الشحن» بالأوردرات */
   (allDebts || []).forEach(i => { if (isOpenDebt(i)) out.push(GMTDebts.fromSale(i)); });
-  if (window.GMTPoPay && GMTPoPay.summary) (allPurchases || []).forEach(p => {
-    if (!p || /cancel/i.test(String(p.status || ''))) return;
-    if (window.GMTLedger && GMTLedger.isArchival && GMTLedger.isArchival(p)) return;
-    if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.inv_number || ''))) return;   /* (seq 2755) المورّد أو الرقم بس — كلمة «تسوية» بالملاحظات كانت تخفي دين مورّد حقيقي */
-    const S = GMTPoPay.summary(p, GMTPoPay.of(p.id)), r = GMTDebts.fromPurchase(p, S);
-    if (r.remaining > 0.005) out.push(r);   /* (seq A1236) بالطريق ⇐ باقي البضاعة بس (التكاليف عند الوصول مو دين هلّق) */
-    const fw = GMTDebts.forwarderRow ? GMTDebts.forwarderRow(p, S) : null; if (fw) out.push(fw);   /* (seq A1237) تكاليف الصين ⇐ سوريا لكيو كارجو */
-  });
+  out.push.apply(out, GMTDebts.purchaseRows(allPurchases));
   return out;
 }
 async function openDebtInvoice(r) {
