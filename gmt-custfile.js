@@ -52,7 +52,7 @@
 /* (ADMIN-Y13 · seq 3139) رصيد قسائم الزبون — بجلسة موظّف · ما قدرنا ⇒ ما منعرض شي */
 async function voucherBal(phone) {
   try {
-    if (!window.GMTVoucher) await new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-voucher.js?v=20261229a'; s.onload = s.onerror = res; document.head.appendChild(s); });
+    if (!window.GMTVoucher) await new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-voucher.js?v=20261215b2423'; s.onload = s.onerror = res; document.head.appendChild(s); });
     return window.GMTVoucher ? (await GMTVoucher.balanceOf(phone)) || 0 : 0;
   } catch (_) { return 0; }
 }
