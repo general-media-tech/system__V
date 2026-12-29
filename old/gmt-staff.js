@@ -252,8 +252,13 @@ document.addEventListener('visibilitychange', function () { if (document.hidden)
 _dcAway++; });
 try {
 var _ac = HTMLAnchorElement.prototype.click;
-HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download'))
-_dcAway++; return _ac.apply(this, arguments); };
+HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) {
+_dcAway++;
+try {
+document.documentElement.setAttribute('data-gmt-dl', Date.now());
+}
+catch (_) { }
+} return _ac.apply(this, arguments); };
 }
 catch (_) { }
 try {
@@ -269,6 +274,8 @@ return;
 if (b.closest('.gg4,.gg4-idx,#gmt-bug-panel,#gmt-inspect-panel'))
 return;
 if (b.disabled)
+return;
+if (/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName) && !/^(button|submit|reset|image)$/i.test(b.type || ''))
 return;
 if (b !== e.target.closest('button,[role=button]') && b.querySelector && b.querySelector('button,[role=button],input,select,textarea'))
 return;
@@ -9691,11 +9698,139 @@ meta: e.meta || null
 try {
 var _dv = localStorage.getItem('gmt_device_fp') || localStorage.getItem('gmt_device_id') || null;
 var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
-row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
+row.meta = Object.assign({ cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
 }
 catch (_) { }
 return row;
 }
+var QK = 'gmt_audit_q';
+var qGet = function () { try {
+var q = JSON.parse(localStorage.getItem(QK) || '[]');
+return Array.isArray(q) ? q : [];
+}
+catch (_) {
+return [];
+} };
+var qSet = function (q) { try {
+if (q.length)
+localStorage.setItem(QK, JSON.stringify(q.slice(-200)));
+else
+localStorage.removeItem(QK);
+}
+catch (_) { } };
+function keep(rows) { rows = rows.filter(function (r) { return r && r.meta && r.meta.cid; }); if (rows.length)
+qSet(qGet().concat(rows)); }
+var flushing = false;
+function flush() {
+return __awaiter(this, void 0, void 0, function () {
+var _b, url, key, run, _26;
+var _this = this;
+return __generator(this, function (_c) {
+switch (_c.label) {
+case 0:
+if (flushing || navigator.onLine === false || !qGet().length)
+return [2];
+_b = creds(), url = _b.url, key = _b.key;
+if (!url || !key)
+return [2];
+flushing = true;
+run = function () { return __awaiter(_this, void 0, void 0, function () {
+var h, _loop_2, _b, _c, row, state_2, e_60_1;
+var e_60, _e;
+return __generator(this, function (_f) {
+switch (_f.label) {
+case 0:
+h = { apikey: key, Authorization: 'Bearer ' + key };
+_loop_2 = function (row) {
+var cid, drop, g, r;
+return __generator(this, function (_g) {
+switch (_g.label) {
+case 0:
+cid = row.meta.cid, drop = function () { return qSet(qGet().filter(function (x) { return x.meta.cid !== cid; })); };
+if (Date.now() - new Date(row.at).getTime() > 14 * 864e5) {
+drop();
+return [2, "continue"];
+}
+return [4, fetch(url + '/rest/v1/gmt_audit?select=id&limit=1&meta->>cid=eq.' + encodeURIComponent(cid), { headers: h })];
+case 1:
+g = _g.sent();
+if (!g.ok)
+return [2, { value: void 0 }];
+return [4, g.json()];
+case 2:
+if ((_g.sent()).length) {
+drop();
+return [2, "continue"];
+}
+return [4, fetch(url + '/rest/v1/gmt_audit', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, h), body: JSON.stringify(row) })];
+case 3:
+r = _g.sent();
+if (r.ok || r.status === 400)
+drop();
+else
+return [2, { value: void 0 }];
+return [2];
+}
+});
+};
+_f.label = 1;
+case 1:
+_f.trys.push([1, 6, 7, 8]);
+_b = __values(qGet()), _c = _b.next();
+_f.label = 2;
+case 2:
+if (!!_c.done) return [3, 5];
+row = _c.value;
+return [5, _loop_2(row)];
+case 3:
+state_2 = _f.sent();
+if (typeof state_2 === "object")
+return [2, state_2.value];
+_f.label = 4;
+case 4:
+_c = _b.next();
+return [3, 2];
+case 5: return [3, 8];
+case 6:
+e_60_1 = _f.sent();
+e_60 = { error: e_60_1 };
+return [3, 8];
+case 7:
+try {
+if (_c && !_c.done && (_e = _b.return)) _e.call(_b);
+}
+finally { if (e_60) throw e_60.error; }
+return [7];
+case 8: return [2];
+}
+});
+}); };
+_c.label = 1;
+case 1:
+_c.trys.push([1, 6, 7, 8]);
+if (!(navigator.locks && navigator.locks.request)) return [3, 3];
+return [4, navigator.locks.request(QK, { ifAvailable: true }, function (l) { return l ? run() : null; })];
+case 2:
+_c.sent();
+return [3, 5];
+case 3: return [4, run()];
+case 4:
+_c.sent();
+_c.label = 5;
+case 5: return [3, 8];
+case 6:
+_26 = _c.sent();
+return [3, 8];
+case 7:
+flushing = false;
+return [7];
+case 8: return [2];
+}
+});
+});
+}
+global.addEventListener('online', function () { return setTimeout(flush, 3000); });
+setTimeout(flush, 12000);
 var batch = null;
 function log(e) {
 var _this = this;
@@ -9709,8 +9844,8 @@ return Promise.reject(err);
 if (!batch) {
 var b_2 = batch = { rows: [], p: null };
 b_2.p = Promise.resolve().then(function () { return __awaiter(_this, void 0, void 0, function () {
-var ok, out, _b, _c, r, _e, _f, e_60_1;
-var e_60, _g;
+var ok, out, _b, _c, r, _e, _f, e_61_1;
+var e_61, _g;
 return __generator(this, function (_j) {
 switch (_j.label) {
 case 0:
@@ -9742,14 +9877,14 @@ _c = _b.next();
 return [3, 5];
 case 8: return [3, 11];
 case 9:
-e_60_1 = _j.sent();
-e_60 = { error: e_60_1 };
+e_61_1 = _j.sent();
+e_61 = { error: e_61_1 };
 return [3, 11];
 case 10:
 try {
 if (_c && !_c.done && (_g = _b.return)) _g.call(_b);
 }
-finally { if (e_60) throw e_60.error; }
+finally { if (e_61) throw e_61.error; }
 return [7];
 case 11: return [2, out];
 }
@@ -9795,10 +9930,14 @@ console.error('[GMTAudit] فشل التسجيل', r.status, d);
 alert('⚠️ لم يُحفَظ سجلّ التدقيق (' + r.status + ').\nالتعديل قد يكون تمّ، لكن أثره غير مسجَّل.\n' +
 (/does not exist|schema cache/i.test(d) ? 'السبب المرجّح: جدول gmt_audit غير منشأ — شغّل ملف SQL ‏1️⃣7️⃣.' : ''));
 return [2, false];
-case 4: return [2, true];
+case 4:
+if (qGet().length)
+setTimeout(flush, 1500);
+return [2, true];
 case 5:
 err_5 = _c.sent();
 console.error('[GMTAudit]', err_5);
+keep([].concat(row));
 return [2, false];
 case 6: return [2];
 }
@@ -9807,7 +9946,7 @@ case 6: return [2];
 }
 function require_(e) {
 return __awaiter(this, void 0, void 0, function () {
-var fresh, p, _ok, _b, _26, reason, _c;
+var fresh, p, _ok, _b, _27, reason, _c;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -9839,7 +9978,7 @@ case 5:
 _ok = _b;
 return [3, 7];
 case 6:
-_26 = _e.sent();
+_27 = _e.sent();
 _ok = (p === pw());
 return [3, 7];
 case 7:
@@ -9873,7 +10012,7 @@ return [2, true];
 }
 function recent(limit) {
 return __awaiter(this, void 0, void 0, function () {
-var _b, url, key, r, _c, _27;
+var _b, url, key, r, _c, _28;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -9896,7 +10035,7 @@ _c = [];
 _e.label = 5;
 case 5: return [2, _c];
 case 6:
-_27 = _e.sent();
+_28 = _e.sent();
 return [2, []];
 case 7: return [2];
 }
