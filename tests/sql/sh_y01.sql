@@ -61,3 +61,28 @@ select err('select * from gmt_unit_contacts', 'permission denied', 'ولا بي�
 select err('insert into gmt_unit_events (unit_id, ev, op_key) values (1, ''x'', ''y'')', 'permission denied', 'ولا بيكتب بالسجلّ');
 select err('select gmt__unit_sync()', 'permission denied', 'ولا بينادي الدوالّ الداخلية');
 select err('select gmt_unit(''list'')', 'GMT_LOGIN', 'والباب الوحيد بيطلب جلسة');
+-- التسجيل بنفس اللحظة (sh_y01b)
+reset role;
+\ir ../../tools/sql/sh_y01b_live.sql
+\ir ../../tools/sql/sh_y01b_live.sql
+grant all on gmt_serials, gmt_repairs to anon; grant usage on all sequences in schema public to anon;
+create temp table was as select (select count(*) from gmt_units) u, (select count(*) from gmt_unit_events) e; grant select on was to anon;
+set role anon;
+insert into gmt_serials (id, code, product_name, status, branch_key, history) values ('00000000-0000-0000-0000-000000000002','NEW777','فلاش','in_stock','haleb','[{"at":"2026-12-29T10:00:00Z","ev":"registered","by":"رامي"}]'), ('00000000-0000-0000-0000-000000000003','NEW778','فلاش','in_stock','haleb','[{"at":"2026-12-29T10:00:01Z","ev":"registered","by":"رامي"}]');
+update gmt_serials set status = 'sold', history = history || '[{"at":"2026-12-29T11:00:00Z","ev":"sold","by":"رامي"}]' where code = 'NEW777';
+update gmt_serials set status = 'returned', history = history || '[{"at":"2026-12-29T12:00:00Z","ev":"returned","by":"رامي"}]' where code = 'NEW777';
+update gmt_repairs set status = 'checking', hist = hist || '[{"s":"checking","at":"2026-12-29T10:00:00Z","by":"رامي"}]';
+reset role;
+select ok((select count(*) from gmt_units) = (select u from was) + 2, 'إضافة رقمين بضربة ⇒ قطعتين فوراً، بلا ما حدا يفتح السجلّ');
+select ok((select string_agg(e.to_state, '>' order by e.id) from gmt_unit_events e join gmt_units u on u.id = e.unit_id where u.serial_norm = 'NEW777') = 'in_stock>sold>returned', 'حركتين ورا بعض ⇒ انكتبوا التنتين');
+select ok((select state from gmt_units where src = 'repair') = 'checking', 'طلب الصيانة كمان');
+select ok(gmt__unit_sync() = 0, 'وفتح السجلّ بعدها ما بيكرّر شي');
+select ok((select status = 'returned' and branch_key = 'haleb' and jsonb_array_length(history) = 3 from gmt_serials where code = 'NEW777'), 'جدول الأرقام ما تغيّر فيه شي');
+alter table gmt_unit_events rename to gmt_unit_events_x;
+update gmt_serials set status = 'sold' where code = 'NEW778';
+alter table gmt_unit_events_x rename to gmt_unit_events;
+select ok((select status from gmt_serials where code = 'NEW778') = 'sold', 'السجلّ معطّل ⇒ البيع بيكمّل');
+select ok(gmt__unit_sync() = 1 and (select state from gmt_units where serial_norm = 'NEW778') is not null, 'ورجع لقط الناقص');
+set role anon;
+select err('select gmt__unit_live()', 'permission denied', 'المشغّل ما بينتادى من برّا');
+reset role;

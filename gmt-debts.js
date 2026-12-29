@@ -409,7 +409,7 @@
   async function reverse(d, evId) {
     var ev = EVENTS.find(function (e) { return String(e.id) === String(evId); });
     if (!d || !ev) return false;
-    var why = await GMTAsk.prompt('↩️ عكس «' + KIND[ev.kind] + ' ' + money(ev.amount) + '» تاريخ ' + fmtD(ev.at || ev.created_at) + '\nالحدث ما بينمسح — بينكتب حدث عكس فوقه.\nليش؟ (إجباري)');
+    var why = await GMTAsk.prompt('↩️ عكس «' + KIND[ev.kind] + ' ' + money(ev.amount) + '» تاريخ ' + fmtD(ev.at || ev.created_at) + '\nالحدث ما بينمسح — بينكتب حدث عكس فوقه.\nليش؟', { title: 'عكس حركة', must: true, suggest: ['انسجّلت بالغلط', 'المبلغ غلط', 'مكرّرة', 'رجّعنا المصاري'] });
     if (why == null) return false;
     if (!String(why).trim()) { toast('السبب إجباري', 'err'); return false; }
     var before = remainOf(d);
@@ -459,7 +459,7 @@
   async function voidDebt(d) {
     if (!d) return false;
     var S = summarize(d, byDebt(EVENTS)[String(d.id)]);
-    var why = await GMTAsk.prompt('🗑 إبطال دين ' + d.person_name + ' ' + money(d.amount) + '\nما بينحذف — بيختفي من القائمة وبيضل بالسجلّ.' + (S.paid > 0 ? '\n⚠️ عليه دفعات ' + money(S.paid) + ' — إذا انسجّل غلط، سجّله صحّ بعدين.' : '') + '\nليش؟ (إجباري)');
+    var why = await GMTAsk.prompt('🗑 إبطال دين ' + d.person_name + ' ' + money(d.amount) + '\nما بينحذف — بيختفي من القائمة وبيضل بالسجلّ.' + (S.paid > 0 ? '\n⚠️ عليه دفعات ' + money(S.paid) + ' — إذا انسجّل غلط، سجّله صحّ بعدين.' : '') + '\nليش؟', { title: 'إبطال دين', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'كان تجربة'] });
     if (why == null) return false;
     if (!String(why).trim()) { toast('سبب الإبطال إجباري', 'err'); return false; }
     await patchDebt(d.id, { voided: true, voided_at: new Date().toISOString(), voided_by: who(), void_reason: String(why).trim(), updated_at: new Date().toISOString() });
@@ -623,7 +623,7 @@
   function custodyLib() {
     if (global.GMTCustody) return Promise.resolve(global.GMTCustody);
     return _cuP || (_cuP = new Promise(function (res, rej) {
-      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2409'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
+      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2478'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
       sc.onerror = function () { _cuP = null; sc.remove(); rej(new Error('ما وصل الملفّ — تأكّد من النت وجرّب مرّة تانية')); }; doc.head.appendChild(sc);
     }));
   }

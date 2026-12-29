@@ -645,9 +645,17 @@
     var out = { value: null, seen: [], fee: null }, n = {};
     reads.forEach(function (r) {
       if (r.value >= 100) { n[r.value] = (n[r.value] || 0) + 1; if (n[r.value] === 1) out.seen.push(r.value); else if (out.value == null) out.value = r.value; }
-      if (out.fee == null && r.fee > 0) out.fee = r.fee;
+      if (out.fee == null && r.fee >= 10) out.fee = r.fee;
     });
     return out;
+  }
+  /* (seq 3157) خانة تانية بتأكّد الأولى: «المطلوب من المستلم» = قيمة البضاعة + الأجور. نموذج الأرقام بيقرا الخانتين، وإذا الفرق بينهن بحجم أجور شحن
+     (0 ⇐ 1500 ل.س أو 5٪) ⇒ القيمة أكيدة. أرقام الهواتف والتواريخ بتطلع برّا. ما في هيك زوج ⇒ null */
+  function moneyPair(text) {
+    var L = [], m, re = /(?:^|[^\d:,.\/-])(\d{1,3}(?:,\d{3})+|\d{3,7})(?![\d:\/-]|,\d)/g, s = latin(text || '');
+    while ((m = re.exec(s))) { var v = +m[1].replace(/,/g, ''); if (v >= 100) L.push(v); re.lastIndex = m.index + m[0].length; }
+    for (var i = 0; i < L.length; i++) for (var j = i + 1; j < L.length; j++) { var d = L[j] - L[i]; if (L[i] >= 500 && d >= 0 && d <= Math.max(1500, L[i] * 0.05) && d < L[i]) return { value: L[i], total: L[j] }; }
+    return null;
   }
   /* wants = المبالغ بالدولار يلي ممكن تنكتب على الإيصال (المطلوب تحصيله · سعر الأوردر) · rate = ل.س للدولار
      ⇐ {ok:true} أيّ قراءة طابقت · {ok:false} قراءتين متّفقتين على رقم تاني · null = ما منعرف (منسكت) */
@@ -677,6 +685,11 @@
         var first = await read(araCanvas(im, rots[r], MONEY_BOXES[0]));
         if (!first.hit) continue;                                          /* اتّجاه غلط */
         var full = crop(im, [0, 0, 1, 1], rots[r], 2400), reads = [first], out = null;
+        try {
+          var eng = await getOCR(), pr = null; await eng.setParameters({ tessedit_pageseg_mode: '6' });
+          try { pr = moneyPair(((await eng.recognize(toPGM(grayCrop(full, [0.04, 0.36, 0.40, 0.76], 2)))).data || {}).text); } finally { await eng.setParameters({ tessedit_pageseg_mode: '11' }); }
+          if (pr) { out = moneyMerge(reads); out.value = pr.value; out.total = pr.total; if (out.seen.indexOf(pr.value) < 0) out.seen.unshift(pr.value); return out; }
+        } catch (_) {}
         for (var i = 0; i < MONEY_BOXES.length && !(out && out.value != null); i++) {
           reads.push(await read(grayCrop(full, MONEY_BOXES[i], 2))); out = moneyMerge(reads);
         }
@@ -1934,5 +1947,5 @@
       .sort(function (a, b) { return (b.conf + Math.min(b.number.length, 6) * 4) - (a.conf + Math.min(a.number.length, 6) * 4); }).slice(0, 6);
     return { candidates: cands, city: city };
   }
-  global.GMTReceipt = { _extractNumber: extractNumber, readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, readSat: readSat, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, readMoney: readMoney, _moneyOf: moneyOf, _moneyMerge: moneyMerge, moneyCheck: moneyCheck, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
+  global.GMTReceipt = { _moneyPair: moneyPair, _extractNumber: extractNumber, readRecvPhone: readRecvPhone, _receiverPhoneOf: receiverPhoneOf, _phonesOf: phonesOf, readPlate: readPlate, _bankOther: bankOther, _receiverOf: receiverOf, readReceiver: readReceiver, warm: warm, processIn: processIn, _araBox: araBox, _araCanvas: araCanvas, _CELL: CELL, _foreignFooter: foreignFooter, _companyOf: companyOf, _otherOf: otherOf, readOther: readOther, readSat: readSat, _qadNumber: qadNumber, _masFromQR: masFromQR, _matchOther: matchOther, _otherSource: otherSource, _core: CORE_FILE, readTracking: readTracking, readMufti: readMufti, readMoney: readMoney, _moneyOf: moneyOf, _moneyMerge: moneyMerge, moneyCheck: moneyCheck, _skel: skel, _sourceSegment: sourceSegment, _matchBranch: matchBranch, _receiptType: receiptType, extractNumber: extractNumber, _latin: latin, _rank: rankCandidates, _digitsOfWord: digitsOfWord, _crop: crop, _enhance: enhance };
 })(typeof window !== 'undefined' ? window : self);

@@ -124,7 +124,7 @@
   }
   async function readCodes(file) {
     try {
-      if (!global.GMTReceipt) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-receipt.js?v=20261215b2283'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+      if (!global.GMTReceipt) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-receipt.js?v=20261215b2467'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
       if (!global.GMTReceipt) return [];
       var r = await GMTReceipt.readTracking(file, { maxSide: 1400 });
       return (r && r.all) || [];
@@ -164,7 +164,7 @@
     }
     if (global.GMTOpLog) go();
     else {
-      var s = document.createElement('script'); s.src = 'gmt-oplog.js?v=20261215b2114'; s.onload = function () { setTimeout(go, 50); }; (document.head || document.documentElement).appendChild(s);
+      var s = document.createElement('script'); s.src = 'gmt-oplog.js?v=20261215b2469'; s.onload = function () { setTimeout(go, 50); }; (document.head || document.documentElement).appendChild(s);
     }
     return items.length;
   }

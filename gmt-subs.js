@@ -338,7 +338,7 @@
       if (a('data-sub-unskip')) { await setSkip(id, a('data-sub-unskip'), null); toast('رجعت الدورة'); return await refresh(); }
       if (a('data-sub-void')) {
         var e = null; Object.keys(v.pays).forEach(function (k) { var l = v.pays[k].live; if (l && String(l.id) === a('data-sub-void')) e = l; }); if (!e) return refresh();
-        var w = await GMTAsk.prompt('إلغاء هالدفعة: المبلغ بيرجع للحساب متل ما كان، والدورة بترجع «ما اندفعت». الدفعة بتضلّ بالسجلّ. ليش؟', { title: 'إلغاء دفعة', okText: 'إلغاء الدفعة' });
+        var w = await GMTAsk.prompt('إلغاء هالدفعة: المبلغ بيرجع للحساب متل ما كان، والدورة بترجع «ما اندفعت». الدفعة بتضلّ بالسجلّ. ليش؟', { title: 'إلغاء دفعة', okText: 'إلغاء الدفعة', must: true, suggest: ['انسجّلت بالغلط', 'مكرّرة', 'المبلغ غلط', 'انرفضت الدفعة'] });
         if (w == null) return; if (!String(w).trim()) return toast('السبب إجباري', 'err');
         var clean = await voidPay(v.s, e, String(w).trim());
         toast(clean ? 'انلغت الدفعة — الدورة بترجع تندفع' : 'انلغت الدفعة بس الضخّ المربوط ضلّ — الغيه من «حركات الصندوق»', clean ? 'ok' : 'err');
@@ -353,7 +353,7 @@
     var last = (v.s.states || []).filter(function (x) { return x && String(x.at) <= today(); }).pop(), was = stateAt(v.s, today());
     if (st === 'active') { if (!U && !await GMTAsk.confirm('«' + v.s.name + '» بيرجع يذكّرك من دورته الجاية. الدورات اللي مرقت وهو واقف ما بتنطلب.', { title: 'تشغيل الاشتراك', okText: 'رجّعه' })) return; }
     else {
-      why = await GMTAsk.prompt((st === 'paused' ? 'ما رح يذكّرك فيه لحتى ترجّعه.' : 'ما رح تنطلب دورات جديدة. الدفعات القديمة بتضلّ متل ما هي.') + tail + '\nليش؟', { title: st === 'paused' ? 'توقيف مؤقّت' : 'إلغاء الاشتراك', okText: st === 'paused' ? 'وقّفه' : 'الغيه' });
+      why = await GMTAsk.prompt((st === 'paused' ? 'ما رح يذكّرك فيه لحتى ترجّعه.' : 'ما رح تنطلب دورات جديدة. الدفعات القديمة بتضلّ متل ما هي.') + tail + '\nليش؟', { title: st === 'paused' ? 'توقيف مؤقّت' : 'إلغاء الاشتراك', okText: st === 'paused' ? 'وقّفه' : 'الغيه', must: true, suggest: st === 'paused' ? ['ما عم نستعمله هلّق', 'نرجعله بعدين', 'السعر غالي'] : ['ما عاد نستعمله', 'لقينا بديل', 'السعر غالي', 'انسجّل بالغلط'] });
       if (why == null) return; if (!String(why).trim()) return toast('السبب إجباري', 'err');
     }
     await setState(v.s.id, st, String(why).trim());

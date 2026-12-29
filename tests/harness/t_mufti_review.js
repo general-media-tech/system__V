@@ -62,7 +62,7 @@ const FAKE = {
     ok(/213, 0, 28/.test(id1.h) && /213, 0, 28/.test(id1.cur) && /213, 0, 28/.test(id1.card) && id1.nextToEdit, W + ': بهويتنا البصرية (الأحمر #D5001C) · الزرّ بجانب «تعديل» في الأعلى: ' + JSON.stringify(id1));
     ok(N && /لا يعرف الرقم/.test(N.t) && D && /اسم المستلم عند المفتي لا يشبه/.test(D.t) && !/لا يشبه/.test(A.t + B.t), W + ': رقمٌ غير موجود عندهم ⇒ يُقال · اسم مستلمٍ مختلف ⇒ تنبيه (فقط حيث يختلف)');
     // (TASK-0221 · seq 151) «فقط زر تاكيد الاستلام زر مثلا تبليغ الوصول وزر مراسله فرع الشركه الوجهه» — من بطاقة الأوردر نفسها، لا غيرها
-    const btns = await pg.evaluate(ids => { const row = id => [...document.querySelectorAll('#gmt-mr [data-mr-o="' + id + '"] button')].map(b => b.getAttribute('onclick') || b.textContent.trim());
+    const btns = await pg.evaluate(ids => { const row = id => [...document.querySelectorAll('#gmt-mr [data-mr-o="' + id + '"] button')].map(b => b.getAttribute('onclick') || b.textContent.trim()).filter(Boolean);   /* أيقونة 👤 ملفّ العميل (SH-Y04) بلا onclick ولا نصّ */
       return { a: row(ids.a), b: row(ids.b), icons: !document.querySelector('#gmt-mr [data-mr-pbtns] i[data-lucide]') }; }, { a: idOf('214244'), b: idOf('210063') });
     // (TASK-0250 · seq 170 · 171) «الترتيب: تبليغ ثم مراسلة» — تبليغ الوصول أوّلاً ثمّ مراسلة فرع الشركة ثمّ تأكيد الاستلام (عريضاً)
     const wide = await pg.evaluate(id => { const b = document.querySelector('#gmt-mr [onclick="requestConfirm(' + id + ',\'delivered\')"]'); return !!b && b.classList.contains('flex-1'); }, idOf('214244'));
@@ -78,7 +78,7 @@ const FAKE = {
     ok(nd0[0] === '' && /بُلِّغ بالوصول/.test(nd0[1]), W + ': شارة «✓✓ بُلِّغ بالوصول» للمبلَّغ فقط: ' + JSON.stringify(nd0));
     await pg.evaluate(id => markNotified(orders.find(x => x.id == id), 'arrived'), idOf('214244')); await pg.waitForTimeout(1500);
     const nd1 = await pg.evaluate(id => ({ badge: ((document.querySelector('#gmt-mr [data-mr-o="' + id + '"] [data-mr-notified]') || {}).textContent || '').trim(),
-      btns: [...document.querySelectorAll('#gmt-mr [data-mr-o="' + id + '"] button')].map(b => (b.getAttribute('onclick') || '').replace(/\(.*/, '')) }), idOf('214244'));
+      btns: [...document.querySelectorAll('#gmt-mr [data-mr-o="' + id + '"] button')].map(b => (b.getAttribute('onclick') || '').replace(/\(.*/, '')).filter(Boolean) }), idOf('214244'));
     ok(/بُلِّغ بالوصول/.test(nd1.badge) && JSON.stringify(nd1.btns) === '["contactCustomerArrival","contactShipOffice","openSenderBranch","requestConfirm"]',
       W + ': بعد التبليغ الأوّل: تظهر الشارة فوراً ويصير الزرّ «التبليغ الثاني» (مراسلة الزبون) كما في البطاقة: ' + JSON.stringify(nd1));
     await H.call('/rest/v1/gmt_orders?id=eq.' + idOf('214244'), { notified_arrival_at: null }, 'PATCH');

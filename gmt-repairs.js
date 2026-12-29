@@ -97,7 +97,7 @@
   /* (PRT-Y05 · seq 3132) ورقة صغيرة على طابعة الفواتير. اللي للزبون فصحى، وورقة الجهاز داخلية وبلا أسعار. قراءة بس — ما بتغيّر حالة الطلب */
   function slip(x, kind) {
     var R = x.report || {}, day = new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' }), dev = { name: x.device, barcode: x.serial || '', note: x.problem }, inHand = ['new', 'shipped'].indexOf(x.status) < 0;
-    var o = { ref: x.code, list: true, sum: [], items: [dev], info: [['الاسم', x.name], ['الهاتف', x.phone], ['التاريخ', day]] };
+    var o = { ref: x.code, bar: /^R-\d+$/.test(x.code || '') ? x.code : '', list: true, sum: [], items: [dev], info: [['الاسم', x.name], ['الهاتف', x.phone], ['التاريخ', day]] };
     if (kind === 'tag') return Object.assign(o, { title: 'جهاز صيانة', info: [['الزبون', x.name], ['الهاتف', x.phone], ['معه', x.extras], ['التاريخ', day]] });
     if (kind === 'rep') return Object.assign(o, { title: 'تقرير فحص', foot: (R.text || '') + (R.fixable !== false && R.total != null ? '\n\nالكلفة الإجمالية: $' + R.total : '') + (R.fixable !== false && R.days ? '\nالمدة المتوقعة: ' + R.days : '') });
     dev.note = 'الشكوى: ' + x.problem; o.info.push(['المرفقات', x.extras]);
@@ -105,15 +105,14 @@
   }
   /* (SH-Y01) تاريخ الجهاز من سجلّ القطع: كلّ خطوة ومين عملها، وإذا نفس السيريال انباع من عنّا بيطلع معه */
   async function hist(x) {
-    if (!g.GMTUnits) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-units.js?v=20261215b2418'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّل سجلّ القطع. تأكّد من النت وجرّب من جديد')); }; doc.head.appendChild(s); });
-    var w = g.GMTModal.open({ title: 'تاريخ الجهاز ' + x.code, size: 'md', body: '<div data-hs><p style="text-align:center;padding:20px">عم حمّل التاريخ…</p></div>' }), box = w.body.querySelector('[data-hs]');
-    if (!await g.GMTUnits.mountHistory(box, x.code)) box.innerHTML = '<p style="text-align:center;padding:20px">ما في تاريخ لهالجهاز لسّا</p>';
+    if (!g.GMTUnits) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-units.js?v=20261215b2468'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّل سجلّ القطع. تأكّد من النت وجرّب من جديد')); }; doc.head.appendChild(s); });
+    await g.GMTUnits.open(x.code);
   }
   async function paper(x) {
     var R = x.report || {}, C = [{ k: 'in', t: 'إيصال للزبون' }, { k: 'tag', t: 'ورقة تنحطّ مع الجهاز' }]; if (R.text) C.push({ k: 'rep', t: 'تقرير الفحص' });
     var k = await g.GMTAsk.choose('شو بدّك تطبع لـ' + x.code + '؟', { title: 'اطبع ورقة', cancelText: 'رجوع', choices: C }); if (!k) return;
     if (k === 'rep' && R.need) { say('التقرير ناقص سعر القطع. الإدارة بتفتحه وبتسعّره أوّل', 'warn'); return; }
-    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2409'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
+    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2478'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
     await g.GMTStockSlip.open(slip(x, k));
   }
   async function set(x, p) { var r = await rpc('set', Object.assign({ id: x.id }, p)); Object.assign(x, r); if (m) draw(); say(x.code + ': ' + ST[x.status]); return x; }

@@ -39,6 +39,7 @@ const store = { categories: cats, banners: [], offers: [], branches: [], product
   ok(/EOS R8/.test(u.t) && u.on === 'بطاريات' && u.g === 'بطاريات' && u.ids === 'e17' && u.pc === 1, 'store.html#cam=r8&k=battery يفتح على R8 والبطاريات ببطاقة المتجر وزرّ السلّة: ' + JSON.stringify(u));
   await pg.click('#gmt-fit [data-fit-f=""]'); const g1 = await pg.$$eval('#gmt-fit [data-fit-slot]', L => L.map(x => x.dataset.fitSlot).sort().join());
   ok(['adp', 'bag', 'cov', 'e17', 'lc17', 'rf50', 'sd'].every(x => g1.split(',').includes(x)) && !/ef50|cov6|\be6\b|mug|djib|flipb/.test(g1), 'كلّ ما يناسب R8 بنفس دقّة المحرّك القديم (RF بلا EF): ' + g1);
+  { const G = await pg.$$eval('#gmt-fit [data-fit-g]', L => L.map(x => x.dataset.fitG + ':' + [...x.querySelectorAll('[data-fit-slot]')].map(y => y.dataset.fitSlot).join('+'))); ok(G.includes('بطاقات ذاكرة:sd') && G.includes('حقائب:bag') && new Set(G.map(x => x.split(':')[0])).size === G.length, 'الذاكرة والحقيبة كلّ وحدة بقسمها وبلا قسم مكرّر: ' + G.join(' | ')); }
   await pg.click('#gmt-fit [data-fit-change]'); ok(await pg.evaluate(() => { const K = [...document.querySelectorAll('#gmt-fit [data-fit-k]')].map(x => x.dataset.fitK); return K[0] === 'cam'; }), 'الكاميرات أوّل قسم');
   await pg.click('#gmt-fit [data-fit-d="R8"], #gmt-fit [data-fit-d="r8"]'); ok(await pg.evaluate(() => localStorage.getItem('gmt_my_cam')) === 'r8', 'اختيار الكاميرا يُحفظ');
   await pg.click('#gmt-fit [data-fit-forget]'); ok(!(await pg.evaluate(() => localStorage.getItem('gmt_my_cam'))), '«إزالة من أجهزتي» تمسح الكاميرا');
