@@ -3,7 +3,7 @@ const { H, mkRunner, resetBase } = require('./_inv_adv_lib.js');
 global.window = globalThis; require('../../gmt-brain-ops.js'); const O = globalThis.GMTBrainOps; delete globalThis.window;
 const R = mkRunner('t_brain_ops'); const ok = R.ok;
 const B = [{ key_name: 'haleb', display_name: 'حلب' }, { key_name: 'daraa', display_name: 'درعا' }, { key_name: 'fakhouri', display_name: 'الفاخوري' }];
-const line = o => [o.op, o.direction, o.person, o.amount, o.branch, o.kind, o.title, o.type, o.cash, o.note, o.currency].filter(x => x !== undefined && x !== '' && x !== null).join(' ');
+const line = o => [o.op, o.direction, o.person, o.product, o.amount, o.branch, o.kind, o.title, o.type, o.cash, o.note, o.currency].filter(x => x !== undefined && x !== '' && x !== null).join(' ');
 /* [الجملة، العمليات المنتظرة] — null = مو أمر تسجيل */
 const BANK = [
   ['أخدت من أبو فلان 500 دين، وعطيت منهم 100 لدرعا، ودفعت 50 من دين سامر', 'debt.new i_owe ابو فلان 500 admin|branch.pay 100 daraa|debt.pay i_owe سامر 50'],
@@ -71,6 +71,12 @@ const BANK = [
   /* بضاعة مو مصاري */
   ['وصلني من حلب 2 بطارية', null], ['سحبت من درعا 3 كاميرات', null], ['سامر رجعلي 2 بطارية', null],
   ['محمود بدو مني 90؟', null], ['طلعت النتيجة 50', null],
+  /* (BRAIN-Y10) السعر */
+  ['غيّر سعر بطارية LP-E17 لـ 25', 'price بطارية LP-E17 25'],
+  ['عدل سعر كانون 250D صار 430', 'price كانون 250D 430'],
+  ['سعر كاميرا R50 صار 700 دولار', 'price كاميرا R50 700'],
+  ['خلي سعر الفلاش 430 اي اكس 2 = 90', 'price الفلاش 430 اي اكس 2 90'],
+  ['سعر الصرف صار 15000', null], ['كم صار سعر R50؟', null],
   ['كم دين سامر؟', null], ['كيف بعمل دين', null], ['قديش بصندوق درعا', null], ['انقل 2 بطارية من حلب لدرعا', null], ['بدي كاميرا 250D', null], ['شو سعر عدسة 50 مم', null]
 ];
 (async () => {
@@ -137,6 +143,22 @@ const BANK = [
   await pg.waitForFunction(() => !!document.getElementById('wd-net'), null, { timeout: 30000 }).catch(() => {});
   const wd = await pg.evaluate(() => ({ net: !!document.getElementById('wd-net'), v: [...document.querySelectorAll('input[type="number"]')].map(e => e.id + '=' + e.value).filter(x => !x.endsWith('=')), url: location.search, gs: !!window.GMTSettlements, bx: !!window.GMTBoxOps, role: !!window.GMTRole }));
   ok(wd.net && wd.v.includes('wd-rec=100.00'), 'نافذة السحب مفتوحة والمبلغ معبّى', wd);
+
+  /* (BRAIN-Y10) «غيّر سعر …» ⇐ صفحة الجرد بتفتح التعديل والسعر الجديد بالخانة */
+  const [pr] = await H.call('/rest/v1/products', [{ name: 'بطارية LP-E17 تجريبية', price: 30, wholesale_price: 22, haleb: 3, barcode: 'BOP1' }]);
+  await pg.goto(base + 'admin_pos.html').catch(() => {});
+  await pg.waitForFunction(() => !!window.GMTBrain && !!window.GMTAsk, null, { timeout: 30000 });
+  const ph = await pg.evaluate(async () => String(await GMTBrain.ask('غيّر سعر بطارية LP-E17 لـ 25')));
+  await pg.evaluate(h => { const d = document.createElement('div'); d.id = 'x'; d.innerHTML = h; document.body.appendChild(d); }, ph);
+  await pg.waitForTimeout(500);
+  const link = decodeURIComponent(await pg.evaluate(() => (document.querySelector('#x [data-bop-go]') || { getAttribute: () => '' }).getAttribute('href') || ''));
+  ok(link === 'inventory.html?pid=' + pr.id + '&view=edit&bprice=25' && /هلّق 30\$/.test(ph), 'بطاقة السعر: ' + link + ' · ' + ph.replace(/<[^>]+>/g, ' ').slice(0, 120));
+  const pw = []; pg.on('request', r => { if (/rest\/v1\/(products|store)/.test(r.url()) && !/^(GET|HEAD|OPTIONS)$/.test(r.method()) && !/__probe__/.test(String(r.postData()))) pw.push(r.method()); });
+  await pg.goto(base + link).catch(() => {});
+  await pg.waitForFunction(() => (document.querySelector('input[data-f="price"]') || {}).value === '25', null, { timeout: 40000 }).catch(() => {});
+  const pv = await pg.evaluate(() => (document.querySelector('input[data-f="price"]') || {}).value);
+  ok(pv === '25' && !/bprice/.test(pg.url()), 'السعر الجديد بخانة التعديل: ' + pv);
+  ok((await H.call('/__dump', undefined, 'GET')).products.find(x => x.id === pr.id).price === 30 && !pw.length, 'السعر ما تغيّر قبل «حفظ»: ' + pw.join());
 
   ok(!writes.length, 'ولا كتابة مال: ' + JSON.stringify(seen) + ' ' + writes.join(' | ').slice(0, 200));
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء: ' + JSON.stringify(je.slice(0, 3)));
