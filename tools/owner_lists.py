@@ -16,7 +16,7 @@ def rows():
         if len(c) < 7 or not re.match(r'^[A-Z]{2,6}-[A-Z]\d+', c[0]): continue
         st, txt = c[-1], re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', c[1]).replace('**', '').replace('`', '')
         d = ask if '❓' in st else hand if '🖐' in st or 'الضايل عليك' in txt else None
-        if d is None or st.startswith('✅'): continue
+        if d is None or st.startswith('✅') or 'ضمن سؤال' in txt: continue
         d.setdefault(c[0].split('-')[0], []).append((c[0], txt if len(txt) < 330 else txt[:330] + '…'))
     return ask, hand
 def show(t, d):
