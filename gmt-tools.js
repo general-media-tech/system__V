@@ -446,6 +446,7 @@
     return out;
   }
   function flash(el, label, desc) {
+    if (el && el.offsetParent === null) revealBtn(el);
     var vis = el && el.offsetParent !== null && el.getClientRects().length;
     if (!vis) { banner('«' + label + '» موجود بهالصفحة جوّا نافذة أو تبويب' + (desc ? ' — ' + desc : '') + '. افتح النافذة/التبويب يلي فيه وبتلاقيه.'); return false; }
     el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.setAttribute('data-gofound', '1');
@@ -520,6 +521,11 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
     return w;
   }
   /* ?gofind=<نصّ الزرّ> — جيت من البحث بصفحة تانية ⇐ لاقي الزرّ وعلّمه (أو قلّي وين هو إذا جوّا نافذة) */
+  /* (PUR-Y01) الزرّ جوّا <details> أو قسم مسكّر ⇐ بينفتح لحاله: الصفحة بتسمع gmt:reveal وبتفتح قسمه */
+  function revealBtn(el) {
+    try { el.dispatchEvent(new CustomEvent('gmt:reveal', { bubbles: true })); } catch (_) {}
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) if (p.tagName === 'DETAILS' && !p.open) p.open = true;
+  }
   function gofind() {
     var p = null; try { p = new URLSearchParams(location.search); } catch (_) { return; }
     var t = p && p.get('gofind'); if (!t) return; var hint = p.get('gohint') || '', tries = 0;
@@ -532,6 +538,7 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
         if (s.indexOf(nt) < 0) return; if (el.offsetParent !== null) hit = el; else if (!hidden) hidden = el;
       });
       if (hit) return flash(hit, t, hint);
+      if (hidden && tries > 1) revealBtn(hidden);
       if (++tries < 16) return setTimeout(look, 500);
       banner('«' + t + '» بهالصفحة جوّا نافذة أو بيطلع بعد ما تفتح شي' + (hint ? ' — ' + hint : '') + '.');
     })();

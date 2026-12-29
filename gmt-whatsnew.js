@@ -2902,6 +2902,7 @@
     String(sel || '').split('||').forEach(function (a) {
       var els; try { els = document.querySelectorAll(a.trim()); } catch (e) { return; }
       [].forEach.call(els, function (el) {
+        try { el.dispatchEvent(new CustomEvent('gmt:reveal', { bubbles: true })); } catch (_) {}   /* (PUR-Y01) الصفحة بتفتح قسم الزرّ */
         for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
           if (p.tagName === 'DETAILS' && !p.open) p.open = true;
           var c = p.getAttribute && p.getAttribute('data-wn-reveal'); if (c) p.classList.add(c);

@@ -104,10 +104,10 @@
     }
   }
   var INFLIGHT = {};
-  var CACHE = {};
+  var CACHE = {}, READY = false;
   async function loadAll() {
     var rows = await req('GET', 'gmt_po_payments?select=*&order=created_at.asc&limit=5000').catch(function () { return null; });
-    if (!rows) return CACHE; CACHE = {}; rows.forEach(function (x) { (CACHE[String(x.purchase_id)] = CACHE[String(x.purchase_id)] || []).push(x); }); return CACHE;
+    if (!rows) return CACHE; READY = true; CACHE = {}; rows.forEach(function (x) { (CACHE[String(x.purchase_id)] = CACHE[String(x.purchase_id)] || []).push(x); }); return CACHE;
   }
   function of(id) { return CACHE[String(id)] || []; }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
@@ -402,6 +402,6 @@
     return { changed: true, p: Object.assign({}, p, { cost_status: st, costs_paid: allPaid }),
              change: wasPaid && to !== 'paid' ? { kind: 'void', reason: 'إلغاء دفع ' + lbl } : { kind: to === 'paid' ? 'add' : 'none', payer: who() || 'الإدارة' } };
   }
-  g.GMTPoPay = { setCostState: setCostState, setCostPayee: setCostPayee, DEFAULT_CN_PAYEE: DEFAULT_CN_PAYEE, aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, askSrcIfShort: askSrcIfShort, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
+  g.GMTPoPay = { ready: function () { return READY; }, setCostState: setCostState, setCostPayee: setCostPayee, DEFAULT_CN_PAYEE: DEFAULT_CN_PAYEE, aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, askSrcIfShort: askSrcIfShort, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoPay;
 })(typeof window !== 'undefined' ? window : globalThis);

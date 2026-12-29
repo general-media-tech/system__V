@@ -1,14 +1,14 @@
 {
  "summary": {
-  "buttons": 1529,
-  "covered": 854,
-  "uncovered": 675,
+  "buttons": 1539,
+  "covered": 861,
+  "uncovered": 678,
   "pct": 55.9
  },
  "pages": {
   "admin_pos.html": {
-   "buttons": 151,
-   "covered": 62
+   "buttons": 156,
+   "covered": 67
   },
   "admin_site.html": {
    "buttons": 25,
@@ -83,7 +83,7 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 190,
+   "buttons": 191,
    "covered": 110
   },
   "passwords.html": {
@@ -103,8 +103,8 @@
    "covered": 1
   },
   "purchase.html": {
-   "buttons": 100,
-   "covered": 43
+   "buttons": 103,
+   "covered": 45
   },
   "quote.html": {
    "buttons": 23,
@@ -223,7 +223,7 @@
    "covered": 14
   },
   "مركز_القيادة.html": {
-   "buttons": 24,
+   "buttons": 25,
    "covered": 6
   },
   "مستودع.html": {
