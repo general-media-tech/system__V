@@ -195,6 +195,8 @@ class H(BaseHTTPRequestHandler):
             if expired(k): return 'expired'
             if int(k.get('max_uses') or 0) > 0 and int(k.get('used_count') or 0) >= int(k['max_uses']): return 'full'
             return None
+        if fn.startswith('gmt_voucher_'):   # (ADMIN-Y12) بلا جلسة حقيقية بالوهميّة · منطقها بـtests/sql/admin_y12
+            return {'ok': False, 'why': 'staff_only'}
         if fn == 'gmt_store_tiers':   # (seq B1325) كـtools/sql/B1325_store_tiers.sql
             rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_tiers']
             try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
@@ -741,7 +743,7 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant','gmt_story_grant_v','gmt_story_approve_v','gmt_story_registered','gmt_story_public') and not OPTS.get('no_coupon_fn'):
+            if fn.startswith('gmt_voucher_') or fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant','gmt_story_grant_v','gmt_story_approve_v','gmt_story_registered','gmt_story_public') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close','gmt_stocktake_post') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
