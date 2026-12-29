@@ -195,7 +195,7 @@ var _gmtM_SH_D04i_1 = GMTModal.open({ bare: true, dismissible: false });
       var op = t.closest('[data-pd-open]'); if (op) { var d = docs.find(function (x) { return String(x.id) === op.getAttribute('data-pd-open'); }); if (d) openDoc(d); return; }
       var vd = t.closest('[data-pd-void]'); if (vd) {
         var d2 = docs.find(function (x) { return String(x.id) === vd.getAttribute('data-pd-void'); }); if (!d2) return;
-        var why = g.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدك تلغي «' + d2.name + '»؟ (الملف ما بينحذف — بيضلّ بالسجلّ)', { title: 'إلغاء مستند' }) : g.prompt('سبب الإلغاء؟');
+        var why = g.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدك تلغي «' + d2.name + '»؟ (الملف ما بينحذف — بيضلّ بالسجلّ)', { title: 'إلغاء مستند', must: true, suggest: ['ملفّ غلط', 'مكرّر', 'في نسخة أحدث'] }) : g.prompt('سبب الإلغاء؟');
         if (!why || !String(why).trim()) return;
         try { await voidDoc(d2, String(why).trim()); await refresh(); if (o.onChange) o.onChange(); } catch (er) { toast('تعذّر: ' + er.message, 'err'); }
       }

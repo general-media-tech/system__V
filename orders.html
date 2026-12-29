@@ -1135,7 +1135,15 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         <p class="text-xs font-bold text-gray-400 mb-4">يرجى كتابة سبب حذف هذا الطلب — هذا الحقل إلزامي</p>
         <textarea id="deleteReasonInput" placeholder="اكتب سبب الحذف هنا... *" rows="3"
             class="w-full p-4 bg-gray-50 rounded-xl text-sm font-bold resize-none border border-gray-200 text-right transition-all mb-1"></textarea>
-        <p id="deleteReasonError" class="text-xs text-red-500 font-bold mb-4 hidden">⚠️ سبب الحذف مطلوب</p>
+        <!-- (SH-Y02) أسباب جاهزة: كبسة بتعبّي الخانة -->
+        <div id="deleteReasonChips" class="flex flex-wrap gap-2 justify-center mb-3" onclick="const b = event.target.closest('button'); if (b) { const i = document.getElementById('deleteReasonInput'); i.value = b.textContent.trim(); i.style.borderColor = ''; document.getElementById('deleteReasonError').classList.add('hidden'); }">
+            <button type="button" class="px-3 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">الزبون ألغى</button>
+            <button type="button" class="px-3 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">أوردر مكرّر</button>
+            <button type="button" class="px-3 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">انسجّل بالغلط</button>
+            <button type="button" class="px-3 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">القطعة مو متوفّرة</button>
+            <button type="button" class="px-3 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">كان تجربة</button>
+        </div>
+        <p id="deleteReasonError" class="text-xs text-red-500 font-bold mb-4 hidden">⚠️ اكبس سبب جاهز أو اكتب كلمة مفهومة</p>
         <div class="flex gap-3">
             <button onclick="executeDeleteWithReason()" class="flex-1 bg-red-600 text-white py-3.5 rounded-xl font-black text-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
                 <i data-lucide="trash-2" class="w-4 h-4"></i> تأكيد الحذف
@@ -6177,7 +6185,7 @@ window.executeConfirm = async () => {
 // ══ تنفيذ الحذف مع سبب الحذف ══
 window.executeDeleteWithReason = async () => {
     const reason = document.getElementById('deleteReasonInput').value.trim();
-    if (!reason) {
+    if (!reason || (window.GMTAsk && GMTAsk.realReason && !GMTAsk.realReason(reason))) {
         document.getElementById('deleteReasonError').classList.remove('hidden');
         document.getElementById('deleteReasonInput').style.borderColor = '#DC2626';
         return;
@@ -6189,7 +6197,7 @@ window.executeDeleteWithReason = async () => {
     const deletedOrder = orders.find(o => o.id == id);
     try {
         window.__gmtTrashReason = reason;   /* (seq A1221) السبب بيضلّ مع نسخته بسلّة المحذوفات */
-        await sbDelete(id);
+        try { await sbDelete(id); } catch (e) { window.__gmtTrashReason = ''; throw e; }   /* فشل الحذف ⇒ سببه ما بيلزق بحذف تاني */
         orders = orders.filter(o => o.id != id);
         showToast('🗑 تم حذف الطلب', 'ok');
         if (deletedOrder) {

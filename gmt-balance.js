@@ -480,7 +480,7 @@
     });
     $('[data-void]').onclick = guard(async function () {
       if (!S.snap) return;
-      var why = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ محفوظة ومعلَّمة ملغاة)', { title: '🚫 إلغاء اللقطة «' + S.snap.label + '»', okText: 'إلغاء اللقطة', suggest: ['انأخدت قبل ما تخلص التسويات', 'لقطة تجريبية', 'انأخدت بالغلط'] }) : global.prompt('سبب الإلغاء');
+      var why = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ محفوظة ومعلَّمة ملغاة)', { title: '🚫 إلغاء اللقطة «' + S.snap.label + '»', okText: 'إلغاء اللقطة', must: true, suggest: ['انأخدت قبل ما تخلص التسويات', 'لقطة تجريبية', 'انأخدت بالغلط'] }) : global.prompt('سبب الإلغاء');
       if (why == null || !String(why).trim()) return;
       await rest('POST', 'rpc/gmt_stock_snapshot_void', { p_id: S.snap.id, p_reason: String(why).trim(), p_by: ctx.operator || 'الأدمن' });
       audit('stock_snapshot_void', S.snap.label + ' — ' + why);

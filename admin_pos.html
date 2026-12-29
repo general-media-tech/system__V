@@ -1380,7 +1380,7 @@ async function saveAsset() {
 }
 async function voidAsset(id) {
   const a = (allAssets || []).find(x => String(x.id) === String(id)); if (!a) return;
-  const reason = await GMTAsk.prompt(`إبطال الأصل «${a.name}» (${a.value}$)\n\nلا يُحذف — يبقى بالقاعدة للتدقيق ويُخفى من السجلّ.\nاكتب سبب الإبطال (إجباري):`);
+  const reason = await GMTAsk.prompt(`إبطال الأصل «${a.name}» (${a.value}$)\n\nلا يُحذف — يبقى بالقاعدة للتدقيق ويُخفى من السجلّ.\nسبب الإبطال:`, { title: 'إبطال أصل', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'انباع أو انكسر', 'كان تجربة'] });
   if (reason === null) return;
   if (!String(reason).trim()) { showToast('سبب الإبطال إجباري', 'err'); return; }
   try {
@@ -4242,7 +4242,7 @@ async function settleManualDebt(id) {
 
 async function deleteManualDebt(id) {
   // ADM-4 (2026-08-03): السجلّات المالية لا تُحذف نهائياً — تُبطَل مع أثر وتبقى للتدقيق.
-  const reason = await GMTAsk.prompt('⚠️ إبطال سجلّ الدَّين\n\nلا يُحذف — يبقى بالقاعدة للتدقيق ويُخفى من القائمة.\nاكتب سبب الإبطال (إجباري):');
+  const reason = await GMTAsk.prompt('⚠️ إبطال سجلّ الدَّين\n\nلا يُحذف — يبقى بالقاعدة للتدقيق ويُخفى من القائمة.\nسبب الإبطال:', { title: 'إبطال دين', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'كان تجربة'] });
   if (reason === null) return;
   if (!reason.trim()) { showToast('سبب الإبطال إجباري', 'err'); return; }
   try {
@@ -4912,7 +4912,7 @@ async function deleteExpense(id) {
   const _e = allExpenses.find(x => String(x.id) === String(id));
   if (_e && window.GMTLedger && GMTLedger.poInfo(_e)) { showToast('هذا الصفّ يتبع فاتورة شراء — عدّل الدفعة من فاتورة الشراء فيتبدّل هنا تلقائياً', 'err'); return; }
   // ADM-4 (2026-08-03): المصاريف سجلّ مالي — تُبطَل مع أثر بدل الحذف النهائي.
-  const reason = await GMTAsk.prompt('⚠️ إبطال المصروف\n\nلا يُحذف — يبقى بالقاعدة للتدقيق ويُخفى من القائمة.\nاكتب سبب الإبطال (إجباري):');
+  const reason = await GMTAsk.prompt('⚠️ إبطال المصروف\n\nلا يُحذف — يبقى بالقاعدة للتدقيق ويُخفى من القائمة.\nسبب الإبطال:', { title: 'إبطال مصروف', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'ما اندفع'] });
   if (reason === null) return;
   if (!reason.trim()) { showToast('سبب الإبطال إجباري', 'err'); return; }
   try {
@@ -7392,7 +7392,7 @@ function accFinMovesList() {
 async function accFinMoveVoid(id) {
   /* (ACC-D03) حركة طالعة من وديعة ⇐ بتنعكس من كشف الوديعة (وإلا الصندوق بيختلف عن الوديعة) */
   if (/^dep(-own)?:/.test(String((allFinMoves.find(x => String(x.id) === String(id)) || {}).ref || ''))) { showToast('هالحركة من وديعة — اعكسها من «كشف حسابه» بتبويب الديون', 'err'); return; }
-  const why = await GMTAsk.prompt('إلغاء هالحركة — ما بتنحذف، بتضلّ بالسجلّ. ليش؟ (إجباري)');
+  const why = await GMTAsk.prompt('إلغاء هالحركة — ما بتنحذف، بتضلّ بالسجلّ. ليش؟', { title: 'إلغاء حركة صندوق', must: true, suggest: ['انسجّلت بالغلط', 'مكرّرة', 'المبلغ غلط', 'الصندوق غلط'] });
   if (why == null) return; if (!String(why).trim()) { showToast('السبب إجباري', 'err'); return; }
   try {
     await sb('PATCH', '/rest/v1/gmt_fin_moves?id=eq.' + encodeURIComponent(id) + '&voided=is.false', { voided: true, voided_at: new Date().toISOString(), voided_by: (window.GMTRole && GMTRole.name && GMTRole.name()) || 'admin', void_reason: String(why).trim() }, { Prefer: 'return=minimal' });

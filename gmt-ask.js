@@ -199,7 +199,14 @@
       okBtn.textContent = opts.okText || (opts.kind === 'alert' ? 'حسناً' : 'تأكيد');
       var formBusy = false;
       okBtn.onclick = function () {
-        if (opts.kind === 'prompt') close(input.value);
+        if (opts.kind === 'prompt') {
+          if (opts.must && !realReason(input.value)) {   /* (SH-Y02) سبب إلزامي: «.» و«44» مو سبب ⇐ النافذة بتضلّ مفتوحة */
+            mustEl.textContent = (opts.suggest && opts.suggest.length) ? 'اكبس سبب من تحت أو اكتب كلمة مفهومة' : 'اكتب السبب بكلمة مفهومة';
+            input.setAttribute('aria-invalid', 'true'); try { input.focus(); } catch (_) {}
+            return;
+          }
+          close(opts.must ? String(input.value).trim() : input.value);
+        }
         else if (opts.kind === 'confirm') close(true);
         else if (opts.kind === 'form') {
           if (formBusy) return;
@@ -268,14 +275,20 @@
 
       bx.appendChild(hd); bx.appendChild(bd);
       if (input) bx.appendChild(input);
+      var mustEl = null;
+      if (input && opts.must) {
+        mustEl = document.createElement('div'); mustEl.className = 'gmtask-er'; mustEl.setAttribute('aria-live', 'assertive'); mustEl.setAttribute('data-gmtask-must', '1');
+        bx.appendChild(mustEl);
+        input.addEventListener('input', function () { mustEl.textContent = ''; input.removeAttribute('aria-invalid'); });
+      }
       /* (INV-F11 · seq A1160 «أشياء سخيفة») opts.suggest:['سبب',…] ⇐ أزرار أسباب جاهزة تحت الخانة: نقرة بتعبّيها (وبتقدر تعدّلها) — بدل الكتابة كلّ مرّة */
       if (input && Array.isArray(opts.suggest) && opts.suggest.length) {
         var sg = document.createElement('div'); sg.setAttribute('data-gmtask-suggest', '1');
-        sg.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 20px 0';
+        sg.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:8px 20px 12px';
         opts.suggest.forEach(function (t) {
           var c = document.createElement('button'); c.type = 'button'; c.textContent = t;
           c.style.cssText = 'border:1px solid #e2e8f0;background:#f8fafc;border-radius:99px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer';
-          c.onclick = function () { input.value = t; try { input.focus(); } catch (_) {} };
+          c.onclick = function () { input.value = t; if (mustEl) { mustEl.textContent = ''; input.removeAttribute('aria-invalid'); } try { input.focus(); } catch (_) {} };
           sg.appendChild(c);
         });
         bx.appendChild(sg);
@@ -296,7 +309,14 @@
     });
   }
 
+  /* (SH-Y02) سبب حقيقي = حرفين متتاليين عالأقلّ (عربي أو لاتيني) — مو نقطة ولا أرقام ولا حرف مكرّر */
+  function realReason(v) {
+    var t = String(v == null ? '' : v).trim();
+    return /[A-Za-z\u0621-\u064A\u00C0-\u024F]{2,}/.test(t) && !/^(.)\1*$/.test(t.replace(/\s+/g, ''));
+  }
+
   global.GMTAsk = {
+    realReason: realReason,
     alert: function (message, opts) {
       opts = opts || {};
       return dialog({ kind: 'alert', message: message,
@@ -328,7 +348,7 @@
       return dialog({ kind: 'prompt', message: message,
         title: opts.title || 'إدخال', icon: opts.icon || 'edit',
         value: opts.value, placeholder: opts.placeholder,
-        inputType: opts.inputType, dir: opts.dir, suggest: opts.suggest,
+        inputType: opts.inputType, dir: opts.dir, suggest: opts.suggest, must: opts.must,
         okText: opts.okText, cancelText: opts.cancelText });
     }
   };
