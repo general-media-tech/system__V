@@ -4,7 +4,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 const push = fs.readFileSync(path.join(__dirname, '..', '..', 'gmt-push.js'), 'utf8');
 const i = push.indexOf('var CUE = {'), kinds = [...push.slice(i, push.indexOf('};', i)).matchAll(/(\w+):\s*'/g)].map(m => m[1]).filter(k => k !== 'test');
 const j = push.indexOf('var PSEUDO = '), pseudo = push.slice(j, push.indexOf(']]];', j) + 3);
-const SELF_TEXT = ['carrier_arrived', 'carrier_got', 'carrier_returned', 'po_arrived', 'sales_weekly', 'error_new', 'error_reopened', 'order_stuck', 'stock_deficit'];   /* نصّها جاي مع الحدث */
+const SELF_TEXT = ['carrier_arrived', 'carrier_got', 'carrier_returned', 'po_arrived', 'sales_weekly', 'error_new', 'error_reopened', 'order_stuck', 'stock_deficit', 'sale_review'];   /* نصّها جاي مع الحدث */
 const PRICE_OK = ['offer', 'price', 'sales_low'];   /* سعر منتج أو مجموع فرع — مو بيانات زبون */
 const NO_SWITCH = ['error_new', 'error_reopened'];   /* أخطاء النظام: بلا مفتاح باللوحة عمداً */
 (async () => {
