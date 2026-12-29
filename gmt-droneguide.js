@@ -1,14 +1,12 @@
 /* gmt-droneguide.js — «أشياء لمحترف تصوير الدرون» (STO-Y11 · المالك seq 3113)
    نافذة بالمتجر: ستّة أقسام من فيديو المالك، لكلّ قسم تعريف قصير ومنتجاته من المتجر نفسه (نفس البطاقة والسعر والسلّة) · «اختر طائرتك» بيفلتر.
    الرابط: store.html#drone10  أو  store.html#drone10=mini4pro  ·  رابط المشاركة للفيديو: drone.html
-   GMTDroneGuide.open({ drone }) · .fits(منتج, موديل) · .pick(قسم, منتجات) */
+   التوافق من محرّك المتجر نفسه (GMTRelNet.relateStore / devices — متل صفحة #fit، ما في محرّك تاني).
+   GMTDroneGuide.open({ drone, load: async () => صفوف relnet, openFit(مفتاح) }) · .pick(قسم, منتجات) */
 (function (g) {
   'use strict';
   if (g.GMTDroneGuide) return;
-  var doc = g.document, LS = 'gmt_my_drone', M = null, V = { drone: '', all: {} };
-  /* رموز الموديلات = gmt-kit.droneModels */
-  var NAME = { neo: 'Neo', neo2: 'Neo 2', flip: 'Flip', mini2: 'Mini 2', mini2se: 'Mini 2 SE', minise: 'Mini SE', mini4k: 'Mini 4K', mini3: 'Mini 3', mini3pro: 'Mini 3 Pro', mini4pro: 'Mini 4 Pro', mini5pro: 'Mini 5 Pro', mavicmini: 'Mavic Mini',
-    air2: 'Air 2', air2s: 'Air 2S', air3: 'Air 3', air3s: 'Air 3S', mavicair2: 'Mavic Air 2', mavicpro: 'Mavic Pro', mavic2: 'Mavic 2', mavic3: 'Mavic 3', avata: 'Avata', avata2: 'Avata 2', avata360: 'Avata 360', lito1: 'Lito 1', litox1: 'Lito X1', tello: 'Tello', fimi: 'FIMI X8SE' };
+  var doc = g.document, LS = 'gmt_my_drone', M = null, O = {}, V = { drone: '', all: {} }, ROWS = null, DEVS = [], FIT = {};
   var SEC = [
     { k: 'pad', t: 'منصّة الهبوط', re: /منص[ةه] هبوط|landing ?pad/i,
       d: 'تمنح الطائرة نقطة واضحة للإقلاع والعودة، وتحمي الكاميرا والمراوح من الغبار والرمل والعشب عند الإقلاع من أرض غير مستوية.' },
@@ -26,24 +24,20 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function store() { try { return (g.__gmtStore && g.__gmtStore()) || {}; } catch (_) { return {}; } }
   function isDrone(p) { return /درون|drone|DJI|FIMI/i.test(p.name || ''); }
-  function models(p) {
-    var a = g.GMTKit.droneModels(p.name || ''), fams = a.fams.slice(), m = a.models.slice();
-    if (/\bair\b(?! ?\d)/i.test(p.name || '')) fams.push('air');   /* «قياس L (Air / Avata)» = كلّ عائلة Air */
-    if (/قياس/.test(p.name || '') && /avata(?! ?\d)/i.test(p.name)) fams.push('avata');   /* حقيبة بالقياس «Air / Avata» = كلّ فئة أفاتا */
-    return { models: m, fams: fams };
-  }
-  /* 2 = مخصّص لطرازه · 1 = عامّ (بلا طراز) · 0 = لطراز تاني */
-  function fits(p, dm) {
-    var a = models(p); if (!a.models.length && !a.fams.length) return 1;
-    if (!dm || a.models.indexOf(dm) >= 0) return 2;
-    var f = /^mini|^mavicmini/.test(dm) ? 'mini' : /^air/.test(dm) ? 'air' : /^avata/.test(dm) ? 'avata' : '';
-    return f && a.fams.indexOf(f) >= 0 ? 2 : 0;
-  }
   function pick(s, list) { return list.filter(function (p) { return s.re.test(p.name || '') && !(s.no && s.no.test(p.name)) && isDrone(p); }); }
+  /* معرّفات ملحقات الطراز بترتيب المحرّك (البطارية أوّل…) */
+  function fit(key) {
+    if (FIT[key]) return FIT[key];
+    var d = DEVS.filter(function (x) { return x.key === key; })[0], m = {};
+    if (d) g.GMTRelNet.relateStore(d.p, ROWS).acc.forEach(function (r, i) { m[String(r.p.id)] = i + 1; });
+    return (FIT[key] = m);
+  }
   function choices(list) {
-    var seen = {};
-    SEC.forEach(function (s) { pick(s, list).forEach(function (p) { models(p).models.forEach(function (m) { if (NAME[m]) seen[m] = 1; }); }); });
-    var keys = Object.keys(NAME); return keys.filter(function (k) { return seen[k]; });
+    var inSec = {}; SEC.forEach(function (s) { pick(s, list).forEach(function (p) { inSec[String(p.id)] = 1; }); });
+    /* بس الطرازات اللي إلها قطعة خاصّة: اللي ما إلها غير العامّ (منصّة · إسقاط · حامل) بتشوفه تحت «الكلّ» */
+    var own = DEVS.map(function (d) { return { d: d, ids: Object.keys(fit(d.key)).filter(function (id) { return inSec[id]; }) }; }).filter(function (x) { return x.ids.length; }), seen = {};
+    own.forEach(function (x) { x.ids.forEach(function (id) { seen[id] = (seen[id] || 0) + 1; }); });
+    return own.filter(function (x) { return x.d.key === V.drone || x.ids.some(function (id) { return seen[id] < own.length / 2; }); }).map(function (x) { return x.d; });
   }
   function css() {
     if (doc.getElementById('gdg-css')) return;
@@ -62,15 +56,16 @@
   }
   function list() { return (store().products || []).filter(function (p) { return p && !(p._hidden && p._hidden.length); }); }
   function render() {
-    if (!M) return; var L = list(), ch = choices(L);
-    if (V.drone && ch.indexOf(V.drone) < 0) V.drone = '';
+    if (!M) return; var L = list(), ch = choices(L), cur = ch.filter(function (d) { return d.key === V.drone; })[0];
+    if (V.drone && !cur && ROWS) V.drone = '';
     var chip = function (k, t) { return '<button type="button" class="dg-c' + (V.drone === k ? ' on' : '') + '" data-dg-drone="' + k + '" aria-pressed="' + (V.drone === k) + '">' + esc(t) + '</button>'; };
     var h = '<div class="dg"><p class="dg-in">ستّة أشياء تحمي طائرتك وتوسّع ما تصوّره بها، مع القطع المتوفّرة لدينا لكلّ منها.</p>' +
-      '<div class="dg-l">اختر طائرتك لترى ما يناسبها</div><div class="dg-ch">' + chip('', 'الكلّ') + ch.map(function (k) { return chip(k, NAME[k]); }).join('') + '</div>' +
+      '<div class="dg-l">اختر طائرتك لترى ما يناسبها</div><div class="dg-ch">' + chip('', 'الكلّ') + ch.map(function (d) { return chip(d.key, d.name.replace(/^DJI /, '')); }).join('') + '</div>' +
+      (cur && O.openFit ? '<button type="button" class="dg-more" data-dg-fit="' + esc(cur.key) + '">كلّ ما يتوافق مع ' + esc(cur.name) + '</button>' : '') +
       '<div class="dg-nav">' + SEC.map(function (s, i) { return '<button type="button" data-dg-go="' + s.k + '">' + (i + 1) + ' · ' + s.t + '</button>'; }).join('') + '</div>';
     var rows = SEC.map(function (s, i) {
-      var all = pick(s, L).map(function (p) { return { p: p, f: fits(p, V.drone) }; }).filter(function (x) { return x.f; })
-        .sort(function (a, b) { return (V.drone ? b.f - a.f : 0) || String(a.p.name).localeCompare(String(b.p.name), 'en', { numeric: true }); }).map(function (x) { return x.p; });
+      var F = cur ? fit(cur.key) : null, all = pick(s, L).filter(function (p) { return !F || F[String(p.id)]; })
+        .sort(function (a, b) { return F ? F[String(a.id)] - F[String(b.id)] : String(a.name).localeCompare(String(b.name), 'en', { numeric: true }); });
       h += '<section class="dg-s" data-dg-sec="' + s.k + '"><h4 class="dg-h"><span class="dg-n">' + (i + 1) + '</span>' + s.t + '</h4><p class="dg-d">' + s.d + '</p>' +
         (all.length ? '<div class="dg-g" data-dg-grid="' + s.k + '"></div>' + (all.length > 6 && !V.all[s.k] ? '<button type="button" class="dg-more" data-dg-all="' + s.k + '">عرض الكلّ (' + all.length + ')</button>' : '')
           : '<div class="dg-none">' + (L.length ? 'لا تتوفّر حالياً قطعة لطرازك في هذا القسم. راسلنا وسنبحث لك عنها.' : 'جارٍ تحميل المنتجات…') + '</div>') + '</section>';
@@ -93,7 +88,8 @@
     else navigator.clipboard.writeText(u).then(function () { if (g.showToast) g.showToast('نُسخ الرابط', 'success'); }, function () { g.prompt('انسخ الرابط', u); });
   }
   function open(o) {
-    o = o || {}; css(); if (M) { M.close(); M = null; }
+    o = o || {}; O = o; css(); if (M) { M.close(); M = null; }
+    ROWS = null; DEVS = []; FIT = {};
     var saved = ''; try { saved = localStorage.getItem(LS) || ''; } catch (_) {}
     V.drone = o.drone || saved; V.all = {};
     M = g.GMTModal.open({ title: 'أشياء لمحترف تصوير الدرون — الجزء الأول', size: 'lg', id: 'gmt-droneguide', body: '', footer: [{ text: 'مشاركة الرابط', kind: 'ghost', onClick: function () { share(); return false; } }], onClose: function () { M = null; } });
@@ -101,13 +97,20 @@
     M.el.addEventListener('click', function (e) {
       var d = e.target.closest('[data-dg-drone]'); if (d) return setDrone(d.getAttribute('data-dg-drone'));
       var go = e.target.closest('[data-dg-go]'); if (go) { var s = M.body.querySelector('[data-dg-sec="' + go.getAttribute('data-dg-go') + '"]'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      var f = e.target.closest('[data-dg-fit]'); if (f) { var k = f.getAttribute('data-dg-fit'); M.close(); setTimeout(function () { O.openFit(k); }, 350); return; }   /* تسكير النافذة بيرجّع بالتاريخ ⇒ منفتح بعده */
       var a = e.target.closest('[data-dg-all]'); if (a) { V.all[a.getAttribute('data-dg-all')] = 1; var y = M.body.scrollTop; render(); M.body.scrollTop = y; }
     });
     render();
-    /* فتح من الرابط قبل ما توصل المنتجات ⇒ بيرسم لمّا توصل */
-    var n = 0, had = list().length;
-    (function wait() { if (!M || had || n++ > 60) return; if (list().length) return render(); setTimeout(wait, 250); })();
+    /* فتح من الرابط قبل ما توصل المنتجات ⇒ بيستنّاها، وبعدها التوافق من المحرّك */
+    var n = 0, me = M;
+    (function wait() {
+      if (M !== me) return;
+      if (!list().length) { if (n++ < 60) setTimeout(wait, 250); return; }
+      Promise.resolve(O.load ? O.load() : list()).then(function (rows) {
+        if (M !== me) return; ROWS = rows; DEVS = g.GMTRelNet.devices(rows).filter(function (d) { return d.kind === 'drone'; }); FIT = {}; render();
+      }).catch(function (e) { console.warn('droneguide', e); });
+    })();
   }
   doc.addEventListener('gmt-fx-disp', function () { if (M) { var y = M.body.scrollTop; render(); M.body.scrollTop = y; } });
-  g.GMTDroneGuide = { open: open, fits: fits, pick: pick, sections: SEC };
+  g.GMTDroneGuide = { open: open, pick: pick, sections: SEC };
 })(window);
