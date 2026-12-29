@@ -176,7 +176,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (t !== 'find' && t !== 'units' && !GS) return; if (t === cur && !(o && o.pending)) return; cur = t;
     [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
     $('find').hidden = t !== 'find'; $('pane').hidden = t === 'find';
-    try { history.replaceState(history.state, '', location.pathname + (t === 'find' ? '' : '?tab=' + t)); } catch (_) {}
+    try { var wn = new URLSearchParams(location.search).get('wn'); history.replaceState(history.state, '', location.pathname + (t === 'find' ? '' : '?tab=' + t) + (wn ? (t === 'find' ? '?' : '&') + 'wn=' + encodeURIComponent(wn) : '')); } catch (_) {}   /* wn = إرشاد «شو الجديد» */
     if (t === 'need') GS.mountNeed($('pane'), o || {}); else if (t === 'miss') GS.mountMissing($('pane')); else if (t === 'units') GMTUnits.mount($('pane'), o || {}); else $('pane').innerHTML = '';
   }
   document.addEventListener('click', function (e) {
@@ -197,9 +197,9 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 </script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b2469" defer></script>
-<script src="gmt-pwa.js?v=20261215b2469"></script>
-<script src="gmt-whatsnew.js?v=20261215b2469"></script>
+<script src="gmt-notify.js?v=20261215b2478" defer></script>
+<script src="gmt-pwa.js?v=20261215b2478"></script>
+<script src="gmt-whatsnew.js?v=20261215b2478"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 </body>
 </html>
