@@ -5,6 +5,7 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
   for (const f of ['admin_pos.html', 'sales_log.html', 'home.html']) {
     const o = await H.open(f, { init: H.ADMIN_INIT, w: 1280, h: 900, wait: 7000 }), pg = o.pg, txt = () => pg.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')), a = await txt(), c = s => (s.match(/ظاهرة-9|زبون فاتورة ظاهر|\b77\b/g) || []).length; let down = true;
     await o.ctx.route(/\/(rest|functions|storage)\/v1\//, x => down ? x.fulfill({ status: 402, contentType: 'application/json', body: '{"message":"exceed_quota"}' }) : x.fallback());
+    await pg.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });   /* النشرة الجديدة بتمحي الكاشات (sw.js) ⇒ النسخة المحفوظة لازم تضلّ */
     await pg.reload({ waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(8000); const b = await txt();
     ok(b.length > a.length * .75 && c(b) >= Math.min(1, c(a)) && /القاعدة واقفة مؤقّتاً/.test(b), `${f}: عادي ${a.length} حرف (${c(a)}) ⇐ واقفة ${b.length} (${c(b)}) + الشريط`);
     if (f === 'admin_pos.html') {
