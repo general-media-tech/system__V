@@ -443,14 +443,14 @@ window.GMT_PUBLIC = 1;</script>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2074"></script><script defer src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2239"></script><script defer src="gmt-dbmove.js?v=20261215b1575"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه إشعارات المتجر -->
   <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-packages.js?v=20261215b391"></script>
   <script src="gmt-store-sync.js?v=20261215b2091" defer></script>
-  <script src="gmt-names-en.js?v=20261215b1874"></script><script src="gmt-invoice-tpl.js?v=20261215b2104"></script>
+  <script src="gmt-names-en.js?v=20261215b2227"></script><script src="gmt-invoice-tpl.js?v=20261215b2104"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
@@ -2646,8 +2646,8 @@ async function submitNewComment(){
 // ══════════════════════════════════════════════
 // MODALS — create dynamically
 // ══════════════════════════════════════════════
-function createModals(){
-    const wrap=document.getElementById('dynamic-modals-container');
+function createModals(into){
+    const wrap=into||document.getElementById('dynamic-modals-container');
 
     // ── Cart Modal ──
     const crt=document.createElement('div'); crt.id='cart-modal'; crt.className='modal-overlay';
@@ -2887,6 +2887,7 @@ function createModals(){
     </div>`;
     wrap.appendChild(prod);
 
+    if(into) return;   /* (STO-F104) ترميم: القائمة الجانبية ما بتنعمل مرّتين */
     // ── Sidebar ──
     const sb=document.createElement('div'); sb.id='app-sidebar'; sb.style.cssText='position:fixed;inset:0;z-index:200;pointer-events:none;display:none;'; sb._gmtClose=()=>closeSidebar();   /* (SH-D18) رجوع الهاتف بيسكّر القائمة ومو المتجر */
     sb.innerHTML=`<div id="sidebar-overlay" onclick="closeSidebar()" style="position:absolute;inset:0;background:rgba(0,0,0,0);transition:background 0.3s;pointer-events:none;"></div>
@@ -2926,6 +2927,22 @@ function createModals(){
     </div>`;
     document.body.appendChild(sb);
     setTimeout(()=>sb.setAttribute('data-gmt-modal','static'),0);   /* (CRIT-F06) بعد الإضافة: gmt-back كان يعدّها نافذة مفتوحة وهي مخفية (جهاز بطيء) ⇐ أوّل رجوع بيضيع والمنتج بيضلّ مفتوح */
+}
+
+/* (STO-F104 · seq 3098) زبون فتح رابط منتج ونافذته مو موجودة بالصفحة ⇐ المنتج ما كان يفتح أبداً. هلّق: الناقص بس بينبنى
+   (السلّة وبيانات الزبون المكتوبة ما بتنلمس) وبينكتب شو كان ناقص بسجلّ الأخطاء لنعرف السبب */
+function _ensureModals(){
+    if(['product-modal-name','product-modal-price','product-modal-description','product-modal-add-btn','cart-items'].every(id=>document.getElementById(id))) return;
+    let box=document.getElementById('dynamic-modals-container'); const had=box?Array.from(box.children).map(x=>x.id||x.tagName).join(','):'لا حاوية';
+    if(!box){ box=document.createElement('div'); box.id='dynamic-modals-container'; document.body.appendChild(box); }
+    const tmp=document.createElement('div'); createModals(tmp);
+    const probe={'product-modal':['product-modal-name','product-modal-price','product-modal-description','product-modal-add-btn'],'cart-modal':['cart-items']};
+    Array.from(tmp.children).forEach(m=>{
+        const old=document.getElementById(m.id);
+        if(!old) box.appendChild(m);
+        else if((probe[m.id]||[]).some(id=>!document.getElementById(id))) old.replaceWith(m);
+    });
+    try{ console.error('STO-F104 store modals rebuilt · had: '+had+' · '+document.readyState+' · nodes '+document.body.children.length); }catch(_){}
 }
 
 // ══════════════════════════════════════════════
@@ -3274,6 +3291,7 @@ function openProductModal(productId, opt){
     /* (TASK-0293/0300 · seq 242 «لما بعت رابط منتج فيكون محمّل أقلّ شيء المنتجات اللي في وجهه») يُفتح فوراً من النسخة الخفيفة
        (الاسم · السعر · الصور) وتكتمل المواصفات والوصف تلقائياً حين يصل الكتالوج الكامل (_refreshOpenModal) */
     const prod=store.products.find(p=>String(p.id) === String(productId)); if(!prod)return;
+    _ensureModals();
     _pmWantVariant=(opt&&opt.variant)||null;   /* (seq 221) الخيار الذي طابق البحث */
     _pmId=productId; _pmImgs=Array.isArray(prod.images)&&prod.images.length?prod.images:[]; _pmIdx=0; _pmQty=1;
     // Set URL hash for sharing
@@ -4995,7 +5013,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2224"></script>
+<script src="gmt-pwa.js?v=20261215b2249"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

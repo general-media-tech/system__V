@@ -109,7 +109,7 @@
     if (o.status === 'delivered' || o.status === 'completed' || o.status === 'returned') act = '<span class="mr-done">' + (o.status === 'returned' ? '' : '✔ ') + esc(stLabel(o.status)) + '</span>';
     else if (o.status === 'shipped' && !pb && k !== 'ret') act = '<button type="button" data-mr-confirm="' + esc(o.id) + '" class="mr-btn' + (k === 'got' ? ' mr-go' : '') + '">✅ تأكيد الاستلام</button>';   // احتياط: صفحةٌ بلا cardHTML
     return '<div class="mr-o" data-mr-o="' + esc(o.id) + '" data-mr-k="' + k + '">' +
-      '<div class="mr-top"><div class="mr-ttl">#' + esc(o.id) + ' · ' + esc(o.name || '—') + '</div>' + notify(o) +
+      '<div class="mr-top"><div class="mr-ttl">#' + esc(o.id) + ' · ' + esc(o.name || '—') + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : '') + '</div>' + notify(o) +
       '<span class="mr-chip" style="color:' + C.c + ';background:' + C.bg + '">' + C.t + '</span></div>' +
       '<div class="mr-sub">رقم التتبّع <b dir="ltr">' + esc(n) + '</b>' + (o.region || o.city ? ' · ' + esc(o.region || o.city) : '') + (when ? ' · شُحن ' + esc(when) : '') + ' · عندنا: ' + esc(stLabel(o.status)) + '</div>' +
       /* (TASK-A0527 · المالك seq 878 «لازم يعرض لي قيمة حوالة كل واحدة») */

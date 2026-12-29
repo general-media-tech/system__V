@@ -5699,6 +5699,16 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
   } catch (_) {}
 })();
 
+/* (SH-Y04 · seq 3025) أيقونة 👤 «ملف العميل» بكلّ صفحة موظّفين — صفحات الزبون ما بتحمّلها */
+(function () {
+  try {
+    if (typeof document === 'undefined' || /(^|\/)(store|quote|home|index|site|track_order|w)(\.html)?$/i.test(location.pathname)) return;
+    if (window.GMTCustFile || document.querySelector('script[src*="gmt-custfile.js"]')) return;
+    var m = document.createElement('script'); m.src = 'gmt-custfile.js?v=20261215b2229'; m.async = false;
+    (document.head || document.documentElement).appendChild(m);
+  } catch (_) {}
+})();
+
 /* ══ (LNS-D02 · seq A1438 · المالك س1048) 📷 GMTCamera — مدخل الكاميرا الوحيد بالنظام ══
    كانت ٦ أماكن تفتح الكاميرا كلّ واحد على طريقته (الماسح · العدسة · ماسح الجرد · تصوير فاتورة النقل · نقطة البيع · المنتجات)
    ⇐ هلّق كلّها من هون: نفس الخلفيّة (environment) ونفس سلسلة البدائل (دقّة عالية ← عاديّة ← أيّ كاميرا)

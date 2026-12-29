@@ -177,7 +177,7 @@
     if (d.src && d.src !== 'manual') return invCard(d, D, rem, od);
     return '<div class="gd-card" data-debt-row="' + esc(d.id) + '" style="border-right:4px solid ' + D.clr + '">' +
       '<div class="gd-row"><div style="min-width:0;flex:1">' +
-        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a></div>' +
+        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a>' + (window.GMTCustFile ? GMTCustFile.icon(d.phone, d.person_name) : '') + '</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + (d.note ? ' · ' + esc(d.note) : '') + '</div>' +
         (d.linked_invoice_number ? '<div style="font-size:10.5px;color:#D5001C;font-weight:800">🔗 فاتورة #' + esc(d.linked_invoice_number) + '</div>' : '') +
         (d.due_date ? '<div style="font-size:10.5px;font-weight:800;color:' + (od ? '#b91c1c' : '#64748b') + '">' + (od ? '⏰ متأخّر — كان موعده ' : '📅 الموعد ') + fmtD(d.due_date) + '</div>' : '') +
@@ -203,7 +203,7 @@
     var S = SRC[d.src] || SRC.manual;
     return '<div class="gd-card" data-debt-row="' + esc(d.id) + '" data-debt-src="' + esc(d.src) + '" style="border-right:4px solid ' + D.clr + ';background:#fcfcfd">' +
       '<div class="gd-row"><div style="min-width:0;flex:1">' +
-        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a></div>' +
+        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a>' + (window.GMTCustFile ? GMTCustFile.icon(d.phone, d.person_name) : '') + '</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + ' · ' + S.ico + ' ' + S.t + ' <b dir="auto">' + esc(d.ref || '') + '</b>' + (d.branch ? ' · ' + esc(d.branch) : '') + '</div>' +
         (d.note ? '<div style="font-size:10.5px;color:#64748b;font-weight:700">' + esc(d.note) + '</div>' : '') +
         (d.due_date ? '<div style="font-size:10.5px;font-weight:800;color:' + (od ? '#b91c1c' : '#64748b') + '">' + (od ? '⏰ متأخّر — كان موعده ' : '📅 الموعد ') + fmtD(d.due_date) + '</div>' : '') +
@@ -242,7 +242,7 @@
     var list = filtered(all);
     var body = ST.view === 'persons'
       ? (P.filter(function (p) { var q = normName(ST.q); return !q || p.key.indexOf(q) >= 0; }).map(function (p) {
-          return '<div class="gd-card" data-gd-person="' + esc(p.key) + '" style="cursor:pointer"><div class="gd-row"><div><div style="font-size:13.5px;font-weight:900">👤 ' + esc(p.name) + '</div>' +
+          return '<div class="gd-card" data-gd-person="' + esc(p.key) + '" style="cursor:pointer"><div class="gd-row"><div><div style="font-size:13.5px;font-weight:900">👤 ' + esc(p.name) + (window.GMTCustFile ? GMTCustFile.icon(p.phone, p.name) : '') + '</div>' +
             '<div style="font-size:11px;color:#64748b;font-weight:700">' + p.count + ' سجلّ · ' + p.open + ' مفتوح · آخر شي ' + fmtD(p.last) + '</div></div>' +
             '<div style="text-align:left;font-size:12px;font-weight:800">' + (p.owedMe > 0.005 ? '<div style="color:#b91c1c">إلي عنده ' + money(p.owedMe) + '</div>' : '') + (p.iOwe > 0.005 ? '<div style="color:#334155">إلو عندي ' + money(p.iOwe) + '</div>' : '') +
             (p.owedMe > 0.005 && p.iOwe > 0.005 ? '<div style="color:#0f172a">الصافي ' + (p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(p.net)) + '</div>' : '') + (p.open ? '' : '<div style="color:#15803d">✅ خالص</div>') + '</div></div></div>';
