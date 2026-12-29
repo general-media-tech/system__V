@@ -20,8 +20,8 @@ const du = f => 'data:' + (/\.png$/i.test(f) ? 'image/png' : /\.webp$/i.test(f) 
   const font = `@font-face{font-family:Cairo;src:url(${du(path.join(ROOT, 'lib/fonts/Cairo-var-arabic.woff2'))}) format('woff2');unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFF}@font-face{font-family:Cairo;src:url(${du(path.join(ROOT, 'lib/fonts/Cairo-var-latin.woff2'))}) format('woff2')}`;
   for (const p of prods) {
     const img = (p.images || [])[0] || ''; const id = String(p.id), k = key(p), file = path.join(OUT, safe(id) + '.jpg');
-    let local = img.indexOf(SITE) === 0 ? path.join(ROOT, decodeURIComponent(img.slice(SITE.length).split('?')[0])) : '';
-    if (!local || !fs.existsSync(local)) { skipped++; continue; }                      // صورة خارج الموقع ⇒ المسار القديم في المتجر
+    const local = require('./media_path.js').local(img);
+    if (!local) { skipped++; continue; }                      // صورة خارج الموقع ⇒ المسار القديم في المتجر
     if (old[id] === k && fs.existsSync(file)) { items[id] = k; kept++; continue; }
     const specs = (Array.isArray(p.specs) ? p.specs : []).filter(x => x && x.label && x.value != null && String(x.value).trim()).slice(0, 14);
     const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>${font}*{box-sizing:border-box;margin:0}body{width:720px;background:#fff;font-family:Cairo,Tahoma,sans-serif;color:#111}
