@@ -473,7 +473,7 @@ window.GMT_PUBLIC = 1;</script>
   <script src="gmt-lists.js?v=20261215b785"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
   <script src="gmt-camfinder.js?v=20261215b785"></script>
   <script src="gmt-studio.js?v=20261215b785"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
-  <script src="gmt-scene.js?v=20261215b2258"></script>   <!-- (STO-F76) صورة الاستوديو التفاعلية -->
+  <script src="gmt-scene.js?v=20261215b2308"></script>   <!-- (STO-F76) صورة الاستوديو التفاعلية -->
   <script src="gmt-shipping-offices.js?v=20261215b2024" defer></script>   <!-- (TASK-0361 · seq 637) بنك مكاتب شركات الشحن في اختيار مكان الوصول -->
   <script src="gmt-shop-assistant.js?v=20261215b785"></script>
   <script>
@@ -4749,10 +4749,10 @@ function _pkgScene(p){
         const x = by[String(pt.id)]; if (!x) return;   /* القطعة انشالت من الباقة ⇒ نقطتها ما بتبيّن */
         const sid = _pkgItemSid(x), sp = sid && (store.products || []).find(q => String(q.id) === sid), id = sid || 'inv:' + x.id;
         if (!list.some(q => String(q.id) === id)) list.push(Object.assign({}, sp || {}, { id, name: x.name, short_name: '', price: x.price, images: [_pkgItemImg(x)], _x: x, _sp: sp || null, options: (sp && sp.options) || [] }));
-        pts.push({ x: pt.x, y: pt.y, id });
+        pts.push({ x: pt.x, y: pt.y, r: pt.r, id });
     });
     const keep = host.innerHTML, img = (p.ownImgs || p.images)[0];
-    const n = GMTScene.view(host, { on: true, title: p.name, img, ratio: p.scene.ratio, points: pts }, { products: list, cardHost, lone: q => !q._sp,
+    const n = GMTScene.view(host, { on: true, title: p.name, img, ratio: p.scene.ratio, points: pts }, { products: list, cardHost, tour: String(p.id), lone: q => !q._sp,
         price: q => smU(q.price, pidOfId(q._sp ? q.id : '')) + (q._x.qty > 1 ? ' × ' + q._x.qty : ''), hint: 'اضغط على أيّ قطعة في الصورة',
         open: id => _openPkgItem(id), add: q => _quickAddToCart(q._sp), state: q => q._sp ? gmtStockState(q._sp) : '', tap: () => _pkgZoom(0),
         all: { label: 'أضف الباقة للسلّة — ' + _pkgMoney(p.price), run: () => addPackageToCart(p.id) } });
@@ -5059,7 +5059,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2299"></script>
+<script src="gmt-pwa.js?v=20261215b2308"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
