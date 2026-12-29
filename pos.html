@@ -12305,8 +12305,8 @@ function posMyNumbers(R) {
 }
 /* ══ (POS-F41 · المالك seq 2513 «العمولة لازم تتلوّن … شو العمولات اللي سحبها أو ما سحبها بانتظار سحب، لازم يكون كلّها مربّع») ══
    كلّ فاتورة بمربّع لونها حسب وضعها. مجموع «ناطرة سحب» = نفس رقم «باقي لك» بالكشف (نفس الصفوف) */
-const _CB = { wait: ['ناطرة سحب', '#6d28d9', '#f5f3ff', '#7c3aed', '#7c3aed'], got: ['قبضتها', '#047857', '#ecfdf5', '#6ee7b7', '#10b981'],
-  cust: ['ناطرة الزبون يدفع', '#b45309', '#fffbeb', '#fbbf24', '#fff'], ask: ['ناطرة موافقة الإدارة', '#475569', '#f8fafc', '#cbd5e1', '#fff'], back: ['رجعت البيعة', '#64748b', '#f8fafc', '#cbd5e1', '#e2e8f0'] };
+const _CB = { wait: ['ناطر سحب', '#6d28d9', '#f5f3ff', '#7c3aed', '#7c3aed'], got: ['قبضته', '#047857', '#ecfdf5', '#6ee7b7', '#10b981'],
+  cust: ['ناطر الزبون يدفع', '#b45309', '#fffbeb', '#fbbf24', '#fff'], ask: ['ناطر موافقة الإدارة', '#475569', '#f8fafc', '#cbd5e1', '#fff'], back: ['رجعت البيعة', '#64748b', '#f8fafc', '#cbd5e1', '#e2e8f0'] };
 /* حساب واحد مع شاشة الإدارة (gmt-commbox.js) */
 function posCommGroups(comms, invs, trs) {
   return GMTCommBox.groups(comms, invs, trs);
@@ -12325,7 +12325,7 @@ async function posCommBox() {
       const X = G.L.filter(g => !f || g.st === f);
       paint('<div class="cb-g">' + ['wait', 'got', 'cust', 'ask'].map(k => { const x = G.sum[k] || { v: 0, n: 0 }; if (!x.n && k !== 'wait' && k !== 'got') return '';
         return '<button type="button" class="cb-t" data-cb="' + k + '" aria-pressed="' + (f === k) + '" style="' + css(k) + '"><small>' + _CB[k][0] + '</small><b dir="ltr">' + $m(x.v) + '</b><i>' + (x.n ? (x.n === 1 ? 'فاتورة وحدة' : x.n === 2 ? 'فاتورتين' : x.n + (x.n <= 10 ? ' فواتير' : ' فاتورة')) : 'ما في شي') + '</i></button>'; }).join('') + '</div>' +
-        '<div style="margin-top:12px">' + (X.length ? X.map(g => '<div class="cb-r" data-cb-row="' + g.st + '" style="' + css(g.st) + '"><s></s><span>' + (g.inv ? 'فاتورة ' + escH(_mvNo(g.inv.inv_number)) : 'عمولة بلا فاتورة') + (g.inv && g.inv.customer_name ? ' · ' + escH(g.inv.customer_name) + (window.GMTCustFile ? GMTCustFile.icon(g.inv.customer_phone, g.inv.customer_name) : '') : '') +
+        '<div style="margin-top:12px">' + (X.length ? X.map(g => '<div class="cb-r" data-cb-row="' + g.st + '" style="' + css(g.st) + '"><s></s><span>' + (g.inv ? 'فاتورة ' + escH(_mvNo(g.inv.inv_number)) : 'ربح بلا فاتورة') + (g.inv && g.inv.customer_name ? ' · ' + escH(g.inv.customer_name) + (window.GMTCustFile ? GMTCustFile.icon(g.inv.customer_phone, g.inv.customer_name) : '') : '') +
           '<small>' + _CB[g.st][0] + (g.from ? ' ' + g.from : '') + ' · ' + escH(new Date(g.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' })) + '</small></span><b dir="ltr">' + $m(g.sum) + '</b></div>').join('') : '<div style="padding:18px;text-align:center;font-weight:800;color:#64748b">ما في عمولات هون</div>') + '</div>' +
         '<div class="cb-n">لمّا تقبض ربحك من الصندوق: بينزل من «معك بالصندوق»، وبينكتب بكشفك «أخدت ربحك من الصندوق»، ومربّعه هون بيصير أخضر.</div>' +
         '<button type="button" class="btn btn-primary" style="width:100%;margin-top:10px" data-cb-stmt>افتح كشفي</button>');
