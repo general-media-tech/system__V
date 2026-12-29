@@ -314,6 +314,7 @@ window.GMT_INTERNAL = 1;</script>
   <script src="gmt-icons.js?v=20261215b2368" defer></script>
 <script src="gmt-ask.js?v=20261215b2021" defer></script>
   <script src="gmt-modal.js?v=20261215b1565" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
+<script src="gmt-staff-channels.js?v=20261215b2417" defer></script>
 <script src="gmt-share.js?v=20261206a49" defer></script>
 <script src="gmt-notify.js?v=20261215b2417" defer></script>
 <script src="gmt-auth.js?v=20261215b2091"></script>
@@ -405,7 +406,7 @@ window.GMT_INTERNAL = 1;</script>
       return '<div class="arow"><span class="uav" style="width:34px;height:34px;font-size:14px">' + esc(String(a.name || '؟').charAt(0)) + '</span>' +
         '<div style="min-width:0"><div class="anm">' + esc(a.name) + (mine ? ' <span class="tag set">أنت</span>' : '') + '</div>' +
         (a.at ? '<div class="aat">أُنشئ ' + esc(String(a.at).slice(0, 10)) + (a.by ? ' · بواسطة ' + esc(a.by) : '') + '</div>' : '') + '</div>' +
-        (inAdmin && me ? '<div class="aact"><button class="btn ghost sm" data-adpw="' + esc(a.name) + '">🔑 كلمة السرّ</button>' +
+        (inAdmin && me ? '<div class="aact"><button class="btn ghost sm" data-adpw="' + esc(a.name) + '">🔑 كلمة السرّ</button><button class="btn ghost sm" data-adchan="' + esc(a.name) + '">قنوات تيليغرام</button>' +
           (mine ? '' : '<button class="btn bad sm" data-addel="' + esc(a.name) + '">حذف</button>') + '</div>' : '') + '</div>';
     }).join('');
   }
@@ -424,7 +425,8 @@ window.GMT_INTERNAL = 1;</script>
     } catch (e) { adSay('bad', '🔴 ' + ((e && e.message) || 'تعذّر الحفظ')); }
   };
   document.addEventListener('click', async function (ev) {
-    var b = ev.target.closest && ev.target.closest('[data-adpw],[data-addel]'); if (!b) return;
+    var b = ev.target.closest && ev.target.closest('[data-adpw],[data-addel],[data-adchan]'); if (!b) return;
+    if (b.hasAttribute('data-adchan')) { GMTStaffChannels.open({ admin: b.getAttribute('data-adchan') }, b.getAttribute('data-adchan')); return; }
     var name = b.getAttribute('data-adpw') || b.getAttribute('data-addel');
     try {
       if (b.hasAttribute('data-adpw')) {
@@ -635,6 +637,7 @@ window.GMT_INTERNAL = 1;</script>
           '<button class="btn ghost" data-u-ren="' + esc(u.id) + '">✏️ الاسم</button>' +
           '<button class="btn ghost" data-u-pw="' + esc(u.id) + '">🔑 كلمة السرّ</button>' +
           '<button class="btn ghost" data-u-pin="' + esc(u.id) + '">رمز الفتح</button>' +
+          (_pend || _off ? '' : '<button class="btn ghost" data-u-chan="' + esc(u.id) + '">قنوات تيليغرام</button>') +
           '<button class="btn ghost" data-u-perm="' + esc(u.id) + '">🧩 الصلاحيات' + (_g ? ' (' + _g + ')' : '') + '</button>' +
           '<button class="btn ghost" data-u-dev="' + esc(u.id) + '">' + (u.last_device_id === OPEN_DEVICE ? '📱 جهاز واحد' : '🔓 أيّ جهاز') + '</button>' +
           '<button class="btn ghost" data-u-tog="' + esc(u.id) + '">' + (_off ? '▶️ تفعيل' : '⏸ إيقاف') + '</button>' +
@@ -742,20 +745,21 @@ window.GMT_INTERNAL = 1;</script>
   };
 
   document.addEventListener('click', async function (e) {
-    var t = e.target.closest ? e.target.closest('[data-u-pin],[data-u-ren],[data-u-pw],[data-u-tog],[data-u-del],[data-u-dev],[data-u-perm],[data-u-appr],[data-u-prof]') : null;
+    var t = e.target.closest ? e.target.closest('[data-u-pin],[data-u-ren],[data-u-pw],[data-u-tog],[data-u-del],[data-u-dev],[data-u-perm],[data-u-appr],[data-u-prof],[data-u-chan]') : null;
     if (!t) return;
-    var id = t.getAttribute('data-u-prof') || t.getAttribute('data-u-ren') || t.getAttribute('data-u-pw') ||
+    var id = t.getAttribute('data-u-chan') || t.getAttribute('data-u-prof') || t.getAttribute('data-u-ren') || t.getAttribute('data-u-pw') ||
              t.getAttribute('data-u-pin') || t.getAttribute('data-u-tog') || t.getAttribute('data-u-del') || t.getAttribute('data-u-dev') || t.getAttribute('data-u-perm') || t.getAttribute('data-u-appr');
     var u = USERS.filter(function (x) { return String(x.id) === String(id); })[0];
     if (!u) return;
     try {
+      if (t.hasAttribute('data-u-chan')) { GMTStaffChannels.open({ user: u.id }, u.display_name || u.username); return; }
       if (t.hasAttribute('data-u-perm')) { openPerms(u); return; }
       if (t.hasAttribute('data-u-prof')) { openProfile(u); return; }
       if (t.hasAttribute('data-u-appr')) {
         if (!(await GMTAsk.confirm('الموافقة على حساب «' + (u.display_name || u.username) + '»؟ يصير بإمكانه العمل بصلاحيات الموظّف (وما تمنحه له من «الصلاحيات»).', { title: 'موافقة على حساب', okText: 'موافقة' }))) return;
         try { await sb('PATCH', '/rest/v1/gmt_users?id=eq.' + encodeURIComponent(u.id), { approved: true }, { Prefer: 'return=minimal' }); } catch (e1) { if (!/approved/i.test(String(e1 && e1.message))) throw e1; }
         try { await sb('DELETE', '/rest/v1/gmt_settings?key=eq.user_pending_' + encodeURIComponent(u.id), null, { Prefer: 'return=minimal' }); } catch (_) {}
-        loadUsers(); return;
+        loadUsers(); GMTStaffChannels.open({ user: u.id }, u.display_name || u.username); return;   /* (NOTIF-Y01) توافق عليه ⇒ روابط القنوات فوراً */
       }
       if (t.hasAttribute('data-u-ren')) {
         var nn = await GMTAsk.prompt('الاسم الظاهر على الفاتورة:', { title: 'تعديل الاسم', value: u.display_name || '', defaultValue: u.display_name || '', okText: 'حفظ' });
