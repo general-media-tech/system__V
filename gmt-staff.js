@@ -4356,15 +4356,21 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
   async function reverseMove(id) {
     const t = (window.allTransfers || []).find((x) => String(x.id) === String(id)); if (!t) return;
     if (t.type === 'reversal' || t.status !== 'received') return say('هالحركة ما بتنعكس (ناطرة أو عكس أصلاً)');
+    /* (seq 3126) سحبة: يا إمّا رجعت مصاريها لصندوق النقطة، يا إمّا انكتبت غلط — شغلتين مختلفتين بالكشف */
+    let back = false;
+    if ((t.type === 'remit' || t.type === 'drawing') && t.kind !== 'pos_sent' && window.GMTAsk && GMTAsk.choose) {
+      const k = await GMTAsk.choose('الإدارة سحبت ' + money(t.amount) + ' من الصندوق. شو صار فيهن؟', { title: 'عكس سحبة', choices: [{ k: 'back', t: 'رجّعت المصاري لصندوق النقطة', pri: 1 }, { k: 'fix', t: 'السحبة انكتبت بالغلط' }] });
+      if (!k) return; back = k === 'back';
+    }
     const ask = window.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt : (m) => Promise.resolve(window.prompt(m));
-    const why = String(await ask('↩️ عكس «' + (TYPE_AR[t.type] || t.type) + '» ' + money(t.amount) + '\nليش؟ (إجباري — الأصل بيضلّ بالسجلّ مشطوب)') || '').trim();
+    const why = back ? 'رجعت المصاري لصندوق النقطة' : String(await ask('↩️ عكس «' + (TYPE_AR[t.type] || t.type) + '» ' + money(t.amount) + '\nليش؟ (إجباري — الأصل بيضلّ بالسجلّ مشطوب)') || '').trim();
     if (!why) return;
     if (S.busy) return; S.busy = true;
     try {
       const fresh = await window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${encodeURIComponent(t.branch_key)}&type=eq.reversal&select=id,kind,reversed_of`);
       if (reversedSet(Array.isArray(fresh) ? fresh.map((x) => Object.assign({ type: 'reversal' }, x)) : []).has(String(t.id))) throw new Error('هالحركة انعكست قبل (من جهاز تاني) — حدّث الصفحة');
       const r = await cashPost({ branch_key: t.branch_key, type: 'reversal', kind: 'reversal:' + t.id, status: 'received', amount: Math.abs(Number(t.amount) || 0),
-        note: '↩️ عكس ' + (TYPE_AR[t.type] || t.type) + ' ' + money(t.amount) + ' — ' + why, transfer_date: today(), confirmed_by: 'admin', settlement_id: t.settlement_id || null,
+        ...(back ? { method: 'cash_back' } : {}), note: back ? 'الإدارة رجّعت ' + money(t.amount) + ' لصندوق النقطة' : '↩️ عكس ' + (TYPE_AR[t.type] || t.type) + ' ' + money(t.amount) + ' — ' + why, transfer_date: today(), confirmed_by: 'admin', settlement_id: t.settlement_id || null,
         transfer_number: 'REV-' + String(t.id).slice(0, 8) + '-' + Date.now().toString(36) });
       const r0 = Array.isArray(r) ? r[0] : r; if (r0) (window.allTransfers = window.allTransfers || []).push(r0);
       if (t.type === 'comm_box') {   /* العمولة رجعت دين على الإدارة */
@@ -4777,7 +4783,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
      كلّ حركة إلها فئة (مبيع · مرتجع · عمولة قبضها من الصندوق · سحب للإدارة · …) ⇐ بطاقة معادلة: افتتاح + دخل − خرج = إقفال.
      الفترة = الشهر الميلادي: الافتتاح = الرصيد الجاري آخر الشهر الماضي (محسوب — بلا كتابة بالقاعدة) · المعلّق بينتقل للشهر الجاي.
      الحركة المعكوسة وعكسها = «تصحيح» مخفي افتراضياً (كان «دخل 824 · طلع 840» منفوخين) · البيان من النوع مو من الملاحظة الخام. */
-  const STMT_TN = { wd: '📤 سحب للإدارة', drawing: '👤 مسحوبات شخصية', comm: '💜 عمولة قبضها الموظّف من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', fix: '↩️ تصحيح', other: '± حركة' };
+  const STMT_TN = { wd: '📤 سحب للإدارة', back: '📥 رجّعته الإدارة للصندوق', drawing: '👤 مسحوبات شخصية', comm: '💜 عمولة قبضها الموظّف من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', fix: '↩️ تصحيح', other: '± حركة' };
   const cleanNote = (n) => String(n || '').replace(/\(?\b[AB]\d{3,4}\b\)?/g, '').replace(/المالك\s*:?/g, '').replace(/⟲\s*معكوس/g, '').replace(/\bCASH-[\w-]+/g, '').replace(/«[^»]*»/g, '').replace(/\s*[·—-]\s*(?=[·—]|$)/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 60);
   const invShort = (n) => { n = String(n || ''); const h = n.lastIndexOf('#'); return h >= 0 ? n.slice(h).replace(/-[A-Z0-9]{6,}$/, '') : n; };
   function statementCore(D) {
@@ -4810,15 +4816,19 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const revd = {}; trans.forEach((t) => { const o = t.status !== 'cancelled' && revOf(t); if (o) revd[o] = String(t.id); });
     const revBy = (t) => { const id = String(t.id); if (revd[id]) return revd[id]; const k = Object.keys(revd).find((x) => x.length >= 8 && x.length < id.length && id.startsWith(x)); return k ? revd[k] : ''; };
     const isFix = (t) => t.type === 'reversal' || !!t.reversed_of || !!revBy(t);
+    /* (seq 3126 «لسّا بيطلع عنده إنّا ساحبين منه، لازم تكتب إنه رجعتها») سحبة رجعت مصاريها فعلاً مو «تصحيح»: عكس بـmethod='cash_back'
+       ⇒ السحبة بتضلّ ظاهرة بتاريخها ومكتوب عليها إيمتى رجعت، والترجيع سطر «داخل» لحاله. الرصيد نفسه (نفس المبلغين) */
+    const isBack = (t) => t.type === 'reversal' && t.method === 'cash_back' && t.status !== 'cancelled';
+    const backAt = {}; trans.filter(isBack).forEach((t) => { backAt[revOf(t)] = String(t.created_at || t.transfer_date || ''); });
     const CAT = { remit: 'wd', drawing: 'drawing', comm_box: 'comm', kasr: 'other', emp_debt: 'other', collection: 'collection', expense: 'expense', reversal: 'fix' };
     const TN = STMT_TN;
     trans.filter((t) => t.status !== 'cancelled').forEach((t) => {
       const eff = window.GMTCash ? GMTCash.effect(t, byId) : -(Number(t.amount) || 0);
       if (!eff) return;
       const k = window.GMTCash ? GMTCash.kindOf(t) : t.type;
-      const base = CAT[k] || 'other', cat = isFix(t) ? 'fix' : base;
+      const back = isBack(t), was = backAt[String(t.id)] || '', base = back ? 'back' : CAT[k] || 'other', cat = back || was ? base : isFix(t) ? 'fix' : base;
       const st = t.settlement_id != null ? ' — GMT-S-' + String(t.settlement_id).padStart(5, '0') : '';
-      const row = { id: 't' + t.id, src: 'tr', base, k, pair: base === 'fix' ? revOf(t) : revBy(t), sent: t.kind === 'pos_sent', status: t.status || '', method: t.method || '', by: t.sent_by || '', no: t.settlement_id != null ? 'GMT-S-' + String(t.settlement_id).padStart(5, '0') : '', at: String(t.created_at || t.transfer_date || ''), cat, t: TN[cat] + (cat === 'other' ? ' (' + k + ')' : '') + (t.status === 'pending' && t.kind === 'pos_sent' ? ' (بالطريق)' : '') + st + (t.method ? ' · ' + t.method : ''), note: cleanNote(t.note), eff: r2(eff) };
+      const row = { id: 't' + t.id, src: 'tr', base, k, pair: base === 'fix' ? revOf(t) : revBy(t), sent: t.kind === 'pos_sent', status: t.status || '', back: was, method: back ? '' : t.method || '', by: t.sent_by || '', no: t.settlement_id != null ? 'GMT-S-' + String(t.settlement_id).padStart(5, '0') : '', at: String(t.created_at || t.transfer_date || ''), cat, t: TN[cat] + (cat === 'other' ? ' (' + k + ')' : '') + (t.status === 'pending' && t.kind === 'pos_sent' ? ' (بالطريق)' : '') + st + (t.method ? ' · ' + t.method : ''), note: cleanNote(t.note), eff: r2(eff) };
       B.push(row);
       if (t.status === 'pending' && t.kind === 'pos_sent') pend.push({ at: row.at, t: '🚚 ' + row.t, v: row.eff });
     });
@@ -4949,7 +4959,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       </div>`;
   }
   /* كان ⇐ [داخل | طالع] ⇐ صار. كلّ فئة بتنحسب بجهتها من نفس صفوف الفترة، فمجموع الأسطر = رقم المربّع بالزبط */
-  const FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
+  const FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', back: 'رجّعت الإدارة', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
   function flowUI(M, self, F, fil, A, isNow, per) {
     const side = (inn) => { const g = {}; M.B.forEach((x) => { if (x.cat === 'fix' || (inn ? x.eff <= 0 : x.eff >= 0)) return; const c = g[x.cat] = g[x.cat] || { n: 0, v: 0, w: 0 }; c.n++; c.v = r2(c.v + Math.abs(x.eff)); if (x.sent && x.status === 'pending') c.w = r2(c.w + Math.abs(x.eff)); });
       const c = inn ? IN_C : OUT_C, sum = inn ? M.inSum : M.outSum;
@@ -5021,6 +5031,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (cat === 'refund') return 'amber';
     if (cat === 'comm') return out === !!self ? 'green' : 'red';
     if (cat === 'wd') return self ? (out ? 'violet' : 'green') : (out ? 'green' : 'red');
+    if (cat === 'back') return self ? 'green' : 'red';
     if (cat === 'drawing') return self ? 'violet' : (out ? 'green' : 'red');
     return out ? 'red' : 'green'; };
   const toneLegend = (cats, self) => { const T = self ? { blue: 'مبيع وتحصيل', green: 'عمولتك', violet: 'راحت للإدارة', amber: 'مرتجع', red: 'مصروف' } : { blue: 'مبيع وتحصيل', green: 'وصل لإلك', red: 'عمولة الموظّف ومصاريف', amber: 'مرتجع' };
@@ -5142,11 +5153,12 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (x.cat === 'sale') return (self ? 'بعت' : 'باع') + ' — فاتورة ' + no + nm;
     if (x.cat === 'refund') return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no + nm;
     if (x.cat === 'fix') return x.base === 'fix' ? (x.loose ? 'تصحيح حركة من فترة سابقة' : 'تصحيح — رجع مبلغ حركة غلط') : 'حركة غلط انعكست';
-    if (x.cat === 'wd') return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق';
+    if (x.cat === 'wd') return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق' + (x.back ? ' — ورجّعتها ' + dm(damDay(x.back)) : '');
+    if (x.cat === 'back') return self ? 'الإدارة رجّعت المصاري لصندوقك' : 'رجّعت المصاري لصندوق النقطة';
     if (x.cat === 'comm') return self ? 'أخدت عمولتك من الصندوق' : 'أخد عمولته من الصندوق';
     if (x.cat === 'collection') return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر شحن' : 'قبض دين من زبون';
     if (x.cat === 'expense') return x.eff < 0 ? 'مصروف من الصندوق' : 'رجع مصروف للصندوق';
-    if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)';
+    if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)' + (x.back ? ' — ورجّعها ' + dm(damDay(x.back)) : '');
     if (/^فرق افتتاحي/.test(x.note || '')) return 'فرق افتتاحي — جرد بداية السنة';   /* (ACC-F21) */
     return x.k === 'kasr' ? 'فرق صغير بالصندوق (كسر)' : x.k === 'emp_debt' ? 'من جيب الموظّف' : 'حركة تانية';
   }
@@ -5269,7 +5281,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   function boardData(keys) {
     const ym = today10().slice(0, 7), brs = window.branches || [], mgK = String((window.GMTBranch && GMTBranch.findMgmt ? GMTBranch.findMgmt(brs) || {} : {}).key || 'haleb'), days =   /* (قرار المالك ق١٠) حلب = صندوق الإدارة ⇒ كاشها عندك أصلاً، ما بينجمع مع «إلك عند الفروع» */ (x) => Math.floor((Date.now() - new Date(x)) / 864e5);
     const L = (keys || []).map((k) => { const A = acctOf(k), R = A.R, M = statementMonth(R, ym), open = (R.sales || []).filter((x) => x.rem > 0.004);
-      return { k, name: (brs.find((x) => x.key_name === k) || {}).display_name || k, mg: k === mgK, A, R, mine: A.mine, his: A.his, got: M.cats.wd ? r2(-M.cats.wd.sum) : 0, way: r2(R.inTransit), wait: r2(open.reduce((t, x) => t + x.rem, 0)), open }; })
+      return { k, name: (brs.find((x) => x.key_name === k) || {}).display_name || k, mg: k === mgK, A, R, mine: A.mine, his: A.his, got: r2(-((M.cats.wd || {}).sum || 0) - ((M.cats.back || {}).sum || 0)), way: r2(R.inTransit), wait: r2(open.reduce((t, x) => t + x.rem, 0)), open }; })
       .filter((x) => x.R.B.length || x.R.C.length || x.open.length);
     const F = (v) => '<b dir="ltr">' + money(v) + '</b>', gaps = [];
     L.forEach((x) => { const n = '<b>' + esc(x.name) + '</b>', add = (t, bad) => gaps.push({ k: x.k, t: n + ': ' + t, bad: !!bad });
