@@ -217,6 +217,36 @@
     if (!SRC_P) SRC_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-sources.js?v=20261215b1418'; sc.onload = function () { res(global.GMTBrainSources || null); }; sc.onerror = function () { SRC_P = null; res(null); }; document.head.appendChild(sc); });
     return SRC_P;
   }
+  /* (BRAIN-Y02) صندوق الإدارة والديون بنفس حساب «المحاسبة» */
+  var MNY_P = null;
+  function loadMoney() {
+    if (global.GMTBrainMoney) return Promise.resolve(global.GMTBrainMoney);
+    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2322'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
+    return MNY_P;
+  }
+  /* (BRAIN-Y02) أسئلة المصاري قبل أيّ جواب محفوظ أو بحث منتج: «مين عليه دين» كان يرجّع رابط بلا أرقام و«صناديق النقاط» يدوّر منتج */
+  function moneyIO() { return { get: function (p) { return q('MAIN', p); }, all: qAll, sales: function (P) { return periodSales(P, null); } }; }
+  /* (BRAIN-Y06) ملخّص اليوم بيطلع لحاله أوّل فتحة للعقل باليوم (للإدارة) · بينطفى بزرّ · ما بينبعت لحدا وما بيستهلك رصيد */
+  var BRIEF_KEY = 'gmt_brain_brief';
+  async function dailyBrief(add) {
+    var day = new Date().toDateString(), last = null;
+    try { last = localStorage.getItem(BRIEF_KEY); } catch (_) {}
+    if (!isAdm() || last === 'off' || last === day) return;
+    try {
+      var MN = await loadMoney(); if (!MN) return;
+      var html = await MN.answer({ brief: true }, '', moneyIO(), h, normAr); if (!/ملخّص اليوم/.test(html)) return;
+      var lg = document.getElementById('gb-log'); if (!lg || lg.querySelector('.gb-me')) return;   /* سأل قبل ما يوصل ⇒ ما منقاطعه */
+      var d = add('bot', html + '<br><button type="button" data-gb-briefoff style="margin-top:6px;border:0;background:none;color:#64748b;font-size:11px;font-weight:800;text-decoration:underline;cursor:pointer;padding:4px 0">لا تعرضه لحاله</button>');
+      try { localStorage.setItem(BRIEF_KEY, day); } catch (_) {}
+      var off = d.querySelector('[data-gb-briefoff]'); if (off) off.onclick = function () { try { localStorage.setItem(BRIEF_KEY, 'off'); } catch (_) {} off.outerHTML = '<span style="font-size:11px;color:#64748b">تمام — اكتب «ملخّص اليوم» إذا بدّك ياه.</span>'; };
+    } catch (e) { try { console.warn('[GMTBrain] brief', e); } catch (_) {} }
+  }
+  async function moneyFirst(qn) {
+    if (/صناديق/.test(qn) && !/(كيف|شلون|وين|ليش)/.test(qn)) return await acctAnswer(qn);
+    if (!isAdm()) return null;
+    try { var MN = await loadMoney(), want = MN && MN.intent(normAr(qn)); return want ? await MN.answer(want, qn, moneyIO(), h, normAr) : null; }
+    catch (e1) { try { console.warn('[GMTBrain] money', e1); } catch (_) {} return /صندوق|دين|ديون/.test(qn) ? '⚠️ ما قدرت أحسبها من المحاسبة هلّق — افتح <a href="admin_pos.html">لوحة الإدارة</a>.' : null; }
+  }
   function noCost(x) {
     if (Array.isArray(x)) return x.map(noCost);
     if (!x || typeof x !== 'object') return x;
@@ -1347,7 +1377,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
      نفس حسبة «كشفي» (GMTCash.invCash/effect) — t_brain_account بيقارنها بـstatementCore. الموظّف بيشوف فرعه وعمولته بس. ═══ */
   function acctIntent(qn, br) {
     var t = String(qn || ''); if (/^\s*(كيف|شلون|وين)(\s|$)/.test(t) || /(شو يعني|يعني شو|اشرح|زبون|مورد|مورّد|اوردر|أوردر)/.test(t)) return false;
-    return /عمول/.test(t) || (br && /(حساب|صندوق|كشف|بذم|(^|\s)(إله|اله|إلو|الو|إلي|الي|إلنا|النا|عليه|علي|معه|معو)(\s|$|[؟?])|مرح[ّ]?ل|يحو[ّ]?ل|حو[ّ]?ل)/.test(t));
+    return /عمول|صناديق/.test(t) || (br && /(حساب|صندوق|كشف|بذم|(^|\s)(إله|اله|إلو|الو|إلي|الي|إلنا|النا|عليه|علي|معه|معو)(\s|$|[؟?])|مرح[ّ]?ل|يحو[ّ]?ل|حو[ّ]?ل)/.test(t));
   }
   function acctCalc(inv, comms, trans, me) {
     var r2 = function (v) { return Math.round(v * 100) / 100; }, by = {}, C = (comms || []).filter(function (c) { return !c.zeroed && (!me || (c.cashier_name || '') === me); }), sum = function (L) { return r2(L.reduce(function (s, c) { return s + (Number(c.amount) || 0); }, 0)); };
@@ -2186,7 +2216,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { LAST_SRC = 'local'; return asHtml(await sysErrorsAnswer()); } catch (_) {}
     }
     if (!/^__LLM__/.test(question)) {
-      try { var bz = smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
+      try { var bz = await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
       if (sh && sh.strong) { LAST_SRC = 'shared'; return asHtml(sh.html); }
@@ -2341,6 +2371,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
 
     var ctx = collectContext();
     var nErr = (ctx.errors || []).length;
+    if (!preset) setTimeout(function () { if (document.body.contains(p)) dailyBrief(add); }, 600);   /* بعد الترحيب */
     if (!isAdm()) add('bot', '<b>أهلاً 👋</b><br>اسألني وأنا بجاوبك من النظام:<br>• كم باقي من أيّ منتج وبأيّ فرع<br>• سعر المبيع، وشو بيركب على كاميرا الزبون<br>• وين وصل أوردر من فرعك<br>• كم معك بالصندوق وكم عمولتك<br>• كيف بتعمل أيّ شي بنقطة البيع');
     else add('bot', '<b>أهلاً 👋</b><br>أنا عقل النظام. بقدر:<br>' +
       '• أفسّرلك أي خطأ — شو يعني وهل هو خطير وشو تأثيره<br>' +
