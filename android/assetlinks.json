@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.generalmediatech.system",
+    "sha256_cert_fingerprints": ["5B:75:BD:12:0F:21:D8:07:55:35:AA:92:75:D6:CA:B3:53:B3:20:7E:C4:21:27:1C:5C:E4:97:91:48:E6:4C:69"]
+  }
+}]
