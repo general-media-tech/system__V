@@ -19,7 +19,7 @@ ok(!noLucide.length && !modsBad.length, 'F02: ما في صفحة/وحدة بتن
 const sc = read('gmt-selfcheck.js');
 ok(/isSecureContext/.test(sc) && /file:/.test(sc) && /info\('عامل الخدمة: ما بينفحص هون/.test(sc), 'F03: عامل الخدمة needs:https — على file:// «ما بينفحص هون» مو «غير مسجَّل»');
 /* F05 */
-const PUBLIC = ['track_order.html', 'site.html', 'search.html'];
+const PUBLIC = ['track_order.html', 'site.html', 'search.html', 'خدمة_ذاتية.html'];   // صفحات الزبون (GMT_PUBLIC) ما بتنزّل تطبيق الموظّفين
 const noMan = html.filter(f => !PUBLIC.includes(f)).filter(f => { const s = read(f); return /gmt-core\.js/.test(s) && !/rel="manifest"/.test(s); });
 ok(!noMan.length, 'F05: كلّ صفحة داخليّة إلها manifest التطبيق: ' + noMan.join(' · '));
 /* F14 */

@@ -9,6 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.call('/rest/v1/products?id=eq.' + A.id, { store_url: 'https://x/store.html#product=s1', image_url: 'https://img.example/a.png', category: 'تصوير', group_name: 'كاميرات', brand: 'Canon', alt_names: 'كاميرا', specs: { 'الحسّاس': 'APS-C', __desc: 'وصف' } }, 'PATCH');
   await H.call('/rest/v1/products?id=eq.' + B.id, { store_url: null, image_url: null, brand: null, alt_names: null, specs: null }, 'PATCH');
   await H.call('/rest/v1/import_log', [{ inv_number: 'IMP-77', created_at: new Date().toISOString(), status: 'transit', items_snapshot: [{ id: B.id, name: B.name, barcode: B.barcode, qty: 2 }] }]);
+  const [Z] = await H.call('/rest/v1/products', [{ name: 'X75 منتج خلصان', barcode: 'X75-Z', price: 0, cost_price: 0, haleb: 0 }]);
   const { browser, pg, errs } = await H.open('inventory.html', { w: 1366, h: 900, mobile: false, wait: 6000, init: H.ADMIN_INIT });
   await pg.evaluate(() => switchAppMode('products')); await sleep(1500);
   const btn = await pg.evaluate(() => { const b = document.getElementById('review-btn'); return { shown: b && b.style.display !== 'none', n: (document.getElementById('review-n') || {}).textContent }; });
@@ -23,6 +24,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => document.querySelector('#gmt-review [data-rvf="buy"]').click()); await sleep(200);
   ok(await pg.evaluate(() => document.querySelectorAll('#gmt-review [data-rv-id]').length) === 1, 'فلتر «🆕 فواتير الشراء» ⇒ واحد');
   await pg.evaluate(() => document.querySelector('#gmt-review [data-rvf=""]').click());
+  const lt = await pg.evaluate(id => { const row = () => document.querySelector('#gmt-review [data-rv-id="' + id + '"]'), a = row() ? row().innerText : ''; document.querySelector('#gmt-review [data-rvf="later"]').click(); const b = row() ? row().innerText : ''; document.querySelector('#gmt-review [data-rvf=""]').click(); return { a, b }; }, String(Z.id));
+  ok(!/بلا سعر|بلا كلفة/.test(lt.a) && /بلا سعر بيع/.test(lt.b), 'seq 2794: ما بينطلب سعر اللي ما إله عدد، وبيطلع لحاله بـ«لبعدين» ' + JSON.stringify(lt).slice(0, 300));
   // واحداً تلو الآخر: الحفظ ⇒ التالي
   await pg.evaluate(() => document.querySelector('#gmt-review [data-rv-go]').click());
   await pg.waitForSelector('#gmt-pe [data-pe-save]', { timeout: 10000 }).catch(() => {});

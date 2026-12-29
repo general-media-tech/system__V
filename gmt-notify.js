@@ -402,7 +402,7 @@
           if (!r.ok) return { err: 'HTTP ' + r.status };
           var row = (await r.json())[0], doc = null; try { doc = row && JSON.parse(row.value); } catch (_) { return { err: 'قائمة الاشتراكات ما عم تنقرا' }; }
           if (!doc || !(doc.items || []).length) return { n: 0 };
-          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b342'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
+          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
           return { n: await global.GMTSubs.dueNow() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
@@ -421,7 +421,7 @@
           var r = await fetch(d.url + '/rest/v1/gmt_custody?select=id&status=eq.open&limit=1', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
           if (!r.ok) return { err: 'HTTP ' + r.status };
           if (!(await r.json()).length) return { n: 0 };
-          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b1472'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
           return { n: await global.GMTCustody.lateCount() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
@@ -469,17 +469,14 @@
   }
   function visibleItems() { return ITEMS.filter(visible); }
 
-  async function collect() {
-    var out = [];
-    var list = visibleItems();
-    for (var i = 0; i < list.length; i++) {
-      var it = list[i];
-      /* eslint-disable no-await-in-loop */
-      var r = await it.run();
-      out.push({ item: it, n: r.n, err: r.err });
-    }
-    _lastResults = out;
-    return out;
+  /* (HOME-F12) الرئيسية والشارة كانوا يحسبوها مرّتين بنفس اللحظة وبند ورا بند (~٥ث) ⇐ حساب واحد مشترك، ٤ بنود مع بعض، بنفس الترتيب */
+  var _collecting = null, _lastAt = 0;
+  function collect() {
+    if (_collecting) return _collecting;
+    var list = visibleItems(), out = new Array(list.length), i = 0;
+    async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err }; } }
+    _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+    return _collecting;
   }
 
   function style() {
@@ -661,7 +658,7 @@
   /* عدُّ ما يحتاج تدخّلاً مرّةً بعد الإقلاع — بهدوء، بلا إبطاء الصفحة */
   async function quietCount() {
     try {
-      var rows = await collect();
+      var rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : await collect();
       var n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
       paintBadge(n);
       try { global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } })); } catch (_) {}   /* (TASK-0032) صوت «وصول إشعار» حين يزيد العدد */

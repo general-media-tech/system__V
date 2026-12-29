@@ -65,8 +65,11 @@ else {
 b.style.pointerEvents = 'none';
 }
 b.style.opacity = '0';
+b.__on = true;
 b.style.left = '-9999px';
 requestAnimationFrame(function () {
+if (!b.__on)
+return;
 var r = target.getBoundingClientRect();
 var bw = b.offsetWidth, bh = b.offsetHeight;
 var gap = 12;
@@ -79,12 +82,15 @@ b.style.left = left + 'px';
 var ax = Math.max(10, Math.min(r.left + r.width / 2 - left - 6, bw - 22));
 arrow.style.left = ax + 'px';
 arrow.style.top = below ? '-6px' : (bh - 6) + 'px';
+b.style.visibility = 'visible';
 b.style.opacity = '1';
 });
 }
 function hide() {
 if (bubble) {
+bubble.__on = false;
 bubble.style.opacity = '0';
+bubble.style.visibility = 'hidden';
 bubble.style.pointerEvents = 'none';
 }
 }
@@ -315,6 +321,8 @@ n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' });
 }
 catch (_) { }
 setTimeout(function () {
+if (!inTour || tourIdx !== i)
+return;
 if (!trulyVisible(n)) {
 tourSkipped++;
 try {

@@ -16,7 +16,8 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
   ok(await pg.evaluate(() => /رجّعنا عدّك: 4 قطعة/.test(document.querySelector('[data-sr-draft]').textContent) && /ZZZ/.test(document.querySelector('[data-sr-unk]').textContent) && document.querySelectorAll('#arr-body [data-dest]')[1].value === 'daraa'), 'ومعه الغريب والفرع المختار');
   if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT });
   await pg.click('[data-sr-undo]'); await scan('DR-B'); ok(await mv() === '1,3', 'التراجع والمسح بيكمّلوا: ' + await mv());
-  await pg.evaluate(() => { __y = false; }); await pg.click('[data-sr-start]'); await t(200); ok(await mv() === '1,3' && await pg.evaluate(() => /تمحيهم/.test(__c[0] || '')), 'كبسة «صفّر» بالغلط بتسأل، و«لا» بتخلّي العدّ');
+  await pg.click('[data-sr-start]'); await t(200); ok(await mv() === '0,0' && await pg.evaluate(() => !__c.length), 'كبسة «صفّر»: فوراً بلا سؤال (SH-F08)'); await pg.click('[data-gmt-undo-bar] [data-u]'); await t(300);
+  ok(await mv() === '1,3' && await pg.evaluate(() => { const k = Object.keys(localStorage).find(x => /^gmt_recv_draft:/.test(x)), j = JSON.parse(localStorage.getItem(k) || '{}'); return Object.values(j.c || {}).reduce((a, b) => a + b, 0) === 4; }), 'بالغلط ⇒ «↶ تراجع» رجّع العدّ والمسودّة: ' + await mv());
   await pg.evaluate(() => { __y = true; }); await pg.click('#arr-go'); await t(4500);
   let D = await H.call('/__dump', undefined, 'GET'); ok(D.stock_receipts.filter(r => String(r.import_id) === '971').reduce((a, r) => a + Number(r.qty), 0) === 4, 'اترحّل ٤');
   await pg.reload(); await t(6000); await openA(); ok(await mv() === '2,1' && await pg.evaluate(() => !document.querySelector('[data-sr-draft]').textContent), 'بعد الترحيل الجزئي: الباقي بس، والمسودّة القديمة ما رجعت: ' + await mv());

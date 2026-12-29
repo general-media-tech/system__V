@@ -7,6 +7,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const r = await pg.evaluate(async () => {
     const sleep = ms => new Promise(x => setTimeout(x, ms));
     window.__posts = []; window.__html = '';
+    window.GMTReceiptPrint = { open(o) { window.__html += o.make(80); } };   /* (PRT-F56) الطباعة صارت بمعاينة */
     window.open = () => ({ document: { write(h) { window.__html += h; }, close() {} }, focus() {}, print() {} });
     window.showToast = () => {};
     if (!branch || !branch.key) branch = { key: 'alp', name: 'فرع حلب' };
@@ -28,6 +29,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     sy.value = '11900'; sy.dispatchEvent(new Event('input')); us.value = '50'; us.dispatchEvent(new Event('input'));
     R.counted = document.getElementById('dc-counted').value;
     R.lab = (m.querySelector('[data-dc-syp-usd]') || {}).textContent;
+    /* (PRT-F56) الورقة بتمرّ على معاينة الحراري (_thermalShow) مو window.open ⇒ منقرا نفس الورقة على المقاسين */
+    { const f = _thermalShow; _thermalShow = window._thermalShow = function (make) { window.__html = make(80) + make(58); return f.apply(this, arguments); }; }
     await saveDailyClose(); await sleep(400);
     R.post = window.__posts[0] || null; R.html = window.__html;
     return R; });

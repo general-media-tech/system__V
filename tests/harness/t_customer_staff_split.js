@@ -6,7 +6,7 @@ const H = require('./h.js'), fs = require('fs'), path = require('path');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 const ROOT = path.join(__dirname, '..', '..'), src = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const VISITOR = 'window.print=()=>{};window.open=()=>null;';
-global.window = globalThis; if (!global.document) global.document = { addEventListener() {}, documentElement: {}, createElement: () => ({}) };
+global.window = globalThis; if (!global.document) global.document = { readyState: 'loading', addEventListener() {}, documentElement: {}, createElement: () => ({}) };
 require('../../gmt-tools.js'); const T = window.GMTTools;
 const files = fs.readdirSync(ROOT).filter(f => f.endsWith('.html')).sort();
 const kinds = {}; files.forEach(f => { const k = T.pageKind(f, ''); (kinds[k] = kinds[k] || []).push(f); });

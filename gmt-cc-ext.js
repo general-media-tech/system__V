@@ -25,7 +25,7 @@
   }
   /* (المالك seq 2297 «خلي ملف الحزمة من هلا ورايح لمّا بنزّله ينكتب بالعربي معه اسمها») اسم الملف = اسم الخطّة بالعربي + رقم الحزمة + التاريخ */
   function arName(p) {
-    var t = null; try { t = H().D.tools.find(function (x) { return x.code === p.tool; }); } catch (e) {}
+    var t = null; try { t = toolOf(p.tool); } catch (e) {}
     var nm = String((t && t.name) || p.toolName || p.tool || '').replace(/[\\\/:*?"<>|«»\u200e\u200f]/g, ' ').trim().replace(/\s+/g, '_'), n = pkgNo(p.id || p.package);
     return 'حزمة_' + (nm || 'عمل') + (n ? '_' + ('000' + n).slice(-4) : '') + '_' + String(p.created || new Date().toISOString()).slice(0, 10) + '.zip';
   }
@@ -100,8 +100,24 @@
     return out;
   }
   var WS_CACHE = {};
+  /* (المالك seq 3064 «حاول شغل كلاود العادي ياخذ طلبات كثيره بحزمه واحده») حزمة من كلّ الخطط سوا: أداة وهمية MIX — البنود بتضلّ لخططها */
+  var MIX = 'MIX';
+  function toolOf(code) {
+    if (code !== MIX) return H().D.tools.find(function (x) { return x.code === code; });
+    return { code: MIX, name: 'كلّ الخطط سوا', icon: '📦', files: '', files_ok: [], items: [], progress: 0, session: '' };
+  }
+  function wsMix() {
+    var R = H().D.readiness || {}, L = Object.keys(R).filter(function (c) { return (R[c].deleg || []).length; });
+    return Promise.all(L.map(function (c) { return wsData(c); })).then(function (A) {
+      var o = {}; A.forEach(function (w) { Object.keys(w).forEach(function (k) { var v = w[k];
+        if (Array.isArray(v)) o[k] = (o[k] || []).concat(v.filter(function (x) { return typeof x !== 'string' || (o[k] || []).indexOf(x) < 0; }));
+        else if (v && typeof v === 'object') o[k] = Object.assign({}, o[k], v); else if (o[k] == null) o[k] = v; }); });
+      o.code = MIX; o.name = toolOf(MIX).name; WS_CACHE[MIX] = o; return o;
+    });
+  }
   function wsData(code) {
     if (WS_CACHE[code]) return Promise.resolve(WS_CACHE[code]);
+    if (code === MIX) return wsMix();
     return fetch('data/cc_ws/' + encodeURIComponent(code) + '.json?v=' + H().D.meta.head).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) { WS_CACHE[code] = j; return j; });
   }
 
@@ -300,7 +316,7 @@
   function redownload(p) {
     return getZip(p.id).then(function (hit) {
       if (hit && hit.blob) { download(hit.blob, arName(p)); upsert(p, {}, { ev: 'redownload', from: 'device', simple: 1 }); return 'same'; }
-      var C = H(), t = C.D.tools.find(function (x) { return x.code === p.tool; }); if (!t) return Promise.reject(new Error('الخطّة ' + p.tool + ' مو موجودة'));
+      var C = H(), t = toolOf(p.tool); if (!t) return Promise.reject(new Error('الخطّة ' + p.tool + ' مو موجودة'));
       var ids = (p.items || []).filter(function (i) { return C.IDX()[i]; }); if (!ids.length) return Promise.reject(new Error('بنود الحزمة مو موجودة بالخطّة هلّق'));
       var pk;
       return wsData(p.tool).catch(function () {}).then(function () {
@@ -635,8 +651,9 @@
   function planState(code) {
     var R = (H().D.readiness || {})[code] || { deleg: [] }, P = load(), sent = {}, open = [], back = [], up = [], done = [];
     Object.keys(P).forEach(function (k) {
-      var p = P[k]; if (p.tool !== code || (p.created || '') < ERA || p.state === 'rejected' || p.state === 'superseded') return;
+      var p = P[k]; if ((p.tool !== code && p.tool !== MIX) || (p.created || '') < ERA || p.state === 'rejected' || p.state === 'superseded') return;
       if (p.state !== 'ready') (p.items || []).forEach(function (i) { sent[i] = 1; });
+      if (p.tool !== code) return;   /* البند محجوز بالحزمة الكبيرة، والحزمة نفسها بتنعرض بسطرها */
       if (RECV[p.id] || regOf(p)) { up.push(p); return; }   /* (A1769) اللي رفعته بالمحادثة وسجّلته الجلسة بالسجلّ = وصل (مو «ناطر نتيجته») */
       /* (A1786 «هذول ليش ناطر انه ارفع له اياهم؟») حزمة نزلت عالجهاز وبنودها كلّها خلصت بطريق تاني ⇐ خلصت، مو «ناطر نتيجته» */
       if ((p.state === 'external' || p.state === 'stale') && itemsAllDone(p)) { done.push(p); return; }
@@ -644,13 +661,20 @@
     });
     return { all: R.deleg, fresh: R.deleg.filter(function (i) { return !sent[i]; }), open: open, back: back, up: up, done: done };
   }
-  function simpleTools() { var D = H().D; return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length || x.st.up.length || (x.st.done || []).length; })
+  function mixState() {
+    var st = planState(MIX), n = 0; st.fresh = [];
+    H().D.tools.forEach(function (t) { var f = planState(t.code).fresh; if (f.length) { n++; st.fresh = st.fresh.concat(f); } });
+    if (n < 2) st.fresh = [];   /* خطّة وحدة ⇐ زرّها بيكفّي */
+    st.plans = n; return st;
+  }
+  function simpleTools() { var D = H().D, mx = { t: toolOf(MIX), st: mixState() }; return (mx.st.fresh.length || mx.st.open.length || mx.st.up.length || mx.st.done.length ? [mx] : []).concat(planRows(D)); }
+  function planRows(D) { return D.tools.map(function (t) { return { t: t, st: planState(t.code) }; }).filter(function (x) { return x.st.fresh.length || x.st.open.length || x.st.up.length || (x.st.done || []).length; })
     .sort(function (a, b) { return (b.st.fresh.length ? 1 : 0) - (a.st.fresh.length ? 1 : 0) || (b.t.progress || 0) - (a.t.progress || 0); }); }
   function simpleRow(x) {
     var C = H(), esc = C.esc, t = x.t, st = x.st, out = [], nQ = t.items.filter(function (it) { return it.study_queue; }).length;
     out.push('<div class="li ccs-row" data-code="' + esc(t.code) + '" style="border:2px solid ' + (st.fresh.length ? '#dc2626' : 'var(--line,#cbd5e1)') + ';border-radius:14px;padding:12px 14px;margin:12px 0">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div style="font-size:20px;font-weight:800">' + esc(t.icon || '') + ' ' + esc(t.name) + '</div>' +
-      '<span class="chip" data-ccs-kinds>💻 ' + st.fresh.length + ' جاهز للتنفيذ' + (nQ ? ' · 📝 ' + nQ + ' ناطر دراسة بالجلسات' : '') + '</span></div>');
+      '<span class="chip" data-ccs-kinds>💻 ' + st.fresh.length + ' جاهز للتنفيذ' + (st.plans > 1 ? ' من ' + st.plans + ' خطط' : '') + (nQ ? ' · 📝 ' + nQ + ' ناطر دراسة بالجلسات' : '') + '</span></div>');
     if (st.fresh.length) {
       out.push('<details style="margin-top:6px"><summary class="note">شو فيه (' + st.fresh.length + ' بند)</summary><ul style="margin:4px 0;padding-inline-start:18px">' +
         st.fresh.map(function (i) { var o = C.IDX()[i]; return '<li class="note">' + esc(i) + ' — ' + esc(String(o ? ((o.it.spec && o.it.spec.title) || o.it.title) : '').replace(/\*\*/g, '').slice(0, 140)) + '</li>'; }).join('') + '</ul></details>' +
@@ -849,7 +873,7 @@
   function simple(el) {
     forgetOld(); releaseLost();
     var C = H(), esc = C.esc, rows = simpleTools(), D = C.D;
-    var nNew = rows.filter(function (x) { return x.st.fresh.length; }).length, nWait = rows.reduce(function (a, x) { return a + x.st.open.length; }, 0);
+    var nNew = rows.filter(function (x) { return x.st.fresh.length && x.t.code !== MIX; }).length, nWait = rows.reduce(function (a, x) { return a + x.st.open.length; }, 0);
     var ver = (D.packages || []).filter(function (p) { return p.state === 'verified'; }), verItems = ver.reduce(function (a, p) { return a + (p.items || []).length; }, 0);
     el.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' + C.kpi(nNew, '🆕 خطط فيها شغل جديد', 'كلّ وحدة ملف ⇐ محادثة جديدة') + C.kpi(nWait, '⏳ ناطرة نتيجتها', 'نزّلتها وما رجّعت ZIP') + C.kpi(verItems, '✅ انعمل وانتحقّق', ver.length + ' حزمة') + '</div>' +
       '<ol class="note" style="margin:10px 0;padding-inline-start:20px;line-height:1.9"><li>اختار الحساب من <b>👤 الحسابات</b> ⇐ <b>📋 جهّز رسالة + رابط</b> من خطّة تحت ⇐ <b>📋 انسخ الرسالة</b>.</li><li>claude.ai أو ChatGPT ⇐ <b>محادثة جديدة</b> ⇐ الصق الرسالة (فيها الرابط والملف المباشر واسم الحساب).</li><li>إذا كتبلك <b>GMT-QUESTIONS</b> ⇐ الصقها بـ<b>❓ أسئلة العامل</b> ⇐ الجواب بيطلع للنسخ.</li><li>وقف بالحدّ؟ <b>⛔ وقف بالحدّ</b> ⇐ <b>↪️ كمّل بحساب تاني</b> بيعطيك رسالة لحساب فاضي.</li><li>لمّا يعطيك ZIP النتيجة ⇐ <b>⬆️ ارفع نتيجتها</b> على بطاقتها.</li></ol>' +
@@ -861,7 +885,7 @@
     if (!el._w7) { el._w7 = 1; w7Bind(el, function () { simple(el); }); }
     if (Date.now() - W7.at > 15000) w7Load().then(function () { simple(el); });
     function dl(code, btn) {
-      var t = C.D.tools.find(function (x) { return x.code === code; }), st = planState(code), ids = st.fresh;
+      var t = toolOf(code), st = code === MIX ? mixState() : planState(code), ids = st.fresh;
       if (!ids.length) return Promise.reject(new Error('ما في بنود جديدة بهالخطّة'));
       var S = { scope: 'plan', key: 'P-' + code, title: t.name, ids: ids, t: t };
       if (btn) { btn.disabled = true; btn.textContent = '⏳ عم جهّز…'; }
@@ -887,7 +911,13 @@
       if (dp) { var did = dp.getAttribute('data-sdrop'), all = load(); if (!all[did]) return;
         var go = function () { all = load(); if (!all[did]) return; all[did].state = 'superseded'; all[did].updated = new Date().toISOString();
           (all[did].history = all[did].history || []).push({ ev: 'dropped_by_owner', at: all[did].updated }); save(all); simple(el); };
-        if (global.GMTAsk && GMTAsk.confirm) GMTAsk.confirm('بنودها (' + (all[did].items || []).length + ') بترجع «جاهز للتنفيذ» وبتقدر تنزّلها بمحادثة جديدة.', { title: '⛔ ما رح اشتغلها', okText: 'إيه، رجّعها' }).then(function (ok) { if (ok) go(); });
+        var U = global.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = all[did].state, its = all[did].items || [];
+        if (U) { go(); U.offer('cc-ext', { label: 'بنودها (' + its.length + ') رجعت «جاهز للتنفيذ»', undo: function () {   /* (SH-F08) */
+          var o = load(), p = o[did]; if (!p || p.state !== 'superseded') throw new Error('الحزمة تغيّرت بالأثناء');
+          if (Object.keys(o).some(function (k) { return k !== did && ['ready', 'rejected', 'superseded'].indexOf(o[k].state) < 0 && (o[k].created || '') > (p.updated || '') && (o[k].items || []).some(function (i) { return its.indexOf(i) >= 0; }); })) throw new Error('بند منها نزل بحزمة جديدة');
+          p.state = was; p.updated = new Date().toISOString(); (p.history = p.history || []).push({ ev: 'drop_undone', at: p.updated }); save(o); simple(el);
+        } }); }
+        else if (global.GMTAsk && GMTAsk.confirm) GMTAsk.confirm('بنودها (' + (all[did].items || []).length + ') بترجع «جاهز للتنفيذ» وبتقدر تنزّلها بمحادثة جديدة.', { title: '⛔ ما رح اشتغلها', okText: 'إيه، رجّعها' }).then(function (ok) { if (ok) go(); });
         else go();
         return; }
       var rd = e.target.closest('[data-sredl]');

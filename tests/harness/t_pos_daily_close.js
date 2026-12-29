@@ -12,6 +12,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const r = await pg.evaluate(async () => {
     const R = {}, sleep = ms => new Promise(x => setTimeout(x, ms));
     window.__posts = []; window.__audit = []; window.__toasts = []; window.__printed = 0; window.__mode = {};
+    window.GMTReceiptPrint = { open(o) { o.make(80); window.__printed++; } };   /* (PRT-F56) الطباعة صارت بمعاينة */
     window.open = () => { window.__printed++; return { document: { write() {}, close() {} }, focus() {}, print() {} }; };
     window.GMTAudit = { log: o => window.__audit.push(o) };
     const realToast = window.showToast; window.showToast = (m, t) => { window.__toasts.push([String(m), t]); };

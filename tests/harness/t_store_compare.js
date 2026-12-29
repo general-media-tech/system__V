@@ -35,8 +35,9 @@ const VISITOR = `try{ localStorage.clear(); localStorage.setItem('gmt_intro_seen
   const real = o.errs.filter(e => !/status of (400|401|404|406)|Failed to load resource|favicon|AudioContext/.test(e));
   ok(!real.length, 'لا أخطاء JS ' + real.slice(0, 2).join(' / '));
   await o.pg.evaluate(() => openProductModal('a')); await o.pg.waitForTimeout(700); await o.pg.click('#pm-compare [data-cmp="c"]'); await o.pg.waitForTimeout(300);
+  const missingImage = await o.pg.evaluate(() => { const chip = document.querySelector('#pm-compare [data-cmp="c"]'); const heads = [...document.querySelectorAll('#pm-compare [data-cmp-table] thead th')]; return { chip: !!(chip && chip.querySelector('img[src]')), headerImages: heads.filter(h => h.querySelector('img[src]')).length, totalHeaders: heads.length }; });
+  ok(!!missingImage.chip && missingImage.headerImages === 2, '⑤ المرشّح بلا صورة أصلية يحصل على img بديلة في الشارة وجدول المقارنة: ' + JSON.stringify(missingImage));
   await o.pg.evaluate(() => document.getElementById('pm-compare').scrollIntoView()); await o.pg.waitForTimeout(300);
-  await o.pg.screenshot({ path: '/tmp/claude-0/-home-user/c15c36cd-5ab9-561f-b25b-b44644a4d063/scratchpad/compare.jpg', type: 'jpeg', quality: 70 });
   await o.browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`);
   process.exit(fails ? 1 : 0);

@@ -308,6 +308,9 @@
   }
   function duplicate(id, name) { var t = get(id); if (!t) return null; var c = clone(t); c.id = uid('t'); c.sys = false; c.name = name || (t.name + ' (نسخة)'); c.v = 1; c.status = 'draft'; c.history = []; c.createdAt = c.updatedAt = now(); c.els.forEach(function (e) { e.id = uid(); }); load().list.push(c); save(); return c; }
   function remove(id) { load(); var t = S.list.filter(function (x) { return x.id === id; })[0]; if (!t) return false; S.list = S.list.filter(function (x) { return x.id !== id; }); Object.keys(S.def).forEach(function (k) { if (S.def[k] === id) delete S.def[k]; }); save(); return true; }
+  /* (SH-F08) تراجع عن الحذف: نفس القالب بتاريخه وبكونه افتراضي */
+  function putBack(t, defs) { load(); if (S.list.some(function (x) { return x.id === t.id; })) return; S.list.push(clone(t)); (defs || []).forEach(function (k) { if (!S.def[k]) S.def[k] = t.id; }); save(); }
+  function defsOf(id) { var d = load().def; return Object.keys(d).filter(function (k) { return d[k] === id; }); }
   function setDefault(kind, id) { load().def[kind] = id; save(); }
   function defaultFor(kind) { var id = load().def[kind], t = id && get(id); if (t) return t; return SYS.filter(function (x) { return x.kind === kind; })[0] || SYS[1]; }
   /* طباعة موحّدة لنوع قالب معروف فقط — لا يسمح بالافتراضي العامّ عند غياب نوع مطابق. */
@@ -353,7 +356,7 @@
   function images() { return load().imgs; }
 
   global.GMTTpl = { qr: async function (t) { return (await zxing()) ? qrMatrix(t) : null; }, VARS: VARS, LOGOS: LOGOS, KINDS: KINDS, FORMATS: FORMATS, SYS: SYS, E: E, uid: uid, sampleData: sampleData, fill: fill, renderTemplate: renderTemplate, printSize: printSize, toPrint: toPrint, printKind: printKind, checkAgainstMedia: checkAgainstMedia, resizeTemplate: resizeTemplate,
-    list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, setDefault: setDefault, defaultFor: defaultFor, chosen: function (kind) { var i = load().def[kind]; return i && get(i) ? i : ''; }, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
+    list: list, get: get, newTpl: newTpl, save: saveTpl, duplicate: duplicate, remove: remove, putBack: putBack, defsOf: defsOf, setDefault: setDefault, defaultFor: defaultFor, chosen: function (kind) { var i = load().def[kind]; return i && get(i) ? i : ''; }, restore: restore, exportTpl: exportTpl, importTpl: importTpl,
     saveDraft: saveDraft, getDraft: getDraft, clearDraft: clearDraft, addImage: addImage, images: images, sync: sync, pull: pull, validBarcode: validBarcode, setBase: function (b) { BASE = b || ''; }, clone: clone };
   load(); try { pull(); } catch (_) {}
 })(window);

@@ -5,7 +5,7 @@
      مو بـbranch_transfers: فيه «تحصيل واحد لكلّ أوردر» ⇐ كان رح يمنع التحصيل الأصلي وقت الاستلام.
    • الجواب بينكتب سطر داخلي بملاحظات الأوردر (ما بينطبع للزبون) ⇐ ما منرجع نسأل.
    • أوردر إله فاتورة ⇒ ولا سؤال: نقطة البيع بتسجّل المدفوع. · الجديد بس (من START) · فرق أقلّ من ٥$ = تقريب.
-     GMTPrepaid.after(o, {patch, prev}) بعد الحفظ · chip(o) شارة · ask(id) · back(o) بعد حذف/مرتجع · of(id) الحركة الفعّالة
+     linked(id) بعد ربط فاتورة: محسوبين مرّتين؟ · GMTPrepaid.after(o, {patch, prev}) بعد الحفظ · chip(o) شارة · ask(id) · back(o) بعد حذف/مرتجع · of(id) الحركة الفعّالة
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (g) {
   'use strict';
@@ -85,7 +85,47 @@
   }
   function after(o, d) { if (d) dep = d; return run(o, false); }
   function ask(id) { var o = dep && dep.find ? dep.find(id) : null; return o ? run(o, true) : null; }
+  /* (ORD-F63) الأوردر مسجّل إله دفع مسبق بصندوق الإدارة وبعدها انعملت/انربطت إله فاتورة:
+     المقبوض بالدرج (بلا شام كاش/حوالة — هدول ما بيدخلوا الدرج أصلاً) + الدفع المسبق أكتر من الفاتورة ⇒ نفس المصاري انحسبت مرّتين.
+     منسأل بس — ما منلغي شي لحالنا. الجواب بينكتب بالملاحظات ⇒ ما منرجع نسأل */
+  var INV = 'انحسب بالفاتورة', APART = ' · غير الفاتورة', dupOf = {}, wait = null;
+  function open2(o) { var t = o && o.id != null && !o.is_deleted && o.status !== 'returned' && o.invoice_id ? tag(o) : null; return t && t.how !== WAIT && t.how !== DISC && t.how !== INV && t.how.indexOf(APART) < 0 ? t : null; }
+  function dbl(inv, pre) {
+    var tot = n(inv && inv.total); if (!(tot > 0)) return 0;
+    var got = (g.GMTCash && g.GMTCash.invCash ? n(g.GMTCash.invCash(inv)) : n(inv.paid_amount)) - Math.max(0, n(inv.paid_external));
+    return got > 0.004 ? Math.max(0, Math.min(pre, r2(got + pre - tot))) : 0;
+  }
+  function scan() {   /* دفعة وحدة لكلّ الأوردرات الناطرة فحص */
+    wait = null; var L = Object.keys(dupOf).filter(function (k) { return dupOf[k].d == null && !dupOf[k].go; }).map(function (k) { dupOf[k].go = 1; return dupOf[k]; }); if (!L.length) return;
+    req('GET', 'invoices?select=*&id=in.(' + L.map(function (x) { return encodeURIComponent(x.inv); }).join(',') + ')').then(function (R) {
+      var hit = 0; L.forEach(function (x) { var i = R.filter(function (z) { return String(z.id) === x.inv; })[0]; x.d = i ? dbl(i, x.pre) : 0; if (x.d >= 0.5) hit = 1; });
+      if (hit) try { dep && dep.render && dep.render(); } catch (_) {}
+    }).catch(function () { L.forEach(function (x) { x.go = 0; }); });
+  }
+  function dupChip(o) {
+    var t = open2(o); if (!t) return '';
+    var k = o.id + ':' + o.invoice_id, x = dupOf[k];
+    if (!x) { dupOf[k] = { inv: String(o.invoice_id), pre: t.amt, d: null }; if (!wait) wait = setTimeout(scan, 400); return ''; }
+    if (!(x.d >= 0.5)) { if (x.d == null && !x.go && !wait) wait = setTimeout(scan, 8000); return ''; }
+    return '<button type="button" data-prepaid="dup" onclick="event.stopPropagation();GMTPrepaid.linked(' + Number(o.id) + ')" class="block mt-1 rounded-lg border border-red-300 bg-red-50 text-red-700 text-[10px] font-black px-2 py-1" style="min-height:30px">⚠️ ' + x.d + '$ محسوبين مرّتين؟</button>';
+  }
+  async function linked(id) {
+    var o = dep && dep.find ? dep.find(id) : null, t = open2(o); if (!t || busy[o.id]) return null; busy[o.id] = 1;
+    try {
+      var mv = await of(o.id); if (!mv) return null;
+      var inv = (await req('GET', 'invoices?select=*&id=eq.' + encodeURIComponent(o.invoice_id) + '&limit=1'))[0], pre = n(mv.amount), d = inv ? dbl(inv, pre) : 0; if (d < 0.5) return null;
+      await calm();
+      var k = await g.GMTAsk.choose('الزبون دافع مسبقاً ' + pre + '$ وهنّي بصندوق الإدارة، وفاتورته #' + (inv.inv_number || inv.id) + ' (' + n(inv.total) + '$) محسوبة كمان مقبوضة بالدرج. يعني ' + d + '$ زيادة عن الفاتورة. هنّي نفس المصاري؟', { title: '💵 محسوبين مرّتين؟', cancelText: 'بعدين',
+        choices: [{ k: 'same', t: '✅ إي نفسهم — شيل ' + d + '$ من صندوق الإدارة', pri: 1 }, { k: 'apart', t: 'لأ، دفعتين مختلفتين' }] });
+      if (!k) return null; var how = howOf(mv), a = t.amt;
+      if (k === 'same') { var rest = r2(pre - d); await voidMove(mv, 'نفس مصاري الفاتورة #' + (inv.inv_number || inv.id)); if (rest > 0.004) try { await put(o, rest, how); } catch (e) { say('⚠️ انلغى قيد الـ' + pre + '$ القديم، بس الباقي ' + rest + '$ ما انكتب (' + (e && e.message || e) + ') — سجّله بصندوق الإدارة', 'err'); await mark(o, a, INV); return 'half'; } audit(o, 'order_prepaid_dup', d + '$ · فاتورة ' + (inv.inv_number || inv.id)); await mark(o, a, INV); say('💵 انشالوا ' + d + '$ من صندوق الإدارة — محسوبين بالفاتورة'); }
+      else await mark(o, a, how + APART);
+      dupOf[o.id + ':' + o.invoice_id] = { d: 0 }; try { dep && dep.render && dep.render(); } catch (_) {} return k;
+    } catch (e) { say('⚠️ ما تغيّر شي بالصندوق: ' + (e && e.message || e), 'err'); return null; }
+    finally { delete busy[o.id]; }
+  }
   function chip(o) {
+    if (o && o.invoice_id) return dupChip(o);
     if (!mine(o)) return ''; var a = real(o), t = tag(o); if (!a || (t && t.how === DISC && Math.abs(t.amt - a) < 0.005)) return '';
     var done = t && t.how !== WAIT && Math.abs(t.amt - a) < 0.005;
     if (done) return '<span data-prepaid="done" class="block text-[10px] font-bold text-gray-500">مسبق: ' + esc(t.how) + '</span>';
@@ -101,5 +141,5 @@
       audit(o, 'order_prepaid_back', n(mv.amount) + '$'); say('💵 طلع من صندوق الإدارة: ' + n(mv.amount) + '$ ردّ للزبون'); return true;
     } catch (e) { say('⚠️ ردّ الدفع المسبق ما انسجّل: ' + (e && e.message || e), 'err'); return null; }
   }
-  g.GMTPrepaid = { START: START, after: after, ask: ask, chip: chip, back: back, of: of, amount: real, tag: tag, RE: RE, init: function (d) { dep = d; } };
+  g.GMTPrepaid = { START: START, after: after, ask: ask, chip: chip, linked: linked, dbl: dbl, back: back, of: of, amount: real, tag: tag, RE: RE, init: function (d) { dep = d; } };
 })(window);

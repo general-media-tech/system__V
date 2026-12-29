@@ -3481,6 +3481,159 @@
    "note": "عنّا 404.html منشورة من 23 ك1 ونجحت بفحص العامل ٢٠/٢٠",
    "at": "2026-12-24T23:36:51+00:00",
    "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "a275b71c2",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "docs/studies/STO-F30.md",
+    "docs/studies/STO-F42.md",
+    "docs/studies/STO-F43.md",
+    "tests/harness/t_store_checkout_2col.js",
+    "tests/harness/t_store_compare.js",
+    "tests/harness/t_store_install_ua.js",
+    "tests/harness/t_store_offer_item_images.js",
+    "tests/harness/t_store_product_images.js",
+    "tests/harness/t_store_sanitize.js",
+    "tests/harness/t_store_search_first.js",
+    "tests/harness/t_track_product_imgs.js"
+   ],
+   "at": "2026-12-26T14:28:21+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "a275b71c2",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "docs/studies/STO-F30.md",
+    "docs/studies/STO-F42.md",
+    "docs/studies/STO-F43.md",
+    "tests/harness/t_store_checkout_2col.js",
+    "tests/harness/t_store_compare.js",
+    "tests/harness/t_store_install_ua.js",
+    "tests/harness/t_store_offer_item_images.js",
+    "tests/harness/t_store_product_images.js",
+    "tests/harness/t_store_sanitize.js",
+    "tests/harness/t_store_search_first.js",
+    "tests/harness/t_track_product_imgs.js"
+   ],
+   "at": "2026-12-26T14:28:24+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "plan": {
+    "code": "STO",
+    "name": "المتجر"
+   },
+   "items": [
+    "STO-D17a",
+    "STO-D17b",
+    "STO-F30a",
+    "STO-F32a",
+    "STO-F42a",
+    "STO-F42b",
+    "STO-F43a",
+    "STO-F44a"
+   ],
+   "baseline": "a275b71c2",
+   "state": "waiting",
+   "note": "Waiting for integration — الذراع قال ما خلّص — كمّل بنصّ الاستكمال",
+   "merged": [
+    "docs/studies/STO-F30.md",
+    "docs/studies/STO-F42.md",
+    "docs/studies/STO-F43.md",
+    "tests/harness/t_store_checkout_2col.js",
+    "tests/harness/t_store_compare.js",
+    "tests/harness/t_store_install_ua.js",
+    "tests/harness/t_store_offer_item_images.js",
+    "tests/harness/t_store_product_images.js",
+    "tests/harness/t_store_sanitize.js",
+    "tests/harness/t_store_search_first.js",
+    "tests/harness/t_track_product_imgs.js"
+   ],
+   "at": "2026-12-26T14:28:31+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0083-P-ACC-7949f6489",
+   "plan": {
+    "code": "ACC",
+    "name": "المحاسبة والمركز المالي"
+   },
+   "items": [
+    "ACC-F03a",
+    "ACC-D09a",
+    "ACC-D11a"
+   ],
+   "baseline": "7949f6489",
+   "state": "needs_fix",
+   "note": "Needs correction — ما في تعديل فعلي",
+   "merged": [],
+   "at": "2026-12-26T14:48:15+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0081-P-STO-a275b71c2",
+   "state": "verified",
+   "note": "٢٦ ك١: التسليم اندمج (1fbdf8500) وفحوصاته الستّة ناجحة على b1814",
+   "at": "2026-12-26T19:57:03+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0083-P-ACC-7949f6489",
+   "state": "verified",
+   "note": "٢٦ ك١: دراسات ACC اندمجت (b1685)",
+   "at": "2026-12-26T19:57:04+00:00",
+   "session": ""
+  },
+  {
+   "package": "GMT-PKG-0084-P-POS-6d96747e3",
+   "plan": "POS",
+   "items": [
+    "POS-F54a",
+    "POS-F54b",
+    "STO-F31e",
+    "PRT-F92a",
+    "BRAIN-F38a"
+   ],
+   "baseline": "6d96747e3",
+   "state": "issued",
+   "note": "حزمة موحّدة لكلّ الباقي (seq 2941)",
+   "at": "2026-12-26T20:22:04+00:00",
+   "session": ""
   }
  ]
 }

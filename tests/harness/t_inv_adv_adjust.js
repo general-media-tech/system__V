@@ -12,7 +12,7 @@ const ok = R.ok;
   const run = (page, pid, vals, o) => page.evaluate(async ([pid, vals, o]) => {
     o = o || {}; const seen = { errs: [], toasts: [], alerts: [], confirms: 0, auth: 0, form: 0 };
     window.showToast = (m) => { seen.toasts.push(String(m)); };
-    GMTAsk.form = async (msg, opts) => { seen.form++; const x = Object.assign({}, ...opts.fields.map(f => ({ [f.k]: f.value })), vals);
+    GMTAsk.form = async (msg, opts) => { seen.form++; const x = Object.assign({}, ...opts.fields.map(f => ({ [f.k]: f.value })), { __why: 'فحص' }, vals);
       const r = opts.submit ? opts.submit(x) : { result: x }; if (r && r.error) { seen.errs.push(r.error); return null; } return r; };
     GMTAsk.confirm = async () => { seen.confirms++; return o.confirm !== false; };
     GMTAsk.alert = async (m) => { seen.alerts.push(String(m)); };
@@ -87,8 +87,8 @@ const ok = R.ok;
   // ⑬ السبب إلزاميّ؟ (المالك: «السبب مطلوب») — التصميم الحاليّ يكتب «اختياري»
   r = await run(pg, P[13].id, { haleb: '8', __why: '' });
   row = await prodRow(P[13].id);
-  /* قرار (seq A1160 «أشياء سخيفة» · INV-F11): السبب **اختياري** بتعديل الكمّيات — الفاتورة نفسها هي السجلّ (قبل/بعد · مين · إيمتى) */
-  ok(row.haleb === 8 && /فاتورة تسوية من الجرد/.test(((await transfers()).slice(-1)[0] || {}).note || ''), 'بلا سبب ⇒ الفاتورة بتنعمل وموسومة «فاتورة تسوية من الجرد» (السبب اختياري بقرار)', { haleb: row.haleb, note: ((await transfers()).slice(-1)[0] || {}).note });
+  /* نطاق المالك الجديد (SH-VISION ⑬): كلّ تعديل كمّية يدوي بسبب إلزامي — بيلغي «اختياري» القديم */
+  ok(row.haleb === 6 && r.seen.errs.some(e => /السبب إلزامي/.test(e)), 'بلا سبب ⇒ مرفوض · لا تغيير', { haleb: row.haleb, errs: r.seen.errs }); 
   // ⑭ السبب المكتوب يصل إلى الفاتورة والتدقيق، ولا يكسر ترميزاً بأقواس/علامات
   const why = 'جرد "خاص" <b>تجربة</b> & نصّ';
   r = await run(pg, P[14].id, { haleb: '5', __why: why });

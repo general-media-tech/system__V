@@ -295,11 +295,20 @@
       return true;
     });
   }
+  /* (seq 2994) اسم الكاميرا مكتوب بالعربي أو مقطّع: «ار بي» ⇐ rp · «ار 6» ⇐ r6 · «ام 50» ⇐ m50 · «700 دي» ⇐ 700d · «مارك 4» ⇐ mark iv */
+  var ROM = { 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv', 5: 'v' };
+  function camWords(ws) {
+    var t = ' ' + ws.join(' ') + ' ';
+    t = t.replace(/ (?:ار|r) ?(?:بي|p) /g, ' rp ').replace(/ (?:ار|r) ?(\d{1,3}) ?(سي|c)? /g, function (_, n, c) { return ' r' + n + (c ? 'c' : '') + ' '; }).replace(/ (?:ام|m) ?(\d{1,3}) /g, ' m$1 ')
+      .replace(/ (\d{1,4}) ?(?:دي|د|d) /g, ' $1d ').replace(/ (?:مارك|مارك|mark|mk) ?([1-5]) /g, function (_, n) { return ' mark ' + ROM[n] + ' '; }).replace(/ مارك /g, ' mark ');
+    return t.trim().split(' ').filter(Boolean);
+  }
   /* يُرجع { kind, codes:[أكواد المنتج المطلوب] , diams:[أقطار], cams, lenses, say:«الجملة للعرض» } أو null إن لم يكن البحث «نوع + هدف» */
   var _RC = {};
   function resolve(q) {
     q = String(q == null ? '' : q); if (_RC[q] !== undefined) return _RC[q];
     var words = lat(q).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ء/g, '').replace(/[^\p{L}\p{N}.\-_\/]+/gu, ' ').trim().split(' ').filter(Boolean);
+    words = camWords(words);
     var kind = '', rest = [];
     words.forEach(function (w) { var k = intentKind(w); if (k && !kind) kind = k; else if (!INTENT_FILL.test(w)) rest.push(w); });
     var out = null;

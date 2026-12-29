@@ -28,6 +28,19 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
+  /* (CRIT-F10 · سجلّ الأخطاء) قائمة المشاركة بتفتح من الجهاز نفسه وما بتغيّر الصفحة ⇒ كانت تنكتب «زر بلا أثر» كذب. علامة على الصفحة طول ما القائمة مفتوحة */
+  try {
+    if (navigator.share && !navigator.share.__gmtMark) {
+      var realShare = navigator.share.bind(navigator), root = document.documentElement;
+      navigator.share = function (d) {
+        root.setAttribute('data-gmt-sharing', '1');
+        var end = function () { root.removeAttribute('data-gmt-sharing'); }, p;
+        try { p = realShare(d); } catch (e) { end(); throw e; }
+        Promise.resolve(p).then(end, end); return p;
+      };
+      navigator.share.__gmtMark = true;
+    }
+  } catch (_) {}
   var doc = global.document;
   if (!doc) return;
   /* ═══ (2026-10-06 · دراسة الرئيسيّة ٦) «الأزرار العلويّة مثل التحديث واللي جنبها كثير سيّء تصميمها».
@@ -331,7 +344,7 @@
   }
 
   /* (LNS-F46 · seq 2636 «وين ما كنا») القارئ بيشتغل بكلّ صفحة داخلية: هالملفّ موجود فيهم كلّهم */
-  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1402'; doc.head.appendChild(_w); }
+  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2141'; doc.head.appendChild(_w); }
 
   function init() {
     place();

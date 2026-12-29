@@ -14,7 +14,7 @@
   'use strict';
   if (global.GMTLens) return;
   /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b1402'; document.head.appendChild(_w); }
+  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2141'; document.head.appendChild(_w); }
   var doc = global.document;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function visionURL() {
@@ -26,9 +26,9 @@
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
   function curCode(c) { return global.GMTOldCodes ? String(global.GMTOldCodes.to(c)) : String(c); }   /* (A1948) ملصق قديم ⇒ الباركود الحاليّ */
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b1402').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b2141').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
   function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b391'); }
-  function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261215b1472'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261215b1232'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
+  function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261215b2054'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261215b2141'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
     return new Promise(function (res) {
       var u = URL.createObjectURL(file), im = new Image();
@@ -189,7 +189,7 @@
     root._S = S;   /* للفحص الآليّ */
     $('[data-x]').onclick = close;
     /* (LNS-F01 · seq A1008) «سجلّ البحوث لحتى يتدرّب منها ولحتى تراجعها وتصلحها» — للأدمن من نافذة العدسة نفسها */
-    var _rv = $('[data-lens-review]'); if (_rv) _rv.onclick = function () { loadOnce('GMTLensReview', 'gmt-lens-review.js?v=20261215b1232').then(function (ok) { if (ok) GMTLensReview.open(); }); };
+    var _rv = $('[data-lens-review]'); if (_rv) _rv.onclick = function () { loadOnce('GMTLensReview', 'gmt-lens-review.js?v=20261215b2141').then(function (ok) { if (ok) GMTLensReview.open(); }); };
     root.addEventListener('click', function (e) { if (e.target === root) close(); });
     $('[data-shot]').onclick = function () { $('[data-file]').click(); };
     function st(t) { $('[data-st]').textContent = t || ''; }
@@ -277,7 +277,7 @@
       var go = box.querySelector('[data-compat-go]'), ci = box.querySelector('[data-compat]');
       go.onclick = async function () {
         var q = ci.value.trim();
-        if (q) await loadOnce('GMTCompatKB', 'gmt-compat-kb.js?v=20261116d');
+        if (q) await loadOnce('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2005');
         if (q && global.GMTCompatKB && GMTCompatKB.ready) { try { await GMTCompatKB.ready(); } catch (_) {} }
         S.scope = q ? { cat: S.scope && S.scope.cat || '', compat: q } : (S.scope && S.scope.cat ? { cat: S.scope.cat, compat: '' } : null);
         paint(false);
@@ -383,7 +383,13 @@
       }).join('') + (!live && ctx.learn && (S.read || modelWords(S.words, null).length) ? '<label class="lrn"><input type="checkbox" data-learn' + (S.read ? ' checked' : '') + '> أضف ما على العلبة (' + esc((S.read ? [S.read.name_on_box, S.read.model] : modelWords(S.words)).filter(Boolean).join(' · ').slice(0, 80)) + ') إلى أسمائه البديلة</label>' : '');
       /* (TASK-A0580 · المالك seq A1139 «لما بيعرض لي المنتجات في قائمة الخيارات … فيني ادخل على المنتج اتصفّح صوره الأخرى») */
       root.querySelectorAll('[data-gal]').forEach(function (g) { g.onclick = function () { gallery(R[+g.getAttribute('data-gal')].item, +g.getAttribute('data-gal')); }; g.onkeydown = function (e) { if (e.key === 'Enter') g.onclick(); }; });
+      /* (CRIT-D08 · 26 ك1) حفظ التعلّم بينطر النت، واللي بيكبس «هذا هو» مرّتين كان بينحسب اختياره مرّتين (عيّنتين · وonPick مرّتين = قطعتين بالعدّ) ⇐ كبسة وحدة، والزرّ بيقول «لحظة» */
       async function finishPick(p, rank, ob) {
+          if (S.picking) return; S.picking = true;
+          root.querySelectorAll('[data-pick],[data-ob]').forEach(function (b) { b.disabled = true; if (+b.getAttribute('data-pick') === rank - 1 && b.hasAttribute('data-pick')) b.textContent = '⏳ لحظة'; });
+          try { await savePick(p, rank, ob); } finally { S.picking = false; }
+      }
+      async function savePick(p, rank, ob) {
           var learned = false, sampled = false;
           var lr = $('[data-learn]');
           if (ctx.learn && lr && lr.checked) {
@@ -540,7 +546,8 @@
       if (!(await localP)) { paint(false); st('محرّك العدسة لم يُحمَّل — اكتب ما على العلبة أو «🤖 اسأل العقل»'); return; }
       /* (seq A1006–A1007) ثلاث قراءات معاً ولا تنتظر إحداها الأخرى: الباركود · الكتابة على العلبة (OCR) · شبه الصورة.
          كانت الكتابة لا تُقرأ إطلاقاً إن تعذّرت «العين» على الهاتف ⇒ «لا منتج قريب» رغم أنّ «YM-600-SS» واضحة على العلبة. */
-      var pending = 3, done = function () {
+      /* (LNS-F64) الخلاصة (القسم · الترتيب · السجلّ) بتطلع أوّل ما تخلص الكتابة والشكل — محاولات الباركود بتكمّل بالخلفية (~١٢ث إذا ما في باركود)، وإذا لقى بيبيّن فوراً */
+      var pending = 2, done = function () {
         if (--pending !== 0 || stale()) return;
         var R = combined();
         /* (المالك seq A1019–A1020) «إذا ما عرف المنتج على الأقلّ يعرف تصنيفه وقسمه ويعرض الأكثر تشابهاً» — حين لا يكون الأوّل واثقاً
@@ -559,7 +566,7 @@
       /* (seq A1357 «إذا ما عرفوا ممكن يصوروا ويعمل له مسح مثل اللي بنعمله للاوردرات») القراءة السريعة فشلت على اللقطة/الصورة ⇒
          فكٌّ عميق للصورة نفسها (GMTScan.decodeDeep: تكبير/قصّ/تدوير + خطوط المسح) — نفس قارئ «📸 صوّر الباركود» */
       L.barcode(canvas).then(function (c) { return c || (stale() ? '' : deepBarcode(canvas)); }, function () { return stale() ? '' : deepBarcode(canvas); })
-        .then(function (c) { if (stale()) return; if (c) { S.code = c; if (bcHit()) return; paint(false); } }, function () {}).then(done);
+        .then(function (c) { if (stale()) return; if (c) { S.code = c; if (S.logP) S.logP.then(function (id) { if (id) L.logPatch(id, { barcode: c }); }); if (bcHit()) return; if (S.scope && S.scope.auto) S.scope = null; paint(false); if (!pending && !S.read) st('اختر المنتج — الأعلى هو الأقرب'); } }, function () {});
       (L.ocrPasses ? L.ocrPasses(canvas, function (w) {
         if (stale()) return true;
         S.words = w || []; paint(false);

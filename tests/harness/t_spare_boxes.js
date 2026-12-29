@@ -12,13 +12,21 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
     ok(await a.pg.evaluate(() => document.getElementById('gmt-spare-boxes').hasAttribute('data-gmt-modal')), 'النافذة بـdata-gmt-modal');
     await a.pg.evaluate(() => document.querySelector('[data-sb-add]').click()); await a.pg.waitForSelector('[data-sb-row]', { timeout: 8000 });
     ok(await a.pg.evaluate(() => /Canon 700D/.test(document.querySelector('[data-sb-row]').innerText) && /رفّ 2/.test(document.querySelector('[data-sb-row]').innerText) && document.querySelector('[data-sb-qty]').textContent === '3'), 'أُضيفت: الاسم + المكان + العدد ٣');
-    await a.pg.evaluate(() => document.querySelector('[data-sb-dec]').click()); await a.pg.waitForTimeout(400);
+    await a.pg.evaluate(() => document.querySelector('[data-sb-dec]').click()); await a.pg.waitForFunction(() => document.querySelector('[data-sb-qty]').textContent !== '3', null, { timeout: 8000 }).catch(() => {});
     ok(await a.pg.evaluate(() => document.querySelector('[data-sb-qty]').textContent === '2'), 'زرّ − نقّص لـ٢');
     const saved = await H.call('/__dump', undefined, 'GET'); const row = (saved.gmt_settings || []).find(r => r.key === 'spare_boxes');
     ok(!!row && JSON.parse(row.value)[0].qty === 2, 'انحفظ بـgmt_settings.spare_boxes (العدد ٢)');
     await a.pg.evaluate(() => document.querySelector('[data-sb-imp]').click()); await a.pg.waitForTimeout(900);
     ok(await a.pg.evaluate(() => /كرتونة 700D فارغة/.test(document.getElementById('gmt-spare-boxes').innerText)), 'الاستيراد من الفواتير جاب «كرتونة 700D فارغة»');
     ok(a.errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + a.errs.slice(0, 2));
+    /* (INV-F80 · seq 2910) أغراض المحل بأنواعها + اقتراح الغرض المعتاد بالعدّ */
+    ok(await a.pg.evaluate(() => { const k = n => GMTSpareBoxes.kindOf({ name: n }); return k('كنزة سودا') === 'wear' && k('قفازات') === 'wear' && k('علم شراعي') === 'flag' && k('آيباد') === 'dev' && k('قارئ باركود 2D') === 'dev' && k('كرتونة Canon') === 'box' && k('صندوق عرض أكريليك') === 'disp' && k('مقص') === 'other' && GMTSpareBoxes.kindOf({ name: 'مقص', kind: 'dev' }) === 'dev'; }), 'النوع بينعرف من الاسم، واللي بتختاره إنت بيغلب');
+    await a.pg.click('[data-sb-count]'); await a.pg.selectOption('[data-sb-cb]', 'haleb'); await a.pg.click('[data-sb-us="علم شراعي"]'); await a.pg.fill('[data-sb-xq="0"]', '4');
+    if (process.env.SHOT) await a.pg.screenshot({ path: process.env.SHOT });
+    await a.pg.click('[data-sb-csave]'); await a.pg.waitForFunction(() => document.querySelector('#gmt-spare-boxes [data-sb-kind="flag"]'), null, { timeout: 8000 });
+    if (process.env.SHOT) await a.pg.screenshot({ path: process.env.SHOT.replace('.png', '-l.png') });
+    ok(await a.pg.evaluate(() => { const d = document.querySelector('[data-sb-dist]').innerText.replace(/\s+/g, ' '); document.querySelector('[data-sb-f="haleb"]').click(); const n = document.querySelectorAll('[data-sb-row]').length; document.querySelector('[data-sb-f="*"]').click(); return /الكلّ 8/.test(d) && /حلب 4/.test(d) && /بلا فرع 2/.test(d) && /بالطريق 2/.test(d) && n === 1; }), 'التوزيع على الفروع، وضغطة الفرع بتعرض أغراضه بس');
+    { const F0 = JSON.parse((await H.call('/rest/v1/gmt_settings?key=eq.spare_boxes', undefined, 'GET'))[0].value).find(x => x.name === 'علم شراعي'); ok(F0 && F0.qty === 4 && F0.branch === 'haleb' && F0.kind === 'flag', 'انعدّ «علم شراعي» لحلب بنوعه: ' + JSON.stringify(F0)); }
     /* (A1936) العدد كتابةً · جهاز تاني · قراءة فاشلة ما بتمسح · من الجرد */
     const box = async () => JSON.parse((await H.call('/rest/v1/gmt_settings?key=eq.spare_boxes', undefined, 'GET'))[0].value);
     const cur = await box(); await H.call('/rest/v1/gmt_settings?key=eq.spare_boxes', { value: JSON.stringify(cur.concat([{ name: 'كرتونة من جهاز تاني', qty: 5, src: 'مصدر' }])) }, 'PATCH');

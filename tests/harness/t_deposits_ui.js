@@ -9,7 +9,7 @@ const pad = n => String(n).padStart(2, '0');
 (async () => {
   const boot = async (W, tab = 'debts', pre) => {
     const o = await H.open('admin_pos.html', { init: H.ADMIN_INIT + ';' + (pre || ''), w: W, h: W < 500 ? 844 : 900, mobile: W < 500, wait: 5500 });
-    await o.pg.evaluate(t => switchTab(t), tab); await o.pg.waitForTimeout(600); return o;
+    await o.pg.evaluate(t => switchTab(t, 'fin'), tab); await o.pg.waitForTimeout(600); return o;
   };
   const fill = async (pg, v) => { for (const k of Object.keys(v)) { const s = '#gdp-' + k; if (await pg.evaluate(x => document.querySelector(x).tagName === 'SELECT', s)) await pg.selectOption(s, v[k]); else await pg.fill(s, v[k]); } };
   const err = pg => pg.evaluate(() => (document.querySelector('[data-dep-err]') || {}).textContent || '');
@@ -111,8 +111,8 @@ const pad = n => String(n).padStart(2, '0');
     await C1.browser.close();
 
     // ── د) القاعدة وقعت ⇒ مو «صفر» ──
-    await H.seed(); await H.call('/__opts', UNIQ); const D = await H.open('admin_pos.html', { w: W, h: 844, mobile: W < 500, wait: 300 }); await D.ctx.route('**/rest/v1/gmt_deposits**', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"x"}' })); await D.pg.reload(); await D.pg.waitForTimeout(5500); await D.pg.evaluate(() => switchTab('debts')); await D.pg.waitForTimeout(500);
-    ok(await D.pg.evaluate(() => !!document.querySelector('[data-dep-error]') && GMTDeposits.liability().error === true), W + ': فشل القراءة ⇒ «ما تحمّلت — مو يعني صفر» والميزانية بتعرف'); await D.browser.close();
+    await H.seed(); await H.call('/__opts', UNIQ); const D = await H.open('admin_pos.html', { w: W, h: 844, mobile: W < 500, wait: 300 }); await D.ctx.route('**/rest/v1/gmt_deposits**', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"x"}' })); await D.pg.reload(); await D.pg.waitForTimeout(5500); await D.pg.evaluate(() => switchTab('debts', 'fin')); await D.pg.waitForTimeout(500);
+    ok(await D.pg.evaluate(() => (!!document.querySelector('[data-dep-error]') || /ما قدرنا نحمّل: [^\n]*الديون/.test(document.getElementById('app-content').innerText)) && GMTDeposits.liability().error === true), W + ': فشل القراءة ⇒ «ما تحمّلت — مو يعني صفر» والميزانية بتعرف'); await D.browser.close();
   }
   await H.call('/__opts', { missing: [], unique_cols: {} });
   console.log('\n' + (fails ? '✘ فشل ' + fails : '✔ نجح الكلّ') + ' — ' + pass + ' فحص'); process.exit(fails ? 1 : 0);

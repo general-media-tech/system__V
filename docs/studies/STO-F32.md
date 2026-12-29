@@ -45,6 +45,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-F32a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `tests/harness/t_store_search_first.js` (جديد) · للقراءة: `store.html` · `tests/harness/t_store_search_filters.js` (نمط الزرع) · `h.js`
 - الحجم: ص · للجلسة: لا
 - الخطوات: بقاعدة محاكاة (نمط `t_store_search_filters`): `gmt_store` فيه قسمين + منتجين (واحد اسمه «إضاءة ليد A») ثمّ لكلّ عرض ٣٩٠×٨٤٤ و١٣٦٦×٨٢٠:

@@ -128,31 +128,152 @@ else
 sessionStorage.removeItem(TOK);
 }
 catch (e) { } }
+var NOLOSS = { check: 1, isdefault: 1, login: 1, dev_restore: 1, list: 1 }, _vAt = 0;
+function timed(f, url, init, ms) {
+var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+return f(url, Object.assign({}, init, { signal: c.signal })).finally(function () { clearTimeout(t); });
+}
+function serverDown(f, url, init) {
+return __awaiter(this, void 0, void 0, function () {
+var site, e_3, i, e_4, e_5;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+site = function (n) { return timed(f, 'favicon.ico?net=' + Date.now() + n, { method: 'HEAD', cache: 'no-store' }, 4000); };
+return [4, new Promise(function (z) { setTimeout(z, 5000); })];
+case 1:
+_a.sent();
+_a.label = 2;
+case 2:
+_a.trys.push([2, 4, , 5]);
+return [4, site(1)];
+case 3:
+_a.sent();
+return [3, 5];
+case 4:
+e_3 = _a.sent();
+return [2, false];
+case 5:
+i = 0;
+_a.label = 6;
+case 6:
+if (!(i < 2)) return [3, 11];
+_a.label = 7;
+case 7:
+_a.trys.push([7, 9, , 10]);
+return [4, timed(f, url, Object.assign({}, init, { body: JSON.stringify({ a: 'isdefault', kind: 'sovereign' }) }), 10000)];
+case 8:
+_a.sent();
+return [2, false];
+case 9:
+e_4 = _a.sent();
+return [3, 10];
+case 10:
+i++;
+return [3, 6];
+case 11:
+_a.trys.push([11, 13, , 14]);
+return [4, site(2)];
+case 12:
+_a.sent();
+return [2, true];
+case 13:
+e_5 = _a.sent();
+return [2, false];
+case 14: return [2];
+}
+});
+});
+}
+function post(url, init, a) {
+return __awaiter(this, void 0, void 0, function () {
+var f, B, t0, r, line, e_6, b, e_7;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+f = global.__gmtRealFetch, B = global.GMTBug;
+if (!NOLOSS[a] || !f || !B || !B.add)
+return [2, fetch(url, init)];
+t0 = Date.now(), line = 'POST ' + url;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, timed(f, url, init, 20000)];
+case 2:
+r = _a.sent();
+return [3, 4];
+case 3:
+e_6 = _a.sent();
+if (global.navigator && navigator.onLine === false)
+throw e_6;
+B.add('warn', 'شبكة', 'دخول/تحقّق ما وصل (' + a + ')', line + ' · ' + (e_6 && e_6.name === 'AbortError' ? 'مهلة ٢٠ ثانية' : (e_6 && e_6.message) || ''));
+if (Date.now() - _vAt > 600e3) {
+_vAt = Date.now();
+serverDown(f, url, init).then(function (d) { if (d)
+B.add('crit', 'خادم الإدارة لا يردّ', 'الموقع بيردّ من هالجهاز وخادم الدخول لأ', line);
+else
+_vAt = 0; });
+}
+throw e_6;
+case 4:
+if (Date.now() - t0 > 8000)
+B.add('warn', 'بطء', 'الطلب استغرق ' + ((Date.now() - t0) / 1000).toFixed(1) + ' ثانية', line);
+if (!!r.ok) return [3, 9];
+b = '';
+_a.label = 5;
+case 5:
+_a.trys.push([5, 7, , 8]);
+return [4, r.clone().text()];
+case 6:
+b = (_a.sent()).slice(0, 300);
+return [3, 8];
+case 7:
+e_7 = _a.sent();
+return [3, 8];
+case 8:
+if (r.status === 401 && /"error"\s*:\s*"auth"/.test(b))
+B.add('warn', 'جلسة الإدارة انتهت', 'ادخل الإدارة من جديد (الجلسة ١٢ ساعة)', line);
+else
+B.add('crit', 'HTTP ' + r.status, b || line, line + '\n' + b);
+_a.label = 9;
+case 9: return [2, r];
+}
+});
+});
+}
 function srv(body) {
 return __awaiter(this, void 0, void 0, function () {
-var d, r, j, e_3;
+var d, r, e_8, j, e_9;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 d = db();
 if (!d)
 throw new Error('إعدادات القاعدة غير متاحة');
-return [4, fetch(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
-headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })];
+_a.label = 1;
 case 1:
-r = _a.sent();
-j = null;
-_a.label = 2;
+_a.trys.push([1, 3, , 4]);
+return [4, post(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
+headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, body.a)];
 case 2:
-_a.trys.push([2, 4, , 5]);
-return [4, r.json()];
+r = _a.sent();
+return [3, 4];
 case 3:
-j = _a.sent();
-return [3, 5];
+e_8 = _a.sent();
+throw new Error('الإنترنت ضعيف أو مقطوع — جرّب مرّة تانية');
 case 4:
-e_3 = _a.sent();
-return [3, 5];
+j = null;
+_a.label = 5;
 case 5:
+_a.trys.push([5, 7, , 8]);
+return [4, r.json()];
+case 6:
+j = _a.sent();
+return [3, 8];
+case 7:
+e_9 = _a.sent();
+return [3, 8];
+case 8:
 if (r.status === 401 || (j && j.error === 'auth')) {
 setToken('');
 setSess('');
@@ -177,7 +298,7 @@ return [2, t];
 }
 function check(kind, input) {
 return __awaiter(this, void 0, void 0, function () {
-var k, pw, loc, r, e_4;
+var k, pw, loc, r, e_10;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -200,7 +321,7 @@ case 2:
 r = _a.sent();
 return [2, !!(r && r.valid)];
 case 3:
-e_4 = _a.sent();
+e_10 = _a.sent();
 return [2, false];
 case 4: return [2];
 }
@@ -209,7 +330,7 @@ case 4: return [2];
 }
 function isDefault(kind) {
 return __awaiter(this, void 0, void 0, function () {
-var k, r, e_5;
+var k, r, e_11;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -229,7 +350,7 @@ case 2:
 r = _a.sent();
 return [2, !!(r && r.isDefault)];
 case 3:
-e_5 = _a.sent();
+e_11 = _a.sent();
 return [2, false];
 case 4: return [2];
 }
@@ -419,7 +540,7 @@ return Object.assign({ apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content
 }
 function verify(acc, pw) {
 return __awaiter(this, void 0, void 0, function () {
-var _a, e_6;
+var _a, e_12;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -428,7 +549,7 @@ _a = same;
 return [4, pbkdf2(pw, acc.s, acc.i || ADMIN_ITERS)];
 case 1: return [2, _a.apply(void 0, [_b.sent(), String(acc.h)])];
 case 2:
-e_6 = _b.sent();
+e_12 = _b.sent();
 return [2, false];
 case 3: return [2];
 }
@@ -487,7 +608,7 @@ catch (x) { }
 }
 function adminCheck(name, pw, bootstrap) {
 return __awaiter(this, void 0, void 0, function () {
-var e0, wait, r, e_7, cur;
+var e0, wait, r, e_13, cur;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -508,8 +629,8 @@ case 2:
 r = _a.sent();
 return [3, 4];
 case 3:
-e_7 = _a.sent();
-return [2, { error: (e_7 && e_7.message) || 'تعذّر الاتصال بالقاعدة' }];
+e_13 = _a.sent();
+return [2, { net: true, error: (e_13 && e_13.message) || 'تعذّر الاتصال بالقاعدة' }];
 case 4:
 if (r.none && !bootstrap)
 return [2, { ok: false, none: true }];
@@ -675,7 +796,7 @@ return null;
 }
 function rememberDevice(name) {
 return __awaiter(this, void 0, void 0, function () {
-var me, k, old, r, _a, keep, e_8, _1;
+var me, k, old, r, _a, keep, e_14, _1;
 var _b;
 return __generator(this, function (_c) {
 switch (_c.label) {
@@ -706,7 +827,7 @@ keep.unshift({ id: r.id, t: r.t, k: r.k, n: r.n, at: r.at });
 devWrite(keep);
 return [3, 9];
 case 4:
-e_8 = _c.sent();
+e_14 = _c.sent();
 _c.label = 5;
 case 5:
 _c.trys.push([5, 7, , 8]);
@@ -733,7 +854,7 @@ if (_restoring[rk])
 return _restoring[rk];
 _restoring[rk] = (function () {
 return __awaiter(this, void 0, void 0, function () {
-var r, e_9;
+var r, e_15;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -752,8 +873,8 @@ case 2:
 r = _a.sent();
 return [3, 4];
 case 3:
-e_9 = _a.sent();
-return [2, { ok: false, offline: true, error: (e_9 && e_9.message) || 'لا اتصال' }];
+e_15 = _a.sent();
+return [2, { ok: false, offline: true, error: (e_15 && e_15.message) || 'لا اتصال' }];
 case 4:
 if (!r.valid) {
 try {
@@ -787,7 +908,7 @@ return _restoring[rk];
 var RENEW_MS = 10 * 3600e3, _rnAt = 0;
 function renewSession() {
 return __awaiter(this, void 0, void 0, function () {
-var me, at, has, loc, r, e_10;
+var me, at, has, loc, r, e_16;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -820,7 +941,7 @@ setToken(r.token);
 setSess(r.sess);
 return [2, true];
 case 3:
-e_10 = _a.sent();
+e_16 = _a.sent();
 return [2, false];
 case 4: return [2];
 }
@@ -836,7 +957,7 @@ setInterval(renewSession, 900e3);
 catch (e) { }
 function forgetDevice(k) {
 return __awaiter(this, void 0, void 0, function () {
-var all, gone, i, e_11;
+var all, gone, i, e_17;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -859,7 +980,7 @@ case 3:
 _a.sent();
 return [3, 5];
 case 4:
-e_11 = _a.sent();
+e_17 = _a.sent();
 return [3, 5];
 case 5:
 i++;

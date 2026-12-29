@@ -18,12 +18,12 @@ const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) process.e
   ok(await pg.$$eval('[data-ms] img.th', a => a.length) === 3, 'كلّ سطر إله صورة');
   ok(Number((await one('ms-a')).cost_price) === 2.5, 'الكلفة الفاضية انعبّت من الفاتورة الواصلة');
   ok(Number((await one('ms-ship')).cost_price) === 0, 'فاتورة إلها مصاريف ⇐ ما بتنكتب لحالها');
-  ok(await pg.$('[data-ed="ms-ship"][data-col="cost_price"] [data-sg]'), 'وبتضلّ اقتراح بزرّ');
+  ok(await pg.$('[data-np="ms-ship"] [data-sg]'), 'وبتضلّ اقتراح بزرّ');
   ok(await pg.evaluate(() => /انعبّت كلفة 1 منتج/.test(document.body.innerText)), 'وبتقول شو عبّت');
   await pg.click('[data-ms="ms-c"] [data-msno]');
   await pg.waitForFunction(() => !document.querySelector('[data-ms="ms-c"]'), null, { timeout: 8000 });
   ok(Number((await one('ms-c')).haleb) === 0 && ((await H.call('/__dump', undefined, 'GET')).gmt_audit || []).some(a => a.action === 'stock_absent' && a.entity_id === 'ms-c'), '«ما في منها» ⇐ سطر بالسجلّ وبلا تغيير');
-  await pg.click('details summary'); await pg.click('[data-msback="ms-c"]');
+  await pg.click('details:has([data-msback]) > summary'); await pg.click('[data-msback="ms-c"]');
   await pg.waitForSelector('[data-ms="ms-c"]', { timeout: 8000 });
   ok(true, '«رجّعه للقائمة» بيرجّعه');
   await pg.evaluate(() => { window.__al = []; GMTAsk.alert = async m => { window.__al.push(m); }; GMTAsk.confirm = async m => { window.__cf = m; return true; }; GMTAuth.ask = async () => true; });

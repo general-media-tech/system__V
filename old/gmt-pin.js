@@ -63,15 +63,25 @@ case 4: return [2];
 }); });
 }
 function bioName() { var u = g.navigator.userAgent; return /iPhone|iPad/.test(u) || (/Macintosh/.test(u) && g.navigator.maxTouchPoints > 1) ? 'الوجه أو البصمة (Face ID / Touch ID)' : /Macintosh/.test(u) ? 'البصمة (Touch ID)' : /Windows/.test(u) ? 'الوجه أو البصمة (Windows Hello)' : 'البصمة أو الوجه'; }
+function bioKey() { var d; try {
+d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Damascus' });
+}
+catch (_) {
+d = new Date().toISOString().slice(0, 10);
+} return C.who() + '|' + d; }
+function bioLater() { try {
+g.localStorage.setItem('gmt_pin_bio_day', bioKey());
+}
+catch (_) { } }
 function bioOffer() {
 return __awaiter(this, void 0, void 0, function () {
-var e, k, no, _a, _2;
+var e, no, _a, _2;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-e = C.get(), k = 'gmt_pin_bio_no', no = false;
+e = C.get(), no = false;
 try {
-no = g.localStorage.getItem(k) === C.who();
+no = g.localStorage.getItem('gmt_pin_bio_day') === bioKey();
 }
 catch (_) { }
 _a = !e || e.bio || no || !g.GMTAsk;
@@ -83,13 +93,10 @@ _b.label = 2;
 case 2:
 if (_a)
 return [2, false];
-return [4, g.GMTAsk.confirm('بدّك تفتح التطبيق ب' + bioName() + ' بدل ما تكتب الرمز؟ الرمز بيضلّ شغّال كمان.', { title: 'أسرع من الرمز', okText: 'فعّلها', cancelText: 'لا، بالرمز' })];
+return [4, g.GMTAsk.confirm('بدّك تفتح التطبيق ب' + bioName() + ' بدل ما تكتب الرمز؟ الرمز بيضلّ شغّال كمان.', { title: 'أسرع من الرمز', okText: 'فعّلها', cancelText: 'بعدين' })];
 case 3:
 if (!(_b.sent())) {
-try {
-g.localStorage.setItem(k, C.who());
-}
-catch (_) { }
+bioLater();
 return [2, false];
 }
 _b.label = 4;
@@ -102,6 +109,7 @@ say('صارت شغّالة على هالجهاز');
 return [2, true];
 case 6:
 _2 = _b.sent();
+bioLater();
 say('ما تفعّلت. فيك تجرّب من «إعدادات الحساب»', 'warn');
 return [2, false];
 case 7: return [2];
@@ -129,7 +137,7 @@ return __awaiter(this, void 0, void 0, function () {
 var r;
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, g.navigator.credentials.get({ publicKey: { challenge: rnd(), allowCredentials: [{ type: 'public-key', id: un64(e.bio), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } })];
+case 0: return [4, g.navigator.credentials.get({ publicKey: { challenge: rnd(), allowCredentials: [{ type: 'public-key', id: un64(e.bio), transports: ['internal'] }], userVerification: 'required', hints: ['client-device'], timeout: 60000 } })];
 case 1:
 r = _a.sent();
 return [2, !!r && b64(r.rawId) === e.bio && (new Uint8Array(r.response.authenticatorData)[32] & 4) === 4];
@@ -137,6 +145,19 @@ return [2, !!r && b64(r.rawId) === e.bio && (new Uint8Array(r.response.authentic
 });
 });
 }
+var SVG_DEL = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg>';
+var SVG_BIO = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5.5 7.5A8 8 0 0 1 18.500 7.500M4 12a8 8 0 0 1 .4-2.500M20 12v2.500M8 19.500c-.7-1.800-1-4-1-6.500a5 5 0 0 1 10 0v2.500c0 1.200.1 2.200.4 3.200M12 12.500v3c0 2 .3 3.700.9 5.200"/></svg>';
+var LK = '#gmt-pin-lock{border-top:4px solid #D5001C}#gmt-pin-lock .lk{width:100%;max-width:320px;margin:auto;text-align:center;font-family:inherit;color:#111418}' +
+'#gmt-pin-lock .lk-logo{display:block;width:176px;height:176px;object-fit:contain;margin:-14px auto -4px}#gmt-pin-lock .lk-hi{font-size:21px;font-weight:900;line-height:1.4}#gmt-pin-lock .lk-line{display:block;width:44px;height:3px;border-radius:3px;background:#D5001C;margin:8px auto}' +
+'#gmt-pin-lock .lk-sub{font-size:15px;color:#4b5563}#gmt-pin-lock .lk-dots{height:46px;display:flex;align-items:center;justify-content:center}#gmt-pin-lock .lk-dots i{width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid #9ca3af;margin:0 10px;transition:transform .12s}#gmt-pin-lock .lk-dots i.on{background:#D5001C;border-color:#D5001C;transform:scale(1.15)}' +
+'#gmt-pin-lock .lk-err{min-height:24px;font-size:14px;font-weight:700;color:#b91c1c}#gmt-pin-lock .lk-pad{width:264px;margin:4px auto 0;display:flex;flex-wrap:wrap;justify-content:space-between}#gmt-pin-lock .lk-pad>*{width:72px;height:72px;margin:0 0 12px;flex:none}' +
+'#gmt-pin-lock .lk-k{padding:0;border:0;border-radius:50%;background:#f1f3f5;color:#111418;font:inherit;font-size:28px;font-weight:700;line-height:72px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,color .12s}#gmt-pin-lock .lk-k:active{background:#D5001C;color:#fff}#gmt-pin-lock .lk-del{background:none;color:#4b5563}#gmt-pin-lock .lk-del svg{vertical-align:middle}' +
+'#gmt-pin-lock .lk-b{width:100%;min-height:52px;padding:0 14px;border:0;border-radius:14px;background:#D5001C;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;margin-top:6px}#gmt-pin-lock .lk-bio{display:flex;align-items:center;justify-content:center}#gmt-pin-lock .lk-bio svg{flex:none;margin-left:10px}' +
+'#gmt-pin-lock .lk-ft{display:flex;justify-content:space-between;margin-top:8px}#gmt-pin-lock .lk-l{min-height:46px;padding:0 8px;background:none;border:0;color:#374151;font:inherit;font-size:15px;font-weight:700;cursor:pointer}#gmt-pin-lock .lk-t{font-size:14px;line-height:1.8;color:#374151}#gmt-pin-lock .lk-in{width:100%;box-sizing:border-box;min-height:48px;font-size:16px;border-radius:12px;border:1px solid #9ca3af;padding:0 12px;margin:6px 0;color:#111418;background:#fff}' +
+'#gmt-pin-lock button:focus-visible,#gmt-pin-lock input:focus-visible{outline:3px solid #111418;outline-offset:2px}' +
+'@media (max-height:780px){#gmt-pin-lock .lk-logo{width:128px;height:128px;margin:-10px auto -4px}#gmt-pin-lock .lk-pad{width:240px}#gmt-pin-lock .lk-pad>*{width:62px;height:62px;margin-bottom:10px}#gmt-pin-lock .lk-k{font-size:25px;line-height:62px}#gmt-pin-lock .lk-dots{height:38px}}' +
+'@media (max-height:660px){#gmt-pin-lock .lk-logo{width:88px;height:88px;margin:-8px auto -4px}#gmt-pin-lock .lk-hi{font-size:18px}#gmt-pin-lock .lk-line{margin:4px auto}#gmt-pin-lock .lk-dots{height:28px}#gmt-pin-lock .lk-err{min-height:20px}#gmt-pin-lock .lk-pad{width:200px}#gmt-pin-lock .lk-pad>*{width:52px;height:52px;margin-bottom:6px}#gmt-pin-lock .lk-k{font-size:22px;line-height:52px}#gmt-pin-lock .lk-b{min-height:46px}#gmt-pin-lock .lk-ft{margin-top:2px}}' +
+'@media (min-width:700px) and (min-height:661px){#gmt-pin-lock .lk{border:1px solid #e5e7eb;border-radius:22px;padding:20px 34px 14px;box-shadow:0 18px 50px rgba(17,20,24,.10)}}';
 function tries() { try {
 return JSON.parse(g.localStorage.getItem('gmt_pin_try') || '{}') || {};
 }
@@ -147,7 +168,7 @@ function setTries(o) { try {
 g.localStorage.setItem('gmt_pin_try', JSON.stringify(o));
 }
 catch (_) { } }
-function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on'); if (ov) {
+function opened() { setTries({}); doc.removeEventListener('visibilitychange', onVis); g.removeEventListener('keydown', onKey, true); g.removeEventListener('keypress', eat, true); g.removeEventListener('keyup', eat, true); doc.documentElement.classList.remove('gmt-pin-on', 'gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); if (ov) {
 ov.remove();
 ov = null;
 } C.opened(); }
@@ -155,6 +176,28 @@ function eat(e) { if (ov && !ov.contains(e.target)) {
 e.stopImmediatePropagation();
 e.preventDefault();
 } }
+function intro() { return doc.querySelector('#gmt-lock-cine,#gmt-intro,#gmt-first-splash[data-boot]'); }
+function cineEnd() { var h = doc.getElementById('gmt-lock-cine'); if (h)
+h._end(); }
+function ask() { cineEnd(); if (ov)
+doc.documentElement.classList.add('gmt-pin-ask'); doc.removeEventListener('pointerdown', ask, true); }
+var LKB = '#gmt-pin-lock.lk-wait{align-items:flex-start!important;overflow:hidden!important}#gmt-pin-lock.lk-wait .lk-pad,#gmt-pin-lock.lk-wait .lk-dots,#gmt-pin-lock.lk-wait .lk-err,#gmt-pin-lock.lk-wait .lk-ft,#gmt-pin-lock.lk-wait [data-p-bio]{display:none!important}#gmt-pin-lock.lk-wait .lk{margin:0 auto;padding-top:8vh}';
+function scrOffer() {
+var K = 'gmt_pin_scr_ask';
+try {
+if (g.localStorage.getItem(K))
+return;
+}
+catch (_) {
+return;
+}
+if (C.how() !== 'screen' || C.busy() || doc.getElementById('gmt-pin-set'))
+return;
+if (!(C.get() || {}).done)
+return;
+Promise.all([C.scr.state(), bioCan()]).then(function (r) { if (r[0] !== 'prompt' || (r[1] && !(C.get() || {}).bio) || ov || C.busy())
+return; g.localStorage.setItem(K, '1'); settings(); });
+}
 function lock() {
 if (ov)
 return;
@@ -167,18 +210,23 @@ var can = false, pin = '', last = 0, fast = 0, busy = false, tick = 0;
 ov = doc.createElement('div');
 ov.id = 'gmt-pin-lock';
 ov.dir = 'rtl';
-g.GMTUI.cover(ov, 'z-index:2147483600;visibility:visible;background:#0f1219;color:#fff;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box');
+g.GMTUI.cover(ov, 'z-index:2147483600;visibility:visible;background:#fff;color:#111418;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box');
 ov._gmtBack = function () { return true; };
 ov._gmtClose = function () { };
-var K = 'min-height:62px;border:1px solid #333a47;border-radius:14px;background:#1b202b;color:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer', L = 'min-height:46px;background:none;border:0;color:#cbd5e1;font:inherit;font-size:14px;font-weight:700;cursor:pointer';
-ov.innerHTML = '<div role="dialog" aria-label="رمز فتح التطبيق" style="width:100%;max-width:300px;text-align:center;font-family:inherit"><div style="font-size:19px;font-weight:900">أهلاً ' + esc(C.name()) + '</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px">اكتب رمز الفتح</div>' +
-'<div data-p-dots aria-live="polite" style="height:44px;display:flex;gap:12px;align-items:center;justify-content:center"></div><div data-p-err role="alert" style="min-height:24px;font-size:14px;font-weight:700;color:#fca5a5"></div>' +
-'<div dir="ltr" style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:10px;gap:10px;margin-top:6px">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-p-n="' + n + '" style="' + K + '">' + n + '</button>'; }).join('') +
-'<button type="button" data-p-del aria-label="امسح رقم" style="' + K + ';font-size:15px">مسح</button><button type="button" data-p-n="0" style="' + K + '">0</button><span></span></div>' +
-'<div data-p-bio></div><div style="display:flex;justify-content:space-between;margin-top:10px"><button type="button" data-p-forgot style="' + L + '">نسيت الرمز</button><button type="button" data-p-other style="' + L + '">حساب آخر</button></div><div data-p-pw></div></div>';
+if (!doc.getElementById('gmt-pin-lk')) {
+var st = doc.createElement('style');
+st.id = 'gmt-pin-lk';
+st.textContent = LK + LKB;
+doc.head.appendChild(st);
+}
+ov.innerHTML = '<div class="lk" role="dialog" aria-label="رمز فتح التطبيق"><img class="lk-logo" src="logo.jpg" alt="General Media Tech" width="150" height="150"><div class="lk-hi">أهلاً ' + esc(C.name()) + '</div><i class="lk-line"></i><div class="lk-sub">اكتب رمز الفتح</div>' +
+'<div class="lk-dots" data-p-dots aria-live="polite"></div><div class="lk-err" data-p-err role="alert"></div>' +
+'<div class="lk-pad" dir="ltr">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" class="lk-k" data-p-n="' + n + '">' + n + '</button>'; }).join('') +
+'<span></span><button type="button" class="lk-k" data-p-n="0">0</button><button type="button" class="lk-k lk-del" data-p-del aria-label="امسح رقم">' + SVG_DEL + '</button></div>' +
+'<div data-p-bio></div><div class="lk-ft"><button type="button" class="lk-l" data-p-forgot>نسيت الرمز</button><button type="button" class="lk-l" data-p-other>حساب آخر</button></div><div data-p-pw></div></div>';
 var q = function (s) { return ov && ov.querySelector(s); };
 function dots() { var d = q('[data-p-dots]'); if (d)
-d.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid #94a3b8;margin:0 6px;display:inline-block' + (i < pin.length ? ';background:#fff;border-color:#fff' : '') + '"></i>'; }).join(''); }
+d.innerHTML = [0, 1, 2, 3].map(function (i) { return '<i' + (i < pin.length ? ' class="on"' : '') + '></i>'; }).join(''); }
 function err(t) { var x = q('[data-p-err]'); if (x)
 x.textContent = t || ''; }
 function wait() { var s = Math.ceil(((tries().until || 0) - Date.now()) / 1000); if (s > 60) {
@@ -193,10 +241,10 @@ return true;
 tick = 0;
 err('');
 } return false; }
-function add(n) { if (busy || wait() || pin.length >= 4)
+function add(n) { ask(); if (busy || wait() || pin.length >= 4)
 return; pin += n; err(''); dots(); if (pin.length === 4)
 go(); }
-function byPin() { opened(); setTimeout(function () { if (!C.busy())
+function byPin() { setTimeout(scrOffer, 2500); opened(); setTimeout(function () { if (!C.busy())
 bioOffer().catch(function () { }); }, 700); }
 function go() { if (wait() || pin.length < 4)
 return; if (sha(e.salt + pin) === e.hash)
@@ -211,6 +259,9 @@ err('الرمز غلط');
 function auto() { if (ov && can && !pin && doc.visibilityState === 'visible')
 bio(); }
 onVis = function () { setTimeout(auto, 250); };
+function waitUi(on) { if (!ov)
+return; ov.classList.toggle('lk-wait', !!on); var x = q('.lk-sub'); if (x)
+x.textContent = on ? 'افتح ببصمتك أو وجهك' : 'اكتب رمز الفتح'; }
 function bio() {
 return __awaiter(this, void 0, void 0, function () { var _3; return __generator(this, function (_a) {
 switch (_a.label) {
@@ -218,6 +269,7 @@ case 0:
 if (busy)
 return [2];
 busy = true;
+waitUi(true);
 _a.label = 1;
 case 1:
 _a.trys.push([1, 3, , 4]);
@@ -225,6 +277,7 @@ return [4, bioAsk(e)];
 case 2:
 if (_a.sent()) {
 opened();
+setTimeout(scrOffer, 1500);
 return [2];
 }
 return [3, 4];
@@ -233,6 +286,8 @@ _3 = _a.sent();
 return [3, 4];
 case 4:
 busy = false;
+waitUi(false);
+ask();
 return [2];
 }
 }); });
@@ -345,10 +400,10 @@ g.location.href = 'home.html';
 }
 else if (A('data-p-forgot')) {
 if (!C.id()) {
-q('[data-p-pw]').innerHTML = '<div style="font-size:14px;line-height:1.8;color:#cbd5e1">اكبس «حساب آخر» وادخل بكلمة سرّ الإدارة، وبعدها حطّ رمز جديد.</div>';
+q('[data-p-pw]').innerHTML = '<div class="lk-t">اكبس «حساب آخر» وادخل بكلمة سرّ الإدارة، وبعدها حطّ رمز جديد.</div>';
 return;
 }
-q('[data-p-pw]').innerHTML = '<div style="font-size:14px;line-height:1.8;color:#cbd5e1">اطلب رمزك من الإدارة، أو افتح بكلمة سرّ حسابك:</div><input data-p-in type="password" autocomplete="current-password" aria-label="كلمة سرّ الحساب" style="width:100%;box-sizing:border-box;min-height:46px;font-size:16px;border-radius:10px;border:1px solid #475569;padding:0 12px;margin:6px 0;color:#0f172a;background:#fff"><button type="button" data-p-pwgo style="' + K + ';width:100%;min-height:46px;font-size:15px">افتح بكلمة السرّ</button>';
+q('[data-p-pw]').innerHTML = '<div class="lk-t">اطلب رمزك من الإدارة، أو افتح بكلمة سرّ حسابك:</div><input data-p-in type="password" autocomplete="current-password" aria-label="كلمة سرّ الحساب" class="lk-in"><button type="button" class="lk-b" data-p-pwgo>افتح بكلمة السرّ</button>';
 q('[data-p-in]').focus();
 }
 };
@@ -363,9 +418,22 @@ doc.activeElement && doc.activeElement.blur();
 catch (_) { }
 dots();
 wait();
+if (!intro())
+ask();
+else {
+doc.addEventListener('pointerdown', ask, true);
+if (!e.bio)
+setTimeout(ask, Math.max(0, ((g.GMTCine && g.GMTCine.END) || 4300) - (intro()._t0 ? Date.now() - intro()._t0 : g.performance.now())));
+}
+if (e.bio && doc.visibilityState === 'visible')
+waitUi(true);
 if (e.bio)
-bioCan().then(function (y) { if (!y || !ov)
-return; q('[data-p-bio]').innerHTML = '<button type="button" data-p-bio-go style="' + K + ';width:100%;min-height:50px;font-size:16px;margin-top:10px">افتح ب' + bioName() + '</button>'; can = true; auto(); });
+bioCan().then(function (y) { if (!ov)
+return; if (!y) {
+waitUi(false);
+ask();
+return;
+} q('[data-p-bio]').innerHTML = '<button type="button" class="lk-b lk-bio" data-p-bio-go>' + SVG_BIO + '<span>افتح ب' + bioName() + '</span></button>'; can = true; auto(); });
 C.sync(true).then(function () { if (!ov)
 return; var n = C.get(); if (!n)
 opened();
@@ -385,13 +453,15 @@ w._gmtBack = function () { return true; };
 w._gmtClose = function () { };
 }
 var F = 'width:100%;box-sizing:border-box;font-size:20px;min-height:48px;letter-spacing:6px;text-align:center;border:1px solid #94a3b8;border-radius:12px;margin-top:4px', B0 = 'width:100%;min-height:48px;margin-top:8px;border-radius:12px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;', B = B0 + 'background:#fff;color:#0f172a;border:1px solid #cbd5e1', BP = B0 + 'background:#b91c1c;color:#fff;border:1px solid #b91c1c', busy = false;
-var HOW = [['out', 'كلّ ما طلعت من التطبيق', 'كلّ ما رجعت له بيطلب البصمة أو الرمز'], ['day', 'مرّة وحدة بالنهار', 'أوّل ما تفتحه كلّ يوم'], ['close', 'بس لمّا أسكّر التطبيق', 'إذا ضلّ بالخلفية ما بيسأل'], ['idle', 'إذا انترك بالخلفية أو بلا لمس', 'بعد المدّة اللي بتختارها']];
+var HOW = [['screen', 'لمّا تنقفل شاشة الجهاز', 'موبايل أو لابتوب أو آيباد'], ['leave', 'كلّ ما طلعت من التطبيق أو سكّرته', 'كلّ ما رجعت له بيطلب البصمة أو الرمز'], ['day', 'مرّة وحدة بالنهار', 'أوّل ما تفتحه كلّ يوم'], ['idle', 'إذا انترك بالخلفية أو بلا لمس', 'بعد المدّة اللي بتختارها']];
 function hows() {
+if (C.noLock && C.noLock())
+return '';
 var h = C.how();
 return '<div role="radiogroup" aria-label="إيمت بيقفل؟" style="margin-top:12px"><b style="font-size:14px">إيمت بيقفل؟</b>' + HOW.map(function (x) { return '<label style="display:flex;align-items:center;min-height:52px;padding:6px 10px;margin-top:6px;border:1px solid ' + (h === x[0] ? '#1d4ed8;background:#eff6ff' : '#cbd5e1') + ';border-radius:12px;cursor:pointer"><input type="radio" name="gmt-pin-how" data-s-how="' + x[0] + '"' + (h === x[0] ? ' checked' : '') + " style=\"width:20px;height:20px;margin:0;flex:none\"><span style=\"-webkit-margin-start:10px;margin-inline-start:10px;line-height:1.5\"><b style=\"display:block;font-size:14px\">" + x[1] + '</b><small style="font-size:12px;color:#526077">' + x[2] + '</small></span></label>'; }).join('') +
-(h === 'idle' ? '<select data-s-idle aria-label="المدّة" class="u-field" style="width:100%;font-size:16px;min-height:46px;margin-top:8px;border:1px solid #94a3b8;border-radius:12px;padding:0 10px;box-sizing:border-box">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>بعد ' + x[1] + '</option>'; }).join('') + '</select>' : '') + '<div style="font-size:12px;color:#526077;margin-top:6px">وإذا في بيعة أو جرد مفتوح بينطر شوي قبل ما يقفل.</div></div>';
+(h === 'idle' ? '<select data-s-idle aria-label="المدّة" class="u-field" style="width:100%;font-size:16px;min-height:46px;margin-top:8px;border:1px solid #94a3b8;border-radius:12px;padding:0 10px;box-sizing:border-box">' + [[5, '٥ دقايق'], [15, 'ربع ساعة'], [30, 'نصّ ساعة'], [60, 'ساعة']].map(function (x) { return '<option value="' + x[0] + '"' + (C.idle() === x[0] ? ' selected' : '') + '>بعد ' + x[1] + '</option>'; }).join('') + '</select>' : '') + (h === 'screen' ? '<div data-s-scr></div>' : '') + '<div style="font-size:12px;color:#526077;margin-top:6px">' + (h === 'screen' ? 'القفل بيغطّي الشاشة بس، والشغل المفتوح بيضلّ مكانه.' : 'وإذا في بيعة أو جرد مفتوح بينطر شوي قبل ما يقفل.') + '</div></div>';
 }
-var step = C.get() ? 'bio' : 'pin', can = false;
+var step = C.get() ? 'bio' : 'pin', can = false, miss = false;
 function go(st) { step = st; if (st === 'bio') {
 bioCan().then(function (y) { can = y; if (!y || (C.get() || {}).bio)
 step = 'how'; paint(); });
@@ -403,11 +473,13 @@ var h = '<div role="dialog" aria-label="رمز فتح التطبيق" style="bac
 if (ed)
 h += '<div style="' + T + '">بتفتح فيه التطبيق على جهازك بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div><label style="font-size:14px;font-weight:800">الرمز (٤ أرقام)<input data-s-a type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="u-field" style="' + F + '"></label><label style="font-size:14px;font-weight:800;display:block;margin-top:10px">أعده<input data-s-b type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="u-field" style="' + F + '"></label>' + E + '<button type="button" class="u-btn u-btn--primary" data-s-save style="' + BP + '">احفظ الرمز</button><div data-s-net></div>';
 else if (o.must && step === 'bio')
-h += '<div style="' + T + '">فيك تفتح التطبيق ب' + bioName() + ' بلا ما تكتب الرمز. الرمز بيضلّ شغّال كمان.</div>' + E + '<button type="button" class="u-btn u-btn--primary" data-s-bio-on style="' + BP + '">فعّل ' + bioName() + '</button><button type="button" class="u-btn" data-s-skip style="' + B + '">بالرمز بس</button>';
+h += '<div style="' + T + '">فيك تفتح التطبيق ب' + bioName() + ' بلا ما تكتب الرمز. الرمز بيضلّ شغّال كمان.</div>' + E + '<button type="button" class="u-btn u-btn--primary" data-s-bio-on style="' + BP + '">فعّل ' + bioName() + '</button>' + (miss ? '<button type="button" class="u-btn" data-s-skip style="' + B + '">كمّل بالرمز اليوم</button>' : '');
 else if (o.must)
 h += '<div style="' + T + '">الرمز شغّال على هالجهاز. فيك تغيّر أيّ شي بعدين من «إعدادات الحساب».</div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-done style="' + BP + '">تمام</button>';
 else
-h += '<div style="' + T + '">بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div><div style="background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px">الرمز شغّال على هالجهاز</div><div data-s-bio></div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-lock style="' + BP + '">اقفل هلّق</button><button type="button" class="u-btn" data-s-edit style="' + B + '">غيّر الرمز</button>' + E;
+h += C.noLock && C.noLock() ? '<div style="background:#fff7ed;color:#7c2d12;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px;margin-top:8px">القفل موقّف على هالجهاز</div>' : '<div style="' + T + '">بيقفل الشاشة بس، وما إله علاقة بكلمة سرّ حسابك. إذا نسيته الإدارة بتعطيك ياه.</div><div style="background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;font-weight:800;font-size:14px">الرمز شغّال على هالجهاز</div><div data-s-bio></div>' + hows() + '<button type="button" class="u-btn u-btn--primary" data-s-lock style="' + BP + '">اقفل هلّق</button><button type="button" class="u-btn" data-s-edit style="' + B + '">غيّر الرمز</button>' + E;
+if (C.canNoLock && C.canNoLock() && (!ed || o.must))
+h += '<button type="button" class="u-btn" data-s-nolock style="' + B + '">' + (C.noLock() ? 'رجّع القفل' : 'بلا قفل على هالجهاز') + '</button><div style="font-size:12px;line-height:1.7;color:#526077;margin-top:4px">' + (C.noLock() ? 'القفل موقّف: مين ما مسك الجهاز بيفتح النقطة.' : 'بيفتح فوراً بلا بصمة ولا رمز. مين ما مسك الجهاز بيفتح النقطة. فيك ترجّعه وقت ما بدّك.') + '</div>';
 w.innerHTML = h + '</div>';
 var s = w.querySelector('[data-s-idle]');
 if (s)
@@ -417,6 +489,11 @@ C.done();
 say('انحفظ');
 } paint(); var c = w.querySelector('[data-s-how]:checked'); if (c)
 c.focus(); }; });
+var sc = w.querySelector('[data-s-scr]');
+if (sc)
+C.scr.state().then(function (x) {
+sc.innerHTML = x === 'granted' ? '' : '<div style="font-size:13px;line-height:1.7;color:#334155;margin-top:8px">' + (x === 'prompt' ? 'حتى يعرف إيمت انقفلت شاشتك بالظبط، وافق على السؤال اللي بيطلعلك.' : 'هالجهاز ما بيخبّر التطبيق إيمت انقفلت شاشته، فبيقفل إذا غبت عنه أكتر من دقيقة.') + '</div>' + (x === 'prompt' ? '<button type="button" class="u-btn" data-s-scr-on style="' + B + '">اسمحله</button>' : '');
+});
 if (ed)
 setTimeout(function () { var a = w.querySelector('[data-s-a]'); if (a)
 a.focus(); }, 60);
@@ -445,6 +522,8 @@ return [4, C.rpc('gmt_pin_set', { p_pin: p })];
 case 2:
 r = _a.sent();
 busy = false;
+if (C.noLock)
+C.noLock(false);
 C.take(r);
 C.opened();
 say('انحفظ الرمز');
@@ -479,7 +558,7 @@ case 4: return [2];
 }
 w.onclick = function (ev) {
 return __awaiter(this, void 0, void 0, function () {
-var t, A, a, b, e, _5, x;
+var t, A, nl, a, b, bb, bt, e, _5, x;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -489,18 +568,34 @@ return [2];
 A = function (k) { return t.hasAttribute(k); };
 if (!A('data-gmt-close')) return [3, 1];
 w.remove();
-return [3, 13];
+return [3, 16];
 case 1:
-if (!A('data-s-edit')) return [3, 2];
-paint(true);
-return [3, 13];
+if (!A('data-s-nolock')) return [3, 2];
+nl = !C.noLock();
+C.noLock(nl);
+say(nl ? 'صار يفتح بلا قفل على هالجهاز' : 'رجع القفل');
+if (nl && o.must) {
+w.remove();
+return [2];
+}
+if (!nl && !C.get()) {
+w.remove();
+settings({ must: true });
+return [2];
+}
+paint();
+return [3, 16];
 case 2:
-if (!A('data-s-lock')) return [3, 3];
+if (!A('data-s-edit')) return [3, 3];
+paint(true);
+return [3, 16];
+case 3:
+if (!A('data-s-lock')) return [3, 4];
 w.remove();
 C.lockNow();
-return [3, 13];
-case 3:
-if (!A('data-s-save')) return [3, 4];
+return [3, 16];
+case 4:
+if (!A('data-s-save')) return [3, 5];
 a = w.querySelector('[data-s-a]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; }), b = w.querySelector('[data-s-b]').value.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 0x660; });
 if (!/^[0-9]{4}$/.test(a))
 err('الرمز ٤ أرقام بالتمام');
@@ -510,54 +605,79 @@ else if (/^(\d)\1+$/.test(a) || '0123456789'.indexOf(a) >= 0)
 err('سهل كتير، اختار غيره');
 else
 save(a);
-return [3, 13];
-case 4:
-if (!A('data-s-later')) return [3, 5];
-w.remove();
-return [3, 13];
+return [3, 16];
 case 5:
-if (!A('data-s-skip')) return [3, 6];
+if (!A('data-s-scr-on')) return [3, 7];
+return [4, C.scr.allow()];
+case 6:
+if (_a.sent())
+say('تمام. بيقفل لمّا تنقفل شاشة الجهاز');
+paint();
+return [3, 16];
+case 7:
+if (!A('data-s-later')) return [3, 8];
+w.remove();
+return [3, 16];
+case 8:
+if (!A('data-s-skip')) return [3, 9];
+bioLater();
+go('how');
+return [3, 16];
+case 9:
+if (!A('data-s-done')) return [3, 10];
+if (C.how() === 'screen') {
 try {
-g.localStorage.setItem('gmt_pin_bio_no', C.who());
+g.localStorage.setItem('gmt_pin_scr_ask', '1');
 }
 catch (_) { }
-go('how');
-return [3, 13];
-case 6:
-if (!A('data-s-done')) return [3, 7];
+C.scr.allow();
+}
 C.done();
 w.remove();
 say('تمام. قفل التطبيق جاهز على هالجهاز');
-return [3, 13];
-case 7:
-if (!A('data-s-bio-on')) return [3, 12];
-_a.label = 8;
-case 8:
-_a.trys.push([8, 10, , 11]);
+return [3, 16];
+case 10:
+if (!A('data-s-bio-on')) return [3, 15];
+bb = w.querySelector('[data-s-bio-on]'), bt = bb.textContent;
+if (bb.disabled)
+return [2];
+bb.disabled = true;
+bb.textContent = 'عم نستنّى جهازك…';
+_a.label = 11;
+case 11:
+_a.trys.push([11, 13, , 14]);
 e = C.get();
 return [4, bioAdd(e)];
-case 9:
+case 12:
 _a.sent();
 say('صارت شغّالة على هالجهاز');
 if (o.must)
 go('how');
 else
 paint();
-return [3, 11];
-case 10:
+return [3, 14];
+case 13:
 _5 = _a.sent();
+if (o.must && !miss) {
+miss = true;
+paint();
+}
+else {
+bb.disabled = false;
+bb.textContent = bt;
+}
 err('ما تفعّلت. جرّب مرّة تانية، والرمز بيضلّ شغّال');
-return [3, 11];
-case 11: return [3, 13];
-case 12:
+return [3, 14];
+case 14: return [3, 16];
+case 15:
 if (A('data-s-bio-off')) {
 x = C.get();
 delete x.bio;
 C.put(x);
 paint();
 }
-_a.label = 13;
-case 13: return [2];
+_a.label = 16;
+case 16: return [2];
 }
 });
 });

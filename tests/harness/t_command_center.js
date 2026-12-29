@@ -7,20 +7,24 @@ const ROOT = path.join(__dirname, '..', '..');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 
 cp.execFileSync('python3', [path.join(ROOT, 'tools', 'cc_build.py')], { stdio: 'inherit' });
-const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'command_center.json'), 'utf8'));
+const D = require('./cc_fixture.js').data();
 const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'command_center_messages.json'), 'utf8')).messages;
 ok(D.tools.length >= 20 && D.tools.every(t => t.code && t.items.length), '(١) كلّ أداة من «حسب الأداة» إلها بنود: ' + D.tools.length);
 ok(D.tools.every(t => t.session === 'A' || t.session === 'B'), '(١ب) كلّ أداة إلها جلسة من جدول التقسيم');
 const W = D.tools.reduce((a, t) => a + t.weight, 0), Dn = D.tools.reduce((a, t) => a + t.done_weight, 0);
 ok(Math.abs(D.kpi.overall_progress - Math.round(1000 * Dn / W) / 10) < 0.11, '(١ج) النسبة العامة موزونة = ' + D.kpi.overall_progress + '%');
-ok(D.tools.every(t => t.items.every(i => i.status !== 'cancelled' || true)) && D.kpi.items === D.tools.reduce((a, t) => a + t.items.length, 0), '(١د) عدد البنود = مجموع بنود الأدوات');
+ok(D.tools.every(t => t.items.every(i => i.status !== 'cancelled' || true)) && D.kpi.items === D.tools.reduce((a, t) => a + t.items.filter(i => i.y === 27).length, 0) && D.kpi.y2026.items > 800 && D.kpi.y2026.done === D.kpi.y2026.items, '(١د) عدد البنود = بنود 2027، و2026 أرشيف لحاله');
 ok(M.length > 1000 && M.some(m => m.seq === '1588'), '(١هـ) الأرشيف الحرفي محمّل لحدّ آخر رسالة (seq 1588): ' + M.length);
 ok(D.releases.length > 100 && D.releases[0].v >= D.releases[1].v, '(١و) الإصدارات من «شو الجديد» الأحدث فوق');
-ok(D.sessions.A && D.sessions.B, '(١ز) نشاط الجلستين من git');
+ok(Object.keys(D.sessions).length > 0 && Object.values(D.sessions).every(v => Object.keys(v).length), '(١ز) نشاط الجلسات من git (B القديمة وقفت)');
 ok(Object.keys(D.meta.method).length >= 5, '(١ح) طريقة الحساب مكتوبة');
 const src = fs.readFileSync(path.join(ROOT, 'مركز_القيادة.html'), 'utf8');
+// (seq 3052) خريطة 2027: كلّ بند إله خطّة وحالة وخانة كلاود العادي
+ok((D.plans_2027 || []).length && D.plans_2027.every(x => x.plan && x.id.indexOf(x.plan + '-') === 0 && ['ask', 'hand', 'ready', 'done'].includes(x.wait) && ['yes', 'after', 'no'].includes(x.cc)), '(2027) كلّ بند إله خطّة وحالة: ' + (D.plans_2027 || []).length);
 // م٢–م٥ (seq B1594)
-ok(D.relations && D.relations.edges > 50 && D.relations.blockers.length && D.relations.blockers.every(b => b.total >= b.direct && b.waiting.length), '(م٢) خريطة العلاقات: ' + (D.relations || {}).edges + ' علاقة · مين ناطر مين');
+/* (seq 3052) الخطّة لمّا تنسكّر ما بيضلّ «مين ناطر مين» ولا مسارات بالتوازي ⇒ منطلبهم بس إذا في شغل مفتوح يكفي */
+const OPEN = D.tools.reduce((n, t) => n + t.items.filter(i => i.status !== 'done' && i.status !== 'cancelled').length, 0);
+ok(D.relations && D.relations.edges > 50 && (D.relations.blockers.length || OPEN < 10) && D.relations.blockers.every(b => b.total >= b.direct && b.waiting.length), '(م٢) خريطة العلاقات: ' + (D.relations || {}).edges + ' علاقة · مين ناطر مين');
 const allIds = new Set(D.tools.flatMap(t => t.items.map(i => i.id)));
 ok(D.tools.every(t => t.items.every(i => (i.refs || []).every(r => allIds.has(r)) && (i.dependents || []).every(r => allIds.has(r)))), '(م٢ب) كلّ علاقة بتشير لبند موجود');
 ok(D.msg_links && D.msg_links.requests_linked > 50 && M.some(m => (m.items || []).length), '(م٣) ربط الرسالة بالبند: ' + (D.msg_links || {}).requests_linked);
@@ -39,10 +43,10 @@ ok(D.weekly && D.weekly.baseline && typeof D.weekly.overall_before === 'number' 
 // م٦ (seq B1595)
 ok(D.msg_links.requests_linked_any > 1000, '(م٦) ربط الرسالة بالتنفيذ (بند أو مهمّة): ' + D.msg_links.requests_linked_any + ' من ' + D.msg_links.requests);
 { const L = D.workstreams.lanes, fs2 = L.map(l => new Set(l.files));
-  ok(L.length >= 2 && L.length <= 4 && L.every((l, i) => L.every((m, j) => i === j || !l.files.some(f => fs2[j].has(f)))), '(م٦ب) ' + L.length + ' مسارات بالتوازي بلا ملفّ مشترك');
+  ok((L.length >= 2 || OPEN < 10) && L.length <= 4 && L.every((l, i) => L.every((m, j) => i === j || !l.files.some(f => fs2[j].has(f)))), '(م٦ب) ' + L.length + ' مسارات بالتوازي بلا ملفّ مشترك');
   ok(L.every(l => l.packages.length && l.packages.every(p => allIds.has(p.id))), '(م٦ج) كلّ مسار إله تسلسل حزم من بنود موجودة');
   const R = D.readiness; ok(D.tools.every(t => R[t.code] && Array.isArray(R[t.code].why)) && Object.values(R).every(r => r.ready.every(i => r.deleg.includes(i) || r.session.includes(i))), '(م٦د) جاهزية كلّ خطّة: جاهز = لذراع + للجلسة');
-  ok(D.session_state.A && D.session_state.B && D.session_state.B.last_commit && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');
+  ok(D.session_state.A && D.session_state.B && (D.session_state.A.last_commit || D.session_state.B.last_commit) && /b\d+/.test((D.session_state.B.last_release || {}).batch || ''), '(م٦هـ) حالة الاستئناف لكلّ جلسة (آخر commit · آخر نشر)');
   ok(Object.keys(D.fingerprints).length > 20 && Object.values(D.fingerprints).every(h => /^[0-9a-f]{12}$/.test(h)), '(م٦و) بصمات ملفّات الأساس'); }
 // م١١ (seq B1603–B1605)
 ok(D.now && D.now.sessions && D.now.sessions.B && D.now.sessions.B.next.length, '(م١١) «وين وقفت» الجلسة B من handoffs/NOW-B.md (نشرت أو ما نشرت)');
@@ -64,7 +68,7 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
   for (const w of [390, 1366]) {
     console.log('— ' + w);
     await H.seed();
-    const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w, h: 860, mobile: w < 800, wait: 3000 });
+    const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w, h: 860, mobile: w < 800, wait: 3000 });
     for (const tab of ['home', 'chat', 'ext', 'clean', 'ready', 'intake', 'errors', 'rel', 'week', 'plans', 'msgs', 'sessions', 'journey', 'tasks', 'lessons', 'add', 'export']) {
       await pg.evaluate(t => { location.hash = '#' + t; }, tab); await pg.waitForTimeout(tab === 'msgs' || tab === 'errors' ? 2500 : 500);
       const r = await pg.evaluate(() => ({ len: document.querySelector('#cc-main').innerText.length, hs: document.documentElement.scrollWidth > innerWidth + 2,
@@ -136,7 +140,7 @@ ok(!/gmt_owner_log/.test(src.replace(/<!--[\s\S]*?-->/g, '')), '(١ط) الصف�
     }
     if (w === 1366) { // B1600: الدورة الكاملة — تنزيل حزمة ⇐ تنفيذ ⇐ رفع ⇐ فحص بالمتصفّح ⇐ فحص Claude Code (cc_review_delivery --zip)
       await pg.evaluate(() => { location.hash = '#ext'; }); await pg.waitForTimeout(800);
-      const key = await pg.evaluate(() => { const D = CCH.D, r = [...document.querySelectorAll('.ccx-row[data-key^="I-"]')].find(x => { const S = CCX.scopes(CCH.IDX()[x.dataset.key.slice(2)].t.code).find(s => s.key === x.dataset.key); return S && CCX.buildPkg(S).allowed.every(f => D.fingerprints[f]); }); if (!r) return null; let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } r.scrollIntoView(); return r.dataset.key; });
+      const key = await pg.evaluate(() => { const D = CCH.D, r = [...document.querySelectorAll('.ccx-row[data-key^="I-"]')].find(x => { const S = CCX.scopes(CCH.IDX()[x.dataset.key.slice(2)].t.code).find(s => s.key === x.dataset.key); return S && (function (p) { const nw = p.itemObjs.flatMap(o => (o.it.spec || {}).new || []); return D.fingerprints[p.allowed[0]] && p.allowed.every(f => D.fingerprints[f] || nw.includes(f)); })(CCX.buildPkg(S)); }); if (!r) return null; let d = r.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } r.scrollIntoView(); return r.dataset.key; });
       ok(!!key, '(د١) في حزمة بند جاهزة: ' + key);
       const bund = await pg.evaluate(() => { const cx = [...document.querySelectorAll('.ccx')].find(c => c.querySelectorAll('[data-pick]').length >= 2); if (!cx) return null; let d = cx.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); }
         const p = cx.querySelectorAll('[data-pick]'); p[0].click(); p[1].click(); cx.querySelector('[data-bundle]').click(); return cx.dataset.ccx; });
@@ -180,7 +184,7 @@ print(json.dumps({'miss':miss,'file':f,'pkg':man['package'],'n':len(N),'wl':wl})
     await browser.close();
   }
   // (٤) فشل التحميل
-  const { browser, pg } = await H.open('مركز_القيادة.html', { w: 390, h: 800, wait: 200 });
+  const { browser, pg } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 800, wait: 200 });
   await pg.route('**/data/command_center.json*', r => r.fulfill({ status: 500, body: 'x' }));
   await pg.reload(); await pg.waitForTimeout(2500);
   ok(await pg.evaluate(() => !document.querySelector('#cc-err').classList.contains('hide') && !!document.querySelector('#cc-retry')), '(٤) فشل التحميل ⇒ رسالة واضحة + إعادة المحاولة');

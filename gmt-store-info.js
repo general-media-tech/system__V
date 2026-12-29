@@ -53,7 +53,7 @@
   }
   /* «لماذا تشتري منّا» بالرئيسية — كلّ بطاقة بتفتح تفاصيلها · بطاقة الإرجاع بتظهر بس إذا نصّ الإرجاع موجود بالإدارة */
   var WHY = [
-    ['ph-seal-check', 'وكيل Canon في سوريا', 'منتجات Canon الأصلية بكفالة الوكيل.', 'warranty'],
+    ['ph-seal-check', 'موزّع Canon في سوريا', 'منتجات Canon الأصلية بكفالة الموزّع.', 'warranty'],
     ['ph-shield-check', 'كفالة تتحقّق منها بنفسك', 'امسح الباركود أو قرّب هاتفك من البطاقة، وتظهر حالة كفالتك.', 'search.html'],
     ['ph-truck', 'توصيل إلى محافظتك', 'عبر مكاتب شركات الشحن، أو استلام من الفرع.', 'delivery'],
     ['ph-arrow-u-up-left', 'إرجاع واضح الشروط', 'ثلاثة أيام من تاريخ الاستلام، وإن وصل المنتج معيباً فأجور الشحن علينا.', 'returns']
@@ -87,6 +87,7 @@
     } else if (k === 'warranty') {
       b.appendChild(el('p', 'margin:0 0 8px;font-size:13.5px;line-height:1.8;color:#374151', 'يُحدَّد نوع الكفالة ومدّتها في بطاقة الكفالة، وتُطبَّق الشروط بحسب النوع:'));
       WARRANTY.forEach(function (w) { b.appendChild(el('div', 'margin:10px 0 4px;font-weight:900;font-size:14px;direction:ltr;text-align:right', w[0])); b.appendChild(list(w[1])); });
+      var rp = el('a', 'display:block;margin-top:14px;border:1.5px solid #111;border-radius:12px;padding:12px;text-align:center;text-decoration:none;font-size:14px;font-weight:800;color:#111', 'جهازك بحاجة إلى إصلاح؟ أرسل طلب صيانة'); rp.href = 'repair.html?from=store'; rp.setAttribute('data-repair', ''); b.appendChild(rp);   /* (WEB-F30 · seq 2892) */
     } else if (k === 'returns') returnsBox(b, o.returns);
     else {
       var r = el('div', 'display:flex;flex-wrap:wrap;gap:8px');
@@ -98,7 +99,7 @@
   }
   function need() {
     if (g.GMTModal) return Promise.resolve();
-    return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = 'gmt-modal.js?v=20261215b1078'; s.onload = res; s.onerror = function () { rej(new Error('ما تحمّلت النافذة')); }; doc.head.appendChild(s); });
+    return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = 'gmt-modal.js?v=20261215b1565'; s.onload = res; s.onerror = function () { rej(new Error('ما تحمّلت النافذة')); }; doc.head.appendChild(s); });
   }
   var _opening = false;
   function open(which) {

@@ -4,7 +4,7 @@ if (g.GMTBasket)
 return;
 if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b1402';
+_w.src = 'gmt-wedge.js?v=20261215b2141';
 document.head.appendChild(_w);
 }
 var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
@@ -217,6 +217,18 @@ return { ok: true, unknown: true, pid: pid, qty: (it || b.items[b.items.length -
 function snapshot() { return JSON.parse(JSON.stringify(load())); }
 function restore(snap) { if (!snap || !Array.isArray(snap.items))
 return false; HIST = []; var b = JSON.parse(JSON.stringify(snap)); save(b); return true; }
-g.GMTBasket = { setProducts: setProducts, add: add, addItem: addItem, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
+function canUndo() { return !!(g.GMTUndoCore && g.GMTUndoCore.offer); }
+function withUndo(label, run, after) {
+if (!canUndo())
+return false;
+var was = snapshot();
+run();
+var sig = JSON.stringify(snapshot().items);
+g.GMTUndoCore.offer('basket', { label: typeof label === 'function' ? label() : label, undo: function () { if (JSON.stringify(snapshot().items) !== sig)
+throw new Error('السلّة تغيّرت بعدها، فما لمستها'); restore(was); if (after)
+after(); } });
+return true;
+}
+g.GMTBasket = { withUndo: withUndo, canUndo: canUndo, setProducts: setProducts, add: add, addItem: addItem, set: set, remove: remove, undoLast: undoLast, items: items, count: count, clear: clear, to: to, listen: listen,
 setNote: setNote, setMeta: setMeta, addUnknown: addUnknown, meta: meta, snapshot: snapshot, restore: restore, PURPOSE_KEYS: PURPOSE_KEYS };
 })(window);

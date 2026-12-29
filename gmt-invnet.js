@@ -59,7 +59,7 @@
   function close() { if (M) M.close(); }
   function needModal() {
     if (g.GMTModal) return Promise.resolve();
-    return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-modal.js?v=20261215b1318'; sc.onload = res; sc.onerror = function () { rej(new Error('gmt-modal.js')); }; doc.head.appendChild(sc); });
+    return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-modal.js?v=20261215b1565'; sc.onload = res; sc.onerror = function () { rej(new Error('gmt-modal.js')); }; doc.head.appendChild(sc); });
   }
   function frame() {
     if (M) return OV; css();

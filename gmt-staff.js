@@ -342,10 +342,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       if (f.id && (b.id === f.id || (b.dataset && b.dataset.feat === f.id))) f.tried = true;
     });
 
-    var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway;
+    var before = fingerprint(), sc0 = _dcScroll, aw0 = _dcAway + (window.__gmtSysUi || 0);   /* + قائمة المشاركة والبصمة (gmt-core) */
     setTimeout(function () {
       var after = fingerprint();
-      var changed = _dcScroll !== sc0 || _dcAway !== aw0 ||
+      var changed = _dcScroll !== sc0 || _dcAway + (window.__gmtSysUi || 0) !== aw0 ||
         Math.abs(after.dom - before.dom) > 12 ||
         after.net !== before.net ||
         after.url !== before.url ||
@@ -377,6 +377,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
      ولا «تكرار» ولا «كتابة بلا أثر» من أهمّ الصفحات. الآن يغلّف السلسلة الحالية (INNER) · RF يبقى للقراءات الداخلية بلا مراقبة (التحقّق ⑤). */
   var INNER = window.fetch.bind(window);
 
+  var _hidAt = document.hidden ? performance.now() : -1; ['visibilitychange', 'freeze'].forEach(function (k) { document.addEventListener(k, function () { _hidAt = performance.now(); }, true); });
   var recentWrites = [];   // للكشف عن الكتابة المزدوجة
 
   window.fetch = async function (input, init) {
@@ -406,7 +407,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       /* (المالك seq 566 · الفحوصات) طلبات HEAD هي فحص الفاحص الذاتي لوجود الملفّات — لا عمل المستخدم: كانت تُسجَّل
          ~٣٥ «طلب بطيء جداً» دفعةً واحدة كلّ يوم على شبكةٍ ضعيفة (صفحة الأوردرات ٧ ت2) */
       /* (TASK-A0561) + فحص التحديث الخلفيّ (sw.js?vc=) — بطؤه لا يجمّد شيئاً (كان «طلب بطيء جداً» ×17) */
-      if (ms > 9000 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
+      /* (seq 2852) الجوال نام أو التبويب انخفى والطلب طاير ⇒ «9588810ms» مو بطء */
+      if (ms > 9000 && ms < 300000 && _hidAt < t0 && method !== 'HEAD' && !/sw\.js\?vc=/.test(url) && window.GMTBug && GMTBug.log) {
         GMTBug.log('slow', 'طلب بطيء جداً (' + ms + 'ms) — سبب محتمل للتجميد: ' + method + ' ' + url.slice(0, 90));
       }
     }
@@ -444,8 +446,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     }
 
     if (method === 'PATCH' || method === 'POST') {
+      var cl = null; if (guarded && method === 'PATCH') try { cl = res.clone(); } catch (_) {}
       (async function () {
         try {
+          var empty = false; if (cl) try { var cj = JSON.parse(await cl.text()); empty = Array.isArray(cj) && !cj.length; } catch (_) {}
           var payload = null;
           try { payload = JSON.parse(bodyStr); } catch (e) { return; }
           if (!payload || Array.isArray(payload)) return;
@@ -460,11 +464,19 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
 
           /* إعادة القراءة بمرشّح id وحده: الكتابة المشروطة (…&updated_at=eq.القديم) تغيّر الحقل نفسه ⇒ المرشّح القديم لا يجد الصف */
           var idm = url.match(/[?&](id=eq\.[^&]+)/);
-          var vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',');
-          var vr = await RF(vurl, { headers: (init && init.headers) || {} });
+          var vurl = url.split('?')[0] + '?' + idm[1] + '&select=' + keys.join(',') + (empty ? ',updated_at' : '');
+          /* (بلاغ A/E على الأوردر 320) شرط التزامن ما انطبق ⇒ رجع بلا صفوف والمستدعي بيعيد لحاله — مو كتابة صامتة */
+          var vr = await RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' });
           if (!vr.ok) { rec.verified = 'skip'; save(); return; }
           var arr = await vr.json();
           var row = Array.isArray(arr) ? arr[0] : arr;
+          /* بس إذا النسخة لسّا هي نفسها اللي طلبناها ⇒ الشرط كان منطبق والقاعدة رفضت بصمت (RLS بيرجّع [] كمان) ⇒ منكمّل المقارنة ومنبلّغ */
+          if (empty) {
+            var um = url.match(/[?&]updated_at=(eq\.|is\.null)([^&]*)/), uq = (url.split('?')[1] || '').split('&');
+            var hit = row && um && uq.every(function (p) { return /^(id|updated_at|select)=/.test(p); }) &&
+              (um[1] === 'is.null' ? row.updated_at === null : String(row.updated_at) === decodeURIComponent(um[2]));
+            if (!hit) { rec.verified = 'skip'; rec.note = 'شرط التزامن ما انطبق — المستدعي بيعيد'; save(); return; }
+          }
           if (!row) { rec.verified = false; rec.note = 'الصف غير موجود بعد الكتابة'; save(); return; }
 
           /* (٨ ج) إنذارٌ كاذب موثَّق: PostgREST يُرجع timestamptz بصيغة «…+00:00» وأرقام numeric بذيل «.00» بينما الحمولة «…Z» و«65» —
@@ -485,13 +497,16 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
             var v = decodeURIComponent(m[2]);
             return m[1] === 'eq' ? [v] : v.replace(/^\(|\)$/g, '').split(',').map(function (s) { return s.replace(/^"|"$/g, ''); });
           };
-          var bad = keys.filter(function (k) {
+          var badOf = function () { return keys.filter(function (k) {
             if (payload[k] === null || payload[k] === undefined) return false;
             if (same(row[k], payload[k])) return false;
             var c = condOf(k);
             if (c && c.indexOf(String(row[k])) < 0) return false;
             return true;
-          });
+          }); };
+          var bad = badOf();
+          /* كتابة تانية لاحقة أو نسخة قراءة متأخّرة بتبيّن «ما تغيّر» للحظة ⇒ منعيد القراءة مرّة قبل ما نقول خطأ */
+          if (bad.length) { await new Promise(function (r) { setTimeout(r, 1500); }); var v2 = await RF(vurl, { headers: (init && init.headers) || {}, cache: 'no-store' }); if (v2.ok) { var a2 = await v2.json(); row = (Array.isArray(a2) ? a2[0] : a2) || row; bad = badOf(); } }
           /* (بلاغ المالك 16 ك١ «silent_write (cost_price)» بالمشتريات) trigger القاعدة products_china_cost بيعيد كتابة cost_price بكلفة الصين
              المحسوبة تلقائياً (gmt_china_cost) — هاد تصميم لا فشل RLS ⇒ معلومة (info) مو خطأ حرج ولا تنبيه تيليغرام. */
           var dbAdj = bad.length && /\/rest\/v1\/products\?/.test(url) && bad.every(function (k) { return k === 'cost_price'; });
@@ -3887,6 +3902,57 @@ var _gmtM_SH_D04n_5 = GMTModal.open({ bare: true, dismissible: false, id: 'intg-
   const boxMerge = (moves) => { const ids = new Set((moves || []).map((m) => String(m.id))); window.allTransfers = (window.allTransfers || []).filter((t) => !ids.has(String(t.id))).concat(moves || []); };
   const markPaid = (ids, sid, from) => { const S1 = new Set(ids.map(String)); (window.allComm || []).forEach((c) => { if (S1.has(String(c.id))) { c.approved = true; c.paid = true; c.settlement_id = sid; if (from) c.paid_from = from; } }); };
 
+  /* ══ (POS-F48 · المالك 2809 «عمولة الكاشير بالصندوق: حركة لحالها؟ — اي اكيد» · 2860) الموافقة على العمولة ⇐ بتنزل فوراً من صندوق النقطة حركة لحالها.
+     الفاتورة ما بتتغيّر: بيعة +١٠٠ ⇐ عمولتك −١٠ ⇐ لازم تسلّم ٩٠.
+     بتنزل بس إذا: الزبون دافع كامل · والصندوق بيكفّي · وعمولة مرتجع (بالسالب) بتنخصم من العمولة الجاية. غير هيك بتضلّ «إلو عند الإدارة»
+     وبتنزل لحالها مع أوّل موافقة جاية بيكفّي فيها الصندوق (الأقدم أوّل، والعمولة كاملة مو مقسّمة). فاتورة الأوردر ما إلها عمولة أصلاً (2728).
+     كلّ شي بيتقرا من القاعدة هلّق، والكتابة بـgmt_box_commit: كلّه أو ولا شي، ونفس العمولة ما بتنزل مرّتين ══ */
+  async function payCommBox(branchKey) {
+    const out = { paid: 0, left: 0, why: '', nos: [] }, bk = encodeURIComponent(branchKey);
+    if (!branchKey || !window.GMTCash) return out;
+    const [rows, trs] = await Promise.all([
+      window.sb('GET', `/rest/v1/invoice_commissions?branch_key=eq.${bk}&or=(paid.is.false,paid.is.null)&approved=is.true&select=*`),
+      window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${bk}&select=*`)]);
+    if (!Array.isArray(rows) || !Array.isArray(trs)) throw new Error('ما قدرنا نقرا العمولات والصندوق');
+    const due = rows.filter((c) => !c.paid && c.approved && !c.zeroed && !c.awaiting_collection && c.invoice_id);
+    if (!due.length) return out;
+    const invs = await window.sb('GET', `/rest/v1/invoices?branch_key=eq.${bk}&select=*`);
+    if (!Array.isArray(invs)) throw new Error('ما قدرنا نقرا الفواتير');
+    if (rows.length >= 1000 || trs.length >= 1000 || invs.length >= 1000) { out.why = 'many'; return out; }   /* القاعدة بتقصّ عند ١٠٠٠ ⇐ الصندوق ممكن ينحسب ناقص */
+    /* (2728 «الفاتورة يلي بتنربط بأوردر ما إلها عمولة») حتى لو انكتبت إلها عمولة بالإيد ⇐ ما بتنزل لحالها أبداً */
+    const iq = [...new Set(due.map((c) => String(c.invoice_id)))].join(','), ords = await window.sb('GET', `/rest/v1/gmt_orders?or=(invoice_id.in.(${iq}),linked_invoice_id.in.(${iq}))&select=id,invoice_id,linked_invoice_id`);
+    if (!Array.isArray(ords)) throw new Error('ما قدرنا نتأكّد إذا الفاتورة مربوطة بأوردر');
+    const ordInv = new Set(ords.reduce((a, o) => a.concat(String(o.invoice_id || ''), String(o.linked_invoice_id || '')), []));
+    const inv = new Map(invs.map((i) => [String(i.id), i])), G = {};
+    due.forEach((c) => { const g = G[c.invoice_id] = G[c.invoice_id] || { rows: [], net: 0, at: '', inv: inv.get(String(c.invoice_id)) }; g.rows.push(c); g.net = r2(g.net + (Number(c.amount) || 0)); const t = String(c.approved_at || c.created_at || ''); if (!g.at || t < g.at) g.at = t; });
+    const L = Object.values(G).filter((g) => Math.abs(g.net) > 0.004).sort((a, b) => a.at.localeCompare(b.at));
+    const neg = L.filter((g) => g.net < 0), pos = L.filter((g) => g.net > 0 && g.inv && !ordInv.has(String(g.inv.id)) && !/شحن/.test(g.inv.sale_type || '') && !(Number(g.inv.remaining_amount) > 0.005));
+    out.left = r2(L.reduce((t, g) => t + g.net, 0));
+    if (!pos.length) { out.why = 'unpaid'; return out; }
+    const batch = neg.length ? [pos.concat(neg)] : pos.map((g) => [g]);
+    const name = ((window.branches || []).find((x) => x.key_name === branchKey) || {}).display_name || branchKey;
+    let T = trs.slice();
+    for (const gs of batch) {
+      const pay = r2(gs.reduce((t, g) => t + g.net, 0)), x = window.GMTCash.expected(invs, T), cash = r2(x.balance != null ? x.balance : x.expected);
+      if (pay <= 0.004) { out.why = 'neg'; break; }
+      if (pay > cash + 0.004) { out.why = 'box'; break; }
+      const cr = gs.reduce((a, g) => a.concat(g.rows), []), no = gs.filter((g) => g.inv && g.net > 0).map((g) => g.inv.inv_number || '').join(' · ');
+      const one = await boxCommit({
+        op: 'comm-' + cr.map((c) => String(c.id)).sort()[0] + '-' + cr.length, branch_key: branchKey, branch_name: name, seen: boxSeen(T), allow_over: false,
+        settlement: { cashier_name: cr[0].cashier_name || null, kind: 'settlement', comm_total: pay, paid_amount: pay, withdraw_amount: 0, cash_before: cash, cash_after: r2(cash - pay), owed_after: Math.max(0, r2(out.left - pay)), invoice_count: gs.length,
+          note: 'العمولة نزلت من صندوق النقطة وقت الموافقة — فاتورة ' + no + (neg.length ? ' (بعد خصم عمولة مرتجع)' : ''), created_by: 'admin' },
+        stamp: cr.map((c) => ({ id: c.id, amount: r2(c.amount) })), paid_from: 'branch_box',
+        moves: [{ type: 'comm_box', kind: 'commission', amount: pay, note: 'عمولتك — فاتورة ' + no }] });
+      if (!one) { out.why = 'nofn'; break; }   /* الدالّة مو بالقاعدة ⇐ بتضلّ للتسوية العادية، ما منكتب نصّ شغل */
+      if (!one.dup) T = T.concat(one.moves || []);
+      cr.forEach((c) => { if (!(window.allComm || []).some((m) => String(m.id) === String(c.id))) (window.allComm = window.allComm || []).push(c); });
+      markPaid(cr.map((c) => c.id), one.settlement_id, 'branch_box'); boxMerge(one.moves);
+      out.paid = r2(out.paid + pay); out.left = r2(out.left - pay); out.nos.push(one.settlement_no);
+      if (one.dup) break;
+    }
+    return out;
+  }
+
   /* ══ الواجهة ══ */
   function open(branchKey) {
     S.branchKey = branchKey || (window.branches || [])[0]?.key_name;
@@ -4733,7 +4799,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const B = [];
     invs.forEach((i) => { if (String(i.customer_name || '').startsWith('[تدريب]')) return; const v = r2(window.GMTCash ? GMTCash.invCash(i) - (Number(i.paid_external) || 0) : Number(i.total) || 0); if (!v) return;
       const ref = Number(i.total) < 0 || i.is_refund || String(i.sale_type || '').includes('مرتجع');
-      B.push({ id: 'i' + i.id, src: 'inv', by: i.cashier_name || '', ext: r2(i.paid_external), total: Number(i.total) || 0, st: i.sale_type || '', at: String(i.created_at || ''), cat: ref ? 'refund' : 'sale', t: (ref ? '↩️ مرتجع ' : '🧾 مبيع ') + invShort(i.inv_number) + (i.sale_type && !ref ? ' · ' + i.sale_type : '') + (Number(i.total) && Math.abs(Number(i.total) - v) > 0.009 && !ref ? ' (من ' + Number(i.total).toFixed(2) + ')' : ''), full: i.inv_number || '', eff: v, inv: i.id }); });
+      B.push({ id: 'i' + i.id, src: 'inv', inv: String(i.id), nm: i.customer_name || '', by: i.cashier_name || '', ext: r2(i.paid_external), total: Number(i.total) || 0, st: i.sale_type || '', at: String(i.created_at || ''), cat: ref ? 'refund' : 'sale', t: (ref ? '↩️ مرتجع ' : '🧾 مبيع ') + invShort(i.inv_number) + (i.sale_type && !ref ? ' · ' + i.sale_type : '') + (Number(i.total) && Math.abs(Number(i.total) - v) > 0.009 && !ref ? ' (من ' + Number(i.total).toFixed(2) + ')' : ''), full: i.inv_number || '', eff: v, inv: i.id }); });
     const byId = {}; trans.forEach((t) => { if (t.id != null) byId[t.id] = t; });
     /* (POS-S01k/m) زرّ «↩️ عكس» بيكتب kind='reversal:<id>' بلا reversed_of ⇐ الاتنين لازم ينقروا، وإلّا الأصل بيضلّ «سحب» وعكسه «تصحيح» لحاله.
        المطابقة تامّة (البادئة بس لمعرّف uuid مقصوص ≥٨ حروف — كانت «1» تطابق «12»). تصنيف عرض بس: الرصيد من GMTCash.effect ما بيتأثّر */
@@ -5069,8 +5135,9 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   function cashSay(x, self) {
     const no = x.src === 'inv' ? invShort(x.full) : '';
     if (x.cat === 'void') return (x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + ' — ما وصلت' : 'حركة مرفوضة') + ' (ما انحسبت)';
-    if (x.cat === 'sale') return (self ? 'بعت' : 'باع') + ' — فاتورة ' + no;
-    if (x.cat === 'refund') return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no;
+    const nm = x.nm ? ' · ' + x.nm : '';   /* (seq 2854) «ليش الفواتير ما لها أسامي» */
+    if (x.cat === 'sale') return (self ? 'بعت' : 'باع') + ' — فاتورة ' + no + nm;
+    if (x.cat === 'refund') return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no + nm;
     if (x.cat === 'fix') return x.base === 'fix' ? (x.loose ? 'تصحيح حركة من فترة سابقة' : 'تصحيح — رجع مبلغ حركة غلط') : 'حركة غلط انعكست';
     if (x.cat === 'wd') return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق';
     if (x.cat === 'comm') return self ? 'أخدت عمولتك من الصندوق' : 'أخد عمولته من الصندوق';
@@ -5083,8 +5150,9 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   function cashMore(x, self) {
     const L = [], add = (k, v, ltr) => { if (v) L.push('<div><span style="color:#64748b;">' + k + ':</span> <b' + (ltr ? ' dir="ltr"' : '') + '>' + esc(v) + '</b></div>'); };
     const d = new Date(x.at); if (!isNaN(d)) add('الوقت', d.toLocaleString('en-GB', { timeZone: 'Asia/Damascus', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }), 1);
-    if (x.src === 'inv') { add('رقم الفاتورة', x.full, 1); add('طريقة البيع', x.st); if (Math.abs(x.total - x.eff) > 0.009) add('مجموع الفاتورة', cashMoney(x.total), 1); if (x.ext > 0.004) add('منها دخل حساب الشركة مو الدرج', cashMoney(x.ext), 1); add('البائع', x.by); }
+    if (x.src === 'inv') { add('رقم الفاتورة', x.full, 1); add('الزبون', x.nm); add('طريقة البيع', x.st); if (Math.abs(x.total - x.eff) > 0.009) add('مجموع الفاتورة', cashMoney(x.total), 1); if (x.ext > 0.004) add('منها دخل حساب الشركة مو الدرج', cashMoney(x.ext), 1); add('البائع', x.by); }
     else { add('رقم التقفيل', x.no, 1); add('الطريقة', x.method); add('مين سجّلها', x.sent ? (self ? 'أنت' : 'الموظّف') + (x.by ? ' (' + x.by + ')' : '') : 'الإدارة'); if (x.cat === 'void') add('المبلغ', cashMoney(x.amount), 1); add('ملاحظة', x.note); }
+    if (x.src === 'inv' && x.inv && typeof window.posViewInvoice === 'function') L.push('<button type="button" data-cash-inv="' + esc(x.inv) + '" style="margin-top:6px;width:100%;min-height:42px;border:1.5px solid #1d4ed8;background:#eff6ff;color:#1d4ed8;border-radius:10px;font:inherit;font-weight:900;cursor:pointer;">🧾 عرض الفاتورة</button>');
     return L.join('');
   }
   function cashHtml(R, opt) {
@@ -5136,6 +5204,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       on('[data-cash-row]', (x) => { const k = x.dataset.cashRow; opt.open = opt.open === k ? '' : k; paint(); const b = [...host.querySelectorAll('[data-cash-row]')].find((y) => y.dataset.cashRow === k); if (b) b.focus({ preventScroll: true }); });
       host.querySelectorAll('[data-steps]').forEach((x) => { x.ontoggle = () => { opt.stepsOpen = x.open; }; });
       on('[data-cash-fix]', () => { opt.fix = !opt.fix; paint(); });
+      on('[data-cash-inv]', (x) => window.posViewInvoice(x.dataset.cashInv));
       on('[data-cash-morebtn]', () => { opt.limit = (opt.limit || 60) + 60; paint(); });
       on('[data-cash-full]', () => opt.onFull()); on('[data-cash-refresh]', () => opt.onRefresh()); on('[data-cash-x]', () => opt.onClose());
     };
@@ -5238,7 +5307,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   document.addEventListener('keydown', (e) => { const x = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-acct-open][role="button"]') && e.target; if (x) { e.preventDefault(); x.click(); } });
   document.addEventListener('click', (e) => { const x = e.target.closest && e.target.closest('[data-acct-open]'); if (!x) return; const k = x.getAttribute('data-acct-open');
     if (k && k !== 'all') return openStatement(k); const s = document.getElementById('ov-acct'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  window.GMTSettlements = { boardSection, boardData, overAsk, stepsRows, open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, cashMount, cashHtml, cashView, closeDrift, driftHtml, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
+  window.GMTSettlements = { payCommBox, boardSection, boardData, overAsk, stepsRows, open, statement, statementRows, acctOf, acctSection, openStatement, lockState, statementCore, statementMonth, weekOf, statementHtml, statementMount, statementPrint, monthName, cashMount, cashHtml, cashView, closeDrift, driftHtml, doSettle, doWithdraw, paySingle, compute, stampPay, rejectSent, sentRows, reverseMove, closePeriod, periodSummary, loadLocks };
 
   /* ══ زر عائم بالأدمن ══ */
   function mount() {
@@ -7642,7 +7711,7 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
   }
 
   /* كتابة السجل — لا تُبتلع الأخطاء بصمت (نمط P4) */
-  async function log(e) {
+  function rowOf(e) {
     const row = {
       at: (global.GMTClock && global.GMTClock.iso) ? global.GMTClock.iso() : new Date().toISOString(), actor: actor(), page: page(),
       action: e.action || 'manual_edit', entity: e.entity || null,
@@ -7659,6 +7728,30 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
       var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
       row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
     } catch (_) {}
+    return row;
+  }
+  /* (سجلّ الأخطاء «نفس عملية الكتابة تكرّرت» · gmt_audit) كلّ حقل كان طلب لحاله بنفس اللحظة ⇒ السطور اللي بتجي سوا بتروح بطلب واحد.
+     القاعدة رفضت الدفعة (400) ⇒ ما انكتب منها شي ⇒ كلّ سطر لحاله حتى سطر غلط ما يضيّع الباقي · انقطاع/5xx ⇒ ما منعيد (ممكن تكون انكتبت) */
+  let batch = null;
+  function log(e) {
+    let row; try { row = rowOf(e); } catch (err) { return Promise.reject(err); }
+    if (!batch) {
+      const b = batch = { rows: [], p: null };
+      b.p = Promise.resolve().then(async () => {
+        batch = null;
+        if (b.rows.length < 2) return [await post(b.rows[0])];
+        const ok = await post(b.rows, true);
+        if (ok !== null) return b.rows.map(() => ok);
+        const out = []; for (const r of b.rows) out.push(await post(r));
+        return out;
+      });
+    }
+    const b = batch, i = b.rows.push(row) - 1;
+    return b.p.then((a) => a[i]);
+  }
+  /* (INV-F82) عدّة سطور بطلب واحد: حفظ ٢٠ سعر كان ٦٠ طلب للسجلّ */
+  async function logMany(list) { return list && list.length ? post(list.map(rowOf)) : true; }
+  async function post(row, quiet) {
     const { url, key } = creds();
     if (!url || !key) { console.error('[GMTAudit] لا مفاتيح قاعدة — لم يُسجَّل:', row); return false; }
     try {
@@ -7668,6 +7761,7 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
         body: JSON.stringify(row)
       });
       if (!r.ok) {
+        if (quiet && r.status === 400) return null;   /* دفعة مرفوضة: بتنعاد سطر سطر، والتنبيه من هناك */
         const d = await r.text().catch(() => '');
         console.error('[GMTAudit] فشل التسجيل', r.status, d);
         alert('⚠️ لم يُحفَظ سجلّ التدقيق (' + r.status + ').\nالتعديل قد يكون تمّ، لكن أثره غير مسجَّل.\n' +
@@ -7718,13 +7812,13 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     } catch (_) { return []; }
   }
 
-  global.GMTAudit = { require: require_, log, recent, isUnlocked: () => (Date.now() - unlockedAt) < SESSION_MS };
+  global.GMTAudit = { require: require_, log, logMany, recent, isUnlocked: () => (Date.now() - unlockedAt) < SESSION_MS };
 })(window);
 
 
 /* ── gmt-topbar-stack.js ── */
 ;/* ═══════════════════════════════════════════════════════════════════════════
-   �top مُرتِّب الأشرطة العلوية   (2026-08-22)   [نمط P8]
+   top مُرتِّب الأشرطة العلوية   (2026-08-22)   [نمط P8]
 
    المشكلة (بلاغ المالك): «الأشرطة العلوية فوق بعضها … كأنها إعلانات مزعجة».
    السبب: كل أداة تزرع شريطها بـ position:fixed; top:0 دون علم بالأخريات

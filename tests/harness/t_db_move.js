@@ -67,5 +67,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(w.db[B].rows.join() === 'o,t' && w.db[A].rows.join() === 'x,i,r' && w.calls[0].key === 'KB' && w.calls[0].auth === 'Bearer KB', 'الأوردرات لقاعدتها والفواتير بمكانها، بلا ما تتغيّر ولا صفحة');
   w.db[A].gate = { url: 'https://' + 'c'.repeat(20) + '.supabase.co', key: 'KC' }; KEY['https://' + 'c'.repeat(20) + '.supabase.co'] = 'KC'; w.db['https://' + 'c'.repeat(20) + '.supabase.co'] = { rows: [], frozen: false, to: null };
   await w.post(A, 'j'); await w.g.fetch(A + '/rest/v1/gmt_orders', { method: 'POST', headers: hd, body: 'o2' }); ok(w.db['https://' + 'c'.repeat(20) + '.supabase.co'].rows.join() === 'j' && w.db[B].rows.join() === 'o,t,o2', 'وإذا الأساسية بدّلت، الأوردرات بتضلّ على قاعدتها');
+  w = world(); const f0 = w.db[A]; w.g.fetch && (f0.rows = []); const g2 = { Headers, Request, DOMException, setTimeout, clearTimeout, localStorage: { getItem: () => null, setItem() {} }, document: null, st: 402 }; g2.fetch = async () => new Response('{"message":"restricted"}', { status: g2.st }); g2.window = g2; vm.runInNewContext(src, g2);
+  const kind = async (st, p) => { g2.st = st; return g2.fetch(A + p, { method: 'POST', headers: { apikey: 'KA' }, body: '1' }).then(r => r.status, e => e.name + ':' + /^Failed to fetch/.test(e.message)); };
+  ok(await kind(402, '/rest/v1/invoices') === 'TypeError:true' && await kind(540, '/rest/v1/invoices') === 'TypeError:true' && await kind(409, '/rest/v1/invoices') === 409 && await kind(500, '/rest/v1/invoices') === 500 && await kind(402, '/functions/v1/x') === 402, 'القاعدة مقيّدة = انقطاع نت (والأخطاء العادية متل ما هي)');
   console.log(fail ? `FAIL ${fail} / ${n}` : `ALL PASS (${n})`); process.exit(fail ? 1 : 0);
 })();

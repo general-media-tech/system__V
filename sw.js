@@ -18,7 +18,7 @@
       ⇒ غيّر VERSION في كل نشر، وسيُعرض إشعار تحديث تلقائياً.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-const VERSION = 'gmt-v20261215b1517';       // ⬅️ غيّره في كل نشر
+const VERSION = 'gmt-v20261215b2224';       // ⬅️ غيّره في كل نشر
 const LIBS    = VERSION + '-libs';
 /* (22 ت1 · TASK-0122) ملفّات قارئ الإيصال (lib/ocr: نواة التعرّف ٣٫٩ م.ب + نموذج العربية ١٫٧ م.ب) — كانت «الشبكة أوّلاً» مثل
    صفحات الموقع، فتُطلب من الشبكة في كل فتحة صفحة (بطيءٌ على اتّصالٍ ضعيف). محتواها ثابتٌ لاسمها (tesseract.js 7.0.0)
@@ -52,6 +52,12 @@ const PAGES = 'gmt-pages';             // ⚠️ بلا رقم إصدار — ع
    القاعدة الصارمة أعلاه للبيانات المالية تبقى كما هي) تُحفظ على الجهاز بعد أوّل تنزيل: تُعرض فوراً من الجهاز، وتُجدَّد في
    الخلفية مرّة كلّ ٧ أيام فقط · وتظهر حتى لو توقّفت القاعدة. الاسم ثابت (لا يُمسح مع النشر) · سقف ١٥٠٠ صورة. */
 const IMGS = 'gmt-imgs';
+/* (POS-F52) guarantee.html صفحتين بوحدة: شهادة الزبون ما بتتخزّن على جهازه، وتسجيل الكفالة عند الموظّف لازم يفتح بلا إنترنت.
+   علامة «جهاز موظّف» = انفتحت عليه نقطة البيع أو الأوردرات أو الجرد. الزبون ما بيمرّ بهالصفحات. */
+const STAFF = 'gmt-staff';
+const STAFF_PAGE_RE = /(^|\/)(pos|orders|inventory)\.html$/i;
+const GUAR = (u) => (/(^|\/)guarantee\.html$/i.test(u.pathname) && !u.searchParams.has('w'))
+  || /(أماكن_الوصول|%D8%A3%D9%85%D8%A7%D9%83%D9%86_%D8%A7%D9%84%D9%88%D8%B5%D9%88%D9%84)\.html$/i.test(u.pathname);
 const IMG_MAX = 1500, IMG_TTL = 7 * 864e5;
 /* (9 ت2 · المالك seq 598 «معظم الصور اختفت أو صارت رمادية … خاصّة البوسترات») بعد نقل الصور إلى GitHub (img/p) صارت من نفس الموقع
    فوقعت في فرع «ملفّات الموقع»: تُسأل الشبكةَ في كلّ فتحة (مئات الطلبات · رمادي حتى تردّ على اتّصال ضعيف) وتُخزَّن بلا سقف في كاش
@@ -100,7 +106,7 @@ const CORE = [
   './gmt-theme.css', './lib/tailwind.css',
   './gmt-config.js', './gmt-core.js', './gmt-staff.js', './gmt-sync.js',
   './gmt-image-guard.js', './gmt-warmup.js', './gmt-hints.js',
-  './gmt-brand.js', './gmt-auth.js', './gmt-pwa.js', './gmt-updater.js',
+  './gmt-brand.js', './gmt-auth.js', './gmt-pwa.js', './gmt-cine.js', './gmt-updater.js',
   './manifest.json',
   /* (2026-10-04 ي) الواجهةُ الرئيسيّة الجديدة تحتاجها لتفتح بلا إنترنت */
   './gmt-ui.css', './gmt-tools.js', './gmt-account.js', './gmt-icons.js', './gmt-home.js', './gmt-ask.js',
@@ -201,7 +207,7 @@ self.addEventListener('activate', (e) => {
     /* نحذف كاشات المكتبات القديمة فقط — وكاش الصفحات يبقى.
        (كان الحذف يشمل الصفحات، فيفقد المستخدم كل ما خزّنه مع كل نشرة.) */
     await Promise.all(keys
-      .filter(k => k !== PAGES && k !== OCR && k !== IMGS && k !== 'gmt-push-state' && !k.startsWith(VERSION))
+      .filter(k => k !== PAGES && k !== OCR && k !== IMGS && k !== STAFF && k !== 'gmt-push-state' && !k.startsWith(VERSION))
       .map(k => caches.delete(k)));
     /* (seq 598) صور img/p التي دخلت كاش الصفحات خطأً ⇒ تُحذف منه (تحرير تخزين الجهاز) */
     try { const pc = await caches.open(PAGES); for (const r of await pc.keys()) if (/\/img\/p\//.test(r.url)) await pc.delete(r); await pruneVers(pc); } catch (_) {}
@@ -310,6 +316,16 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;                       // الكتابة لا تُعترض أبداً
   if (req.headers.has('range')) return;                   // (١٨ ت1) طلبات الفيديو/الصوت الجزئية (206) للمتصفّح نفسه — الكاش لا يقبل 206 وسفاري يحتاجها كما هي
   const url = new URL(req.url);
+  if (req.mode === 'navigate' && url.origin === location.origin && STAFF_PAGE_RE.test(url.pathname)) e.waitUntil(caches.open(STAFF).catch(() => {}));
+  let guar = false; try { guar = req.mode === 'navigate' ? url.origin === location.origin && GUAR(url) : !!req.referrer && new URL(req.referrer).origin === location.origin && GUAR(new URL(req.referrer)); } catch (_) {}
+  if (guar) {
+    e.respondWith((async () => {
+      if (!(await caches.has(STAFF))) return fetch(req);
+      try { const res = await fetch(req); if (res && res.ok && url.origin === location.origin) (await caches.open(PAGES)).put(req, res.clone()); return res; }
+      catch (err) { return (await caches.match(req)) || (await caches.match(req, { ignoreSearch: true })) || Response.error(); }
+    })());
+    return;
+  }
   if (isPublicReq(req, url)) return;                      // (TASK-0358) صفحة زبون: شبكة عادية — لا تخزين على جهازه
 
   /* صور المنتجات: من الجهاز أوّلاً (انظر IMGS أعلاه) */

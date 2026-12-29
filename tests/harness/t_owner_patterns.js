@@ -81,7 +81,7 @@ ok(/GMTPoPay\.setCostState/.test(adm), 'P9: «✅ تسجيل الدفع» بال
   ok(!emo.length && !/linear-gradient/.test(ui) && /logo\.jpg/.test(ui) && /#D5001C/.test(ui), 'P15: شاشة «مرحباً بك» للزبون: بلا إيموجي ولا تدرّجات · فيها الشعار ولون الهويّة (seq B1300)' + (emo.length ? ' — ' + emo.slice(0, 5).join(' ') : '')); }
 /* P15 (B1327): شاشات الزبون الجديدة كمان (رشّح لصديق) — بلا إيموجي · ولون الهويّة · ونصوصها فصحى (اللهجة للموظّفين بس) */
 { const DIA = /(^|[\s'(«])(بي[ء-ي]{2,}|لمّا|لما|هلّق|هلق|شو|منشان|بدّك|صاحبك|أصحابك|بتوصل|انتسخ|إلهم)(?=[\s.،:)»']|$)/;
-  for (const f of ['gmt-store-ref.js', 'gmt-store-account.js']) {
+  for (const f of ['gmt-store-ref.js', 'gmt-store-account.js', 'gmt-store-verify.js']) {
     const src = read(f), strs = (src.match(/'(?:[^'\\\n]|\\.)*'/g) || []).filter(x => /[ء-ي]/.test(x));
     const emo = strs.join(' ').match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [], dia = strs.filter(x => DIA.test(x));
     ok(!emo.length && !dia.length && /#D5001C/.test(src) && !/linear-gradient/.test(src), 'P15: ' + f + ' (شاشة للزبون): فصحى رسمية بلا إيموجي (seq B1300 · B1327)' + (dia.length ? ' — لهجة: ' + dia.slice(0, 3).join(' | ') : '') + (emo.length ? ' — ' + emo.join(' ') : ''));
@@ -173,7 +173,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
    ⇐ ما في رفع جديد بيتسرّب بصمت. القائمة = حالة ٩ ك١ ٢٠٢٦. ── */
 { const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..', '..');
   const KNOWN = ['admin_site.html', 'inventory.html', 'orders.html', 'pos.html', 'purchase.html', 'store.html', 'ما_يجب_شراؤه.html', 'gmt-buyplans.js', 'gmt-euparcels.js', 'gmt-inbound.js', 'gmt-packages.js', 'gmt-photoboard.js', 'gmt-podocs.js', 'gmt-signpad.js', 'gmt-staff.js', 'gmt-store-sync.js', 'admin_store.html', 'gmt-enrich-queue.js',
-    'gmt-blind.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */
+    'gmt-blind.js', 'gmt-offline-ops.js'];   /* (LNS-F53) صورة قطعة مو معروفة بالجرد: ١٠٠٠px · ٣ صور عالأكتر · stocktake/<الفرع-الجرد>/ (مجلّد لحاله ⇐ بينمسح بعد اعتماد الجرد) · ما بتنسخ للموقع */   /* (POS-F53) gmt-offline-ops: نفس إيصال «بعت للإدارة» (po-docs/po/cash-<الفرع>/) — بينرفع مرّة وحدة بس متأخّر إذا انحفظ بلا نت */
   const re = /storage\/v1\/object\/(?!public|sign|list|info)|\.storage\.from\([^)]*\)\.upload\(|\bstorage\b[^\n]{0,80}\.upload\(/;
   const now = fs.readdirSync(R).filter(f => /^(.*\.html|gmt-.*\.js)$/.test(f)).filter(f => { try { return re.test(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return false; } });
   const extra = now.filter(f => KNOWN.indexOf(f) < 0);
@@ -370,7 +370,7 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 
 /* ── P73 (seq 2403 · «ممنوع ممنوع هذا الكلام العامي… كلام قوي وقانوني»): نصوص الزبون بالمتجر والكفالة بلا عامية ── */
 { const W = /(?<![\u0600-\u06FF])(شو|هلّ?ق|ليش|بدّك|بدّي|بدّنا|ما في|ما عنا|فيك|هيك|هالكود|هالعرض|هالطلب|كتير|منيح|لحتى|مشان|إلك|إلنا|تاني|خلصت|اكبس|كبوس|خبّرنا|ومن[أجب][\u0600-\u06FF]{3,}|بيضلّ|بتشوفه|بيركب|انستعمل|من هون|ياه)(?![\u0600-\u06FF])/;
-  const bad = []; for (const f of ['store.html', 'gmt-store-info.js', 'gmt-store-account.js', 'gmt-store-cat.js', 'gmt-studio.js', 'gmt-camfinder.js', 'gmt-shop-assistant.js', 'track_order.html', 'guarantee.html']) {
+  const bad = []; for (const f of ['store.html', 'gmt-store-info.js', 'gmt-store-account.js', 'gmt-store-verify.js', 'gmt-store-cat.js', 'gmt-studio.js', 'gmt-camfinder.js', 'gmt-shop-assistant.js', 'track_order.html', 'guarantee.html']) {
     const t = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, ''));
     t.split('\n').forEach((l, i) => { for (const m of l.replace(/(^|[\s;{}])\/\/.*$/, '$1').matchAll(/(["'`>])([^"'`<>]*[\u0600-\u06FF][^"'`<>]*)/g)) { const w = m[2].match(W); if (w && !/console\.\w+\($/.test(l.slice(0, m.index))) bad.push(f + ':' + (i + 1) + ' «' + w[1] + '»'); } }); }
   ok(!bad.length, 'P73: كلام عامي بنصّ بيشوفه الزبون: ' + bad.slice(0, 8).join(' · ') + (bad.length > 8 ? ' … ' + bad.length : '')); }
@@ -384,5 +384,24 @@ ok(!silent.length, 'P10: ما في دالّة فتح بترجع بصمت لمّ�
 /* ── P74 (C2615): صورة فيها أرقام ⇐ الأرقام بتنكتب بنفس الدور (الأرشيف الخاصّ للكتابة بس — ما حدا بيرجع يقراه) */
 { const cm = fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ms = fs.readFileSync(path.join(ROOT, 'tools/owner_media_sync.py'), 'utf8');
   ok(/C2615[^\n]*gmt_serials[^\n]*بنفس الدور/.test(cm) && /C2615/.test(ms), 'P74: صورة فيها أرقام ⇐ بتنكتب بنفس الدور (CLAUDE.md 6ق + تذكير أداة الرفع)'); }
+
+/* ── P76 (seq 2922 · 2925 «كلّ ما كان فيه هيك سبب بتصيد هذا النمط»): شغل محفوظ بجهاز واحد ⇒ ما بيطلع على باقي أجهزة الحساب.
+   أيّ نصّ «على هذا الجهاز فقط» بملفّ جديد لازم يتزامن (متل GMTPrint.queue.cloud) أو ينضاف هون مع سببه ── */
+{ const WHY = { 'gmt-print-groups.js': 'PRT-F92 بالخطّة' }; const dir = path.join(ROOT), bad = [];
+  fs.readdirSync(dir).filter(f => /^gmt-print.*\.js$|^gmt-labels\.js$|^labels\.html$/.test(f) && !WHY[f]).forEach(f => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); if (/محفوظة على هذا الجهاز فقط|تُحفظ على هذا الجهاز فقط/.test(t)) bad.push(f); });
+  const q = fs.readFileSync(path.join(ROOT, 'gmt-print-queue.js'), 'utf8');
+  ok(!bad.length && /print_jobs_/.test(q) && /cloud\.soon\(\)/.test(q), 'P76: شغل طباعة محبوس بجهاز واحد: ' + bad.join(' · ')); }
+
+/* ── P77 (المالك ٢٧ ك١ «عم غير العملة عم تضل بالدولار … صيد هذا النمط بكل مكان لما نحول العملات حتى بالمتجر»):
+   نصّ بيوصل للزبون (فاتورة · واتساب · إشعار سعر) وفيه رمز الدولار ثابت ⇐ لازم يمرّ على دالّة العملة */
+{ const st = read('store.html'), or = read('orders.html'), tp = read('gmt-invoice-tpl.js'), bad = [];
+  st.split('\n').forEach((l, i) => { if (!/CONFIG\.CURRENCY|\) \+ '\$'/.test(l) || /^\s*(\/\/|\/\*|\*)/.test(l)) return;
+    if (/storeCur\(\)|_syp \?/.test(l) || /return \(pid \? centShow/.test(l) || /\bmsg ?\+=/.test(l)) return;   /* msg = تيليغرام الموظّفين بالدولار */
+    bad.push('store.html:' + (i + 1)); });
+  const sh = tp.slice(tp.indexOf('function storeHTML('), tp.indexOf('function quoteHTML('));
+  if (/currency: 'دولار/.test(sh)) bad.push('قالب فاتورة المتجر: عملة ثابتة');
+  if (!/autoPrint: true, cur \}/.test(or) || !/autoPrint: false, cur:/.test(or)) bad.push('orders.html: فاتورة طلب المتجر بلا عملة');
+  if (!/syp: syp,/.test(st)) bad.push('store.html: الفاتورة بلا أرقام الليرة');
+  ok(!bad.length, 'P77: رمز دولار ثابت بنصّ للزبون رغم تبديل العملة: ' + bad.join(' · ')); }
 
 console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

@@ -28,6 +28,12 @@ const D = window.GMTDebts;
   { const h = D._docHTML(Object.assign({}, d1, { person_name: 'صفاء <i>', phone: '0999', due_date: '2026-12-30' }), ev.filter(e => e.debt_id === 'a'));
     ok(h.includes('70.00$') && h.includes('30.00$') && (h.match(/40\.00\$/g) || []).length === 2 && !h.includes('10.00$') && h.includes('صفاء &lt;i&gt;') && /مترتّب للشركة بذمّة/.test(h) && !/undefined|null|NaN/.test(h), 'سند الدين: أصل 70 · دفعة 30 · باقي 40 · بلا المعكوسة');
     ok(/مترتّب على الشركة لصالح/.test(D._docHTML(d2, [])) && /مسدَّد بالكامل/.test(D._docHTML(d3, [])), 'السند بالاتجاهين والمسدَّد'); }
+  // (ACC-F03b) كشف الشخص: نفس أرقام الشاشة · المعكوسة ما بتنطبع · فصحى · بلا ملاحظات داخلية ولا الصندوق
+  { const sale = { src: 'sale', id: 's1', direction: 'owed_to_me', person_name: 'صفاء', amount: 200, remaining: 150, _paid: 50, created_at: '2026-12-01T10:00:00Z', ref: '#77', note: '📞 0999' };
+    const X = { ds: [Object.assign({}, d1, { note: 'سرّ داخلي' }), d2, sale], p: { name: 'صفاء <i>', owedMe: 190, iOwe: 20, net: 170 }, evs: ev.map(e => ({ e, d: e.debt_id === 'a' ? d1 : d2 })) }, h = D._personHTML(X), pays = h.split('data-st="pays"')[1] || '';
+    ok(/190\.00\$/.test(h) && /20\.00\$/.test(h) && /170\.00\$<\/span> \(لصالح الشركة/.test(h) && h.includes('#77') && h.includes('150.00$') && h.includes('صفاء &lt;i&gt;') && !/undefined|null|NaN/.test(h), 'كشف الشخص: نفس الملخّص، والدين والفاتورة بجدولها');
+    ok(pays.includes('30.00$') && !pays.includes('10.00$') && !/سرّ داخلي|0999|صندوق|إلي عنده|إلو/.test(h), 'الدفعة المعكوسة والملاحظات الداخلية ما بتنطبع، واللغة رسمية');
+    ok(/50\.00\$<\/span> \(لصالح صفاء/.test(D._personHTML({ ds: [d2], p: { name: 'صفاء', owedMe: 0, iOwe: 50, net: -50 }, evs: [] })) && !/-50|−50/.test(D._personHTML({ ds: [d2], p: { name: 'صفاء', owedMe: 0, iOwe: 50, net: -50 }, evs: [] })), 'إلو عنّا ⇒ مكتوب لصالح مين، بلا سالب'); if (process.env.SHOT) require('fs').writeFileSync(process.env.SHOT + '/person.html', h); }
   // (F1ج · A1196) أوردرات الشحن بانتظار التحصيل: المشحونة/الواصلة بس · المبلغ = المراد تحصيله · بلا المحذوفة
   const ORD = [{ id: 1, status: 'shipped', price: 100, collect_amount: 87, shipping_company: 'الحضارة', serial_code: 'S-1', name: 'زبون' },
                { id: 2, status: 'delivered', price: 3000, collect_amount: null, shipping_company: '', ship_from_office: 'المفتي', transfer_state: 'asked' },
@@ -55,14 +61,14 @@ const D = window.GMTDebts;
       { id: 9302, inv_number: 'PO-2026-9302', inv_type: 'instant', status: 'arrived', supplier: 'تسوية حلب — قائمة', total_amount: 500, cash_payment: 0, items_snapshot: [], created_at: '2026-11-21T10:00:00Z' }]);
     await H.call('/rest/v1/invoices', [{ inv_number: 'S-777', branch_key: 'haleb', branch_name: 'حلب', total: 50, remaining_amount: 50, payment_status: 'partial', sale_type: 'آجل (شحن)', customer_name: 'زبون آجل', created_at: '2026-11-25T10:00:00Z' }]);
     const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, w: W, h: W < 500 ? 844 : 900, mobile: W < 500, wait: 6000 });
-    await pg.evaluate(() => switchTab('debts')); await pg.waitForTimeout(700);
+    await pg.evaluate(() => switchTab('debts', 'fin')); await pg.waitForTimeout(700);
     const t0 = await pg.evaluate(() => ({ owed: (document.querySelector('[data-gd-tot-owed]') || {}).textContent, iowe: (document.querySelector('[data-gd-tot-iowe]') || {}).textContent, n: document.querySelectorAll('[data-debt-row]').length }));
     ok(t0.owed === '120.00$' && t0.iowe === '2400.00$' && t0.n === 4, W + ': التبويب: إلي عندن 70 + فاتورة بيع آجل 50 · إلن عندي 2300 + فاتورة شراء 100 (التسوية مستثناة) · ٤ سطور: ' + JSON.stringify(t0));
     const srcs = await pg.evaluate(() => [...document.querySelectorAll('[data-debt-row]')].map(r => r.getAttribute('data-debt-src') || 'manual').sort().join(','));
     ok(srcs === 'manual,manual,purchase,sale', W + ': (A1197) فواتير البيع والشراء بالدين بنفس التبويب: ' + srcs);
     await pg.selectOption('[data-gd-src]', 'purchase'); await pg.waitForTimeout(250);
     const fp = await pg.evaluate(() => [...document.querySelectorAll('[data-debt-row]')].map(r => r.innerText.replace(/\s+/g, ' ')));
-    ok(fp.length === 1 && /مورّد بالدين/.test(fp[0]) && /PO-2026-9301/.test(fp[0]) && /دفعة للمورّد/.test(fp[0]), W + ': فلتر «فواتير شراء» ⇐ الفاتورة بزرّ دفعة للمورّد');
+    ok(fp.length === 1 && /مورّد بالدين/.test(fp[0]) && / \d+\/\d+\/\d{4}/.test(fp[0]) && !/PO-2026-9301/.test(fp[0]) && /دفعة للمورّد/.test(fp[0]), W + ': فلتر «فواتير شراء» ⇐ الفاتورة بزرّ دفعة للمورّد');
     await pg.click('[data-debt-src="purchase"] [data-gd-inv]'); await pg.waitForTimeout(500);
     ok(await pg.evaluate(() => !!document.getElementById('gmt-popay')), W + ': زرّ الدفعة بيفتح نافذة دفعات الفاتورة نفسها (GMTPoPay)');
     await pg.evaluate(() => { const w = document.getElementById('gmt-popay'); w && w.remove(); });
@@ -108,7 +114,7 @@ const D = window.GMTDebts;
     ok(hscroll <= 1, W + ': لا تمرير أفقي');
     const real = errs.filter(e => !/status of (400|401|404|406|503)|Failed to load resource|favicon/.test(e));
     ok(!real.length, W + ': لا أخطاء JS ' + real.slice(0, 2).join(' / '));
-    { await pg.evaluate(() => switchTab('debts')); await pg.waitForSelector('[data-gd-q]'); await pg.fill('[data-gd-q]', ''); await new Promise(r => setTimeout(r, 400)); await pg.evaluate(() => { window.__doc = []; window.open = () => ({ closed: false, focus() {}, print() {}, document: { open() {}, close() {}, write(h) { window.__doc.push(h); } } }); const b = document.querySelector('[data-gd-doc]'); if (b) b.click(); }); await new Promise(r => setTimeout(r, 400));
+    { await pg.evaluate(() => switchTab('debts', 'fin')); await pg.waitForSelector('[data-gd-q]'); await pg.fill('[data-gd-q]', ''); await new Promise(r => setTimeout(r, 400)); await pg.evaluate(() => { window.__doc = []; window.open = () => ({ closed: false, focus() {}, print() {}, document: { open() {}, close() {}, write(h) { window.__doc.push(h); } } }); const b = document.querySelector('[data-gd-doc]'); if (b) b.click(); }); await new Promise(r => setTimeout(r, 400));
       const h = await pg.evaluate(() => window.__doc[0] || ''); ok(/سند دين/.test(h) && /التوقيع/.test(h), W + ': «⋯» ⇐ «🖨️ سند الدين» بيطبعه'); if (process.env.SHOT && W < 500) { const p2 = await pg.context().newPage(); await p2.setViewportSize({ width: 1000, height: 1250 }); await p2.goto('http://127.0.0.1:' + (process.env.BASE_PORT || 8765) + '/css/style.css'); await p2.setContent(h); await new Promise(r => setTimeout(r, 700)); await p2.screenshot({ path: process.env.SHOT + '/debt.png' }); await pg.screenshot({ path: process.env.SHOT + '/debtui.png' }); } }
     await browser.close();
   }

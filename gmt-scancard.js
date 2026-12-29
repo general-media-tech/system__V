@@ -57,7 +57,7 @@
   }
   function pActs(p, code) {
     return [a('بيعه', 'pos.html?scan=' + E(code), 1, 'data-sc-sell="' + esc(code) + '"')].concat(can('inventory.html') ? [a('افتحه بالجرد', 'inventory.html?pid=' + E(p.id), 0, 'data-sc-pid="' + esc(p.id) + '"'), a('حركته', 'inventory.html?view=mov&pid=' + E(p.id))] : [],
-      p.barcode ? ['<button type="button" style="' + WH + '" data-sc-find="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">دوّر على متلها بالكاميرا</button>', '<button type="button" style="' + WH + '" data-sc-print="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">اطبع باركوده</button>'] : []);
+      p.barcode ? ['<button type="button" style="' + WH + '" data-sc-find="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">دوّر على متلها بالكاميرا</button>', '<button type="button" style="' + WH + '" data-sc-print="' + esc(p.barcode) + '" data-nm="' + esc(p.name) + '">اطبع باركوده</button>'] : [], ['<button type="button" style="' + WH + '" data-sc-rel="' + esc(p.id) + '">شبكة العلاقات</button>']);
   }
   function rowOf(p) { return { pid: String(p.id), barcode: p.barcode || '', name: p.name || '', img: p.image_url || '' }; }
 
@@ -73,7 +73,7 @@
       '<div style="margin-top:6px">' + L.slice(0, 5).map(function (i) { return '<div data-sc-q="' + esc(i.id) + '" style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #f1f5f9">' + (i.img ? '<img src="' + esc(i.img) + '" alt="" style="width:40px;height:40px;object-fit:contain;flex:none" onerror="this.remove()">' : '') + '<span style="flex:1;min-width:0;overflow-wrap:anywhere;font-weight:800;' + (i.pid ? '' : 'color:#92400e') + '">' + (i.pid ? esc(i.name) : 'مو معروف <span dir="ltr">' + esc(i.barcode) + '</span>') + '</span><b style="color:#166534;white-space:nowrap">✓ ' + i.qty + '</b><button type="button" data-sc-less aria-label="شيل وحدة" style="' + WH + ';padding:4px 12px;min-width:44px">−</button></div>'; }).join('') + (L.length > 5 ? '<div style="color:#5b6472">و' + (L.length - 5) + ' غيرهم، بتلاقيهم بـ«المزيد»</div>' : '') + '</div></div>';
   }
   var LIB = {};
-  function lib(n, src) { if (g[n]) return Promise.resolve(g[n]); if (LIB[n]) return LIB[n]; var t = doc.querySelector('script[src^="' + src + '?"]'); return (LIB[n] = new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = t ? t.getAttribute('src') : src + '?v=20261215b1262'; s.onload = function () { ok(g[n]); }; s.onerror = function () { delete LIB[n]; no(new Error('ما انحمّلت الأداة. تأكّد من النت.')); }; doc.head.appendChild(s); })); }
+  function lib(n, src) { if (g[n]) return Promise.resolve(g[n]); if (LIB[n]) return LIB[n]; var t = doc.querySelector('script[src^="' + src + '?"]'); return (LIB[n] = new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = t ? t.getAttribute('src') : /[?]/.test(src) ? src : src + '?v=20261215b1262'; s.onload = function () { ok(g[n]); }; s.onerror = function () { delete LIB[n]; no(new Error('ما انحمّلت الأداة. تأكّد من النت.')); }; doc.head.appendChild(s); })); }
   function tell(t) { try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'warn'); else if (typeof g.showToast === 'function') g.showToast(t, 'err'); } catch (_) {} }
   async function xls(L) { await lib('GMTLazyLib', 'gmt-lazylib.js'); await lib('GMTBasketFile', 'gmt-basketfile.js'); await g.GMTBasketFile.download({ id: 'qs' + Date.now(), items: L.map(function (i) { return { barcode: i.barcode, name: i.name, qty: i.qty, note: i.pid ? '' : 'مو معروف' }; }) }, { created_at: Date.now(), branch: me().branch_key || '' }); }
   async function print(L) { await lib('GMTLabels', 'gmt-labels.js'); if (g.GMTLabels.print(L, { title: 'باركودات' }) === false) tell('ما في باركود نطبعه'); }
@@ -81,7 +81,10 @@
     var L = qget(); if (!L.length) return; await lib('GMTAsk', 'gmt-ask.js');
     if (adm()) {
       var B = await lib('GMTBasket', 'gmt-scanbasket.js'); if (!g.GMTBasketBar) g.GMT_BASKETBAR_QUIET = 1; await lib('GMTBasketBar', 'gmt-basketbar.js');
-      if (B.count()) { var w = await g.GMTAsk.choose('سلّة المسح فيها ' + B.count() + ' قطعة من قبل' + (B.meta().name ? ' («' + B.meta().name + '»)' : '') + '.', { title: 'المزيد', choices: [{ k: 'add', t: 'ضيف الجداد فوقهم', pri: 1 }, { k: 'new', t: 'خلّي الجداد بس' }], cancelText: 'رجوع' }); if (!w) return; if (w === 'new') { if (!(await g.GMTAsk.confirm('بينشال من السلّة ' + B.count() + ' قطعة قديمة.', { title: 'سلّة المسح', okText: 'شيلهم' }))) return; B.clear(); B.setMeta({ name: '', purpose: '' }); } }
+      if (B.count()) { var w = await g.GMTAsk.choose('سلّة المسح فيها ' + B.count() + ' قطعة من قبل' + (B.meta().name ? ' («' + B.meta().name + '»)' : '') + '.', { title: 'المزيد', choices: [{ k: 'add', t: 'ضيف الجداد فوقهم', pri: 1 }, { k: 'new', t: 'خلّي الجداد بس' }], cancelText: 'رجوع' }); if (!w) return; if (w === 'new') { var put = function () { B.clear(); B.setMeta({ name: '', purpose: '' }); L.slice().reverse().forEach(function (i) { if (i.pid) B.addItem(i, i.qty, 'scanner'); else B.addUnknown(i.barcode, i.qty); }); qset([]); }, old = B.count();
+        try { await lib('GMTUndoCore', 'gmt-undo.js'); } catch (_) {}   /* (SH-F08) فوراً + تراجع: القديمة بترجع للسلّة والجداد للقائمة */
+        if (B.withUndo && B.withUndo('انشال من السلّة ' + old + ' قطعة قديمة', put, function () { qset(L); if (g.GMTBasketBar.refresh) g.GMTBasketBar.refresh(); })) { if (M) M.close(); g.GMTBasketBar.open(); return; }
+        if (!(await g.GMTAsk.confirm('بينشال من السلّة ' + old + ' قطعة قديمة.', { title: 'سلّة المسح', okText: 'شيلهم' }))) return; B.clear(); B.setMeta({ name: '', purpose: '' }); } }
       L.slice().reverse().forEach(function (i) { if (i.pid) B.addItem(i, i.qty, 'scanner'); else B.addUnknown(i.barcode, i.qty); }); qset([]); if (M) M.close(); g.GMTBasketBar.open(); return;
     }
     var k = await g.GMTAsk.choose('شو بدّك تعمل باللي انمسح؟ (' + qn(L) + ' قطعة)', { title: 'المزيد', choices: [{ k: 'blind', t: 'كمّلهم جرد وابعتهم للإدارة', pri: 1 }, { k: 'xls', t: 'نزّلهم إكسل' }, { k: 'print', t: 'اطبع باركوداتهم' }, { k: 'clear', t: 'فضّي القائمة' }], cancelText: 'رجوع' });
@@ -144,9 +147,9 @@
       });
     } },
     purchase: { n: 'فواتير الشراء', when: function (x) { return /^[A-Z]{2,4}-\d{4}-\d{3,5}$/i.test(x.code); }, find: async function (x) {
-      return (await get('import_log?select=id,inv_number,inv_type,status,supplier,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')).map(function (s) {
+      return (await get('import_log?select=id,inv_number,inv_type,status,supplier,supplier_inv,inv_date,created_at,items_snapshot&inv_number=eq.' + E(x.code.toUpperCase()) + '&limit=2')).map(function (s) {
         var all = can('purchase.html'), got = s.status === 'arrived';
-        return { t: 'فاتورة شراء', title: s.inv_number + (all && s.supplier ? ' · ' + s.supplier : ''), tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
+        return { t: 'فاتورة شراء', title: all ? (globalThis.GMTPoName?GMTPoName.of(s):(s.inv_number||'#'+s.id)) : s.inv_number, tag: tag(got ? 'مستلمة' : 'بالطريق', got || undefined), body: lines(arr(s.items_snapshot)), acts: (got ? [] : [a('استلمها بالمسح', all ? 'purchase.html?recv=' + E(s.id) : 'مستودع.html', 1)]).concat(all ? [a('افتح الفاتورة', 'purchase.html?open=' + E(s.id), got)] : []) };
       });
     } },
     cargo: { n: 'شحنات المشتريات', when: function (x) { return can('purchase.html') && /[A-Z]/i.test(x.code) && /\d/.test(x.code); }, find: async function (x) {
@@ -198,6 +201,7 @@
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }
+    if ((b = t('data-sc-rel'))) { var ri = b.getAttribute('data-sc-rel'); later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2025').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); }); return; }   /* (CAT-F21) */
     if ((b = t('data-sc-find'))) { var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') }; later(function () { lib('GMTScan', 'gmt-scan.js').then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); }); return; }
     if (t('data-sc-talk')) { var h0 = HITS[+t('data-sc-talk').getAttribute('data-sc-talk')], pr = h0.row && h0.row.pid; later(function () { g.GMTTalkGo({ ref: { type: pr ? 'product' : 'general', id: pr || HITS.code, label: (h0.t + ': ' + h0.title).slice(0, 150) } }); }); return; }   /* (LNS-F57) */
     if ((b = t('data-sc-print'))) { var bc = b.getAttribute('data-sc-print'), nm = b.getAttribute('data-nm'); lib('GMTAsk', 'gmt-ask.js').then(function (A) { return A.prompt('كم ملصق بدّك من «' + nm + '»؟', { title: 'اطبع باركوده', value: '1', okText: 'اطبع' }); }).then(function (v) { if (v == null) return; v = String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).trim(); if (!/^\d{1,3}$/.test(v) || !+v) { tell('اكتب عدد من ١ لـ٩٩٩'); return; } return print([{ name: nm, barcode: bc, qty: +v }]); }).catch(function (x) { tell(x.message); }); return; }
@@ -226,7 +230,7 @@
   /* (LNS-F47) الصور الإرشادية من الاستلام: للموظّفين بس */
   function guide(h) {
     if (!h.pid) return; var go = function () { var b = doc.querySelector('[data-scan-card]'); if (b && HITS.indexOf(h) >= 0) g.GMTGuidePhoto.strip(b, h.pid, h.title); };
-    if (g.GMTGuidePhoto) return go(); var s = doc.createElement('script'); s.src = 'gmt-guidephoto.js?v=20261215b1232'; s.onload = go; doc.head.appendChild(s);
+    if (g.GMTGuidePhoto) return go(); var s = doc.createElement('script'); s.src = 'gmt-guidephoto.js?v=20261215b2141'; s.onload = go; doc.head.appendChild(s);
   }
   async function show(code) {
     code = String(code || '').trim(); if (!code || !g.GMTModal) return; var my = ++seq, x = parse(code), pre = ORDER[page()] || [], ids = (x.serial !== code && x.serial ? ['serial'].concat(pre.filter(function (k) { return k !== 'serial'; })) : pre), bad = []; ids = ids.concat(BASE.filter(function (k) { return ids.indexOf(k) < 0; }));

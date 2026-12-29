@@ -27,7 +27,7 @@
   d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fav]'); if (!b) return; e.preventDefault(); e.stopPropagation(); toggle(b.getAttribute('data-fav')); }, true);
   function need() {
     if (g.GMTModal) return Promise.resolve();
-    return new Promise(function (res, rej) { var s = d.createElement('script'); s.src = 'gmt-modal.js?v=20261215b1078'; s.onload = res; s.onerror = function () { rej(new Error('modal')); }; d.head.appendChild(s); });
+    return new Promise(function (res, rej) { var s = d.createElement('script'); s.src = 'gmt-modal.js?v=20261215b1565'; s.onload = res; s.onerror = function () { rej(new Error('modal')); }; d.head.appendChild(s); });
   }
   function el(t, css, txt) { var e = d.createElement(t); if (css) e.style.cssText = css; if (txt != null) e.textContent = txt; return e; }
   function open() {

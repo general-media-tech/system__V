@@ -109,19 +109,9 @@
     try {
       if (installedAsApp() && localStorage.getItem('gmt_intro_seen_app') !== '1') return 'أوّل فتحٍ بعد التثبيت';
     } catch (_) {}
-    /* (المالك seq 2233 «حطه بالتطبيق وبعد كل تحديث») بعد كلّ تحديث — مرّة لكلّ نسخة وبالرئيسيّة وحدها (شكوى ٢٠٢٦-١٠-٠٦ لا تزال سارية: لا انترو بكلّ تنقّل)،
-       وبخنق ٦ ساعات لأنّ النشر بالنظام يتكرّر عدّة مرّات باليوم فلا يصير الانترو إزعاجاً */
-    /* (A1862 المالك «حطّ الانترو عند الفتح وعند التحديث — أندرويد جديد») داخل التطبيق المثبَّت (أندرويد/آيفون):
-       ① كلّ فتحٍ للتطبيق (مرّة لكلّ جلسة تطبيق — sessionStorage) ② وكلّ تحديث بلا خنق الـ٦ ساعات (النشر يتكرّر عدّة مرّات باليوم فكان لا يظهر أبداً).
-       بالمتصفّح العاديّ يبقى الخنق القديم (لا إزعاج). التنقّل داخل التطبيق ما يعيده (الرئيسيّة وحدها + مرّة بالجلسة). */
-    try {
-      if (installedAsApp()) {
-        var upd = isUpdate(seen), sess = sessionStorage.getItem('gmt_intro_sess') === '1';
-        if (upd || !sess) { return upd ? 'تحديثٌ جديد (التطبيق)' : 'فتح التطبيق'; }
-        return null;
-      }
-    } catch (_) {}
-    try { var last = +localStorage.getItem('gmt_intro_vid_ts') || 0; if (isUpdate(seen) && Date.now() - last > 6 * 3600 * 1000) return 'تحديثٌ جديد'; } catch (_) {}
+    /* (HOME-F17 · المالك seq 2899 «الانترو والبصمة فقط عندما يقفل شاشة الهاتف») لا بكلّ فتحة ولا بعد كلّ تحديث (كان A1862 · seq 2233):
+       بيطلع مع القفل بس (gmt-account.js ⇐ lockNow)، وأوّل مرّة على الجهاز أو بعد التثبيت */
+    if (isUpdate(seen)) markSeen();
     return null;
   }
 
@@ -527,18 +517,27 @@
     return h;
   }
   /* cb عند النهاية، وfail إذا GMTCine مو موجود (صفحة بلا gmt-pwa.js أو متصفّح قديم) */
-  function vidPlay(h, onEnd, onFail) {
+  function vidPlay(h, onEnd, onFail, n) {
+    if (!global.GMTCine && (n || 0) < 15 && doc.querySelector('script[src^="gmt-cine.js"]')) { setTimeout(function () { if (h.isConnected) vidPlay(h, onEnd, onFail, (n || 0) + 1); }, 100); return; }   /* الملفّ عم ينزل */
     var c = null; try { c = global.GMTCine && global.GMTCine.play(h, { onEnd: onEnd }); } catch (_) {}
     if (!c) { setTimeout(onFail, 0); return; }
     h._cine = c;
   }
   function runVideo(why) {
     var vEnded = false, ready = false, cap;
-    host = vidHost(); doc.body.appendChild(host); try { doc.documentElement.style.overflow = 'hidden'; } catch (_) {}
+    var B = global.__gmtBootIntro; global.__gmtBootIntro = null;   /* (HOME-F14) الانترو بلّش من لحظة الفتح ⇒ منكمّله نفسه */
+    if (B && B.el.isConnected) {
+      B.taken = true; var h0 = vidHost(); while (h0.firstChild) B.el.appendChild(h0.firstChild); host = B.el; host._cine = B.cine;
+      ['data-keep-fab', 'data-gi-cine', 'role'].forEach(function (k) { host.setAttribute(k, h0.getAttribute(k)); }); host.id = 'gmt-intro'; host.style.transition = 'opacity ' + TAIL + 'ms ease'; host.style.opacity = '';
+      var sb = doc.getElementById('gmt-first-splash-sub'); if (sb) sb.remove();
+      var ld = host.querySelector('#gi-load'); if (ld) { ld.style.visibility = 'hidden'; setTimeout(function () { ld.style.visibility = ''; }, 6000); }   /* نصّ التحميل بس إذا طوّل فعلاً */
+    } else { B = null; host = vidHost(); doc.body.appendChild(host); }
+    try { doc.documentElement.style.overflow = 'hidden'; } catch (_) {}
     startedAt = Date.now();
     function tryClose() { if (closed) return; if (vEnded && ready) { clearTimeout(cap); close(); } else if (vEnded) say('جارٍ تحميل البيانات…'); }
     readiness().then(function () { ready = true; tryClose(); });
     cap = setTimeout(function () { vEnded = true; ready = true; tryClose(); }, 25000);
+    if (B) { B.onEnd = function () { vEnded = true; tryClose(); }; if (B.ended) B.onEnd(); return; }
     vidPlay(host, function () { vEnded = true; tryClose(); }, function () {
       if (closed) return; clearTimeout(cap);
       try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch (_) {}

@@ -17,18 +17,29 @@ return null;
 } }
 function db() { return global.GMT_DB && global.GMT_DB.MAIN; }
 function token() { return ls('gmt_inbox_token') || ''; }
-var inflight = {};
+var inflight = {}, kept = {};
 function call(body) {
 var key = JSON.stringify(body || {});
 if (inflight[key])
 return inflight[key];
 var p = call0(body);
 inflight[key] = p;
-var keep = body && (body.action === 'act' || body.via === 'push') ? 3000 : 0;
-var done = function (r) { if (keep && r && !r.offline)
-setTimeout(function () { delete inflight[key]; }, keep);
-else
-delete inflight[key]; };
+var write = !!body && body.action !== 'count' && body.action !== 'list';
+if (write)
+Object.keys(kept).forEach(function (k) { delete kept[k]; delete inflight[k]; });
+var done = function (r) {
+if (inflight[key] !== p)
+return;
+if (!write || !r || r.offline) {
+delete inflight[key];
+return;
+}
+kept[key] = 1;
+setTimeout(function () { if (inflight[key] === p) {
+delete inflight[key];
+delete kept[key];
+} }, 3000);
+};
 p.then(done, done);
 return p;
 }

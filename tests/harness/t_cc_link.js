@@ -4,7 +4,7 @@
 const H = require('./h.js');
 let pass = 0, fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); c ? pass++ : fails++; };
 (async () => {
-  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { w: 390, h: 900, mobile: true, wait: 3000 });
+  const { browser, pg, errs } = await H.open('مركز_القيادة.html', { before: require('./cc_fixture.js').route, w: 390, h: 900, mobile: true, wait: 3000 });
   /* قاعدة وهمية للـRPC الجديدة جوّا الصفحة (حالة حيّة بين النداءات) */
   await pg.evaluate(() => {
     window.GMTSandbox = Object.assign(window.GMTSandbox || {}, { active: true });

@@ -78,7 +78,7 @@
       arr(inv.items_snapshot).forEach(function (it) {
         if (!it || String(it.id || '') !== String(p.id)) return;
         var u = Number(it.orig_unit_price) > 0 ? Number(it.orig_unit_price) : Number(it.unit_price) || 0;
-        history.push({ invId: inv.id, inv: inv.inv_number || '#' + inv.id, name: String(it.name || '').trim(), supplier: canonSup(inv), at: String(inv.inv_date || inv.created_at || '').slice(0, 10), qty: Number(it.qty) || 0, unit: r2(u), hs: (it.alloc && it.alloc.codes) || [], kg: it.alloc && it.alloc.kg && Number(it.qty) ? r2(it.alloc.kg / Number(it.qty) * 1000) / 1000 : null, cbm: it.alloc && it.alloc.cbm && Number(it.qty) ? Math.round(it.alloc.cbm / Number(it.qty) * 1e5) / 1e5 : null,
+        history.push({ invId: inv.id, inv: (globalThis.GMTPoName?GMTPoName.of(inv):(inv.inv_number||'#'+inv.id)), name: String(it.name || '').trim(), supplier: canonSup(inv), at: String(inv.inv_date || inv.created_at || '').slice(0, 10), qty: Number(it.qty) || 0, unit: r2(u), hs: (it.alloc && it.alloc.codes) || [], kg: it.alloc && it.alloc.kg && Number(it.qty) ? r2(it.alloc.kg / Number(it.qty) * 1000) / 1000 : null, cbm: it.alloc && it.alloc.cbm && Number(it.qty) ? Math.round(it.alloc.cbm / Number(it.qty) * 1e5) / 1e5 : null,
           arrived: inv.inv_type === 'instant' || inv.status === 'arrived', type: inv.inv_type || '' });
       });
     });
@@ -119,7 +119,7 @@
   /* (PUR-F87 · seq 2675) تفاصيل المنتج متل الجرد فوق الفاتورة، بلا ما تطلع منها */
   function full(pid) {
     if (g.GMTProdCard) return g.GMTProdCard.open(pid);
-    var s = document.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b1472'; s.onload = function () { g.GMTProdCard.open(pid); }; s.onerror = function () { if (g.GMTAsk) g.GMTAsk.alert('ما انحمّلت التفاصيل. تأكّد من النت وجرّب من جديد.'); }; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = 'gmt-prodcard.js?v=20261215b2141'; s.onload = function () { g.GMTProdCard.open(pid); }; s.onerror = function () { if (g.GMTAsk) g.GMTAsk.alert('ما انحمّلت التفاصيل. تأكّد من النت وجرّب من جديد.'); }; document.head.appendChild(s);
   }
   async function open(pid, o) {
     o = o || {};
@@ -146,7 +146,7 @@
       var p = pid ? ((await get('products?id=eq.' + encodeURIComponent(pid) + '&select=*')) || [])[0] : null;
       var cols = (await get('inv_columns?select=key_name,display_name,include_in_total&order=sort_order.asc').catch(function () { return []; })) || [];
       try { if (g.GMTSuppliers && GMTSuppliers.load && !GMTSuppliers.loaded()) await GMTSuppliers.load(); } catch (_) {}
-      var pur = pid ? ((await get('import_log?select=id,inv_number,inv_type,supplier,supplier_id,inv_date,status,items_snapshot,created_at&order=created_at.desc&limit=1000').catch(function () { return []; })) || []) : [];
+      var pur = pid ? ((await get('import_log?select=id,inv_number,inv_type,supplier,supplier_id,supplier_inv,inv_date,status,items_snapshot,created_at&order=created_at.desc&limit=1000').catch(function () { return []; })) || []) : [];
       /* (PUR-R13a) سجلّ التعديلات metadata فقط — لا old_value/new_value ولا أسعار. وفشل الصلاحية لا يعطّل النافذة. */
       var audit = pid ? ((await get('gmt_audit?entity=eq.products&entity_id=eq.' + encodeURIComponent(pid) + '&select=at,actor,action,field&order=at.desc&limit=15').catch(function () { return []; })) || []) : [];
       /* (PUR-R13b) مستندات فاتورة البند الحالي فقط؛ لا نعتمد على وجود ربط المنتج. */

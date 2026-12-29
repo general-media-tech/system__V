@@ -191,6 +191,7 @@
       var cum = [], acc = 0;
       if (first >= 0) for (var h = first; h <= nowH; h++) { acc += hb[h]; cum.push(acc); }
       out.hours = cum;
+      out.byHour = hb; out.nowH = nowH;   /* (HOME-F21) أعمدة الساعات ببطاقة الموظّف */
     } catch (_) { out.hours = []; }
 
     /* الفرعُ الأكثر مبيعاً — طلبُك ③، ويُعرض لكلّ المستخدمين. */

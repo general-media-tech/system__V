@@ -47,6 +47,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-F30a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `gmt-store-onboard.js` · `tests/harness/t_store_install_ua.js` (جديد) · للقراءة: `tests/harness/t_store_onboard.js` · `docs/studies/STO-F30.md` §②/§④
 - الحجم: ص · للجلسة: لا
 - الخطوات: ① عدّل `inApp()` (`:28`) لتشمل: `WhatsApp` · `Telegram` · `Messenger|FB_IAB` (موجود) · `GSA/` (تطبيق جوجل) · `GmailApp` · أندرويد WebView: `/Android.*; wv\)/` أو `/Android.*Version\/\d+\.\d+.*Chrome/` — **بدون** أن تطابق Chrome/Samsung/Edge العاديين ② اختبار نقيّ (node): حمّل الوحدة بـ`navigator.userAgent` مزوَّر (أو اكشف الدالّة بتصدير `_inApp` اختبارياً **بدون تغيير سلوك**) لقائمة UA: واتساب أندرويد · واتساب iOS · Instagram · Chrome أندرويد · Chrome iOS · Safari iOS · Samsung Internet · Edge · Firefox ⇒ `inapp` للأربعة الأولى فقط.
@@ -65,3 +66,12 @@
 
 تصنيف Chrome عادي كـ`inapp` بالغلط ⇒ بيمنع التثبيت (مغطّى باختبار UA صريح) · `intent://` ممكن ينفشل بـWebView معيّن ⇒ «انسخ الرابط» موجود · ما قدرت أثبت سبب لقطة المالك بجهاز — الفرضيّتان (WebView واتساب · غياب عامل الخدمة) مبنيّتان على الكود وحده · a2 يلمس عامل الخدمة ⇒ خطر تعارض مع `sw.js` الموظّفين/اشتراكات الإشعارات القائمة ⇒ للجلسة وباختبار تجديد الاشتراك.
 
+
+
+---
+
+## تحديث تحقق الحزمة GMT-PKG-0081 · 2026-12-26
+
+- راجعت `gmt-store-onboard.js` الحالي: `inApp()` يتعرّف بالفعل على `WhatsApp` و`Telegram` و`Messenger` و`FB_IAB` و`GSA/` و`GmailApp` وInstagram وبقية WebViews المضمّنة. كما يميّز WebView أندرويد (`; wv)` أو `Version/... Chrome/...`) دون مطابقة Chrome/Samsung/Edge/Opera/Miui العاديين.
+- لم أعدّل منطق `inApp()` لأن المطلوب موجود. وسّعت `t_store_install_ua.js` بثلاث حالات ناقصة صراحةً: Messenger Android وFacebook IAB Android وGmailApp iOS. الاختبار النقي بعد التوسيع: **17 حالة متوقعة**؛ النتيجة الفعلية مسجلة في التقرير النهائي.
+- هذا لا يحسم سؤال F30b: لا يوجد فحص على جهاز Android/iOS حقيقي ولا إثبات إطلاق `beforeinstallprompt` على رابط الإنتاج. كما أن بند Service Worker a2 بقي خارج نطاق التنفيذ/الموافقة كما هو موضح في الدراسة الأصلية.

@@ -102,25 +102,17 @@
       return ids.filter(function (x) { return !have[x]; });
     } catch (_) { return []; }
   }
+  /* (INV-F84) الكتابة بدور gmt-store-sync: رفعة ورا رفعة · ٦٠ث · بشرط updated_at */
   async function storeWrite(mut) {
-    var D = storeDb(); if (!D) throw new Error('قاعدة المتجر غير مهيّأة');
-    var H = { apikey: D.key, Authorization: 'Bearer ' + D.key };
-    for (var i = 0; i < 3; i++) {
-      var r = await fetch(D.url + '/rest/v1/gmt_store?id=eq.1&select=id,products,updated_at', { headers: H });
-      if (!r.ok) throw new Error('المتجر HTTP ' + r.status);
-      var rec = (await r.json())[0]; if (!rec) throw new Error('سجلّ المتجر غير موجود');
-      var prev = (Array.isArray(rec.products) ? rec.products : []);
+    if (!storeDb()) throw new Error('قاعدة المتجر غير مهيّأة');
+    if (!(global.GMTStoreSync && GMTStoreSync.write)) throw new Error('أداة حفظ المتجر ما تحمّلت — حدّث الصفحة. لم يُكتب شيء بالمتجر');
+    var r = await GMTStoreSync.write(async function (prev) {
       var next = mut(prev.slice()); if (!next) return null;
       var before = invIdsOf(prev), after = invIdsOf(next), fresh = Object.keys(after).filter(function (k) { return !before[k]; });
       if (fresh.length) { var gone = await invMissing(fresh); if (gone.length) throw new Error('هذا المنتج انحذف من الجرد (أو دُمج بغيره) — حدّث الصفحة. لم يُكتب شيء بالمتجر'); }
-      var u = D.url + '/rest/v1/gmt_store?id=eq.1&select=id', body = { products: next };
-      if ('updated_at' in rec) { u += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
-      var w = await fetch(u, { method: 'PATCH', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });
-      if (!w.ok) throw new Error('حفظ المتجر HTTP ' + w.status);
-      var rows = await w.json().catch(function () { return null; });
-      if (Array.isArray(rows) && rows.length) { try { localStorage.removeItem('sbc_store'); } catch (_) {} return next; }
-    }
-    throw new Error('الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة');
+      return { products: next };
+    }, { read: function (s) { return 'المتجر HTTP ' + s; }, none: 'سجلّ المتجر غير موجود', conflict: 'الكتالوج يتغيّر من جهةٍ أخرى — أعد المحاولة' });
+    return r && r.products;
   }
   /* (CAT-F02) بحث القوائم الثلاث (ربط · خيار · إضافة خيار) من المحرّك المشترك — وما لقي شي ⇒ [] فيشتغل البحث القديم بالكلمات */
   function pick(q, list) { var G = global.GMTSuggest; q = String(q || '').trim(); return q && G && G.search ? G.search(q, list, 8) : []; }
@@ -171,12 +163,6 @@
     (doc.head || doc.documentElement).appendChild(s);
   }
 
-  /* (PRT-F61) الاسم الإنجليزي المقترح للفواتير (gmt-names-en.js بينحمّل مع أوّل فتح) */
-  function enOf(p) { return global.GMTNameEn && p && p.name ? global.GMTNameEn.of(p.name, p.id) : ''; }
-  function enHint(inp, p) {
-    if (!inp || global.GMTNameEn) return; var sc = doc.createElement('script'); sc.src = 'gmt-names-en.js?v=20261215b1517';
-    sc.onload = function () { if (inp.isConnected) inp.placeholder = enOf(p); }; doc.head.appendChild(sc);
-  }
   function open(p, ctx) {
     ctx = ctx || {};
     if (!p) return null;
@@ -201,7 +187,6 @@
           '<label>الاسم<input data-f="name" value="' + esc(p.name) + '"></label>' +
           /* (CAT-F08 · A1779) الحالة مكتوبة بالاسم ⇐ البحث والفاتورة بيفرّقوا بين الجديد والأوبن بوكس · كبسة وحدة بدل كتابتها بطرق مختلفة */
           '<div class="pe-btns" data-pe-condrow style="align-items:center"><button type="button" data-pe-cond aria-pressed="false">🔓 أوبن بوكس / مستعمل</button><span class="pe-note" data-pe-condnote style="flex:1 1 180px;margin:0"></span></div>' +
-          '<label>الاسم بالإنجليزي — بينكتب على الفواتير<input data-f="__name_en" dir="ltr" maxlength="120" placeholder="' + esc(enOf(p)) + '" value="' + esc(sp0.__name_en || '') + '"></label>' +   /* (PRT-F61 · seq 2792) فاضي ⇐ الاسم المقترح الظاهر بالخانة */
           '<div class="pe-2"><label>الاسم المختصر<input data-f="short" value="' + esc(p.short) + '"></label><label>الباركود<input data-f="barcode" dir="ltr" value="' + esc(p.barcode) + '"></label></div>' +
           '<div class="pe-2"><label>المجموعة<input data-f="group_name" list="pe-groups" value="' + esc(p.group_name) + '"></label><label>التصنيف<input data-f="category" list="pe-cats" value="' + esc(p.category) + '"></label></div>' +
           dl('pe-groups', ctx.groups) + dl('pe-cats', ctx.categories) +
@@ -302,7 +287,6 @@
     }
     brandEl.addEventListener('input', function () { brandEl.dataset.auto = ''; brandNote.hidden = true; });
     autoBrand();
-    enHint($('[data-f="__name_en"]'), p);
     $('[data-f="name"]').addEventListener('change', function () { autoBrand({ name: this.value, alt_names: $('[data-f="alt_names"]').value, specs: p.specs }); });
     var imgIn = $('[data-f="image_url"]');
     var INV = { imgs: (Array.isArray(p.images) ? p.images : []).map(String).filter(Boolean), hidden: (Array.isArray(p.images_hidden) ? p.images_hidden : []).map(String).filter(Boolean) };
@@ -917,7 +901,6 @@
       if (f('__desc')) specs.__desc = f('__desc').slice(0, 2000);
       if (f('brand')) specs.__brand = f('brand');
       if (f('__model')) specs.__model = f('__model');
-      if (f('__name_en')) specs.__name_en = f('__name_en').replace(/\s+/g, ' ').slice(0, 120);
       var inv = { name: f('name'), short: f('short'), barcode: f('barcode'), group_name: f('group_name'), category: f('category') || null, brand: f('brand') || null,
         alt_names: f('alt_names') || null, serial_req: f('serial_req') || null, maker_barcode: (f('maker_barcode') || '').replace(/\s+/g, '') || null, price: num(f('price')), wholesale_price: num(f('wholesale_price')), min_stock: parseInt(f('min_stock'), 10) || 0, specs: specs, compat: f('compat') || null,
         image_url: INV.imgs[0] || null, images: INV.imgs.length ? INV.imgs.slice() : null, images_hidden: INV.hidden.length ? INV.hidden.slice() : null };

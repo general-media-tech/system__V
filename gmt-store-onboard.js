@@ -156,6 +156,14 @@
   /* ── التسجيل: زبون جديد ⇐ كوبون شخصي لمدّة أسبوع (gmt_store_register) ── */
   function digits(s) { return String(s || '').replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 1632); }); }
   /* (seq B1317 «تسجيل الدخول خليه نظامي اكثر») إنشاء حساب (اسم + رقم + مدينة) أو «لديّ حساب» (الرقم بس) — الخادم بيسجّله بسجلّ الزبائن */
+  /* (STO-F31e) «تحقّق من رقمك عبر تيليغرام» قبل التسجيل — اختياري ومطفي: GMT_STORE_VERIFY_ON بـstore.html. الملفّ ما بيتحمّل إلا لمّا يشتغل، وفشله ما بيوقف التسجيل */
+  function verifyPhone(d) {
+    return new Promise(function (res) {
+      function go() { if (global.GMTStoreVerify) global.GMTStoreVerify.run(d).then(res); else res({ ok: true }); }
+      if (global.GMTStoreVerify) return go();
+      var sc = doc.createElement('script'); sc.src = 'gmt-store-verify.js?v=20261215b2094'; sc.onload = go; sc.onerror = function () { sc.remove(); go(); }; doc.head.appendChild(sc);
+    });
+  }
   async function register(name, phone, city, login) {
     name = String(name || '').trim(); var d = digits(phone);
     if (!login && name.length < 2) return { ok: false, why: 'name' };
@@ -164,6 +172,7 @@
     if (ns === 'ios_install_first') return { ok: false, why: 'ios_install_first' };
     if (!n.ok) { n = await enableNotif(); if (!n.ok) return { ok: false, why: n.why === 'net' ? 'net' : 'notif', msg: n.msg }; }
     var D = db(); if (!D) return { ok: false, why: 'net' };
+    if (global.GMT_STORE_VERIFY_ON === true) { var v = await verifyPhone(d); if (!v.ok) return { ok: false, why: v.why }; }
     var r = await fetch(D.url + '/rest/v1/rpc/gmt_store_register', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: D.key, Authorization: 'Bearer ' + D.key },
       body: JSON.stringify({ p_name: login ? '' : name, p_phone: d, p_endpoint: ls('gmt_store_push_ep') || '', p_city: String(city || ''), p_login: !!login }) }).then(function (x) { return x.ok ? x.json() : null; }).catch(function () { return null; });
     if (!r || !r.ok) return { ok: false, why: (r && r.why) || 'net' };
@@ -270,7 +279,7 @@
     if (regd()) gift = '';
     var keep = {}; try { var q = box.querySelector('[data-ob-name]'), p = box.querySelector('[data-ob-phone]'), c = box.querySelector('[data-ob-city]'); if (q) keep.n = q.value; if (p) keep.p = p.value; if (c) keep.c = c.value; } catch (_) {}
     box.innerHTML = '<div class="ob-s" role="dialog" aria-modal="true" aria-label="مرحباً بك">' +
-      '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الوكيل الرسمي لـ Canon</small></div></div>' +
+      '<div class="ob-brand"><img src="logo.jpg" alt="" onerror="this.src=\'gmt-icon-192.png\'"><div><b>General Media Tech</b><small>الموزّع الرسمي لـ Canon</small></div></div>' +
       '<h3>' + (all ? 'تمّ الإعداد بنجاح' : (regd() ? 'مرحباً ' + esc(regd().name) : (w && w.on ? 'سجّل واحصل على كوبون خصم' : 'مرحباً بك'))) + '</h3>' +
       '<div class="ob-sub">' + (all ? 'ستصلك العروض والمستجدّات مباشرةً على جهازك.' : 'سجّل مرّة واحدة لتصلك العروض الحصرية والمنتجات الجديدة أولاً بأول.') + '</div>' + gift +
       (iosFirst ? installRow(1) + regRow(2, w) : regRow(1, w) + installRow(2)) +
@@ -308,10 +317,10 @@
         if (cons && !cons.checked) { if (err) err.textContent = 'يلزم الموافقة على استلام العروض والإشعارات لإنشاء الحساب'; return; }
         b.disabled = true; var lbl = b.textContent; b.textContent = '…';
         var rr = await register(nm, ph, city, isLogin);
-        var MSG = { name: 'اكتب اسمك الكامل', phone: 'اكتب رقم موبايل صحيح', notif: 'يلزم السماح بالإشعارات لإتمام التسجيل', net: 'تعذّر الاتصال — حاول مجدداً', ios_install_first: 'على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله', not_found: 'هذا الرقم غير مسجَّل لدينا — أنشئ حساباً جديداً' };
+        var MSG = { cancel: 'لم يكتمل التسجيل. يمكنك تعديل الرقم والمتابعة', name: 'اكتب اسمك الكامل', phone: 'اكتب رقم موبايل صحيح', notif: 'يلزم السماح بالإشعارات لإتمام التسجيل', net: 'تعذّر الاتصال — حاول مجدداً', ios_install_first: 'على iPhone: ثبّت التطبيق أولاً ثم سجّل من داخله', not_found: 'هذا الرقم غير مسجَّل لدينا — أنشئ حساباً جديداً' };
         if (!rr.ok) { b.disabled = false; b.textContent = lbl; if (err) err.textContent = MSG[rr.why] || MSG.net; return; }
         /* (المالك seq 2233 «عند إنشاء الحساب») الإنترو السينمائي ترحيباً بالحساب الجديد — مرّة وحدة، «تخطّي» دائم، وفشله ما بيعطّل التسجيل */
-        if (!isLogin) { try { await Promise.race([new Promise(function (res) { var go = function () { try { GMTIntro.playVideo().then(res, res); } catch (_) { res(); } }; if (global.GMTIntro && GMTIntro.playVideo) go(); else { var sc = doc.createElement('script'); sc.src = 'gmt-intro.js?v=20261215b785'; sc.onload = go; sc.onerror = res; doc.head.appendChild(sc); } }), new Promise(function (res) { setTimeout(res, 12000); })]); } catch (_) {} }
+        if (!isLogin) { try { await Promise.race([new Promise(function (res) { var go = function () { try { GMTIntro.playVideo().then(res, res); } catch (_) { res(); } }; if (global.GMTIntro && GMTIntro.playVideo) go(); else { var sc = doc.createElement('script'); sc.src = 'gmt-intro.js?v=20261215b1731'; sc.onload = go; sc.onerror = res; doc.head.appendChild(sc); } }), new Promise(function (res) { setTimeout(res, 12000); })]); } catch (_) {} }
         if (rr.coupon) toast('تمّ تسجيلك — كوبون الترحيب ' + rr.coupon.code + ' جاهز في سلّتك', 'success');
         else if (isLogin) toast('أهلاً بعودتك، ' + (regd() || {}).name, 'success');
         else if (rr.why === 'old_customer' || rr.why === 'had_welcome') toast('أهلاً بعودتك — عرض الترحيب مخصّص للزبائن الجدد، وستصلك عروضنا القادمة', 'success');

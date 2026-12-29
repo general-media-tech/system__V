@@ -121,10 +121,16 @@
   /* ── الأحداث ── */
   doc.addEventListener('focusin', function (e) { if (rec) return; if (can(e.target)) show(e.target); else if (e.target !== btn) hide(); });
   doc.addEventListener('focusout', function () { setTimeout(function () { if (!rec && doc.activeElement !== cur) hide(); }, 120); });
+  /* (HOME-F19 · المالك seq 2943 «حكيت بالمايك الخلفي وما انكتب بالأمامي») خانة هي بس باب لنافذة بحث (data-mic-to) ⇒ الكلام بيروح لخانة النافذة، مو للباب */
+  function land(t) {
+    var to = t.getAttribute('data-mic-to'), x = to && doc.querySelector(to);
+    if (!x) { try { t.focus({ preventScroll: true }); } catch (_) {} x = to && doc.querySelector(to); }
+    if (!x) return t; try { x.focus({ preventScroll: true }); } catch (_) {} return x;
+  }
   var pend = null;
   function inZone(el, x, y) { var s = spot(el); return Math.abs(x - s.x) <= 19 && (el.tagName !== 'TEXTAREA' || Math.abs(y - s.y) <= 19); }
   doc.addEventListener('pointerdown', function (e) { var t = e.target; pend = t && t.__micHint && inZone(t, e.clientX, e.clientY) ? t : null; }, true);
-  doc.addEventListener('pointerup', function (e) { var t = pend; pend = null; if (t && !rec && inZone(t, e.clientX, e.clientY)) { byHint = Date.now(); try { t.focus({ preventScroll: true }); } catch (_) {} start(t); } }, true);
+  doc.addEventListener('pointerup', function (e) { var t = pend; pend = null; if (t && !rec && inZone(t, e.clientX, e.clientY)) { byHint = Date.now(); start(land(t)); } }, true);
   g.addEventListener('scroll', place, true); g.addEventListener('resize', function () { off = new WeakMap(); place(); });
   if (g.visualViewport) g.visualViewport.addEventListener('resize', place);
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) stop(); });

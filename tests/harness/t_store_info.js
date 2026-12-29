@@ -17,7 +17,11 @@ const INIT = `try{localStorage.setItem('gmt_intro_seen_build','x');localStorage.
   ok(!(await state(pg)), '① الإغلاق بيسكّرها');
   ok(await pg.evaluate(() => [...document.querySelectorAll('#app-sidebar a')].some(a => /التوصيل والكفالة/.test(a.textContent))), '① موجودة بقائمة المتجر');
   await pg.evaluate(() => { const c = document.querySelector('#gmt-store-info'); openSidebar(); [...document.querySelectorAll('#app-sidebar a')].find(a => /التوصيل والكفالة/.test(a.textContent)).click(); }); await pg.waitForTimeout(1200);
-  ok(!!(await state(pg)), '① والضغط عليها من القائمة بيفتحها'); await o.browser.close();
+  ok(!!(await state(pg)), '① والضغط عليها من القائمة بيفتحها');
+  ok(await pg.evaluate(() => { const a = document.querySelector('#gmt-store-info [data-repair]'); return !!a && /repair\.html\?from=store/.test(a.href); }), '(seq 2892) طلب الصيانة بقسم الكفالة');
+  await pg.evaluate(() => { document.querySelector('#gmt-store-info .gmt-modal-x').click(); openSidebar(); }); await pg.waitForTimeout(700); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/st-side.png' });
+  await Promise.all([pg.waitForURL(/repair\.html\?from=store/, { timeout: 9000 }), pg.click('#sidebar-repair-link')]); await pg.waitForTimeout(800); if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/st-rep.png' });
+  ok(await pg.evaluate(() => { const b = document.getElementById('rp-back'); return b.textContent === 'المتجر' && /store\.html$/.test(b.href); }), '(seq 2892) من قائمة المتجر ⇒ صفحة الصيانة، والرجوع للمتجر'); await o.browser.close();
   // ② الإدارة بتكتب النصّ
   const a = await H.open('admin_store.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 4000 });
   await a.pg.evaluate(() => switchTab('branches')); await a.pg.waitForTimeout(900);
@@ -31,7 +35,7 @@ const INIT = `try{localStorage.setItem('gmt_intro_seen_build','x');localStorage.
   await H.call('/rest/v1/gmt_settings?key=eq.store_info', { value: JSON.stringify({ returns: 'الحالة | المدّة | أجور الشحن\nمعيب | 48 ساعة | علينا\nغيّرت رأيك <b>x</b> | 3 أيام | على الزبون\nشرط عادي تحت الجدول' }) }, 'PATCH');
   const o4 = await H.open('store.html', { init: INIT, w: 390, h: 844, mobile: true, wait: 4500 }), q = o4.pg;
   const w = await q.evaluate(() => { const s = document.getElementById('why-slot'); return { n: [...s.querySelectorAll('[data-why]')].map(b => b.dataset.why).join(), h: s.hidden, t: s.innerText, over: document.documentElement.scrollWidth - innerWidth, a: [...s.querySelectorAll('button')].every(b => b.offsetHeight >= 44) }; });
-  ok(!w.h && w.n === 'warranty,search.html,delivery,returns' && /وكيل Canon في سوريا/.test(w.t) && w.over <= 0 && w.a, '④ «لماذا تشتري منّا» ٤ بطاقات بلا سحب جانبي: ' + w.n);
+  ok(!w.h && w.n === 'warranty,search.html,delivery,returns' && /موزّع Canon في سوريا/.test(w.t) && w.over <= 0 && w.a, '④ «لماذا تشتري منّا» ٤ بطاقات بلا سحب جانبي: ' + w.n);
   await q.evaluate(() => document.querySelector('[data-why=returns]').click()); await q.waitForTimeout(1300);
   const rt = await q.evaluate(() => { const d = document.querySelector('#gmt-store-info [data-info=returns]'); return { open: d.open, tr: d.querySelectorAll('tr').length, th: d.querySelectorAll('tr:first-child th').length, li: [...d.querySelectorAll('li')].map(x => x.innerText).join(), b: d.querySelectorAll('td b,th b').length, over: document.documentElement.scrollWidth - innerWidth }; });
   ok(rt.open && rt.tr === 3 && rt.th === 3 && rt.li === 'شرط عادي تحت الجدول' && !rt.b && rt.over <= 0, '④ البطاقة بتفتح الإرجاع: جدول ٣ أعمدة والشرط العادي تحته ' + JSON.stringify(rt));

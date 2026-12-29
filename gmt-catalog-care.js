@@ -108,18 +108,24 @@
   }
   function costOf(p) { var c = COST && COST[String(p.id)]; return c ? (g.GMTFields ? n(GMTFields.cost(c)) : n(c.cost_price)) : null; }
   function noCost(p) { var c = costOf(p); return c != null && !(c > 0); }
+  /* (seq 2794) ولا قطعة بالفروع ولا بالطريق ⇐ ما منطلب سعره ولا كلفته. وصلت منه قطعة ⇐ بيرجع لحاله */
+  var WAY = null, wayOf = null;
+  function live(p) {
+    if (INV && wayOf !== INV) { wayOf = INV; WAY = {}; INV.forEach(function (v) { if (v.status === 'transit') arr(v.items_snapshot).forEach(function (i) { if (i && i.id != null) WAY[String(i.id)] = 1; }); }); }
+    return O.stock(p) > 0 || n(p.germany) > 0 || n(p.china) > 0 || !!(WAY && WAY[String(p.id)]);
+  }
   function newIds() {
     var m = {}, since = Date.now() - 60 * 864e5;
     (INV || []).forEach(function (v) { if (/cancel/i.test(v.status || '') || new Date(v.created_at || v.inv_date).getTime() < since) return; arr(v.items_snapshot).forEach(function (i) { if (i && i.id != null && !m[String(i.id)]) m[String(i.id)] = v.inv_number || 'فاتورة'; }); });
     return m;
   }
   function filters() {
-    var F = GAPS.map(function (x) { return { k: x[0], t: x[1], f: x[2] }; });
+    var F = GAPS.map(function (x) { return { k: x[0], t: x[1], f: x[0] === 'price' ? function (p) { return x[2](p) && live(p); } : x[2] }; });
     if (isAdm() && COST) {
-      F.push({ k: 'cost', t: 'بلا كلفة', f: noCost });
+      F.push({ k: 'cost', t: 'بلا كلفة', f: function (p) { return noCost(p) && live(p); } });
       ODD.forEach(function (o) { F.push({ k: o[0], t: o[1], odd: true, f: function (p) { return oddPrice(p, COST[String(p.id)], O.stock(p)).indexOf(o[0]) >= 0; } }); });
     }
-    if (isAdm() && INV) { var N = newIds(); F.push({ k: 'new', t: 'من فواتير الشراء وناقصة', isNew: true, f: function (p) { return !!N[String(p.id)] && (gaps(p).length > 0 || noCost(p)); } }); }
+    if (isAdm() && INV) { var N = newIds(); F.push({ k: 'new', t: 'من فواتير الشراء وناقصة', isNew: true, f: function (p) { return !!N[String(p.id)] && (gaps(p).filter(function (k) { return k !== 'price' || live(p); }).length > 0 || noCost(p) && live(p)); } }); }
     return F;
   }
   function css() {
@@ -227,7 +233,7 @@
     if (!await needAdmin('الكلفة الناقصة')) return; await prepare(); if (document.getElementById('gc-cost') || !COST) { paint(); return; }
     var W = win('gc-cost', 'كلفة ناقصة'), H = costHints(INV), done = {};
     function draw() {
-      var L = O.list().filter(function (p) { return noCost(p) || done[p.id]; }), a = L.filter(function (p) { return H[String(p.id)]; }), b = L.length - a.length;
+      var L = O.list().filter(function (p) { return noCost(p) && live(p) || done[p.id]; }), a = L.filter(function (p) { return H[String(p.id)]; }), b = L.length - a.length;
       W.box.innerHTML = '<div class="gc-m">الاقتراح = سعر القطعة بآخر فاتورة شراء بالدولار. ما بينحفظ شي بلا كبستك.</div>' + (INVERR ? '<div class="gc-e">' + esc(INVERR) + '</div>' : '') +
         (a.length ? a.map(function (p) {
           var h = H[String(p.id)], d = done[p.id], im = t(p.image_url);

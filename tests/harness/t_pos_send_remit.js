@@ -64,14 +64,16 @@ const answer = async (pg) => { await pg.waitForTimeout(1800); const m = await pg
   const e1 = await pg.$eval('#sr-err', e => e.textContent);
   await pg.evaluate(() => { window._posUploadCashReceipt = async () => 'po/cash-daraa/t_1.jpg'; document.getElementById('gmt-send-remit')._setFile(new Blob(['x'], { type: 'image/jpeg' })); Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); });
   await pg.click('#sr-save'); await pg.waitForTimeout(600);
-  const e2 = await pg.$eval('#sr-err', e => e.textContent); const d2 = await dump();
+  const d2 = await dump(); const e2 = await pg.evaluate(async () => (await GMTOfflineOps.list()).map(x => x.type).join());
+  await pg.evaluate(async () => { for (const x of await GMTOfflineOps.list()) await GMTOfflineOps.remove(x.id); });   /* (POS-F53) الفحص التالي: إرسال عادي */
+  await pg.fill('#sr-amount', '100'); await pg.evaluate(() => document.getElementById('gmt-send-remit')._setFile(new Blob(['x'], { type: 'image/jpeg' })));
   await pg.evaluate(() => { Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true }); });
   await pg.click('#sr-save'); await pg.waitForTimeout(4500);
   const d3 = await dump(); const e3 = await pg.$eval('#sr-err', e => e.textContent); if (e3) console.log('   sr-err:', e3); const box = await pg.$eval('#sr-box', e => e.innerText); const list = await pg.$eval('#sr-list', e => e.innerText);
   const wide = await pg.evaluate(() => document.querySelector('#gmt-send-remit > div').scrollWidth <= 390);
   await browser.close();
   ok(/إجباريّة/.test(e1), '⑤ بلا صورة ⇐ «صورة التحويل إجباريّة» وما في حفظ');
-  ok(/إنترنت/.test(e2) && d2.trs.length === 0, '⑤ بلا نت ⇐ ولا POST');
+  ok(e2 === 'remit' && d2.trs.length === 0, '⑤ بلا نت ⇐ ولا POST، وبينحفظ عالجهاز (POS-F53): ' + e2);
   const t = d3.trs[0] || {};
   ok(d3.trs.length === 1 && t.kind === 'pos_sent' && t.status === 'pending' && t.type === 'remit' && Number(t.amount) === 100 && t.receipt_url === 'po-docs:po/cash-daraa/t_1.jpg', '⑤ انكتب pos_sent pending 100 مع مسار الصورة الخاصّ: ' + JSON.stringify([t.kind, t.status, t.amount, t.receipt_url]));
   ok(/200\.00/.test(box) && /بالطريق/.test(box) && /100\.00/.test(list), '⑤ الصندوق نزل لـ 200 و100 «بالطريق»: ' + box.replace(/\s+/g, ' '));

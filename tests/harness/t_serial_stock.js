@@ -35,8 +35,9 @@ const type = async (pg, v) => { await pg.fill('#gmt-serial-entry [data-se-in]', 
         ok(/حلب/.test(await T(pg, '#gmt-serial-entry')) && /الباقي 2/.test(await T(pg, '#gmt-serial-entry')) && !!(await pg.$('[data-se-cam]')) && !!(await pg.$('[data-se-photo]')), 'النافذة: الفرع والباقي · كتابة/ماسح + كاميرا + صورة ملصق');
         await pg.screenshot({ path: OUT + '/gss_add_390.png' });
         ok(/مسجَّل من قبل/.test(await type(pg, 'SSA0001X1')), 'رقم مسجَّل ⇒ مرفوض'); ok(/مبيع/.test(await type(pg, 'SSA0002X2')), 'رقم مبيع ⇒ مرفوض'); ok(/لمنتج ثاني/.test(await type(pg, 'SSB0009X9')), 'رقم لمنتج ثاني ⇒ مرفوض');
-        await type(pg, '6937224131774'); await sleep(300); ok(/باركود الشركة/.test(await T(pg, '.gmtask-bx')), 'مسح EAN العلبة ⇒ بيسأل يحفظه باركود الشركة (مو رقم قطعة)');
-        await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].find(b => /احفظه/.test(b.textContent)).click()); await sleep(900);
+        await type(pg, '6937224131774'); await sleep(1200); ok(/باركود الشركة/.test(await T(pg, '[data-gmt-undo-bar]')) && !(await pg.$('.gmtask-bx')), 'مسح EAN العلبة ⇒ بينحفظ باركود الشركة فوراً مع «↶ تراجع» (مو رقم قطعة · SH-F08)');
+        await pg.evaluate(() => document.querySelector('[data-gmt-undo-bar] [data-u]').click()); await sleep(900); ok(!(await dump()).products.find(p => p.id === A.id).maker_barcode, 'التراجع شال باركود الشركة');
+        await type(pg, '6937224131774'); await sleep(1200);
         ok((await dump()).products.find(p => p.id === A.id).maker_barcode === '6937224131774', 'انحفظ maker_barcode للمنتج');
         await type(pg, '063031001611'); await sleep(200); const cb = await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].map(b => b.textContent)); ok(cb.some(t => /063031001611/.test(t)), 'رقم صرف (كاميرا كانون) ⇒ بيسأل بالرقم نفسه (كان الزرّ «undefined» وما بينحفظ أبداً) ' + cb.join('|'));
         await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].find(b => /063031001611/.test(b.textContent)).click()); await sleep(600);
@@ -62,7 +63,7 @@ const type = async (pg, v) => { await pg.fill('#gmt-serial-entry [data-se-in]', 
         await pg.fill('#q', 'SSN12345678'); await pg.click('#go'); await pg.waitForSelector('[data-act="miss"]'); await pg.waitForSelector('[data-gss-cost]'); ok(/مو مسجّل/.test(await T(pg, '[data-gss-cost]')), 'قطعة أثر رجعي ⇒ «مو مسجّل» مو صفر');
         await pg.click('[data-act="miss"]'); await pg.waitForSelector('#gss-miss'); await pg.click('#gss-miss [data-add="شاحن"]'); await pg.click('#gss-miss [data-add="كرتونة"]'); await pg.screenshot({ path: OUT + '/gss_miss_edit_390.png' }); await pg.click('#gss-miss [data-ok]'); await sleep(900);
         ok(/شاحن · كرتونة/.test(await T(pg, '[data-gss-missing]')), 'النواقص انحفظت وظاهرة بالبطاقة');
-        await pg.click('[data-act="link"]'); await sleep(900); await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].find(b => /IMP-SS-1/.test(b.textContent)).click()); await sleep(1300);
+        await pg.click('[data-act="link"]'); await sleep(900); await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].find(b => /10\/10\/2026/.test(b.textContent)).click()); await sleep(1300);
         let x = (await dump()).gmt_serials.find(q => q.code === 'SSN12345678'); ok(Number(x.purchase_cost) === 110 && String(x.purchase_invoice_id) === '881' && String(x.purchased_at).slice(0, 10) === '2026-10-10' && /\$110\.00/.test(await T(pg, '[data-gss-cost]')), 'ربط بفاتورة شرائها ⇒ الكلفة الواصلة ١١٠ وتاريخها');
         await pg.click('[data-act="void"]'); await sleep(300); await pg.fill('.gmtask-in', 'انكتب غلط'); await pg.keyboard.press('Enter'); await sleep(1300);
         x = (await dump()).gmt_serials.filter(q => q.code === 'SSN12345678'); ok(x.length === 1 && x[0].status === 'void' && x[0].void_reason === 'انكتب غلط' && x[0].history.length === 4, 'إلغاء بسبب — السجلّ وتاريخه باقيين (بلا حذف)');

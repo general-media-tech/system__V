@@ -200,6 +200,8 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             animation: smoothDisappear 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         }
         .smooth-disappear.quick { animation-duration: .28s; }
+      /* (ORD-F57) الرقم جاهز ⇒ زرّ البحث ينبض ليدلّ الزبون */
+        @keyframes trkReady{50%{box-shadow:0 0 0 8px rgba(213,0,28,.22)}}.trk-ready{animation:trkReady 1.2s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.trk-ready{animation:none;box-shadow:0 0 0 4px rgba(213,0,28,.3)}}
     </style><!-- 🐞 جامع الأخطاء (2026-07-10) --><!-- 🎨 نوافذ بهويتنا + روابط مضبوطة + إصلاح المشاركة --><!-- 🔍 المفتّش: تقرير التجربة -->
   <!-- 🎨 الهوية البصرية الموحّدة (2026-07-12) — مصدر الحقيقة الوحيد للألوان والخط -->
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
@@ -210,17 +212,17 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-config.js?v=20261209b106"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b1478"></script><script defer src="gmt-dbmove.js?v=20261215b1508"></script>
-  <script src="gmt-mic.js?v=20261215b1332" defer></script>
+  <script src="gmt-core.js?v=20261215b2074"></script><script defer src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261221a1" defer></script>
+  <script src="gmt-sound.js?v=20261215b1624" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261215b1472" defer></script>
+  <script src="gmt-ask.js?v=20261215b2021" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-<script src="gmt-endpoint.js?v=20261215b1428"></script>
-<script src="gmt-shipping-offices.js?v=20261215b353"></script>
+<script src="gmt-endpoint.js?v=20261215b1522"></script>
+<script src="gmt-shipping-offices.js?v=20261215b2024"></script>
 <script src="gmt-mufti-live.js?v=20261207a64"></script><!-- (TASK-0223) حالة شحنة المفتي الحيّة -->
-  <script src="gmt-staff.js?v=20261215b1457"></script>
+  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2091"></script>
 
 
     <!-- المرحلة 1: شاشة الترحيب -->
@@ -265,7 +267,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <div class="w-full max-w-md bg-white rounded-[2rem] p-6 shadow-xl shadow-gray-200/50 border border-white relative">
         <label for="searchInput" class="block text-[10px] font-black text-gray-400 mb-2 px-1 uppercase tracking-widest text-center">أدخل رقم الشحنة أو الجوال</label>
         <div class="flex gap-2">
-            <input type="text" id="searchInput" enterkeyhint="search" style="min-width:0" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur();searchOrder()}" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
+            <input type="text" id="searchInput" autocomplete="off" enterkeyhint="search" style="min-width:0" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();this.blur();searchOrder()}" placeholder="مثال: 100234..." class="flex-1 bg-gray-50 p-4 rounded-2xl text-sm font-bold border border-gray-100 text-center text-gray-800 transition-all focus:bg-white focus:ring-4 focus:ring-red-50">
             <button onclick="searchOrder()" id="searchBtn" type="button" aria-label="بحث عن الشحنة" class="bg-gmt-gradient text-white w-16 rounded-2xl flex items-center justify-center hover:shadow-lg hover:shadow-red-500/30 active:scale-95 transition-all shrink-0">
                 <i data-lucide="search" class="w-6 h-6"></i>
             </button>
@@ -523,7 +525,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 l1Logo.style.opacity = '0';
                 GMTVan.stop(vw);
             }, 5400);
-            setTimeout(() => { layer1.style.display = 'none'; }, 6900);
+            setTimeout(() => { layer1.style.display = 'none'; trkIntroEnd(); }, 6900);   /* (ORD-F57 · seq 2911) كانت الشاحنة البديلة تخلص بلا ما تبلّغ */
             }
         });
 
@@ -755,8 +757,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
             const box = document.getElementById('res-product-imgs'); if (!box) return;
             box.innerHTML = '';
             let items = []; try { items = JSON.parse(o.items_json || '[]'); } catch (_) {}
-            (Array.isArray(items) ? items : []).filter(i => i && /^https?:\/\//i.test(String(i.image_url || ''))).slice(0, 6).forEach(i => {
-                const im = document.createElement('img'); im.src = i.image_url; im.alt = String(i.name || ''); im.title = String(i.name || '');
+            (Array.isArray(items) ? items : []).filter(i => i && (i.name || i.image_url)).slice(0, 6).forEach(i => {
+                const ok = /^https?:\/\//i.test(String(i.image_url || ''));   /* (STO-F44b) بلا صورة صالحة ⇒ البديلة */
+                const im = document.createElement('img'); im.src = ok ? i.image_url : 'logo.jpg'; im.alt = String(i.name || ''); im.title = String(i.name || '');
                 im.loading = 'lazy'; im.width = 44; im.height = 44; im.style.cssText = 'width:44px;height:44px;object-fit:cover;border-radius:10px;background:#f3f4f6';
                 box.appendChild(im);
             });
@@ -790,11 +793,16 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 
         /* رابط «تابع طلبك من هون» من المتجر يحمل ?o=رقم الطلب ⇒ بحث تلقائي */
         document.addEventListener('DOMContentLoaded', function () {
+            /* (ORD-F57 · المالك seq 2928–2929) «يشاهد فيديو الشاحنة ويكبس، ولمّا يخلص يكون الرقم معبّى، بس يكبس بحث» ⇒ ما منبحث لحالنا.
+               الرقم بينكتب من أوّل فتح الصفحة، وبينكتب مرّة تانية بعد الانترو إذا المتصفّح فضّى الخانة (استرجاع قيم الصفحة القديمة) */
             try {
-                const q = new URLSearchParams(location.search).get('o');
-                const inp = document.getElementById('searchInput');   /* الاسم الفعلي — تحقّقتُ منه */
-                /* (seq 886) الرقم يُكتب الآن، والبحث (الانترو الثاني «أهلاً بك» وصوته) بعد انتهاء الانترو الأوّل — حتى ٩٠ث احتياطاً إن عُلّق */
-                if (q && inp) { inp.value = q; Promise.race([window.__trkIntroP, new Promise(z => setTimeout(z, 90000))]).then(function () { setTimeout(function () { if (typeof searchOrder === 'function') searchOrder(); }, 350); }); }
+                const q = String(new URLSearchParams(location.search).get('o') || '').trim().slice(0, 60);
+                const inp = document.getElementById('searchInput'), btn = document.getElementById('searchBtn');
+                if (!q || !inp) return;
+                let typed = false; inp.addEventListener('input', e => { if (e.isTrusted) typed = true; });
+                const fill = () => { if (!typed && !inp.value) inp.value = q; };
+                fill(); window.addEventListener('load', fill); window.addEventListener('pageshow', () => setTimeout(fill, 60));
+                window.__trkIntroP.then(() => { fill(); if (btn) { btn.classList.add('trk-ready'); btn.addEventListener('click', () => btn.classList.remove('trk-ready'), { once: true }); } });
             } catch (_) {}
         });
 
@@ -882,14 +890,16 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                     const _w = (window.GMTEta ? GMTEta.windowFor(o) : { min: 24, max: 32, extra: 0, why: '' });
                     const pct = Math.min(100, Math.round(hoursSinceShipped / _w.max * 100));
                     const bar = document.getElementById('res-eta-bar'); if (bar) bar.style.width = pct + '%';
+                    /* (seq 3000) شركة مدّتها بالأيام ⇒ الباقي بالأيام كمان، وآخر يوم بالساعات */
+                    const _tx = (a, b) => { const d = _w.days && b > 24, x = Math.ceil(a / (d ? 24 : 1)), y = Math.ceil(b / (d ? 24 : 1)); return (a > 0 && x !== y ? x + '–' : '') + y + (d ? (y === 2 && !(a > 0 && x !== y) ? ' (يومان)' : ' أيام') : ' ساعة'); };
                     let left;
-                    if (hoursSinceShipped < _w.min)      left = 'متبقٍّ ' + Math.ceil(_w.min - hoursSinceShipped) + '–' + Math.ceil(_w.max - hoursSinceShipped) + ' ساعة';
-                    else if (hoursSinceShipped < _w.max) left = 'خلال ' + Math.ceil(_w.max - hoursSinceShipped) + ' ساعة كحدّ أقصى';
+                    if (hoursSinceShipped < _w.min)      left = 'متبقٍّ ' + _tx(_w.min - hoursSinceShipped, _w.max - hoursSinceShipped);
+                    else if (hoursSinceShipped < _w.max) left = 'خلال ' + _tx(0, _w.max - hoursSinceShipped) + ' كحدّ أقصى';
                     else                                 left = 'قريباً جداً — تواصل معنا إن تأخّرت';
                     setT('res-eta-left', left);
                     /* الترويسة تُعلن النافذة الصحيحة، وسببَ الإضافة إن وُجد */
                     const _hd = document.getElementById('res-eta-title');
-                    if (_hd) _hd.textContent = '⏱️ الوصول المتوقّع خلال ' + _w.min + '–' + _w.max + ' ساعة' +
+                    if (_hd) _hd.textContent = '⏱️ الوصول المتوقّع خلال ' + (window.GMTEta ? GMTEta.text(o) : _w.min + '–' + _w.max + ' ساعة') +
                                                (_w.extra ? ' (+' + _w.extra + ' لـ' + _w.why + ')' : '');
                 }
                 /* طلبك ١٠٠ — الرسالةُ الجاهزة ومتى يظهر الزرّ */
@@ -948,9 +958,9 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         }
     </script>
 <script src="gmt-cust-push.js?v=20261202b82"></script><!-- (TASK-B0424 · المرحلة ٦) إشعارات الزبون لطلبه -->
-<script src="gmt-pwa.js?v=20261215b1517"></script>
-<script src="gmt-hints.js?v=20261208b101"></script>
-<script src="gmt-selfcheck.js?v=20261215b1212"></script>
+<script src="gmt-pwa.js?v=20261215b2224"></script>
+<script src="gmt-hints.js?v=20261215b2194"></script>
+<script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
 <!-- 🔴 (٧ ي-٣ · فحص_الأزرار_الميتة) كان وسمُ gmt-fitrow يبتلع افتتاح السكربت التالي: سكربتٌ له src
      يُهمَل ما بداخله ⇒ الدالّة لا تُعرَّف والزرّ ميّت أمام الزبون. -->

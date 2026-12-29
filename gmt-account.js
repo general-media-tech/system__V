@@ -60,14 +60,14 @@
     try { var u = localStorage.getItem('inv_url'), k = localStorage.getItem('inv_key'); if (u && k) return { url: u, key: k }; } catch (_) {}
     return null;
   }
-  async function rest(method, path, body, prefer) {
+  async function rest(method, path, body, prefer, quiet) {
     var d = db();
     if (!d) throw new Error('إعدادات قاعدة البيانات غير محمّلة في هذه الصفحة');
     var h = { apikey: d.key, Authorization: 'Bearer ' + d.key };
     if (body != null) h['Content-Type'] = 'application/json';
     if (prefer) h.Prefer = prefer;
     var res;
-    try { res = await fetch(d.url + path, { method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) }); }
+    try { res = await (quiet && global.__gmtRealFetch || fetch)(d.url + path, Object.assign({ method: method, headers: h, body: body == null ? undefined : JSON.stringify(body) }, quiet && global.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {})); }
     catch (e) { throw new Error('لا اتصال بالإنترنت أو بقاعدة البيانات الآن'); }
     /* res.ok قبل res.json — جوابُ الخطأ لا يُقرأ كـ«لا نتائج» */
     if (!res.ok) {
@@ -201,7 +201,7 @@
     if (!user || !pw) throw new Error('اكتب اسم المستخدم وكلمة السرّ');
     /* (١١ ت١ · Notes ٨ ت١) «الاسم المستخدم … وكلمة السر فبيدخل لصلاحيات إدارية، والباقي بينشئ حساباً»:
        نموذج الدخول واحد. إن كان الاسم حسابَ أدمن وكلمته صحيحة ⇒ وضع الإدارة باسمه (لا فرع ولا جلسة موظّف). */
-    var adminKnown = false;
+    var adminKnown = false, adminNet = '';
     try {
       if (global.GMTAuth && GMTAuth.admin && GMTAuth.admin.tryLogin) {
         var ad = await GMTAuth.admin.tryLogin(user, pw);
@@ -217,6 +217,7 @@
         }
         if (ad && ad.known) { try { if (GMTAuth.admin._audit) GMTAuth.admin._audit('admin_login_fail', user, true); } catch (_) {} }
         adminKnown = !!(ad && ad.known);
+        if (ad && ad.net) adminNet = ad.error;
         if (ad && ad.error && !ad.known && /محاولات كثيرة/.test(ad.error)) throw new Error(ad.error);
       }
     } catch (e) { if (e && /محاولات كثيرة/.test(e.message || '')) throw e; }
@@ -224,6 +225,8 @@
             (o.branch && o.branch.key ? '&branch_key=eq.' + encodeURIComponent(o.branch.key) : '') + '&select=*';
     var rows = await rest('GET', q);
     if (!rows || !rows.length) {
+      /* (HOME-F22) خادم الإدارة ما ردّ ⇒ ما منعرف إذا الاسم أدمن: لا «غير موجود — أنشئ حساباً» */
+      if (adminNet) throw new Error(adminNet);
       if (adminKnown) throw new Error('كلمة السرّ غير صحيحة');      /* حساب أدمن بكلمة خاطئة: لا «غير موجود» المضلِّلة */
       throw new Error(o.branch && o.branch.key ? 'اسم المستخدم غير موجود في هذا الفرع' : 'اسم المستخدم غير موجود — تأكّد منه أو أنشئ حساباً');
     }
@@ -677,7 +680,7 @@
     return new Promise(function (res) {
       if (global.GMTAuth) return res(true);
       var add = function (src, done) { var s = document.createElement('script'); s.src = src; s.onload = function () { done(true); }; s.onerror = function () { done(false); }; document.head.appendChild(s); };
-      var auth = function () { add('gmt-auth.js?v=20261215b1428', function () { res(!!global.GMTAuth); }); };
+      var auth = function () { add('gmt-auth.js?v=20261215b2091', function () { res(!!global.GMTAuth); }); };
       /* (HOME-F08 · seq 2723) صفحات بلا gmt-core/gmt-config («شو الجديد» من إشعار) ⇐ كان الدخول منها مستحيل: «إعدادات القاعدة غير متاحة» */
       if (global.GMT_DB && global.GMT_DB.MAIN) auth(); else add('gmt-config.js?v=20261209b106', auth);
     });
@@ -973,7 +976,7 @@
       if (global.GMTOpLog || publicPage() || global.GMT_NO_OPLOG) return;
       if (/^(check|checks|central_inspector|guard_bots|guard_bots_19|test_board|system_tools)\.html$/.test(currentFile())) return;
       if (document.querySelector('script[src^="gmt-oplog.js"]')) return;
-      var s = document.createElement('script'); s.src = 'gmt-oplog.js?v=20261215b337'; s.defer = true;
+      var s = document.createElement('script'); s.src = 'gmt-oplog.js?v=20261215b2114'; s.defer = true;
       (document.head || document.documentElement).appendChild(s);
     } catch (_) {}
   }
@@ -1001,28 +1004,37 @@
     function put(e) { var A = all(); if (e) A[who()] = e; else delete A[who()]; lsSet(LS, JSON.stringify(A)); }
     function take(r) { var e = get(); if (!r || !r.set) { if (e) put(null); return; } if (!e || e.hash !== r.hash) put({ salt: r.salt, hash: r.hash, bio: e && e.bio, how: e && e.how, day: e && e.day, done: e && e.done }); }
     /* (HOME-F11 · المالك seq 2774 «كل ما طلع يقفل، ولا مرة واحدة يبصم في النهار، ولا بس اذا سكر التطبيق، واذا طلع منه وحافه بالخلفيه») لكلّ حساب على كلّ جهاز */
-    function how(v) { var e = get(); if (v && e) { e.how = v; if (ok()) e.day = today(); put(e); } return (e && e.how) || 'idle'; }
+    function how(v) { var e = get(); if (v && e) { e.how = v; if (ok()) e.day = today(); put(e); } var h = e && e.how; return h === 'day' || h === 'idle' || h === 'leave' ? h : 'screen'; }   /* (seq 2881 «فقط إذا أقفل شاشة الهاتف أو الجهاز … ساويه تلقائياً على كلّ الأجهزة») الأساس = قفل شاشة الجهاز. «out» القديمة كانت الأساس ⇐ بتصير screen؛ اللي بدّه كلّ طلعة بيختار leave */
     function done() { var e = get(); if (e && !e.done) { e.done = 1; put(e); } }
     function today() { return new Date(Date.now() + 108e5).toISOString().slice(0, 10); }   /* يوم دمشق */
     function away(v) { try { if (v === undefined) return +sessionStorage.getItem('gmt_pin_away') || 0; if (v) sessionStorage.setItem('gmt_pin_away', String(v)); else sessionStorage.removeItem('gmt_pin_away'); } catch (_) {} return 0; }
     function idle(v) { if (v) lsSet('gmt_pin_idle', String(v)); return +lsGet('gmt_pin_idle', '15') || 15; }
     function touch(force) { var n = Date.now(); if (!force && n - lastTouch < 4000) return; if (global.top === global.self && de.classList.contains('gmt-pin-on')) return; lastTouch = n; lsSet(AT, String(n)); }
     function ok() { try { return sessionStorage.getItem(OK) === who(); } catch (_) { return true; } }
-    function opened() { try { sessionStorage.setItem(OK, who()); } catch (_) {} away(0); var e = get(); if (e && e.day !== today()) { e.day = today(); put(e); } touch(true); }
-    function need() { return !off && !pub() && !!get(); }
-    async function rpc(fn, b) { try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; throw e; } }
+    function opened() { try { sessionStorage.setItem(OK, who()); } catch (_) {} away(0); var e = get(); if (e && e.day !== today()) { e.day = today(); put(e); } touch(true); if (scr) scr.start(); }
+    /* (POS-F56 · المالك seq 3006 «ممكن يلغي البصمه ممكن يلغي كلمه السر») موظّف نقطة البيع بيقدر يشيل القفل عن هالجهاز ويرجّعه وقت ما بدّه. لحساب واحد على جهاز واحد، ومو للأدمن */
+    var NL = 'gmt_pin_nolock';
+    function noLock(v) { if (admName() || !who()) return false; var L; try { L = JSON.parse(lsGet(NL, '{}')) || {}; } catch (_) { L = {}; } if (v !== undefined) { if (v) L[who()] = 1; else delete L[who()]; lsSet(NL, JSON.stringify(L)); } return !!L[who()]; }
+    function need() { return !off && !pub() && !!get() && !noLock(); }
+    /* (seq 2894 «خطأ حرج: GMT_LOGIN · gmt_pin_mine») سؤال «شو رمزي؟» بالخلفية ودخول الجهاز انتهت مدّته ⇐ مو عطل: منشيل الدخول المنتهي بس،
+       والأدمن بيتجدّد لحاله (renewSession) والموظّف بتطلعله «كلمة سرّك مرّة وحدة». القفل بيضلّ شغّال برمز الجهاز. وفشله بينعاد لحاله ⇐ برّا إنذار «حرج» */
+    function tokNow() { try { return admName() ? sessionStorage.getItem('gmt_adm_sess') || '' : (JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()] || ''; } catch (_) { return ''; } }
+    function dead(t) { try { if (!t || tokNow() !== t) return; if (admName()) sessionStorage.removeItem('gmt_adm_sess'); else sessTokSet(sid(), null); } catch (_) {} }   /* تجدّد بين السؤال والجواب ⇐ ما منلمسه */
+    async function rpc(fn, b) { var ch = fn !== 'gmt_pin_mine', tk = ch ? '' : tokNow(); if (ch) mq = null; try { return await rest('POST', '/rest/v1/rpc/' + fn, b || {}, null, !ch); } catch (e) { if (/لا اتصال/.test(e.message)) e.net = 1; if (!ch && /GMT_LOGIN/.test(e.message)) dead(tk); throw e; } finally { if (ch) mq = null; } }   /* انحفظ رمز جديد ⇐ الجواب القديم ما عاد يصلح */
     function login(then) { if (admName() || !global.GMTAccount.askSession()) return false; var n = 0, t = setInterval(function () { if (document.getElementById('gmt-sess-ask') && n++ < 600) return; clearInterval(t); if (!global.GMTAccount.needsServerSession()) then(); }, 500); return true; }
     function hasTok() { try { return admName() ? !!sessionStorage.getItem('gmt_adm_sess') : !!(JSON.parse(lsGet('gmt_sess_tok_v1', '{}')) || {})[sid()]; } catch (_) { return false; } }
+    var mq;   /* القفل والصفحة بيسألوا سوا ⇐ سؤال واحد بيتشاركوه ثانيتين ونصّ */
+    function mine(w) { if (mq && mq.w === w && Date.now() - mq.t < 2500) return mq.p; var m = mq = { w: w, t: Date.now(), p: rpc('gmt_pin_mine') }; m.p.catch(function () { if (mq === m) mq = null; }); return m.p; }
     async function sync(force) {   /* انشال أو تغيّر من الأدمن أو من جهاز تاني — مرّة بالساعة */
-      if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5)) return; sat = Date.now(); var w = who(), r = await rpc('gmt_pin_mine'); if (who() !== w) return; var had = !!get(); take(r); if (r.set && !had) opened(); if (!r.set && global.GMTPin) global.GMTPin.cleared();
+      if (!who() || !hasTok() || pub() || (!force && Date.now() - sat < 36e5)) return; sat = Date.now(); var w = who(), r = await mine(w); if (who() !== w) return; var had = !!get(); take(r); if (r.set && !had) opened(); if (noLock()) return; if (!r.set && global.GMTPin) global.GMTPin.cleared();
       if (!ready()) ask(0);
     }
     /* (HOME-F11 · seq 2774/2778 «يطلب من كل الحسابات … والجديدة بعد انشاء الحساب وموافقته») كلّ حساب بيجهّز قفله على كلّ جهاز؛ المعلّق بينطر الموافقة. بينطلب لمّا تفضى الشاشة، مو بنصّ بيعة. */
-    function ready() { var e = get(); return !who() || (!admName() && isPending()) || !!(e && e.done); }
+    function ready() { var e = get(); return !who() || noLock() || (!admName() && isPending()) || !!(e && e.done); }
     var asking = 0;
     function ask(n) { clearTimeout(asking); if (ready() || pub()) return; if (document.readyState !== 'complete' || document.visibilityState !== 'visible' || de.classList.contains('gmt-pin-on') || busy()) { if (n < 360) asking = setTimeout(function () { ask(n + 1); }, n < 5 ? 3000 : 10000); return; } load().then(function (P) { if (!ready() && !busy()) P.settings({ must: true }); }).catch(function () {}); }
     document.addEventListener('gmt:approval', function (e) { if (global.top === global.self && e.detail && !e.detail.pending) setTimeout(function () { sync(true).catch(function () {}); }, 1500); });
-    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b1502'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
+    function load() { return lib || (lib = new Promise(function (y, no) { var s = document.createElement('script'); s.src = 'gmt-pin.js?v=20261215b2024'; s.onload = function () { y(global.GMTPin); }; s.onerror = function () { lib = null; s.remove(); no(new Error('النت مقطوع')); }; (document.head || de).appendChild(s); })); }
     /* شغل ناقص بهالصفحة أو بطبقة جوّاها؟ */
     function busy() {
       try {
@@ -1034,24 +1046,62 @@
       } catch (_) { return false; }
     }
     function cover() {
-      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#0f1219}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}'; (document.head || de).appendChild(st); }
+      if (!document.getElementById('gmt-pin-css')) { var st = document.createElement('style'); st.id = 'gmt-pin-css'; st.textContent = 'html.gmt-pin-on{background:#fff}html.gmt-pin-on body{visibility:hidden!important}html.gmt-pin-on iframe{visibility:hidden!important}html.gmt-pin-on:not(.gmt-pin-ask) #gmt-lock-cine,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-intro,html.gmt-pin-on:not(.gmt-pin-ask) #gmt-first-splash[data-boot]{visibility:visible!important;z-index:2147483640!important}'; (document.head || de).appendChild(st); }
       de.classList.add('gmt-pin-on');
     }
+    /* (HOME-F17 · المالك seq 2899 «الانترو والبصمة فقط عندما يقفل شاشة الهاتف») الإنترو بيطلع مع القفل بس، والبصمة فوقه. الشاشة مطفية ⇐ منستنّى لتنفتح حتى ينشاف من أوّله */
+    function cine() {
+      if (document.querySelector('#gmt-lock-cine,#gmt-intro,#gmt-first-splash[data-boot]') || !global.GMTCine) return;
+      var h = document.createElement('div'); h.id = 'gmt-lock-cine'; h.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483640;background:#000'; document.body.appendChild(h);
+      h.addEventListener('pointerdown', function () { h._end(); }); h._t0 = Date.now(); h._end = function () { if (!h.isConnected) return; h.remove(); if (h._c) h._c.stop(); };
+      try { h._c = global.GMTCine.play(h, { sound: true, onEnd: function () { h._end(); } }); } catch (_) {} if (!h._c) h._end();
+    }
+    function seenGo(go) { if (document.visibilityState === 'visible') { cine(); go(); return; } load().catch(function () {}); document.addEventListener('visibilitychange', function f() { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', f); if (de.classList.contains('gmt-pin-on')) { cine(); go(); } }); }
     function lockNow() {
       if (!need()) return; try { sessionStorage.removeItem(OK); } catch (_) {} away(0); var e0 = get(); if (e0.day) { delete e0.day; put(e0); } lsSet(AT, '0'); cover();
-      var go = function () { load().then(function (P) { P.lock(); }).catch(function () { de.classList.remove('gmt-pin-on'); }); };   /* ملفّ القفل ما نزل بنوب ⇐ الشغل ما بيوقف */
-      if (document.body && global.GMTUI && global.GMTUI.cover) go(); else document.addEventListener('DOMContentLoaded', go);
+      var go = function () { load().then(function (P) { P.lock(); }).catch(function () { var h = document.getElementById('gmt-lock-cine'); if (h) h._end(); de.classList.remove('gmt-pin-on'); }); };   /* ملفّ القفل ما نزل بنوب ⇐ الشغل ما بيوقف */
+      if (document.body && global.GMTUI && global.GMTUI.cover) seenGo(go); else document.addEventListener('DOMContentLoaded', function () { seenGo(go); });
     }
+    /* (seq 2847 «لما عم سكر التطبيق ما عم يرجع يطلب تحقق») هالصفحة انفتحت من جوّا التطبيق (رابط أو نافذة منه)؟ index.html بيحوّل للرئيسية ⇐ هاد فتح من برّا */
+    var boot = true, seen = 0;
+    /* (seq 2881) شاشة الجهاز انقفلت؟ المتصفّحات اللي بتقولها (كروم/إيدج) بإذن مرّة وحدة ⇐ منها حصراً، بعد ما تثبت مرّة على هالجهاز (gmt_pin_scr).
+       الآيفون/الآيباد وغيرها ما بتقولها للمواقع ⇐ غياب أكتر من دقيقة بينحسب قفل، والطلعة القصيرة لا */
+    var scr = { on: false, hit: false,
+      state: async function () { if (!('IdleDetector' in global)) return 'none'; try { return (await navigator.permissions.query({ name: 'idle-detection' })).state; } catch (_) { return 'none'; } },
+      start: async function () {
+        if (scr.on || scr.busy || global.top !== global.self || !get() || how() !== 'screen') return; scr.busy = true;
+        try {
+          if (await scr.state() === 'granted') {
+            var d = new global.IdleDetector(); d.addEventListener('change', function () { if (d.screenState !== 'locked') return; lsSet('gmt_pin_scr', '1'); if (how() !== 'screen' || !need() || !ok()) return; scr.hit = false; lockNow(); });
+            await d.start({ threshold: 60000 }); scr.on = true;
+          }
+        } catch (_) { /* ما اشتغل ⇐ قاعدة الدقيقة */ } scr.busy = false;
+      },
+      allow: async function () { try { if (await global.IdleDetector.requestPermission() === 'granted') { await scr.start(); return true; } } catch (_) {} return false; } };
+    function inApp() { try { var u = new URL(document.referrer); return u.origin === location.origin && !/(\/|\/index\.html)$/i.test(u.pathname); } catch (_) { return false; } }
+    function reloaded() { try { return performance.getEntriesByType('navigation')[0].type === 'reload'; } catch (_) { return false; } }
     function tick() {
+      var fresh = boot; boot = false;
       if (de.classList.contains('gmt-pin-on')) { if (Date.now() - sat > 60000) sync(true).catch(function () {}); return; }   /* مقفول: الإدارة شالت الرمز ⇐ بيفتح خلال دقيقة */
       if (!need()) return;
       var q = Date.now() - (+lsGet(AT, '0') || 0), h = how(), o = ok(), a = away(), lim = idle() * 60000;
       if (h === 'day') { if (get().day !== today()) { if (o ? q > 60000 && !busy() : q > 8000) lockNow(); else if (!o) opened(); } else if (!o) opened(); return; }
-      if (!o) { if (q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
-      if (h === 'out') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 120000 || !busy())) lockNow(); } return; }
+      /* انفتح من جديد: جلسة جديدة من برّا، أو الموبايل رجّع نفس الجلسة بعد ما تسكّر وهو بالخلفية ⇐ بيطلب، مهما كان سريع.
+         الموبايل فضّى الذاكرة لحاله (wasDiscarded) أو تحديث صفحة ⇐ مو تسكير */
+      var near = h === 'screen' && q >= 0 && q <= 60000;   /* (HOME-F17 · seq 2899 «فقط عندما يقفل شاشة الهاتف») سكّر التطبيق ورجع خلال دقيقة ⇐ ما انقفلت الشاشة ⇐ بلا بصمة. انسكّر وهو مقفول ⇐ AT=0 ⇐ بيضلّ يطلب */
+      if (fresh && !near && !reloaded() && (o ? h !== 'screen' && a && !document.wasDiscarded && !(inApp() && Date.now() - a < 3000) : !inApp())) { lockNow(); return; }
+      if (!o) { if (!near && q > (h === 'idle' ? GRACE : 8000)) lockNow(); else opened(); return; }   /* نافذة جديدة من نفس التطبيق ⇐ ما بيسأل */
+      if (h === 'screen') {
+        var slept = seen && Date.now() - seen > 90000; seen = document.visibilityState === 'visible' ? Date.now() : 0;   /* الصفحة ظاهرة والعدّاد وقف ⇐ الجهاز نام */
+        if (!seen) return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); }
+        if (scr.hit || slept || (a && q > 60000 && (document.wasDiscarded || !scr.on || lsGet('gmt_pin_scr', '') !== '1'))) { scr.hit = false; lockNow(); }
+        return;
+      }
+      if (h === 'leave') { if (document.visibilityState !== 'visible') return; if (a) { q = Date.now() - Math.max(a, +lsGet(AT, '0') || 0); away(0); if (q > 3000 && (q > 20000 || !busy())) lockNow(); }   /* القفل بيغطّي الشاشة وما بيضيّع شي ⇐ نافذة مفتوحة بتعطيك ٢٠ ثانية بس (كاميرا · اختيار صورة) */ return; }
+      if (a && document.visibilityState === 'visible') away(0);
       if (h === 'idle' && q > lim && (!busy() || q > lim * 4)) lockNow();
     }
-    global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, stop: function () { off = true; } };
+    global.GMTPinCore = { who: who, id: function () { return admName() ? '' : sid(); }, name: function () { var s = session() || {}; return admName() || s.display_name || s.username || ''; }, get: get, put: put, take: take, idle: idle, how: how, noLock: noLock, canNoLock: function () { return !admName() && !!who(); }, done: done, opened: opened, rpc: rpc, login: login, sync: sync, busy: busy, lockNow: lockNow, tick: tick, scr: scr, stop: function () { off = true; } };
     ['pointerdown', 'touchstart', 'keydown', 'wheel'].forEach(function (n) { global.addEventListener(n, function () { touch(); }, { passive: true, capture: true }); });
     global.GMTPinGo = function () {
       try { if (global.top !== global.self && global.top.GMTPinGo) return global.top.GMTPinGo(); } catch (_) {}
@@ -1066,11 +1116,12 @@
       try { sessionStorage.removeItem('gmt_pin_fresh'); } catch (_) {}
       sync(true).catch(function () {});   /* (HOME-F11) وهو بيطلب التجهيز إذا لسّا */
     }, 3000);
-    tick(); setInterval(tick, 20000);
+    tick(); setInterval(tick, 20000); scr.start();
     /* طلع من التطبيق فعلاً؟ التنقّل بين الصفحات (pagehide) مو طلعة */
     var going = false;
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); else if (!going && need() && ok() && !de.classList.contains('gmt-pin-on')) away(Date.now()); });
-    global.addEventListener('pagehide', function () { going = true; away(0); });
+    global.addEventListener('pagehide', function () { going = true; if (document.visibilityState === 'visible') away(0); });   /* كان مخفي قبلها ⇐ هاد تسكير مو تنقّل */
+    ['focus', 'resume'].forEach(function (n) { (n === 'resume' ? document : global).addEventListener(n, function () { if (document.visibilityState === 'visible' && away()) tick(); }); });   /* موبايلات ما بتبعت visibilitychange لمّا ترجع */
     global.addEventListener('pageshow', function (e) { going = false; if (e.persisted) tick(); });
     global.addEventListener('load', function () { tick(); setTimeout(function () { sync().catch(function () {}); }, 5000); setInterval(function () { sync().catch(function () {}); }, 6e5); });
   })();

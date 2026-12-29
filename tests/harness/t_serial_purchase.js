@@ -20,13 +20,13 @@ const press = async (pg, re) => { await pg.waitForSelector('.gmtask-b'); await p
   const row = async c => (await dump()).gmt_serials.find(x => x.code === c) || {};
   // ① قطعتين من نفس الفاتورة ⇐ كبسة وحدة
   await add(['SN43000011', 'SN43000022']); let q = await T(pg, '.gmtask-bx');
-  ok(/هالـ2 قطع/.test(q) && /EU-T-1/.test(q) && !/EU-T-2/.test(q) && !/EU-T-3/.test(q), 'بيعرض بس الواصلة اللي بتساع القطعتين (T-2 فيها وحدة · T-3 بالطريق): ' + q.slice(0, 150)); await pg.screenshot({ path: OUT + '/serpur_ask.png' });
-  await press(pg, /EU-T-1/); await sleep(900); const a = await row('SN43000011'), b = await row('SN43000022');
+  ok(/هالـ2 قطع/.test(q) && /1\/10\/2026/.test(q) && !/1\/11\/2026/.test(q) && !/1\/12\/2026/.test(q), 'بيعرض بس الواصلة اللي بتساع القطعتين (T-2 فيها وحدة · T-3 بالطريق): ' + q.slice(0, 150)); await pg.screenshot({ path: OUT + '/serpur_ask.png' });
+  await press(pg, /1\/10\/2026/); await sleep(900); const a = await row('SN43000011'), b = await row('SN43000022');
   ok([a, b].every(x => x.purchase_ref === 'EU-T-1' && String(x.purchase_invoice_id) === '901' && Number(x.purchase_cost) === 40 && String(x.purchased_at).slice(0, 10) === '2026-10-01'), 'كبسة وحدة ⇐ القطعتين انربطوا: الفاتورة والكلفة والتاريخ');
   // ② قطعتين كلّ وحدة من فاتورة
   await add(['SN43000033', 'SN43000044']); q = await T(pg, '.gmtask-bx');
-  ok(/SN43000033/.test(q) && /1 من 2/.test(q) && /مربوط 2\/3/.test(q) && /EU-T-2/.test(q), 'ما في فاتورة بتساعهم سوا ⇐ بيسأل قطعة قطعة وبيبيّن كم انربط'); await press(pg, /EU-T-2/); await sleep(900);
-  q = await T(pg, '.gmtask-bx'); ok(/SN43000044/.test(q) && !/EU-T-2/.test(q), 'الفاتورة اللي خلصت كمّيتها ما بتنعرض للقطعة التانية'); await press(pg, /EU-T-1/); await sleep(1200);
+  ok(/SN43000033/.test(q) && /1 من 2/.test(q) && /مربوط 2\/3/.test(q) && /1\/11\/2026/.test(q), 'ما في فاتورة بتساعهم سوا ⇐ بيسأل قطعة قطعة وبيبيّن كم انربط'); await press(pg, /1\/11\/2026/); await sleep(900);
+  q = await T(pg, '.gmtask-bx'); ok(/SN43000044/.test(q) && !/1\/11\/2026/.test(q), 'الفاتورة اللي خلصت كمّيتها ما بتنعرض للقطعة التانية'); await press(pg, /1\/10\/2026/); await sleep(1200);
   ok((await row('SN43000033')).purchase_ref === 'EU-T-2' && Number((await row('SN43000033')).purchase_cost) === 55 && (await row('SN43000044')).purchase_ref === 'EU-T-1', 'كلّ سيريال راح لفاتورته وسعرها');
   // ③ خلص المكان ⇐ ما في سؤال، والرقم محفوظ بلا فاتورة مخترعة
   await add(['SN43000055']); ok(!(await pg.$('.gmtask-bx')) && (await row('SN43000055')).status === 'in_stock' && (await row('SN43000055')).purchase_invoice_id == null, 'ما ضلّ مكان بأيّ فاتورة ⇐ محفوظ بلا ربط ولا سؤال');
@@ -34,6 +34,11 @@ const press = async (pg, re) => { await pg.waitForSelector('.gmtask-b'); await p
   await pg.click('[data-gss-list="' + F.id + '|haleb"]'); await sleep(500); const l = await pg.evaluate(() => [...document.querySelectorAll('[data-gss-dev]')].map(x => x.innerText.replace(/\s+/g, ' ')));
   ok(l.some(x => /SN43000011.*EU-T-1/.test(x)) && l.some(x => /SN43000033.*EU-T-2/.test(x)) && l.some(x => /SN43000055.*بلا فاتورة شراء/.test(x)), 'جنب كلّ سيريال رقم فاتورته: ' + l.join(' | ')); await pg.screenshot({ path: OUT + '/serpur_list.png' });
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'بلا طفح أفقي');
+  // (PUR-F99) فاتورتين توأم: نفس المورّد واليوم والسعر ⇐ رقم كلّ وحدة تحت اسمها، والكبسة بتربط باللي انكبست
+  await H.call('/rest/v1/import_log', [904, 905].map(id => ({ id, inv_number: 'EU-T-' + (id - 900), inv_type: 'instant', supplier: 'مورّد تجربة', status: 'arrived', transferred: true, inv_date: '2026-11-20', items_snapshot: [line(1, 60)] })));
+  await add(['SN43000066']); const o = await pg.evaluate(() => [...document.querySelectorAll('.gmtask-b')].filter(b => b.querySelector('[data-inv-num]')).map(b => ({ num: b.querySelector('[data-inv-num]').innerText, t: b.textContent })));
+  ok(o.length === 2 && o.map(x => x.num).sort().join() === 'EU-T-4,EU-T-5' && o[0].t.replace(o[0].num, '') === o[1].t.replace(o[1].num, ''), 'توأم ⇐ الاسم نفسه والرقم بيفرّقهم: ' + JSON.stringify(o)); await pg.screenshot({ path: OUT + '/serpur_twins.png' });
+  if (o.length === 2) { await press(pg, new RegExp(o[1].num)); await sleep(900); const z = await row('SN43000066'); ok(z.purchase_ref === o[1].num && String(z.purchase_invoice_id) === '90' + o[1].num.slice(-1) && Number(z.purchase_cost) === 60, 'انربط بالفاتورة اللي انكبست: ' + z.purchase_ref); }
   await pg.click('[data-tab="find"]'); await pg.fill('#q', 'FLTRANSIT77'); await pg.click('#go'); await pg.waitForSelector('[data-in-pur]', { timeout: 8000 }).catch(() => {}); q = await T(pg, '[data-in-pur]');
   ok(/بالطريق/.test(q) && /EU-T-3/.test(q) && /فلاش تجربة/.test(q) && /2026-12-20/.test(q), 'سيريال فاتورته بالطريق ⇐ بيلاقيه مع فاتورته: ' + q); await pg.screenshot({ path: OUT + '/serpur_find.png' });
   await pg.fill('#q', 'NOTHERE9999'); await pg.click('#go'); await pg.waitForSelector('[data-reg]', { timeout: 8000 }); ok(true, 'رقم مو موجود ⇐ متل قبل «سجّله»');

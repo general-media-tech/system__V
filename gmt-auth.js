@@ -139,10 +139,47 @@
     function token() { try { return sessionStorage.getItem(TOK) || ''; } catch (e) { return ''; } }
     function setSess(t) { try { if (t) { sessionStorage.setItem('gmt_adm_sess', t); sessionStorage.setItem('gmt_adm_at', String(Date.now())); } else { sessionStorage.removeItem('gmt_adm_sess'); sessionStorage.removeItem('gmt_adm_at'); } } catch (e) {} }   /* (TASK-B0523) جلسة الخادم للأدمن */
     function setToken(t) { try { if (t) sessionStorage.setItem(TOK, t); else sessionStorage.removeItem(TOK); } catch (e) {} }
+    /* (سجلّ الأخطاء: gmt-admin ×١٠) هالطلبات فحص/دخول: ما بيضيع فيها شي، والمستخدم بيشوف «الإنترنت ضعيف» أو بتنعاد لحالها ⇒ انقطاع النت
+       فيها تحذير مو «خطأ حرج». أيّ ردّ خطأ من الخادم بيضلّ حرج، وإذا الموقع بيردّ والخادم لأ ⇒ حرج. باقي الطلبات (حفظ/حذف) متل ما كانت. */
+    var NOLOSS = { check: 1, isdefault: 1, login: 1, dev_restore: 1, list: 1 }, _vAt = 0;
+    function timed(f, url, init, ms) {
+        var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+        return f(url, Object.assign({}, init, { signal: c.signal })).finally(function () { clearTimeout(t); });
+    }
+    /* الموقع بيردّ قبل وبعد، والخادم ساكت مرّتين ⇒ العطل عند الخادم */
+    async function serverDown(f, url, init) {
+        var site = function (n) { return timed(f, 'favicon.ico?net=' + Date.now() + n, { method: 'HEAD', cache: 'no-store' }, 4000); };
+        await new Promise(function (z) { setTimeout(z, 5000); });   /* تعثّر لحظي بيمرق، وما منزاحم إعادة المستخدم */
+        try { await site(1); } catch (e) { return false; }
+        for (var i = 0; i < 2; i++) { try { await timed(f, url, Object.assign({}, init, { body: JSON.stringify({ a: 'isdefault', kind: 'sovereign' }) }), 10000); return false; } catch (e) {} }
+        try { await site(2); return true; } catch (e) { return false; }
+    }
+    async function post(url, init, a) {
+        var f = global.__gmtRealFetch, B = global.GMTBug;
+        if (!NOLOSS[a] || !f || !B || !B.add) return fetch(url, init);
+        var t0 = Date.now(), r, line = 'POST ' + url;
+        try { r = await timed(f, url, init, 20000); }
+        catch (e) {
+            if (global.navigator && navigator.onLine === false) throw e;
+            /* النصّ غير نصّ «POST …» العام: وإلّا حفظ ضايع بنفس الدقيقة بينعدّ تكرار لهالتحذير وبيختفي */
+            B.add('warn', 'شبكة', 'دخول/تحقّق ما وصل (' + a + ')', line + ' · ' + (e && e.name === 'AbortError' ? 'مهلة ٢٠ ثانية' : (e && e.message) || ''));
+            if (Date.now() - _vAt > 600e3) { _vAt = Date.now(); serverDown(f, url, init).then(function (d) { if (d) B.add('crit', 'خادم الإدارة لا يردّ', 'الموقع بيردّ من هالجهاز وخادم الدخول لأ', line); else _vAt = 0; }); }
+            throw e;
+        }
+        if (Date.now() - t0 > 8000) B.add('warn', 'بطء', 'الطلب استغرق ' + ((Date.now() - t0) / 1000).toFixed(1) + ' ثانية', line);
+        if (!r.ok) {
+            var b = ''; try { b = (await r.clone().text()).slice(0, 300); } catch (e) {}
+            if (r.status === 401 && /"error"\s*:\s*"auth"/.test(b)) B.add('warn', 'جلسة الإدارة انتهت', 'ادخل الإدارة من جديد (الجلسة ١٢ ساعة)', line);
+            else B.add('crit', 'HTTP ' + r.status, b || line, line + '\n' + b);
+        }
+        return r;
+    }
     async function srv(body) {
         var d = db(); if (!d) throw new Error('إعدادات القاعدة غير متاحة');
-        var r = await fetch(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
-            headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        var r;
+        try { r = await post(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',
+            headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, body.a); }
+        catch (e) { throw new Error('الإنترنت ضعيف أو مقطوع — جرّب مرّة تانية'); }   /* (HOME-F22) كانت «Failed to fetch» بالإنكليزي */
         var j = null; try { j = await r.json(); } catch (e) {}
         if (r.status === 401 || (j && j.error === 'auth')) { setToken(''); setSess(''); throw new Error('انتهت جلسة الإدارة — ادخل الإدارة من جديد'); }   /* (B1245) الرمز المنتهي بينمسح ⇐ الطلب الجاي بيطلب الدخول بدل ما يرجع يفشل */
         if (r.status === 402) throw new Error('القاعدة متوقّفة مؤقّتاً من مزوّد الخدمة (تجاوز حدّ الاستخدام) — الإدارة عم تحلّها');   /* (seq B1634) */
@@ -326,7 +363,7 @@
         pw = String(pw == null ? '' : pw); if (!pw) return { error: 'اكتب كلمة السرّ' };
         var wait = lockLeft(); if (wait) return { error: 'محاولات كثيرة — انتظر ' + wait + ' ثانية ثمّ أعد المحاولة', field: 'pw' };
         var r;
-        try { r = await srv({ a: 'login', name: String(name).trim(), pw: pw, bootstrap: !!bootstrap }); } catch (e) { return { error: (e && e.message) || 'تعذّر الاتصال بالقاعدة' }; }
+        try { r = await srv({ a: 'login', name: String(name).trim(), pw: pw, bootstrap: !!bootstrap }); } catch (e) { return { net: true, error: (e && e.message) || 'تعذّر الاتصال بالقاعدة' }; }
         if (r.none && !bootstrap) return { ok: false, none: true };
         if (!r.valid) {
             failed();

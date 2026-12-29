@@ -4,7 +4,7 @@ if (g.GMTSerialStock)
 return;
 var doc = g.document, TRANSIT = { germany: 1, china: 1 };
 var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];
-var DEPS = [['GMTSerial', "old/gmt-serial.js?v=20261215b878"], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b833'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', "old/gmt-ask.js?v=20261215b1472"]];
+var DEPS = [['GMTSerial', "old/gmt-serial.js?v=20261215b878"], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b833'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', "old/gmt-ask.js?v=20261215b2021"]];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function say(t, k) { var f = g.toast || g.showToast; if (f)
 return f(t, k || 'ok'); try {
@@ -246,9 +246,9 @@ return [2, { ok: false, why: 'مسجَّل من قبل' + (x.branch_key && x.bra
 },
 onMaker: function (code, msg) {
 return __awaiter(this, void 0, void 0, function () {
-var cur, oth;
-return __generator(this, function (_a) {
-switch (_a.label) {
+var cur, oth, U, was, _a;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
 cur = String(p.maker_barcode || '').trim();
 if (cur && cur === code)
@@ -259,19 +259,43 @@ if (!admin())
 return [2];
 return [4, api('GET', 'products?maker_barcode=eq.' + encodeURIComponent(code) + '&select=id,name&limit=1')];
 case 1:
-oth = ((_a.sent()) || [])[0];
+oth = ((_b.sent()) || [])[0];
 if (oth)
 return [2, msg('⚠️ هالباركود مسجَّل لمنتج ثاني: ' + oth.name, '#b45309')];
+U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = p.maker_barcode;
+_a = !U;
+if (!_a) return [3, 3];
 return [4, g.GMTAsk.confirm('«' + code + '» باركود الشركة (واحد لكلّ علب هالموديل).\nأحفظه لـ«' + p.name + '»؟ بعدها مسحه بيعرف المنتج لحاله.', { title: '🏭 باركود الشركة', okText: 'احفظه' })];
 case 2:
-if (!(_a.sent()))
+_a = !(_b.sent());
+_b.label = 3;
+case 3:
+if (_a)
 return [2];
 return [4, api('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { maker_barcode: code })];
-case 3:
-_a.sent();
+case 4:
+_b.sent();
 audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: '', newValue: code });
 p.maker_barcode = code;
 msg('✅ انحفظ باركود الشركة — هلّق امسح رقم القطعة', '#15803d');
+if (U)
+U.offer('serial-stock', { label: 'انحفظ ' + code + ' باركود الشركة لـ«' + p.name + '»', undo: function () {
+return __awaiter(this, void 0, void 0, function () {
+var r;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, api('PATCH', 'products?id=eq.' + encodeURIComponent(pid) + '&maker_barcode=eq.' + encodeURIComponent(code), { maker_barcode: was || null }, 'return=representation')];
+case 1:
+r = _a.sent();
+if (!r || !r.length)
+throw new Error('باركود الشركة تغيّر بالأثناء — ما غيّرت شي');
+audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: code, newValue: was || '' });
+p.maker_barcode = was;
+return [2];
+}
+});
+});
+} });
 return [2];
 }
 });
@@ -835,7 +859,7 @@ _a.label = 1;
 case 1:
 _a.trys.push([1, 16, , 17]);
 if (!(act === 'label')) return [3, 3];
-return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b1472'])];
+return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b2114'])];
 case 2:
 _a.sent();
 return [2, g.GMTDeviceLabel.open(s)];
@@ -942,9 +966,13 @@ if (r) {
 r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch';
 [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; });
 }
+if (r)
+(o.choices || []).forEach(function (c, i) { var e = r.querySelectorAll('.gmtask-b')[i]; if (!c.num || !e)
+return; var m = doc.createElement('small'); m.dir = 'ltr'; m.setAttribute('data-inv-num', c.num); m.style.cssText = 'display:block;font-size:11px;font-weight:600;opacity:.8'; m.textContent = c.num; e.appendChild(m); });
 return p;
 }
-function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+function invTxt(x) { return (globalThis.GMTPoName ? GMTPoName.of(x.inv) : (x.inv.inv_number || '#' + x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+function invNum(x) { return String(x.inv.inv_number || '#' + x.inv.id); }
 function linkTo(s, x) {
 return __awaiter(this, void 0, void 0, function () {
 var R, line, p, ev;
@@ -983,7 +1011,7 @@ return [4, g.GMTAsk.alert('ما لقينا فاتورة شراء واصلة في
 case 2:
 _a.sent();
 return [2, false];
-case 3: return [4, pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }) })];
+case 3: return [4, pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }) })];
 case 4:
 k = _a.sent();
 if (k == null)
@@ -1019,7 +1047,7 @@ case 4:
 L = _a;
 if (!L.length)
 return [2, 0];
-ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
+ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
 if (!(S.length > 1)) return [3, 10];
 F = L.filter(function (x) { return x.left >= S.length; });
 if (!F.length) return [3, 10];

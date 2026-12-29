@@ -15,7 +15,7 @@ const GUEST = "try{ localStorage.removeItem('gmt_session'); localStorage.removeI
   let { browser, pg, errs } = await H.open('store.html?story=1', { init: GUEST, w: 390, h: 844, mobile: true, wait: 6500 });
   await pg.waitForSelector('[data-gmt-modal="store-story"] [data-ac-step="post"]', { timeout: 8000 }).catch(() => {});
   const t = await pg.evaluate(() => { const e = document.querySelector('[data-gmt-modal="store-story"]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
-  ok(/شارك ستوري واحصل على/.test(t) && /5/.test(t), 'العنوان والمكافأة ظاهرين فوراً: ' + t.slice(0, 70));
+  ok(/شارك ستوري واحصل على كوبون قد يصل إلى/.test(t) && /5/.test(t), 'العنوان والمكافأة ظاهرين فوراً: ' + t.slice(0, 70));
   ok(/@gmt\.shop/.test(t) && /منشن|الإشارة/.test(t), 'التعليمات فيها حسابنا @gmt.shop وطلب الإشارة (منشن)');
   ok(/سجّل/.test(t) && /الاسم ورقم الهاتف/.test(t) && /بعد نشر الستوري/.test(t), 'خطوة التسجيل بعد النشر: «الاسم ورقم الهاتف»');
   ok(!/بيانات|كلمة السر|رمز التحقق/.test(t), 'ما في طلب تحقّق زايد (اسم ورقم بس)');

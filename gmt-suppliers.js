@@ -37,7 +37,7 @@
       var x = G[k] || (G[k] = { key: k, name: sup ? sup.name : (nm || 'بلا مورّد'), sup: sup, names: [], invs: [], value: 0, paid: 0, remaining: 0, last: '', phone: '', address: '' });
       if (nm && x.names.indexOf(nm) < 0) x.names.push(nm);
       var s = sumOf(p, payOf ? payOf(p.id) : []);
-      x.invs.push(p); x.value = r2(x.value + s.value); x.paid = r2(x.paid + s.paid); x.remaining = r2(x.remaining + s.remaining); x.credit = r2((x.credit || 0) + Math.max(0, s.paid - s.value));   /* (seq B1238 «شو عليّ وشو إلي») دفع زيادة = إلي عنده */
+      x.invs.push(p); x.value = r2(x.value + s.value); x.paid = r2(x.paid + s.paid); if (String(p.status || '') === 'transit') x.coming = r2((x.coming || 0) + s.remaining); else x.remaining = r2(x.remaining + s.remaining);   /* (ACC-F27 · seq 2917) ما استلمناها ⇒ مو دين */  x.credit = r2((x.credit || 0) + Math.max(0, s.paid - s.value));   /* (seq B1238 «شو عليّ وشو إلي») دفع زيادة = إلي عنده */
       var d = String(p.inv_date || p.created_at || '').slice(0, 10); if (d > x.last) x.last = d;
       if (!x.phone && p.supplier_phone) x.phone = p.supplier_phone; if (!x.address && p.supplier_address) x.address = p.supplier_address;
     });
@@ -57,10 +57,10 @@
     var rows = [];
     (grp.invs || []).forEach(function (p) {
       var s = sumOf(p, payOf ? payOf(p.id) : []), at = String(p.inv_date || p.created_at || '').slice(0, 10);
-      rows.push({ at: at, kind: 'inv', ref: p.inv_number || '#' + p.id, text: 'فاتورة شراء' + (p.inv_type === 'instant' ? ' فورية' : '') + (s.ship ? ' (بضاعة ' + r2(s.goods).toFixed(2) + ' + شحن ' + r2(s.ship).toFixed(2) + ')' : ''), debit: s.value, credit: 0, id: p.id, st: s.status, costsDue: s.costsDue || 0 });
+      rows.push({ at: at, kind: 'inv', ref: (globalThis.GMTPoName?GMTPoName.short(p):(p.inv_number||'#'+p.id)), text: 'فاتورة شراء' + (p.inv_type === 'instant' ? ' فورية' : '') + (s.ship ? ' (بضاعة ' + r2(s.goods).toFixed(2) + ' + شحن ' + r2(s.ship).toFixed(2) + ')' : ''), debit: s.value, credit: 0, id: p.id, st: s.status, costsDue: s.costsDue || 0 });
       var pays = (payOf ? payOf(p.id) : []).filter(function (x) { return x && !x.voided; });
-      if (pays.length) pays.forEach(function (x) { rows.push({ at: String(x.paid_at || x.created_at || at).slice(0, 10), kind: 'pay', ref: p.inv_number || '', text: (x.kind === 'opening' ? 'دفعة قديمة' : 'دفعة') + (x.ref_no ? ' · إيصال ' + x.ref_no : '') + (String(x.currency || 'USD').toUpperCase() !== 'USD' ? ' · ' + x.amount + ' ' + x.currency : ''), debit: 0, credit: r2(x.usd), id: p.id }); });
-      else if (s.paid > 0.004) rows.push({ at: at, kind: 'pay', ref: p.inv_number || '', text: 'دفعة مسجّلة على الفاتورة (بلا سجلّ دفعة بتاريخها — تاريخ الفاتورة)', debit: 0, credit: s.paid, id: p.id });
+      if (pays.length) pays.forEach(function (x) { rows.push({ at: String(x.paid_at || x.created_at || at).slice(0, 10), kind: 'pay', ref: (globalThis.GMTPoName?GMTPoName.short(p):(p.inv_number||'#'+p.id)), text: (x.kind === 'opening' ? 'دفعة قديمة' : 'دفعة') + (x.ref_no ? ' · إيصال ' + x.ref_no : '') + (String(x.currency || 'USD').toUpperCase() !== 'USD' ? ' · ' + x.amount + ' ' + x.currency : ''), debit: 0, credit: r2(x.usd), id: p.id }); });
+      else if (s.paid > 0.004) rows.push({ at: at, kind: 'pay', ref: (globalThis.GMTPoName?GMTPoName.short(p):(p.inv_number||'#'+p.id)), text: 'دفعة مسجّلة على الفاتورة (بلا سجلّ دفعة بتاريخها — تاريخ الفاتورة)', debit: 0, credit: s.paid, id: p.id });
     });
     rows.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : (a.kind === 'inv' ? -1 : 1); });
     var bal = 0; rows.forEach(function (r) { bal = r2(bal + r.debit - r.credit); r.balance = bal; });
@@ -128,7 +128,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
        دفعة لفواتير مورّد دفعة وحدة: الفواتير اللي عليها باقي معلّمة كلّها ⇐ شيل العلامة عن اللي لسّا ما اندفعت ⇐ ✅ سجّل.
        كلّ فاتورة بتاخد دفعتها عبر GMTPoPay.add (نفس الدفعات والتدقيق) ⇐ onChange(ids) ⇐ الصفحة بتزامن الدفتر. */
     function unpaidOf(x) {
-      return x.invs.map(function (p) { return { p: p, rem: GMTPoPay.summary(p, payOf ? payOf(p.id) : []).remaining }; })
+      return x.invs.map(function (p) { return { p: p, rem: String(p.status || '') === 'transit' ? 0 : GMTPoPay.summary(p, payOf ? payOf(p.id) : []).remaining }; })
         .filter(function (r) { return r.rem > 0.005; }).sort(function (a, b) { return String(b.p.inv_date || '').localeCompare(String(a.p.inv_date || '')); });
     }
     function payPanel(x) {
@@ -137,7 +137,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
         '<div style="font-weight:900;font-size:14px;margin-bottom:4px">✅ سجّل دفعة — الفواتير اللي عليها باقي</div>' +
         '<div style="font-size:12px;color:#166534;margin-bottom:8px">كلّها معلّمة: شيل العلامة عن الفاتورة اللي <b>لسّا ما اندفعت</b>. كلّ فاتورة معلّمة بتنسجّل مدفوعة كاملة (الباقي عليها) — ما في شي بينحذف، والدفعة بتنلغى من 💳 إذا لزم.</div>' +
         L.map(function (r) { return '<label style="display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid #dcfce7;font-size:13px;cursor:pointer"><input type="checkbox" data-sp-pi="' + esc(r.p.id) + '" checked style="width:18px;height:18px">' +
-          '<span style="flex:1;font-weight:800">' + esc(r.p.inv_number || '#' + r.p.id) + ' <span style="color:#64748b;font-weight:600" dir="ltr">' + esc(r.p.inv_date || '') + '</span></span><b dir="ltr">' + r.rem.toFixed(2) + '$</b></label>'; }).join('') +
+          '<span style="flex:1;font-weight:800">' + esc((globalThis.GMTPoName?GMTPoName.of(r.p):(r.p.inv_number||'#'+r.p.id))) + ' <span style="color:#64748b;font-weight:600" dir="ltr">' + esc(r.p.inv_date || '') + '</span></span><b dir="ltr">' + r.rem.toFixed(2) + '$</b></label>'; }).join('') +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="font-size:12.5px;font-weight:800">تاريخ الدفع <select data-sp-pdate style="border:1.5px solid #bbf7d0;border-radius:9px;padding:5px;font:inherit"><option value="inv">تاريخ كلّ فاتورة (قديمة اندفعت وقتها)</option><option value="today">اليوم</option></select></label>' +
         '<span style="flex:1"></span><button type="button" data-sp-paycancel style="' + BTN + '">إلغاء</button><button type="button" data-sp-paygo style="border:0;background:#15803d;color:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:900;cursor:pointer">✅ سجّل المعلّم</button></div></div>';
     }
@@ -170,7 +170,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
       if (v.how === 'inv') {
         var invs = x.invs.slice().sort(function (a, b) { return String(b.inv_date || '').localeCompare(String(a.inv_date || '')); });
         var v2 = await GMTAsk.form('اختار الفاتورة ⇐ بتنفتح ⇐ ضيف «' + (r.p.name || '') + '» بكمّيتها وسعرها واحفظ.', { title: '🧾 فواتير ' + x.name, icon: 'link', okText: 'افتح الفاتورة', fields: [
-          { k: 'inv', label: 'الفاتورة', options: invs.map(function (p) { return { v: p.id, t: (p.inv_number || '#' + p.id) + ' · ' + String(p.inv_date || '').slice(0, 10) + ' · ' + r2(p.total_amount).toFixed(2) + '$' }; }) }] });
+          { k: 'inv', label: 'الفاتورة', options: invs.map(function (p) { return { v: p.id, t: (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)) + ' · ' + r2(p.total_amount).toFixed(2) + '$' }; }) }] });
         if (!v2) return;
         var p = invs.find(function (y) { return String(y.id) === String(v2.inv); }); if (!p || !o.onOpenInv) return;
         _gmtM_SH_D04i_5.close(); o.onOpenInv(p.id, p.inv_type, { addProduct: r.p }); return;
@@ -206,6 +206,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
     }
     var showNB = false, showPY = false, openPY = '';
     /* (seq B1237 · خطّة PUR-B3) حساب جهات التكاليف: شحن الصين⇐سوريا بيندفع لكيو كارجو مو للمورّد ⇐ لكلّ جهة: المجموع · المدفوع · الباقي · سطورها */
+    var NOPAYEE = 'ما انكتب لمين اندفعت';
     function payees() {
       if (!g.GMTPoPay) return [];
       var M = {};
@@ -214,14 +215,14 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
         var sc = GMTPoPay.summary(p, payOf ? payOf(p.id) : []);
         (sc.costStates || []).forEach(function (c) {
           if (!(c.amount > 0)) return;
-          var k = c.payee || 'جهة مو محدّدة', x = M[k] || (M[k] = { name: k, total: 0, paid: 0, due: 0, rows: [] });
+          var k = c.payee || NOPAYEE, x = M[k] || (M[k] = { name: k, total: 0, paid: 0, due: 0, rows: [] });
           var paid = c.state === 'paid' || (sc.costsPaid && !c.info);
           x.total = r2(x.total + c.amount); if (paid) x.paid = r2(x.paid + c.amount); else x.due = r2(x.due + c.amount);
-          x.rows.push({ id: p.id, inv: p.inv_number || '#' + p.id, at: String(p.inv_date || '').slice(0, 10), label: c.label, amount: c.amount, paid: paid, state: c.state });
+          x.rows.push({ id: p.id, inv: (globalThis.GMTPoName?GMTPoName.of(p):(p.inv_number||'#'+p.id)), at: String(p.inv_date || '').slice(0, 10), label: c.label, amount: c.amount, paid: paid, state: c.state });
         });
       });
       return Object.keys(M).map(function (k) { M[k].rows.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }); return M[k]; })
-        .sort(function (a, b) { return b.due - a.due || b.total - a.total; });
+        .sort(function (a, b) { return (a.name === NOPAYEE) - (b.name === NOPAYEE) || b.due - a.due || b.total - a.total; });
     }
     function list() {
       var G = groups(ships(), SUPS, payOf), sim = similar(G), qq = q.trim().toLowerCase(), NB = noBasis();
@@ -233,27 +234,28 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
         '<div style="display:flex;gap:6px;margin:10px 0"><div style="flex:1;background:' + (owe > 0.005 ? '#fef2f2' : '#f0fdf4') + ';border-radius:12px;padding:8px 12px"><div style="font-size:11.5px;color:#64748b;font-weight:800">الباقي علينا لكلّ الموردين</div><div style="font-size:19px;font-weight:900;color:' + (owe > 0.005 ? '#b91c1c' : '#15803d') + '" dir="ltr">' + owe.toFixed(2) + '$</div><div style="font-size:11px;color:#64748b">' + (nOwe ? nOwe + ' مورّد إلهم باقي' : 'كلّه مسدّد') + '</div></div></div>' +
         (function () { var PY = payees(); if (!PY.length) return '';
           var dueAll = PY.reduce(function (t, x) { return t + x.due; }, 0);
-          return '<button type="button" data-sp-py style="width:100%;border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:8px;text-align:right">🚚 جهات الشحن والتكاليف (' + PY.length + ')' + (dueAll > 0.005 ? ' · لسّا علينا ' + r2(dueAll).toFixed(2) + '$' : ' · كلّها مدفوعة') + ' ' + (showPY ? '▾' : '◂') + '</button>' +
+          return '<button type="button" data-sp-py style="width:100%;border:1.5px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:8px;text-align:right">🚚 لمين دفعنا الشحن والجمارك (' + PY.length + ')' + (dueAll > 0.005 ? ' · لسّا علينا ' + r2(dueAll).toFixed(2) + '$' : ' · كلّها مدفوعة') + ' ' + (showPY ? '▾' : '◂') + '</button>' +
             (showPY ? '<div data-sp-pybox style="margin-bottom:10px">' + PY.map(function (x) {
               var op = openPY === x.name;
               return '<div style="border:1px solid #e0e7ff;border-radius:12px;margin-bottom:6px;overflow:hidden"><div data-sp-pyk="' + esc(x.name) + '" style="display:flex;gap:8px;align-items:center;padding:8px 10px;cursor:pointer;background:#fff"><b style="flex:1">🚚 ' + esc(x.name) + '</b>' +
                 '<span style="font-size:11.5px;color:#64748b">كلّها <b dir="ltr">' + x.total.toFixed(2) + '$</b> · دفعنا <b dir="ltr" style="color:#15803d">' + x.paid.toFixed(2) + '$</b></span>' +
                 (x.due > 0.005 ? '<b dir="ltr" style="color:#b91c1c">' + x.due.toFixed(2) + '$ باقي</b>' : '<b style="color:#15803d">✅</b>') + '</div>' +
                 (op ? '<div data-gmt-list data-gmt-title="' + esc('حساب ' + x.name) + '">' + x.rows.map(function (r) { return '<div data-sp-pay="' + esc(r.id) + '" style="display:flex;gap:8px;padding:6px 10px;border-top:1px solid #eef2ff;font-size:12.5px;cursor:pointer"><span style="flex:1">' + esc(r.label) + ' · ' + esc(r.inv) + ' <span dir="ltr" style="color:#64748b">' + esc(r.at) + '</span></span><b dir="ltr">' + r.amount.toFixed(2) + '$</b><span style="font-weight:900;color:' + (r.paid ? '#15803d' : '#b91c1c') + '">' + (r.paid ? 'مدفوع' : (r.state === 'on_receipt' ? 'عند الاستلام' : 'مو مدفوع')) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
-            }).join('') + '<div style="font-size:11px;color:#64748b">جهة كلّ تكلفة بتتعدّل من 💳 الدفعات ⇐ «لمين؟ ✏️» · شحن وجمارك الصين ⇐ كيو كارجو افتراضياً</div></div>' : '');
+            }).join('') + '<div style="font-size:11px;color:#64748b">هدول تكاليف الفواتير غير ثمن البضاعة: شحن · جمارك · نقل. اضغط على السطر بتشوف من أيّ فاتورة، ومن «الدفعات» بتكتب «لمين؟». شحن وجمارك الصين بينكتبوا لكيو كارجو لحالهم</div></div>' : '');
         })() +
         (NB.length || BASIS.length ? '<button type="button" data-sp-nb style="width:100%;border:1.5px dashed #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;font-weight:900;cursor:pointer;margin-bottom:8px;text-align:right">⚠️ ' + (NB.length ? NB.length + ' منتج بالمخزون بلا أساس شراء (بلا مورّد ولا فاتورة)' : 'كلّ المنتجات إلها أساس شراء') + (BASIS.length ? ' · ✅ ' + BASIS.length + ' انربطوا' : '') + ' ' + (showNB ? '▾' : '◂') + '</button>' +
           (showNB ? '<div data-sp-nbbox style="border:1px solid #fde68a;border-radius:12px;padding:8px;margin-bottom:10px"><div style="font-size:12px;color:#92400e;margin-bottom:6px">«ما في شي اسمه بلا مورّد» — هدول بالمخزون وما إلهم فاتورة شراء ⇐ اضغط «🔗 اربط» جنب كلّ واحد: إمّا بفاتورة من فواتير مورّده (بتنفتح وبينضاف سطر)، أو «بضاعة قديمة من قبل النظام» (بينسجّل المورّد بلا ما يتغيّر أيّ مبلغ).</div><div data-gmt-list data-gmt-title="منتجات بلا أساس شراء">' +
             NB.map(function (r) { return '<div style="display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid #fef3c7;font-size:12.5px"><span style="flex:1;font-weight:800">' + esc(r.p.name || '') + '</span><span dir="ltr" style="color:#64748b">' + esc(r.p.barcode || '') + '</span><b>' + r.q + ' قطعة</b><button type="button" data-sp-nblink="' + esc(r.p.id) + '" style="border:1.5px solid #f59e0b;background:#fff;color:#92400e;border-radius:9px;padding:3px 9px;font:inherit;font-size:12px;font-weight:900;cursor:pointer">🔗 اربط</button></div>'; }).join('') + '</div>' +
             (BASIS.length ? '<div style="font-size:12px;font-weight:900;color:#166534;margin:10px 0 4px">✅ انربطوا بمورّد كبضاعة قديمة (' + BASIS.length + ')</div><div data-gmt-list data-gmt-title="منتجات مربوطة كبضاعة قديمة">' +
               BASIS.map(function (b) { return '<div style="display:flex;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid #dcfce7;font-size:12.5px"><span style="flex:1;font-weight:800">' + esc(b.product_name || '') + '</span><span>🏭 ' + esc(b.supplier_name) + '</span><b dir="ltr">' + esc(b.qty) + (b.unit_cost != null ? ' × ' + r2(b.unit_cost).toFixed(2) + '$' : '') + '</b><span style="color:#94a3b8;font-size:11px">' + esc(String(b.created_at || '').slice(0, 10)) + (b.created_by ? ' · ' + esc(b.created_by) : '') + '</span><button type="button" data-sp-nbun="' + esc(b.id) + '" title="فكّ الربط (بيضلّ بالسجلّ)" style="border:1px solid #e5e7eb;background:#fff;border-radius:8px;padding:2px 7px;font:inherit;font-size:11.5px;cursor:pointer">↩ فكّ</button></div>'; }).join('') + '</div>' : '') + '</div>' : '') : '') +
+        '<div data-sp-order style="font-size:12px;color:#475569;font-weight:700;margin:2px 2px 6px">الترتيب: اللي إلهم باقي علينا فوق (الأكبر أوّل)، وبعدهم المسدّدين حسب آخر شراء.</div>' +
         '<input data-sp-q value="' + esc(q) + '" placeholder="🔎 ابحث عن مورّد…" style="width:100%;box-sizing:border-box;border:1.5px solid #e5e7eb;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;margin-bottom:6px">' +
         (sim.length ? '<div data-sp-sim style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:12.5px;font-weight:700">🔗 أسماء متشابهة — يمكن نفس المورّد؟ ' + sim.map(function (pr) { return '<div style="margin-top:4px">«' + esc(pr[0].name) + '» و«' + esc(pr[1].name) + '»</div>'; }).join('') + '<div style="font-weight:600;color:#64748b;margin-top:4px">إذا نفسه: افتح واحد منهم ⇐ «🔗 ضمّ اسم»</div></div>' : '') +
         (F.length ? '<div data-gmt-list data-gmt-nosearch data-gmt-title="الموردين — الباقي علينا">' + F.map(function (x) {
           return '<div data-sp-key="' + esc(x.key) + '" style="border:1px solid #e5e7eb;border-radius:14px;padding:10px 12px;margin-top:6px;cursor:pointer;display:flex;gap:10px;align-items:center">' +
             '<div style="flex:1;min-width:0"><div style="font-weight:900;font-size:14.5px;overflow-wrap:anywhere">' + (x.sup ? '⭐ ' : '') + esc(x.name) + '</div>' +
             '<div style="font-size:12px;color:#64748b;margin-top:2px">' + x.invs.length + ' فاتورة' + (x.last ? ' · آخر شراء ' + esc(x.last) : '') + (x.names.length > 1 ? ' · كمان: ' + esc(x.names.filter(function (n) { return n !== x.name; }).join('، ')) : '') + '</div></div>' +
-            '<div style="text-align:left;flex:none">' + (x.remaining > 0.005 ? '<div style="font-size:11px;color:#64748b">باقي علينا</div><div style="font-weight:900;color:#b91c1c;font-size:15px" dir="ltr">' + x.remaining.toFixed(2) + '$</div>' : '<div style="font-weight:900;color:#15803d">✅ مسدّد</div>') + '</div><span style="color:#94a3b8;font-size:18px">‹</span></div>';
+            '<div style="text-align:left;flex:none">' + (x.remaining > 0.005 ? '<div style="font-size:11px;color:#64748b">باقي علينا</div><div style="font-weight:900;color:#b91c1c;font-size:15px" dir="ltr">' + x.remaining.toFixed(2) + '$</div>' : ((x.coming || 0) > 0.005 ? '<div style="font-size:11px;color:#475569;font-weight:800">بعد الاستلام</div><div style="font-weight:900;color:#475569;font-size:15px" dir="ltr">' + x.coming.toFixed(2) + '$</div>' : '<div style="font-weight:900;color:#15803d">✅ مسدّد</div>')) + '</div><span style="color:#94a3b8;font-size:18px">‹</span></div>';
         }).join('') + '</div>' : '<div style="color:#64748b;text-align:center;padding:14px">ما لقيت مورّد بهالاسم.</div>') +
         '<div style="font-size:11px;color:#94a3b8;margin-top:8px">⭐ = إله ملفّ (بيانات وأسماء بديلة) · الباقي محسوب من الفواتير ودفعاتها (فواتير الصين مع شحنها)</div></div>';
       var qi = w.querySelector('[data-sp-q]'); if (qi && list._focus) { qi.focus(); try { qi.setSelectionRange(q.length, q.length); } catch (_) {} }
@@ -272,7 +274,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
         (x.remaining > 0.005 && g.GMTPoPay ? '<button type="button" data-sp-payall style="border:0;background:#15803d;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">✅ سجّل دفعة (' + x.remaining.toFixed(2) + '$ باقي)</button>' : '') +
         (x.sup ? '<button type="button" data-sp-edit style="' + BTN + '">✏️ بياناته</button><button type="button" data-sp-link style="' + BTN + '">🔗 ضمّ اسم تاني إله</button>'
           : '<button type="button" data-sp-reg style="border:0;background:#0f1219;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer">⭐ اعمله ملفّ</button>') + '</div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + [['اشترينا منه', x.value, '#0f1219'], ['دفعنالو', x.paid, '#15803d'], ['الباقي علينا', x.remaining, x.remaining > 0.005 ? '#b91c1c' : '#15803d']].concat((x.credit || 0) > 0.005 ? [['إلنا عنده (دفعنا زيادة)', x.credit, '#1d4ed8']] : []).map(function (c) { return '<div style="flex:1;min-width:100px;background:#f8fafc;border-radius:12px;padding:8px 10px"><div style="font-size:11.5px;color:#64748b;font-weight:800">' + c[0] + '</div><div style="font-weight:900;font-size:16px;color:' + c[2] + '" dir="ltr">' + c[1].toFixed(2) + '$</div></div>'; }).join('') + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + [['اشترينا منه', x.value, '#0f1219'], ['دفعنالو', x.paid, '#15803d'], ['الباقي علينا', x.remaining, x.remaining > 0.005 ? '#b91c1c' : '#15803d']].concat((x.coming || 0) > 0.005 ? [['بالطريق — بعد الاستلام', x.coming, '#475569']] : []).concat((x.credit || 0) > 0.005 ? [['إلنا عنده (دفعنا زيادة)', x.credit, '#1d4ed8']] : []).map(function (c) { return '<div style="flex:1;min-width:100px;background:#f8fafc;border-radius:12px;padding:8px 10px"><div style="font-size:11.5px;color:#64748b;font-weight:800">' + c[0] + '</div><div style="font-weight:900;font-size:16px;color:' + c[2] + '" dir="ltr">' + c[1].toFixed(2) + '$</div></div>'; }).join('') + '</div>' +
         (info.length ? '<div style="font-size:12.5px;line-height:1.9;margin-bottom:10px;color:#334155">' + info.join(' · ') + '</div>' : '') +
         (payAll && payAll.key === x.key ? payPanel(x) : '') +
         '<div style="display:flex;align-items:center;margin-bottom:6px"><b style="flex:1;font-size:14px">📒 كشف الحساب</b><span style="font-size:11px;color:#64748b">الأحدث فوق · 🧾 بيفتح الفاتورة · 💵 بيفتح الدفعات</span></div>' +
@@ -282,7 +284,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
           var stc = inv ? ({ paid: ['✅ مدفوعة', '#15803d'], partial: ['🟡 جزئية', '#b45309'], unpaid: ['🔴 مو مدفوعة', '#b91c1c'], over: ['🔵 دفعنا زيادة', '#1d4ed8'] }[r.st] || null) : null;
           return '<div ' + (inv ? 'data-sp-inv' : 'data-sp-pay') + '="' + esc(r.id) + '" style="display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #f1f5f9;cursor:pointer;background:' + (inv ? '#fff' : '#f7fdf9') + '">' +
             '<span style="font-size:18px;flex:none">' + (inv ? '🧾' : '💵') + '</span>' +
-            '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13px">' + esc(r.text) + (stc ? ' <span style="font-size:11px;font-weight:900;color:' + stc[1] + '">' + stc[0] + '</span>' : '') + (inv && r.costsDue > 0.005 ? ' <span style="font-size:11px;font-weight:900;color:#b91c1c">· 🧾 تكاليف لسّا ' + r.costsDue.toFixed(2) + '$</span>' : '') + '</div><div style="font-size:11px;color:#64748b"><span dir="ltr" style="white-space:nowrap">' + esc(r.at) + '</span> · <span dir="ltr" style="white-space:nowrap">' + esc(r.ref) + '</span></div></div>' +
+            '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13px">' + esc(r.text) + (stc ? ' <span style="font-size:11px;font-weight:900;color:' + stc[1] + '">' + stc[0] + '</span>' : '') + (inv && r.costsDue > 0.005 ? ' <span style="font-size:11px;font-weight:900;color:#b91c1c">· 🧾 تكاليف لسّا ' + r.costsDue.toFixed(2) + '$</span>' : '') + '</div><div style="font-size:11px;color:#64748b"><span dir="ltr" style="white-space:nowrap">' + esc(r.at) + '</span> · <span dir="auto" style="white-space:nowrap">' + esc(r.ref) + '</span></div></div>' +
             '<div style="text-align:left;flex:none"><div style="font-weight:900;font-size:13.5px;color:' + (inv ? '#b91c1c' : '#15803d') + '" dir="ltr">' + (inv ? '+' + r.debit.toFixed(2) : '−' + r.credit.toFixed(2)) + '$</div><div style="font-size:10.5px;color:#64748b">الباقي بعدها <b dir="ltr">' + r.balance.toFixed(2) + '$</b></div></div></div>';
         }).join('') + (stYear && Math.abs(view.opening) > 0.004 ? '<div data-sp-opening style="display:flex;justify-content:space-between;padding:8px 10px;background:#f8fafc;font-size:12.5px;font-weight:800"><span>↩️ رصيد سابق (قبل ' + stYear + ')</span><b dir="ltr">' + view.opening.toFixed(2) + '$</b></div>' : '') + '</div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;background:' + (st.balance > 0.005 ? '#fef2f2' : '#f0fdf4') + ';border-radius:12px;padding:8px 12px"><b>الباقي علينا هلّق</b><b dir="ltr" style="font-size:16px;color:' + (st.balance > 0.005 ? '#b91c1c' : '#15803d') + '">' + st.balance.toFixed(2) + '$</b></div>'
           : '<div style="color:#64748b">ما في فواتير.</div>') + '</div>';
@@ -290,7 +292,7 @@ var _gmtM_SH_D04i_5 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-s
     function printSt(x) {
       var st = statement(x, payOf);
       window.GMTPrintOpen('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف حساب ' + esc(x.name) + '</title><style>body{font-family:Tahoma,sans-serif;padding:20px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:5px}</style></head><body><h2>كشف حساب المورّد: ' + esc(x.name) + '</h2><p>' + new Date().toLocaleDateString('ar-SY') + ' · اشترينا ' + x.value.toFixed(2) + '$ · دفعنا ' + x.paid.toFixed(2) + '$ · الباقي علينا ' + st.balance.toFixed(2) + '$ · (الأحدث فوق)</p><table><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>فاتورة</th><th>دفعنا</th><th>الباقي بعدها</th></tr>' +
-        st.newest.map(function (r) { return '<tr><td>' + esc(r.at) + '</td><td>' + esc(r.text) + '</td><td dir="ltr">' + esc(r.ref) + '</td><td>' + (r.debit ? r.debit.toFixed(2) : '') + '</td><td>' + (r.credit ? r.credit.toFixed(2) : '') + '</td><td><b>' + r.balance.toFixed(2) + '</b></td></tr>'; }).join('') + '</table></body></html>');   /* (PRT-D01d) */
+        st.newest.map(function (r) { return '<tr><td>' + esc(r.at) + '</td><td>' + esc(r.text) + '</td><td dir="auto">' + esc(r.ref) + '</td><td>' + (r.debit ? r.debit.toFixed(2) : '') + '</td><td>' + (r.credit ? r.credit.toFixed(2) : '') + '</td><td><b>' + r.balance.toFixed(2) + '</b></td></tr>'; }).join('') + '</table></body></html>');   /* (PRT-D01d) */
     }
     async function refresh(keyWant) { await load(); var G = groups(ships(), SUPS, payOf), x = G.find(function (y) { return y.key === keyWant; }); if (x) profile(x); else list(); if (o.onChange) o.onChange(); }
     w.addEventListener('input', function (e) { var t = e.target.closest('[data-sp-q]'); if (t) { q = t.value; list._focus = true; list(); list._focus = false; } });

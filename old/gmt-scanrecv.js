@@ -76,7 +76,7 @@ if (g.GMTInvSearch)
 setTimeout(mk, 0);
 else {
 var fs = document.createElement('script');
-fs.src = "old/gmt-invsearch.js?v=20261215b1472";
+fs.src = "old/gmt-invsearch.js?v=20261215b2141";
 fs.onload = mk;
 document.head.appendChild(fs);
 }
@@ -127,6 +127,23 @@ if (!scanned())
 return resetCount();
 if (!g.GMTAsk || typeof GMTAsk.confirm !== 'function') {
 host.querySelector('[data-sr-last]').textContent = 'في عدّ شغّال — كمّل عليه.';
+return;
+}
+if (g.GMTUndoCore && GMTUndoCore.offer) {
+var n0 = scanned(), c0 = Object.assign({}, counts), u0 = unknown.slice(), h0 = hist.slice(), r0 = revealed;
+resetCount();
+GMTUndoCore.offer('scanrecv', { label: 'انمحى العدّ (' + n0 + ' قطعة) وبلّشنا من الصفر', undo: function () {
+if (!host.isConnected)
+throw new Error('شاشة الاستلام تسكّرت');
+if (scanned() || !on)
+throw new Error('بلّشت عدّ جديد، فما لمسته');
+Object.keys(c0).forEach(function (k) { counts[k] = c0[k]; });
+unknown = u0;
+hist = h0;
+revealed = r0;
+paint();
+save();
+} });
 return;
 }
 GMTAsk.confirm('معدود لهلّق ' + scanned() + ' قطعة. بدّك تمحيهم وتبلّش العدّ من الصفر؟', { title: 'الاستلام بالمسح' }).then(function (y) { if (y)
@@ -277,7 +294,7 @@ return g.gmtLensOpen(opts);
 var l = host.querySelector('[data-sr-last]');
 l.textContent = '⏳ عم تتحمّل العدسة…';
 var sc = document.createElement('script');
-sc.src = 'gmt-lens.js?v=20261215b1472';
+sc.src = 'gmt-lens.js?v=20261215b2141';
 sc.onload = function () { l.textContent = ''; GMTLens.open(opts); };
 sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
 document.head.appendChild(sc);
@@ -482,7 +499,7 @@ m('لحظة…');
 _a.label = 1;
 case 1:
 _a.trys.push([1, 3, , 4]);
-return [4, new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = "old/gmt-guidephoto.js?v=20261215b1232"; z.onload = ok; z.onerror = bad; document.head.appendChild(z); })];
+return [4, new Promise(function (ok, bad) { var z = document.createElement('script'); z.src = "old/gmt-guidephoto.js?v=20261215b2141"; z.onload = ok; z.onerror = bad; document.head.appendChild(z); })];
 case 2:
 _a.sent();
 return [3, 4];

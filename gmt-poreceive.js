@@ -102,7 +102,7 @@
     var br = s.dest_branch || 'haleb', bn = opt.branchName || br;
     var st = (await countModeOn()) ? await pendingSettlementFor(br) : null, how = 'now';
     if (st && g.GMTAsk && GMTAsk.choose) {
-      how = await GMTAsk.choose('استلمت بضاعة ' + s.inv_number + ' (' + (s.supplier || '') + ')؟\nلحين خلاص الجرد الكمّيات بتدخل مع التسوية الجارية ' + st.transfer_number + '.', { title: '📦 استلمت',
+      how = await GMTAsk.choose('استلمت بضاعة ' + (globalThis.GMTPoName?GMTPoName.of(s):(s.inv_number||'#'+s.id)) + '؟\nلحين خلاص الجرد الكمّيات بتدخل مع التسوية الجارية ' + st.transfer_number + '.', { title: '📦 استلمت',
         choices: [{ k: 'settle', t: '📋 ضمّها للتسوية ' + st.transfer_number, pri: 1 }, { k: 'now', t: '✅ زيدها على مخزون ' + bn + ' هلّق' }] });
       if (!how) return null;
     }
@@ -151,7 +151,7 @@
     var n = it.reduce(function (a, x) { return a + x.qty; }, 0);
     var k = await GMTAsk.choose('✅ ' + (s.inv_number || '') + ' نزلت عالمخزون — ' + it.length + ' صنف · ' + n + ' قطعة.\nبدّك تطبع باركوداتها هلّق؟', { title: '🏷️ باركودات', choices: [{ k: 'print', t: '🏷️ اطبع ' + n + ' باركود', pri: 1 }, { k: 'later', t: 'بعدين' }] });
     if (k !== 'print') return;
-    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b1472'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
+    if (!g.GMTLabels) await new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-labels.js?v=20261215b2114'; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
     var ok = g.GMTLabels && GMTLabels.openSheet(it, { title: 'باركودات ' + (s.inv_number || '') + ' — GMT' });
     if (ok === null) { try { g.showToast ? showToast('افتح السماح بالنوافذ المنبثقة لتنطبع الباركودات', 'err') : alert('افتح السماح بالنوافذ المنبثقة'); } catch (_) {} }
   }

@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => document.querySelector('[data-sp-py]').click()); await sleep(300);
   const box = await pg.evaluate(() => document.querySelector('[data-sp-pybox]').innerText.replace(/\s+/g, ' '));
   ok(/كيو كارجو[^]*400\.00[^]*300\.00[^]*100\.00\$ باقي/.test(box), 'حساب «كيو كارجو»: كلّها 400 · دفعنا 300 · باقي 100: ' + box.slice(0, 140));
-  ok(/شحن داخلي — الفرقان/.test(box) && /جهة مو محدّدة/.test(box), 'وكلّ جهة لحالها + «جهة مو محدّدة» للباقي (شحن أوروبا)');
+  ok(/شحن داخلي — الفرقان/.test(box) && /ما انكتب لمين اندفعت/.test(box), 'وكلّ جهة لحالها + «ما انكتب لمين اندفعت» للباقي (شحن أوروبا)');
   ok(!errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).length, 'لا أخطاء JS: ' + JSON.stringify(errs.filter(e => !/favicon|404|400|406|status of 503/.test(e)).slice(0, 2)));
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

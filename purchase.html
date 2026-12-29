@@ -187,9 +187,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <link rel="stylesheet" href="gmt-theme.css?v=20261007z5">
   <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261215b1508"></script>
+<script src="gmt-tools.js?v=20261215b2224"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1502"></script>
+<script src="gmt-account.js?v=20261215b2114"></script>
 </head>
 <body class="pb-24">
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -212,59 +212,61 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-config.js?v=20261209b106"></script>
-  <script src="gmt-specs.js?v=20261215b785"></script>
+  <script src="gmt-specs.js?v=20261215b2081"></script>
+  <script src="gmt-enrich-new.js?v=20261215b2081"></script>
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b1478"></script><script defer src="gmt-dbmove.js?v=20261215b1508"></script>
-  <script src="gmt-mic.js?v=20261215b1332" defer></script>
+  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-ledger.js?v=20261215b1158"></script>
-  <script src="gmt-modal.js?v=20261215b1078"></script> <!-- (SH-D04f/g/h) -->
+  <script src="gmt-modal.js?v=20261215b1565"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-buytrend.js?v=20261215b785"></script><!-- (PUR-F51) تغيّر أسعار الشراء -->
-  <script src="gmt-poitem.js?v=20261215b1472"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
-  <script src="gmt-scan.js?v=20261215b1402" defer></script>
+  <script src="gmt-poitem.js?v=20261215b2141"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
+  <script src="gmt-scan.js?v=20261215b2141" defer></script>
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-  <script src="gmt-scanrecv.js?v=20261215b1472"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
+  <script src="gmt-scanrecv.js?v=20261215b2141"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
   <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
-  <script src="gmt-suppliers.js?v=20261215b337"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
-  <script src="gmt-poreports.js?v=20261215b1472"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
+  <script src="gmt-suppliers.js?v=20261215b2024"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
+  <script src="gmt-poreports.js?v=20261215b1874"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
   <script src="gmt-pcenter.js?v=20261212a97b"></script><!-- (B1542–B1543) 🧭 وين صارت + مرحلة وحدة لكلّ الفواتير والشحنات -->
-  <script src="gmt-poship.js?v=20261215b1133"></script>
+  <script src="gmt-poship.js?v=20261215b1874"></script>
   <script src="gmt-pocompare.js?v=20261212a97b"></script><!-- (PUR-D08b) قارن رسالتي --><!-- (TASK-B0559 · A1004 P6) شحنات المشتريات N↔N -->
   <script src="gmt-euparse.js?v=20261208b99"></script><!-- قراءة رسالة الشراء (B1490) -->
-  <script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
-  <script src="gmt-euparcels.js?v=20261215b1222"></script><!-- شحناتي بأوروبا -->
-  <script src="gmt-spare-boxes.js?v=20261215b857" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
+  <script src="gmt-eurusd.js?v=20261215b1522"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
+  <script src="gmt-euparcels.js?v=20261215b2114"></script><!-- شحناتي بأوروبا -->
+  <script src="gmt-pur-offline.js?v=20261215b1846" defer></script><!-- (PUR-F94) المشتريات بلا إنترنت -->
+  <script src="gmt-spare-boxes.js?v=20261215b2114" defer></script><!-- مخزون الكراتين الاحتياطي (أدمن) -->
   <script src="gmt-serial.js?v=20261215b878" defer></script>
   <script src="gmt-serial-entry.js?v=20261215b833" defer></script><!-- إدخال أرقام الأجهزة بسطر الشراء (INV-F39a/b) -->
   <script src="gmt-serial-receive.js?v=20261215b785"></script><!-- تسجيل أرقام الأجهزة بالاستلام (INV-F39d) -->
   <script src="gmt-undo.js?v=20261220a2"></script>
-  <script src="gmt-suggest.js?v=20261215b1472"></script><!-- (CAT-F02) البحث المشترك -->
+  <script src="gmt-suggest.js?v=20261215b2054"></script><!-- (CAT-F02) البحث المشترك -->
   <script src="gmt-poextra.js?v=20261215b391"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261212a97b"></script>
-  <script src="gmt-poreceive.js?v=20261215b1472"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
+  <script src="gmt-poreceive.js?v=20261215b2114"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261215b126"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
-  <script src="gmt-porecords.js?v=20261125b20"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
-  <script src="gmt-popay.js?v=20261206a50"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
+  <script src="gmt-porecords.js?v=20261215b1874"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
+  <script src="gmt-popay.js?v=20261215b1874"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
 <script src="gmt-bidi.js?v=20261007z"></script>
-  <script src="gmt-sound.js?v=20261221a1" defer></script>
+  <script src="gmt-sound.js?v=20261215b1624" defer></script>
   <script src="gmt-icons.js?v=20261125b23" defer></script>
   <script src="gmt-longpress.js?v=20261004" defer></script>
   <script src="gmt-similar.js?v=20261215b391" defer></script>
   <script src="gmt-fields.js?v=20261215b391" defer></script>
-  <script src="gmt-ask.js?v=20261215b1472" defer></script>
+  <script src="gmt-ask.js?v=20261215b2021" defer></script>
   <script src="gmt-stock.js?v=20261215b785" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b1472" defer></script>
-<script src="gmt-endpoint.js?v=20261215b1428"></script>
-  <script src="gmt-auth.js?v=20261215b1428"></script>
+  <script src="gmt-notify.js?v=20261215b2114" defer></script>
+<script src="gmt-endpoint.js?v=20261215b1522"></script>
+  <script src="gmt-auth.js?v=20261215b2091"></script>
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
-<script src="gmt-labels.js?v=20261215b1472"></script>
-<script src="gmt-staff.js?v=20261215b1457"></script>
-<script src="gmt-store-sync.js?v=20261215b1348"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
+<script src="gmt-labels.js?v=20261215b2114"></script>
+<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2091"></script>
+<script src="gmt-store-sync.js?v=20261215b2091"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
      index.html**. أي: كلفةٌ بلا مقابل. (تأكّدتُ: لا نداءَ له في هذا الملفّ.) -->
@@ -406,7 +408,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button id="btn-po-aging" onclick="openPoAging()" title="📒 الآجلة: كلّ فاتورة باقي عليها للمورّد — المستحقّة أوّلاً" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-amber-700">📒 الآجلة</button>
       <button id="btn-po-suppliers" onclick="openSuppliers()" title="🏭 الموردون: ملفّ لكلّ مورّد · فواتيره · دفعاته · كشف حسابه" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-slate-700">🏭 الموردون</button>
       <button id="btn-po-reports" onclick="openPoReports()" title="📈 تقارير المشتريات: الصرف بالشهر · نسبة التكاليف · الموردون · المنتجات · ارتفاع الأسعار" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-indigo-700">📈 التقارير</button>
-      <button id="btn-po-boxes" onclick="GMTSpareBoxes&&GMTSpareBoxes.open()" title="📦 مخزون الكراتين الاحتياطي (أدمن): كراتين فارغة نستفيد منها + مكان تخزينها" data-admin-only style="display:none" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 كراتين</button>
+      <button id="btn-po-boxes" onclick="GMTSpareBoxes&&GMTSpareBoxes.open()" title="أغراض المحل (أدمن): كراتين فارغة وصناديق عرض ولباس وأعلام وأجهزة، مو للبيع" data-admin-only style="display:none" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-black transition-all whitespace-nowrap text-sky-700">📦 أغراض المحل</button>
     </div>
 
     <div id="tab-transit" class="tab-panel">
@@ -661,16 +663,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <!-- Excel -->
   <div class="bg-gray-50 rounded-2xl p-4 mb-4">
     <div class="flex items-center justify-between mb-3">
-      <p class="text-[10px] font-black text-gray-400 uppercase">استيراد من Excel</p>
+      <p class="text-[10px] font-black text-gray-400 uppercase">استيراد من Excel · PDF · Word</p>
       <button type="button" onclick="dlTemplate()" class="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1">
         <i data-lucide="download" class="w-3 h-3"></i> تحميل النموذج
       </button>
     </div>
     <div class="drop-zone drop-excel" id="excel-zone" onclick="document.getElementById('excel-file').click()"
       ondragover="dzOver(event,'excel-zone')" ondragleave="dzLeave('excel-zone')" ondrop="dzDrop(event,'excel')">
-      <input type="file" id="excel-file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcel(this)">
+      <input type="file" id="excel-file" accept=".xlsx,.xls,.csv,.pdf,.docx,.doc" class="hidden" onchange="handleExcel(this)">
       <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400 mx-auto mb-1"></i>
-      <p class="text-[11px] font-bold text-gray-400">اسحب ملف Excel أو اضغط</p>
+      <p class="text-[11px] font-bold text-gray-400">اسحب ملف Excel أو PDF نصّي أو Word، أو اضغط</p>
     </div>
     <div id="excel-prev" class="hidden mt-3">
       <div class="flex items-center justify-between mb-2">
@@ -838,7 +840,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
     <!-- (ORD-F16 · seq B1265 «هي ايصال الشحن تبعها لحتى نتابعها من الاوردرات») «لسّا ما استلمت» ⇐ شركة الشحن ورقم الإيصال ⇐ بتنشاف بالأوردرات «📥 شحنات لازم نستلمها» بحالتها الحيّة -->
     <div id="ins-ship-wrap" style="display:none" class="mt-2 grid grid-cols-2 gap-2">
       <select id="ins-ship-co" class="p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-yellow-300 text-gray-800">
-        <option value="">🚚 شركة الشحن (إذا مبعوثة)</option><option>المفتي</option><option>سات</option><option>بابل</option><option>القدموس</option><option>مسارات</option><option>هافال</option><option>الرافدين</option><option>شوفير</option>
+        <option value="">🚚 شركة الشحن (إذا مبعوثة)</option><option>المفتي</option><option>بابل</option><option>مسارات</option><option>سات</option><option>القدموس</option><option>الرافدين</option><option>هافال</option><option>شوفير</option>
       </select>
       <input id="ins-ship-tn" inputmode="numeric" dir="ltr" placeholder="رقم الإيصال / التتبّع" class="p-2.5 bg-white rounded-xl outline-none text-sm font-bold border border-yellow-300 text-gray-800">
       <p class="col-span-2 text-[10px] text-yellow-700 font-bold">بتطلع بالأوردرات ⇐ «📥 شحنات لازم نستلمها» مع حالتها من موقع الشركة · الاستلام بعدين بـ«📦 استلمت»</p>
@@ -1391,12 +1393,12 @@ async function poShipStagePay(k,shp){
     let sc=null; try{ sc=GMTPoPay.summary(p,GMTPoPay.of(p.id)); }catch(_){}
     if(!sc) continue;
     if((k==='warehouse'||k==='loaded')&&sc.remaining>0){
-      if(await GMTAsk.confirm('«'+(p.inv_number||p.id)+'» دخلت مستودع الشاحن = «جاهزة للإرسال» يعني دفعت حقّها للمورّد.\nلسّا مسجّل عليها باقي '+sc.remaining+'$.\n\nتسجّل الدفعة هلّق؟ (إذا لأ بتضلّ دين عليها)',{title:'💳 دفعة المورّد',okText:'سجّل الدفعة',cancelText:'بعدين'})){ try{ GMTPoPay.open(p); }catch(_){} return; }
+      if(await GMTAsk.confirm('«'+poNm(p)+'» دخلت مستودع الشاحن = «جاهزة للإرسال» يعني دفعت حقّها للمورّد.\nلسّا مسجّل عليها باقي '+sc.remaining+'$.\n\nتسجّل الدفعة هلّق؟ (إذا لأ بتضلّ دين عليها)',{title:'💳 دفعة المورّد',okText:'سجّل الدفعة',cancelText:'بعدين'})){ try{ GMTPoPay.open(p); }catch(_){} return; }
     }
     if(k==='arrived'){
       const due=(sc.costStates||[]).filter(c=>(c.key==='cost_shipping'||c.key==='cost_customs')&&c.state!=='paid');
       const amt=Math.round(due.reduce((a,c)=>a+(Number(c.amount)||0),0)*100)/100;
-      if(due.length&&await GMTAsk.confirm('«'+(p.inv_number||p.id)+'» دخلت مستودعنا = دفعنا الشحن والجمارك لـ'+(GMTPoPay.DEFAULT_CN_PAYEE||'كيو كارجو')+'.\n'+due.map(c=>'• '+c.label+': '+c.amount+'$').join('\n')+'\nالمجموع '+amt+'$\n\nتعلّمها مدفوعة هلّق؟ (بيسألك من وين إذا الصندوق ما بيكفّي)',{title:'💵 الشحن والجمارك',okText:'مدفوعة',cancelText:'بعدين'})){
+      if(due.length&&await GMTAsk.confirm('«'+poNm(p)+'» دخلت مستودعنا = دفعنا الشحن والجمارك لـ'+(GMTPoPay.DEFAULT_CN_PAYEE||'كيو كارجو')+'.\n'+due.map(c=>'• '+c.label+': '+c.amount+'$').join('\n')+'\nالمجموع '+amt+'$\n\nتعلّمها مدفوعة هلّق؟ (بيسألك من وين إذا الصندوق ما بيكفّي)',{title:'💵 الشحن والجمارك',okText:'مدفوعة',cancelText:'بعدين'})){
         try{ const R2=await GMTPoPay.setCostState(p,due.map(c=>c.key),'paid'); if(R2&&R2.changed){ const i=ships.findIndex(x=>String(x.id)===String(p.id)); if(i>=0) ships[i]={...ships[i],cost_status:R2.p.cost_status,costs_paid:R2.p.costs_paid}; toast('✅ الشحن والجمارك مدفوعة — '+(p.inv_number||''),'ok'); try{render();}catch(_){} } }catch(e){ toast('تعذّر: '+(e&&(window.GMTApiErr ? GMTApiErr.say(e) : e.message)||e),'err'); }
       }
     }
@@ -1453,7 +1455,7 @@ async function openShipStage(invId){
   const BTN='border:1.5px solid #e5e7eb;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer';
   const paint=()=>{
     const L=GMTPoShip.of(invId);
-    box.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">🔄 مرحلة الشحن — '+eh(inv.inv_number||'#'+inv.id)+'</b><button type="button" data-ss-close title="سكّر" style="'+BTN+'">✖ سكّر</button></div>'+
+    box.innerHTML='<div style="display:flex;align-items:center;gap:8px"><b style="font-size:15px;flex:1">🔄 مرحلة الشحن — '+eh(poNm(inv))+'</b><button type="button" data-ss-close title="سكّر" style="'+BTN+'">✖ سكّر</button></div>'+
       (inv.supplier?'<div style="font-size:11.5px;color:#64748b;margin-top:2px">🏭 '+eh(inv.supplier)+'</div>':'')+
       (L.length?L.map(shp=>{
         const rt=_shipRouteOf(shp), cur=shp.status||'booked', cs=ST[cur]||['',  '#f1f5f9','#334155'];
@@ -1493,7 +1495,7 @@ async function _poDocToPacking(id,f){
   try{ if(_PK) _PK.fromDoc=true; }catch(_){}   /* (PUR-F23) الملفّ مرفق أصلاً بالفاتورة ⇒ ما بنرفعه مرّتين */
 }
 function openPoDocs(id){ if(!window.GMTPoDocs){toast('وحدة المستندات غير محمّلة','err');return;} const s=(ships||[]).find(x=>String(x.id)===String(id))||{id};
-  GMTPoDocs.panel({invoice_id:s.id,title:(s.inv_number||'#'+s.id)+(s.supplier?' · '+s.supplier:''),legacyUrl:s.invoice_file_url||'',expect:s.inv_type!=='instant',onChange:()=>{try{render();}catch(_){}},
+  GMTPoDocs.panel({invoice_id:s.id,title:poNm(s),legacyUrl:s.invoice_file_url||'',expect:s.inv_type!=='instant',onChange:()=>{try{render();}catch(_){}},
     classify:_poDocClassify,
     actionsFor:(f,k)=>(s.inv_type!=='instant'&&(k==='packing'||k==='customs')&&/\.(xlsx|xls|csv)$/i.test(f.name||''))?[{label:'📦 احسب الكلفة الواصلة من هالملف',run:()=>_poDocToPacking(s.id,f)}]:[]}); }
 window.openPoDocs=openPoDocs;
@@ -1515,7 +1517,7 @@ async function ledgerSyncId(id,extra){
     /* (F0 · seq A1171) تخفيض دفعات مسجّلة ⇒ ما بيصير بصمت: سؤال بسبب + سجلّ */
     if(r.blocked&&r.blocked.length&&window.GMTAsk){
       const tot=r.blocked.reduce((a,b)=>a+Math.abs(b.delta),0);
-      const why=await GMTAsk.prompt('⚠️ فاتورة '+(row.inv_number||'#'+row.id)+': الحفظ رح يلغي '+tot.toFixed(2)+'$ من الدفعات المسجّلة بالمحاسبة (المسجّل '+r.blocked.map(b=>b.recorded.toFixed(2)).join(' + ')+'$ ⇐ '+r.blocked.map(b=>b.want.toFixed(2)).join(' + ')+'$).\nإذا هاد صحيح اكتب السبب، وإلّا اضغط إلغاء (ما بيتغيّر شي).',{title:'تخفيض دفعات فاتورة شراء',okText:'تخفيض بالسبب'});
+      const why=await GMTAsk.prompt('⚠️ فاتورة '+poNm(row)+': الحفظ رح يلغي '+tot.toFixed(2)+'$ من الدفعات المسجّلة بالمحاسبة (المسجّل '+r.blocked.map(b=>b.recorded.toFixed(2)).join(' + ')+'$ ⇐ '+r.blocked.map(b=>b.want.toFixed(2)).join(' + ')+'$).\nإذا هاد صحيح اكتب السبب، وإلّا اضغط إلغاء (ما بيتغيّر شي).',{title:'تخفيض دفعات فاتورة شراء',okText:'تخفيض بالسبب'});
       if(why&&String(why).trim()){
         r=await GMTLedger.syncPurchase(_ledgerApi,row,Object.assign({},o,{allowReduce:true,reduceReason:'تصحيح قيد: '+String(why).trim()}));
         try{window.GMTAudit&&GMTAudit.log({action:'po_payment_reduce',entity:'import_log',entityId:String(row.id),entityName:row.inv_number||'',reason:String(why).trim(),newValue:String(tot)});}catch(_){}
@@ -1585,7 +1587,18 @@ async function _waitForGMTCache(maxMs){
   }
   function purLoadOk(){ if(_purFailN){ _purFailN=0; clearTimeout(_purFailT); const b=document.getElementById('purLoadErr'); if(b) b.remove(); try{toast('✅ رجع الاتصال — الفواتير انحمّلت','ok');}catch(_){} } }
   window.purRetryLoad=function(){ const b=document.getElementById('purLoadErr'); if(b){ const sp=b.querySelector('span'); if(sp) sp.textContent='⏳ عم جرّب…'; } loadAll(); };
-  async function loadAll(){
+  /* (PUR-F90 · seq 2786 «كمل») الفواتير بتبيّن أوّل ما توصل، والمنتجات بتكمّل بالخلفية. كبسة قبل ما تخلص المنتجات بتنطر وبتتنفّذ لحالها:
+     بلا المنتجات مطابقة البنود كانت رح تعتبر المنتج الموجود «جديد» */
+  let _prodsReady=false,_waitTap=null;
+  function purShow(){ document.getElementById('loader').classList.add('hidden'); document.getElementById('appContent').classList.remove('hidden'); }
+  function purReady(){ if(_prodsReady) return; _prodsReady=true; const w=_waitTap; _waitTap=null; if(!w) return; let el=w.el;
+    if(!el.isConnected){ const a=w.on?[...document.querySelectorAll('[onclick]')].filter(x=>x.getAttribute('onclick')===w.on):[]; el=a.length===1?a[0]:null; }
+    if(el) el.click(); else toast('جاهزة، اكبس هلّق','ok'); }
+  document.addEventListener('click',e=>{ if(_prodsReady||!e.target||!e.target.closest) return; const b=e.target.closest('#appContent button,#appContent [onclick],header [onclick]'); if(!b||e.target.closest('a[href],input,select,textarea')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if(!_waitTap) toast('لحظة، عم تنزل المنتجات وبيفتح لحاله','ok'); _waitTap={el:b,on:b.getAttribute('onclick')}; },true);
+  let _purAt=0;
+  let _rsT=null; function renderSoon(){ clearTimeout(_rsT); _rsT=setTimeout(()=>{ try{render();}catch(_){} },200); }   /* ٥ تحميلات بالخلفية ⇐ رسمة وحدة */
+  async function loadAll(){ _purAt=Date.now();
   try{
     const [s,cols]=await Promise.all([
       sb('GET','/rest/v1/import_log?order=created_at.desc&limit=300').catch(e=>{console.warn('ships load:',e);return null;}),   /* (B1544) null = فشل ≠ «ما في فواتير» */
@@ -1593,18 +1606,19 @@ async function _waitForGMTCache(maxMs){
     ]);
     /* (B1544 «ليش فارغة؟») فشل التحميل كان بيبيّن أصفار كأنّو ما في شي ⇐ هلّق: تنبيه واضح + إعادة تلقائية، وما منمسح آخر نسخة */
     if(!Array.isArray(s)){ purLoadFail(); if(!Array.isArray(ships)) ships=[]; }
-    else { ships=s; purLoadOk(); }
+    else { ships=s.filter(x=>!/^ملغاة/.test(String((x&&x.supplier)||''))); purLoadOk(); }   /* (seq 2996) الملغاة بتضلّ بالقاعدة بسجلّها، وما بتنعرض */
     if(window.GMTBuyTrend) GMTBuyTrend.loadParcels(p=>sb('GET','/rest/v1/'+p));   /* (PUR-F51) بالخلفية */
     window._shipsLoaded=true;   /* (TASK-0338) لبوت المسودة: يتحقّق أن فاتورة المسودة ما زالت موجودة */
     allBranches=Array.isArray(cols)?cols:[];
-    try{initPayerUI();}catch(_){} loadPoRows().then(()=>{try{render();}catch(_){}});
+    if(!_prodsReady&&Array.isArray(s)){ purShow(); try{render();lucide.createIcons();}catch(_){} }
+    try{initPayerUI();}catch(_){} loadPoRows().then(()=>{renderSoon();});
     /* (A1203) الكاش الفعلي حسب آخر حساب بالمحاسبة (gmt_settings.cash_live) ⇐ نوافذ الدفع بتسأل «من وين؟» إذا ما بيكفّي */
     sb('GET','/rest/v1/gmt_settings?key=eq.cash_live&select=value').then(r=>{const row=(Array.isArray(r)?r:[])[0];if(row&&row.value){try{const v=JSON.parse(row.value);if(typeof v.cash==='number')window.GMT_BOX={cash:v.cash,from:v.from,at:v.at,cached:true};}catch(_){}}}).catch(()=>{});
-    try{if(window.GMTPoPay)GMTPoPay.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}
-    try{if(window.GMTPoShip)GMTPoShip.loadAll().then(()=>{try{render();}catch(_){}});}catch(_){}
-    try{if(window.GMTEuParcels&&GMTEuParcels.loadAll)GMTEuParcels.loadAll().then(r=>{window._euParcelsAll=Array.isArray(r)?r:[];try{render();}catch(_){}});}catch(_){}   /* (B1543) «قيد التجميع» ⇐ كم قطعة لسّا ما وصلت */   /* (TASK-B0559) شارة الشحنة على البطاقة */
+    try{if(window.GMTPoPay)GMTPoPay.loadAll().then(()=>{renderSoon();});}catch(_){}
+    try{if(window.GMTPoShip)GMTPoShip.loadAll().then(()=>{renderSoon();});}catch(_){}
+    try{if(window.GMTEuParcels&&GMTEuParcels.loadAll)GMTEuParcels.loadAll().then(r=>{window._euParcelsAll=Array.isArray(r)?r:[];renderSoon();});}catch(_){}   /* (B1543) «قيد التجميع» ⇐ كم قطعة لسّا ما وصلت */   /* (TASK-B0559) شارة الشحنة على البطاقة */
     try{if(window.GMTSuppliers&&GMTSuppliers.load)GMTSuppliers.load();}catch(_){}
-    try{if(window.GMTPoDocs)GMTPoDocs.loadCounts().then(C=>{try{ if(C&&Object.keys(C).length) window._poDocsCounted=true; }catch(_){} try{render();}catch(_){}});}catch(_){}   /* (TASK-B0560) عدد المستندات على 📎 */   /* (seq B1097) الاسم الموحّد للمورّد بالتقارير والمقارنات */
+    try{if(window.GMTPoDocs)GMTPoDocs.loadCounts().then(C=>{try{ if(C&&Object.keys(C).length) window._poDocsCounted=true; }catch(_){} renderSoon();});}catch(_){}   /* (TASK-B0560) عدد المستندات على 📎 */   /* (seq B1097) الاسم الموحّد للمورّد بالتقارير والمقارنات */
 
     // المنتجات: من نفس الكاش المحلي المشترك مع نظام الجرد (IndexedDB) — لا تحميل كامل متكرر
     const sbConfig={url:SB,key:KEY};
@@ -1654,9 +1668,7 @@ async function _waitForGMTCache(maxMs){
     console.error('loadAll error:',e);
     toast('خطأ في الاتصال — '+(window.GMTApiErr ? GMTApiErr.say(e) : e.message),'err');
   }
-  document.getElementById('loader').classList.add('hidden');
-  document.getElementById('appContent').classList.remove('hidden');
-  render(); lucide.createIcons();
+  purShow(); render(); lucide.createIcons(); purReady();
   _openFromInventoryParam();   // (2026-08-15) إن قدم المستخدم من الجرد لتعديل سعر الشراء
 }
 
@@ -1713,12 +1725,12 @@ function render(){
   ships.forEach(s=>{
     if(s.inv_type==='instant'){
       instantCount++;
-      const ok=!q||_invNumHit(s.inv_number,q)||(s.supplier||'').toLowerCase().includes(q);
+      const ok=!q||_invNumHit(s.inv_number,q)||poNm(s).toLowerCase().includes(q)||(s.supplier||'').toLowerCase().includes(q);
       if(ok)groups.instant.push(s);
       return;
     }
     if(s.status==='transit'){transit++;if(s.inv_type==='china')china++;else europe++;}
-    const ok=!q||_invNumHit(s.inv_number,q)||(s.supplier||'').toLowerCase().includes(q)||(s.shipping_company||'').toLowerCase().includes(q);
+    const ok=!q||_invNumHit(s.inv_number,q)||poNm(s).toLowerCase().includes(q)||(s.supplier||'').toLowerCase().includes(q)||(s.shipping_company||'').toLowerCase().includes(q);
     if(ok)(s.status==='transit'?groups.transit:groups.arrived).push(s);
   });
   document.getElementById('stat-china').textContent=china;
@@ -1783,9 +1795,9 @@ const purStageHTML=(s)=>{
       <div class="flex justify-between items-start mb-3">
         <div class="flex-1 pr-2 min-w-0">
           <div class="flex items-center gap-2 mb-1"><span>${flag}</span>
-            <h4 class="font-black text-gray-800 text-sm${arrived?' line-through':''}">${eh(s.inv_number||'—')}</h4>${s.sealed_at&&!s.transferred?'<span data-seal-badge class="bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-full" title="مختومة — جاهزة للشحن">🔒 جاهزة للشحن</span>':''}</div>
+            <h4 class="font-black text-gray-800 text-sm${arrived?' line-through':''}">${eh(poNm(s))}</h4>${s.sealed_at&&!s.transferred?'<span data-seal-badge class="bg-slate-900 text-white text-[10px] font-black px-2 py-0.5 rounded-full" title="مختومة — جاهزة للشحن">🔒 جاهزة للشحن</span>':''}</div>
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
-          <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)}${s.eta_date?' · وصول: '+fd(s.eta_date):''}</div>${_etaLate(s)}
+          <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)} · <span dir="ltr">${eh(s.inv_number||'')}</span>${s.eta_date?' · وصول: '+fd(s.eta_date):''}</div>${_etaLate(s)}
           ${arrived?`<p class="text-[10px] text-emerald-600 font-bold mt-1">✅ وصل${s.arrived_at?' — '+fd(s.arrived_at):''}</p>`:''}
           ${purStageHTML(s)}${purHandoverBtn(s)}
           ${purGapChips(s)}
@@ -1829,9 +1841,9 @@ const purStageHTML=(s)=>{
       <div class="flex justify-between items-start mb-3">
         <div class="flex-1 pr-2 min-w-0">
           <div class="flex items-center gap-2 mb-1"><span>⚡</span>
-            <h4 class="font-black text-gray-800 text-sm">${eh(s.inv_number||'—')}</h4></div>
+            <h4 class="font-black text-gray-800 text-sm">${eh(poNm(s))}</h4></div>
           ${s.supplier?`<p class="text-[11px] text-gray-500 font-bold">🏭 ${eh(s.supplier)}</p>`:''}
-          <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)}</div>
+          <div class="text-[10px] font-bold text-gray-400 mt-1">📅 ${fd(s.inv_date)} · <span dir="ltr">${eh(s.inv_number||'')}</span></div>
           <p class="text-[10px] text-yellow-600 font-bold mt-1">🏪 ${eh(branchName)}</p>
           ${purStageHTML(s)}
           ${purGapChips(s)}
@@ -1977,12 +1989,18 @@ async function countModeOn(){
 }
 async function countModeOff(){
   if(!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin())){toast('للأدمن بس','err');return;}
-  if(window.GMTAsk&&!await GMTAsk.confirm('خلص الجرد؟\nخيار «ضمّها لفاتورة التسوية الجارية» بيختفي، والشراء الفوري بيرجع: «استلمتها هلّق» أو «لسّا ما استلمت».'))return;
-  try{await sb('POST','/rest/v1/gmt_settings?on_conflict=key',{key:'count_mode',value:'off'},{Prefer:'resolution=merge-duplicates,return=minimal'});}
-  catch(e){try{await sb('PATCH','/rest/v1/gmt_settings?key=eq.count_mode',{value:'off'},{Prefer:'return=minimal'});}catch(_){}}
-  _countMode=false;try{window.GMTAudit&&GMTAudit.log({action:'count_mode_off',entity:'gmt_settings',entityId:'count_mode',newValue:'off'});}catch(_){}
-  toast('✅ وضع الجرد انطفى','ok');refreshReceiveDefault();
+  const U=_purU();   /* (SH-F08) فوراً + تراجع؛ بلا المكوّن ⇒ التأكيد القديم */
+  if(!U&&window.GMTAsk&&!await GMTAsk.confirm('خلص الجرد؟\nخيار «ضمّها لفاتورة التسوية الجارية» بيختفي، والشراء الفوري بيرجع: «استلمتها هلّق» أو «لسّا ما استلمت».'))return;
+  try{await _countModeSet('off');}catch(e){toast('ما انطفى وضع الجرد: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');return;}
+  if(U)U.offer('purchase',{label:'وضع الجرد انطفى',undo:()=>_countModeSet('on')});else toast('✅ وضع الجرد انطفى','ok');
 }
+async function _countModeSet(v){
+  try{await sb('POST','/rest/v1/gmt_settings?on_conflict=key',{key:'count_mode',value:v},{Prefer:'resolution=merge-duplicates,return=minimal'});}
+  catch(e){await sb('PATCH','/rest/v1/gmt_settings?key=eq.count_mode',{value:v},{Prefer:'return=minimal'});}
+  _countMode=v!=='off';try{window.GMTAudit&&GMTAudit.log({action:'count_mode_'+v,entity:'gmt_settings',entityId:'count_mode',newValue:v});}catch(_){}
+  refreshReceiveDefault();
+}
+const _purU=()=>window.GMTUndoCore&&GMTUndoCore.offer?GMTUndoCore:null;
 window.countModeOff=countModeOff;
 function insShipToggle(){ const w=document.getElementById('ins-ship-wrap'),sel=document.getElementById('ins-receive'); if(w&&sel) w.style.display=sel.value==='pending'?'':'none'; }
 document.addEventListener('change',e=>{ if(e.target&&e.target.id==='ins-receive') insShipToggle(); },true);   /* capture: حتى التغيير من الكود (بلا bubbles) */
@@ -2007,7 +2025,7 @@ async function receivePendingInstant(id){
   const R=await GMTPoReceive.receive(s,{branchName:bn});
   if(!R)return;
   if(R.error){toast('⛔ '+R.error,'err');return;}
-  Object.assign(s,R.row||{status:'arrived'});toast('✅ انستلمت '+s.inv_number+(R.how==='settle'?' — بالتسوية '+R.settlement.transfer_number:' — زادت مخزون '+bn)+(R.feeText||''),(R.fee&&R.fee.error)?'err':'ok');try{render();}catch(_){}
+  Object.assign(s,R.row||{status:'arrived'});toast('✅ انستلمت '+poNm(s)+(R.how==='settle'?' — بالتسوية '+R.settlement.transfer_number:' — زادت مخزون '+bn)+(R.feeText||''),(R.fee&&R.fee.error)?'err':'ok');try{render();}catch(_){}
   try{await remindOnReceipt(id);}catch(_){}   /* (PUR-F15) */
 }
 window.receivePendingInstant=receivePendingInstant;
@@ -2017,7 +2035,7 @@ async function remindOnReceipt(id){
     const s=ships.find(x=>String(x.id)===String(id));if(!s||s.status!=='arrived'||!window.GMTPoPay)return;
     const S=GMTPoPay.summary(s,GMTPoPay.of(s.id));if(!S.onReceipt||!S.onReceipt.length)return;
     const txt=S.onReceipt.map(c=>c.label+' '+c.amount.toFixed(2)+'$').join(' · ');
-    const k=window.GMTAsk&&GMTAsk.choose?await GMTAsk.choose('📦 '+(s.inv_number||'')+' انستلمت — وعليك تدفع «عند الاستلام»: '+txt,{title:'تذكير دفع عند الاستلام',choices:[{k:'open',t:'💳 سجّلها هلّق',pri:1},{k:'later',t:'بعدين'}]}):null;
+    const k=window.GMTAsk&&GMTAsk.choose?await GMTAsk.choose('📦 '+poNm(s)+' انستلمت — وعليك تدفع «عند الاستلام»: '+txt,{title:'تذكير دفع عند الاستلام',choices:[{k:'open',t:'💳 سجّلها هلّق',pri:1},{k:'later',t:'بعدين'}]}):null;
     if(k==='open')openPoPay(s.id);
   }catch(_){}
 }
@@ -2146,6 +2164,7 @@ function _rcptFail(where,names,err){
 async function saveInstantPurchase(){
   /* (PUR-F09) لا فاتورة فاضية */
   if(purNoItems(insCart))return;
+  if(window.GMTPurOffline&&GMTPurOffline.hold('instant'))return;   /* (PUR-F94) بلا إنترنت ⇒ بتنحفظ عالجهاز */
   if(_saveLock){toast('⏳ انتظر...','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   /* (seq A1203) «من وين؟» — دين بلا اسم ⇐ لأ · الكاش ما بيكفّي ⇐ سؤال */
@@ -2352,6 +2371,7 @@ async function saveInstantPurchase(){
     toast('✅ تم الإنزال الفوري على '+branchName,'ok');
     // Show invoice preview then close modal
     _currentInstantInvData={...entry,items_snapshot:insCart.map(c=>({...c,..._serialsField(c),id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice}))};
+    window.GMTPurOffline&&GMTPurOffline.done();
     closeInstantModal();
     render();
     switchTab('instant');
@@ -2483,6 +2503,7 @@ function buildInstantInv(d){
       if(!(item._raw&&item._raw.asset)){ const _mn=(typeof prepShort==='function'?prepShort(item).length:0); { const _sn=_serialsOf(item).length, _need=_serNeedOf(item)||_serDevice(item); if(_need||_sn) actEl+=`<button type="button" data-ser-open="${idx}" class="no-print" title="أرقام IMEI/السيريال لهالبند — بتنسجّل بسجلّ الأجهزة لمّا توصل الفاتورة" style="border:0;background:${_sn>=(+item.qty||0)&&_sn?'#ecfdf5':'#eff6ff'};color:${_sn>=(+item.qty||0)&&_sn?'#047857':'#1d4ed8'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🔢 أرقام (${_sn}/${+item.qty||0})</button> `; if(_need&&_sn<Number(item.qty||0)) actEl+=`<small data-ser-warning style="align-self:center;color:#92400e;font-size:10px;font-weight:800">⚠️ باقي ${Number(item.qty||0)-_sn} بلا رقم</small>`; }
       actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`;
+      actEl+=_nsBtn(item,idx);
     const fmt=v=>v&&Number(v)>0?Number(v).toFixed(2):'';
     let _cellN=0;
     const dualCell=(cls,unitVal,qty)=>{
@@ -2570,7 +2591,7 @@ function buildInstantInv(d){
   </tbody>
   </table>
 
-  <table id="inv-items-tbl" style="width:100%;table-layout:fixed;margin-bottom:7px;">
+  ${window.GMTEnrichNew?GMTEnrichNew.button(d.items,{byId:prodById,nonStock:_purNonStock,num:d.invNum}):''}<table id="inv-items-tbl" style="width:100%;table-layout:fixed;margin-bottom:7px;">
   <thead><tr>
     <th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:3%;">#</th>
     <th class="col-img" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:9%;">الصورة</th>
@@ -2897,7 +2918,7 @@ function addToCart(id){
 function rmCart(i){cart.splice(i,1);renderCart();updateSum();}
 /* (LNS-D01 · «العدسة بكلّ مكان» A977 · A1137 · B1290) العدسة بتتحمّل لمّا تنطلب بس (الصفحة ما بتتقل) */
 function gmtLensOpen(opts){ const go=()=>{ try{ GMTLens.open(opts); }catch(e){ (window.showToast||window.toast||alert)('تعذّر فتح العدسة: '+(e.message||e),'err'); } };
-  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b1472'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
+  if(window.GMTLens) return go(); const s=document.createElement('script'); s.src='gmt-lens.js?v=20261215b2141'; s.onload=go; s.onerror=()=>(window.showToast||window.toast||alert)('ما انحمّلت العدسة — جرّب مرّة تانية','err'); document.head.appendChild(s); }
 window.gmtLensOpen=gmtLensOpen;
 function purLens(where){
   gmtLensOpen({ products:()=>prods||[], isAdmin:!!(window.GMTRole&&GMTRole.isAdmin&&GMTRole.isAdmin()), by:(window.GMTRole&&GMTRole.name&&GMTRole.name())||'',
@@ -3104,7 +3125,31 @@ function saveNewProd(){
 // ── EXCEL ────────────────────────────────────────────────
 function handleExcel(inp){if(inp.files[0])processExcel(inp.files[0]);}
 function clearExcel(){exRows=[];document.getElementById('excel-prev').classList.add('hidden');document.getElementById('excel-file').value='';}
+/* (PUR-D04) PDF/Word ⇐ gmt-poimport.js (عند الحاجة) ⇐ نفس شاشة مراجعة الإكسل · ما بيحفظ شي */
+function _poImportLib(){
+  if(window.GMTPoImport) return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='gmt-poimport.js?v=20261215b1984';
+    s.onload=()=>res();s.onerror=()=>{s.remove();rej(new Error('ما تحمّل قارئ PDF/Word — تأكّد من النت وجرّب'));};document.head.appendChild(s);});
+}
+async function processDocInvoice(file){
+  clearExcel();
+  try{
+    await _poImportLib();
+    const r=await GMTPoImport.read(file);
+    if(r.kind==='packing'||r.kind==='customs'){ toast(r.kind==='packing'?'📦 هاد ملف باكينج ليست مو فاتورة — افتح الفاتورة ⇐ «📦 الباكينج ليست» وارفعه هونيك':'🛃 هاد ملف بيان جمركي — افتح الفاتورة ⇐ «📦 الباكينج ليست والجمارك» وارفعه هونيك','err'); return; }
+    /* تصفير بقايا ملف إكسل سابق (صوره ما بتلزق ببنود هالملف) */
+    window._exImgGeo=null; window._exImagesRaw=[]; window.__gmtImgOrderMode='anchored'; window.__gmtImgCount=0; window._exFile=null;
+    const rows=GMTPoImport.table(r), col={name:0,qty:1,purchase:2,min:-1,whole:-1,sale:-1,notes:-1,barcode:-1};
+    window._exLast={rows,rowToImage:{},headerIdx:0,col:Object.assign({},col),src:'doc',sig:'',hdr:rows[0],guess:()=>Object.assign({},col),sheets:[],sheet:0};
+    _exBuild();
+    GMTAsk.alert(GMTPoImport.notes(r).join('\n'),{title:'راجع البنود'});
+  }catch(e){
+    if(!(e&&e.gmtUser)) console.error(e);
+    GMTAsk.alert((e&&e.message)||String(e),{title:'ما انقرا الملفّ',icon:'danger'});
+  }
+}
 async function processExcel(file,sheetIdx){
+  if(/\.(pdf|docx?)$/i.test(file.name||'')) return processDocInvoice(file);
   try{
     window._exFile=file;
     const data=await file.arrayBuffer();
@@ -4247,7 +4292,8 @@ async function rfqImport(file){
     const miss=[];
     pick.unpriced.forEach(u=>miss.push('بلا سعر/كمية: '+u.prod.name));
     pick.unknown.forEach(u=>miss.push('باركود غير معروف عندنا: '+u.barcode));
-    const okGo=await GMTAsk.confirm('فاتورة '+TYPE_AR[type]+' — '+pick.matched.length+' بنداً مسعَّراً، الإجمالي $'+total.toFixed(2)+'.\n'+(miss.length?'\nلن تدخل ('+miss.length+'):\n'+miss.slice(0,12).join('\n')+(miss.length>12?'\n…':'')+'\n':'')+'\nتُفتح كمسوّدة تراجعها قبل الحفظ.',{title:'استيراد عرض السعر',okText:'افتح المسوّدة'});
+    const U=_purU();   /* (SH-F08) مسوّدة ما انحفظت ⇒ فوراً + تراجع؛ في بنود ما رح تدخل ⇒ التحذير بيضلّ */
+    const okGo=(U&&!miss.length)||await GMTAsk.confirm('فاتورة '+TYPE_AR[type]+' — '+pick.matched.length+' بنداً مسعَّراً، الإجمالي $'+total.toFixed(2)+'.\n'+(miss.length?'\nلن تدخل ('+miss.length+'):\n'+miss.slice(0,12).join('\n')+(miss.length>12?'\n…':'')+'\n':'')+'\nتُفتح كمسوّدة تراجعها قبل الحفظ.',{title:'استيراد عرض السعر',okText:'افتح المسوّدة'});
     if(!okGo)return;
     const mk=m=>({product:m.prod,qty:m.l.qty,isNew:false,unitPrice:m.l.price,minPrice:Number(m.prod.net_cost)||0,wholePrice:Number(m.prod.wholesale_price)||0,salePrice:Number(m.prod.price)||0,notes:m.l.notes||''});
     if(type==='instant'){
@@ -4259,7 +4305,12 @@ async function rfqImport(file){
       cart=pick.matched.map(mk);
       renderCart();updateSum();
     }
-    toast('✅ '+pick.matched.length+' بنداً في المسوّدة — راجعها ثم احفظ','ok');
+    if(!U||miss.length){toast('✅ '+pick.matched.length+' بنداً في المسوّدة — راجعها ثم احفظ','ok');return;}
+    const inst=type==='instant',mine=inst?insCart:cart;
+    U.offer('purchase',{label:'انفتحت مسوّدة '+TYPE_AR[type]+': '+mine.length+' بند · $'+total.toFixed(2),undo:()=>{
+      if((inst?insCart:cart)!==mine)throw new Error('المسوّدة انحفظت أو تغيّرت — ما لمست شي');
+      if(inst)closeInstantModal();else closeAddModal();
+    }});
   }catch(e){console.error(e);GMTAsk.alert('تعذّر قراءة الملف: '+((e&&e.message)||e),{title:'فشل الاستيراد',icon:'danger'});}
 }
 async function dlTemplate(){   /* async: ينتظر تحميل XLSX عند الطلب (بلاغ ١٦٩) */
@@ -4362,6 +4413,7 @@ function buildInv(data){
       if(!(item._raw&&item._raw.asset)){ const _mn=(typeof prepShort==='function'?prepShort(item).length:0); { const _sn=_serialsOf(item).length, _need=_serNeedOf(item)||_serDevice(item); if(_need||_sn) actEl+=`<button type="button" data-ser-open="${idx}" class="no-print" title="أرقام IMEI/السيريال لهالبند — بتنسجّل بسجلّ الأجهزة لمّا توصل الفاتورة" style="border:0;background:${_sn>=(+item.qty||0)&&_sn?'#ecfdf5':'#eff6ff'};color:${_sn>=(+item.qty||0)&&_sn?'#047857':'#1d4ed8'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🔢 أرقام (${_sn}/${+item.qty||0})</button> `; if(_need&&_sn<Number(item.qty||0)) actEl+=`<small data-ser-warning style="align-self:center;color:#92400e;font-size:10px;font-weight:800">⚠️ باقي ${Number(item.qty||0)-_sn} بلا رقم</small>`; }
       actEl+=`<button type="button" data-miss-open="${idx}" class="no-print" title="النواقص المسجَّلة لهالبند (كرتونة · جلدة · مراوح · شاحن…) — بتظهر بتقرير التجهيز" style="border:0;background:${_mn?'#fff7ed':'#f8fafc'};color:${_mn?'#9a3412':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">🧩 نواقص${_mn?' ('+_mn+')':''}</button>`; }
       if(_pid&&!item.isNew&&!(item._raw&&item._raw.asset)) actEl+=`<a data-inv-prod data-gwn-off href="inventory.html?pid=${encodeURIComponent(String(_pid))}&view=mov" target="_blank" rel="noopener" class="no-print" title="سجلّ المنتج: الحركة والفواتير" style="background:#f1f5f9;color:#334155;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;text-decoration:none">📜 السجلّ</a>`; }
+      actEl+=_nsBtn(item,idx);
     /* (PUR-F24 · seq B1493 «او ممكن انت تعطيني ايضا فاتوره فيها صف لليورو · ولسعر الشراء الاصلي انا بحتفظ بسعر شراء الاصلي») سطر اليورو تحت كلّ قطعة أوروبية: الواصل € · سعر البائع الأصلي · سعر الصرف — بيطبع */
     /* (22 ك١) لازم يضلّ **برّا** خانة الاسم القابلة للتعديل: كان جوّاها ⇐ قراءة الاسم عند الحفظ أخدت سطر الكلفة معه، وانكتبت كلفة الشراء باسم المنتج وبالمتجر */
     const eurLine=it=>{const e=it&&it._raw&&it._raw.eur; if(!e||e.total==null) return ''; const n=x=>Number(x||0).toFixed(2); const parts=[]; if(Number(e.price)>0&&Number(e.price)!==Number(e.total)) parts.push('سعر البائع '+n(e.price)+'€'); if(Number(e.protection)>0) parts.push('حماية '+n(e.protection)); if(Number(e.eu_shipping)>0) parts.push('شحن '+n(e.eu_shipping)); if(Math.abs(Number(e.discount))>0) parts.push('خصم '+n(Math.abs(e.discount))); return `<div data-inv-eur style="font-size:10px;font-weight:800;color:#1e3a8a;margin-top:2px;">💶 ${n(e.total)}€${parts.length?' ('+eh(parts.join(' · '))+')':''}${e.rate?' × '+eh(String(e.rate)):''}${e.from_combo?' · من كومبو «'+eh(e.from_combo)+'» '+eh(String(e.pct||''))+'%':''}</div>`;};
@@ -4389,7 +4441,7 @@ function buildInv(data){
     <tr><td style="background:#dbe4f7;color:#1f348f;padding:4px 8px;font-size:13px;">القطاع</td><td style="padding:4px 8px;font-size:13px;"><span contenteditable="false" class="editable inv-field" data-field="sector" style="display:block;min-width:40px;">${eh(d.sector)}</span></td><td></td><td></td><td></td></tr>
   </tbody></table>
   <div class="no-print" style="display:flex;justify-content:flex-end;margin:0 0 6px;"><button type="button" id="orig-price-btn" onclick="toggleOrigPrice()" title="يعرض سعر الشراء الأصلي في بلد المنشأ قبل توزيع تكاليف الشحن والرسوم — للعرض فقط، لا يغيّر شيئاً" style="background:#fff;border:1.5px solid #1f348f;color:#1f348f;border-radius:9px;padding:5px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;">🔍 عرض السعر الأصلي (بدون التكاليف)</button></div>
-  <table id="inv-items-tbl" style="width:100%;table-layout:fixed;margin-bottom:7px;"><thead><tr><th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:3%;">#</th><th class="col-img" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:9%;">الصورة</th><th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 5px;font-size:12px;text-align:center;width:24%;">اسم المنتج</th><th class="col-qty" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:6%;">الكمية</th><th class="col-purchase" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">سعر الشراء<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-real" style="border:2px solid #222;background:#d1fae5;color:#065f46;padding:3px 2px;font-size:11px;text-align:center;width:9%;" title="سعر الشراء بعد توزيع الجمارك والشحن والمصاريف = الكلفة الواصلة">سعر التكلفة الحقيقي<br><span style="font-size:9px;font-weight:400;">(بعد التكاليف · فردي/إجمالي)</span></th><th class="col-min" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">الحدّ الأدنى للمبيع<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-whole" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">الجملة<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-sale" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">المبيع<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-notes" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:13%;">ملاحظات</th><th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:10px;text-align:center;width:4%;" class="no-print">حذف</th></tr></thead><tbody>${rows}</tbody></table>
+  ${window.GMTEnrichNew?GMTEnrichNew.button(d.items,{byId:prodById,nonStock:_purNonStock,num:d.invNum}):''}<table id="inv-items-tbl" style="width:100%;table-layout:fixed;margin-bottom:7px;"><thead><tr><th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:3%;">#</th><th class="col-img" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:9%;">الصورة</th><th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 5px;font-size:12px;text-align:center;width:24%;">اسم المنتج</th><th class="col-qty" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:6%;">الكمية</th><th class="col-purchase" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">سعر الشراء<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-real" style="border:2px solid #222;background:#d1fae5;color:#065f46;padding:3px 2px;font-size:11px;text-align:center;width:9%;" title="سعر الشراء بعد توزيع الجمارك والشحن والمصاريف = الكلفة الواصلة">سعر التكلفة الحقيقي<br><span style="font-size:9px;font-weight:400;">(بعد التكاليف · فردي/إجمالي)</span></th><th class="col-min" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">الحدّ الأدنى للمبيع<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-whole" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">الجملة<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-sale" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:3px 2px;font-size:11px;text-align:center;width:9%;">المبيع<br><span style="color:#5b6472;font-size:9px;">(فردي/إجمالي)</span></th><th class="col-notes" style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:12px;text-align:center;width:13%;">ملاحظات</th><th style="border:2px solid #222;background:#dbe4f7;color:#1f348f;padding:4px 2px;font-size:10px;text-align:center;width:4%;" class="no-print">حذف</th></tr></thead><tbody>${rows}</tbody></table>
   <table id="inv-totals-tbl" style="width:100%;border-collapse:collapse;margin-bottom:7px;table-layout:fixed;"><tr><td style="border:2px solid #1f348f;background:#1f348f;color:#fff;text-align:center;padding:4px 2px;font-size:11px;width:3%;">∑</td><td class="col-img" style="border:2px solid #1f348f;background:#1f348f;color:#fff;text-align:center;padding:4px 2px;font-size:11px;width:9%;"></td><td style="border:2px solid #1f348f;background:#1f348f;color:#fff;padding:4px 6px;font-size:12px;text-align:right;width:24%;font-weight:900;">الإجماليات</td><td class="col-qty" style="border:2px solid #1f348f;background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 2px;font-size:12px;font-weight:900;width:6%;">${d.items.reduce((s,i)=>s+Number(i.qty||0),0)}</td><td class="col-purchase" id="inv-sum-purchase" style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:9%;">${d.items.reduce((s,i)=>s+(Number(i.qty||0)*Number(i.unitPrice||0)),0).toFixed(2)}</td><td class="col-real" id="inv-sum-real" style="border:2px solid #1f348f;background:#dbe4f7;color:#065f46;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:9%;"></td><td class="col-min" style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:9%;">${d.items.some(i=>i.minPrice>0)?d.items.reduce((s,i)=>s+(Number(i.qty||0)*Number(i.minPrice||0)),0).toFixed(2):''}</td><td class="col-whole" style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:9%;">${d.items.some(i=>i.wholePrice>0)?d.items.reduce((s,i)=>s+(Number(i.qty||0)*Number(i.wholePrice||0)),0).toFixed(2):''}</td><td class="col-sale" style="border:2px solid #1f348f;background:#dbe4f7;color:#D5001C;text-align:center;padding:4px 2px;font-size:11px;font-weight:900;width:9%;">${d.items.some(i=>i.salePrice>0)?d.items.reduce((s,i)=>s+(Number(i.qty||0)*Number(i.salePrice||0)),0).toFixed(2):''}</td><td class="col-notes" style="border:2px solid #1f348f;background:#1f348f;color:#fff;padding:4px 2px;font-size:11px;width:13%;"></td></tr></table>
   <table style="width:100%;margin-bottom:7px;"><tr>
     <td style="width:50%;vertical-align:top;padding-left:8px;"><table style="width:100%;"><tr><td style="background:#dbe4f7;color:#1f348f;padding:4px 7px;font-size:13px;">تكاليف نقل</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:2px 4px;font-size:13px;"><span contenteditable="false" class="editable inv-field inv-cost" data-field="ct" oninput="recalcInv()" style="display:block;text-align:center;min-width:50px;">${d.ct?d.ct.toFixed(2):''}</span></td></tr><tr><td style="padding:4px 7px;font-size:13px;">شحن إلى سوريا</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:2px 4px;font-size:13px;"><span contenteditable="false" class="editable inv-field inv-cost" data-field="cs" oninput="recalcInv()" style="display:block;text-align:center;min-width:50px;">${d.cs?d.cs.toFixed(2):''}</span></td></tr><tr><td style="background:#dbe4f7;color:#1f348f;padding:4px 7px;font-size:13px;">جمارك</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:2px 4px;font-size:13px;"><span contenteditable="false" class="editable inv-field inv-cost" data-field="cc" oninput="recalcInv()" style="display:block;text-align:center;min-width:50px;">${d.cc?d.cc.toFixed(2):''}</span></td></tr><tr><td style="padding:4px 7px;font-size:13px;">داخل سوريا</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:2px 4px;font-size:13px;"><span contenteditable="false" class="editable inv-field inv-cost" data-field="cl" oninput="recalcInv()" style="display:block;text-align:center;min-width:50px;">${d.cl?d.cl.toFixed(2):''}</span></td></tr><tr><td style="padding:4px 7px;font-size:13px;">أجور تحويل وأخرى</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:2px 4px;font-size:13px;"><span contenteditable="false" class="editable inv-field inv-cost" data-field="cx" oninput="recalcInv()" style="display:block;text-align:center;min-width:50px;">${d.cx?d.cx.toFixed(2):''}</span></td></tr><tr><td style="background:#dbe4f7;color:#1f348f;padding:4px 7px;font-size:13px;font-weight:900;">إجمالي التكاليف</td><td style="background:#dbe4f7;color:#1f348f;text-align:center;padding:4px 7px;font-size:13px;font-weight:900;" id="inv-total-costs">${d.totalCosts.toFixed(2)}</td></tr></table></td>
@@ -4613,13 +4665,24 @@ async function purFillZeroPrices(auto){
   if(c.length && !invEditMode){ try{ toggleInvEdit(); }catch(_){} c=_invFillCandidates(); }   /* (TASK-0380) التعبئة تفتح التعديل أوّلاً (الخانات تصير قابلة للكتابة) */
   if(!c.length){ if(!auto) toast('لا بنود بسعر 0 لها سعرٌ معروف من فواتير أخرى','ok'); return; }
   const list=c.slice(0,25).map(x=>'• '+x.name+' ⇐ '+x.b.unit+(x.b.fromStock?' (سعر الشراء المسجّل في الجرد — قد يشمل التكاليف)':' (من '+(x.b.inv||'فاتورة سابقة')+(x.b.sup?' · '+x.b.sup:'')+(x.b.date?' · '+x.b.date:'')+')')).join('\n')+(c.length>25?'\n… و'+(c.length-25)+' غيرها':'');
-  if(!(await GMTAsk.confirm('💡 '+c.length+' بنداً بسعر شراء 0 ولها سعرٌ معروف:\n\n'+list+'\n\nأعبّئها في الفاتورة؟ (تراجعها ثمّ «حفظ» — وغيّر ما اختلف سعره هالمرّة)',{title:'تعبئة أسعار الشراء الناقصة'}))) return;
+  /* (SH-F08) كبست الزرّ ⇒ فوراً + تراجع (ما بينحفظ إلا بـ«حفظ»)؛ الاقتراح يلّي بيطلع لحاله بيضلّ سؤال */
+  const U=auto?null:_purU(), ref=d_items_ref, oid=(window._invOpen||{}).id, old=[];
+  if(!U&&!(await GMTAsk.confirm('💡 '+c.length+' بنداً بسعر شراء 0 ولها سعرٌ معروف:\n\n'+list+'\n\nأعبّئها في الفاتورة؟ (تراجعها ثمّ «حفظ» — وغيّر ما اختلف سعره هالمرّة)',{title:'تعبئة أسعار الشراء الناقصة'}))) return;
   const rows=document.querySelectorAll('#inv-items-tbl tbody tr');
-  c.forEach(x=>{ const td=rows[x.i]&&rows[x.i].querySelectorAll('td')[4]; const ed=td&&td.querySelector('[contenteditable="true"]'); if(ed){ ed.textContent=String(x.b.unit); ed.style.background='#ecfdf5'; ed.title='عُبّئ من '+(x.b.fromStock?'سعر الشراء المسجّل':(x.b.inv||'فاتورة سابقة')); } });
+  c.forEach(x=>{ const td=rows[x.i]&&rows[x.i].querySelectorAll('td')[4]; const ed=td&&td.querySelector('[contenteditable="true"]'); if(ed){ const it=ref[x.i]||{}; old.push({i:x.i,it,to:Number(x.b.unit),txt:ed.textContent,was:{unitPrice:it.unitPrice,origUnitPrice:it.origUnitPrice,_origUnitPrice:it._origUnitPrice,unitPriceWithCosts:it.unitPriceWithCosts}}); ed.textContent=String(x.b.unit); ed.style.background='#ecfdf5'; ed.title='عُبّئ من '+(x.b.fromStock?'سعر الشراء المسجّل':(x.b.inv||'فاتورة سابقة')); } });
   try{ _invApplyRows(_invReadRows()); }catch(_){}   /* النموذج أوّلاً: recalcInv يعيد رسم خانات السعر منه */
   try{ recalcInv(); }catch(_){}
   _invToolbarSync();
-  toast('💡 عُبّئ '+c.length+' سعر شراء — راجعها ثمّ «حفظ»','ok');
+  if(!U){ toast('💡 عُبّئ '+c.length+' سعر شراء — راجعها ثمّ «حفظ»','ok'); return; }
+  U.offer('purchase',{label:'تعبّى '+old.length+' سعر شراء — راجعها وبعدها «حفظ»',undo:()=>{
+    if(!invEditMode||d_items_ref!==ref||(window._invOpen||{}).id!==oid) throw new Error('الفاتورة انحفظت أو تسكّرت — عدّل السعر منها');
+    try{ _invApplyRows(_invReadRows()); }catch(_){}
+    const rs=document.querySelectorAll('#inv-items-tbl tbody tr');
+    old.forEach(o=>{ const ed=rs[o.i]&&rs[o.i].querySelectorAll('td')[4]?.querySelector('[contenteditable="true"]'); if(!ed||ref[o.i]!==o.it||Number(o.it.unitPrice)!==o.to) return;   /* تعدّل بعدها ⇒ ما منلمسه */
+      ed.textContent=o.txt; ed.style.background=''; ed.title=''; Object.assign(o.it,o.was); });
+    try{ recalcInv(); }catch(_){}
+    _invToolbarSync();
+  }});
 }
 function _invToolbarSync(){
   const o=window._invOpen||{}, saved=o.id!=null;
@@ -5188,8 +5251,6 @@ async function doPrint(){
   clone.querySelectorAll('[id^="inv-img-"]').forEach(el=>{el.style.background='#f3f4f6';el.style.border='none';el.style.cursor='default';el.removeAttribute('onclick');el.innerHTML='<div style="font-size:18px;text-align:center;">📦</div>';});
   clone.querySelectorAll('[title="تغيير الصورة"],[title="تغيير"]').forEach(el=>el.remove());
   clone.querySelectorAll('td[onclick]').forEach(el=>el.removeAttribute('onclick'));
-  /* (PRT-F61 · seq 2792) أسماء المنتجات على الفاتورة المطبوعة بالإنجليزي — الشاشة ما بتتغيّر */
-  try{ if(!window.GMTNameEn) await new Promise(ok=>{const s=document.createElement('script');s.src='gmt-names-en.js?v=20261215b1517';s.onload=s.onerror=ok;document.head.appendChild(s);}); if(window.GMTNameEn){ await GMTNameEn.ready(); clone.querySelectorAll('.inv-name').forEach(el=>{el.textContent=GMTNameEn.of(el.textContent.trim());}); } }catch(_){}
   toast('⏳ عم جهّز صور الطباعة…','ok');
   await _printImgs(clone);
   const invHTML=clone.innerHTML;
@@ -5228,6 +5289,7 @@ function _expensesTotal(){
 /* (seq B1238 · B1244 — الجذر) أسعار المنتج (الكلفة · المبيع · الجملة · الحدّ الأدنى) بتنكتب بس من «آخر شراء حقيقي»:
    كانت أيّ فاتورة بتنحفظ (حتى قديمة من أيار) تكتب أسعارها فوق الأحدث — EU-2026-0003 انحفظت ٢٨ ت٢ ⇐ ٦٩ منتج رجعوا لأسعار أيار
    (Mini 2 ⇐ 128 · الشاحن الثلاثي ⇐ 1.06 = بند بسعر 0 + حصّته من الشحن) · وفاتورة «تسوية» (جرد) ما بتغيّر سعر أبداً (A1189). */
+function poNm(r){ return window.GMTPoName?GMTPoName.of(r):((r&&r.inv_number)||'—'); }   /* PUR-F96: اسم الفاتورة بدل رقمها */
 function _purIsSettle(s){ return /تسوية/.test(String((s&&s.supplier)||'')+' '+String((s&&s.inv_number)||'')+' '+String((s&&s.notes)||'')); }
 function _purNewerFor(pid, invId, invDate){
   const d=String(invDate||'').slice(0,10); if(!d) return null;
@@ -5297,6 +5359,7 @@ function computeLandedCosts(cartArr){
 async function saveShipment(){
   /* (PUR-F09) لا فاتورة فاضية */
   if(purNoItems(cart))return;
+  if(window.GMTPurOffline&&GMTPurOffline.hold('ship'))return;   /* (PUR-F94) بلا إنترنت ⇒ المسودّة على الجهاز */
   if(_saveLock){toast('⏳ انتظر 30 ثانية بين كل حفظ','err');return;}
   if(gmtBlockIfUploading())return;   /* (2026-07-24) لا حفظ قبل انتهاء رفع الصورة */
   if(!(await purConfirmZero(cart))) return;   /* (TASK-A0549) بندٌ بسعر شراء 0 ⇒ تأكيد */
@@ -5516,7 +5579,7 @@ function _movedMap(s){
 async function markArrived(id){
   const s=ships.find(x=>String(x.id)===String(id));if(!s)return;
   if (s.transferred) {
-    alert(`⛔ الفاتورة (${s.inv_number}) رُحِّلت بالكامل مسبقاً`
+    alert(`⛔ الفاتورة (${poNm(s)}) رُحِّلت بالكامل مسبقاً`
       + (s.transferred_at ? ` بتاريخ ${new Date(s.transferred_at).toLocaleString('ar-SY')}` : '') + `.
 
 لفتحها من جديد استخدم «🔓 فكّ ختم» (صلاحية سيادية).`);
@@ -5529,7 +5592,7 @@ async function markArrived(id){
   { const _un=_purUnlinked(items);
     if(_un.length){
       const _names=_un.slice(0,8).map(it=>'• '+String(it.name||'(بلا اسم)').slice(0,60)+' ×'+(Number(it.qty)||1)).join('\n');
-      alert('⛔ ما بتنستلم الفاتورة ('+s.inv_number+') — '+_un.length+' بند غير مربوط بمنتج بالكتالوج:\n\n'+_names+(_un.length>8?'\n… و'+(_un.length-8)+' بند كمان':'')+'\n\nافتح الفاتورة (✏️ تعديل) واربط كلّ بند بمنتج موجود أو أنشئ له منتجاً، وبعدين استلمها.');
+      alert('⛔ ما بتنستلم الفاتورة ('+poNm(s)+') — '+_un.length+' بند غير مربوط بمنتج بالكتالوج:\n\n'+_names+(_un.length>8?'\n… و'+(_un.length-8)+' بند كمان':'')+'\n\nافتح الفاتورة (✏️ تعديل) واربط كلّ بند بمنتج موجود أو أنشئ له منتجاً، وبعدين استلمها.');
       return;
     }
   }
@@ -5565,7 +5628,7 @@ async function markArrived(id){
       }catch (_e) { window.gmtSwallow && gmtSwallow('وسم الشحنة «تمّ الترحيل» بعد نقل الكميات', _e, true); }
     }
     await _registerSerials(s,items,moved);   /* (INV-F39d) لو انقطع النت بين الترحيل وتسجيل الأرقام ⇒ بتنسجّل هون (بلا تكرار) */
-    alert(!items.length?`✅ الفاتورة (${s.inv_number}) صارت «واصلة» — كلّ بنودها أصول للمحل أو كراتين فارغة، ما بيدخل منها شي للجرد.`:`✅ الفاتورة (${s.inv_number}) مُرحّلة بالكامل مسبقاً (حسب سجل الاستلام).\n\nصحّحتُ حالتها إلى «واصلة». لن يُضاف مخزونها ثانيةً — تفادياً للمضاعفة.`);
+    alert(!items.length?`✅ الفاتورة (${poNm(s)}) صارت «واصلة» — كلّ بنودها أصول للمحل أو كراتين فارغة، ما بيدخل منها شي للجرد.`:`✅ الفاتورة (${poNm(s)}) مُرحّلة بالكامل مسبقاً (حسب سجل الاستلام).\n\nصحّحتُ حالتها إلى «واصلة». لن يُضاف مخزونها ثانيةً — تفادياً للمضاعفة.`);
     /* 🔴 (2026-10-03) كان هنا `renderShips()` — **ولا وجود لها في المشروع كلّه**.
        والحراسة بـ`typeof` حوّلت العطل إلى صمت: نُصحِّح حالة الفاتورة إلى «واصلة»
        في القاعدة، ونُخبر المالك بذلك في الرسالة، **ثمّ لا نُعيد رسم الشاشة** —
@@ -5701,7 +5764,7 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
   /* GMTModal supplies the overlay wrapper. */
   _gmtM_SH_D04q_3.body.innerHTML =`<div style="background:#fff;border-radius:18px;max-width:900px;width:100%;max-height:90vh;overflow:auto;" dir="rtl">
     <div style="background:#D5001C;color:#fff;padding:14px 18px;border-radius:18px 18px 0 0;">
-      <div class="font-black">📦 ترحيل الشحنة ${s.inv_number}</div>
+      <div class="font-black">📦 ترحيل الشحنة ${eh(poNm(s))}</div>
       <div class="text-xs opacity-90">من مخزون ${_brLabel(src)} — اختر الوجهة والكميات. لن يُختم شيء إلا إذا وصل فعلياً.</div>
     </div>
     <div style="padding:14px 18px;">
@@ -5713,7 +5776,7 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
         <button type="button" id="arr-apply-all" class="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">طبّق على الكل</button>
       </div>
       ${(()=>{ const n=(s.items_snapshot||[]).filter(_purNonStock); if(!n.length) return ''; const _dn=(window.GMTSpareBoxes&&GMTSpareBoxes._lines?GMTSpareBoxes._lines(s):[]).map(x=>x.name), _bx=i=>_purNonStock(i)==='box'||_dn.indexOf(String(i.name||'').trim().slice(0,80))>=0, L=k=>n.filter(i=>(k==='box')===_bx(i)).map(i=>eh(i.name||'')+' ×'+(Number(i.qty)||0)).join(' · '), a=L('asset'), b=L('box');
-        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 مو للبيع، بتنضاف لمستودع الكراتين بعد الترحيل: ${b}</div>`:''}</div>`; })()}
+        return `<div data-arr-nonstock style="background:#f1f5f9;border-radius:12px;padding:9px 11px;margin-bottom:10px;font-size:11.5px;font-weight:700;color:#334155;line-height:1.8">${a?`<div>🏪 أصول للمحل، ما بتدخل الجرد: ${a}</div>`:''}${b?`<div>📦 مو للبيع، بتنضاف لأغراض المحل بعد الترحيل: ${b}</div>`:''}</div>`; })()}
       <div class="overflow-auto border rounded-xl">
       <table class="w-full text-right">
         <thead class="bg-gray-100 text-[11px] font-black">
@@ -5905,7 +5968,7 @@ async function executeArrival(s, src, plan){
 // 🔓 فكّ ختم الترحيل — صلاحية سيادية (PUR-2)
 async function unsealTransfer(id){
   const s=ships.find(x=>String(x.id)===String(id));if(!s)return;
-  if (!(await GMTAuth.gate('purchase', '🔓 فكّ ختم الفاتورة '+s.inv_number+' — يعيدها «بالطريق» ويسمح بترحيلها من جديد'))) return;   /* (seq B1048) حساب الأدمن لا يُسأل */
+  if (!(await GMTAuth.gate('purchase', '🔓 فكّ ختم الفاتورة '+poNm(s)+' ('+(s.inv_number||'')+') — يعيدها «بالطريق» ويسمح بترحيلها من جديد'))) return;   /* (seq B1048) حساب الأدمن لا يُسأل */
   const reason=await GMTAsk.prompt('سبب فكّ الختم (إجباري — يُحفَظ بالسجل):');
   if(!reason||!reason.trim()){ alert('⛔ السبب إجباري.'); return; }
   try{
@@ -5976,7 +6039,7 @@ function purGapsBar(){
   /* (المالك seq 940 «أداة التسوية فيها كل شيء») التفاصيل هناك — هنا سطرٌ يدلّ عليها */
   el.innerHTML=`<summary style="cursor:pointer;font-weight:900;color:#9a3412">🔎 فحص المشتريات: ${zN?zN+' فاتورة فيها بنود بسعر شراء 0':''}${zN&&dN?' · ':''}${dN?dN+' فاتورة برقمٍ مكرَّر':''}</summary>
     <div style="margin-top:6px">${bad.map(({s,z,f,d})=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed #fed7aa">
-      <span><b>${eh(s.inv_number||'—')}</b> · ${eh(s.supplier||'—')} · ${s.inv_type==='instant'?'⚡ فورية':(s.status==='transit'?'🚚 بالطريق':'✅ وصلت')}${z?` · <span style="color:#b91c1c">${z} بند بسعر 0</span>`:''}${f?` · <span style="color:#047857">💡 ${f} سعرها معروف</span>`:''}${d?' · <span style="color:#b91c1c">رقم مكرَّر</span>':''}</span>
+      <span><b>${eh(poNm(s))}</b> · <span dir="ltr">${eh(s.inv_number||'')}</span> · ${s.inv_type==='instant'?'⚡ فورية':(s.status==='transit'?'🚚 بالطريق':'✅ وصلت')}${z?` · <span style="color:#b91c1c">${z} بند بسعر 0</span>`:''}${f?` · <span style="color:#047857">💡 ${f} سعرها معروف</span>`:''}${d?' · <span style="color:#b91c1c">رقم مكرَّر</span>':''}</span>
       <button type="button" data-gap-open="${eh(s.id)}" style="font-weight:900;color:#1d4ed8;white-space:nowrap">${f?'فتح وتعبئة ←':'فتح ←'}</button></div>`).join('')}
       <div style="margin-top:6px"><a href="أداة_التسويات.html" style="font-weight:900;color:#9a3412;text-decoration:underline">⚖️ كلّ النواقص (سعر · ربط · كمية · مورّد) في أداة التسويات ←</a></div></div>`;
   el.querySelectorAll('[data-gap-open]').forEach(b=>b.addEventListener('click',()=>purOpenById(b.dataset.gapOpen)));
@@ -6102,7 +6165,7 @@ var _gmtM_SH_D04q_4 = GMTModal.open({ bare: true, id: 'purHistModal' });
   /* GMTModal supplies the overlay wrapper. */
   _gmtM_SH_D04q_4.body.innerHTML =`<div dir="rtl" style="background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #e5e7eb">
-      <b style="font-size:14px">🕘 سجل تعديلات ${esc((cur&&cur.inv_number)||'')}${cur&&cur.supplier?' · '+esc(cur.supplier):''}</b>
+      <b style="font-size:14px">🕘 سجل تعديلات ${esc(cur?poNm(cur):'')}</b>
       <button type="button" data-ph-close style="font-size:20px;line-height:1;padding:4px 10px">×</button></div>
     <div style="padding:8px 14px;font-size:12px;background:#fffbeb;color:#92400e">الآن: ${esc(_phSum(cur||{}))} · بالأحمر: كميات/أسعار/بنود/مجموع — لا تتغيّر إلّا بسببٍ مكتوب يُحفظ هنا</div>
     <div style="overflow:auto;padding:12px 14px">${body}</div></div>`;
@@ -6224,7 +6287,7 @@ async function printBarcodesRoll(ctn){
   const go=()=>{ GMTPhomemo.open(items);
     if(B.noBc.length) toast('⚠️ '+B.noBc.length+' بند بلا باركود ما رح ينطبع: '+B.noBc.slice(0,3).map(x=>x.name).join(' · ')+(B.noBc.length>3?' …':''),'err'); };
   if(window.GMTPhomemo) return go();
-  const s=document.createElement('script'); s.src='gmt-phomemo.js?v=20261215b1472'; s.onload=go; s.onerror=()=>toast('تعذّر تحميل الطابعة — تأكّد من الإنترنت','err'); document.head.appendChild(s);
+  const s=document.createElement('script'); s.src='gmt-phomemo.js?v=20261215b2114'; s.onload=go; s.onerror=()=>toast('تعذّر تحميل الطابعة — تأكّد من الإنترنت','err'); document.head.appendChild(s);
 }
 
 
@@ -6269,6 +6332,35 @@ async function openMissing(idx){
   paint(); document.body.appendChild(w);
 }
 window.openMissing=openMissing;
+/* (PUR-F92 · المالك seq 2910 «بدي خيار بكلّ فاتورة إنّو القطعة غير مخصّصة للبيع، متل صندوق الأكريليك») زرّ لكلّ سطر بفاتورة لسّا ما وصلت:
+   بينحفظ متل «أصل للمحل» الموجود (asset + بلا معرّف منتج) ⇒ ما بيدخل الجرد ولا ينطلب باركوده، والمعرّف القديم محفوظ بـasset_pid للرجعة. ما بيلمس مخزون ولا أسعار. */
+function _nsCan(){ const r=_invOpenRow(); return !!(r&&r.id!=null&&r.status==='transit'&&!r.transferred&&!Object.keys(_movedMap(r)||{}).length); }
+function _nsBtn(item,idx){
+  if(!_nsCan()) return ''; const k=_purNonStock(item); if(k==='box') return '';
+  return `<button type="button" data-ns-toggle="${idx}" class="no-print" title="${k?'بيرجع يدخل الجرد لمّا توصل الفاتورة':'للمحل مو للبيع: ما بتدخل الجرد لمّا توصل الفاتورة'}" style="border:0;background:${k?'#ecfdf5':'#f8fafc'};color:${k?'#047857':'#475569'};border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:900;cursor:pointer">${k?'رجّعها للبيع':'مو للبيع'}</button>`;
+}
+async function toggleNonSale(idx){
+  if(_sealGuard()||!_nsCan()) return;
+  const it=d_items_ref[idx], row=_invOpenRow(); if(!it||!row) return; const on=!_purNonStock(it);
+  if(!(await GMTAsk.confirm(on?'«'+it.name+'» ×'+it.qty+' للمحل، مو للبيع؟ لمّا توصل الفاتورة ما بتدخل الجرد، وكلفتها بتضلّ بالفاتورة.':'«'+it.name+'» ×'+it.qty+' بترجع للبيع؟ لمّا توصل الفاتورة بتدخل الجرد.',{title:on?'مو للبيع':'رجّعها للبيع',okText:on?'إي، للمحل':'إي، للبيع'}))) return;
+  try{
+    /* نقرأ الفاتورة من القاعدة لحظة الحفظ ⇒ ما منكتب فوق تعديل من جهاز تاني */
+    const fr=await sb('GET',`/rest/v1/import_log?id=eq.${row.id}&select=status,transferred,transfer_moved,items_snapshot`), R=(Array.isArray(fr)?fr:(fr&&fr.data)||[])[0];
+    let snap=R&&R.items_snapshot; if(typeof snap==='string') snap=JSON.parse(snap);
+    if(!R||R.status!=='transit'||R.transferred||!Array.isArray(snap)){ toast('الفاتورة تغيّرت من جهاز تاني — سكّرها وافتحها من جديد','err'); return; }
+    const x=snap[idx], was=(row.items_snapshot||[])[idx]; if(!x||!was||x.name!==was.name||String(x.id||'')!==String(was.id||'')||Number(x.qty)!==Number(was.qty)){ toast('السطر تغيّر من جهاز تاني — سكّر الفاتورة وافتحها من جديد','err'); return; }
+    const y={...x}, tag=' · أصل للمحل — مو للبيع';
+    if(on){ y.asset=true; y.asset_pid=x.id||null; y.id=null; y.notes=String(x.notes||'')+tag; }
+    else { y.id=x.id||x.asset_pid||null; delete y.asset; delete y.asset_pid; y.notes=String(x.notes||'').replace(/ *·? *أصل للمحل[^·]*/g,'').replace(/ *· *استخدام شخصي/g,'').trim(); }
+    snap=snap.slice(); snap[idx]=y;
+    await sb('PATCH',`/rest/v1/import_log?id=eq.${row.id}`,{items_snapshot:snap},{Prefer:'return=minimal'});
+    row.items_snapshot=snap;
+    try{ window.GMTAudit&&GMTAudit.log({action:'po_line_nonsale',entity:'import_log',entityId:String(row.id),entityName:row.inv_number||'',field:it.name,oldValue:on?'للبيع':'مو للبيع',newValue:on?'مو للبيع':'للبيع',sovereign:false}); }catch(_){}
+    toast(on?'صارت للمحل — ما بتدخل الجرد':(y.id?'رجعت للبيع':'رجعت للبيع — اربطها بمنتج قبل الاستلام'),'ok');
+    openInvFromList(row.id);
+  }catch(err){ toast('ما انحفظ: '+(window.GMTApiErr?GMTApiErr.say(err):err.message),'err'); }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-ns-toggle]'); if(!b) return; e.preventDefault(); e.stopPropagation(); toggleNonSale(+b.dataset.nsToggle); },true);
 function _serNeedOf(it){ try{ if(!window.GMTSerial||!it) return ''; const p=it.product||(it._cartRef&&it._cartRef.product)||((typeof prods!=='undefined'&&prods)?prods.find(x=>String(x.id)===String(it.id||(it._raw&&it._raw.id))):null)||it._raw||{}; return GMTSerial.need(p)||''; }catch(_){ return ''; } }
 /* جهاز حسب تصنيفه (كاميرا/درون) — بيظهرله زرّ الأرقام بالشراء حتى لو ما انفعّل إعداده (اختياري، ما بيلزم حدا) */
 function _serDevice(it){ try{ const p=(it&&it.product)||prods.find(x=>String(x.id)===String(it&&it.id))||{}; return !!(GMTSerial.isDevice&&GMTSerial.isDevice(p)); }catch(_){ return false; } }
@@ -6367,24 +6459,36 @@ async function sealCompile(){
   const s=_invOpenRow(); if(!s||s.id==null){toast('احفظ الفاتورة أولاً ثم اختمها','err');return;}
   if(s.transferred){toast('الفاتورة مُرحَّلة للمخزون — مختومة أصلاً','err');return;}
   if(s.sealed_at){
-    if(!(await GMTAsk.confirm('الفاتورة '+s.inv_number+' مختومة «جاهزة للشحن» من '+new Date(s.sealed_at).toLocaleString('ar-SY')+'.\n\nتفتح الختم لتعدّل؟'))) return;
-    const reason=await GMTAsk.prompt('سبب فتح الختم (إجباري — يُحفَظ بالسجل):');
+    if(!_purU()&&!(await GMTAsk.confirm('الفاتورة '+poNm(s)+' مختومة «جاهزة للشحن» من '+new Date(s.sealed_at).toLocaleString('ar-SY')+'.\n\nتفتح الختم لتعدّل؟'))) return;
+    const reason=await GMTAsk.prompt('سبب فتح الختم (إجباري — يُحفَظ بالسجل):');   /* (SH-F08) السبب بيضلّ إجباري، انشالت النافذة اللي قبله بس */
     if(!reason||!reason.trim()){alert('⛔ السبب إجباري.');return;}
     try{
       await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{sealed_at:null,sealed_by:null,shipping_notes:((s.shipping_notes||'')+'\n[فتح ختم التجميع '+new Date().toISOString().slice(0,16)+': '+reason.trim()+']').trim()},{Prefer:'return=minimal'});
-      s.sealed_at=null; s.sealed_by=null; toast('🔓 انفتح الختم — الفاتورة عادت قيد التجميع','ok');
+      const was={sealed_at:s.sealed_at,sealed_by:s.sealed_by||null};
+      s.sealed_at=null; s.sealed_by=null; _sealDone(s,was,'انفتح الختم','🔓 انفتح الختم — الفاتورة عادت قيد التجميع');
     }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
     return;
   }
   const bad=(d_items_ref||[]).filter(it=>!(String(it.qty)==='0')&&(it.unlinked||!(it.product?.id||it.id))&&!/كرتونة\s+(شحن\s+)?فارغة|كراتين/.test(it.name||''));
   const warn=bad.length?'\n\n⚠️ '+bad.length+' بند غير مربوط بمنتج (بيتمنع استلامه بالمستودع لحدّ ما ينربط):\n• '+bad.slice(0,6).map(x=>x.name).join('\n• '):'';
-  if(!(await GMTAsk.confirm('ختم تجميع الفاتورة '+s.inv_number+'؟\n\nبتصير «جاهزة للشحن» ويطلع تقرير تجهيز المستودع (النواقص + الباركودات).'+warn))) return;
+  if((!_purU()||bad.length)&&!(await GMTAsk.confirm('ختم تجميع الفاتورة '+poNm(s)+'؟\n\nبتصير «جاهزة للشحن» ويطلع تقرير تجهيز المستودع (النواقص + الباركودات).'+warn))) return;
   try{
     const now=new Date().toISOString();
     await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{sealed_at:now,sealed_by:'purchases'},{Prefer:'return=minimal'});
     s.sealed_at=now; s.sealed_by='purchases';
-    toast('🔒 انختمت — جاهزة للشحن','ok'); prepReport();
+    _sealDone(s,{sealed_at:null,sealed_by:null},'انختمت — جاهزة للشحن','🔒 انختمت — جاهزة للشحن'); prepReport();
   }catch(e){toast('خطأ: '+(window.GMTApiErr?GMTApiErr.say(e):e.message),'err');}
+}
+/* (SH-F08) بعد الختم/فتحه: «↶ تراجع» بيرجّع حالة الختم اللي قبل — بس إذا ما تغيّرت بالأثناء ولا انرحّلت الفاتورة */
+function _sealDone(s,was,label,msg){
+  const U=_purU(), now=s.sealed_at; if(!U){toast(msg,'ok');return;}
+  U.offer('purchase',{label:label+': '+poNm(s),undo:async()=>{
+    const r=await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}&transferred=not.is.true&sealed_at=${now?'eq.'+encodeURIComponent(now):'is.null'}`,was,{Prefer:'return=representation'});
+    if(!(Array.isArray(r)?r:[]).length)throw new Error('الفاتورة تغيّرت بالأثناء — ما لمست شي');
+    const n=(ships||[]).find(x=>String(x.id)===String(s.id))||s; Object.assign(n,was);
+    try{GMTAudit.log({action:'po_seal_undo',entity:'import_log',entityId:String(s.id),entityName:s.inv_number||'',reason:'تراجع عن: '+label});}catch(_){}
+    try{render();}catch(_){}
+  }});
 }
 /* (PUR-D07 · «فاتورة عجز إذا وصل ناقص») قراءة فقط: المطلوب (البند) ⇄ الواصل (دفتر الترحيل transfer_moved · الفوري الواصل = كامل)
    + القطع الناقصة المسجّلة (missing[] · PUR-F44) ⇐ جدول + قيمة العجز بسعر الشراء + نصّ رسمي للمورّد (فصحى · 6ع⁵). ما بتكتب شي. */
@@ -6401,7 +6505,7 @@ function openShortageReport(){
   if(!window.GMTModal){toast('النافذة غير محمّلة','err');return;}
   const R=_shortRows(row,d_items_ref), e=_pcEsc, f2=n=>(Math.round(n*100)/100).toFixed(2);
   const val=R.reduce((a,r)=>a+r.short*r.unit,0), pcs=R.reduce((a,r)=>a+r.short,0);
-  const head='<div style="font-size:13px;color:#475569;margin-bottom:8px">فاتورة <b>'+e(row.inv_number||'')+'</b> · '+e(row.supplier||'')+(row.inv_date?' · '+e(row.inv_date):'')+'</div>';
+  const head='<div style="font-size:13px;color:#475569;margin-bottom:8px">فاتورة <b>'+e(poNm(row))+'</b> · <span dir="ltr">'+e(row.inv_number||'')+'</span></div>';
   if(!R.length){ GMTModal.open({title:'📦 فاتورة عجز',size:'md',id:'po-short',body:head+'<div data-short-ok style="font-weight:900;color:#047857">✅ ما في عجز: كلّ البنود وصلت كاملة وما في قطع ناقصة مسجّلة.</div>'+((row.transferred||row.inv_type==='instant')?'':'<div style="font-size:12px;color:#92400e;margin-top:6px">الفاتورة لسّا ما انرحّلت — العجز بيبيّن بعد الترحيل.</div>'),footer:[{text:'إغلاق',kind:'ghost'}]}); return; }
   const tbl='<table data-short-tbl style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f1f5f9"><th style="padding:6px;text-align:right">البند</th><th>المطلوب</th><th>الواصل</th><th>الناقص</th><th>سعر الوحدة</th><th>قيمة العجز</th><th style="text-align:right">قطع ناقصة</th></tr></thead><tbody>'
    +R.map(r=>'<tr style="border-top:1px solid #e2e8f0"><td style="padding:6px">'+e(r.name)+(r.barcode?'<div style="font-size:11px;color:#64748b">'+e(r.barcode)+'</div>':'')+'</td><td style="text-align:center">'+r.q+'</td><td style="text-align:center">'+r.got+'</td><td style="text-align:center;font-weight:900;color:'+(r.short?'#b91c1c':'#64748b')+'">'+r.short+'</td><td style="text-align:center">'+f2(r.unit)+'</td><td style="text-align:center;font-weight:900">'+f2(r.short*r.unit)+'</td><td style="font-size:12px">'+e(r.miss.join('، '))+'</td></tr>').join('')
@@ -6410,7 +6514,7 @@ function openShortageReport(){
   const txt='السادة '+(row.supplier||'')+' المحترمون،\nتحية طيبة وبعد،\nنفيدكم بأنّ الشحنة الخاصّة بالفاتورة رقم '+(row.supplier_inv||row.inv_number||'')+(row.inv_date?' بتاريخ '+row.inv_date:'')+' وصلت ناقصة على النحو الآتي:\n'
    +R.map((r,i)=>(i+1)+'. '+r.name+(r.short?': المطلوب '+r.q+'، الواصل '+r.got+'، الناقص '+r.short+' (قيمته '+f2(r.short*r.unit)+'$)':'')+(r.miss.length?(r.short?'، ':': ')+'ينقصه: '+r.miss.join('، '):'')).join('\n')
    +'\nإجمالي قيمة العجز: '+f2(val)+'$.\nنرجو التكرّم بإرسال النواقص أو إصدار إشعار دائن بقيمتها.\nمع خالص الشكر والتقدير،\nمجموعة ميديا تيك التجارية';
-  GMTModal.open({title:'📦 فاتورة عجز — '+(row.inv_number||''),size:'lg',id:'po-short',body:head+tbl+sum+'<textarea data-short-txt readonly dir="rtl" style="width:100%;min-height:150px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;box-sizing:border-box">'+e(txt)+'</textarea>',
+  GMTModal.open({title:'📦 فاتورة عجز — '+poNm(row),size:'lg',id:'po-short',body:head+tbl+sum+'<textarea data-short-txt readonly dir="rtl" style="width:100%;min-height:150px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;box-sizing:border-box">'+e(txt)+'</textarea>',
     footer:[{text:'📋 انسخ الرسالة للمورّد',kind:'primary',keepOpen:true,onClick:async()=>{ try{ await navigator.clipboard.writeText(txt); toast('✅ انسخت الرسالة','ok'); }catch(_){ const t=document.querySelector('[data-short-txt]'); if(t){t.select();document.execCommand&&document.execCommand('copy');} toast('✅ انسخت','ok'); } }},{text:'إغلاق',kind:'ghost'}]});
 }
 /* (PUR-D08b · C) «🔍 قارن رسالتي»: رسالة المورّد ⇄ بنود الفاتورة المفتوحة — GMTPoCompare (نقيّة) · قراءة فقط: ما بتكتب بالقاعدة ولا بتغيّر الفاتورة */
@@ -6489,7 +6593,7 @@ function prepReport(){
    +'<h1>📋 تقرير تجهيز المستودع — '+eh(num)+'</h1>'+(_invOpenRow()?.sealed_at?'<div class="ok" style="margin-bottom:6px">🔒 مختومة — جاهزة للشحن · '+eh(new Date(_invOpenRow().sealed_at).toLocaleString('ar-SY'))+'</div>':'')+'<div class="sub">'+rows.length+' بند · '+nShort+' نقص مسجّل · '+eh(new Date().toLocaleString('ar-SY'))+'</div>'
    +'<h2>⚠️ النواقص المسجّلة (حضّروها قبل وصول البضاعة)</h2>'+(nShort?('<div>'+chips+'</div><table><tr><th>الناقص</th><th style="width:70px">العدد</th><th>لأيّ بند</th></tr>'+sh+'</table>'+(complete.length?'<div class="ok" style="margin-top:8px">✅ بلا نواقص: '+complete.map(eh).join(' · ')+'</div>':'')):'<div class="ok">✅ ما في نواقص مسجّلة بهالفاتورة</div>')
    +'<h2>🏷️ الباركودات للطباعة</h2><table><tr><th>البند</th><th>الكمية</th><th>الباركود</th><th>الحالة</th></tr>'+bc+'</table><scr'+'ipt>var SHEET='+sheetJs+';function printLabels(){if(!SHEET){alert("ما في باركودات للطباعة");return;}var x=window.open("","_blank");if(!x){alert("السماح بالنوافذ المنبثقة مطلوب");return;}x.document.write(SHEET);x.document.close();}'
-   +'var ROLL='+rollJs+',BASE='+JSON.stringify((location.href||'').replace(/[^/]*([?#].*)?$/,''))+';function printRoll(){if(!ROLL){alert("ما في باركودات للطباعة");return;}var go=function(){GMTPhomemo.open(ROLL,{base:BASE});};if(window.GMTPhomemo)return go();var ld=function(u,cb){var s=document.createElement("script");s.src=BASE+u;s.onload=cb;s.onerror=function(){alert("تعذّر تحميل الطابعة — تأكّد من الإنترنت");};document.head.appendChild(s);};ld("gmt-modal.js?v=20261215b1078",function(){ld("gmt-phomemo.js?v=20261215b1472",go);});}</scr'+'ipt></body></html>');
+   +'var ROLL='+rollJs+',BASE='+JSON.stringify((location.href||'').replace(/[^/]*([?#].*)?$/,''))+';function printRoll(){if(!ROLL){alert("ما في باركودات للطباعة");return;}var go=function(){GMTPhomemo.open(ROLL,{base:BASE});};if(window.GMTPhomemo)return go();var ld=function(u,cb){var s=document.createElement("script");s.src=BASE+u;s.onload=cb;s.onerror=function(){alert("تعذّر تحميل الطابعة — تأكّد من الإنترنت");};document.head.appendChild(s);};ld("gmt-modal.js?v=20261215b1565",function(){ld("gmt-phomemo.js?v=20261215b2114",go);});}</scr'+'ipt></body></html>');
   w.document.close();
 }
 
@@ -7608,7 +7712,8 @@ loadAll();
 /* (seq B1045 · «جرّبها» لبطاقة الشحن الأوروبي) ?new=de|cn ⇒ يفتح فاتورة استيراد جديدة بالنوع المطلوب */
 try{const _n=new URLSearchParams(location.search).get('new');if(_n==='de'||_n==='cn'){const _t=setInterval(()=>{if(typeof openAddModal==='function'&&document.getElementById('addModal')){clearInterval(_t);try{openAddModal();setType(_n==='cn'?'china':'germany');}catch(e){console.warn(e);}}},300);setTimeout(()=>clearInterval(_t),15000);}}catch(_){}
 try{const _q=new URLSearchParams(location.search).get('q');if(_q){const _t=setInterval(()=>{if(ships&&ships.length){clearInterval(_t);const i=document.getElementById('searchInput');if(i){i.value=_q;render();}}},400);setTimeout(()=>clearInterval(_t),20000);}}catch(_){}
-setInterval(loadAll,60000);
+setInterval(()=>{ if(!document.hidden) loadAll(); },60000);   /* الصفحة بالخلفية ⇐ ما منحمّل القاعدة */
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-_purAt>60000) loadAll(); });
 setTimeout(()=>{const h=document.getElementById('loader-hint');if(h)h.classList.remove('hidden');},5000);
 // ← نافذة الخيارين لا تُفتح تلقائياً — المستخدم يضغط "فاتورة شراء جديدة" للوصول إليها
 
@@ -7646,7 +7751,7 @@ function renderLog(){
     if(impTbody)impTbody.innerHTML=impRows.map((s,i)=>`
       <tr style="border-bottom:1px solid #f3f4f6;">
         <td style="padding:8px 12px;color:#5b6472;">${i+1}</td>
-        <td style="padding:8px 12px;font-weight:900;color:#111;">${s.inv_number||'—'}</td>
+        <td style="padding:8px 12px;font-weight:900;color:#111;">${eh(poNm(s))}<div dir="ltr" style="font-size:10px;font-weight:600;color:#64748b">${eh(s.inv_number||'')}</div></td>
         <td style="padding:8px 12px;">${typeLabel(s.inv_type)}</td>
         <td style="padding:8px 12px;color:#5b6472;">${s.supplier||'—'}</td>
         <td style="padding:8px 12px;color:#5b6472;">${s.inv_date||'—'}</td>
@@ -7673,7 +7778,7 @@ function renderLog(){
       return `
       <tr style="border-bottom:1px solid #f3f4f6;">
         <td style="padding:8px 12px;color:#5b6472;">${i+1}</td>
-        <td style="padding:8px 12px;font-weight:900;color:#111;">${s.inv_number||'—'}</td>
+        <td style="padding:8px 12px;font-weight:900;color:#111;">${eh(poNm(s))}<div dir="ltr" style="font-size:10px;font-weight:600;color:#64748b">${eh(s.inv_number||'')}</div></td>
         <td style="padding:8px 12px;color:#374151;">${branchName}</td>
         <td style="padding:8px 12px;color:#5b6472;">${s.supplier||'—'}</td>
         <td style="padding:8px 12px;color:#5b6472;">${s.inv_date||'—'}</td>
@@ -8228,25 +8333,25 @@ try {
      ⇒ SyntaxError يوقف تنفيذ **كل** السكربتات التالية في الصفحة (زر الحذف · البوتات ·
      التدريب · إعادة الشاشات). نمط P7: بقايا حذف ناقص. -->
   <script src="gmt-guide-purchases.js?v=20261130a24"></script>
-<script src="gmt-hints.js?v=20261208b101"></script>
+<script src="gmt-hints.js?v=20261215b2194"></script>
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
-<script src="gmt-lessons.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b1517"></script>
-<script src="gmt-selfcheck.js?v=20261215b1212"></script>
+<script src="gmt-lessons.js?v=20261215b2224"></script>
+<script src="gmt-pwa.js?v=20261215b2224"></script>
+<script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1502"></script>
+<script src="gmt-brain.js?v=20261215b2114"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b1517"></script>
-<script src="gmt-refresh.js?v=20261215b1402"></script>
-<script src="gmt-intro.js?v=20261215b785"></script>
+<script src="gmt-whatsnew.js?v=20261215b2224"></script>
+<script src="gmt-refresh.js?v=20261215b2141"></script>
+<script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
-<script src="gmt-invsearch.js?v=20261215b1472"></script>
+<script src="gmt-invsearch.js?v=20261215b2141"></script>
 <script>
 /* (TASK-0333 · المالك seq 563 «انظر إلى نشرة الأسعار أو القائمة المنسدلة بشكل عام») القوائم المنسدلة (فلترة الأعمدة · نشرة أسعار · …) كانت
    تُفتح من حافّة الزرّ فتخرج عن الشاشة على الهاتف ويُقصّ نصفها. الآن كلّ قائمةٍ تُفتح تُزاح لتبقى داخل الشاشة كاملةً، وإن كانت أطول من الشاشة تُمرَّر بداخلها. */

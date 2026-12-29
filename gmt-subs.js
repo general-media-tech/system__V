@@ -349,13 +349,17 @@
     } catch (err) { toast('ما زبط: ' + say(err), 'err'); }
   }
   async function uiState(v, st) {
-    var n = v.now.length, tail = n ? '\nفي ' + n + ' دورة حان موعدها وما اندفعت — بتضلّ تبيّن لحتى تدفعها أو تتخطّاها.' : '', why = '';
-    if (st === 'active') { if (!await GMTAsk.confirm('«' + v.s.name + '» بيرجع يذكّرك من دورته الجاية. الدورات اللي مرقت وهو واقف ما بتنطلب.', { title: 'تشغيل الاشتراك', okText: 'رجّعه' })) return; }
+    var n = v.now.length, tail = n ? '\nفي ' + n + ' دورة حان موعدها وما اندفعت — بتضلّ تبيّن لحتى تدفعها أو تتخطّاها.' : '', why = '', U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null;
+    var last = (v.s.states || []).filter(function (x) { return x && String(x.at) <= today(); }).pop(), was = stateAt(v.s, today());
+    if (st === 'active') { if (!U && !await GMTAsk.confirm('«' + v.s.name + '» بيرجع يذكّرك من دورته الجاية. الدورات اللي مرقت وهو واقف ما بتنطلب.', { title: 'تشغيل الاشتراك', okText: 'رجّعه' })) return; }
     else {
       why = await GMTAsk.prompt((st === 'paused' ? 'ما رح يذكّرك فيه لحتى ترجّعه.' : 'ما رح تنطلب دورات جديدة. الدفعات القديمة بتضلّ متل ما هي.') + tail + '\nليش؟', { title: st === 'paused' ? 'توقيف مؤقّت' : 'إلغاء الاشتراك', okText: st === 'paused' ? 'وقّفه' : 'الغيه' });
       if (why == null) return; if (!String(why).trim()) return toast('السبب إجباري', 'err');
     }
-    await setState(v.s.id, st, String(why).trim()); toast('صار ' + ST[st]); await refresh();
+    await setState(v.s.id, st, String(why).trim());
+    if (st === 'active' && U && was !== 'active') U.offer('subs', { label: '«' + v.s.name + '» رجع يذكّرك من دورته الجاية', undo: async function () { await setState(v.s.id, was, (last && last.why) || ''); await refresh(); } });   /* (SH-F08) */
+    else toast('صار ' + ST[st]);
+    await refresh();
   }
   async function uiForm(v) {
     var s = v && v.s, day = today(), paid = v && Object.keys(v.pays).some(function (k) { return v.pays[k].live; }), pr = s ? priceAt(s, nextFrom(s, day)) : { amount: '', currency: 'usd' };

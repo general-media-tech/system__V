@@ -37,6 +37,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await pg.waitForTimeout(1000);
   ok(audits.some(x => /labels_print/.test(x)), 'سطر سجلّ labels_print');
   ok(!writes.length, 'ولا كتابة (كمّيات/فواتير/منتجات): ' + writes.join(' | '));
+  const none = await pg.evaluate(() => { const q = stML.q; stML.q = 'zzz-ما-في'; stMlRender(); const t = document.getElementById('st-ml-list').textContent; stML.q = q; stMlRender(); return t; }); ok(/ما في فواتير بهالفلتر/.test(none), 'فلتر فاضي ⇐ بيقول ما في فواتير: ' + none.slice(0, 60));
   const real = errs.filter(e => !/Failed to load resource|favicon/.test(e)); ok(!real.length, 'بلا أخطاء JS: ' + real.slice(0, 1).join(''));
   await browser.close();
   const m = await H.open('inventory.html', { init: H.ADMIN_INIT, w: 390, h: 800, mobile: true, wait: 9000 });

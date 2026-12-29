@@ -8,13 +8,13 @@
 <link rel="icon" href="favicon.ico">
 <script>window.GMT_PUBLIC = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b1478"></script><script defer src="gmt-dbmove.js?v=20261215b1508"></script>
-<script src="gmt-ask.js?v=20261215b1472"></script>
-<script src="gmt-mic.js?v=20261215b1332" defer></script>
-<script src="gmt-fx.js?v=20261220b3"></script>
+<script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+<script src="gmt-ask.js?v=20261215b2021"></script>
+<script src="gmt-mic.js?v=20261215b1835" defer></script>
+<script src="gmt-fx.js?v=20261215b1964"></script>
 <script src="gmt-oldcodes.js?v=20261215b386"></script>
-<script src="gmt-suggest.js?v=20261215b1472"></script>
-<script src="gmt-wedge.js?v=20261215b1402"></script>
+<script src="gmt-suggest.js?v=20261215b2054"></script>
+<script src="gmt-wedge.js?v=20261215b2141"></script>
 <!-- ══ (LNS-F59 · المالك seq 2712) شاشة خدمة ذاتية بالمعرض: الزبون بيبحث وبيشوف السعر والتوفّر والخيارات لحاله، وبتفتحله المتجر.
      للقراءة بس. ممنوع ينطلب منها كلفة أو جملة أو كمّيات: التوفّر «موجود بفرع كذا» بيجي من فلترة بالخادم (id بس).
      تركها الزبون ⇒ بترجع للبداية وبتنسى سلّته وبحثه. ══ -->
@@ -65,7 +65,7 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
 </style>
 </head>
 <body>
-<header><img src="gmt-icon-192.png" alt=""><b>General Media Tech<small>وكيل Canon الرسمي</small></b><button type="button" class="ib" id="store">المتجر</button><button type="button" class="ib" id="full">ملء الشاشة</button></header>
+<header><img src="gmt-icon-192.png" alt=""><b>General Media Tech<small>موزّع Canon الرسمي</small></b><button type="button" class="ib" id="store">المتجر</button><button type="button" class="ib" id="full">ملء الشاشة</button></header>
 <div id="bar"><button type="button" class="ib" id="home" hidden>البداية</button><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="ابحث باسم المنتج أو امسح الباركود" aria-label="ابحث عن منتج"></div>
 <main id="main" aria-live="polite">
   <section id="start"><h1>أهلاً بك، عمّ تبحث؟</h1><p class="sub">اختر قسماً، أو اكتب اسم المنتج، أو وجّه قارئ الباركود إلى العلبة.</p><div class="cats" id="cats"></div></section>
@@ -158,7 +158,7 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
       if (Number(r.price) > 0 && Number(r.price) !== v) { p.price = r.price; $('price').textContent = usd(r.price); var s2 = document.querySelector('#item .sy'); if (s2) s2.textContent = '\u2066' + GMTFx.sypOf(Number(r.price), p.id).toLocaleString('en-US') + ' S.P\u2069'; }
       var hid = r.images_hidden || [], U = [p.image_url].concat(Array.isArray(r.images) ? r.images : [], p.inv_img || []).map(function (x) { return typeof x === 'string' ? x : x && x.url; }).filter(function (x, i, a) { return x && a.indexOf(x) === i && hid.indexOf(x) < 0; }).slice(0, 10);
       if (U.length > 1) { $('th').innerHTML = U.map(function (u, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + !i + '" aria-label="صورة ' + (i + 1) + '">' + img(u) + '</button>'; }).join(''); $('th').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; $('big').innerHTML = img(U[+b.getAttribute('data-i')], nm(p)); $('th').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }; }
-      await need('GMTSpecs', 'gmt-specs.js?v=20261215b785'); if (my !== seq) return; var sp = GMTSpecs.forPublic ? GMTSpecs.forPublic(r.specs) : r.specs, d = GMTSpecs.meta(r.specs).desc, t = GMTSpecs.tableHTML(sp, { compat: r.compat }) || '';
+      await need('GMTSpecs', 'gmt-specs.js?v=20261215b2081'); if (my !== seq) return; var sp = GMTSpecs.forPublic ? GMTSpecs.forPublic(r.specs) : r.specs, d = GMTSpecs.meta(r.specs).desc, t = GMTSpecs.tableHTML(sp, { compat: r.compat }) || '';
       $('sp').innerHTML = (d || t ? '<h2>الوصف والمواصفات</h2>' : '') + (d ? '<p>' + esc(d) + '</p>' : '') + t;
     } catch (e) { console.warn('[kiosk]', e && e.message); }
   }
@@ -208,5 +208,6 @@ footer select{border:1.5px solid var(--ln);border-radius:12px;min-height:48px;pa
   selBr(); cats(); touch(); awake(); load(); setInterval(load, REFRESH); if (window.GMTFx && GMTFx.load) setInterval(function () { GMTFx.load().catch(function () {}); }, REFRESH);
 })();
 </script>
+<script defer src="gmt-sound.js?v=20261215b1624"></script>
 </body>
 </html>

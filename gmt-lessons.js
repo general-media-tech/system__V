@@ -271,6 +271,7 @@
       goal: 'الفواتير التي عمولتها لم تُعتمد تظهر أوّل الصفحة — موافقةٌ بضغطة، أو تعديلٌ من الفاتورة.',
       after: 'الموافقة ذرّيّة: ضغطتان أو جهازان لا يعتمدان العمولة مرّتين.',
       steps: [
+        { sel: '.main-sec[data-sec="today"]', do: 'click', title: 'قسم «اليوم»' },
         { sel: 'button[onclick="switchTab(\'overview\')"]', do: 'click', title: '«نظرة عامة»', text: 'أوّل ما فيها: «بانتظار مراجعتك» — الأقدم أوّلاً.' },
         { sel: 'button[onclick^="quickApproveCommission"]', do: 'click', title: '✓ موافقة بضغطة', delay: 900, miss: 'لا فواتير بانتظار مراجعتك الآن',
           text: 'فوق كل فاتورة عمولتها المحسوبة. «✓ موافقة» تعتمدها كما هي.', warn: 'في الوضع التدريبي: محاكاة.' },
@@ -280,6 +281,7 @@
     { id: 'adm-expense', icon: '🧾', title: 'الموافقة على مصروف', writes: true, creates: 'اعتماد مصروف',
       goal: 'مصروفٌ سجّله فرع: توافق فيُخصم من صندوقه مرّةً واحدة.',
       steps: [
+        { sel: '.main-sec[data-sec="box"]', do: 'click', title: 'قسم «الصندوق»' },
         { sel: 'button[onclick="switchTab(\'expenses\')"]', do: 'click', title: '«المصاريف»', text: 'أو البطاقة الصفراء «مصاريف بانتظار موافقتك» في النظرة العامة.' },
         { sel: 'button[onclick^="approveExpense"]', do: 'click', title: '✓ موافقة', delay: 900, miss: 'لا مصاريف بانتظار موافقتك',
           text: 'تختار: «من صندوق الفرع» فيُخصم، أو «أنا دفعته» فلا يُمسّ الصندوق. وسعر الصرف تقرّره أنت. الرأسماليّ (سيارة · لابتوب) لا يدخل في ربح الشهر.', warn: 'في الوضع التدريبي: محاكاة.' }
@@ -289,6 +291,7 @@
     { id: 'adm-expense-month', icon: '🗓', title: 'مراجعة المصاريف آخر الشهر', writes: true, creates: 'اعتماد مصاريف',
       goal: 'كل المعلّقة دفعةً واحدة، والمعتمدة مجمّعةٌ شهراً شهراً بمجموع كل شهر.',
       steps: [
+        { sel: '.main-sec[data-sec="box"]', do: 'click', title: 'قسم «الصندوق»' },
         { sel: 'button[onclick="switchTab(\'expenses\')"]', do: 'click', title: '«المصاريف»' },
         { sel: 'button[onclick^="approveAllPendingExpenses"]', do: 'read', title: '✓ موافقة على الكل', miss: 'أقلّ من مصروفين بانتظارك — فلا زرّ للدفعة',
           text: 'تختار مصدر الدفع مرّةً واحدة، وكل مصروفٍ يُخصم بسعر صرفه المسجّل.' },
@@ -307,6 +310,7 @@
     { id: 'adm-invoice-order', icon: '🔗', title: 'فاتورة من الإدارة لأوردر', writes: true, creates: 'فاتورة',
       goal: 'تفوتر أوردراً من هنا فتُربط به من الطرفين، بلا عمولة (قرار ت٩)، وتُخصم من مخزون الفرع.',
       steps: [
+        { sel: '.main-sec[data-sec="invoices"]', do: 'click', title: 'قسم «الفواتير»' },
         { sel: 'button[onclick="switchTab(\'adminInvoice\')"]', do: 'click', title: '«فاتورة جديدة»' },
         { sel: '#ai-branch', do: 'pick', title: 'الفرع', text: 'من مخزونه تُخصم القطع.' },
         { sel: '#ai-order-q', do: 'read', title: '📦 من أوردر', text: 'رقم الأوردر أو اسم الزبون — فتنتقل قطعه وبياناته، ويظهر «مرتبطة بالأوردر #…» ومعه «فكّ الربط».' }
@@ -314,7 +318,8 @@
 
     { id: 'adm-statement', icon: '📊', title: 'كشف الحساب الشهري', goal: 'كل حركات فرعٍ في شهر: مبيعات · عمولات · مصاريف · ترحيلات — للطباعة.',
       steps: [
-        { sel: 'button[onclick="switchTab(\'accounting\')"]', do: 'click', title: '«المحاسبة»' },
+        { sel: '.main-sec[data-sec="box"]', do: 'click', title: 'قسم «الصندوق»' },
+        { sel: '#fin-go', do: 'click', title: '«المركز المالي»', text: 'بيفتح على المحاسبة.' },
         { sel: '#acc-month-select', do: 'pick', title: 'الشهر', text: 'كل أرقام الصفحة تتبع الشهر المختار.' },
         { sel: 'button[onclick^="openStatement"]', do: 'click', title: 'كشف الحساب', text: 'كشفٌ شهريّ مفصّل لكل فرع.' },
         { sel: '#st-br', do: 'pick', title: 'الفرع', text: 'اختر الفرع — أو الكلّ.' },

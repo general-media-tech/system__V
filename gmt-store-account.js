@@ -69,6 +69,7 @@
     if (a === 'insta' || a === 'insta-cam') return instaCamera();
     if (a === 'insta-page') { var u = 'https://instagram.com/' + encodeURIComponent(_pubHandle || (_me && _me.story && _me.story.handle) || ''); if (global.GMTOpenExt) global.GMTOpenExt(u); else global.open(u, '_blank'); return; }
     if (a === 'copy-tag') return copyTag();
+    if (a === 'photo') return pickPhoto(b);
     if (a === 'claim') return claim(b);
   }
   function useCoupon(code) {
@@ -103,7 +104,7 @@
     if (s.pending) st = '<small style="color:#b45309">طلبك قيد المراجعة — يصلك الكوبون بإشعار عند الموافقة.</small>';
     else if (s.next_at) st = '<small style="color:#6b7280">متاح مجدّداً بتاريخ ' + esc(day(s.next_at)) + '.</small>';
     var can = !s.pending && !s.next_at;
-    return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">صوّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا.</small>') + '</div>' +
+    return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">صوّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا.</small>') + '</div>' +
       (can ? '<button type="button" class="ac-b" data-ac="story">ابدأ</button>' : '') + '</div>';
   }
   function open() {
@@ -165,9 +166,10 @@
         if (p.err) { sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">تعذّر التحميل — أعد المحاولة.</p><button type="button" class="ac-b g w" data-ac="story">إعادة المحاولة</button>'); return; }
         if (!p.on || !p.handle) { sheet('store-story', '<h3>شارك ستوري</h3><p class="ac-sub">العرض غير متاح حالياً.</p><button type="button" class="ac-b g w" data-ac="close">إغلاق</button>'); return; }
         _pubHandle = String(p.handle); var h = esc(_pubHandle);
-        sheet('store-story', '<h3>شارك ستوري واحصل على ' + esc(money(p.discount_type, Number(p.discount_value))) + '</h3>' +
+        sheet('store-story', '<h3>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(money(p.discount_type, Number(p.discount_value))) + '</h3>' +
           '<p class="ac-sub">شاركنا تجربتك مع منتجاتنا على ستوري إنستغرام، ونضيف لك كوبون خصم.</p>' +
-          '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير).</div></div>' +
+          '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير).'+
+          '<div style="margin-top:8px"><button type="button" class="ac-b" data-ac="photo"><i class="ph ph-camera"></i> صوّر منتجك — والتاغ يُكتب تلقائياً</button><div class="ac-note" style="margin-top:6px">يُكتب @' + h + ' نصّاً على صورتك (وليس ملصق إشارة تفاعلياً)، ونسخناه لك احتياطاً.</div></div></div></div>' +
           '<div class="ac-st" data-ac-step="post"><b class="n">2</b><div>انشره على ستوري حسابك، واكتب رأيك فيه، واذكر حسابنا <b dir="ltr">@' + h + '</b> بالإشارة (منشن).' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
             '<button type="button" class="ac-b" data-ac="insta-cam"><i class="ph ph-camera"></i> افتح كاميرا الستوري</button>' +
@@ -188,9 +190,10 @@
         return;
       }
       var h = esc(s.handle);
-      sheet('store-story', '<h3>شارك ستوري واحصل على ' + esc(money(s.discount_type, Number(s.discount_value))) + '</h3>' +
+      sheet('store-story', '<h3>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(money(s.discount_type, Number(s.discount_value))) + '</h3>' +
         '<p class="ac-sub">شاركنا تجربتك على ستوري إنستغرام، وبعد مراجعتها يُضاف الكوبون إلى حسابك.</p>' +
-        '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير)</div></div>' +
+        '<div class="ac-st" data-ac-step="photo"><b class="n">1</b><div>صوّر المنتج الذي استلمته منّا (صورة أو فيديو قصير)'+
+        '<div style="margin-top:8px"><button type="button" class="ac-b" data-ac="photo"><i class="ph ph-camera"></i> صوّر منتجك — والتاغ يُكتب تلقائياً</button><div class="ac-note" style="margin-top:6px">يُكتب @' + h + ' نصّاً على صورتك (وليس ملصق إشارة تفاعلياً)، ونسخناه لك احتياطاً.</div></div></div></div>' +
         '<div class="ac-st" data-ac-step="post"><b class="n">2</b><div>انشره على ستوري حسابك، واكتب رأيك فيه، واذكر حسابنا <b dir="ltr">@' + h + '</b><br><button type="button" class="ac-b g" data-ac="insta" style="margin-top:6px"><i class="ph ph-instagram-logo"></i> فتح إنستغرام</button>' +
         ' <button type="button" class="ac-b g" data-ac="img" style="margin-top:6px" title="ملصق اختياري بشعارنا"><i class="ph ph-sticker"></i> ملصق GMT (اختياري)</button></div></div>' +
         '<div class="ac-st" data-ac-step="claim"><b class="n">3</b><div style="flex:1">اكتب اسم حسابك على إنستغرام لنتحقّق من الستوري<input class="ac-in" data-ac-handle placeholder="username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="31">' +
@@ -231,6 +234,55 @@
       var im = new Image(); im.onload = function () { try { g.drawImage(im, 340, 420, 400, 400); } catch (_) {} done(); }; im.onerror = done; im.src = 'logo.jpg';
     });
   }
+  /* (المالك) صوّر منتجك ⇐ التاغ يُكتب تلقائياً على صورة الزبون نفسها ⇐ مشاركة JPEG · النسخ للحافظة احتياط فقط.
+     التاغ نصّ على الصورة وليس ملصق «إشارة» تفاعلياً (إنستغرام لا يسمح للمواقع بإضافته). */
+  function tagHandle() { return _pubHandle || (_me && _me.story && _me.story.handle) || ''; }
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function composeStory(photo, handle) {
+    return new Promise(function (res) {
+      var W = 1080, H = 1920, c = doc.createElement('canvas'); c.width = W; c.height = H; var g = c.getContext('2d');
+      g.fillStyle = '#111'; g.fillRect(0, 0, W, H);
+      var sc = Math.max(W / photo.width, H / photo.height), pw = photo.width * sc, ph = photo.height * sc;
+      g.drawImage(photo, (W - pw) / 2, (H - ph) / 2, pw, ph);
+      var gr = g.createLinearGradient(0, 1200, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.78)');
+      g.fillStyle = gr; g.fillRect(0, 1200, W, H - 1200);
+      var t = '@' + handle; g.font = '800 64px Inter, Tajawal, sans-serif'; g.direction = 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      var pwid = Math.min(W - 120, g.measureText(t).width + 120), ph2 = 120, px = (W - pwid) / 2, py = 1510;
+      g.save(); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 24; g.fillStyle = '#fff'; rrect(g, px, py, pwid, ph2, ph2 / 2); g.fill(); g.restore();
+      g.fillStyle = RED; g.fillText(t, W / 2, py + ph2 / 2 + 3, pwid - 60);
+      var done = function () {
+        g.fillStyle = '#fff'; g.font = '700 34px Tajawal, Cairo, sans-serif'; g.direction = 'rtl'; g.textAlign = 'left';
+        g.fillText('General Media Tech · موزّع كانون المعتمد', 200, 1790, 820);
+        c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.92);
+      };
+      var lg = new Image();
+      lg.onload = function () { try { g.save(); rrect(g, 60, 1730, 120, 120, 24); g.clip(); g.drawImage(lg, 60, 1730, 120, 120); g.restore(); } catch (_) {} done(); };
+      lg.onerror = done; lg.src = 'logo.png';
+    });
+  }
+  function pickPhoto(b) {
+    var h = tagHandle(); if (!h) return;
+    var i = doc.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.style.display = 'none';
+    i.addEventListener('change', function () {
+      var f = i.files && i.files[0]; i.remove(); if (!f) return;
+      if (b) b.disabled = true;
+      var u = URL.createObjectURL(f), im = new Image(), fin = function () { if (b) b.disabled = false; URL.revokeObjectURL(u); };
+      im.onload = function () {
+        composeStory(im, h).then(function (blob) {
+          fin(); if (!blob) { toast('تعذّر تجهيز الصورة — جرّب صورة أخرى', 'error'); return; }
+          try { if (global.navigator.clipboard && global.navigator.clipboard.writeText) global.navigator.clipboard.writeText('@' + h).catch(function () {}); } catch (_) {}
+          var file = null; try { file = new File([blob], 'gmt-story.jpg', { type: 'image/jpeg' }); } catch (_) {}
+          if (file && global.navigator.canShare && global.navigator.canShare({ files: [file] })) { global.navigator.share({ files: [file] }).catch(function () {}); return; }
+          var d = URL.createObjectURL(blob), a = doc.createElement('a'); a.href = d; a.download = 'gmt-story.jpg'; doc.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(d); }, 4000);
+          toast('نُزِّلت الصورة وعليها @' + h + ' — افتح كاميرا الستوري وأضفها من المعرض', 'success');
+        });
+      };
+      im.onerror = function () { fin(); toast('تعذّر قراءة الصورة', 'error'); };
+      im.src = u;
+    });
+    doc.body.appendChild(i); i.click();
+  }
   function shareImage(b) {
     var h = (_me && _me.story && _me.story.handle) || '';
     b.disabled = true;
@@ -250,7 +302,7 @@
   function staffDev() { try { return !!JSON.parse(ls('gmt_session') || 'null'); } catch (_) { return false; } }
   function staffStory() {
     if (global.GMTStoryStaff) return global.GMTStoryStaff.open();
-    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261220a3';
+    var sc = doc.createElement('script'); sc.src = 'gmt-story-staff.js?v=20261215b1724';
     sc.onload = function () { if (global.GMTStoryStaff) global.GMTStoryStaff.open(); else story(); };
     sc.onerror = function () { story(); };
     doc.head.appendChild(sc);

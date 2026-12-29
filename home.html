@@ -94,7 +94,7 @@ a.ni{color:var(--mu)}
 .allp summary{display:flex;align-items:center;gap:10px}
 .allp .gt{margin:16px 2px 8px;font-size:12px;color:var(--mu);font-weight:700;display:flex;align-items:center;gap:8px}
 .lr{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px;text-decoration:none;color:inherit;transition:.2s}
-.lr:hover{background:#fafbfc}.lr .ico{width:34px;height:34px;border-radius:11px}.lr b{display:block;font-size:14px;line-height:1.35}.lr small{display:block;color:var(--mu);font-size:12px}
+.lr:hover{background:#fafbfc}.lr .ico{flex:none;width:34px;height:34px;border-radius:11px}.lr b{display:block;font-size:14px;line-height:1.35}.lr small{display:block;color:var(--mu);font-size:12px}
 .lr.locked .ico{background:#f1f3f6;color:#9aa1ad}.lr .lk{margin-inline-start:auto;color:#9aa1ad;display:grid}
 .lr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px}.phone .lr-grid{grid-template-columns:1fr}
 #gmt-refresh-bar{display:flex!important;align-items:center;gap:8px;position:static!important;inset:auto!important;transform:none!important;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important}
@@ -184,7 +184,7 @@ a.btn{text-decoration:none}
 .mnu,.tb-hi,.hm{display:none}
 .qa-h h3{margin:16px 0 8px}
 .qa{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-bottom:6px}
-.qa.qa10{grid-template-columns:repeat(5,minmax(0,1fr))}
+.qa.qa10{grid-template-columns:repeat(5,minmax(0,1fr))}.qa.qa8{grid-template-columns:repeat(8,minmax(0,1fr))}.qa.qa12{grid-template-columns:repeat(6,minmax(0,1fr))}
 .k1.tc{display:none}
 .qai{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:var(--ink2,#334155);font-size:12px;font-weight:800;position:relative}
 .qai i{display:grid;place-items:center;width:54px;height:54px;border-radius:18px;background:#fff;border:1px solid var(--line,rgba(15,18,25,.08));box-shadow:0 1px 2px rgba(15,18,25,.05),0 8px 20px rgba(15,18,25,.05);font-style:normal;color:var(--red);transition:transform .15s}
@@ -265,11 +265,15 @@ a.btn{text-decoration:none}
 .phone .used{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.phone .used::-webkit-scrollbar{display:none}
 .uchip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--sf);text-decoration:none;color:var(--tx);font-size:13px;font-weight:700;white-space:nowrap;flex:0 0 auto}
 .uchip svg{color:var(--red)}.uchip:hover{border-color:var(--red)}
+.today{padding:14px 16px;margin:14px 0}.today .th{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}.today .ts{flex:1 1 150px;text-decoration:none;color:inherit;display:block}.today .ts .num{display:block;font-size:34px;line-height:1.3;text-align:right}
+.today .tb{display:flex;align-items:flex-end;gap:5px;flex:0 1 300px;min-width:0}.today .tb i{flex:1 1 0;min-width:12px;font-style:normal;text-align:center}.today .tb s{display:block;border-radius:5px 5px 2px 2px;background:#f3b6bf}.today .tb .on s{background:var(--red)}.today .tb .nx s{background:#e8ebef}.today .tb u{display:block;text-decoration:none;font-size:10.5px;font-weight:700;color:#64748b;margin-top:3px}
+.today .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.today .tg a{background:#f6f7f9;border-radius:12px;padding:9px 6px;text-align:center;text-decoration:none;color:inherit}.today .tg b{display:block;font-size:17px;font-weight:900}.today .tg span{font-size:12px;font-weight:700;color:#5b6472}.today .tr{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:13px;font-weight:700;color:#334155}
 .allp details.grp{border-top:1px solid var(--ln)}
 .allp details.grp>summary.gt{margin:0;padding:12px 2px;cursor:pointer;font-size:13.5px;color:var(--tx)}
 .allp .chev svg{transform:rotate(-90deg)}.allp details.grp[open]>summary.gt .chev{transform:rotate(180deg)}
 .allp .chev{display:grid;transition:transform .2s}
-.allp details.grp .lr-grid{padding-bottom:10px}
+.allp details.grp .lr-grid{padding-bottom:10px;align-items:start}
+.allp .insd{margin:0 10px 6px;border-inline-start:2px solid var(--ln)}.allp .insd>summary{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 12px;cursor:pointer;list-style:none;font-size:12.5px;font-weight:800;color:#475569}.allp .insd>summary::-webkit-details-marker{display:none}.allp .insd>summary svg{transform:rotate(-90deg)}.allp .insd[open]>summary svg{transform:rotate(180deg)}
 </style>
 </head>
 <body class="role-guest">
@@ -279,12 +283,32 @@ a.btn{text-decoration:none}
   <div style="font-weight:900;font-size:22px;letter-spacing:.3px"><span style="color:#D5001C">General</span> Media Tech</div>
   <div style="width:38px;height:38px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#D5001C;animation:gmtFsSpin .8s linear infinite"></div>
   <div style="font-weight:800;font-size:15px">جارٍ تجهيز «النظام»…</div>
-  <div id="gmt-first-splash-sub" style="font-size:12.5px;color:#64748b;max-width:320px;line-height:1.8">أوّل فتح على هذا الجهاز يُنزّل ملفّات النظام — قد يأخذ دقيقة على الإنترنت البطيء. المرّات التالية فوريّة.</div>
+  <div id="gmt-first-splash-sub" style="position:relative;z-index:2;font-size:12.5px;color:#64748b;max-width:320px;line-height:1.8">أوّل فتح على هذا الجهاز يُنزّل ملفّات النظام — قد يأخذ دقيقة على الإنترنت البطيء. المرّات التالية فوريّة.</div>
   <style>@keyframes gmtFsSpin{to{transform:rotate(360deg)}}@keyframes gmtFsIn{to{opacity:1}}</style>
 </div>
+<script src="gmt-cine.js?v=20261215b1594"></script>
 <script>
 (function () {
-  function gone() { var s = document.getElementById('gmt-first-splash'); if (s) s.remove(); }
+  /* (HOME-F14 · المالك seq 2856 «ليش هذا التحميل؟ أنا أعطيتك الانترو») فتح التطبيق ⇒ الانترو من أوّل لحظة بدل الدوّارة، وgmt-intro.js بيستلمه نفسه بلا ما يعيده.
+     فتح تاني وتأخّر التحميل ⇒ نفس الحركة بدل الدوّارة، وبتروح أوّل ما تجهز الصفحة. ما في GMTCine ⇒ الدوّارة القديمة */
+  var S = document.getElementById('gmt-first-splash'), B = null;
+  try {
+    var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var cam = +localStorage.getItem('gmt_cam_at') || 0, want = app && localStorage.getItem('gmt_intro_seen_app') !== '1' && sessionStorage.getItem('gmt_intro_sess') !== '1' && sessionStorage.getItem('gmt_upd_vid') !== '1' && !(cam && Math.abs(Date.now() - cam) < 600000);
+    var start = function (sound) {
+      if (!S.isConnected || B || !window.GMTCine) return; var sub = document.getElementById('gmt-first-splash-sub'); sub.style.cssText += ';position:absolute;bottom:max(26px,env(safe-area-inset-bottom));left:16px;right:16px;margin:auto;visibility:hidden'; setTimeout(function () { sub.style.visibility = ''; }, 6000);
+      var c = GMTCine.play(S, { sound: sound, onEnd: function () { B.ended = true; if (B.onEnd) B.onEnd(); } }); if (c) { B = { el: S, cine: c, ended: false }; [].forEach.call(S.children, function (x) { if (x !== c.root && x !== sub && x.tagName !== 'STYLE') x.style.visibility = 'hidden'; }); }
+    };
+    if (want) { start(true); if (B) { S.setAttribute('data-boot', '1'); S.style.animation = 'none'; S.style.opacity = '1'; window.__gmtBootIntro = B; } }
+    /* (HOME-F17 · seq 2899 «الانترو فقط لمّا تنقفل الشاشة») فتحة عادية وتأخّرت ⇒ اللوغو ثابت، لا إنترو ولا دوّارة */
+    else setTimeout(function () { if (!S.isConnected) return; var sub = document.getElementById('gmt-first-splash-sub'); [].forEach.call(S.children, function (x) { if (x !== sub && x.tagName !== 'STYLE') x.style.display = 'none'; }); sub.style.visibility = 'hidden'; setTimeout(function () { sub.style.visibility = ''; }, 6000); var im = document.createElement('img'); im.src = 'logo.jpg'; im.alt = 'General Media Tech'; im.width = im.height = 150; S.style.background = '#fff'; S.insertBefore(im, S.firstChild); }, 600);
+  } catch (_) {}
+  function gone() {
+    if (!S.isConnected || (B && B.taken)) return;
+    if (window.__gmtBootIntro && B && !(B.ended && document.readyState === 'complete')) { setTimeout(gone, 300); return; }   /* ناطر gmt-intro يستلمه، وإلّا بيروح لمّا يخلص */
+    if (window.__gmtBootIntro) { window.__gmtBootIntro = null; try { GMTIntro.markSeen(); } catch (_) {} }
+    if (B) B.cine.stop(); S.remove();
+  }
   document.addEventListener('DOMContentLoaded', function () { setTimeout(gone, 150); });
   window.addEventListener('load', gone);
   setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub'); if (s) s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
@@ -299,26 +323,26 @@ a.btn{text-decoration:none}
 <script src="gmt-config.js?v=20261209b106"></script>
 <script src="gmt-brand.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-core.js?v=20261215b1478"></script><script defer src="gmt-dbmove.js?v=20261215b1508"></script>
-<script src="gmt-mic.js?v=20261215b1332" defer></script>
-<script src="gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
-<script src="gmt-eurusd.js?v=20261221a1"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
+<script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+<script src="gmt-mic.js?v=20261215b1835" defer></script>
+<script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-eurusd.js?v=20261215b1522"></script><!-- (PUR-F39) سعر الدولار مقابل اليورو — يدوي -->
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261215b1428"></script>
-<script src="gmt-tools.js?v=20261215b1508"></script>
+<script src="gmt-auth.js?v=20261215b2091"></script>
+<script src="gmt-tools.js?v=20261215b2224"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1502"></script>
+<script src="gmt-account.js?v=20261215b2114"></script>
 <script src="gmt-icons.js?v=20261125b23"></script>
-<script src="gmt-ask.js?v=20261215b1472"></script>
-<script src="gmt-sound.js?v=20261221a1" defer></script>
+<script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
+<script src="gmt-sound.js?v=20261215b1624" defer></script>
 <script src="gmt-share.js?v=20261206a49" defer></script>
-<script src="gmt-notify.js?v=20261215b1472" defer></script>
-<script src="gmt-push.js?v=20261215b977" defer></script>
+<script src="gmt-notify.js?v=20261215b2114" defer></script>
+<script src="gmt-push.js?v=20261215b1915" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
-<script src="gmt-inbox.js?v=20261215b1402" defer></script>
-<script src="gmt-endpoint.js?v=20261215b1428"></script>
+<script src="gmt-inbox.js?v=20261215b2121" defer></script>
+<script src="gmt-endpoint.js?v=20261215b1522"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
-<script src="gmt-home.js?v=20261007z5"></script>
+<script src="gmt-home.js?v=20261215b1964"></script>
 <script>
 /* ═══ (١٨ ت١ · وثيقة الطلبات ٩) «المستخدم العادي اول ما يفتح التطبيق مباشره … بيفتح له هو لحاله نقطه تبيعه اللي هو اختارها» ═══
    فتحُ التطبيق (تبويبٌ جديد / تشغيلُ التطبيق المثبَّت) على الرئيسية والجهازُ فيه موظّفٌ داخل ⇒ ننتقل إلى نقطة بيعه مباشرةً
@@ -352,7 +376,7 @@ a.btn{text-decoration:none}
   })(), $ = function (i) { return document.getElementById(i); };
   if (T._stub) {
     (function retry(n) {
-      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=20261215b1508' + Date.now();
+      var sc = document.createElement('script'); sc.src = 'gmt-tools.js?v=20261215b2224' + Date.now();
       sc.onload = function () { if (window.GMTTools) { T = window.GMTTools; try { render(); } catch (_) {} } };
       sc.onerror = function () { if (n < 3) setTimeout(function () { retry(n + 1); }, 3000 * (n + 1)); };
       document.head.appendChild(sc);
@@ -372,6 +396,21 @@ a.btn{text-decoration:none}
   function isAdmin() { try { return !!(window.GMTRole && GMTRole.isAdmin()); } catch (_) { return false; } }
   function roleNow() { if (isAdmin()) return 'admin'; var s = session(); return (s && (s.id != null || s.username)) ? 'staff' : 'guest'; }
   function A() { return st.role === 'admin'; }
+  /* (CRIT-F15 · المالك ٢٦ ك١ «ليش موضوع دخول الإدارة مكشوف للكل») الزرّ بيبيّن بس على جهاز فات منه أدمن قبل.
+     والأدمن على جهاز جديد: بيكتب اسمه وكلمته بنموذج الدخول العادي، أو بيكبس مطوّلاً (ثانيتين) على اللوجو. الحماية نفسها هي كلمة السرّ. */
+  var admPress = false;
+  function admDev() {
+    if (admPress) return true;
+    try { if (isAdmin()) { lsSet('gmt_adm_dev', '1'); return true; } } catch (_) {}
+    if (lsGet('gmt_adm_dev', '') === '1') return true;
+    try { return savedAccts().some(function (a) { return a.t === 'admin'; }); } catch (_) { return false; }
+  }
+  (function () {
+    var t = 0, off = function () { clearTimeout(t); };
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('.auth-hd .logo-b')) return; off(); t = setTimeout(function () { admPress = true; var k = snap(); render(); restore(k); }, 2000); });
+    ['pointerup', 'pointercancel', 'pointermove'].forEach(function (n) { document.addEventListener(n, function (e) { if (n !== 'pointermove' || Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 12) off(); }); });
+    document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('.auth-hd .logo-b')) e.preventDefault(); });
+  })();
   function phone() { return innerWidth <= 760; }
   function reduced() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } }
   function NAME() { var s = session(); try { if (window.GMTHome && GMTHome.name) { var n = GMTHome.name(); if (n) return n; } } catch (_) {} return A() ? 'المدير' : ((s && s.display_name) || ''); }
@@ -453,9 +492,10 @@ a.btn{text-decoration:none}
       '<h6>الإدارة</h6>' + ['inventory.html', 'sales_log.html', 'admin_pos.html', 'الإدارة.html', 'أدمن_التوظيف.html'].map(function (f) { return navB(f); }).join('') +
       '<h6>الزبون</h6>' + ['store.html', 'track_order.html'].map(function (f) { return navB(f); }).join('') +
       '<div class="me"><div class="row">' + av + '<div style="min-width:0"><b>' + esc(nm || 'موظّف') + '</b><small>' + (A() ? 'الإدارة' : esc(brName() ? 'فرع ' + brName() : '')) + '</small></div></div>' +
-      '<div class="row wr" style="margin-top:9px">' + '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'إعدادات الحساب</button>' + (A() ? '' : '<button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
+      '<div class="row wr" style="margin-top:9px">' + '<button class="btn sm" type="button" data-act="me">' + ic('user', 15) + 'إعدادات الحساب</button>' + (A() || !admDev() ? '' : '<button class="btn sm" type="button" data-act="admin">' + ic('lock', 15) + 'الإدارة</button>') +
       (A() ? '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل النقاط</button>' : '<button class="btn sm" type="button" data-act="talk">' + ic('bell', 15) + 'رسائل الإدارة</button>') +
       '<button class="btn sm" type="button" data-act="accts">' + ic('swap', 15) + 'حساب آخر</button>' +
+      '<a class="btn sm" href="install.html?share=1">' + ic('plus', 15) + 'أرسل التطبيق</a>' +   /* (SH-F74) */
       '<button class="btn sm" type="button" data-act="logout">' + ic('logout', 15) + 'خروج</button></div></div></aside>';
   }
   function topbar() {
@@ -467,7 +507,7 @@ a.btn{text-decoration:none}
       (A() ? 'الإدارة · كل الفروع' : 'فرع ' + esc(brName()) + (pr0.center ? ' · ' + esc(pr0.center) : '')) + '</small></span></span>' +
       '<h1>الرئيسية</h1><span class="rolechip ' + (A() ? '' : 'st') + '">' + (A() ? 'أدمن' : 'موظف · فرع ' + esc(brName())) + '</span><span class="sp"></span>' +
       '<a class="mnu bell" href="مركز_الإشعارات.html" data-gmt-bell aria-label="الإشعارات" title="مركز الإشعارات">' + ic('bell', 20) + '</a>' +
-      '<label class="srch dk">' + ic('search', 17) + '<input id="q" placeholder="بحث في النظام" autocomplete="off" aria-label="بحث في النظام"></label>' +
+      '<label class="srch dk">' + ic('search', 17) + '<input id="q" data-mic-to="#gmt-tsearch [data-ts-q],#pq" placeholder="بحث في النظام" autocomplete="off" aria-label="بحث في النظام"></label>' +
       '<div id="gmt-refresh-bar" class="gmt-refresh-bar" data-keep-fab="1"></div></header>';
   }
   /* (18 ت1 · لقطتك ٦) «الزرّ الذي أشرت لك عليه لا يمكن ربطه مع شيء» — الشريط السفلي كان ثابتاً في الكود.
@@ -494,6 +534,7 @@ a.btn{text-decoration:none}
     { f: 'ردود_سريعة.html', t: 'ردّ سريع', ic: 'copy' },
     { f: 'labels.html', t: 'ملصق', ic: 'tag' },
     { f: 'track_order.html', t: 'تتبّع', ic: 'truck' },
+    { f: 'مستودع.html', t: 'المستودع', ic: 'barcode' },   /* (HOME-F20 · seq 2910 «جهاز مستودع … لازم تكون سهلة الوصول») */
     { f: 'guarantee.html', t: 'كفالة', ic: 'shield' }   /* (المالك B1982 «الكفالة … عادي حطها تحت») استعمالها ٢ بـ٣٠ يوم ⇐ آخر الصفّ */
   ];
   /* (HOME · B1980 «ادرس أهم الأدوات اليومية») من سجلّ الاستعمال الفعلي آخر ٣٠ يوم (gmt_audit + الجداول): الأوردرات يومياً (٢٨/٣٠) · نقطة البيع (٢٠) · المشتريات (١٤ يوم · أكتر نشاط) ·
@@ -506,7 +547,7 @@ a.btn{text-decoration:none}
   function qaList() { var l = QA.slice(); if (isAdmin()) { var at = l.findIndex(function (a) { return a.exp; }) + 1; l.splice.apply(l, [at, 0].concat(QA_ADMIN_EXTRA)); } return l; }
   function qaRow() {
     var QL = qaList();
-    return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div id="qa-row" class="qa' + (QL.length > 7 ? ' qa10' : '') + '">' + QL.map(function (a) {
+    return '<div class="qa-h"><h3>إجراءات سريعة</h3></div><div id="qa-row" class="qa' + (QL.length > 10 ? ' qa12' : QL.length > 8 ? ' qa10' : QL.length > 7 ? ' qa8' : '') + '">' + QL.map(function (a) {
       /* (TASK-0204 · المالك seq 135) «لما بدخل كأدمن على نافذة تدخل المصروف يدخلني على نقطة بيع وهذا غلط — ممكن يكون مصروف خاص الشركة ككل»
          ⇐ للأدمن: نافذة المصروف في الإدارة (الحساب: المصروفات العامة للشركة · المسحوبات الشخصية للمدير · مصروف فرع) */
       if (a.exp && isAdmin()) a = { f: 'admin_pos.html', q: '?tab=expenses&add=general', t: a.t, ic: a.ic };
@@ -531,7 +572,24 @@ a.btn{text-decoration:none}
       '<div class="mu">منها أونلاين <bdi dir="ltr">$' + fm(top.online) + '</bdi> · ' + top.n + ' فاتورة · ' + tail + '</div></div>' +
       '<div style="width:150px" class="hsp">' + area(d.hours, 150, 60) + '</div></div>' + hm + '</div>';
   }
+  /* (HOME-F21 · seq 2910 «المستخدم العادي نعمل له واجهة … لوحة وصول سريعة») بطاقة وحدة: مبيعات نقطته + أعمدة الساعات + فواتير/أونلاين/أوردرات + سعر الصرف للقراءة. بلا أيّ ربح */
+  function todayCard() {
+    var d = st.data, p = d && d.prev, bad = !!st.err;
+    var big = bad ? '<span class="mu">تعذّرت القراءة</span>' : !d ? '<div class="sk" style="height:38px;width:150px"></div>' : '<span class="num" dir="ltr">$' + fm(d.sales) + '</span>';
+    var y = (d && !bad && p && p.sales != null) ? '<span class="y">أمس <bdi dir="ltr">$' + fm(p.sales) + '</bdi> ' + (d.sales > p.sales ? '<span class="up">▲</span>' : d.sales < p.sales ? '<span class="dn">▼</span>' : '') + '</span>' : '';
+    var H = d && !bad && d.byHour || [], bars = '';
+    if (H.some(function (v) { return v > 0; })) {
+      var a = Math.min(H.findIndex(function (v) { return v > 0; }), Math.max(0, d.nowH - 7)), z = Math.max(d.nowH, a + 7), mx = Math.max.apply(null, H);
+      z = Math.min(23, z); for (var h = a; h <= z; h++) bars += '<i class="' + (h === d.nowH ? 'on' : '') + (h > d.nowH ? ' nx' : '') + '" title="' + h + ':00 — $' + fm(H[h]) + '"><s style="height:' + (H[h] > 0 ? Math.max(6, Math.round(H[h] / mx * 52)) : 2) + 'px"></s><u>' + h + '</u></i>';
+      bars = '<div class="tb" role="img" aria-label="مبيعات اليوم بالساعة">' + bars + '</div>';
+    } else if (d && !bad) bars = '<div class="mu tb0">أوّل فاتورة بترسم اليوم هون.</div>';
+    var B = [['فواتيرك', d && fm(d.count), 'sales_log.html'], ['أونلاين / آجل', d && '$' + fm(d.online), 'sales_log.html'], ['أوردرات الشحن', d && fm(d.orders), 'orders.html']];
+    return '<section class="card today" id="today-card"><div class="th"><a class="ts" href="sales_log.html"><span class="mu">مبيعات نقطتك اليوم</span>' + big + y + '</a>' + bars + '</div><div class="tg">' +
+      B.map(function (b) { return '<a href="' + b[2] + '"><b dir="ltr">' + (bad || b[1] == null ? '—' : b[1]) + '</b><span>' + b[0] + '</span></a>'; }).join('') + '</div>' +
+      (window.GMTFx && GMTFx.staffLine ? '<div class="tr">' + ic('wallet', 15) + GMTFx.staffLine() + '</div>' : '') + '</section>';
+  }
   function kpis() {
+    if (st.role === 'staff') return todayCard();
     var d = st.data, p = d && d.prev, f = !!st.err;
     var K = A() ? [['مبيعات اليوم', d && d.sales, p && p.sales, 1, 'sales_log.html'], ['فواتير اليوم', d && d.count, p && p.count, 0, 'sales_log.html'],
                    ['منها أونلاين / آجل', d && d.online, p && p.online, 1, 'sales_log.html'], ['أوردرات الشحن اليوم', d && d.orders, null, 0, 'orders.html']]
@@ -554,11 +612,16 @@ a.btn{text-decoration:none}
   function allPages() {
     var tools = st.role === 'guest' ? T.forRole('guest') : T.all.filter(function (x) { return !x.p; });   /* الفرعيّة تُفتح من أداة أبيها (الفحص الشامل) */
     /* (TASK-B0509) تبويبات أدمن النقاط (?tab=…) مجمّعةٌ في صفحة «الإدارة» — سطرٌ واحد هنا بدل ١٢ (وتبقى في البحث) */
-    if (tools.some(function (x) { return x.f === 'الإدارة.html' && canOpen(x.f); })) tools = tools.filter(function (x) { return !/^admin_pos\.html\?tab=/.test(x.f); });
     /* (TASK-B0512 · المالك seq 828 «تفرق بين حساب ادمن معه صلاحيات وبين مستخدم عادي») المستخدم العاديّ يرى أدواته وما مُنحه فقط —
        كانت أدوات الإدارة كلّها تظهر له بقفل (زحمة بلا فائدة). ما يحتاجه منها تمنحه من «الأمان والمستخدمون ⇐ الصلاحيات». */
     var hiddenN = 0;
     if (st.role === 'staff') { var all0 = tools.length; tools = tools.filter(function (x) { return canOpen(x.f); }); hiddenN = all0 - tools.length; }
+    /* (HOME-F20 · seq 2910) المكرّر بيدخل جوّا أمّه (GMTTools.inside) — إذا الأمّ مفتوحة لهالحساب */
+    var kids = {}, inTop = {}; tools.forEach(function (x) { inTop[x.f] = canOpen(x.f) || st.role === 'admin'; });
+    tools = tools.filter(function (x) { var m = T.motherOf ? T.motherOf(x.f) : ''; if (!m || !inTop[m]) return true; (kids[m] = kids[m] || []).push(x); return false; });
+    /* تبويبات الإدارة لحساب ما عنده «أدمن نقاط البيع»: صفحة «الإدارة» بتجمعهم (TASK-B0509) */
+    if (tools.some(function (x) { return x.f === 'الإدارة.html' && canOpen(x.f); })) tools = tools.filter(function (x) { return !/^admin_pos\.html\?tab=/.test(x.f); });
+    Object.keys(kids).forEach(function (m) { var o = T.inside[m]; kids[m].sort(function (p, q) { return o.indexOf(p.f) - o.indexOf(q.f); }); });
     /* (TASK-B0514 · المالك seq 829 «كل صفحات النظام … ازرار مالها داعي وعم تاخد مكان … ندمجها او نخفيها او ننزل ترتيبها للاخير ·
        ممكن تعمل قوائم منسدلة») كل مجموعة صارت قائمةً منسدلة (مغلقة، تفتح بضغطة) · الترتيب بما يُستعمل يومياً أوّلاً ·
        «عقل النظام والفحص» و«المعرفة والخطط» دُمجتا في «للمطوّر والوثائق» آخر القائمة · واجهات الزبون قبلها.
@@ -568,13 +631,16 @@ a.btn{text-decoration:none}
     var gOf = function (x) { return (x.g === 'brain' || x.g === 'know') ? 'dev' : x.g; };
     var G = ORDER.map(function (id) { var g = LABEL[id] || T.groups.filter(function (y) { return y.id === id; })[0]; return g ? { g: g, i: tools.filter(function (x) { return gOf(x) === id; }) } : null; })
       .filter(function (r) { return r && r.i.length; });
+    var line = function (x) {
+      var lk = !canOpen(x.f);
+            return '<a class="lr' + (lk ? ' locked' : '') + '" href="' + esc(x.f) + '" data-tool="' + esc(x.f) + '"' + (lk ? ' data-locked="1"' : '') + '><span class="ico">' + ic(x.ic, 17) + '</span><span style="min-width:0"><b>' + esc(x.t) + '</b><small>' + esc(desc(x)) + '</small></span>' + (lk ? '<span class="lk">' + ic('lock', 14) + '</span>' : '') + '</a>';
+    };
     var tot = G.reduce(function (a, r) { return a + r.i.length; }, 0);
     return '<section class="card allp" style="margin-top:14px" id="allp"><div class="row" style="margin-bottom:4px"><b style="font-size:16px">كل صفحات النظام</b><span class="chip">' + tot + '</span><span class="sp"></span><span class="mu">' + G.length + ' مجموعات · اضغط المجموعة لفتحها</span></div>' +
       G.map(function (r) {
         return '<details class="grp" id="g-' + r.g.id + '"' + (r.g.id === 'sell' && st.role !== 'admin' ? ' open' : '') + '><summary class="gt">' + ic(r.g.ic, 16) + esc(r.g.t) + ' <span class="chip">' + r.i.length + '</span><span class="sp"></span><span class="chev">' + (ic('chevron', 15) || '▾') + '</span></summary><div class="lr-grid">' +
-          r.i.map(function (x) {
-            var lk = !canOpen(x.f);
-            return '<a class="lr' + (lk ? ' locked' : '') + '" href="' + esc(x.f) + '" data-tool="' + esc(x.f) + '"' + (lk ? ' data-locked="1"' : '') + '><span class="ico">' + ic(x.ic, 17) + '</span><span style="min-width:0"><b>' + esc(x.t) + '</b><small>' + esc(desc(x)) + '</small></span>' + (lk ? '<span class="lk">' + ic('lock', 14) + '</span>' : '') + '</a>';
+          r.i.map(function (x) { var K = kids[x.f] || []; if (!K.length) return line(x);
+            return '<div class="lrw">' + line(x) + '<details class="insd" data-in="' + esc(x.f) + '"><summary>جوّاها ' + K.length + (ic('chevron', 13) || ' ▾') + '</summary><div>' + K.map(line).join('') + '</div></details></div>';
           }).join('') + '</div></details>';
       }).join('') + (hiddenN ? '<div class="mu" style="margin-top:12px">' + ic('lock', 14) + ' ' + hiddenN + ' أداة إدارة غير ممنوحة لحسابك — تطلبها من الإدارة.</div>' : '') + '</section>';
   }
@@ -776,7 +842,7 @@ a.btn{text-decoration:none}
         '<div class="err" aria-live="polite">' + esc(st.ferr) + '</div>' +
         '<button class="btn p" id="nx" type="submit" style="width:100%;justify-content:center;padding:12px;margin-top:8px">إنشاء الحساب</button></form>';
     }
-    var adm = '<button class="adm" type="button" data-act="admin">' + ic('lock', 16) + 'دخول الإدارة</button>';
+    var adm = admDev() ? '<button class="adm" type="button" data-act="admin">' + ic('lock', 16) + 'دخول الإدارة</button>' : '';
     var lite = '<a class="adm" data-lite href="old/pos.html" style="text-decoration:none;box-sizing:border-box">' + ic('phone', 16) + 'جهاز قديم أو بطيء؟ افتح النسخة الخفيفة</a>';
     var side = '<aside class="auth-b"><div><div class="lg"><img src="' + LOGO + '" alt=""></div>' +
       '<h2>مجموعة ميديا تيك التجارية</h2><p>نظامٌ واحد لكل شيء — تابعٌ للمجموعة وتمّ تطويره من قبلها، ويجري كلُّ شيءٍ فيه تحت إشراف المدير م. محمد خير زيتوني.</p></div>' +
@@ -854,7 +920,7 @@ a.btn{text-decoration:none}
       var slot = $('pend-slot'); if (!slot) return;
       var d = document.createElement('div'); d.id = 'sess-note';
       d.style.cssText = 'display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:11px 14px;border:1px solid #fde68a;background:#fffbeb;border-radius:14px;font-size:13px;line-height:1.6';
-      d.innerHTML = '<span style="font-size:18px">🔐</span><span style="flex:1;min-width:0"><b>خطوة أمان:</b> اكتب كلمة سرّك مرّة وحدة — بلا خروج من حسابك.</span><button type="button" class="u-btn u-btn--primary u-btn--sm" data-sess-go>اكتبها</button>';
+      d.innerHTML = '<span style="font-size:18px">🔐</span><span style="flex:1;min-width:0"><b>خطوة أمان:</b> اكتب كلمة سرّك مرّة وحدة — بلا خروج من حسابك.</span><button type="button" class="btn p sm" data-sess-go>اكتبها</button>';
       d.querySelector('[data-sess-go]').onclick = function () { GMTAccount.askSession(); };
       slot.parentNode.insertBefore(d, slot);
     } catch (_) {}
@@ -1202,8 +1268,8 @@ a.btn{text-decoration:none}
     var x = T.find(f); if (!x) return;
     var ov = modal('<div class="row" style="margin-bottom:12px"><div class="ico">' + ic('lock') + '</div><div class="sp"><b style="font-size:17px">' + esc(x.t) + '</b><div class="mu">' + esc(x.d) + '</div></div><button class="ib" type="button" data-x aria-label="إغلاق">' + ic('close', 16) + '</button></div>' +
       '<p style="margin:0 0 12px">هذه الأداة للإدارة. اطلب من المدير أن يمنحك الوصول إليها من «الأمان والمستخدمون ⇠ الصلاحيات» — وحين يمنحك إيّاها تُفتح من مكانها هذا نفسه.</p>' +
-      '<button class="btn p" type="button" data-k="admin" style="width:100%;justify-content:center;padding:12px">' + ic('lock', 16) + 'دخول الإدارة</button>');
-    ov.querySelector('[data-k="admin"]').addEventListener('click', function () { closeTop(false); setTimeout(adminLogin, 80); });
+      (admDev() ? '<button class="btn p" type="button" data-k="admin" style="width:100%;justify-content:center;padding:12px">' + ic('lock', 16) + 'دخول الإدارة</button>' : ''));
+    var ab = ov.querySelector('[data-k="admin"]'); if (ab) ab.addEventListener('click', function () { closeTop(false); setTimeout(adminLogin, 80); });
   }
   function actionsFor(x) {
     var a = [{ k: 'open', t: 'فتح', ic: 'chevron' }];
@@ -1383,7 +1449,7 @@ a.btn{text-decoration:none}
   }
   async function logout() {
     var ok = true;
-    try { ok = await GMTAsk.confirm(A() ? 'تخرج من وضع الإدارة على هذا الجهاز؟' : 'تسجّل الخروج من حسابك على هذا الجهاز؟', { title: 'تسجيل الخروج', okText: 'خروج' }); } catch (_) {}
+    try { ok = await GMTAsk.confirm('تسجّل الخروج من حسابك على هذا الجهاز؟', { title: 'تسجيل الخروج', okText: 'خروج' }); } catch (_) {}
     if (!ok) return;
     try { if (window.GMTSound) GMTSound.play('logout'); } catch (_) {}      /* (١١ ت١) صوت الخروج */
     /* (١٨ ت١) خروجٌ صريح ⇒ «تذكّر هذا الجهاز» يسقط لهذا الحساب (يبقى اسمه في القائمة ويطلب كلمة سرّه) */
@@ -1533,18 +1599,18 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b1517"></script>
-<script src="gmt-selfcheck.js?v=20261215b1212"></script>
+<script src="gmt-pwa.js?v=20261215b2224"></script>
+<script src="gmt-selfcheck.js?v=20261215b2091"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b1502"></script>
-<script src="gmt-scanbasket.js?v=20261215b1402"></script>
-<script src="gmt-basketbar.js?v=20261215b1357"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b1517"></script>
-<script src="gmt-store-sync.js?v=20261215b1348" defer></script>
+<script src="gmt-brain.js?v=20261215b2114"></script>
+<script src="gmt-scanbasket.js?v=20261215b2141"></script>
+<script src="gmt-basketbar.js?v=20261215b2114"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
+<script src="gmt-whatsnew.js?v=20261215b2224"></script>
+<script src="gmt-store-sync.js?v=20261215b2091" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
-<script src="gmt-merge-review.js?v=20261215b391" defer></script>
-<script src="gmt-refresh.js?v=20261215b1402"></script>
-<script src="gmt-intro.js?v=20261215b785"></script>
+<script src="gmt-merge-review.js?v=20261215b2081" defer></script>
+<script src="gmt-refresh.js?v=20261215b2141"></script>
+<script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- (١٨ ت1) روابط «تتبّع» من الرئيسيّة تنتقل بانطلاق الشاحنة (gmt-launch.js) كما في الموقع -->
 <script src="gmt-road.js?v=20261110c" defer></script><script src="gmt-launch.js?v=20261119f" defer></script>
 <script>document.addEventListener('DOMContentLoaded',function(){try{if(window.GMTLaunch)GMTLaunch.bind(document,function(a){return /(^|\/)track_order\.html([?#]|$)/.test(a.getAttribute('href')||'')})}catch(e){}});</script>

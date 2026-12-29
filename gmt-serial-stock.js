@@ -21,7 +21,7 @@
   if (g.GMTSerialStock) return;
   var doc = g.document, TRANSIT = { germany: 1, china: 1 };
   var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];   /* نفس MISS_KINDS بفاتورة الشراء */
-  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b878'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b833'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', 'gmt-ask.js?v=20261215b1472']];
+  var DEPS = [['GMTSerial', 'gmt-serial.js?v=20261215b878'], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b833'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', 'gmt-ask.js?v=20261215b2021']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function say(t, k) { var f = g.toast || g.showToast; if (f) return f(t, k || 'ok'); try { var d = doc.createElement('div'); d.textContent = t; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);max-width:92vw;z-index:2147483000;background:' + (k === 'err' ? '#b91c1c' : '#0f1219') + ';color:#fff;border-radius:12px;padding:10px 16px;font:800 13px/1.6 inherit;font-family:inherit'; doc.body.appendChild(d); setTimeout(function () { d.remove(); }, 3800); } catch (_) {} }
   function admin() { try { return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin()); } catch (_) { return false; } }
@@ -114,10 +114,17 @@
         if (!admin()) return;
         var oth = ((await api('GET', 'products?maker_barcode=eq.' + encodeURIComponent(code) + '&select=id,name&limit=1')) || [])[0];
         if (oth) return msg('⚠️ هالباركود مسجَّل لمنتج ثاني: ' + oth.name, '#b45309');
-        if (!(await g.GMTAsk.confirm('«' + code + '» باركود الشركة (واحد لكلّ علب هالموديل).\nأحفظه لـ«' + p.name + '»؟ بعدها مسحه بيعرف المنتج لحاله.', { title: '🏭 باركود الشركة', okText: 'احفظه' }))) return;
+        var U = g.GMTUndoCore && GMTUndoCore.offer ? GMTUndoCore : null, was = p.maker_barcode;   /* (SH-F08) فوراً + تراجع */
+        if (!U && !(await g.GMTAsk.confirm('«' + code + '» باركود الشركة (واحد لكلّ علب هالموديل).\nأحفظه لـ«' + p.name + '»؟ بعدها مسحه بيعرف المنتج لحاله.', { title: '🏭 باركود الشركة', okText: 'احفظه' }))) return;
         await api('PATCH', 'products?id=eq.' + encodeURIComponent(pid), { maker_barcode: code });
         audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: '', newValue: code });
         p.maker_barcode = code; msg('✅ انحفظ باركود الشركة — هلّق امسح رقم القطعة', '#15803d');
+        if (U) U.offer('serial-stock', { label: 'انحفظ ' + code + ' باركود الشركة لـ«' + p.name + '»', undo: async function () {
+          var r = await api('PATCH', 'products?id=eq.' + encodeURIComponent(pid) + '&maker_barcode=eq.' + encodeURIComponent(code), { maker_barcode: was || null }, 'return=representation');
+          if (!r || !r.length) throw new Error('باركود الشركة تغيّر بالأثناء — ما غيّرت شي');
+          audit({ action: 'product_edit', entity: 'products', entityId: pid, entityName: p.name, field: 'maker_barcode', oldValue: code, newValue: was || '' });
+          p.maker_barcode = was;
+        } });
       },
       onSave: async function (list) {
         if (!list.length) throw new Error('ما في أرقام للحفظ');
@@ -301,7 +308,7 @@
     root.addEventListener('click', async function (e) {
       var t = e.target.closest('[data-act]'); if (!t) return; var act = t.dataset.act;
       try {
-        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b1472']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
+        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b2114']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
         if (act === 'miss') return missFor(s, done);
         if (act === 'branch') {
           var bs = (await branches()).filter(function (b) { return b.key !== s.branch_key; }), k = await g.GMTAsk.choose('وين القطعة هلّق؟ (بيتغيّر مكان الرقم بس — كمّيات المخزون بتتغيّر من فاتورة النقل)', { title: '🏪 فرع الجهاز', choices: bs.map(function (b) { return { k: b.key, t: b.name }; }) });
@@ -339,9 +346,12 @@
   function pickInv(msg, o) {
     var p = g.GMTAsk.choose(msg, o), b = [].slice.call(doc.querySelectorAll('.gmtask-ov .gmtask-b')).pop(), r = b && b.parentNode;
     if (r) { r.style.cssText += ';display:flex;flex-direction:column;align-items:stretch'; [].forEach.call(r.children, function (x) { x.style.cssText += ';width:100%;flex:none'; }); }
+    /* (PUR-F99) الاسم بالأوّل ورقم النظام صغير تحته — بلاه فاتورتين من نفس المورّد بنفس اليوم بيطلعوا متل بعض */
+    if (r) (o.choices || []).forEach(function (c, i) { var e = r.querySelectorAll('.gmtask-b')[i]; if (!c.num || !e) return; var m = doc.createElement('small'); m.dir = 'ltr'; m.setAttribute('data-inv-num', c.num); m.style.cssText = 'display:block;font-size:11px;font-weight:600;opacity:.8'; m.textContent = c.num; e.appendChild(m); });
     return p;
   }
-  function invTxt(x) { return (x.inv.inv_number || '#' + x.inv.id) + ' · ' + (day(x.inv.inv_date || x.inv.created_at) || '—') + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+  function invTxt(x) { return (globalThis.GMTPoName?GMTPoName.of(x.inv):(x.inv.inv_number||'#'+x.inv.id)) + ' · ' + (x.cost ? money(x.cost) : 'بلا كلفة') + ' · مربوط ' + x.u + '/' + x.q; }
+  function invNum(x) { return String(x.inv.inv_number || '#' + x.inv.id); }
   async function linkTo(s, x) {
     var R = g.GMTSerialReceive, line = Object.assign({}, x.line); await R.boughtDates([line]);
     var p = { purchase_invoice_id: x.inv.id, purchase_ref: x.inv.inv_number || null, purchased_at: R.dayOf(x.inv, line) }; if (x.cost) p.purchase_cost = x.cost;
@@ -351,7 +361,7 @@
   async function linkInvoice(s) {
     var L = await invoicesFor(String(s.product_id));
     if (!L.length) { await g.GMTAsk.alert('ما لقينا فاتورة شراء واصلة فيها هالمنتج ولسّا إلها مكان. اكتب الكلفة والتاريخ بـ«✏️ الكلفة والتاريخ».', { title: '🧾 فاتورة الشراء' }); return false; }
-    var k = await pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }) });
+    var k = await pickInv('من أيّ فاتورة هالقطعة؟', { title: '🧾 فاتورة الشراء', choices: L.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }) });
     if (k == null) return false; await linkTo(s, L[Number(k)]); say('🧾 انربطت بـ' + (L[Number(k)].inv.inv_number || '')); return true;
   }
   /* (PUR-F72 · seq 2537 «عندي أكتر من فلاش … السيريال نمبر يتبع لفاتورة الشراء») بعد تسجيل الأرقام: سؤال واحد «من أيّ فاتورة هالقطع؟»
@@ -360,7 +370,7 @@
     var q = codes.map(function (c) { return '"' + String(c).replace(/["\\]/g, '') + '"'; }).join(','), done = 0, pid = String(p.id);
     var S = (await api('GET', 'gmt_serials?code=in.(' + encodeURIComponent(q) + ')&status=eq.in_stock&purchase_invoice_id=is.null&select=' + SCOLS)) || [], L = S.length ? await invoicesFor(pid) : [];
     if (!L.length) return 0;
-    var ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
+    var ask = function (msg, list, extra) { return pickInv(msg, { title: '🧾 فاتورة الشراء', cancelText: 'بعدين', choices: list.slice(0, 8).map(function (x, i) { return { k: String(i), t: invTxt(x), num: invNum(x), pri: i === 0 ? 1 : 0 }; }).concat(extra || []) }); };
     if (S.length > 1) {
       var F = L.filter(function (x) { return x.left >= S.length; });
       if (F.length) {

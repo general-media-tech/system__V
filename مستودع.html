@@ -9,20 +9,20 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b1478"></script><script defer src="gmt-dbmove.js?v=20261215b1508"></script>
-<script src="gmt-mic.js?v=20261215b1332" defer></script>
+<script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+<script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261215b1428"></script>
-<script src="gmt-tools.js?v=20261215b1508"></script>
+<script src="gmt-auth.js?v=20261215b2091"></script>
+<script src="gmt-tools.js?v=20261215b2224"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b1502"></script>
-<script src="gmt-ask.js?v=20261215b1472"></script>
-<script src="gmt-oplog.js?v=20261215b337"></script>
-<script src="gmt-scan.js?v=20261215b1402"></script>
+<script src="gmt-account.js?v=20261215b2114"></script>
+<script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
+<script src="gmt-oplog.js?v=20261215b2114"></script>
+<script src="gmt-scan.js?v=20261215b2141"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-<script src="gmt-scanrecv.js?v=20261215b1472"></script>
+<script src="gmt-scanrecv.js?v=20261215b2141"></script>
 <script src="gmt-icons.js?v=20261125b23" defer></script>
-<script src="gmt-sound.js?v=20261221a1" defer></script>
+<script src="gmt-sound.js?v=20261215b1624" defer></script>
 <!-- ══ TASK-B0551 · TASK-A0587 · المالك seq A1026 «بدنا نستفيد من هي» (جهاز إدارة المستودعات: استلام بالمسح · جرد · نقل · ملصقات) · طابور Q1 · seq B1082 «فكّر بالشغل».
      للموظّف بالمستودع على الموبايل أو جهاز بسكانر: أزرار كبيرة · المسح أوّلاً · بلا أسعار.
      ما في مسار مخزون جديد: كلّ بطاقة بتفتح الشاشة الموجودة بمكانها (الاستلام ⇐ purchase.html?recv= · الجرد ⇐ pos.html?go=count ·
@@ -54,8 +54,8 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   <div class="cards">
     <a class="card on" data-card="recv" href="#recv"><span class="ic">📥</span><b>استلام البضائع</b><span>امسح أيّ قطعة ⇐ بتنفتح فاتورتها وبتستلم قطعة قطعة</span></a>
     <a class="card" data-card="quick" href="#quick"><span class="ic">⚡</span><b>جرد سريع</b><span>امسح وسجّل العدد والملاحظة · احفظ باسم وكمّل بعدين · تصدير إكسل</span></a>
-    <a class="card" data-card="custody" href="#" onclick="event.preventDefault();(function(){if(window.GMTCustody)return GMTCustody.openPanel();var sc=document.createElement('script');sc.src='gmt-custody.js?v=20261215b1472';sc.onload=function(){GMTCustody.openPanel()};document.head.appendChild(sc)})()"><span class="ic">📋</span><b>سجلّ الودائع</b><span>بضاعة عند حدا · إعارة · صيانة — الفاتورة والعقد والرجوع</span></a>
-    <a class="card" data-card="blind" href="#" onclick="event.preventDefault();(function(){if(window.GMTBlind)return GMTBlind.open();var sc=document.createElement('script');sc.src='gmt-blind.js?v=20261215b1402';sc.onload=function(){GMTBlind.open()};document.head.appendChild(sc)})()"><span class="ic"><i data-icon="barcode" data-icon-size="26"></i></span><b>جرد أعمى</b><span>دقّ كلّ اللي عندك · بيطلّعلك النواقص · بينبعت للإدارة</span></a>
+    <a class="card" data-card="custody" href="#" onclick="event.preventDefault();(function(){if(window.GMTCustody)return GMTCustody.openPanel();var sc=document.createElement('script');sc.src='gmt-custody.js?v=20261215b2114';sc.onload=function(){GMTCustody.openPanel()};document.head.appendChild(sc)})()"><span class="ic">📋</span><b>سجلّ الودائع</b><span>بضاعة عند حدا · إعارة · صيانة — الفاتورة والعقد والرجوع</span></a>
+    <a class="card" data-card="blind" href="#" onclick="event.preventDefault();(function(){if(window.GMTBlind)return GMTBlind.open();var sc=document.createElement('script');sc.src='gmt-blind.js?v=20261215b2114';sc.onload=function(){GMTBlind.open()};document.head.appendChild(sc)})()"><span class="ic"><i data-icon="barcode" data-icon-size="26"></i></span><b>جرد أعمى</b><span>دقّ كلّ اللي عندك · بيطلّعلك النواقص · بينبعت للإدارة</span></a>
     <a class="card" data-card="count" href="pos.html?go=count"><span class="ic">🧮</span><b>الجرد</b><span>مطابقة الموجود مع النظام بالمسح</span></a>
     <a class="card" data-card="move" href="pos.html?go=incoming"><span class="ic">🔁</span><b>نقل البضائع</b><span>استلام النقل الوارد بين الفروع</span></a>
     <a class="card" data-card="labels" href="pos.html?go=barcodes"><span class="ic">🏷️</span><b>طباعة الملصقات</b><span>باركود المنتج · العدد · طابعة الملصقات</span></a>
@@ -97,14 +97,15 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
   function canRecv() { try { return !window.GMTPerm || !GMTPerm.can || GMTPerm.can('purchase.html'); } catch (_) { return true; } }
   function noPerm() { $('msg').innerHTML = '<span style="color:#b45309">🔒 الاستلام بدّو صلاحية «استلام البضاعة (بالمسح)» — اطلبها من المدير (الأمان والمستخدمون ⇠ الصلاحيات). هي بتفتحلك الاستلام بس، بلا أسعار.</span>'; }
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-recv]'); if (a && !canRecv()) { e.preventDefault(); noPerm(); } }, true);
+  function poNm(v) { return (window.GMTPoName && GMTPoName.of(v)) || v.inv_number || '#' + v.id; }   /* (PUR-F96) المورّد والتاريخ بدل رقم النظام */
   function card(inv, hit) {
     var l = left(inv), pcs = l.reduce(function (s, x) { return s + x.rem; }, 0);
-    return '<a class="inv' + (hit ? ' hit' : '') + '" data-recv="' + esc(inv.id) + '" href="purchase.html?recv=' + encodeURIComponent(inv.id) + '"><b>' + esc(inv.inv_number || '#' + inv.id) + '</b>' + (inv.supplier ? ' · ' + esc(inv.supplier) : '') +
+    return '<a class="inv' + (hit ? ' hit' : '') + '" data-recv="' + esc(inv.id) + '" href="purchase.html?recv=' + encodeURIComponent(inv.id) + '"><b>' + esc(poNm(inv)) + '</b>' + (inv.inv_number ? ' <small style="color:#64748b;font-weight:700">' + esc(inv.inv_number) + '</small>' : '') +
       '<div class="s">' + l.length + ' صنف · ' + pcs + ' قطعة باقية' + (inv.eta_date ? ' · متوقّع ' + esc(String(inv.eta_date).slice(0, 10)) : '') + (hit ? ' · <b style="color:#15803d">✓ فيها «' + esc(hit) + '»</b>' : '') + '</div></a>';
   }
   async function loadOpen() {
     try {
-      var rows = await get('import_log?transferred=is.false&inv_type=neq.instant&select=id,inv_number,supplier,status,eta_date,items_snapshot,transfer_moved&order=created_at.desc&limit=200');
+      var rows = await get('import_log?transferred=is.false&inv_type=neq.instant&select=id,inv_number,supplier,supplier_inv,inv_type,inv_date,status,eta_date,items_snapshot,transfer_moved&order=created_at.desc&limit=200');
       OPEN = rows.filter(function (r) { return !/cancel/i.test(r.status || '') && left(r).length; });
       $('open').innerHTML = OPEN.length ? OPEN.map(function (r) { return card(r); }).join('') : '<div class="s" style="color:#15803d;padding:10px 0">✅ ما في بضاعة بانتظار الاستلام.</div>';
     } catch (e) { $('open').innerHTML = '<div style="color:#b91c1c">تعذّر التحميل: ' + esc(e.message) + '</div>'; }
@@ -123,7 +124,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
     });
     try { if (window.GMTSound && GMTSound.cue) GMTSound.cue(hits.length ? 'scan' : 'error'); } catch (_) {}
     if (!hits.length) { $('msg').innerHTML = '<span style="color:#b91c1c">❓ «' + esc(code) + '» مو بأيّ فاتورة مفتوحة' + (Object.keys(pids).length ? ' (المنتج موجود بالجرد: ' + esc(Object.values(pids)[0]) + ')' : '') + '</span>'; return; }
-    if (hits.length === 1) { $('msg').innerHTML = '<span style="color:#15803d">✓ ' + esc(hits[0].name) + ' ⇐ ' + esc(hits[0].inv.inv_number || '') + ' — عم افتحها للاستلام…</span>'; $('hits').innerHTML = card(hits[0].inv, hits[0].name);
+    if (hits.length === 1) { $('msg').innerHTML = '<span style="color:#15803d">✓ ' + esc(hits[0].name) + ' ⇐ ' + esc(poNm(hits[0].inv)) + ' — عم افتحها للاستلام…</span>'; $('hits').innerHTML = card(hits[0].inv, hits[0].name);
       if (!canRecv()) { noPerm(); return; } setTimeout(function () { location.href = 'purchase.html?recv=' + encodeURIComponent(hits[0].inv.id); }, 700); return; }
     $('msg').innerHTML = '<span style="color:#b45309">هالقطعة بـ' + hits.length + ' فواتير مفتوحة — اختار وحدة:</span>';
     $('hits').innerHTML = hits.map(function (h) { return card(h.inv, h.name); }).join('');
@@ -135,11 +136,11 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 })();
 </script>
 <script src="gmt-lazylib.js?v=20261215b1292"></script>
-<script src="gmt-scanbasket.js?v=20261215b1402"></script>
+<script src="gmt-scanbasket.js?v=20261215b2141"></script>
 <script src="gmt-basketfile.js?v=20261215b357"></script>
-<script src="gmt-basketstore.js?v=20261219a1"></script>
+<script src="gmt-basketstore.js?v=20261215b2114"></script>
 <script src="gmt-basketrecv.js?v=20261220a1"></script>
-<script src="gmt-quickcount.js?v=20261215b1472"></script>
+<script src="gmt-quickcount.js?v=20261215b2114"></script>
 <script>
 (function () {
   var panels = { recv: document.getElementById('recv'), quick: document.getElementById('quick') }, mounted = false;
@@ -154,9 +155,9 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:16px/1.6 'Segoe UI',Tahoma
 </script>
 <script src="gmt-nofab.js?v=20261029z4"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b1472" defer></script>
-<script src="gmt-pwa.js?v=20261215b1517"></script>
-<script src="gmt-whatsnew.js?v=20261215b1517"></script>
-<script src="gmt-refresh.js?v=20261215b1402"></script>
+<script src="gmt-notify.js?v=20261215b2114" defer></script>
+<script src="gmt-pwa.js?v=20261215b2224"></script>
+<script src="gmt-whatsnew.js?v=20261215b2224"></script>
+<script src="gmt-refresh.js?v=20261215b2141"></script>
 </body>
 </html>

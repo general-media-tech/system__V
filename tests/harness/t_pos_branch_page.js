@@ -62,7 +62,8 @@ const SHOT = process.env.SHOT_DIR;
   await pg.click('[data-cash-hero] [data-fx-disp="syp"]'); const syp = await txt('[data-cash-bal]'), rate = await pg.evaluate(() => GMTFx.rate());
   ok(syp.replace(/[^\d]/g, '') === String(6 * rate) && /S\.P/.test(syp), '⑥ زرّ S.P بيقلب الأرقام: ' + syp);
   await pg.click('[data-cash-hero] [data-fx-disp="usd"]');
-  ok(!/ربح|كلفة|زبون سرّي/.test(await txt('#bp-cash')), '⑥ ولا «ربح/كلفة» ولا اسم زبون بشاشة الموظّف (A1806)');
+  const feed = await txt('#bp-cash'); ok(!/ربح|كلفة/.test(feed), '⑥ ولا «ربح/كلفة» بشاشة الموظّف (A1806)');
+  ok(/فاتورة #000001 · زبون سرّي/.test(feed), '⑥ واسم الزبون جنب رقم فاتورته (seq 2854)');
   // ⑦ نفس الرقم بكلّ مكان
   const same = await pg.evaluate(async () => { const { R } = await _stmtFetch(); return [R.box, R.expected, R.B[R.B.length - 1].bal]; });
   ok(same.every((v) => v === 6) && !(await vis('[data-cash-bad]')), '⑦ statementCore = GMTCash.expected = آخر رصيد = 6: ' + same);

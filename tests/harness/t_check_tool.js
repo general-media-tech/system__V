@@ -81,7 +81,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await browser.close();
   // ③ أدمن نقاط البيع
   const a = await H.open('admin_pos.html', { w: 1366, h: 900, mobile: false, wait: 5000 });
-  const tabs = await a.pg.evaluate(() => [...document.querySelectorAll('.main-tab')].filter(t => t.offsetParent).map(t => t.textContent.trim()));
+  const tabs = await a.pg.evaluate(() => [...document.querySelectorAll('.main-tab, .main-sec')].filter(t => t.offsetParent).map(t => t.textContent.trim()));
   ok(!tabs.some(t => /العملاء|العروض|الكوبونات|الموظفون|الأصول/.test(t)) && tabs.some(t => /الفواتير/.test(t)), 'أدمن نقاط البيع بلا تبويبات العملاء/العروض/الكوبونات/الموظفين/الأصول: ' + tabs.join(' · '));
   await a.browser.close();
   const b = await H.open('admin_pos.html?tab=coupons', { w: 390, h: 844, mobile: true, wait: 5000 });

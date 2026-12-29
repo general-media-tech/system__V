@@ -1489,6 +1489,16 @@ return { url: url, key: key };
 };
 var ETA_BASE_MIN = 24, ETA_BASE_MAX = 32;
 var ETA_EXTRA_H = 9;
+var ETA_DAYS = { 'سات': [3, 5], 'القدموس': [3, 5], 'الرافدين': [4, 7], 'هافال': [4, 7] };
+function etaDays(company) {
+var c = _norm(company), k;
+if (!c)
+return null;
+for (k in ETA_DAYS)
+if (k === 'سات' ? /(^|\s)سات(\s|$)|(^|[^a-z])sat([^a-z]|$)/i.test(c) : c.indexOf(_norm(k)) !== -1)
+return ETA_DAYS[k];
+return null;
+}
 var ETA_SLOW_COMPANIES = ['القدموس', 'الفاتح', 'الرافدين', 'هافال'];
 var ETA_SLOW_ROOTS = ['السويداء', 'طرطوس', 'اللاذقية'];
 var _slowCities = null;
@@ -1555,6 +1565,8 @@ return Object.keys(map).some(function (k) { return a.indexOf(k) !== -1; });
 },
 extraFor: function (o) {
 o = o || {};
+if (etaDays(o.shipping_company))
+return 0;
 if (window.GMTEta.isSlowCompany(o.shipping_company))
 return ETA_EXTRA_H;
 if (window.GMTEta.isSlowArea(o.address))
@@ -1563,6 +1575,9 @@ return 0;
 },
 windowFor: function (o) {
 o = o || {};
+var dd = etaDays(o.shipping_company);
+if (dd)
+return { min: dd[0] * 24, max: dd[1] * 24, extra: 0, why: '', days: dd.slice() };
 var byCompany = window.GMTEta.isSlowCompany(o.shipping_company);
 var byArea = !byCompany && window.GMTEta.isSlowArea(o.address);
 var extra = (byCompany || byArea) ? ETA_EXTRA_H : 0;
@@ -1576,7 +1591,7 @@ why: byCompany ? 'شركة ' + String(o.shipping_company || '').trim()
 },
 text: function (o) {
 var w = window.GMTEta.windowFor(o);
-return w.min + '–' + w.max + ' ساعة';
+return w.days ? w.days[0] + '–' + w.days[1] + ' أيام' : w.min + '–' + w.max + ' ساعة';
 }
 };
 window.GMTWaitCache = function (maxMs) {
@@ -4898,7 +4913,7 @@ return { init: Object.assign({}, init || {}, { signal: ctrl.signal }), done: fun
 }
 window.fetch = function (input, init) {
 return __awaiter(this, void 0, void 0, function () {
-var url, method, isWrite, isPur, started, sig_1, prev, rk_1, p, body, keysOf, kA, kB_1, overlap, table, money, T, res, took, _probe, rb, _11, body, _12, _aiBusy, txt, _cond, _rpc, _13, err_2, aborted, _bg, _why_1, _readRpc, B_1;
+var url, method, isWrite, isPur, started, sig_1, prev, rk_1, p, body, keysOf, kA, kB_1, overlap, table, money, T, res, k, b, _11, took, _probe, rb, _12, body, _13, _aiBusy, txt, _cond, _rpc, _14, err_2, aborted, _bg, _why_1, _readRpc, B_1;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4911,7 +4926,7 @@ net.last = started;
 if (!/gmt_telemetry/.test(url))
 sniff(url, init);
 if (isWrite && !/gmt_telemetry/.test(url)) {
-sig_1 = method + ' ' + url.split('?')[0] + ' ' + String((init && init.body) || '').slice(0, 80);
+sig_1 = method + ' ' + url.replace(/([?&])updated_at=[^&]*/g, '$1') + ' ' + (init && typeof init.body === 'string' ? init.body : '').replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?/g, '');
 prev = recentWrites.get(sig_1);
 if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url))
 add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
@@ -4953,49 +4968,78 @@ checkStockAfterSale();
 T = withTimeout(init, url);
 _b.label = 1;
 case 1:
-_b.trys.push([1, 17, , 18]);
+_b.trys.push([1, 26, , 27]);
 return [4, REAL_FETCH(input, T.init)];
 case 2:
 res = _b.sent();
+k = 0;
+_b.label = 3;
+case 3:
+if (!(k < 2 && method === 'GET' && res.status >= 500 && /\/rest\/v1\/(?!rpc\/)/.test(url))) return [3, 11];
+b = '';
+_b.label = 4;
+case 4:
+_b.trys.push([4, 6, , 7]);
+return [4, res.clone().text()];
+case 5:
+b = _b.sent();
+return [3, 7];
+case 6:
+_11 = _b.sent();
+return [3, 7];
+case 7:
+if (b.indexOf('57014') < 0)
+return [3, 11];
+return [4, new Promise(function (r) { return setTimeout(r, 2000); })];
+case 8:
+_b.sent();
+return [4, REAL_FETCH(input, T.init)];
+case 9:
+res = _b.sent();
+_b.label = 10;
+case 10:
+k++;
+return [3, 3];
+case 11:
 T.done();
 took = Date.now() - started;
 if (took > 8000 && !slept(started))
 add('warn', 'بطء', "\u0627\u0644\u0637\u0644\u0628 \u0627\u0633\u062A\u063A\u0631\u0642 ".concat((took / 1000).toFixed(1), " \u062B\u0627\u0646\u064A\u0629"), method + ' ' + redact(url));
 _probe = /__probe__/.test(String((init && init.body) || ''));
-if (!(isPur && res.status >= 400 && res.status < 500)) return [3, 7];
+if (!(isPur && res.status >= 400 && res.status < 500)) return [3, 16];
 rb = '';
-_b.label = 3;
-case 3:
-_b.trys.push([3, 5, , 6]);
+_b.label = 12;
+case 12:
+_b.trys.push([12, 14, , 15]);
 return [4, res.clone().text()];
-case 4:
+case 13:
 rb = _b.sent();
-return [3, 6];
-case 5:
-_11 = _b.sent();
-return [3, 6];
-case 6:
+return [3, 15];
+case 14:
+_12 = _b.sent();
+return [3, 15];
+case 15:
 if (/GMT_(REASON_REQUIRED|DUP_INV_NUMBER|DELETE_TRANSFERRED)/.test(rb)) {
 add('warn', 'قاعدة فواتير الشراء', explainDb(rb), method + ' ' + redact(url));
 return [2, res];
 }
-_b.label = 7;
-case 7:
+_b.label = 16;
+case 16:
 if (res.status === 404 && init && init.gmtMaybeMissing)
 return [2, res];
-if (!(!res.ok && res.status !== 406 && !_probe)) return [3, 12];
+if (!(!res.ok && res.status !== 406 && !_probe)) return [3, 21];
 body = '';
-_b.label = 8;
-case 8:
-_b.trys.push([8, 10, , 11]);
+_b.label = 17;
+case 17:
+_b.trys.push([17, 19, , 20]);
 return [4, res.clone().text()];
-case 9:
+case 18:
 body = (_b.sent()).slice(0, 300);
-return [3, 11];
-case 10:
-_12 = _b.sent();
-return [3, 11];
-case 11:
+return [3, 20];
+case 19:
+_13 = _b.sent();
+return [3, 20];
+case 20:
 _aiBusy = res.status >= 500 && /\/functions\/v1\/gmt-(vision|brain|ai)/.test(url) && /busy|high demand|UNAVAILABLE|overloaded|مزدحمة/i.test(body);
 if (res.status === 401 && /\/functions\/v1\/gmt-admin/.test(url) && /"error"\s*:\s*"auth"/.test(body)) {
 add('warn', 'جلسة الإدارة انتهت', 'ادخل الإدارة من جديد (الجلسة ١٢ ساعة)', method + ' ' + redact(url));
@@ -5003,24 +5047,24 @@ return [2, res];
 }
 add(_aiBusy ? 'warn' : 'crit', _aiBusy ? 'خدمة الذكاء مزدحمة' : 'HTTP ' + res.status, _aiBusy ? 'خدمة الذكاء الخارجيّة مزدحمة مؤقّتاً — تُعاد المحاولة بعد دقيقة' : explainDb(body), method + ' ' + redact(url) + '\n' + body);
 return [2, res];
-case 12:
-if (!(isWrite && res.status === 200)) return [3, 16];
-_b.label = 13;
-case 13:
-_b.trys.push([13, 15, , 16]);
+case 21:
+if (!(isWrite && res.status === 200)) return [3, 25];
+_b.label = 22;
+case 22:
+_b.trys.push([22, 24, , 25]);
 return [4, res.clone().text()];
-case 14:
+case 23:
 txt = _b.sent();
 _cond = (url.split('?')[1] || '').split('&').some(function (kv) { var k = kv.split('=')[0]; return k && !/^(id|select|order|limit|offset|on_conflict|columns)$/.test(k) && /=(is|eq|neq|gt|gte|lt|lte|in|like|ilike|cs|not)\./.test(kv); });
 _rpc = /\/rest\/v1\/rpc\//.test(url);
 if (txt && txt.trim() === '[]' && !_cond && !_rpc)
 add('crit', 'كتابة بلا أثر', "".concat(method, " \u0646\u062C\u062D \u0644\u0643\u0646\u0647 \u0644\u0645 \u064A\u064F\u0639\u062F\u0651\u0644 \u0623\u064A \u0635\u0641 \u2014 \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0644\u0645 \u062A\u062D\u062F\u062B \u0641\u0639\u0644\u064A\u0627\u064B!"), redact(url));
-return [3, 16];
-case 15:
-_13 = _b.sent();
-return [3, 16];
-case 16: return [2, res];
-case 17:
+return [3, 25];
+case 24:
+_14 = _b.sent();
+return [3, 25];
+case 25: return [2, res];
+case 26:
 err_2 = _b.sent();
 T.done();
 aborted = err_2 && (err_2.name === 'AbortError' || /abort/i.test(err_2.message || ''));
@@ -5028,7 +5072,7 @@ _bg = /sw\.js\?vc=/.test(url) || (/\/functions\/v1\/notify-inbox/.test(url) && /
 if (_bg || navigator.onLine === false)
 throw err_2;
 _why_1 = aborted ? "\u0627\u0646\u0642\u0637\u0639 \u0627\u0644\u0637\u0644\u0628 \u0628\u0639\u062F ".concat((isAsset(url) ? 60000 : REQ_TIMEOUT) / 1000, " \u062B\u0627\u0646\u064A\u0629 (\u0645\u0647\u0644\u0629) \u2014 \u0627\u0644\u0633\u064A\u0631\u0641\u0631 \u0644\u0645 \u064A\u0631\u062F\u0651. \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0645 \u062A\u062A\u062C\u0645\u0651\u062F.") : ((err_2 && err_2.message) || 'فشل الاتصال');
-_readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
+_readRpc = /\/rest\/v1\/rpc\/(?:gmt_welcome_info|gmt_pin_mine|gmt_usage|gmt_tracking_health|gmt_track_order|gmt_server_now|gmt_stock_balance|gmt_stock_moves_list|gmt_stock_pending_transfers|gmt_customer_coupons|gmt_notify_stats|gmt_cc_deliveries_status|gmt_cc_links_status|gmt_warranty_signature)(?:\?|$)/.test(url);
 if (!isWrite || _readRpc) {
 if (window.__gmtLeaving || document.hidden)
 throw err_2;
@@ -5052,7 +5096,7 @@ add('warn', 'شبكة', method + ' ' + redact(url), 'الجوال وقّف ال�
 else
 add('crit', 'شبكة', method + ' ' + redact(url), _why_1);
 throw err_2;
-case 18: return [2];
+case 27: return [2];
 }
 });
 });
@@ -5075,6 +5119,19 @@ if (_wo_1 && _wo_1.__gmtWrapped)
 window.open.__gmtWrapped = true;
 }
 catch (_) { }
+var __gmtSys = function (o, k) { try {
+var f_1 = o && o[k];
+if (typeof f_1 !== 'function')
+return;
+var w = function () { __gmtAway++; window.__gmtSysUi = (window.__gmtSysUi || 0) + 1; return f_1.apply(this === undefined ? o : this, arguments); };
+o[k] = w;
+if (o[k] !== w)
+Object.defineProperty(o, k, { value: w, configurable: true, writable: true });
+}
+catch (_) { } };
+__gmtSys(navigator, 'share');
+__gmtSys(navigator.credentials, 'get');
+__gmtSys(navigator.credentials, 'create');
 document.addEventListener('visibilitychange', function () { if (document.hidden)
 __gmtAway++; });
 var __gmtScrolls = 0;
@@ -5339,7 +5396,7 @@ ta.value = buildReport();
 panel.querySelector('#gmt-bug-close').onclick = function () { panel.remove(); panel = null; };
 panel.querySelector('#gmt-bug-clear').onclick = function () { errors = []; persist(); paint(); panel.remove(); panel = null; };
 panel.querySelector('#gmt-bug-copy').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var _14;
+var _15;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -5349,7 +5406,7 @@ case 1:
 _b.sent();
 return [3, 3];
 case 2:
-_14 = _b.sent();
+_15 = _b.sent();
 ta.select();
 try {
 document.execCommand('copy');

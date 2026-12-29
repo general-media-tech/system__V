@@ -33,7 +33,7 @@ k: 'اعدادات اجهزة جهاز طابعة قارئ باركود سكان
 k: 'فحص سعر معرفة السعر زبون تابلت شاشة قارئ باركود كشك price checker' },
 { f: 'خدمة_ذاتية.html', t: 'شاشة خدمة ذاتية', d: 'للزبون بالمعرض: بيبحث وبيشوف السعر والتوفّر والخيارات لحاله وبتفتحله المتجر', ic: 'tag', g: 'sell', a: 'public',
 k: 'خدمة ذاتية زبون شاشة كشك تابلت بحث توفر اسعار متجر معرض kiosk self service' },
-{ f: 'price.html', t: 'أسعار للأجهزة القديمة', d: 'بحث بالاسم أو مسح باركود ⇐ السعر والصورة · بتشتغل على آيباد 2 و3', ic: 'tag', g: 'sell', a: 'public',
+{ f: 'price.html', t: 'أسعار للأجهزة القديمة', d: 'لآيباد قديم على الطاولة: بحث بالاسم أو مسح باركود ⇐ السعر والصورة · بتشتغل على آيباد 2 و3', ic: 'tag', g: 'sell', a: 'public',
 k: 'ايباد قديم خفيف لايت سعر اسعار بحث تابلت ipad lite old price' },
 { f: 'old/pos.html', t: 'نقطة البيع للآيباد القديم', d: 'نفس نقطة البيع على آيباد 2 و3 و4 · الجهاز القديم بيفتحها لحاله', ic: 'store', g: 'sell', a: 'staff',
 k: 'ايباد قديم خفيف لايت نقطة بيع كاشير ipad lite old pos' },
@@ -53,14 +53,14 @@ k: 'إدارة الإشعارات قواعد الإشعارات تيليغرام
 k: 'الرئيسية الصفحة الرئيسية البوابة لوحة المالك لوحة اليوم home' },
 { f: 'inventory.html', n: 'الجرد', t: 'الجرد والمخزون', d: 'المخزون حسب الفرع والمجموعة', ds: 'معاينة المنتجات والكمّيات — الإجراءات للإدارة',
 ic: 'box', g: 'stock', a: 'staff', k: 'جرد مخزون منتجات مجموعات تصنيف كميات inventory' },
-{ f: 'المنتجات.html', t: 'المنتجات', d: 'بحث ومسح باركود · تفاصيل · توفّر بالفروع · كتالوج', ic: 'box', g: 'stock', a: 'staff',
+{ f: 'المنتجات.html', t: 'المنتجات', d: 'للعرض بس: ابحث أو امسح ⇐ التفاصيل والتوفّر بالفروع (التعديل من «الجرد والمخزون»)', ic: 'box', g: 'stock', a: 'staff',
 k: 'منتجات كتالوج باركود بحث مواصفات توفر منتج تصنيفات التصنيفات اقسام الاقسام قسم تصنيف' },
 { f: 'purchase.html', t: 'المشتريات', d: 'فواتير الشراء والشحنات القادمة', ic: 'factory', g: 'stock', a: 'admin',
 k: 'شراء مشتريات استيراد مورد المانيا الصين purchase موردين مورد موردون كشف حساب مورد دفعات للمورد الآجلة استلام بضاعة واصلة' },
 { f: 'أداة_التسويات.html', t: 'أداة التسويات', d: 'كل ما يحتاج تسوية: نقل · شراء · مخزون · أوردرات · مصاريف — مع الشرح والتصرّف الصحيح', ic: 'scale', g: 'money', a: 'admin',
 k: 'تسوية تسويات نقل ناقص مختوم مضاعفة تدقيق فاتورة تعذر خصم فروقات اسعار ناقصة منتجات بلا سعر سعر فاضي منتجات ما الها سعر' },
-{ f: 'مراجعة_الأسعار_والمشتريات.html', t: 'مراجعة الأسعار والمشتريات', d: 'المتجر مقابل الجرد · بلا مبيع/كلفة · بخسارة — ووين راح المشترى: اشتُري · بِيع · موجود بكلّ فرع · الفرق (seq B1040)', ic: 'scale', g: 'money', a: 'admin' },
-{ f: 'سجل_الأجهزة.html', t: 'سجلّ الأجهزة', d: 'ابحث عن أيّ جهاز بـ IMEI أو الرقم التسلسلي: لمن بِيع · بأيّ فاتورة · كفالته · تاريخه (seq B1038)', ic: 'search', g: 'stock', a: 'admin', k: 'imei سيريال رقم تسلسلي جهاز كفالة بحث هاتف كاميرا' },
+{ f: 'مراجعة_الأسعار_والمشتريات.html', t: 'مراجعة الأسعار والمشتريات', d: 'المتجر مقابل الجرد · بلا مبيع/كلفة · بخسارة — ووين راح المشترى: اشتُري · بِيع · موجود بكلّ فرع · الفرق', ic: 'scale', g: 'money', a: 'admin' },
+{ f: 'سجل_الأجهزة.html', t: 'سجلّ الأجهزة', d: 'ابحث عن أيّ جهاز بـ IMEI أو الرقم التسلسلي: لمن بِيع · بأيّ فاتورة · كفالته · تاريخه', ic: 'search', g: 'stock', a: 'admin', k: 'imei سيريال رقم تسلسلي جهاز كفالة بحث هاتف كاميرا' },
 { f: 'سجل_الأجهزة.html?tab=need', t: 'أجهزة بلا أرقام', d: 'كاميرات ودرونات بالمخزون: كم وحدة مسجَّل رقمها من كم بكلّ فرع — وإضافة الرقم بالماسح أو الكاميرا · وفلتر «ناقصها شي»', ic: 'boxes', g: 'stock', a: 'admin', p: 'سجل_الأجهزة.html',
 k: 'imei سيريال اضافة رقم اجهزة بلا ارقام نواقص ناقصها كرتونة شاحن اثر رجعي كاميرات درونات' },
 { f: 'purchase.html?tab=recv', t: 'استلام البضاعة (بالمسح)', d: 'استلام فواتير الشراء الواصلة بالمسح فقط — بلا قائمة المشتريات ولا أسعارها', ic: 'boxes', g: 'stock', a: 'admin', p: 'purchase.html',
@@ -87,7 +87,9 @@ k: 'عملاء زبائن زبون عميل سجل رصيد دين حظر custom
 { f: 'admin_pos.html?tab=coupons', t: 'الكوبونات', d: 'كوبونات الخصم وحالتها', ic: 'tag', g: 'money', a: 'admin', k: 'كوبون كوبونات خصم coupons' },
 { f: 'admin_pos.html?tab=users', t: 'الموظفون', d: 'حسابات الموظفين وصلاحياتهم وفروعهم', ic: 'user', g: 'money', a: 'admin', k: 'موظفين موظف مستخدمين حسابات صلاحيات users' },
 { f: 'admin_pos.html?tab=assets', t: 'الأصول الثابتة', d: 'سجلّ أصول الشركة وقيمتها', ic: 'building', g: 'money', a: 'admin', k: 'اصول ثابتة اصل اثاث معدات assets' },
-{ f: 'admin_pos.html', n: 'أدمن', t: 'أدمن نقاط البيع', d: 'الموافقات · الصندوق · العمولات · المحاسبة', ic: 'shield', g: 'money', a: 'admin',
+{ f: 'admin_pos.html?center=fin', n: 'المالي', t: 'المركز المالي', d: 'المحاسبة · الديون والودائع · المصاريف العامّة والمسحوبات · الأصول', ic: 'chart', g: 'money', a: 'admin',
+k: 'مركز مالي المالية محاسبة ديون ودائع مصاريف عامة مسحوبات اصول دفاتر كشف حساب ارباح finance' },
+{ f: 'admin_pos.html', n: 'أدمن', t: 'أدمن نقاط البيع', d: 'اليوم · الفواتير والعمولات · الصندوق · الفروع', ic: 'shield', g: 'money', a: 'admin',
 k: 'ادمن نقاط بيع موافقة عمولة صندوق تسوية ديون مصاريف محاسبة نقل' },
 { f: 'الإدارة.html', n: 'الإدارة', t: 'الإدارة', d: 'الموظفون والعملاء · الفواتير والعروض والكوبونات · الصندوق والديون والمصاريف والمحاسبة · نقل المخزون والأصول', ic: 'grid', g: 'money', a: 'admin',
 k: 'ادارة الادارة موظفين عملاء فواتير عروض كوبونات صندوق ديون مصاريف محاسبة تقفيل نقل مخزون اصول' },
@@ -111,7 +113,7 @@ k: 'عرض سعر عروض اسعار تسعيرة quotation quote بروفور�
 k: 'فاتورة جديدة ادمن من الاداره انشاء فاتورة نقطة بيع' },
 { f: 'home.html?review=merge', t: 'مشابهات تنتظر قرارك', d: 'كل منتجين قد يكونان واحداً بالصور وكل التفاصيل — نعم ادمجهما / لا مختلفان · وتظهر وحدها عند الدخول', ic: 'search', g: 'stock', a: 'admin',
 k: 'مشابهات متشابهات مكرر مكررة دمج تكرار منتجات متشابهة قرار مراجعة duplicate merge review' },
-{ f: 'inventory.html?check=no_price', t: 'التسعير', d: 'كل منتجٍ بلا سعر بخانة سعره · ومنها «⚡ اختلاف الأسعار بين الجرد والمتجر» (الجسر) — المالك seq 262–263', ic: 'tag', g: 'money', a: 'admin',
+{ f: 'inventory.html?check=no_price', t: 'التسعير', d: 'كل منتجٍ بلا سعر بخانة سعره · ومنها «⚡ اختلاف الأسعار بين الجرد والمتجر» (الجسر)', ic: 'tag', g: 'money', a: 'admin',
 k: 'تسعير اسعار بلا سعر بدون سعر منتجات جديدة فاتورة تسعير المنتجات price pricing اختلاف الاسعار فرق السعر الجرد المتجر الجسر' },
 { f: 'inventory.html?check=one_img', t: 'فحص المنتجات', d: 'صورة واحدة فقط · متشابهات المتجر والجرد للربط · بلا سعر/مجموعة/تصنيف/مواصفات/ربط · ومنها التسعير', ic: 'search', g: 'stock', a: 'admin',
 k: 'فحص منتجات فلتر صورة واحدة متشابهات ربط بلا سعر بلا مجموعة بلا تصنيف بلا مواصفات تسعير اسعار' },
@@ -187,8 +189,9 @@ k: 'معاينة واجهة جديدة انترو رئيسية هيدر تصمي
 k: 'معاينة شاشات تصميم' },
 { f: 'store.html', t: 'المتجر الإلكتروني', d: 'التسوّق والطلب', ic: 'bag', g: 'public', a: 'public',
 k: 'متجر تسوق سلة store' },
-{ f: 'site.html', t: 'الموقع الرسمي', d: 'وكيل Canon الرسمي في سوريا', ic: 'globe', g: 'public', a: 'public',
+{ f: 'site.html', t: 'الموقع الرسمي', d: 'موزّع Canon الرسمي في سوريا', ic: 'globe', g: 'public', a: 'public',
 k: 'موقع رسمي' },
+{ f: 'repair.html', t: 'طلب صيانة', d: 'الزبون بيسجّل جهازه وبيشحنه لعنّا وبيتابع حالته', ic: 'wrench', g: 'public', a: 'public' },
 { f: 'track_order.html', t: 'تتبع الشحنة', d: 'حالة الطلب ورقم التتبع', ic: 'truck', g: 'public', a: 'public',
 k: 'تتبع شحنة طلب' },
 { f: 'search.html', t: 'التحقّق من الكفالة', d: 'البحث برقم الكفالة أو الرقم التسلسلي', ic: 'search', g: 'public', a: 'public',
@@ -223,6 +226,22 @@ var MOBILE_NAV = {
 admin: ['pos.html', 'inventory.html', 'orders.html', 'admin_pos.html'],
 staff: ['pos.html', 'inventory.html', 'orders.html', 'sales_log.html']
 };
+var INSIDE = {
+'inventory.html': ['inventory.html?mode=products', 'inventory.html?check=no_price', 'inventory.html?check=one_img', 'home.html?review=merge', 'bridge.html'],
+'purchase.html': ['purchase.html?ships=1', 'purchase.html?reports=1'],
+'ما_يجب_شراؤه.html': ['طلبات_غير_متوفرة.html'],
+'أداة_التسويات.html': ['مراجعة_الأسعار_والمشتريات.html'],
+'admin_pos.html': ['الإدارة.html', 'admin_pos.html?tab=invoices', 'admin_pos.html?tab=transfers', 'admin_pos.html?tab=stocktransfers', 'admin_pos.html?tab=closings', 'admin_pos.html?tab=accounting', 'admin_pos.html?tab=accounting&books=1', 'admin_pos.html?tab=debts', 'admin_pos.html?tab=expenses', 'admin_pos.html?tab=customers', 'admin_pos.html?tab=users', 'admin_pos.html?tab=assets', 'admin_pos.html?tab=adminInvoice', 'العروض_والتسعير.html', 'admin_pos.html?tab=offers', 'admin_pos.html?tab=coupons'],
+'morning.html': ['weekly_report.html', 'المراجعة_المالية_الشاملة.html'],
+'مركز_الإشعارات.html': ['إدارة_الإشعارات.html'],
+'pos.html': ['old/pos.html'],
+'فحص_السعر.html': ['خدمة_ذاتية.html', 'price.html'],
+'إعدادات_الأجهزة.html': ['قارئ_الباركود.html'],
+'center.html': ['full_docs.html', 'خريطة_الطريق.html', 'deploy_plan.html', 'الهوية_البصرية_2.html', 'دراسة_كيبورد_المبيعات.html', 'preview_ui2.html', 'معاينة_النظام_الجديد.html'],
+'home.html?sounds=1': ['sound_library.html']
+};
+var MOTHER = {};
+Object.keys(INSIDE).forEach(function (m) { INSIDE[m].forEach(function (c) { MOTHER[c] = m; }); });
 function visible(tool, role) {
 if (tool.a === 'public')
 return true;
@@ -243,6 +262,8 @@ all: TOOLS,
 quickDefault: QUICK_DEFAULT,
 mobileNav: MOBILE_NAV,
 visible: visible,
+inside: INSIDE,
+motherOf: function (f) { return MOTHER[f] || ''; },
 pageKind: pageKind,
 isCustomerPage: function (f, search) { return pageKind(f, search) === 'customer'; },
 forRole: function (role) {
@@ -652,7 +673,7 @@ var load = function () {
 if (window.GMTModal || document.querySelector("script[src*=\"old/gmt-modal.js\"],script[src*=\"old/gmt-core.js\"]"))
 return;
 var m = document.createElement('script');
-m.src = "old/gmt-modal.js?v=20261217b212";
+m.src = "old/gmt-modal.js?v=20261215b1565";
 (document.head || document.documentElement).appendChild(m);
 };
 if (document.readyState === 'loading')
@@ -660,3 +681,23 @@ document.addEventListener('DOMContentLoaded', load);
 else
 load();
 })();
+(function (g) {
+function sup(r) {
+var s = String(r.supplier || '').replace(/\([^)]*\)/g, ' ').replace(/\s+لتجارة.*$/, '').replace(/^\s*(شركة|صالة|مؤسسة|محل)\s+/, '')
+.replace(/,?\s*(Co\.?,?\s*)?Ltd\.?/i, '').replace(/\b(Trading|Photographic|Equipment)\b/gi, '').replace(/^\s*Shenzhen\s+/i, '').replace(/[\s,]+/g, ' ').trim();
+if (r.inv_type === 'germany')
+return !s || /^europe/i.test(s) ? 'أوروبا' : 'أوروبا ' + s;
+if (r.inv_type === 'china')
+return s ? 'الصين ' + s : 'الصين';
+return s || 'مورّد مو مكتوب';
+}
+function day(r) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(r.inv_date || r.date || r.created_at || '')); return m ? +m[3] + '/' + +m[2] + '/' + m[1] : ''; }
+function paper(r) { var m = /^(?:[^\d]*\d*\/)?\s*0*(\d{2,6})$/.exec(String(r.supplier_inv || '').trim()); return m ? 'ورقة ' + m[1] : ''; }
+function num(r) { var p = paper(r); if (p)
+return p; var m = /(\d+)\s*$/.exec(String(r.inv_number || '')); return m ? 'رقم ' + Number(m[1]) : ''; }
+function of(r) { if (!r)
+return ''; if (!r.supplier && !r.inv_date)
+return String(r.inv_number || (r.id != null ? '#' + r.id : '')); return 'فاتورة ' + [sup(r), day(r), num(r)].filter(Boolean).join(' · '); }
+function short(r) { return [day(r), num(r)].filter(Boolean).join(' · ') || String((r && r.inv_number) || ''); }
+g.GMTPoName = { of: of, short: short, sup: sup, day: day };
+})(window);

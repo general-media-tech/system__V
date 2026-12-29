@@ -48,6 +48,7 @@
 ## ⑦ مواصفات المراحل (صيغة الحزمة)
 
 ### STO-F44a
+- منجز: ✅ b1954 (جرد 27 ك1)
 - الملفّات: `tests/harness/t_store_product_images.js` (جديد) · للقراءة: `store.html` · `tests/harness/t_store_compare.js` · `t_store_offer_item_images.js` · `t_track_product_imgs.js` (النمط) · `h.js`
 - الحجم: و · للجلسة: لا
 - الخطوات: بقاعدة محاكاة (نمط الاختبارات الثلاثة)، زرع منتجين: (١) بصورة `img/p/a.jpg` (٢) **بلا صورة**. افتح `store.html` (٣٩٠ و١٣٦٦) وافحص كلّ سطح:

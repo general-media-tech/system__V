@@ -48,7 +48,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.click('[data-eu-save]'); await sleep(800);
   let d = await H.call('/__dump', undefined, 'GET'); let P = (d.gmt_eu_parcels || [])[0];
   ok(P && P.eur_total === 118.94 && P.carrier === 'hermes' && P.invoice_id === 981 && P.stage_dates && P.stage_dates.bought, 'انحفظت بالقاعدة: ' + JSON.stringify(P && [P.eur_total, P.carrier, P.invoice_id]));
-ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]'); return !!c && /عدسة كاميرا/.test(c.innerText) && /تتبّع/.test(c.innerText) && /118\.94€/.test(c.innerText) && /DE-TEST-1/.test(c.innerText); }), 'البطاقة: تتبّع + 118.94€ + الفاتورة');
+ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]'); return !!c && /عدسة كاميرا/.test(c.innerText) && /تتبّع/.test(c.innerText) && /118\.94€/.test(c.innerText) && /تجميع ألمانيا · 1\/12\/2026/.test(c.innerText); }), 'البطاقة: تتبّع + 118.94€ + الفاتورة');
   ok(await pg.evaluate(() => { const a = document.querySelector('a[data-eu-track]'); return !!a && a.target === '_blank' && /myhermes/.test(a.href); }), '(B1487) «تتبّع» رابط عادي target=_blank — مو window.open (كان popup_blocked)');
   ok(await pg.evaluate(() => { const L = []; const b = window.GMTBug && GMTBug.log; if (!b) return true; GMTBug.log = function () { L.push([].slice.call(arguments)); }; try { window.open('about:blank#x', '_blank', 'noopener'); } catch (_) {} GMTBug.log = b; return !L.some(x => x[2] && x[2].type === 'popup_blocked'); }), '(B1487) window.open مع noopener ⇒ لا بلاغ «popup_blocked» كاذب');
   /* ثانية لاختبار الترتيب والبحث */
@@ -125,7 +125,10 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   ok(!!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => /مطبّق على الفاتورة/.test(document.querySelector('[data-eu-card="sp-1"]').innerText) && !!document.querySelector('[data-eu-card="sp-1"] [data-eu-undo]')), 'تطبيق على الفاتورة: split_applied_at + شارة ✅');
   await pg.click(card('sp-1') + ' [data-eu-undo]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET');
-  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 2), 'تراجع: انمسح + رجع زرّ التطبيق (مع GMTAsk.confirm)');
+  ok(!d.gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at && await pg.evaluate(() => !!document.querySelector('[data-eu-card="sp-1"] [data-eu-apply]') && window.__cf === 0 && !!document.querySelector('[data-gmt-undo-bar] [data-u]')), 'تراجع: انمسح + رجع زرّ التطبيق (بلا سؤال + شريط «↶ تراجع» · SH-F08)');
+  const split = async () => !!(await H.call('/__dump', undefined, 'GET')).gmt_eu_parcels.find(x => x.id === 'sp-1').split_applied_at;
+  await pg.click('[data-gmt-undo-bar] [data-u]'); await sleep(900); ok(await split(), 'شريط التراجع بعد الرجوع ⇒ انطبّق التفكيك من جديد');
+  await pg.click(card('sp-1') + ' [data-eu-undo]'); await sleep(700); ok(!(await split()), 'وبيرجع كمان من زرّه');
   /* صور الوصول */
   await pg.click(card('sp-1') + ' [data-eu-photos]'); await sleep(200);
   ok(await pg.evaluate(() => document.querySelectorAll('[data-eu-ph-box] [data-ph-target] option').length === 3 && document.querySelector('[data-ph-prod]').checked && document.querySelectorAll('[data-ph-kind] option').length === 4), 'صناديق الصور: هدف (كلّها + قطعتين) · 4 أنواع · خيار المنتج مفعّل');
@@ -147,7 +150,7 @@ ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card]');
   await pg.setViewportSize({ width: 1366, height: 900 });
   await pg.click('[data-eu-x]'); await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(800);
   ok(await pg.evaluate(() => { const g = document.querySelector('[data-eu-group]'); return !!g && g.getAttribute('data-eu-group') === 'act' && !!g.querySelector('[data-eu-card="pk-1"]') && !!document.querySelector('[data-eu-group="way"]'); }), '(B1518) المجموعات: «لازم تتصرّف» فوق (نقطة الاستلام) ثمّ «بالطريق»');
-  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]'), b = c.querySelector('[data-eu-pickup]'); return !!b && /روح استلمه قبل/.test(b.innerText) && /باقي [78] أيام/.test(b.innerText) && /Kiosk Mitte/.test(b.innerText) && /maps/.test(b.querySelector('[data-eu-map]').href) && !!c.querySelector('[data-eu-got]') && !!c.querySelector('[data-eu-steps]'); }), '(B1518) صندوق الاستلام: المحلّ + آخر يوم + خريطة + «استلمتها» + شريط المراحل');
+  ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]'), b = c.querySelector('[data-eu-pickup]'); return !!b && /روح استلمه قبل/.test(b.innerText) && /باقي [789] أيام/.test(b.innerText) && /Kiosk Mitte/.test(b.innerText) && /maps/.test(b.querySelector('[data-eu-map]').href) && !!c.querySelector('[data-eu-got]') && !!c.querySelector('[data-eu-steps]'); }), '(B1518) صندوق الاستلام: المحلّ + آخر يوم + خريطة + «استلمتها» + شريط المراحل');
   ok(await pg.evaluate(() => { const c = document.querySelector('[data-eu-card="pk-1"]').innerText; return !/B1470|seq/.test(c) && !/تلقائي: جاهزة/.test(c); }), '(B1518) بلا مراجع داخلية (seq) ولا تكرار «تلقائي:»');
   /* (PUR-F37) الملاحظة الطويلة صارت تحت «المزيد» (كتابة أقلّ بالكرت) */
   await pg.click('[data-eu-card="pk-1"] [data-eu-more]'); await sleep(200);

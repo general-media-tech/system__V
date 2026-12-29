@@ -1130,6 +1130,8 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
 #invoice-a4-scaler { transform-origin: top right; }
 
 
+.px-btn{display:block;width:100%;min-height:44px;margin:0 0 10px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+body:not(.pos-px) [data-px]{display:none!important}
 .pt-mini{display:none}
 .pt-foot{grid-column:1/-1}.pt-sum{font-size:13px;font-weight:700;color:#334155}.pt-sum:empty{display:none}.pr2 .pt-sum b{color:#0f172a;font-weight:900}
 .pr2 .pt-qs .num-input{-moz-appearance:textfield}.pr2 .pt-qs .num-input::-webkit-inner-spin-button{display:none}
@@ -1202,6 +1204,8 @@ body.pos-stats-on .view, body.pos-stats-on .bottom-bar { display: none !importan
   #pos-split.on > #v-cart .bottom-bar{position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;width:auto!important;margin:0!important;border-radius:0!important;box-shadow:0 -10px 24px rgba(15,18,25,.06)!important;background:#fff!important;z-index:5}
 }
 .cat-pill .ci{display:none}
+  #stockcount-modal.sc-blind .sc-k, #stockcount-modal.sc-blind [data-sc-yes], #stockcount-modal.sc-blind [data-sc-where], #stockcount-modal.sc-blind #scf-diff { display:none !important; }
+  #stockcount-modal.sc-blind input[data-sc-id] { border-color:var(--border) !important; }
 </style>
 <style id="pos-face">
 
@@ -1450,9 +1454,9 @@ body.pos-side-open{overflow:hidden}
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="old/gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="old/gmt-tools.js?v=20261215b1508"></script>
+<script src="old/gmt-tools.js?v=20261215b2224"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="old/gmt-account.js?v=20261215b1502"></script>
+<script src="old/gmt-account.js?v=20261215b2114"></script>
 <style id="gmt-cv-grid">
 
 
@@ -1482,21 +1486,21 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-core.js?v=20261215b1478"></script><script defer src="old/gmt-dbmove.js?v=20261215b1508"></script>
-  <script src="old/gmt-fx.js?v=20261220b3"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+      <script src="old/gmt-core.js?v=20261215b2074"></script><script src="old/gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
-  <script src="old/gmt-prodmoves.js?v=20261215b1373" defer></script>
+  <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
 <script src="old/gmt-custpick.js?v=20261127b46" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-invoice-tpl.js?v=20261215b1517"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="old/gmt-code128.js?v=20261215b1248"></script><script src="old/gmt-names-en.js?v=20261215b1874"></script><script src="old/gmt-invoice-tpl.js?v=20261215b2104"></script><script src="old/gmt-poscmd.js?v=20261215b1292"></script>
 <script src="old/gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="old/gmt-bidi.js?v=20261007z"></script>
-  <script src="old/gmt-sound.js?v=20261221a1" defer></script>
+  <script src="old/gmt-sound.js?v=20261215b1624" defer></script>
   <script src="old/gmt-icons.js?v=20261125b23" defer></script>
   <script src="old/gmt-longpress.js?v=20261004" defer></script>
   <script src="old/gmt-gallery.js?v=20261127b45" defer></script>
-  <script src="old/gmt-specs.js?v=20261215b785" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
-  <script src="old/gmt-ask.js?v=20261215b1472" defer></script>
-  <script src="old/gmt-modal.js?v=20261215b1078" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
+  <script src="old/gmt-specs.js?v=20261215b2081" defer></script><!-- (TASK-0236) جدول المواصفات في تفاصيل المنتج -->
+  <script src="old/gmt-ask.js?v=20261215b2021" defer></script>
+  <script src="old/gmt-modal.js?v=20261215b1565" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="old/gmt-unmet.js?v=20261215b785" defer></script>
   <script src="old/gmt-undo.js?v=20261220a2" defer></script>
   <script src="old/gmt-custcache.js?v=20261016a" defer></script>
@@ -1505,29 +1509,29 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="old/gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
-<script src="old/gmt-transfer-print.js?v=20261215b1232" defer></script>
+<script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="old/gmt-scan.js?v=20261215b1402" defer></script>
+<script src="old/gmt-scan.js?v=20261215b2141" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b1472" defer></script>
-    <script src="old/gmt-inbox.js?v=20261215b1402" defer></script>
-  <script src="old/gmt-auth.js?v=20261215b1428"></script>
+  <script src="old/gmt-notify.js?v=20261215b2114" defer></script>
+    <script src="old/gmt-inbox.js?v=20261215b2121" defer></script>
+  <script src="old/gmt-auth.js?v=20261215b2091"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
        gmt-suggest.js مطلوب قبله: المطابقة المتسامحة تعيش فيه، وهو نفسه
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
-  <script src="old/gmt-suggest.js?v=20261215b1472"></script>
-  <script src="old/gmt-compat-kb.js?v=20261208a79"></script>
-  <script src="old/gmt-kit.js?v=20261215b785"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
+  <script src="old/gmt-suggest.js?v=20261215b2054"></script>
+  <script src="old/gmt-compat-kb.js?v=20261215b2005"></script>
+  <script src="old/gmt-kit.js?v=20261215b1900"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="old/gmt-poskit.js?v=20261125b43"></script>
   <script src="old/gmt-cat.js?v=20261019a"></script>
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
-      <script src="old/gmt-labels.js?v=20261215b1472"></script>
-<script src="old/gmt-staff.js?v=20261215b1457"></script>
+      <script src="old/gmt-labels.js?v=20261215b2114"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2091"></script>
 <script src="old/gmt-commbox.js?v=20261215b838"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="old/gmt-scanbasket.js?v=20261215b1402" defer></script>
+<script src="old/gmt-scanbasket.js?v=20261215b2141" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261220a1" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b785"></script>
@@ -1535,6 +1539,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-serial.js?v=20261215b878"></script>
 <script src="old/gmt-warranty-auto.js?v=20261215b785" defer></script>
 <!-- (POS-D09q) نواة الماسح الموحد -->
+<script src="old/gmt-offline-ops.js?v=20261215b1996"></script><!-- (POS-F53) مصروف · تحويل · مرتجع بلا إنترنت -->
 <script src="old/gmt-exchange.js?v=20261207a63"></script><!-- (POS-D01 · seq A1390) 🔁 الاستبدال: مرتجع + بيع بالفرق -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -1712,7 +1717,8 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
             👥 زبائني
           </button>
           <!-- (POS-D09f) زبائن فرع الجلسة فقط، بما في ذلك وضع الأدمن داخل النقطة. -->
-          <a class="hdr-more-item" id="pos-quotes-link" href="العروض_والتسعير.html" target="_blank" rel="noopener" onclick="closeHdrMoreMenu()" data-hint="اعمل عرض سعر لزبون، وبعدين حوّله لفاتورة من «من عرض سعر»."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> عرض سعر</a>
+          <a class="hdr-more-item" id="pos-offices-link" href="أماكن_الوصول.html?from=pos" target="_blank" rel="noopener" onclick="closeHdrMoreMenu()" data-hint="مكاتب شركات الشحن بكلّ مدينة: عنوان ورقم واتصال وواتساب."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> أماكن الوصول</a>
+          <a class="hdr-more-item" id="pos-quotes-link" href="quote.html" target="_blank" rel="noopener" onclick="closeHdrMoreMenu();return posQuoteInside()" data-hint="اعمل عرض سعر جوّا نقطة البيع وسلّتك بتضلّ متل ما هي، وبكبسة «تحويل لفاتورة» بتنزل بنوده بالسلّة."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> عرض سعر</a>
           <button class="hdr-more-item" id="pos-wanted-link" onclick="closeHdrMoreMenu();posUnmet()" data-hint="زبون طلب شي مو عنّا؟ سجّله هون لتشوفه الإدارة وتشتريه."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg> زبون طلب شي ما عنّا</button>
           <button class="hdr-more-item" id="gmt-invoice-profile-menu" data-hint="عدّل اسم المركز والبائع وسطرَي الرأس والتذييل اللذين يظهران على فواتيرك." onclick="closeHdrMoreMenu();openInvoiceProfile()">🧾 ملف الفاتورة</button>
           <button class="hdr-more-item" data-hint="اطبع باركود لمنتجات فرعك." onclick="closeHdrMoreMenu();openBarcodeModal()">
@@ -1755,6 +1761,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
             📤 بعت للإدارة
           </button>
           <div class="hdr-more-sec">الإشعارات والمساعدة</div>
+          <button class="hdr-more-item" id="gmt-posset-menu" data-hint="القفل والبصمة · قارئ الباركود · الطابعة · الإشعارات · الأغراض اللي مو للبيع عندك." onclick="closeHdrMoreMenu();posSettings()"><i data-icon="settings" aria-hidden="true"></i> إعدادات نقطتي</button>
           <button class="hdr-more-item" id="gmt-devices-menu" data-hint="ابحث عن الطابعة أو قارئ الباركود ووصّلهم، وشوف حالة كلّ جهاز." onclick="closeHdrMoreMenu();posDevices()"><i data-icon="settings" data-icon-size="16"></i> إعدادات الأجهزة</button>
           <button class="hdr-more-item" id="gmt-addprinter-menu" data-hint="أيّ طابعة: بلوتوث أو سلك أو طابعة الجهاز. بتنعرّف مرّة وبتضلّ." onclick="closeHdrMoreMenu();posDevices('print')"><i data-icon="print" data-icon-size="16"></i> أضف طابعة</button>
           <button class="hdr-more-item" id="gmt-talk-menu" data-hint="اكتب للإدارة أو شوف جوابها. من تفاصيل أيّ فاتورة كمان فيك تحكي عنها." onclick="closeHdrMoreMenu();window.GMTTalkGo&&GMTTalkGo('list')"><i data-icon="bell" data-icon-size="16"></i> رسائل الإدارة</button>
@@ -1928,7 +1935,7 @@ catch (e) { }
           <div style="text-align:center;">الكمية</div>
           <div style="text-align:center;">سعر البيع ($)</div>
           <div style="text-align:center;">الجملة</div>
-          <div style="text-align:center;">الكلفة</div>
+          <div style="text-align:center;">الأدنى</div>
           <div></div>
         </div>
         <div id="cartPriceRows"></div>
@@ -2083,12 +2090,13 @@ catch (e) { }
                   style="width:100%;padding:9px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;background:#fff;outline:none;margin-bottom:6px;color:#374151;">
                   <option value="">🚚 شركة الشحن (اختياري)</option>
                   <option value="المفتي">المفتي</option>
-                  <option value="القدموس">القدموس</option>
+                  <option value="بابل">بابل</option>
                   <option value="مسارات">مسارات</option>
+                  <option value="سات">سات</option>
+                  <option value="القدموس">القدموس</option>
+                  <option value="الأهلية">الأهلية</option>
                   <option value="الرافدين">الرافدين</option>
                   <option value="هافال">هافال</option>
-                  <option value="الأهلية">الأهلية</option>
-                  <option value="سات">سات</option>
                 </select>
                 <textarea id="order-new-notes" placeholder="ملاحظات الشحن (اختياري)" rows="2"
                   style="width:100%;padding:9px 12px;border:1.5px solid #d1d5db;border-radius:10px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:700;background:#fff;outline:none;resize:none;"></textarea>
@@ -4263,7 +4271,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b1472"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2141"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -5836,6 +5844,7 @@ return GMTFx.sypOf(Number(it.price) || 0, it.prod && it.prod.id, rate);
 catch (_) { } return Math.round((Number(it.price) || 0) * rate); };
 return { price: function (it) { return syp ? unit(it).toLocaleString('en-US') : it.price.toFixed(2); }, line: function (it) { return syp ? (unit(it) * it.qty).toLocaleString('en-US') : (it.price * it.qty).toFixed(2); } };
 }
+function _invName(n) { return window.GMTNameEnHTML ? GMTNameEnHTML(n, escH) : escH(n); }
 function buildRowsB(items, cur) {
 var _c = _posRowCur(cur), _p = _c.price, _line = _c.line;
 return items.map(function (item, i) {
@@ -5843,7 +5852,7 @@ var _comps = (typeof offerComponents === 'function') ? offerComponents(item) : n
 if (_comps) {
 return '<tr style="background:#fff7f7">'
 + '<td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td>'
-+ '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + escH(item.prod.name) + '</td>'
++ '<td style="font-weight:800">' + (/🎁/.test(item.prod.name) ? '' : '🎁 ') + _invName(item.prod.name) + '</td>'
 + '<td>' + item.qty + '</td>'
 + '<td>باقة</td>'
 + '<td>' + _p(item) + '</td>'
@@ -5853,7 +5862,7 @@ return '<tr style="background:#fff7f7">'
 + _comps.map(function (c) {
 return '<tr class="pkg-sub">'
 + '<td></td>'
-+ "<td style=\"-webkit-padding-start:18px;padding-inline-start:18px;font-size:12px;color:#333\">↳ " + escH(c.prod.name) + '</td>'
++ "<td style=\"-webkit-padding-start:18px;padding-inline-start:18px;font-size:12px;color:#333\">↳ " + _invName(c.prod.name) + '</td>'
 + '<td style="font-size:12px">' + c.qty + '</td>'
 + '<td style="font-size:12px">قطعة</td>'
 + '<td></td><td></td>'
@@ -5863,7 +5872,7 @@ return '<tr class="pkg-sub">'
 }
 return '<tr>'
 + '<td style="font-size:11px;text-align:center;color:#555;">' + (i + 1) + '</td>'
-+ '<td>' + escH(item.prod.name) + posSerialLine(item) + '</td>'
++ '<td>' + _invName(item.prod.name) + posSerialLine(item) + '</td>'
 + '<td>' + item.qty + '</td>'
 + '<td>قطعة</td>'
 + '<td>' + _p(item) + '</td>'
@@ -5877,7 +5886,7 @@ var _c = _posRowCur(cur), td = function (k, v) { return '<td class="' + k + (v.l
 return items.map(function (item, i) {
 return '<tr>'
 + '<td class="col-no">' + (i + 1) + '</td>'
-+ '<td class="col-desc">' + escH(item.prod.name) + posSerialLine(item) + '</td>'
++ '<td class="col-desc">' + _invName(item.prod.name) + posSerialLine(item) + '</td>'
 + '<td class="col-qty">' + item.qty + '</td>'
 + td('col-price', _c.price(item))
 + td('col-total', _c.line(item))
@@ -6306,7 +6315,7 @@ var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ ma
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-receipt-print.js?v=20261215b1517';
+sc.src = 'gmt-receipt-print.js?v=20261215b2114';
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -6682,7 +6691,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b1472";
+s.src = "old/gmt-invsearch.js?v=20261215b2141";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -6703,9 +6712,9 @@ return [2];
 var _histOffset = 0, _histHasMore = false;
 function loadInvoiceHistory(more) {
 return __awaiter(this, void 0, void 0, function () {
-var subEl, listEl, PAGE, r, page, eL_1, ids, byInv_1, k, commR, ce_1, e_30;
-return __generator(this, function (_b) {
-switch (_b.label) {
+var subEl, listEl, PAGE, r, page, eL_1, ids, byInv_1, k, commR, ce_1, e_30, kept, _b;
+return __generator(this, function (_d) {
+switch (_d.label) {
 case 0:
 subEl = document.getElementById('inv-hist-sub');
 listEl = document.getElementById('inv-hist-list');
@@ -6717,51 +6726,51 @@ subEl.textContent = 'جارٍ التحميل...';
 if (listEl)
 listEl.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text3);">⏳ جارٍ التحميل...</div>';
 }
-_b.label = 1;
+_d.label = 1;
 case 1:
-_b.trys.push([1, 15, , 16]);
+_d.trys.push([1, 15, , 19]);
 return [4, sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoices?branch_key=eq.' + branch.key +
 '&order=created_at.desc&limit=' + PAGE + '&offset=' + _histOffset + '&select=*', { headers: sbHeaders() }, 10000)];
 case 2:
-r = _b.sent();
+r = _d.sent();
 if (!r.ok)
 throw new Error('HTTP ' + r.status);
 return [4, r.json()];
 case 3:
-page = _b.sent();
+page = _d.sent();
 _histHasMore = Array.isArray(page) && page.length === PAGE;
 _histOffset += Array.isArray(page) ? page.length : 0;
 if (more)
 allHistoryInvoices = allHistoryInvoices.concat(page);
 else
 allHistoryInvoices = page;
-_b.label = 4;
+_d.label = 4;
 case 4:
-_b.trys.push([4, 6, , 7]);
+_d.trys.push([4, 6, , 7]);
 return [4, _histLeft(page)];
 case 5:
-_b.sent();
+_d.sent();
 return [3, 7];
 case 6:
-eL_1 = _b.sent();
+eL_1 = _d.sent();
 console.warn('[invoice-history] الباقي على الزبون:', eL_1 && eL_1.message);
 return [3, 7];
 case 7:
-_b.trys.push([7, 13, , 14]);
+_d.trys.push([7, 13, , 14]);
 ids = page.map(function (i) { return i.id; }).filter(Boolean);
 byInv_1 = new Map();
 k = 0;
-_b.label = 8;
+_d.label = 8;
 case 8:
 if (!(k < ids.length)) return [3, 12];
 return [4, sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoice_commissions?invoice_id=in.(' + ids.slice(k, k + 80).join(',') + ')&select=*', { headers: sbHeaders() }, 8000)];
 case 9:
-commR = _b.sent();
+commR = _d.sent();
 if (!commR.ok) return [3, 11];
 return [4, commR.json()];
 case 10:
-(_b.sent()).forEach(function (c) { var a2 = byInv_1.get(c.invoice_id) || []; a2.push(c); byInv_1.set(c.invoice_id, a2); });
-_b.label = 11;
+(_d.sent()).forEach(function (c) { var a2 = byInv_1.get(c.invoice_id) || []; a2.push(c); byInv_1.set(c.invoice_id, a2); });
+_d.label = 11;
 case 11:
 k += 80;
 return [3, 8];
@@ -6778,22 +6787,42 @@ inv._comm_reason = (rows.find(function (c) { return c.reason || c.zero_reason ||
 });
 return [3, 14];
 case 13:
-ce_1 = _b.sent();
+ce_1 = _d.sent();
 console.warn('[invoice-history] فشل جلب حالة العمولات:', ce_1.message);
 return [3, 14];
 case 14:
 if (subEl)
 subEl.textContent = allHistoryInvoices.length + ' فاتورة' + (_histHasMore ? '+' : '');
 renderInvoiceHistory();
-return [3, 16];
+if (window.GMTOfflineOps)
+GMTOfflineOps.cacheHistory(branch.key, allHistoryInvoices);
+return [3, 19];
 case 15:
-e_30 = _b.sent();
+e_30 = _d.sent();
+if (!(!more && window.GMTOfflineOps)) return [3, 17];
+return [4, GMTOfflineOps.history(branch.key)];
+case 16:
+_b = _d.sent();
+return [3, 18];
+case 17:
+_b = [];
+_d.label = 18;
+case 18:
+kept = _b;
+if (kept.length) {
+allHistoryInvoices = kept;
+_histHasMore = false;
+if (subEl)
+subEl.textContent = kept.length + ' فاتورة — من الجهاز (بلا اتصال)';
+renderInvoiceHistory();
+return [2];
+}
 if (listEl && !more)
 listEl.innerHTML = '<div style="text-align:center;padding:30px;color:#dc2626;">خطأ في التحميل: ' + e_30.message + '</div>';
 else
 showToast('تعذّر تحميل المزيد: ' + (window.GMTApiErr ? GMTApiErr.say(e_30) : e_30.message), 'err');
-return [3, 16];
-case 16: return [2];
+return [3, 19];
+case 19: return [2];
 }
 });
 });
@@ -7634,7 +7663,8 @@ $('ex-x').onclick = function () { return _gmtM_SH_D04v_1.close(); };
 w.addEventListener('click', function (e) { if (e.target === w)
 _gmtM_SH_D04v_1.close(); });
 $('ex-save').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var title, amount, cur, rateV, kind, note, who, row, res, r2;
+var title, amount, cur, rateV, kind, note, who, row, _tg, _queue, res, r2;
+var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7655,23 +7685,51 @@ return [2];
 who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
 row = { branch_key: branch.key, title: title, amount: amount, currency: cur, exchange_rate: rateV, note: note || null,
 approved: false, approved_at: null, is_general: false, created_at: _srvIso(), kind: kind, requested_by: who };
+_tg = '<b>💸 مصروف بانتظار موافقتك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>البند:</b> ' + title + '\n<b>المبلغ:</b> ' + amount + ' ' + (cur === 'syp' ? 'ل.س' : '$') + '\n<b>سجّله:</b> ' + (who || '—');
+_queue = function () { return __awaiter(_this, void 0, void 0, function () {
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0: return [4, GMTOfflineOps.add({ type: 'expense', row: row, tg: _tg, label: title + ' · ' + amount + ' ' + (cur === 'syp' ? 'ل.س' : '$') })];
+case 1:
+_b.sent();
+showToast('⏳ انحفظ المصروف على الجهاز — بينبعت للموافقة لمّا يرجع النت', 'ok');
+$('ex-title').value = '';
+$('ex-amount').value = '';
+$('ex-note').value = '';
+return [2];
+}
+});
+}); };
 $('ex-save').disabled = true;
 $('ex-save').textContent = 'لحظة…';
-return [4, sbPost('/rest/v1/gmt_expenses', row)];
+if (!(window.GMTOfflineOps && navigator.onLine === false)) return [3, 2];
+return [4, _queue()];
 case 1:
+_b.sent();
+$('ex-save').disabled = false;
+$('ex-save').textContent = 'إرسال للموافقة';
+return [2];
+case 2: return [4, sbPost('/rest/v1/gmt_expenses', row)];
+case 3:
 res = _b.sent();
-if (!(res.error && /kind|requested_by/i.test(res.error))) return [3, 3];
+if (!(res.error && /kind|requested_by/i.test(res.error))) return [3, 5];
 r2 = Object.assign({}, row);
 delete r2.kind;
 delete r2.requested_by;
 r2.note = ['النوع: ' + kind, who ? 'سجّله: ' + who : '', note].filter(Boolean).join(' · ');
 return [4, sbPost('/rest/v1/gmt_expenses', r2)];
-case 2:
+case 4:
 res = _b.sent();
-_b.label = 3;
-case 3:
+_b.label = 5;
+case 5:
 $('ex-save').disabled = false;
 $('ex-save').textContent = 'إرسال للموافقة';
+if (!(res.error && window.GMTOfflineOps && GMTOfflineOps.isNet(res.error))) return [3, 7];
+return [4, _queue()];
+case 6:
+_b.sent();
+return [2];
+case 7:
 if (res.error) {
 $('ex-err').textContent = 'تعذّر الإرسال: ' + res.error;
 return [2];
@@ -7718,7 +7776,10 @@ case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دف
 case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
 case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
 case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
-case 'kasr': return { i: '➖', x: 'كسر ' + a, n: true };
+case 'kasr':
+if (t.kind === 'opening_diff')
+return { i: '•', x: 'جرد بداية السنة: طلع بصندوقك ' + (Number(t.amount) < 0 ? 'زيادة ' : 'نقص ') + a + ' عن المسجّل، وصار الرصيد متل ما انعدّ', n: true };
+return { i: '➖', x: 'كسر ' + a, n: true };
 default: return { i: '•', x: escH(note.slice(0, 80) || 'حركة') + ' ' + a };
 }
 }
@@ -7832,15 +7893,17 @@ setInterval(_posCashNotify, 180000);
 }
 else if (n > 240)
 clearInterval(t); }, 1500); })();
-function _posUploadCashReceipt(file) {
+function _posCashReceiptPath(file) {
+var ext = /png$/i.test(file.type || '') ? 'png' : (/webp$/i.test(file.type || '') ? 'webp' : 'jpg');
+return 'po/cash-' + String(branch.key).replace(/[^A-Za-z0-9_-]/g, '') + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+}
+function _posUploadCashReceipt(file, path) {
 return __awaiter(this, void 0, void 0, function () {
-var rnd, ext, path, h, r;
+var h, r;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-rnd = Math.random().toString(36).slice(2, 8);
-ext = /png$/i.test(file.type || '') ? 'png' : (/webp$/i.test(file.type || '') ? 'webp' : 'jpg');
-path = 'po/cash-' + String(branch.key).replace(/[^A-Za-z0-9_-]/g, '') + '/' + Date.now() + '_' + rnd + '.' + ext;
+path = path || _posCashReceiptPath(file);
 h = sbHeaders();
 delete h['Content-Type'];
 return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/storage/v1/object/po-docs/").concat(path), {
@@ -8058,10 +8121,10 @@ return [2];
 }); };
 w._setFile = function (f) { file = f; $('sr-photo').textContent = '✅ انختارت الصورة — اضغط لتغييرها'; };
 $('sr-save').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var amount, method, note, btn, path, who, r, e_36;
+var amount, method, note, btn, path, who, row, tg, clear, queue, _b, _d, r, e_36, _25;
 var _this = this;
-return __generator(this, function (_b) {
-switch (_b.label) {
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
 amount = Math.round((parseFloat($('sr-amount').value) || 0) * 100) / 100, method = $('sr-method').value;
 if (!(amount > 0)) {
@@ -8078,23 +8141,43 @@ if (!file) {
 $('sr-err').textContent = '📷 صورة التحويل إجباريّة — بلاها ما بينحفظ';
 return [2];
 }
-if (navigator.onLine === false) {
-$('sr-err').textContent = 'ما في إنترنت — جرّب لمّا يرجع النت';
-return [2];
-}
 btn = $('sr-save');
 if (btn.disabled)
 return [2];
 btn.disabled = true;
 btn.textContent = 'جارٍ الرفع…';
 $('sr-err').textContent = '';
-_b.label = 1;
+path = _posCashReceiptPath(file), who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
+row = { transfer_number: window.GMTCashTx && GMTCashTx.uniq(), branch_key: branch.key, branch_name: branch.name || branch.key, type: 'remit', kind: 'pos_sent', status: 'pending', amount: amount, method: method, notes: note || null, sent_by: who || null, receipt_url: 'po-docs:' + path,
+note: '📤 بعته الموظّف للإدارة (' + method + ')' + (who ? ' · ' + who : '') + ' · ناطر تأكيد الإدارة', transfer_date: _srvToday(), created_at: _srvIso() };
+tg = '<b>📤 ترحيل ناطر تأكيدك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>المبلغ:</b> ' + amount.toFixed(2) + '$\n<b>الطريقة:</b> ' + method + (who ? '\n<b>أرسله:</b> ' + who : '');
+clear = function () { file = null; $('sr-prev').innerHTML = ''; $('sr-photo').textContent = '📷 صوّر أو اختار صورة التحويل'; $('sr-amount').value = ''; $('sr-note').value = ''; };
+queue = function () { return __awaiter(_this, void 0, void 0, function () {
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0: return [4, GMTOfflineOps.add({ type: 'remit', row: row, path: path, photo: file, tg: tg, label: amount.toFixed(2) + '$ · ' + method })];
 case 1:
-_b.trys.push([1, 4, 5, 6]);
-return [4, _posUploadCashReceipt(file)];
+_b.sent();
+showToast('⏳ انحفظ التحويل على الجهاز — بينبعت للإدارة لمّا يرجع النت', 'ok');
+clear();
+return [2];
+}
+});
+}); };
+_f.label = 1;
+case 1:
+_f.trys.push([1, 6, 11, 12]);
+if (!(window.GMTOfflineOps && navigator.onLine === false)) return [3, 3];
+return [4, queue()];
 case 2:
-path = _b.sent();
-who = (currentUser && (currentUser.display_name || currentUser.username)) || '';
+_f.sent();
+return [2];
+case 3:
+_b = row;
+_d = 'po-docs:';
+return [4, _posUploadCashReceipt(file, path)];
+case 4:
+_b.receipt_url = _d + (_f.sent());
 return [4, GMTCashTx.post(function (body) { return __awaiter(_this, void 0, void 0, function () {
 var x, t, e_37;
 return __generator(this, function (_b) {
@@ -8114,12 +8197,11 @@ return [2, { ok: false, text: String(e_37 && e_37.message || e_37) }];
 case 4: return [2];
 }
 });
-}); }, { branch_key: branch.key, branch_name: branch.name || branch.key, type: 'remit', kind: 'pos_sent', status: 'pending', amount: amount, method: method, notes: note || null, sent_by: who || null, receipt_url: 'po-docs:' + path,
-note: '📤 بعته الموظّف للإدارة (' + method + ')' + (who ? ' · ' + who : '') + ' · ناطر تأكيد الإدارة', transfer_date: _srvToday(), created_at: _srvIso() })];
-case 3:
-r = _b.sent();
+}); }, row)];
+case 5:
+r = _f.sent();
 if (!r || !r.ok)
-throw new Error((r && r.text) || 'تعذّر الحفظ');
+throw new Error((r && ((r.status >= 500 || r.status === 402 ? 'HTTP ' + r.status + ' ' : '') + r.text)) || 'تعذّر الحفظ');
 showToast('✅ انسجّل — ' + amount.toFixed(2) + '$ بالطريق للإدارة', 'ok');
 try {
 sendTelegram('<b>📤 ترحيل ناطر تأكيدك — GMT</b>\n<b>الفرع:</b> ' + (branch.name || branch.key) + '\n<b>المبلغ:</b> ' + amount.toFixed(2) + '$\n<b>الطريقة:</b> ' + method + (who ? '\n<b>بعته:</b> ' + who : '') + (note ? '\n<b>ملاحظة:</b> ' + note : '') + '\nأكّد «استلمت» من أدمن نقاط البيع ⇠ صناديق الفروع');
@@ -8135,16 +8217,28 @@ try {
 loadBranchStats();
 }
 catch (_) { }
-return [3, 6];
-case 4:
-e_36 = _b.sent();
+return [3, 12];
+case 6:
+e_36 = _f.sent();
+if (!(window.GMTOfflineOps && GMTOfflineOps.isNet(e_36))) return [3, 10];
+_f.label = 7;
+case 7:
+_f.trys.push([7, 9, , 10]);
+return [4, queue()];
+case 8:
+_f.sent();
+return [2];
+case 9:
+_25 = _f.sent();
+return [3, 10];
+case 10:
 $('sr-err').textContent = String(e_36 && e_36.message || e_36).slice(0, 160);
-return [3, 6];
-case 5:
+return [3, 12];
+case 11:
 btn.disabled = false;
 btn.textContent = '📤 سجّل إنّي بعت';
 return [7];
-case 6: return [2];
+case 12: return [2];
 }
 });
 }); };
@@ -8160,7 +8254,7 @@ return [2];
 window.openSendRemit = openSendRemit;
 function warrantyFromHistory(invId) {
 return __awaiter(this, void 0, void 0, function () {
-var inv, items, r, _25, _pById_1, e_38;
+var inv, items, r, _26, _pById_1, e_38;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -8184,7 +8278,7 @@ items = _b.sent();
 _b.label = 4;
 case 4: return [3, 6];
 case 5:
-_25 = _b.sent();
+_26 = _b.sent();
 return [3, 6];
 case 6:
 _pById_1 = {};
@@ -8440,7 +8534,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b1472";
+sc.src = "old/gmt-custody.js?v=20261215b2114";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -8533,7 +8627,7 @@ case 8: return [2];
 };
 function startRefundFromHistory(invId) {
 return __awaiter(this, void 0, void 0, function () {
-var inv, items, itemsFetchFailed, itemsFailMsg, r, data, e_41, go, e_42;
+var inv, items, itemsFetchFailed, itemsFailMsg, r, data, e_41, kept, go, e_42;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -8544,7 +8638,7 @@ catch (_) { }
 showLoad('جارٍ تحميل بنود الفاتورة...');
 _b.label = 1;
 case 1:
-_b.trys.push([1, 12, , 13]);
+_b.trys.push([1, 14, , 15]);
 inv = allHistoryInvoices.find(function (i) { return String(i.id) === String(invId); });
 if (!inv)
 throw new Error('الفاتورة غير موجودة');
@@ -8574,7 +8668,17 @@ itemsFetchFailed = true;
 itemsFailMsg = (e_41 && e_41.message) ? e_41.message : String(e_41);
 return [3, 8];
 case 8:
-if (!(itemsFetchFailed && !items.length)) return [3, 10];
+if (!(itemsFetchFailed && window.GMTOfflineOps)) return [3, 10];
+return [4, GMTOfflineOps.items(branch.key, invId)];
+case 9:
+kept = _b.sent();
+if (kept.length) {
+items = kept;
+itemsFetchFailed = false;
+}
+_b.label = 10;
+case 10:
+if (!(itemsFetchFailed && !items.length)) return [3, 12];
 try {
 if (window.GMTWarden && GMTWarden.flag) {
 GMTWarden.flag({ kind: 'financial', severity: 'critical', feature: 'POS-REFUND', rule: 'OWN-STOCK-TRUTH',
@@ -8590,12 +8694,12 @@ catch (_) { }
 return [4, GMTAsk.confirm('⚠️ تعذّر جلب بنود هذه الفاتورة (' + itemsFailMsg + ').\n\n' +
 'المتابعة ستُرجع المبلغ **دون إعادة المخزون** لأن المنتجات غير معروفة.\n\n' +
 'هل تريد المتابعة على أي حال؟')];
-case 9:
+case 11:
 go = _b.sent();
 if (!go)
 return [2];
-_b.label = 10;
-case 10:
+_b.label = 12;
+case 12:
 if (!items.length) {
 items = [{
 id: invId + '_1',
@@ -8608,22 +8712,64 @@ price: Number(inv.total || 0) / (inv.items_count || 1),
 }
 hideLoad();
 return [4, openRefundView(inv, items)];
-case 11:
+case 13:
 _b.sent();
-return [3, 13];
-case 12:
+return [3, 15];
+case 14:
 e_42 = _b.sent();
 hideLoad();
 showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_42) : e_42.message), 'err');
-return [3, 13];
-case 13: return [2];
+return [3, 15];
+case 15: return [2];
 }
 });
 });
 }
+window.posViewInvoice = function (id) {
+return __awaiter(this, void 0, void 0, function () {
+var r, rows, _b, m, e_43;
+return __generator(this, function (_d) {
+switch (_d.label) {
+case 0:
+_d.trys.push([0, 7, , 8]);
+if (!!allHistoryInvoices.some(function (i) { return String(i.id) === String(id); })) return [3, 5];
+return [4, sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoices?id=eq.' + encodeURIComponent(id) + '&select=*', { headers: sbHeaders() }, 10000)];
+case 1:
+r = _d.sent();
+if (!r.ok) return [3, 3];
+return [4, r.json()];
+case 2:
+_b = _d.sent();
+return [3, 4];
+case 3:
+_b = [];
+_d.label = 4;
+case 4:
+rows = _b;
+if (!rows.length)
+return [2, showToast('ما انقرأت الفاتورة — جرّب مرّة تانية', 'err')];
+allHistoryInvoices.push(rows[0]);
+_d.label = 5;
+case 5:
+m = document.getElementById('inv-detail-modal');
+if (m)
+m.style.zIndex = '2147483000';
+return [4, openInvDetailModal(id)];
+case 6:
+_d.sent();
+return [3, 8];
+case 7:
+e_43 = _d.sent();
+showToast('تعذّر فتح الفاتورة: ' + (window.GMTApiErr ? GMTApiErr.say(e_43) : e_43.message), 'err');
+return [3, 8];
+case 8: return [2];
+}
+});
+});
+};
 function openInvDetailModal(invId) {
 return __awaiter(this, void 0, void 0, function () {
-var inv, isRefund, total, dateStr, _cs, isApproved, statusColor, statusBg, statusLabel, saleTypeBadge, _b, itemsR, commR, items_1, _d, comms, _f, itemsEl, totalComm_1, _isColl_1, cx_1, dbComm, freshApproved, cw, ct, cs, e_43, el, actEl, printRow;
+var inv, isRefund, total, dateStr, _cs, isApproved, statusColor, statusBg, statusLabel, saleTypeBadge, _b, itemsR, commR, items_1, _d, comms, _f, itemsEl, totalComm_1, _isColl_1, cx_1, dbComm, freshApproved, cw, ct, cs, e_44, el, actEl, printRow;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0:
@@ -8724,10 +8870,10 @@ itemsEl.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text
 }
 return [3, 10];
 case 9:
-e_43 = _h.sent();
+e_44 = _h.sent();
 el = document.getElementById('idm-items-list');
 if (el)
-el.innerHTML = "<div style=\"text-align:center;padding:12px;color:#dc2626;font-size:11px;\">\u062E\u0637\u0623: ".concat(e_43.message, "</div>");
+el.innerHTML = "<div style=\"text-align:center;padding:12px;color:#dc2626;font-size:11px;\">\u062E\u0637\u0623: ".concat(e_44.message, "</div>");
 return [3, 10];
 case 10:
 _posInvNote(document.getElementById('idm-note'), inv);
@@ -8752,7 +8898,7 @@ return [2];
 }
 function posOrderFromInv(btn) {
 return __awaiter(this, void 0, void 0, function () {
-var id, r, o, e_44;
+var id, r, o, e_45;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -8783,8 +8929,8 @@ return [2];
 }
 return [3, 6];
 case 5:
-e_44 = _b.sent();
-showToast('ما قدرنا نتأكّد إذا إلها أوردر: ' + (window.GMTApiErr ? GMTApiErr.say(e_44) : e_44.message), 'err');
+e_45 = _b.sent();
+showToast('ما قدرنا نتأكّد إذا إلها أوردر: ' + (window.GMTApiErr ? GMTApiErr.say(e_45) : e_45.message), 'err');
 return [3, 6];
 case 6:
 btn.disabled = false;
@@ -8928,7 +9074,7 @@ var go = function () { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
 if (window.GMTPhomemo)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-phomemo.js?v=20261215b1472';
+s.src = 'gmt-phomemo.js?v=20261215b2114';
 s.onload = go;
 s.onerror = function () { return showToast('تعذّر تحميل الطابعة', 'err'); };
 document.head.appendChild(s);
@@ -8997,7 +9143,7 @@ bcSelSummary();
 }
 function renderBcInvoiceTab(tab) {
 return __awaiter(this, void 0, void 0, function () {
-var body, r, rows, _b, r, rows, _d, e_45;
+var body, r, rows, _b, r, rows, _d, e_46;
 return __generator(this, function (_f) {
 switch (_f.label) {
 case 0:
@@ -9048,8 +9194,8 @@ body.innerHTML = rows.map(function (t) { return "\n        <div onclick='selectB
 _f.label = 11;
 case 11: return [3, 13];
 case 12:
-e_45 = _f.sent();
-body.innerHTML = "<div style=\"text-align:center;padding:20px;color:var(--danger);font-size:12px;\">\u062E\u0637\u0623: ".concat(escH(e_45.message), "</div>");
+e_46 = _f.sent();
+body.innerHTML = "<div style=\"text-align:center;padding:20px;color:var(--danger);font-size:12px;\">\u062E\u0637\u0623: ".concat(escH(e_46.message), "</div>");
 return [3, 13];
 case 13: return [2];
 }
@@ -9058,7 +9204,7 @@ case 13: return [2];
 }
 function selectBcTransfer(id, num) {
 return __awaiter(this, void 0, void 0, function () {
-var rowEl, r, items, _b, ids, byId_1, br, e_46;
+var rowEl, r, items, _b, ids, byId_1, br, e_47;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -9104,8 +9250,8 @@ bcSyncBtns();
 showToast("\u2705 \u0641\u0627\u062A\u0648\u0631\u0629 \u0627\u0644\u0646\u0642\u0644 #".concat(num, " \u2014 ").concat(_bcTransferItems.length, " \u0635\u0646\u0641 \u062C\u0627\u0647\u0632 \u0644\u0644\u0637\u0628\u0627\u0639\u0629"), 'ok');
 return [3, 10];
 case 9:
-e_46 = _d.sent();
-showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_46) : e_46.message), 'err');
+e_47 = _d.sent();
+showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_47) : e_47.message), 'err');
 return [3, 10];
 case 10: return [2];
 }
@@ -9188,7 +9334,7 @@ _scWipTimer = setTimeout(function () { _scWipSave().catch(function () { }); }, 4
 }
 function _scWipSave() {
 return __awaiter(this, void 0, void 0, function () {
-var _26, n, det;
+var _27, n, det;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -9205,7 +9351,7 @@ case 2:
 _b.sent();
 return [3, 4];
 case 3:
-_26 = _b.sent();
+_27 = _b.sent();
 return [3, 4];
 case 4:
 n = Object.keys(_scCounts).length;
@@ -9266,7 +9412,7 @@ case 8: return [2];
 }
 function _scWipLoad() {
 return __awaiter(this, void 0, void 0, function () {
-var old, _b, r, x_1, added_1, local, _27;
+var old, _b, r, x_1, added_1, local, _28;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -9319,7 +9465,7 @@ if (added_1)
 showToast('💾 ' + (local ? 'أُضيف ' + added_1 + ' بنداً من مسودّة الخادم' : 'استُرجعت مسودّة الجرد من الخادم: ' + added_1 + ' بنداً') + (x_1.details.by ? ' (آخر حفظ: ' + x_1.details.by + ' · ' + String(x_1.details.updated_at || '').slice(0, 16).replace('T', ' ') + ')' : ''), 'ok');
 return [2, added_1];
 case 5:
-_27 = _d.sent();
+_28 = _d.sent();
 return [2, 0];
 case 6: return [2];
 }
@@ -9328,7 +9474,7 @@ case 6: return [2];
 }
 function _scWipClose(id) {
 return __awaiter(this, void 0, void 0, function () {
-var r, _b, _28;
+var r, _b, _29;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -9344,7 +9490,7 @@ _b = (_d.sent()).length;
 _d.label = 3;
 case 3: return [2, !!(_b)];
 case 4:
-_28 = _d.sent();
+_29 = _d.sent();
 return [2, false];
 case 5: return [2];
 }
@@ -9387,6 +9533,7 @@ return [2, false];
 });
 });
 }
+var _scBlind = false;
 function openStockCount() {
 if (!(branch === null || branch === void 0 ? void 0 : branch.key)) {
 showToast('اختر الفرع أولاً', 'err');
@@ -9400,6 +9547,13 @@ _scCounts = {};
 }
 document.getElementById('sc-branch-label').textContent = "\u0641\u0631\u0639 ".concat(branch.name, " \u00B7 ").concat(Object.keys(_scCounts).length ? 'مسودة محفوظة — تابع من حيث توقفت' : 'جرد جديد');
 document.getElementById('stockcount-modal').style.display = 'block';
+_scBlind = false;
+document.getElementById('stockcount-modal').classList.remove('sc-blind');
+if (!(window.GMTRole && GMTRole.isAdmin()) && window.GMTLazyLib)
+GMTLazyLib.need('blind').then(function () { return GMTBlind.isDefault(); }).then(function (b) { if (b) {
+_scBlind = true;
+document.getElementById('stockcount-modal').classList.add('sc-blind');
+} }).catch(function () { });
 {
 var _adm = !!(window.GMTRole && GMTRole.isAdmin());
 var a = document.getElementById('sc-admin');
@@ -9444,7 +9598,7 @@ scRenderList();
 var _scLiveAt = 0;
 function _scRefreshLive() {
 return __awaiter(this, void 0, void 0, function () {
-var el, r, rows, byId_2, e_47;
+var el, r, rows, byId_2, e_48;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -9476,7 +9630,7 @@ el.style.color = '#15803d';
 }
 return [2, true];
 case 4:
-e_47 = _b.sent();
+e_48 = _b.sent();
 if (el) {
 el.textContent = '⚠️ تعذّرت قراءة الخادم — «المسجّل» من ذاكرة الجهاز وقد لا يكون حديثاً';
 el.style.color = '#b45309';
@@ -9491,6 +9645,8 @@ function scCountKey(e, id) {
 if (e.key !== 'Enter')
 return;
 e.preventDefault();
+if (_scBlind && e.target.value === '')
+return;
 var inp = e.target, v = (inp.value === '' ? String(Number((allProducts.find(function (x) { return String(x.id) === String(id); }) || {})[branch.key]) || 0) : inp.value);
 inp.onchange = null;
 var s = document.getElementById('sc-search');
@@ -9501,6 +9657,8 @@ s.focus();
 scSetCount(id, v);
 }
 function scYes(id) {
+if (_scBlind)
+return;
 var p = allProducts.find(function (x) { return String(x.id) === String(id); });
 if (!p)
 return;
@@ -9675,7 +9833,7 @@ diffBadge = "<span style=\"background:#dbeafe;color:#D5001C;font-size:10px;font-
 else
 diffBadge = "<span style=\"background:#fee2e2;color:#dc2626;font-size:10px;font-weight:800;padding:2px 7px;border-radius:5px;\">".concat(diff, " \u0646\u0642\u0635</span>");
 }
-return "<div style=\"display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--border);".concat(hasCount ? 'background:#fafafa;' : '', "\">\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\">").concat(escH(p.name || ''), "</div>\n        <div style=\"font-size:10px;color:var(--text3);display:flex;gap:8px;align-items:center;margin-top:2px;\">\n          <span>").concat(p.barcode ? escH(p.barcode) : 'بدون باركود', "</span>\n          <span>\u0627\u0644\u0645\u0633\u062C\u0651\u0644 \u0641\u064A \u0627\u0644\u0646\u0638\u0627\u0645: <b style=\"font-size:13px;color:#0f172a\">").concat(sys, "</b></span>\n          ").concat(diffBadge, "\n        </div>\n      </div>\n      <input type=\"number\" inputmode=\"numeric\" min=\"0\" step=\"1\" value=\"").concat(hasCount ? counted : '', "\" placeholder=\"\u0627\u0644\u0639\u062F\u062F\" data-sc-id=\"").concat(escH(String(p.id)), "\"\n        onchange=\"scSetCount('").concat(escH(String(p.id)), "', this.value)\" onkeydown=\"scCountKey(event, '").concat(escH(String(p.id)), "')\" title=\"\u0627\u0643\u062A\u0628 \u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 + Enter \u00B7 Enter \u0639\u0644\u0649 \u062E\u0627\u0646\u0629\u064D \u0641\u0627\u0631\u063A\u0629 = \u00AB\u0646\u0639\u0645\u00BB (\u0645\u0637\u0627\u0628\u0642 \u0644\u0644\u0645\u0633\u062C\u0651\u0644)\"\n        style=\"width:70px;padding:8px;border:1.5px solid ").concat(hasCount ? (diff === 0 ? '#15803d' : '#dc2626') : 'var(--border)', ";border-radius:8px;text-align:center;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;\">\n      <button type=\"button\" data-sc-where=\"").concat(escH(String(p.id)), "\" onclick=\"scWhere('").concat(escH(String(p.id)), "')\" title=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F \u2014 \u0627\u0644\u0643\u0645\u0651\u064A\u0629 \u0628\u0643\u0644\u0651 \u0641\u0631\u0639 \u0648\u0622\u062E\u0631 \u062D\u0631\u0643\u0627\u062A\u0647\" aria-label=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F\"\n        style=\"flex-shrink:0;padding:8px 7px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer\">\uD83D\uDD0E</button>\n      <button type=\"button\" data-sc-yes=\"").concat(escH(String(p.id)), "\" onclick=\"scYes('").concat(escH(String(p.id)), "')\" title=\"\u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 = \u0627\u0644\u0645\u0633\u062C\u0651\u0644 (").concat(sys, ")\"\n        style=\"flex-shrink:0;padding:8px 9px;border-radius:8px;border:1.5px solid ").concat(hasCount && diff === 0 ? '#15803d' : '#a7f3d0', ";background:").concat(hasCount && diff === 0 ? '#15803d' : '#ecfdf5', ";color:").concat(hasCount && diff === 0 ? '#fff' : '#047857', ";font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer\">\u2705 \u0646\u0639\u0645 ").concat(sys, "</button>\n    </div>");
+return "<div style=\"display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--border);".concat(hasCount ? 'background:#fafafa;' : '', "\">\n      <div style=\"flex:1;min-width:0;\">\n        <div style=\"font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\">").concat(escH(p.name || ''), "</div>\n        <div style=\"font-size:10px;color:var(--text3);display:flex;gap:8px;align-items:center;margin-top:2px;\">\n          <span>").concat(p.barcode ? escH(p.barcode) : 'بدون باركود', "</span>\n          <span class=\"sc-k\">\u0627\u0644\u0645\u0633\u062C\u0651\u0644 \u0641\u064A \u0627\u0644\u0646\u0638\u0627\u0645: <b style=\"font-size:13px;color:#0f172a\">").concat(sys, "</b></span>\n          <span class=\"sc-k\">").concat(diffBadge, "</span>\n        </div>\n      </div>\n      <input type=\"number\" inputmode=\"numeric\" min=\"0\" step=\"1\" value=\"").concat(hasCount ? counted : '', "\" placeholder=\"\u0627\u0644\u0639\u062F\u062F\" data-sc-id=\"").concat(escH(String(p.id)), "\"\n        onchange=\"scSetCount('").concat(escH(String(p.id)), "', this.value)\" onkeydown=\"scCountKey(event, '").concat(escH(String(p.id)), "')\" title=\"\u0627\u0643\u062A\u0628 \u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 + Enter \u00B7 Enter \u0639\u0644\u0649 \u062E\u0627\u0646\u0629\u064D \u0641\u0627\u0631\u063A\u0629 = \u00AB\u0646\u0639\u0645\u00BB (\u0645\u0637\u0627\u0628\u0642 \u0644\u0644\u0645\u0633\u062C\u0651\u0644)\"\n        style=\"width:70px;padding:8px;border:1.5px solid ").concat(hasCount ? (diff === 0 ? '#15803d' : '#dc2626') : 'var(--border)', ";border-radius:8px;text-align:center;font-size:14px;font-weight:800;font-family:'Cairo',sans-serif;\">\n      <button type=\"button\" data-sc-where=\"").concat(escH(String(p.id)), "\" onclick=\"scWhere('").concat(escH(String(p.id)), "')\" title=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F \u2014 \u0627\u0644\u0643\u0645\u0651\u064A\u0629 \u0628\u0643\u0644\u0651 \u0641\u0631\u0639 \u0648\u0622\u062E\u0631 \u062D\u0631\u0643\u0627\u062A\u0647\" aria-label=\"\u0648\u064A\u0646 \u0623\u0639\u062F\u0627\u062F\u0647\u061F\"\n        style=\"flex-shrink:0;padding:8px 7px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;font-size:13px;cursor:pointer\">\uD83D\uDD0E</button>\n      <button type=\"button\" data-sc-yes=\"").concat(escH(String(p.id)), "\" onclick=\"scYes('").concat(escH(String(p.id)), "')\" title=\"\u0627\u0644\u0639\u062F\u062F \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0651 = \u0627\u0644\u0645\u0633\u062C\u0651\u0644 (").concat(sys, ")\"\n        style=\"flex-shrink:0;padding:8px 9px;border-radius:8px;border:1.5px solid ").concat(hasCount && diff === 0 ? '#15803d' : '#a7f3d0', ";background:").concat(hasCount && diff === 0 ? '#15803d' : '#ecfdf5', ";color:").concat(hasCount && diff === 0 ? '#fff' : '#047857', ";font-family:'Cairo',sans-serif;font-size:12px;font-weight:900;cursor:pointer\">\u2705 \u0646\u0639\u0645 ").concat(sys, "</button>\n    </div>");
 });
 var rowsEl = el.querySelector(':scope > [data-sc-rows]');
 if (!rowsEl) {
@@ -9696,7 +9854,7 @@ el.querySelector(':scope > [data-sc-foot]').innerHTML = _foot;
 var _SC_MV = { purchase: '🛒 شراء', transfer_in: '📥 نقل وارد', transfer_out: '📤 نقل صادر', sale: '💰 بيع', store_order: '🛍️ أوردر متجر', admin_invoice: '🧾 فاتورة إدارة', return: '↩️ مرتجع', adjust_up: '✏️ تعديل +', adjust_down: '✏️ تعديل −', correction: '🔧 تصحيح', damage: '💥 تالف' };
 function scWhere(id) {
 return __awaiter(this, void 0, void 0, function () {
-var p, old, _gmtM_SH_D04v_4, box, body, row, moves, r, j, _b, _29, r, _d, _30, brs, r, j, _f, _31, qty, tot, _am;
+var p, old, _gmtM_SH_D04v_4, box, body, row, moves, r, j, _b, _30, r, _d, _31, brs, r, j, _f, _32, qty, tot, _am;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0:
@@ -9745,7 +9903,7 @@ if (j && j[0])
 row = j[0];
 return [3, 7];
 case 6:
-_29 = _h.sent();
+_30 = _h.sent();
 return [3, 7];
 case 7:
 _h.trys.push([7, 12, , 13]);
@@ -9764,7 +9922,7 @@ case 11:
 moves = _d;
 return [3, 13];
 case 12:
-_30 = _h.sent();
+_31 = _h.sent();
 return [3, 13];
 case 13:
 brs = (typeof branches !== 'undefined' && Array.isArray(branches)) ? branches : [];
@@ -9789,7 +9947,7 @@ if (Array.isArray(j) && j.length)
 brs = j.map(function (d) { return ({ key: d.key_name, name: d.display_name }); });
 return [3, 20];
 case 19:
-_31 = _h.sent();
+_32 = _h.sent();
 return [3, 20];
 case 20:
 if (!brs.some(function (b) { return b.key === branch.key; }))
@@ -10006,7 +10164,7 @@ return [2, w.ok];
 }
 function _scLoadMine() {
 return __awaiter(this, void 0, void 0, function () {
-var el, r, rows, LBL_1, _32;
+var el, r, rows, LBL_1, _33;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -10042,7 +10200,7 @@ return '<div style="border:1.5px solid ' + L[1] + '33;background:' + L[2] + ';bo
 }).join('');
 return [2, rows];
 case 4:
-_32 = _b.sent();
+_33 = _b.sent();
 el.style.display = 'none';
 return [2, []];
 case 5: return [2];
@@ -10074,7 +10232,7 @@ return false;
 } }
 function posCountBoxes() {
 return __awaiter(this, void 0, void 0, function () {
-var bk, t0, had, R, nm0, C, ok, e_48;
+var bk, t0, had, R, nm0, C, ok, e_49;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -10086,7 +10244,7 @@ _b.label = 1;
 case 1:
 _b.trys.push([1, 6, 7, 8]);
 if (!!window.GMTSpareBoxes) return [3, 3];
-return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b857'; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b2114'; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
 case 2:
 _b.sent();
 _b.label = 3;
@@ -10129,8 +10287,8 @@ catch (_) { }
 }
 return [2, ok];
 case 6:
-e_48 = _b.sent();
-showToast((e_48 && e_48.message) || 'تعذّر فتح عدّ الكراتين', 'err');
+e_49 = _b.sent();
+showToast((e_49 && e_49.message) || 'تعذّر فتح عدّ الكراتين', 'err');
 return [2, false];
 case 7:
 if (R)
@@ -10206,7 +10364,7 @@ case 4: return [2];
 }
 function _scFinishAndReport() {
 return __awaiter(this, void 0, void 0, function () {
-var all, countedItems, _unkList, uncounted, _stk, _stkN, _stkC, diffs, shortages, surplus, confirmMsg, _sig, now, tg, items, det, ins, newId, _33;
+var all, countedItems, _unkList, uncounted, _stk, _stkN, _stkC, diffs, shortages, surplus, confirmMsg, _sig, now, tg, items, det, ins, newId, _34;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0: return [4, _scRefreshLive()];
@@ -10303,7 +10461,7 @@ case 9:
 _b.sent();
 return [3, 11];
 case 10:
-_33 = _b.sent();
+_34 = _b.sent();
 return [3, 11];
 case 11:
 _scResubmitOf = null;
@@ -10432,7 +10590,7 @@ return [2];
 }
 function _scIssue(ch, o) {
 return __awaiter(this, void 0, void 0, function () {
-var up, dn, choices, how, other, r, _34, opts, bk_1, _sg, rcv, okPw, _b, by, R, lbl;
+var up, dn, choices, how, other, r, _35, opts, bk_1, _sg, rcv, okPw, _b, by, R, lbl;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -10465,7 +10623,7 @@ branches = (_d.sent()).map(function (d) { return ({ key: d.key_name, name: d.dis
 _d.label = 5;
 case 5: return [3, 7];
 case 6:
-_34 = _d.sent();
+_35 = _d.sent();
 return [3, 7];
 case 7:
 opts = (branches || []).filter(function (b) { return b && b.key && b.key !== branch.key; });
@@ -10600,7 +10758,7 @@ window.scNewProduct = scNewProduct;
 var _scScanControls = null, _scLastCam = { code: '', at: 0 };
 function scStartScan() {
 return __awaiter(this, void 0, void 0, function () {
-var feed, adds, reader, e_49;
+var feed, adds, reader, e_50;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -10641,7 +10799,7 @@ case 2:
 _scScanControls = _b.sent();
 return [3, 4];
 case 3:
-e_49 = _b.sent();
+e_50 = _b.sent();
 showToast('تعذّر تشغيل الكاميرا — استخدم الإدخال اليدوي', 'err');
 return [3, 4];
 case 4: return [2];
@@ -10702,7 +10860,7 @@ prRender();
 }
 function loadProductsReport() {
 return __awaiter(this, void 0, void 0, function () {
-var body, days, since, getAll, invs, invIds, soldMap_1, chunkSize, i, chunk, its, e_50;
+var body, days, since, getAll, invs, invIds, soldMap_1, chunkSize, i, chunk, its, e_51;
 var _b;
 return __generator(this, function (_d) {
 switch (_d.label) {
@@ -10753,8 +10911,8 @@ _prData = { soldMap: soldMap_1, days: days };
 prRender();
 return [3, 8];
 case 7:
-e_50 = _d.sent();
-body.innerHTML = "<div style=\"text-align:center;padding:40px;color:var(--danger);font-size:13px;\">\u062E\u0637\u0623: ".concat(escH(e_50.message), "</div>");
+e_51 = _d.sent();
+body.innerHTML = "<div style=\"text-align:center;padding:40px;color:var(--danger);font-size:13px;\">\u062E\u0637\u0623: ".concat(escH(e_51.message), "</div>");
 return [3, 8];
 case 8: return [2];
 }
@@ -10887,7 +11045,7 @@ render();
 var _activeCoupon = null;
 function validateCoupon() {
 return __awaiter(this, void 0, void 0, function () {
-var code, statusEl, SB_URL, SB_KEY, res, rows, cp, _dv, cartTotal_1, _scopeNote, _cv, disc, e_51;
+var code, statusEl, SB_URL, SB_KEY, res, rows, cp, _dv, cartTotal_1, _scopeNote, _cv, disc, e_52;
 var _b;
 return __generator(this, function (_d) {
 switch (_d.label) {
@@ -10965,10 +11123,10 @@ updateRemainingDisplay();
 catch (_) { }
 return [3, 6];
 case 4:
-e_51 = _d.sent();
+e_52 = _d.sent();
 _activeCoupon = null;
 statusEl.style.color = '#dc2626';
-statusEl.textContent = '⚠️ تعذّر التحقق — ' + e_51.message;
+statusEl.textContent = '⚠️ تعذّر التحقق — ' + e_52.message;
 return [3, 6];
 case 5:
 posRepaintTotals();
@@ -11025,7 +11183,7 @@ return [2];
 }
 function ensureUniqueInvNumber(invoice) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, base, hi, fresh, prefix, seq0, k, cand, cr, _b, pr, rr, _35;
+var r, rows, base, hi, fresh, prefix, seq0, k, cand, cr, _b, pr, rr, _36;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -11091,7 +11249,7 @@ return [2, fresh];
 _d.label = 13;
 case 13: return [3, 15];
 case 14:
-_35 = _d.sent();
+_36 = _d.sent();
 return [3, 15];
 case 15: return [2, invoice.inv_number];
 }
@@ -11100,7 +11258,7 @@ case 15: return [2, invoice.inv_number];
 }
 function claimCoupon(code) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, e_52;
+var r, rows, e_53;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -11125,8 +11283,8 @@ if (Array.isArray(rows))
 return [2, rows.length ? 'ok' : 'used'];
 return [2, 'تعذّر قراءة ردّ الحجز'];
 case 4:
-e_52 = _b.sent();
-throw e_52;
+e_53 = _b.sent();
+throw e_53;
 case 5: return [2];
 }
 });
@@ -11152,7 +11310,7 @@ return [2];
 }
 function findInvoiceByNumber(num, total, count) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, _36;
+var r, rows, _37;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -11167,7 +11325,7 @@ case 2:
 rows = _b.sent();
 return [2, (Array.isArray(rows) ? rows : []).find(function (x) { return Math.abs(Number(x.total) - Number(total)) < 0.005 && (count == null || Number(x.items_count) === Number(count)); }) || null];
 case 3:
-_36 = _b.sent();
+_37 = _b.sent();
 return [2, null];
 case 4: return [2];
 }
@@ -11176,7 +11334,7 @@ case 4: return [2];
 }
 function markCouponUsedInPOS(code) {
 return __awaiter(this, void 0, void 0, function () {
-var SB_URL, SB_KEY, r, rows, parseErr, e_53, detail, err_1;
+var SB_URL, SB_KEY, r, rows, parseErr, e_54, detail, err_1;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -11203,8 +11361,8 @@ case 4:
 rows = _b.sent();
 return [3, 6];
 case 5:
-e_53 = _b.sent();
-parseErr = e_53;
+e_54 = _b.sent();
+parseErr = e_54;
 return [3, 6];
 case 6:
 if (!r.ok) {
@@ -11400,7 +11558,7 @@ sEl.textContent = syp ? '💱 ترجّع للزبون بالليرة: ' + syp.to
 }
 function idmFillWarranties(inv) {
 return __awaiter(this, void 0, void 0, function () {
-var box, W, keys, h, rows, q, r, _b, _37, d;
+var box, W, keys, h, rows, q, r, _b, _38, d;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -11434,7 +11592,7 @@ case 5:
 rows = _b;
 return [3, 7];
 case 6:
-_37 = _d.sent();
+_38 = _d.sent();
 rows = [];
 return [3, 7];
 case 7:
@@ -11456,8 +11614,8 @@ return [2];
 }
 function cancelWarrantiesForRefund(inv, type, items) {
 return __awaiter(this, void 0, void 0, function () {
-var W, invNo, h, r, rows, targets, names_1, _up_1, kept_1, back_1, n, targets_1, targets_1_1, w, u, e_54_1, e_55;
-var e_54, _b;
+var W, invNo, h, r, rows, targets, names_1, _up_1, kept_1, back_1, n, targets_1, targets_1_1, w, u, e_55_1, e_56;
+var e_55, _b;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -11514,14 +11672,14 @@ targets_1_1 = targets_1.next();
 return [3, 4];
 case 7: return [3, 10];
 case 8:
-e_54_1 = _d.sent();
-e_54 = { error: e_54_1 };
+e_55_1 = _d.sent();
+e_55 = { error: e_55_1 };
 return [3, 10];
 case 9:
 try {
 if (targets_1_1 && !targets_1_1.done && (_b = targets_1.return)) _b.call(targets_1);
 }
-finally { if (e_54) throw e_54.error; }
+finally { if (e_55) throw e_55.error; }
 return [7];
 case 10:
 if (n)
@@ -11530,7 +11688,7 @@ if (n < targets.length)
 showToast('⚠️ ' + (targets.length - n) + ' كفالة ما انلغت (فاتورة #' + invNo + ') — ألغِها يدوياً من الكفالة', 'err');
 return [3, 12];
 case 11:
-e_55 = _d.sent();
+e_56 = _d.sent();
 try {
 showToast('⚠️ تمّ الإرجاع، بس إلغاء الكفالة فشل — ألغِها يدوياً من الكفالة', 'err');
 }
@@ -11543,6 +11701,76 @@ case 12: return [2];
 }
 window.cancelWarrantiesForRefund = cancelWarrantiesForRefund;
 var __confirmRefundBusy = false;
+function posQueueRefund(picked, reason) {
+return __awaiter(this, void 0, void 0, function () {
+var inv, raw, ratio, est, debt, _b, id;
+return __generator(this, function (_d) {
+switch (_d.label) {
+case 0:
+inv = refundInvoice, raw = (refundItems || []).reduce(function (s, i) { return s + Number(i.unit_price || i.price || 0) * (Number(i.qty) || 0); }, 0);
+ratio = raw > 0 && isFinite(Number(inv.total)) ? Math.max(0, Math.min(1, Number(inv.total) / raw)) : 1;
+est = round2(picked.reduce(function (s, i) { return s + Number(i.unit_price || i.price || 0) * i.refundQty; }, 0) * ratio);
+debt = Number(inv.remaining_amount) > 0.004;
+_b = window.GMTAsk && GMTAsk.confirm;
+if (!_b) return [3, 2];
+return [4, GMTAsk.confirm('ما في اتصال بالنظام. أحفظ المرتجع على الجهاز؟\n\nالمبلغ التقديري: $' + est.toFixed(2) +
+(debt ? '\n⚠️ هالفاتورة عليها دين — لا ترجّع مصاري للزبون قبل ما يتنفّذ المرتجع.' : ''), { title: '↩️ مرتجع بلا إنترنت', okText: 'احفظه' })];
+case 1:
+_b = !(_d.sent());
+_d.label = 2;
+case 2:
+if (_b)
+return [2];
+id = GMTOfflineOps.newId('OFFR');
+return [4, GMTOfflineOps.add({ id: id, type: 'refund', invoice: inv, items: refundItems, refundType: refundType, selections: Object.assign({}, refundSelections), reason: reason, condition: (document.getElementById('refund-condition') || {}).value || 'ok', label: '#' + (inv.inv_number || inv.id) + ' · $' + est.toFixed(2) })];
+case 3:
+_d.sent();
+showToast('⏳ انحفظ المرتجع — لمّا يرجع النت كبّس «نفّذ المرتجع»', 'ok');
+closeRefundView(true);
+renderProds();
+return [2];
+}
+});
+});
+}
+function posOpenQueuedRefund(op) {
+return __awaiter(this, void 0, void 0, function () {
+var r, c;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0: return [4, openRefundView(op.invoice, op.items)];
+case 1:
+_b.sent();
+if (op.refundType === 'partial')
+setRefundType('partial');
+refundSelections = Object.assign({}, op.selections);
+if (op.refundType === 'partial')
+renderRefundItemsList();
+updateRefundSummary();
+r = document.getElementById('refund-reason');
+if (r)
+r.value = op.reason + ' [' + op.id + ']';
+c = document.getElementById('refund-condition');
+if (c) {
+c.value = op.condition;
+if (c.onchange)
+c.onchange();
+}
+window.__offqRefund = { id: op.id, invoiceId: op.invoice.id };
+showToast('راجع المرتجع المحفوظ وكبّس «تأكيد الإرجاع»', 'inf');
+return [2];
+}
+});
+});
+}
+document.addEventListener('gmt:pos-ready', function () {
+if (!window.GMTOfflineOps || window.__offqInit)
+return;
+window.__offqInit = true;
+GMTOfflineOps.init({ url: CONFIG.SUPABASE_URL, headers: sbHeaders, fetch: sbFetchTimeout, toast: showToast, telegram: function (m) { sendTelegram(m).catch(function () { }); }, openRefund: posOpenQueuedRefund });
+setTimeout(function () { if (branch && branch.key)
+GMTOfflineOps.warm(branch.key); }, 9000);
+});
 function confirmRefund() {
 var arguments_1 = arguments;
 return __awaiter(this, void 0, void 0, function () {
@@ -11572,8 +11800,8 @@ case 4: return [2];
 }
 function _confirmRefundInner() {
 return __awaiter(this, void 0, void 0, function () {
-var reason, refundedItems, _loop_3, refundedItems_1, refundedItems_1_1, it, state_3, e_56_1, btn, alreadyRefunded_1, _prevOk, prevR, prevInvoices, ids, prevItemsR, prevItems, e_57, capped_1, _origBranchKey, _bk_1, _bn, _origRaw, _origTotal, _ratio_1, _refundRaw, totalRefund, _debtRem, _paidNow, _freshInv, fr, rr, _38, _srcInv, _remRaw, _colPaid, _39, debtCancelled, cashBack, refundRes, savedRefundInv_1, _refundIssues, refundItemsPayload, rit, _damaged, _lossUsd_1, _noCost_1, _isAdm, lr, eL_2, _loop_4, _b, _d, item, e_58_1, okDebt, t, cur, _f, _h, _j, _o, _s, nextRem, pr, rr, _40, cr, rows, netCur, remainingRaw, share, _hasItemComm, _itemRev, reversal, orig, allApproved, cm, e_59, _rc, refundItemsText, e_60;
-var e_56, _v, e_58, _x;
+var reason, refundedItems, _loop_3, refundedItems_1, refundedItems_1_1, it, state_3, e_57_1, btn, alreadyRefunded_1, _prevOk, prevR, prevInvoices, ids, prevItemsR, prevItems, e_58, capped_1, _origBranchKey, _bk_1, _bn, _origRaw, _origTotal, _ratio_1, _refundRaw, totalRefund, _debtRem, _paidNow, _freshInv, fr, rr, _39, _srcInv, _remRaw, _colPaid, _40, debtCancelled, cashBack, refundRes, savedRefundInv_1, _refundIssues, refundItemsPayload, rit, _damaged, _lossUsd_1, _noCost_1, _isAdm, lr, eL_2, _loop_4, _b, _d, item, e_59_1, okDebt, t, cur, _f, _h, _j, _o, _s, nextRem, pr, rr, _41, cr, rows, netCur, remainingRaw, share, _hasItemComm, _itemRev, reversal, orig, allApproved, cm, e_60, _rc, refundItemsText, e_61;
+var e_57, _v, e_59, _x;
 var _y, _z;
 return __generator(this, function (_0) {
 switch (_0.label) {
@@ -11598,9 +11826,9 @@ showToast('يرجى تحديد بنود للإرجاع', 'err');
 return [2];
 }
 _loop_3 = function (it) {
-var codes, fields, j, v, _sc, appr, _41, _41, why, _42, _43;
-return __generator(this, function (_44) {
-switch (_44.label) {
+var codes, fields, j, v, _sc, appr, _42, _42, why, _43, _44;
+return __generator(this, function (_45) {
+switch (_45.label) {
 case 0:
 codes = window.GMTSerial ? GMTSerial.codesOf(it) : [];
 if (!codes.length)
@@ -11616,7 +11844,7 @@ if (it.refundQty === 1)
 fields.push({ k: 'scan', label: 'أو امسح/اكتب رقم الجهاز الراجع فعلياً (اختياري)', type: 'text', dir: 'ltr', placeholder: 'IMEI / السيريال', value: '' });
 return [4, GMTAsk.form('«' + (it.product_name || it.name || '') + '»: رجع ' + it.refundQty + ' من ' + codes.length + ' — أيّ جهاز رجع؟ (رقمه)', { title: '🔢 رقم الجهاز المرتجع', okText: 'تمام', fields: fields, submit: function (x) { var a = fields.filter(function (f) { return f.k !== 'scan'; }).map(function (f) { return x[f.k]; }); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } })];
 case 1:
-v = _44.sent();
+v = _45.sent();
 if (!v) {
 showToast('أُلغي الإرجاع — ما تحدّد رقم الجهاز', 'inf');
 return [2, { value: void 0 }];
@@ -11629,35 +11857,35 @@ it._retCodes = [codes.find(function (c) { return String(c).toUpperCase() === _sc
 return [3, 10];
 case 2:
 appr = false;
-_44.label = 3;
+_45.label = 3;
 case 3:
-_44.trys.push([3, 6, , 7]);
-_41 = window.GMTAuth && GMTAuth.ask;
-if (!_41) return [3, 5];
+_45.trys.push([3, 6, , 7]);
+_42 = window.GMTAuth && GMTAuth.ask;
+if (!_42) return [3, 5];
 return [4, GMTAuth.ask('pos', '🔒 جهاز مختلف عن الفاتورة — موافقة الإدارة')];
 case 4:
-_41 = (_44.sent());
-_44.label = 5;
+_42 = (_45.sent());
+_45.label = 5;
 case 5:
-appr = !!(_41);
+appr = !!(_42);
 return [3, 7];
 case 6:
-_41 = _44.sent();
+_42 = _45.sent();
 return [3, 7];
 case 7:
 if (!appr) {
 showToast('أُلغي الإرجاع — الجهاز الراجع مختلف عن الفاتورة ولا موافقة إدارة', 'err');
 return [2, { value: void 0 }];
 }
-_42 = String;
-_43 = window.GMTAsk;
-if (!_43) return [3, 9];
+_43 = String;
+_44 = window.GMTAsk;
+if (!_44) return [3, 9];
 return [4, GMTAsk.prompt('الرقم الراجع «' + _sc + '» غير موجود بالفاتورة (' + codes.join(' · ') + ').\nاكتب سبب قبوله (مطلوب — يُسجَّل بالسجلّ):', { title: '📝 سبب قبول جهاز مختلف' })];
 case 8:
-_43 = (_44.sent());
-_44.label = 9;
+_44 = (_45.sent());
+_45.label = 9;
 case 9:
-why = _42.apply(void 0, [(_43) || '']).trim();
+why = _43.apply(void 0, [(_44) || '']).trim();
 if (!why) {
 showToast('أُلغي الإرجاع — السبب مطلوب', 'err');
 return [2, { value: void 0 }];
@@ -11667,7 +11895,7 @@ window.GMTAudit && GMTAudit.log({ action: 'refund_device_mismatch', entity: 'inv
 }
 catch (_) { }
 it._retCodes = [];
-_44.label = 10;
+_45.label = 10;
 case 10: return [2];
 }
 });
@@ -11691,14 +11919,14 @@ refundedItems_1_1 = refundedItems_1.next();
 return [3, 2];
 case 5: return [3, 8];
 case 6:
-e_56_1 = _0.sent();
-e_56 = { error: e_56_1 };
+e_57_1 = _0.sent();
+e_57 = { error: e_57_1 };
 return [3, 8];
 case 7:
 try {
 if (refundedItems_1_1 && !refundedItems_1_1.done && (_v = refundedItems_1.return)) _v.call(refundedItems_1);
 }
-finally { if (e_56) throw e_56.error; }
+finally { if (e_57) throw e_57.error; }
 return [7];
 case 8:
 btn = document.getElementById('btn-confirm-refund');
@@ -11709,7 +11937,7 @@ btn.textContent = '⏳ جارٍ المعالجة...';
 showLoad('جارٍ التحقق من إرجاعات سابقة...');
 _0.label = 9;
 case 9:
-_0.trys.push([9, 65, 66, 67]);
+_0.trys.push([9, 67, 68, 69]);
 alreadyRefunded_1 = {};
 _prevOk = false;
 _0.label = 10;
@@ -11741,10 +11969,21 @@ _prevOk = true;
 _0.label = 17;
 case 17: return [3, 19];
 case 18:
-e_57 = _0.sent();
+e_58 = _0.sent();
 _prevOk = false;
 return [3, 19];
 case 19:
+if (!(!_prevOk && window.GMTOfflineOps)) return [3, 21];
+hideLoad();
+if (btn) {
+btn.disabled = false;
+btn.textContent = 'تأكيد الإرجاع';
+}
+return [4, posQueueRefund(refundedItems, reason)];
+case 20:
+_0.sent();
+return [2];
+case 21:
 if (!_prevOk) {
 hideLoad();
 showToast('⚠️ تعذّر التحقّق من المرتجعات السابقة لهذه الفاتورة — تأكّد من الاتصال ثمّ أعد المحاولة', 'err');
@@ -11787,38 +12026,38 @@ _ratio_1 = (_origRaw > 0 && isFinite(_origTotal)) ? Math.max(0, Math.min(1, _ori
 _refundRaw = refundedItems.reduce(function (s2, i) { return s2 + Number(i.unit_price || i.price || 0) * i.refundQty; }, 0);
 totalRefund = round2(_refundRaw * _ratio_1);
 _debtRem = 0, _paidNow = 0, _freshInv = null;
-_0.label = 20;
-case 20:
-_0.trys.push([20, 24, , 25]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=id,total,paid_amount,remaining_amount,payment_status,sale_type,cashier_name"), { headers: sbHeaders() }, 8000)];
-case 21:
-fr = _0.sent();
-if (!fr.ok) return [3, 23];
-return [4, fr.json()];
+_0.label = 22;
 case 22:
+_0.trys.push([22, 26, , 27]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=id,total,paid_amount,remaining_amount,payment_status,sale_type,cashier_name"), { headers: sbHeaders() }, 8000)];
+case 23:
+fr = _0.sent();
+if (!fr.ok) return [3, 25];
+return [4, fr.json()];
+case 24:
 rr = _0.sent();
 _freshInv = Array.isArray(rr) ? rr[0] : null;
-_0.label = 23;
-case 23: return [3, 25];
-case 24:
-_38 = _0.sent();
-return [3, 25];
-case 25:
+_0.label = 25;
+case 25: return [3, 27];
+case 26:
+_39 = _0.sent();
+return [3, 27];
+case 27:
 _srcInv = _freshInv || refundInvoice;
 _remRaw = Math.max(0, Number(_srcInv.remaining_amount) || 0);
 _colPaid = 0;
-if (!(_remRaw > 0.004)) return [3, 29];
-_0.label = 26;
-case 26:
-_0.trys.push([26, 28, , 29]);
-return [4, posCollected([refundInvoice.id])];
-case 27:
-_colPaid = (_0.sent())[String(refundInvoice.id)] || 0;
-return [3, 29];
+if (!(_remRaw > 0.004)) return [3, 31];
+_0.label = 28;
 case 28:
-_39 = _0.sent();
-throw new Error('ما قدرنا نتأكّد إذا الزبون دفع (النت ضعيف) — ما تغيّر شي، جرّب مرّة تانية');
+_0.trys.push([28, 30, , 31]);
+return [4, posCollected([refundInvoice.id])];
 case 29:
+_colPaid = (_0.sent())[String(refundInvoice.id)] || 0;
+return [3, 31];
+case 30:
+_40 = _0.sent();
+throw new Error('ما قدرنا نتأكّد إذا الزبون دفع (النت ضعيف) — ما تغيّر شي، جرّب مرّة تانية');
+case 31:
 _debtRem = round2(Math.max(0, _remRaw - _colPaid));
 _paidNow = (window.GMTCash && GMTCash.invCash) ? GMTCash.invCash(_srcInv) : ((_srcInv.paid_amount != null && isFinite(Number(_srcInv.paid_amount))) ? Number(_srcInv.paid_amount) : Number(_srcInv.total) || 0) + _colPaid;
 debtCancelled = round2(Math.min(_debtRem, totalRefund));
@@ -11842,7 +12081,7 @@ currency: String(refundInvoice.currency || '').toUpperCase() === 'SYP' ? 'SYP' :
 exchange_rate: String(refundInvoice.currency || '').toUpperCase() === 'SYP' ? (Number(refundInvoice.exchange_rate) || null) : null,
 syp_total: refundSypOf(totalRefund) ? -refundSypOf(totalRefund) : null,
 }, { keep: ['inv_number', 'branch_key', 'total'] })];
-case 30:
+case 32:
 refundRes = _0.sent();
 if (refundRes.error) {
 throw new Error('فشل حفظ فاتورة الإرجاع: ' + refundRes.error + ' — لم يُعدَّل أي مخزون أو عمولة، حاول مرة أخرى');
@@ -11868,12 +12107,12 @@ cost_price: Number(item.cost_price || 0) || null,
 total: round2(Number(item.unit_price || item.price || 0) * item.refundQty * _ratio_1),
 }); });
 return [4, sbPostAdaptive('/rest/v1/invoice_items', refundItemsPayload, { keep: ['invoice_id', 'product_id', 'qty'] })];
-case 31:
+case 33:
 rit = _0.sent();
 if (rit.error)
 _refundIssues.push('تعذّر حفظ بنود المرتجع (' + String(rit.error).slice(0, 70) + ')');
 _damaged = (document.getElementById('refund-condition') || {}).value === 'damaged';
-if (!_damaged) return [3, 35];
+if (!_damaged) return [3, 37];
 _lossUsd_1 = 0;
 _noCost_1 = [];
 refundedItems.forEach(function (it) {
@@ -11891,28 +12130,28 @@ return !!(window.GMTRole && GMTRole.isAdmin());
 catch (_) {
 return false;
 } })();
-_0.label = 32;
-case 32:
-_0.trys.push([32, 34, , 35]);
+_0.label = 34;
+case 34:
+_0.trys.push([34, 36, , 37]);
 return [4, sbPostAdaptive('/rest/v1/gmt_expenses', [GMTUtil.returnLossRow({ ref: 'فاتورة #' + (refundInvoice.inv_number || refundInvoice.id), condition: 'تالف', amount: _lossUsd_1, approved: _isAdm,
 by: (typeof getOperatorName === 'function' && getOperatorName()) || branch.name || 'نقطة البيع',
 note: refundedItems.map(function (i) { return (i.product_name || i.name || '') + ' ×' + i.refundQty; }).join(' · ') + (_noCost_1.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost_1.join('، ') : '') + ' · ' + (((_z = document.getElementById('refund-reason')) === null || _z === void 0 ? void 0 : _z.value) || '') })], { keep: ['title', 'amount', 'currency'] })];
-case 33:
+case 35:
 lr = _0.sent();
 if (lr.error)
 _refundIssues.push('تعذّر تسجيل خسارة التالف (' + String(lr.error).slice(0, 60) + ')');
 else if (_noCost_1.length)
 _refundIssues.push('خسارة التالف انسجّلت ' + _lossUsd_1.toFixed(2) + '$ — بس ' + _noCost_1.join('، ') + ' بلا كلفة معروفة (ما انحسب)');
-return [3, 35];
-case 34:
+return [3, 37];
+case 36:
 eL_2 = _0.sent();
 _refundIssues.push('تعذّر تسجيل خسارة التالف: ' + ((eL_2 && eL_2.message) || eL_2));
-return [3, 35];
-case 35:
+return [3, 37];
+case 37:
 _loop_4 = function (item) {
 var pid, res, idx;
-return __generator(this, function (_45) {
-switch (_45.label) {
+return __generator(this, function (_46) {
+switch (_46.label) {
 case 0:
 pid = item.product_id || null;
 if (!pid) {
@@ -11921,7 +12160,7 @@ return [2, "continue"];
 }
 return [4, adjustBranchStockAtomic(pid, _bk_1, item.refundQty, 'inc', NaN, { src: 'return', ref: savedRefundInv_1 && savedRefundInv_1.id })];
 case 1:
-res = _45.sent();
+res = _46.sent();
 if (res.ok) {
 idx = allProducts.findIndex(function (p) { return String(p.id) === String(pid); });
 if (idx >= 0 && _bk_1 === branch.key)
@@ -11934,88 +12173,88 @@ return [2];
 }
 });
 };
-_0.label = 36;
-case 36:
-_0.trys.push([36, 41, 42, 43]);
-_b = __values((_damaged ? [] : refundedItems)), _d = _b.next();
-_0.label = 37;
-case 37:
-if (!!_d.done) return [3, 40];
-item = _d.value;
-return [5, _loop_4(item)];
+_0.label = 38;
 case 38:
-_0.sent();
+_0.trys.push([38, 43, 44, 45]);
+_b = __values((_damaged ? [] : refundedItems)), _d = _b.next();
 _0.label = 39;
 case 39:
-_d = _b.next();
-return [3, 37];
-case 40: return [3, 43];
+if (!!_d.done) return [3, 42];
+item = _d.value;
+return [5, _loop_4(item)];
+case 40:
+_0.sent();
+_0.label = 41;
 case 41:
-e_58_1 = _0.sent();
-e_58 = { error: e_58_1 };
-return [3, 43];
-case 42:
+_d = _b.next();
+return [3, 39];
+case 42: return [3, 45];
+case 43:
+e_59_1 = _0.sent();
+e_59 = { error: e_59_1 };
+return [3, 45];
+case 44:
 try {
 if (_d && !_d.done && (_x = _b.return)) _x.call(_b);
 }
-finally { if (e_58) throw e_58.error; }
+finally { if (e_59) throw e_59.error; }
 return [7];
-case 43:
-if (!(debtCancelled > 0)) return [3, 56];
+case 45:
+if (!(debtCancelled > 0)) return [3, 58];
 okDebt = false;
 t = 0;
-_0.label = 44;
-case 44:
-if (!(t < 3 && !okDebt)) return [3, 55];
-_0.label = 45;
-case 45:
-_0.trys.push([45, 53, , 54]);
-if (!(t === 0)) return [3, 46];
-_f = _remRaw;
-return [3, 49];
+_0.label = 46;
 case 46:
+if (!(t < 3 && !okDebt)) return [3, 57];
+_0.label = 47;
+case 47:
+_0.trys.push([47, 55, , 56]);
+if (!(t === 0)) return [3, 48];
+_f = _remRaw;
+return [3, 51];
+case 48:
 _j = (_h = Math).max;
 _o = [0];
 _s = Number;
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=remaining_amount"), { headers: sbHeaders() }, 8000)];
-case 47: return [4, (_0.sent()).json()];
-case 48:
+case 49: return [4, (_0.sent()).json()];
+case 50:
 _f = _j.apply(_h, _o.concat([_s.apply(void 0, [((_0.sent())[0] || {}).remaining_amount]) || 0]));
-_0.label = 49;
-case 49:
+_0.label = 51;
+case 51:
 cur = _f;
 nextRem = round2(Math.max(0, cur - Math.min(cur, debtCancelled)));
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&remaining_amount=eq.").concat(cur), {
 method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=representation' }),
 body: JSON.stringify({ remaining_amount: nextRem, payment_status: nextRem <= 0.004 ? 'paid' : (_paidNow > 0.004 ? 'partial' : 'unpaid') })
 }, 8000)];
-case 50:
+case 52:
 pr = _0.sent();
-if (!pr.ok) return [3, 52];
+if (!pr.ok) return [3, 54];
 return [4, pr.json().catch(function () { return []; })];
-case 51:
+case 53:
 rr = _0.sent();
 okDebt = Array.isArray(rr) && rr.length > 0;
-_0.label = 52;
-case 52: return [3, 54];
-case 53:
-_40 = _0.sent();
-return [3, 54];
-case 54:
-t++;
-return [3, 44];
+_0.label = 54;
+case 54: return [3, 56];
 case 55:
+_41 = _0.sent();
+return [3, 56];
+case 56:
+t++;
+return [3, 46];
+case 57:
 if (!okDebt)
 _refundIssues.push('لم يُخفَّض دين الفاتورة الأصلية (' + debtCancelled.toFixed(2) + '$) — عدّله من تحصيل الديون');
-_0.label = 56;
-case 56:
-_0.trys.push([56, 63, , 64]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_commissions?invoice_id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=amount,approved,paid,cashier_name,created_by"), { headers: sbHeaders() }, 8000)];
-case 57:
-cr = _0.sent();
-if (!cr.ok) return [3, 61];
-return [4, cr.json()];
+_0.label = 58;
 case 58:
+_0.trys.push([58, 65, , 66]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_commissions?invoice_id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=amount,approved,paid,cashier_name,created_by"), { headers: sbHeaders() }, 8000)];
+case 59:
+cr = _0.sent();
+if (!cr.ok) return [3, 63];
+return [4, cr.json()];
+case 60:
 rows = _0.sent();
 netCur = (rows || []).reduce(function (s2, r) { return s2 + (Number(r.amount) || 0); }, 0);
 remainingRaw = (refundItems || []).reduce(function (s2, i) {
@@ -12028,7 +12267,7 @@ _hasItemComm = refundedItems.every(function (i) { return i.commission != null &&
 _itemRev = _hasItemComm ? refundedItems.reduce(function (s2, i) { return s2 + Number(i.commission) * i.refundQty; }, 0) : null;
 reversal = round2(_itemRev != null && !(rows || []).some(function (r) { return r.created_by === 'admin'; })
 ? Math.max(0, Math.min(netCur, _itemRev)) : netCur * share);
-if (!(reversal > 0.004)) return [3, 60];
+if (!(reversal > 0.004)) return [3, 62];
 orig = (rows || []).find(function (r) { return r.cashier_name; }) || {};
 allApproved = (rows || []).length > 0 && (rows || []).every(function (r) { return r.approved === true; });
 return [4, postCommOnce([{
@@ -12042,21 +12281,21 @@ paid: false,
 approved: allApproved,
 created_by: 'auto_refund_reversal',
 }], ['invoice_id', 'amount'])];
-case 59:
+case 61:
 cm = _0.sent();
 if (!cm.ok)
 _refundIssues.push('تعذّر تسجيل عكس العمولة (' + String(cm.error).slice(0, 60) + ')');
-_0.label = 60;
-case 60: return [3, 62];
-case 61:
-_refundIssues.push('تعذّر قراءة عمولة الفاتورة الأصلية لعكسها');
 _0.label = 62;
 case 62: return [3, 64];
 case 63:
-e_59 = _0.sent();
-_refundIssues.push('تعذّر عكس العمولة: ' + ((e_59 && e_59.message) || e_59));
-return [3, 64];
-case 64:
+_refundIssues.push('تعذّر قراءة عمولة الفاتورة الأصلية لعكسها');
+_0.label = 64;
+case 64: return [3, 66];
+case 65:
+e_60 = _0.sent();
+_refundIssues.push('تعذّر عكس العمولة: ' + ((e_60 && e_60.message) || e_60));
+return [3, 66];
+case 66:
 if (_refundIssues.length) {
 try {
 GMTAsk.alert('تمّ الإرجاع لكن:\n\n• ' + _refundIssues.join('\n• ') + '\n\nراجع الفاتورة R-' + (refundInvoice.inv_number || '') + ' وصحّح يدوياً.', { title: 'المرتجع يحتاج مراجعة' });
@@ -12073,6 +12312,10 @@ hideLoad();
 window.__lastRefund = { syp: refundSypOf(totalRefund) || 0, at: Date.now(), refundNo: (savedRefundInv_1 && savedRefundInv_1.inv_number) || '', refundId: savedRefundInv_1 && savedRefundInv_1.id, origNo: refundInvoice.inv_number || refundInvoice.id,
 origId: refundInvoice.id, credit: cashBack, debt: debtCancelled, total: totalRefund, customer: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '',
 items: refundedItems.map(function (i) { return (i.product_name || i.name || '—') + ' ×' + i.refundQty; }), damaged: _damaged };
+if (window.__offqRefund && String(window.__offqRefund.invoiceId) === String(refundInvoice.id)) {
+GMTOfflineOps.remove(window.__offqRefund.id).catch(function () { });
+window.__offqRefund = null;
+}
 showToast('✅ تم تنفيذ الإرجاع بنجاح — المبلغ: $' + totalRefund.toFixed(2), 'ok');
 try {
 if (window.__gmtAfterRefund)
@@ -12099,19 +12342,19 @@ closeRefundView(true);
 renderProds();
 if (!window.__refundFromExchange)
 _showRefundDone(window.__lastRefund || {}, totalRefund);
-return [3, 67];
-case 65:
-e_60 = _0.sent();
+return [3, 69];
+case 67:
+e_61 = _0.sent();
 hideLoad();
-showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_60) : e_60.message), 'err');
-return [3, 67];
-case 66:
+showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_61) : e_61.message), 'err');
+return [3, 69];
+case 68:
 if (btn) {
 btn.disabled = false;
 btn.textContent = 'تأكيد الإرجاع';
 }
 return [7];
-case 67: return [2];
+case 69: return [2];
 }
 });
 });
@@ -12760,7 +13003,7 @@ return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\"\n        style=
 }
 return "<div class=\"prod-card".concat(inCart ? ' sel' : '', "\" style=\"").concat(cardStyle, ";position:relative;\"\n      onclick=\"openProductDetail('").concat(p.id, "')\">\n      <div class=\"prod-check\"><svg viewBox=\"0 0 24 24\"><polyline points=\"20 6 9 17 4 12\"/></svg></div>\n      ").concat(badge, "\n      ").concat(imgSrc(p)
 ? "<div class=\"prod-icon\"><img src=\"".concat(escH(imgSrc(p)), "\" alt=\"").concat(escH(p.name), "\" onerror=\"this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>'\"></div>")
-: "<div class=\"prod-icon-ph\"><span class=\"ph-cam\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-2h6l2 2h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>", "\n      <div class=\"prod-name\">").concat(escH(p.name), "</div>").concat(heldTag, "\n      <div class=\"prod-price\">\n        ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>', "\n      </div>\n      ").concat(wholesale > 0 ? "<div class=\"prod-ws-tag\">\u062C\u0645\u0644\u0629: ".concat(posPriceTxt(wholesale, p.id).replace(/<[^>]+>/g, ''), "</div>") : '', "\n      ").concat(addBtn, "\n    </div>");
+: "<div class=\"prod-icon-ph\"><span class=\"ph-cam\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l2-2h6l2 2h3v11H4z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg><small>\u0645\u0643\u0627\u0646 \u0627\u0644\u0635\u0648\u0631\u0629</small></span></div>", "\n      <div class=\"prod-name\">").concat(escH(p.name), "</div>").concat(heldTag, "\n      <div class=\"prod-price\">\n        ").concat(retail > 0 ? posPriceTxt(retail, p.id) : '<span class="unit">بدون سعر</span>', "\n      </div>\n      ").concat(addBtn, "\n    </div>");
 });
 var FIRST = 90, STEP = 240;
 var _ids = list.map(function (p) { return String(p.id); });
@@ -12852,7 +13095,7 @@ offerAddSplit(p, items);
 });
 }
 function offerAddSplit(p, items) {
-var e_61, _b;
+var e_62, _b;
 try {
 for (var items_2 = __values(items), items_2_1 = items_2.next(); !items_2_1.done; items_2_1 = items_2.next()) {
 var x = items_2_1.value;
@@ -12863,12 +13106,12 @@ return;
 }
 }
 }
-catch (e_61_1) { e_61 = { error: e_61_1 }; }
+catch (e_62_1) { e_62 = { error: e_62_1 }; }
 finally {
 try {
 if (items_2_1 && !items_2_1.done && (_b = items_2.return)) _b.call(items_2);
 }
-finally { if (e_61) throw e_61.error; }
+finally { if (e_62) throw e_62.error; }
 }
 var total = Number(p.price) || 0;
 var base = items.reduce(function (s, x) { return s + (Number(x.prod.price) || 0) * (Number(x.oi.qty) || 1); }, 0) || items.length;
@@ -13173,7 +13416,7 @@ function posAvailMax(p) { return posHeldOf(p.id) ? Math.max(1, posAvail(p)) : (N
 function posFrozenMsg(p) { var h = posHeldOf(p.id); return h ? '🧊 «' + p.name + '»: مجمّد عند ناس ' + h.n + ' (' + h.who.join(' · ') + ') — الباقي للبيع ' + (posAvail(p) || 0) + '. إذا انباعت إله سجّلها من «الودائع ⇐ انباعت»' : ''; }
 function posLoadHeld() {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, m_1, same, _42;
+var r, rows, m_1, same, _43;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -13199,7 +13442,7 @@ if (!same)
 renderProds();
 return [3, 4];
 case 3:
-_42 = _b.sent();
+_43 = _b.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -13353,7 +13596,7 @@ var comm = noCommissionMode() ? 0 : (margin > 0 ? margin * commissionRate() : 0)
 var inputCls = blockedByNetCost ? 'price-error' : warnNoCommission ? 'price-warn' : '';
 return "<div class=\"ptable-row pr2\" style=\"grid-template-columns:1fr 70px 110px 70px 70px 36px;\">\n      <div class=\"pt-product\">\n        <div class=\"pt-icon\">\n          ".concat(imgSrc(item.prod)
 ? "<img src=\"".concat(escH(imgSrc(item.prod)), "\" style=\"width:100%;height:100%;object-fit:cover;\" onerror=\"this.outerHTML='<span class=pt-noimg></span>'\">")
-: '<span class="pt-noimg"></span>', "\n        </div>\n        <div class=\"pt-name\">").concat(escH(item.prod.name)).concat(posSerialChip(item), "</div>\n      </div>\n      <div class=\"pt-q\">\n        <span class=\"pt-mini\">\u0627\u0644\u0643\u0645\u064A\u0629</span>\n        <div class=\"pt-step pt-qs\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0646\u0642\u0651\u0635 \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input\" type=\"number\" min=\"1\" max=\"").concat(posAvailMax(item.prod), "\" value=\"").concat(item.qty, "\" id=\"cart-qinput-").concat(item.prod.id, "\" aria-label=\"\u0627\u0644\u0643\u0645\u064A\u0629\"\n          onfocus=\"this.select()\" oninput=\"updQtyCart('").concat(item.prod.id, "',this.value)\" onchange=\"cartQtyShow('").concat(item.prod.id, "')\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0632\u064A\u062F \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n      </div>\n      <div class=\"pt-p\">\n        <span class=\"pt-mini pt-plbl\">\u0633\u0639\u0631 \u0627\u0644\u0642\u0637\u0639\u0629 $</span>\n        <div class=\"pt-step\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u062E\u0641\u0636 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input ").concat(inputCls, "\" type=\"number\" min=\"0.01\" step=\"0.01\" value=\"").concat(price, "\"\n          id=\"cart-pinput-").concat(item.prod.id, "\"\n          onfocus=\"this.select()\"\n          oninput=\"updPriceCart('").concat(item.prod.id, "',this.value)\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0631\u0641\u0639 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n        <span class=\"pt-mini ws\">\u062C\u0645\u0644\u0629 ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "</span>\n        <span class=\"pt-mini cost\">\u0643\u0644\u0641\u0629 ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "</span>\n      </div>\n      <div class=\"pt-total pt-ws\" style=\"font-size:11px;color:").concat(wholesale > 0 ? '#1D4ED8' : 'var(--text3)', ";\">\n        ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-total pt-cost\" style=\"font-size:11px;color:").concat(netCost > 0 ? 'var(--danger)' : 'var(--text3)', ";\">\n        ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-del\">\n        <button title=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" aria-label=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" class=\"del-btn\" onclick=\"removeProd('").concat(item.prod.id, "')\">\n          <svg width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg>\n        </button>\n      </div>\n      <div class=\"pt-foot\"><div class=\"pt-sum\" id=\"cart-ptotal-").concat(item.prod.id, "\">").concat(_cartSum(item), "</div>\n      <div id=\"cart-hint-").concat(item.prod.id, "\" style=\"grid-column:1/-1;\">\n      ").concat(blockedByNetCost ? "\n        <div class=\"pt-ws-hint\" style=\"background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;\">\n          \u0627\u0644\u0628\u064A\u0639 \u0645\u0645\u0646\u0648\u0639 \u2014 \u0627\u0644\u0633\u0639\u0631 ($".concat(price.toFixed(2), ") \u0623\u0642\u0644 \u0645\u0646 \u0623\u0648 \u064A\u0633\u0627\u0648\u064A \u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0644\u0628\u064A\u0639 ($").concat(netCost.toFixed(2), ")\n        </div>") : '', "\n      ").concat(warnNoCommission ? "\n        <div class=\"pt-ws-hint warn\" style=\"background:#fff7ed;border-color:#f97316;color:#9a3412;\">\n          \u0623\u0646\u062A \u062A\u0628\u064A\u0639 \u0628\u062F\u0648\u0646 \u062A\u062D\u0642\u064A\u0642 \u0639\u0645\u0648\u0644\u0629 \u2014 \u0627\u0644\u0633\u0639\u0631 \u0623\u0642\u0644 \u0645\u0646 \u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629 ($".concat(wholesale.toFixed(2), ")<br>\n          <span style=\"font-size:11px;font-weight:700;line-height:1.5;\">\n            \u2022 \u0644\u0646 \u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0639\u0645\u0648\u0644\u0629 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629<br>\n            \u2022 \u0627\u0644\u0625\u062F\u0627\u0631\u0629 \u0642\u062F \u0644\u0627 \u062A\u062A\u062D\u0645\u0644 \u0641\u0631\u0642 \u0627\u0644\u0633\u0639\u0631<br>\n            \u2022 \u0642\u062F \u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0641\u0631\u0648\u0642\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F\u0643\n          </span>\n        </div>") : '', "\n      ").concat(!blockedByNetCost && !warnNoCommission && comm > 0 ? "\n        <div class=\"pt-ws-hint ".concat(margin >= 5 ? 'profit-good' : 'profit-weak', "\">\u0639\u0645\u0648\u0644\u062A\u0643: $").concat((comm * item.qty).toFixed(2), "</div>") : '', "\n      </div></div>\n    </div>");
+: '<span class="pt-noimg"></span>', "\n        </div>\n        <div class=\"pt-name\">").concat(escH(item.prod.name)).concat(posSerialChip(item), "</div>\n      </div>\n      <div class=\"pt-q\">\n        <span class=\"pt-mini\">\u0627\u0644\u0643\u0645\u064A\u0629</span>\n        <div class=\"pt-step pt-qs\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0646\u0642\u0651\u0635 \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input\" type=\"number\" min=\"1\" max=\"").concat(posAvailMax(item.prod), "\" value=\"").concat(item.qty, "\" id=\"cart-qinput-").concat(item.prod.id, "\" aria-label=\"\u0627\u0644\u0643\u0645\u064A\u0629\"\n          onfocus=\"this.select()\" oninput=\"updQtyCart('").concat(item.prod.id, "',this.value)\" onchange=\"cartQtyShow('").concat(item.prod.id, "')\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0632\u064A\u062F \u0642\u0637\u0639\u0629\" onclick=\"stepQtyCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n      </div>\n      <div class=\"pt-p\">\n        <span class=\"pt-mini pt-plbl\">\u0633\u0639\u0631 \u0627\u0644\u0642\u0637\u0639\u0629 $</span>\n        <div class=\"pt-step\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u062E\u0641\u0636 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',-1)\">\u2212</button>\n        <input class=\"num-input ").concat(inputCls, "\" type=\"number\" min=\"0.01\" step=\"0.01\" value=\"").concat(price, "\"\n          id=\"cart-pinput-").concat(item.prod.id, "\"\n          onfocus=\"this.select()\"\n          oninput=\"updPriceCart('").concat(item.prod.id, "',this.value)\">\n          <button type=\"button\" class=\"pt-sb\" aria-label=\"\u0631\u0641\u0639 \u0627\u0644\u0633\u0639\u0631\" onclick=\"stepPriceCart('").concat(item.prod.id, "',1)\">+</button>\n        </div>\n        <span class=\"pt-mini ws\">\u062C\u0645\u0644\u0629 ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "</span>\n        <span class=\"pt-mini cost\">\u0627\u0644\u0623\u062F\u0646\u0649 ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "</span>\n      </div>\n      <div class=\"pt-total pt-ws\" style=\"font-size:11px;color:").concat(wholesale > 0 ? '#1D4ED8' : 'var(--text3)', ";\">\n        ").concat(wholesale > 0 ? '$' + wholesale.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-total pt-cost\" style=\"font-size:11px;color:").concat(netCost > 0 ? 'var(--danger)' : 'var(--text3)', ";\">\n        ").concat(netCost > 0 ? '$' + netCost.toFixed(2) : '—', "\n      </div>\n      <div class=\"pt-del\">\n        <button title=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" aria-label=\"\u0625\u0632\u0627\u0644\u0629 \u0645\u0646 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629\" class=\"del-btn\" onclick=\"removeProd('").concat(item.prod.id, "')\">\n          <svg width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2\"/></svg>\n        </button>\n      </div>\n      <div class=\"pt-foot\"><div class=\"pt-sum\" id=\"cart-ptotal-").concat(item.prod.id, "\">").concat(_cartSum(item), "</div>\n      <div id=\"cart-hint-").concat(item.prod.id, "\" style=\"grid-column:1/-1;\">\n      ").concat(blockedByNetCost ? "\n        <div class=\"pt-ws-hint\" style=\"background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;\">\n          \u0627\u0644\u0628\u064A\u0639 \u0645\u0645\u0646\u0648\u0639 \u2014 \u0627\u0644\u0633\u0639\u0631 ($".concat(price.toFixed(2), ") \u0623\u0642\u0644 \u0645\u0646 \u0623\u0648 \u064A\u0633\u0627\u0648\u064A \u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0644\u0628\u064A\u0639 ($").concat(netCost.toFixed(2), ")\n        </div>") : '', "\n      ").concat(warnNoCommission ? "\n        <div class=\"pt-ws-hint warn\" style=\"background:#fff7ed;border-color:#f97316;color:#9a3412;\">\n          \u0623\u0646\u062A \u062A\u0628\u064A\u0639 \u0628\u062F\u0648\u0646 \u062A\u062D\u0642\u064A\u0642 \u0639\u0645\u0648\u0644\u0629 \u2014 \u0627\u0644\u0633\u0639\u0631 \u0623\u0642\u0644 \u0645\u0646 \u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629 ($".concat(wholesale.toFixed(2), ")<br>\n          <span style=\"font-size:11px;font-weight:700;line-height:1.5;\">\n            \u2022 \u0644\u0646 \u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0639\u0645\u0648\u0644\u0629 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629<br>\n            \u2022 \u0627\u0644\u0625\u062F\u0627\u0631\u0629 \u0642\u062F \u0644\u0627 \u062A\u062A\u062D\u0645\u0644 \u0641\u0631\u0642 \u0627\u0644\u0633\u0639\u0631<br>\n            \u2022 \u0642\u062F \u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0641\u0631\u0648\u0642\u0627\u062A \u0645\u0646 \u0631\u0635\u064A\u062F\u0643\n          </span>\n        </div>") : '', "\n      ").concat(!blockedByNetCost && !warnNoCommission && comm > 0 ? "\n        <div class=\"pt-ws-hint ".concat(margin >= 5 ? 'profit-good' : 'profit-weak', "\">\u0639\u0645\u0648\u0644\u062A\u0643: $").concat((comm * item.qty).toFixed(2), "</div>") : '', "\n      </div></div>\n    </div>");
 }).join('');
 syncCartTotal();
 }
@@ -13585,7 +13828,7 @@ paintActingComm();
 }
 window.paintActingComm = paintActingComm;
 function validateCheckout() {
-var e_62, _b;
+var e_63, _b;
 var _d, _f, _h, _j, _o;
 var custName = (_d = document.getElementById('custName')) === null || _d === void 0 ? void 0 : _d.value.trim();
 var custPhone = (_f = document.getElementById('custPhone')) === null || _f === void 0 ? void 0 : _f.value.trim();
@@ -13652,12 +13895,12 @@ return;
 }
 }
 }
-catch (e_62_1) { e_62 = { error: e_62_1 }; }
+catch (e_63_1) { e_63 = { error: e_63_1 }; }
 finally {
 try {
 if (_v && !_v.done && (_b = _s.return)) _b.call(_s);
 }
-finally { if (e_62) throw e_62.error; }
+finally { if (e_63) throw e_63.error; }
 }
 renderInvItemsRows();
 renderLiveA4();
@@ -13823,8 +14066,8 @@ return '<div style="font-size:10px;color:#475569;direction:ltr;text-align:right"
 }
 function posSerialCheck(code, pid) {
 return __awaiter(this, void 0, void 0, function () {
-var _b, _d, it, u, r, x, _43;
-var e_63, _f;
+var _b, _d, it, u, r, x, _44;
+var e_64, _f;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0:
@@ -13835,12 +14078,12 @@ if ((it.serials || []).some(function (x) { return x.code === code; }))
 return [2, { ok: false, dup: true, why: 'الرقم مُدخَل مسبقاً في هذه الفاتورة' + (it.key !== String(pid) ? ' (لمنتجٍ آخر: ' + it.prod.name + ')' : '') }];
 }
 }
-catch (e_63_1) { e_63 = { error: e_63_1 }; }
+catch (e_64_1) { e_64 = { error: e_64_1 }; }
 finally {
 try {
 if (_d && !_d.done && (_f = _b.return)) _f.call(_b);
 }
-finally { if (e_63) throw e_63.error; }
+finally { if (e_64) throw e_64.error; }
 }
 {
 u = posSerialUnit(pid);
@@ -13864,7 +14107,7 @@ return [2, { ok: false, dup: true, why: 'الرقم مسجَّل لمنتجٍ آ
 _h.label = 4;
 case 4: return [3, 6];
 case 5:
-_43 = _h.sent();
+_44 = _h.sent();
 return [3, 6];
 case 6: return [2, { ok: true }];
 }
@@ -14047,8 +14290,8 @@ setTimeout(function () { return inp.focus(); }, 50);
 }
 function posSerialRegister(items, inv) {
 return __awaiter(this, void 0, void 0, function () {
-var H, now, by, items_3, items_3_1, i, _b, _d, s, ev, g, ex, _f, row, r, _h, e_64_1, e_65_1;
-var e_65, _j, e_64, _o;
+var H, now, by, items_3, items_3_1, i, _b, _d, s, ev, g, ex, _f, row, r, _h, e_65_1, e_66_1;
+var e_66, _j, e_65, _o;
 return __generator(this, function (_s) {
 switch (_s.label) {
 case 0:
@@ -14064,7 +14307,7 @@ i = items_3_1.value;
 _s.label = 3;
 case 3:
 _s.trys.push([3, 15, 16, 17]);
-_b = (e_64 = void 0, __values((i.serials || []))), _d = _b.next();
+_b = (e_65 = void 0, __values((i.serials || []))), _d = _b.next();
 _s.label = 4;
 case 4:
 if (!!_d.done) return [3, 14];
@@ -14103,28 +14346,28 @@ _d = _b.next();
 return [3, 4];
 case 14: return [3, 17];
 case 15:
-e_64_1 = _s.sent();
-e_64 = { error: e_64_1 };
+e_65_1 = _s.sent();
+e_65 = { error: e_65_1 };
 return [3, 17];
 case 16:
 try {
 if (_d && !_d.done && (_o = _b.return)) _o.call(_b);
 }
-finally { if (e_64) throw e_64.error; }
+finally { if (e_65) throw e_65.error; }
 return [7];
 case 17:
 items_3_1 = items_3.next();
 return [3, 2];
 case 18: return [3, 21];
 case 19:
-e_65_1 = _s.sent();
-e_65 = { error: e_65_1 };
+e_66_1 = _s.sent();
+e_66 = { error: e_66_1 };
 return [3, 21];
 case 20:
 try {
 if (items_3_1 && !items_3_1.done && (_j = items_3.return)) _j.call(items_3);
 }
-finally { if (e_65) throw e_65.error; }
+finally { if (e_66) throw e_66.error; }
 return [7];
 case 21: return [2];
 }
@@ -14134,7 +14377,7 @@ case 21: return [2];
 var _posRegulars = null, _posAcctKey = '';
 function posCustAcct() {
 return __awaiter(this, void 0, void 0, function () {
-var box, ph, k, r, _b, c, bal, lim, over, _44;
+var box, ph, k, r, _b, c, bal, lim, over, _45;
 var _d;
 return __generator(this, function (_f) {
 switch (_f.label) {
@@ -14191,7 +14434,7 @@ box.style.color = over ? '#b91c1c' : '#14532d';
 box.textContent = '⭐ عميل دائم «' + (c.name || '') + '» · عليه ' + (bal == null ? '؟' : bal.toFixed(2) + '$') + (lim != null ? ' · حدّ الدين ' + lim.toFixed(2) + '$' : '') + (over ? ' ⚠️ تجاوز حدّه — راجع الأدمن قبل البيع بالآجل' : '');
 return [3, 9];
 case 8:
-_44 = _f.sent();
+_45 = _f.sent();
 box.style.display = 'none';
 return [3, 9];
 case 9: return [2];
@@ -14534,7 +14777,7 @@ var results = document.getElementById('order-search-results');
 if (!results)
 return;
 _orderSearchTimer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-var filter, r, ordersList, _b, e_66;
+var filter, r, ordersList, _b, e_67;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -14571,7 +14814,7 @@ return "\n        <div onclick=\"selectExistingOrder('".concat(escH(o.id), "')\"
 results.style.display = '';
 return [3, 6];
 case 5:
-e_66 = _d.sent();
+e_67 = _d.sent();
 results.style.display = 'none';
 return [3, 6];
 case 6: return [2];
@@ -14780,7 +15023,7 @@ showToast('ℹ️ هالعرض صار فاتورة قبل' + (q.invoice_number ?
 window.posFillFromQuote = posFillFromQuote;
 function posImportQuote() {
 return __awaiter(this, void 0, void 0, function () {
-var rows, e_67, old, _gmtM_SH_D04w_3, w, e;
+var rows, e_68, old, _gmtM_SH_D04w_3, w, e;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -14797,8 +15040,8 @@ case 2:
 rows = _b.sent();
 return [3, 4];
 case 3:
-e_67 = _b.sent();
-showToast('⚠️ تعذّر جلب العروض: ' + (window.GMTApiErr ? GMTApiErr.say(e_67) : e_67.message), 'err');
+e_68 = _b.sent();
+showToast('⚠️ تعذّر جلب العروض: ' + (window.GMTApiErr ? GMTApiErr.say(e_68) : e_68.message), 'err');
 return [2];
 case 4:
 if (!rows.length) {
@@ -14842,6 +15085,52 @@ return [2];
 });
 }
 window.posImportQuote = posImportQuote;
+var _posQuoteWin = null;
+function posQuoteInside() {
+if (!window.GMTModal)
+return true;
+var fr = document.createElement('iframe');
+fr.src = 'quote.html?embed=1';
+fr.title = 'عرض سعر';
+fr.id = 'pos-quote-frame';
+fr.style.cssText = 'display:block;width:100%;height:calc(100dvh - 96px);min-height:320px;border:0;border-radius:12px;background:#fff';
+_posQuoteWin = GMTModal.open({ id: 'pos-quote-in', title: 'عرض سعر', size: 'full', body: fr });
+return false;
+}
+window.posQuoteInside = posQuoteInside;
+window.addEventListener('message', function (e) { return __awaiter(void 0, void 0, void 0, function () {
+var fr, ref, q, er_1;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+fr = document.getElementById('pos-quote-frame');
+if (e.origin !== location.origin || !fr || e.source !== fr.contentWindow || !e.data || e.data.gmt !== 'quote-to-cart' || !e.data.ref)
+return [2];
+ref = String(e.data.ref);
+try {
+_posQuoteWin.close();
+}
+catch (_) { }
+_b.label = 1;
+case 1:
+_b.trys.push([1, 3, , 4]);
+return [4, GMTQuotes.get(ref)];
+case 2:
+q = _b.sent();
+if (!q) {
+showToast('⚠️ عرض السعر ' + ref + ' مو موجود', 'err');
+return [2];
+}
+posFillFromQuote(q);
+return [3, 4];
+case 3:
+er_1 = _b.sent();
+showToast('⚠️ تعذّر فتح عرض السعر: ' + (window.GMTApiErr ? GMTApiErr.say(er_1) : er_1.message), 'err');
+return [3, 4];
+case 4: return [2];
+}
+});
+}); });
 (function () {
 var _this = this;
 var ref = null;
@@ -14860,7 +15149,7 @@ if (!ref)
 return;
 var tries = 0;
 var tick = function () { return __awaiter(_this, void 0, void 0, function () {
-var q, e_68;
+var q, e_69;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -14886,8 +15175,8 @@ return [2];
 posFillFromQuote(q);
 return [3, 4];
 case 3:
-e_68 = _b.sent();
-showToast('⚠️ تعذّر فتح عرض السعر: ' + (window.GMTApiErr ? GMTApiErr.say(e_68) : e_68.message), 'err');
+e_69 = _b.sent();
+showToast('⚠️ تعذّر فتح عرض السعر: ' + (window.GMTApiErr ? GMTApiErr.say(e_69) : e_69.message), 'err');
 return [3, 4];
 case 4: return [2];
 }
@@ -14897,7 +15186,7 @@ setTimeout(tick, 300);
 })();
 function linkExistingOrderToInvoice(orderId, invoiceId, invNumber) {
 return __awaiter(this, void 0, void 0, function () {
-var checkR, rows, existing, existingInv, invNumStr, r, e_69;
+var checkR, rows, existing, existingInv, invNumStr, r, e_70;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -14938,9 +15227,9 @@ if (!r.ok)
 throw new Error('HTTP ' + r.status);
 return [2, true];
 case 5:
-e_69 = _b.sent();
-console.warn('فشل ربط الأوردر بالفاتورة:', e_69.message);
-throw e_69;
+e_70 = _b.sent();
+console.warn('فشل ربط الأوردر بالفاتورة:', e_70.message);
+throw e_70;
 case 6: return [2];
 }
 });
@@ -14949,7 +15238,7 @@ case 6: return [2];
 window.linkExistingOrderToInvoice = linkExistingOrderToInvoice;
 function createOrderFromInvoice(invoice, items, total) {
 return __awaiter(this, void 0, void 0, function () {
-var name, phone, address, company, notes, itemsJson, productSummary, totalQty, payload, r, rows, e_70;
+var name, phone, address, company, notes, itemsJson, productSummary, totalQty, payload, r, rows, e_71;
 var _b, _d, _f, _h, _j, _o;
 return __generator(this, function (_s) {
 switch (_s.label) {
@@ -14979,8 +15268,8 @@ case 2:
 rows = _s.sent();
 return [2, Array.isArray(rows) ? rows[0] : rows];
 case 3:
-e_70 = _s.sent();
-console.warn('فشل إنشاء أوردر تلقائي من الفاتورة:', e_70.message);
+e_71 = _s.sent();
+console.warn('فشل إنشاء أوردر تلقائي من الفاتورة:', e_71.message);
 return [2, null];
 case 4: return [2];
 }
@@ -15000,7 +15289,7 @@ return 'pos-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice
 }
 function findInvoiceByRef(ref) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, _45;
+var r, rows, _46;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -15019,7 +15308,7 @@ case 3:
 rows = _b.sent();
 return [2, (Array.isArray(rows) && rows[0]) || null];
 case 4:
-_45 = _b.sent();
+_46 = _b.sent();
 return [2, null];
 case 5: return [2];
 }
@@ -15093,11 +15382,11 @@ case 4: return [2];
 }
 function _saveAndFinishInner() {
 return __awaiter(this, void 0, void 0, function () {
-var items, _over, _ph, _b, e_71, _cn, _cp, _cr, e_72, items_4, items_4_1, item, _q, _itOffer, _avail, _g, _nc, _sb, _cb, _pre, _rawPP, _ppv, saveBtn, confirmBtn, realInvNum, _46, _couponClaimed, _invoiceCreated, _claimedCode, _orderClaimedId, _offlinePack, _stagesDone, _progress, _ctSave_1, _rawTotal, _linkedOrderDiscount, _couponDisc, _couponCode, _totalDiscount, grandTotal, itemsCount, now, _effPrice_1, hasBelowWholesale, offerShortageNote, offerCartItems, allComponentIds, compR, compData, compById_1, shortages_1, e_73, hasOfferShortage, _custNotesRaw, _prepaidChannel, _paidExternal, _prepaidNote, _pp, _w, _ch, _actCommAmt_1, _actNote, _exchNote, _notesParts, _notesWithOfferFlag, _partialPaid, _remaining, _payStatus, _issues, _invPayload, _isTrainingInvoice, _noCommItems_1, _unknownOffers_1, _cl0_1, _itemRows, _orderLinked0, _awaiting, _commRows0, items_5, items_5_1, item, wholesale, eff, margin, _base_1, oc, cl, _ce, _cs, invRes, _ex, _d, _prev, _e, _k, _fresh, _47, _droppedInv, _crit, invoice_1, _un, itemsPayload, itRes, _gone, dr, rows, _e_4, _se_1, _droppedIt, freshIds, freshStock_1, fr, frData, e_74, stockErrors, oversold, _stockMap, _itemRows_1, _itemRows_1_1, r, k, cur, _loop_5, _f, _h, sm, e_75_1, _orderLinked, cRes, ce_2, _mark, _e_5, couponEl, statusEl, _tgItems_1, _tgTotal_1, _tgInvNum_1, _tgBranch_1, _tgSeller_1, _tgSaleType_1, _tgCoupon_1, _tgDisc_1, _qr_1, _linkedOrderRef_1, _custNameVal, _custPhoneVal, belowItems, belowList, e_76, _48, _49, _ri, _same, _ctOffline, grandTotal, itemsList, stockUpdates;
-var e_77, _j, e_78, _o, e_79, _s, e_75, _v;
-var _x, _y, _z, _0, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61;
-return __generator(this, function (_62) {
-switch (_62.label) {
+var items, _over, _ph, _b, e_72, _cn, _cp, _cr, e_73, items_4, items_4_1, item, _q, _itOffer, _avail, _g, _nc, _sb, _cb, _pre, _rawPP, _ppv, saveBtn, confirmBtn, realInvNum, _47, _couponClaimed, _invoiceCreated, _claimedCode, _orderClaimedId, _offlinePack, _stagesDone, _progress, _ctSave_1, _rawTotal, _linkedOrderDiscount, _couponDisc, _couponCode, _totalDiscount, grandTotal, itemsCount, now, _effPrice_1, hasBelowWholesale, offerShortageNote, offerCartItems, allComponentIds, compR, compData, compById_1, shortages_1, e_74, hasOfferShortage, _custNotesRaw, _prepaidChannel, _paidExternal, _prepaidNote, _pp, _w, _ch, _actCommAmt_1, _actNote, _exchNote, _notesParts, _notesWithOfferFlag, _partialPaid, _remaining, _payStatus, _issues, _invPayload, _isTrainingInvoice, _noCommItems_1, _unknownOffers_1, _cl0_1, _itemRows, _orderLinked0, _awaiting, _commRows0, items_5, items_5_1, item, wholesale, eff, margin, _base_1, oc, cl, _ce, _cs, invRes, _ex, _d, _prev, _e, _k, _fresh, _48, _droppedInv, _crit, invoice_1, _un, itemsPayload, itRes, _gone, dr, rows, _e_4, _se_1, _droppedIt, freshIds, freshStock_1, fr, frData, e_75, stockErrors, oversold, _stockMap, _itemRows_1, _itemRows_1_1, r, k, cur, _loop_5, _f, _h, sm, e_76_1, _orderLinked, cRes, ce_2, _mark, _e_5, couponEl, statusEl, _tgItems_1, _tgTotal_1, _tgInvNum_1, _tgBranch_1, _tgSeller_1, _tgSaleType_1, _tgCoupon_1, _tgDisc_1, _qr_1, _linkedOrderRef_1, _custNameVal, _custPhoneVal, belowItems, belowList, e_77, _49, _50, _ri, _same, _ctOffline, grandTotal, itemsList, stockUpdates;
+var e_78, _j, e_79, _o, e_80, _s, e_76, _v;
+var _x, _y, _z, _0, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62;
+return __generator(this, function (_63) {
+switch (_63.label) {
 case 0:
 if (isSaved) {
 try {
@@ -15124,16 +15413,16 @@ catch (_) { }
 return [2];
 }
 }
-_62.label = 1;
+_63.label = 1;
 case 1:
-_62.trys.push([1, 4, , 5]);
+_63.trys.push([1, 4, , 5]);
 _ph = (_x = document.getElementById('custPhone')) === null || _x === void 0 ? void 0 : _x.value.trim();
 _b = _ph && typeof checkCustomerBlocked === 'function';
 if (!_b) return [3, 3];
 return [4, checkCustomerBlocked(_ph)];
 case 2:
-_b = (_62.sent());
-_62.label = 3;
+_b = (_63.sent());
+_63.label = 3;
 case 3:
 if (_b) {
 showToast('⛔ هذا العميل في القائمة السوداء — لا يمكن إتمام البيع. تواصل مع الإدارة', 'err');
@@ -15141,26 +15430,26 @@ return [2];
 }
 return [3, 5];
 case 4:
-e_71 = _62.sent();
-console.warn('[GMT] تعذّر فحص قائمة الحظر — يتابع البيع:', e_71);
+e_72 = _63.sent();
+console.warn('[GMT] تعذّر فحص قائمة الحظر — يتابع البيع:', e_72);
 return [3, 5];
 case 5:
-_62.trys.push([5, 8, , 9]);
+_63.trys.push([5, 8, , 9]);
 _cn = document.getElementById('custName'), _cp = document.getElementById('custPhone');
 if (!(window.GMTCust && _cn && _cp && _cn.value.trim() && GMTCust.phone09(_cp.value))) return [3, 7];
 return [4, GMTCust.reconcile({ phone: _cp.value, name: _cn.value, branch_key: (branch === null || branch === void 0 ? void 0 : branch.key) || null, branch_name: (branch === null || branch === void 0 ? void 0 : branch.name) || null }, { source: 'pos' })];
 case 6:
-_cr = _62.sent();
+_cr = _63.sent();
 if (_cr.cancel)
 return [2];
 if (_cr.use.name && _cn.value.trim() !== _cr.use.name)
 _cn.value = _cr.use.name;
 window.__posCustNew = !!_cr.created;
-_62.label = 7;
+_63.label = 7;
 case 7: return [3, 9];
 case 8:
-e_72 = _62.sent();
-console.warn('[GMT] تعذّر مطابقة سجلّ الزبون — يتابع البيع:', e_72);
+e_73 = _63.sent();
+console.warn('[GMT] تعذّر مطابقة سجلّ الزبون — يتابع البيع:', e_73);
 return [3, 9];
 case 9:
 try {
@@ -15205,12 +15494,12 @@ return [2];
 }
 }
 }
-catch (e_77_1) { e_77 = { error: e_77_1 }; }
+catch (e_78_1) { e_78 = { error: e_78_1 }; }
 finally {
 try {
 if (items_4_1 && !items_4_1.done && (_j = items_4.return)) _j.call(items_4);
 }
-finally { if (e_77) throw e_77.error; }
+finally { if (e_78) throw e_78.error; }
 }
 {
 _pre = computeOrderLinkedTotal();
@@ -15253,15 +15542,15 @@ showLoad('جارٍ حفظ الفاتورة...');
 if (!_saleRef)
 _saleRef = mkSaleRef();
 realInvNum = invNum;
-_62.label = 10;
+_63.label = 10;
 case 10:
-_62.trys.push([10, 12, , 13]);
+_63.trys.push([10, 12, , 13]);
 return [4, fetchNextInvNumber()];
 case 11:
-realInvNum = _62.sent();
+realInvNum = _63.sent();
 return [3, 13];
 case 12:
-_46 = _62.sent();
+_47 = _63.sent();
 return [3, 13];
 case 13:
 invNum = realInvNum;
@@ -15269,9 +15558,9 @@ _couponClaimed = false, _invoiceCreated = false, _claimedCode = '', _orderClaime
 _offlinePack = null;
 _stagesDone = false;
 _progress = { invoiceId: null, itemsDone: false, stock: {}, commDone: false, couponDone: false };
-_62.label = 14;
+_63.label = 14;
 case 14:
-_62.trys.push([14, 81, 95, 96]);
+_63.trys.push([14, 81, 95, 96]);
 _ctSave_1 = computeOrderLinkedTotal();
 _rawTotal = _ctSave_1.rawTotal;
 _linkedOrderDiscount = _ctSave_1.orderDiscount;
@@ -15291,16 +15580,16 @@ offerCartItems = items.filter(function (i) { return i.prod._is_offer; });
 if (!offerCartItems.length) return [3, 20];
 allComponentIds = __spreadArray([], __read(new Set(offerCartItems.flatMap(function (i) { return (i.prod._offer_items || []).map(function (oi) { return oi.id; }); }))), false);
 if (!allComponentIds.length) return [3, 20];
-_62.label = 15;
+_63.label = 15;
 case 15:
-_62.trys.push([15, 19, , 20]);
+_63.trys.push([15, 19, , 20]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(allComponentIds.join(','), ")&select=id,name,").concat(branch.key), { headers: sbHeaders() }, 8000)];
 case 16:
-compR = _62.sent();
+compR = _63.sent();
 if (!compR.ok) return [3, 18];
 return [4, compR.json()];
 case 17:
-compData = _62.sent();
+compData = _63.sent();
 compById_1 = {};
 compData.forEach(function (c) { return compById_1[c.id] = c; });
 shortages_1 = [];
@@ -15317,10 +15606,10 @@ if (shortages_1.length) {
 offerShortageNote = '⚠️ نقص بمكونات عرض: ' + shortages_1.join('، ');
 showToast('⚠️ نقص بمكونات أحد العروض — الفاتورة رح تتوسم لمراجعة الإدارة', 'inf');
 }
-_62.label = 18;
+_63.label = 18;
 case 18: return [3, 20];
 case 19:
-e_73 = _62.sent();
+e_74 = _63.sent();
 return [3, 20];
 case 20:
 hasOfferShortage = !!offerShortageNote;
@@ -15329,7 +15618,7 @@ _prepaidChannel = null, _paidExternal = 0;
 _prepaidNote = null;
 try {
 _pp = saleType === 'آجل (شحن)'
-? (parseFloat(((_50 = document.getElementById('partialPaymentAmount')) === null || _50 === void 0 ? void 0 : _50.value) || '0') || 0) : 0;
+? (parseFloat(((_51 = document.getElementById('partialPaymentAmount')) === null || _51 === void 0 ? void 0 : _51.value) || '0') || 0) : 0;
 if (_pp > 0.004) {
 _w = (typeof prepaidWhereValue === 'function' ? prepaidWhereValue() : '') || 'غير محدّد';
 _prepaidNote = "\u0645\u062F\u0641\u0648\u0639 \u0645\u0633\u0628\u0642\u0627\u064B $".concat(_pp.toFixed(2), " \u0639\u0628\u0631: ").concat(_w);
@@ -15341,14 +15630,14 @@ _paidExternal = Math.round(_pp * 100) / 100;
 }
 catch (_) { }
 _actCommAmt_1 = (currentUser && currentUser.acting_admin && _actingComm && !isHeadquarters() && !((_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new'))
-? round2(Math.max(0, parseFloat(((_51 = document.getElementById('actingCommAmt')) === null || _51 === void 0 ? void 0 : _51.value) || '0') || 0)) : 0;
+? round2(Math.max(0, parseFloat(((_52 = document.getElementById('actingCommAmt')) === null || _52 === void 0 ? void 0 : _52.value) || '0') || 0)) : 0;
 _actNote = (currentUser && currentUser.acting_admin) ? ('أنشأها الأدمن ' + (currentUser.acting_admin_name || '') + ' نيابةً عن نقطة «' + (branch ? branch.name : '') + '»' +
 (_actCommAmt_1 > 0 ? ' · بعمولة $' + _actCommAmt_1.toFixed(2) + ' حدّدها الأدمن' : '')) : null;
 _exchNote = (window.GMTExchange && GMTExchange.active()) ? GMTExchange.note(grandTotal) : '';
 _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote, _exchNote].filter(Boolean);
 _notesWithOfferFlag = _notesParts.length ? _notesParts.join(' | ') : null;
 _partialPaid = saleType === 'آجل (شحن)'
-? round2(Math.min(Math.max(0, parseFloat(((_52 = document.getElementById('partialPaymentAmount')) === null || _52 === void 0 ? void 0 : _52.value) || '0') || 0), grandTotal))
+? round2(Math.min(Math.max(0, parseFloat(((_53 = document.getElementById('partialPaymentAmount')) === null || _53 === void 0 ? void 0 : _53.value) || '0') || 0), grandTotal))
 : grandTotal;
 if (saleType === 'آجل (شحن)' && window.GMTExchange && GMTExchange.credit() > 0)
 _partialPaid = round2(Math.min(grandTotal, Math.max(_partialPaid, GMTExchange.credit())));
@@ -15369,8 +15658,8 @@ branch_key: branch.key,
 branch_name: branch.name,
 total: grandTotal,
 items_count: itemsCount,
-customer_name: ((_53 = document.getElementById('custName')) === null || _53 === void 0 ? void 0 : _53.value.trim()) || null,
-customer_phone: ((_54 = document.getElementById('custPhone')) === null || _54 === void 0 ? void 0 : _54.value.trim()) || null,
+customer_name: ((_54 = document.getElementById('custName')) === null || _54 === void 0 ? void 0 : _54.value.trim()) || null,
+customer_phone: ((_55 = document.getElementById('custPhone')) === null || _55 === void 0 ? void 0 : _55.value.trim()) || null,
 notes: _notesWithOfferFlag,
 review_status: (hasBelowWholesale || hasOfferShortage) ? 'pending' : null,
 sale_type: saleType,
@@ -15394,7 +15683,7 @@ if (_extColsMissing) {
 delete _invPayload.prepaid_channel;
 delete _invPayload.paid_external;
 }
-_isTrainingInvoice = (((_55 = document.getElementById('custName')) === null || _55 === void 0 ? void 0 : _55.value) || '').startsWith('[تدريب]');
+_isTrainingInvoice = (((_56 = document.getElementById('custName')) === null || _56 === void 0 ? void 0 : _56.value) || '').startsWith('[تدريب]');
 _noCommItems_1 = _isTrainingInvoice || isHeadquarters() || !!(_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new';
 _unknownOffers_1 = [];
 _cl0_1 = commissionLines(items.map(function (i) { return ({ p: _effPrice_1(i), ws: Number(i.prod.wholesale_price) || 0, q: i.qty }); }));
@@ -15438,12 +15727,12 @@ created_by: 'auto',
 }
 }
 }
-catch (e_78_1) { e_78 = { error: e_78_1 }; }
+catch (e_79_1) { e_79 = { error: e_79_1 }; }
 finally {
 try {
 if (items_5_1 && !items_5_1.done && (_o = items_5.return)) _o.call(items_5);
 }
-finally { if (e_78) throw e_78.error; }
+finally { if (e_79) throw e_79.error; }
 }
 }
 if (_actCommAmt_1 > 0 && !_isTrainingInvoice) {
@@ -15474,7 +15763,7 @@ progress: _progress,
 if (!(saleType === 'آجل (شحن)' && _orderMode === 'existing' && _selectedOrder)) return [3, 22];
 return [4, claimOrder(_selectedOrder.id)];
 case 21:
-oc = _62.sent();
+oc = _63.sent();
 if (oc === 'taken') {
 hideLoad();
 showToast('⛔ هذا الأوردر ارتبط للتو بفاتورة أخرى — حدّث قائمة الأوردرات واختر غيره. لم تُحفظ فاتورة', 'err');
@@ -15483,12 +15772,12 @@ return [2];
 if (oc !== 'ok')
 throw new Error('تعذّر قفل الأوردر: ' + oc);
 _orderClaimedId = _selectedOrder.id;
-_62.label = 22;
+_63.label = 22;
 case 22:
 if (!(_couponCode && _activeCoupon && _couponDisc > 0 && !_linkedOrderDiscount)) return [3, 24];
 return [4, claimCoupon(_couponCode)];
 case 23:
-cl = _62.sent();
+cl = _63.sent();
 if (cl === 'used') {
 _activeCoupon = null;
 _ce = document.getElementById('couponCode');
@@ -15508,29 +15797,29 @@ throw new Error('تعذّر حجز الكوبون: ' + cl);
 _couponClaimed = true;
 _claimedCode = _couponCode;
 _progress.couponDone = true;
-_62.label = 24;
+_63.label = 24;
 case 24: return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 25:
-invRes = _62.sent();
+invRes = _63.sent();
 if (!(invRes.error && /timeout|failed to fetch|networkerror|network|abort|load failed/i.test(String(invRes.error)))) return [3, 29];
 return [4, findInvoiceByRef(_saleRef)];
 case 26:
-_d = (_62.sent());
+_d = (_63.sent());
 if (_d) return [3, 28];
 return [4, findInvoiceByNumber(realInvNum, grandTotal, itemsCount)];
 case 27:
-_d = (_62.sent());
-_62.label = 28;
+_d = (_63.sent());
+_63.label = 28;
 case 28:
 _ex = _d;
 if (_ex)
 invRes = { data: [_ex], error: null, dropped: [] };
-_62.label = 29;
+_63.label = 29;
 case 29:
 if (!(invRes.error && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 31];
 return [4, findInvoiceByRef(_saleRef)];
 case 30:
-_prev = _62.sent();
+_prev = _63.sent();
 if (!_prev)
 throw new Error('فشل حفظ الفاتورة: ' + invRes.error);
 _progress.invoiceId = _prev.id;
@@ -15540,19 +15829,19 @@ _e.resumeInvoice = _prev;
 throw _e;
 case 31:
 _k = 0;
-_62.label = 32;
+_63.label = 32;
 case 32:
 if (!(_k < 3 && invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 39];
 _fresh = null;
-_62.label = 33;
+_63.label = 33;
 case 33:
-_62.trys.push([33, 35, , 36]);
+_63.trys.push([33, 35, , 36]);
 return [4, fetchNextInvNumber()];
 case 34:
-_fresh = _62.sent();
+_fresh = _63.sent();
 return [3, 36];
 case 35:
-_47 = _62.sent();
+_48 = _63.sent();
 return [3, 36];
 case 36:
 if (!_fresh || _fresh === _invPayload.inv_number)
@@ -15564,8 +15853,8 @@ if (_offlinePack && _offlinePack.invoiceData)
 _offlinePack.invoiceData.inv_number = _fresh;
 return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 37:
-invRes = _62.sent();
-_62.label = 38;
+invRes = _63.sent();
+_63.label = 38;
 case 38:
 _k++;
 return [3, 32];
@@ -15587,7 +15876,7 @@ throw new Error('فشل استرجاع معرّف الفاتورة من قاعد
 _invoiceCreated = true;
 return [4, ensureUniqueInvNumber(invoice_1)];
 case 40:
-_un = _62.sent();
+_un = _63.sent();
 if (_un && _un !== realInvNum) {
 realInvNum = _un;
 invNum = _un;
@@ -15596,33 +15885,33 @@ itemsPayload = _itemRows.map(function (r) { return (__assign({ invoice_id: invoi
 _progress.invoiceId = invoice_1.id;
 return [4, sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
 case 41:
-itRes = _62.sent();
+itRes = _63.sent();
 if (!itRes.error) return [3, 44];
 return [4, new Promise(function (r) { return setTimeout(r, 700); })];
 case 42:
-_62.sent();
+_63.sent();
 return [4, sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
 case 43:
-itRes = _62.sent();
-_62.label = 44;
+itRes = _63.sent();
+_63.label = 44;
 case 44:
 if (!itRes.error) return [3, 51];
 _gone = false;
-_62.label = 45;
+_63.label = 45;
 case 45:
-_62.trys.push([45, 49, , 50]);
+_63.trys.push([45, 49, , 50]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(invoice_1.id)), { method: 'DELETE', headers: __assign(__assign({}, sbHeaders()), { Prefer: 'return=representation' }) }, 8000)];
 case 46:
-dr = _62.sent();
+dr = _63.sent();
 if (!dr.ok) return [3, 48];
 return [4, dr.json().catch(function () { return []; })];
 case 47:
-rows = _62.sent();
+rows = _63.sent();
 _gone = Array.isArray(rows) && rows.length > 0;
-_62.label = 48;
+_63.label = 48;
 case 48: return [3, 50];
 case 49:
-_e_4 = _62.sent();
+_e_4 = _63.sent();
 window.gmtSwallow && gmtSwallow('تراجع: حذف فاتورة فشل حفظ بنودها', _e_4, true);
 return [3, 50];
 case 50:
@@ -15641,15 +15930,15 @@ throw new Error('تعذّر حفظ بنود الفاتورة (' + itRes.error + 
 throw new Error('⛔ الفاتورة ' + realInvNum + ' حُفظت بلا بنود وتعذّر إلغاؤها — أبلغ الإدارة فوراً ولا تُسلّم البضاعة قبل المراجعة');
 case 51:
 _progress.itemsDone = true;
-_62.label = 52;
+_63.label = 52;
 case 52:
-_62.trys.push([52, 54, , 55]);
-return [4, posSerialRegister(posSerialExpand(items), { invoice_id: invoice_1.id, inv_number: realInvNum, customer_name: (((_56 = document.getElementById('custName')) === null || _56 === void 0 ? void 0 : _56.value) || '').trim(), customer_phone: (((_57 = document.getElementById('custPhone')) === null || _57 === void 0 ? void 0 : _57.value) || '').trim() })];
+_63.trys.push([52, 54, , 55]);
+return [4, posSerialRegister(posSerialExpand(items), { invoice_id: invoice_1.id, inv_number: realInvNum, customer_name: (((_57 = document.getElementById('custName')) === null || _57 === void 0 ? void 0 : _57.value) || '').trim(), customer_phone: (((_58 = document.getElementById('custPhone')) === null || _58 === void 0 ? void 0 : _58.value) || '').trim() })];
 case 53:
-_62.sent();
+_63.sent();
 return [3, 55];
 case 54:
-_se_1 = _62.sent();
+_se_1 = _63.sent();
 _issues.push('تعذّر تسجيل أرقام القطع في سجلّ الأجهزة: ' + (_se_1.message || _se_1));
 return [3, 55];
 case 55:
@@ -15658,21 +15947,21 @@ if (_droppedIt.length)
 console.warn('[GMT] أعمدة ناقصة في invoice_items أُسقطت:', _droppedIt.join('، '));
 freshIds = __spreadArray([], __read(new Set(_itemRows.map(function (r) { return r.product_id; }).filter(function (x) { return x && !/^OFFER_/.test(String(x)); }))), false).join(',');
 freshStock_1 = {};
-_62.label = 56;
+_63.label = 56;
 case 56:
-_62.trys.push([56, 60, , 61]);
+_63.trys.push([56, 60, , 61]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(freshIds, ")&select=id,").concat(branch.key), { headers: sbHeaders() }, 8000)];
 case 57:
-fr = _62.sent();
+fr = _63.sent();
 if (!fr.ok) return [3, 59];
 return [4, fr.json()];
 case 58:
-frData = _62.sent();
+frData = _63.sent();
 frData.forEach(function (row) { freshStock_1[row.id] = Number(row[branch.key]) || 0; });
-_62.label = 59;
+_63.label = 59;
 case 59: return [3, 61];
 case 60:
-e_74 = _62.sent();
+e_75 = _63.sent();
 return [3, 61];
 case 61:
 stockErrors = [], oversold = [];
@@ -15690,26 +15979,26 @@ cur.qty += Number(r.qty) || 0;
 _stockMap.set(k, cur);
 }
 }
-catch (e_79_1) { e_79 = { error: e_79_1 }; }
+catch (e_80_1) { e_80 = { error: e_80_1 }; }
 finally {
 try {
 if (_itemRows_1_1 && !_itemRows_1_1.done && (_s = _itemRows_1.return)) _s.call(_itemRows_1);
 }
-finally { if (e_79) throw e_79.error; }
+finally { if (e_80) throw e_80.error; }
 }
 if (_unknownOffers_1.length)
 _issues.push('عرضٌ بلا مكوّنات معروفة لم يُخصم مخزونه: ' + _unknownOffers_1.join('، ') + ' — صحّح المخزون يدوياً');
 if (!!_isTrainingInvoice) return [3, 69];
 _loop_5 = function (sm) {
 var pr, currentQty, res, newQty, idx;
-return __generator(this, function (_63) {
-switch (_63.label) {
+return __generator(this, function (_64) {
+switch (_64.label) {
 case 0:
 pr = allProducts.find(function (x) { return String(x.id) === String(sm.id); }) || {};
 currentQty = freshStock_1[sm.id] !== undefined ? freshStock_1[sm.id] : (Number(pr[branch.key]) || 0);
 return [4, adjustBranchStockAtomic(sm.id, branch.key, sm.qty, 'dec', currentQty, { src: 'sale', ref: invoice_1 && invoice_1.id })];
 case 1:
-res = _63.sent();
+res = _64.sent();
 if (!res.ok) {
 stockErrors.push(sm.name + (res.error ? ' (' + String(res.error).slice(0, 60) + ')' : ''));
 return [2, "continue"];
@@ -15727,31 +16016,31 @@ return [2];
 }
 });
 };
-_62.label = 62;
+_63.label = 62;
 case 62:
-_62.trys.push([62, 67, 68, 69]);
+_63.trys.push([62, 67, 68, 69]);
 _f = __values(_stockMap.values()), _h = _f.next();
-_62.label = 63;
+_63.label = 63;
 case 63:
 if (!!_h.done) return [3, 66];
 sm = _h.value;
 return [5, _loop_5(sm)];
 case 64:
-_62.sent();
-_62.label = 65;
+_63.sent();
+_63.label = 65;
 case 65:
 _h = _f.next();
 return [3, 63];
 case 66: return [3, 69];
 case 67:
-e_75_1 = _62.sent();
-e_75 = { error: e_75_1 };
+e_76_1 = _63.sent();
+e_76 = { error: e_76_1 };
 return [3, 69];
 case 68:
 try {
 if (_h && !_h.done && (_v = _f.return)) _v.call(_f);
 }
-finally { if (e_75) throw e_75.error; }
+finally { if (e_76) throw e_76.error; }
 return [7];
 case 69:
 if (stockErrors.length)
@@ -15763,40 +16052,40 @@ if (_orderLinked) {
 console.info('[عمولة] لا عمولة: الفاتورة مرتبطة بأوردر (قرار المالك ت٩).');
 }
 if (!(!_orderLinked && _commRows0.length)) return [3, 74];
-_62.label = 70;
+_63.label = 70;
 case 70:
-_62.trys.push([70, 72, , 73]);
+_63.trys.push([70, 72, , 73]);
 return [4, postCommOnce(_commRows0.map(function (r, i) { return (__assign(__assign({ invoice_id: invoice_1.id }, r), { origin_key: (r.created_by === 'admin' ? 'sale_admin:' + invoice_1.id : 'sale:' + invoice_1.id + ':' + i) })); }), _awaiting ? ['awaiting_collection', 'invoice_id', 'amount'] : ['invoice_id', 'amount'])];
 case 71:
-cRes = _62.sent();
+cRes = _63.sent();
 if (!cRes.ok)
 _issues.push('تعذّر تسجيل عمولة هذه الفاتورة (' + String(cRes.error).slice(0, 80) + ') — أضفها من «أدمن نقاط البيع ← الفواتير»');
 else
 _progress.commDone = true;
 return [3, 73];
 case 72:
-ce_2 = _62.sent();
+ce_2 = _63.sent();
 _issues.push('تعذّر تسجيل عمولة هذه الفاتورة: ' + ((ce_2 && ce_2.message) || ce_2));
 return [3, 73];
 case 73: return [3, 75];
 case 74:
 _progress.commDone = true;
-_62.label = 75;
+_63.label = 75;
 case 75:
 window.__saleSnap = { invNum: realInvNum, rawTotal: _rawTotal, discount: _totalDiscount, finalTotal: grandTotal,
 partialPaid: _partialPaid, remaining: _remaining, saleType: saleType, sig: _cartSig() };
 if (!_issues.length) return [3, 80];
-_62.label = 76;
+_63.label = 76;
 case 76:
-_62.trys.push([76, 78, , 79]);
+_63.trys.push([76, 78, , 79]);
 _mark = '⚠️ ' + _issues.join(' | ');
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(invoice_1.id)), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
 body: JSON.stringify({ review_status: 'pending', notes: [_notesWithOfferFlag, _mark].filter(Boolean).join(' | ').slice(0, 1500) }) }, 8000)];
 case 77:
-_62.sent();
+_63.sent();
 return [3, 79];
 case 78:
-_e_5 = _62.sent();
+_e_5 = _63.sent();
 window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_5);
 return [3, 79];
 case 79:
@@ -15814,7 +16103,7 @@ try {
 GMTAsk.alert('الفاتورة #' + realInvNum + ' حُفظت وبها ما يحتاج مراجعة:\n\n• ' + _issues.join('\n• ') + '\n\nوُسمت «قيد المراجعة» وستظهر للإدارة.', { title: 'تنبيه بعد الحفظ' });
 }
 catch (_) { }
-_62.label = 80;
+_63.label = 80;
 case 80:
 _stagesDone = true;
 notifyNewInvoice(invoice_1, grandTotal, itemsCount).catch(function () { });
@@ -15882,8 +16171,8 @@ showToast('⚠️ تم حفظ الفاتورة، لكن فشل إنشاء أور
 setOrderMode(null);
 clearSelectedOrder();
 }
-_custNameVal = (_58 = document.getElementById('custName')) === null || _58 === void 0 ? void 0 : _58.value.trim();
-_custPhoneVal = (_59 = document.getElementById('custPhone')) === null || _59 === void 0 ? void 0 : _59.value.trim();
+_custNameVal = (_59 = document.getElementById('custName')) === null || _59 === void 0 ? void 0 : _59.value.trim();
+_custPhoneVal = (_60 = document.getElementById('custPhone')) === null || _60 === void 0 ? void 0 : _60.value.trim();
 if (_custNameVal && _custPhoneVal) {
 saveCustomerAuto(_custNameVal, _custPhoneVal, invoice_1.id).catch(function () { });
 }
@@ -15923,30 +16212,30 @@ catch (_) { }
 goTo('v-success');
 return [3, 96];
 case 81:
-e_76 = _62.sent();
+e_77 = _63.sent();
 hideLoad();
 if (!(_couponClaimed && !_invoiceCreated)) return [3, 85];
-_62.label = 82;
+_63.label = 82;
 case 82:
-_62.trys.push([82, 84, , 85]);
+_63.trys.push([82, 84, , 85]);
 return [4, releaseCoupon(_claimedCode)];
 case 83:
-_62.sent();
+_63.sent();
 return [3, 85];
 case 84:
-_48 = _62.sent();
+_49 = _63.sent();
 return [3, 85];
 case 85:
 if (!(_orderClaimedId != null && !_invoiceCreated)) return [3, 89];
-_62.label = 86;
+_63.label = 86;
 case 86:
-_62.trys.push([86, 88, , 89]);
+_63.trys.push([86, 88, , 89]);
 return [4, releaseOrder(_orderClaimedId)];
 case 87:
-_62.sent();
+_63.sent();
 return [3, 89];
 case 88:
-_49 = _62.sent();
+_50 = _63.sent();
 return [3, 89];
 case 89:
 if (_stagesDone) {
@@ -15960,7 +16249,7 @@ try {
 document.getElementById('successMsg').textContent = "\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 #".concat(invNum, " \u0628\u0646\u062C\u0627\u062D \u2713");
 }
 catch (_) { }
-showToast('⚠️ حُفظت الفاتورة، لكن تعذّر عرض جزءٍ من الشاشة: ' + ((e_76 && e_76.message) || e_76), 'err');
+showToast('⚠️ حُفظت الفاتورة، لكن تعذّر عرض جزءٍ من الشاشة: ' + ((e_77 && e_77.message) || e_77), 'err');
 try {
 goTo('v-success');
 }
@@ -15968,7 +16257,7 @@ catch (_) { }
 return [2];
 }
 if (!(_invoiceCreated && _offlinePack && _progress.invoiceId)) return [3, 91];
-_ri = e_76 && e_76.resumeInvoice;
+_ri = e_77 && e_77.resumeInvoice;
 if (_ri) {
 _same = Math.abs(Number(_ri.total) - Number(_offlinePack.invoiceData.total)) < 0.005 && Number(_ri.items_count) === Number(_offlinePack.invoiceData.items_count);
 if (!_same) {
@@ -15992,7 +16281,7 @@ couponCode: _offlinePack.couponCode, isTraining: _offlinePack.isTraining, orderL
 progress: _progress, stockUpdates: [],
 })];
 case 90:
-_62.sent();
+_63.sent();
 gmtSnapshotLastInvoice();
 isSaved = true;
 try {
@@ -16001,7 +16290,7 @@ renderPrint();
 }
 catch (_) { }
 document.getElementById('successMsg').textContent = "\u062D\u064F\u0641\u0638\u062A \u0627\u0644\u0641\u0627\u062A\u0648\u0631\u0629 #".concat(invNum, " \u2014 \u064A\u064F\u0643\u0645\u064E\u0644 \u0645\u0627 \u0628\u0642\u064A \u0645\u0646\u0647\u0627 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B \u062E\u0644\u0627\u0644 \u0644\u062D\u0638\u0627\u062A");
-showToast('⚠️ الفاتورة #' + invNum + ' حُفظت وبقي منها جزء (' + ((e_76 && e_76.message && e_76.message !== 'RESUME_PREV_INVOICE') ? e_76.message : 'من محاولةٍ سابقة') + ') — يُكمَل تلقائياً، لا تحفظها مرّةً ثانية', 'err');
+showToast('⚠️ الفاتورة #' + invNum + ' حُفظت وبقي منها جزء (' + ((e_77 && e_77.message && e_77.message !== 'RESUME_PREV_INVOICE') ? e_77.message : 'من محاولةٍ سابقة') + ') — يُكمَل تلقائياً، لا تحفظها مرّةً ثانية', 'err');
 try {
 if (window.GMTSound)
 GMTSound.play('cash');
@@ -16011,7 +16300,7 @@ goTo('v-success');
 updateOfflineBadge();
 return [2];
 case 91:
-if (!(!navigator.onLine || /fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_76.message)))) return [3, 93];
+if (!(!navigator.onLine || /fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_77.message)))) return [3, 93];
 _ctOffline = computeOrderLinkedTotal();
 grandTotal = _ctOffline.finalTotal;
 itemsList = Object.values(cart);
@@ -16036,8 +16325,8 @@ branch_key: branch.key,
 branch_name: branch.name,
 total: grandTotal,
 items_count: itemsList.reduce(function (s, i) { return s + i.qty; }, 0),
-customer_name: ((_60 = document.getElementById('custName')) === null || _60 === void 0 ? void 0 : _60.value.trim()) || null,
-customer_phone: ((_61 = document.getElementById('custPhone')) === null || _61 === void 0 ? void 0 : _61.value.trim()) || null,
+customer_name: ((_61 = document.getElementById('custName')) === null || _61 === void 0 ? void 0 : _61.value.trim()) || null,
+customer_phone: ((_62 = document.getElementById('custPhone')) === null || _62 === void 0 ? void 0 : _62.value.trim()) || null,
 },
 items: itemsList.map(function (i) { return ({
 product_id: i.prod.id,
@@ -16050,7 +16339,7 @@ total: i.price * i.qty,
 stockUpdates: stockUpdates,
 })];
 case 92:
-_62.sent();
+_63.sent();
 gmtSnapshotLastInvoice();
 isSaved = true;
 renderProds();
@@ -16065,8 +16354,8 @@ goTo('v-success');
 updateOfflineBadge();
 return [3, 94];
 case 93:
-showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_76) : e_76.message), 'err');
-_62.label = 94;
+showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_77) : e_77.message), 'err');
+_63.label = 94;
 case 94: return [3, 96];
 case 95:
 if (saveBtn) {
@@ -16159,7 +16448,15 @@ return '<div ' + (c.prod ? 'onclick="closeProductDetail();setTimeout(()=>openPro
 }
 return h;
 }
+function posPx(v) {
+var on = document.body.classList.toggle('pos-px', v === undefined ? !document.body.classList.contains('pos-px') : !!v);
+document.querySelectorAll('[data-px-btn]').forEach(function (b) { b.textContent = on ? 'خبّي الحدّ الأدنى والجملة' : 'أظهر الحدّ الأدنى والجملة'; b.setAttribute('aria-pressed', String(on)); });
+}
+window.posPx = posPx;
+document.addEventListener('visibilitychange', function () { if (document.hidden)
+posPx(false); });
 function openProductDetail(id) {
+posPx(false);
 var p = allProducts.find(function (x) { return x.id === id || String(x.id) === String(id); });
 if (!p) {
 showToast('هالمنتج مو بالقائمة المحمّلة حالياً — حدّث الصفحة أو ابحث عنه', 'inf');
@@ -16181,9 +16478,9 @@ var totalCls = totalQty === 0 ? 'empty' : totalQty <= 5 ? 'low' : 'good';
 var transitCls = transitQty === 0 ? 'empty' : 'low';
 document.getElementById('pd-content').innerHTML = "\n    ".concat(p._is_offer ? posOfferGalleryHTML(p) : "    <div class=\"pd-img-wrap\" data-gal-wrap>\n      ".concat(imgSrc(p)
 ? "<img src=\"".concat(escH(imgSrc(p)), "\" onclick=\"posOpenGallery('").concat(escH(String(p.id)), "', this.getAttribute('src'))\" title=\"\u062A\u0643\u0628\u064A\u0631 \u0627\u0644\u0635\u0648\u0631\u0629\" style=\"cursor:zoom-in\" alt=\"").concat(escH(p.name), "\" onerror=\"this.outerHTML='<div class=pd-img-ph>\uD83D\uDCF7</div>'\">")
-: '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>', "\n      <button title=\"\u0625\u063A\u0644\u0627\u0642\" aria-label=\"\u0625\u063A\u0644\u0627\u0642\" class=\"pd-close-btn\" onclick=\"closeProductDetail()\">\u2715</button>\n    </div>"), "\n    <div class=\"pd-body\">\n      <div class=\"pd-name\">").concat(escH(p.name), "</div>\n      ").concat(p.barcode ? "<div class=\"pd-barcode\">\uD83D\uDCCA ".concat(escH(p.barcode), "</div>") : '', "\n      ").concat(p._is_offer ? posOfferBodyHTML(p) : '', "\n\n      <!-- \u0645\u062E\u0632\u0648\u0646 \u062B\u0644\u0627\u062B\u064A \u0627\u0644\u062E\u0627\u0646\u0627\u062A -->\n      <div class=\"pd-stock-row\" style=\"grid-template-columns:1fr 1fr 1fr;\">\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0641\u0631\u0639</div>\n          <div class=\"sb-val ").concat(qcls, "\">").concat(isEmpty ? 'نفذ' : qty, "</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</div>\n          <div class=\"sb-val ").concat(totalCls, "\">").concat(totalQty, "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0639\u062F\u0627 \u0627\u0644\u0645\u0627\u0646\u064A\u0627/\u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0641\u064A \u0627\u0644\u0637\u0631\u064A\u0642</div>\n          <div class=\"sb-val ").concat(transitCls, "\">").concat(transitQty || '—', "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0627\u0644\u0645\u0627\u0646\u064A\u0627 + \u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n      </div>\n\n      <div class=\"pd-prices-row\">\n        <div class=\"pd-price-box retail\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u0645\u0633\u062A\u0647\u0644\u0643</div>\n          <div class=\"pb-val\">").concat(retail > 0 ? posPriceTxt(retail, p.id) : '—', "</div>\n        </div>\n        <div class=\"pd-price-box wholesale\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629</div>\n          <div class=\"pb-val\">").concat(wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—', "</div>\n        </div>\n      </div>\n\n      ").concat(storeUrl
+: '<div class="pd-img-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>', "\n      <button title=\"\u0625\u063A\u0644\u0627\u0642\" aria-label=\"\u0625\u063A\u0644\u0627\u0642\" class=\"pd-close-btn\" onclick=\"closeProductDetail()\">\u2715</button>\n    </div>"), "\n    <div class=\"pd-body\">\n      <div class=\"pd-name\">").concat(escH(p.name), "</div>\n      ").concat(p.barcode ? "<div class=\"pd-barcode\">\uD83D\uDCCA ".concat(escH(p.barcode), "</div>") : '', "\n      ").concat(p._is_offer ? posOfferBodyHTML(p) : '', "\n\n      <!-- \u0645\u062E\u0632\u0648\u0646 \u062B\u0644\u0627\u062B\u064A \u0627\u0644\u062E\u0627\u0646\u0627\u062A -->\n      <div class=\"pd-stock-row\" style=\"grid-template-columns:1fr 1fr 1fr;\">\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0641\u0631\u0639</div>\n          <div class=\"sb-val ").concat(qcls, "\">").concat(isEmpty ? 'نفذ' : qty, "</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A</div>\n          <div class=\"sb-val ").concat(totalCls, "\">").concat(totalQty, "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0639\u062F\u0627 \u0627\u0644\u0645\u0627\u0646\u064A\u0627/\u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n        <div class=\"pd-stock-box\">\n          <div class=\"sb-label\">\u0641\u064A \u0627\u0644\u0637\u0631\u064A\u0642</div>\n          <div class=\"sb-val ").concat(transitCls, "\">").concat(transitQty || '—', "</div>\n          <div style=\"font-size:9px;color:var(--text3);\">\u0627\u0644\u0645\u0627\u0646\u064A\u0627 + \u0627\u0644\u0635\u064A\u0646</div>\n        </div>\n      </div>\n\n      <div class=\"pd-prices-row\">\n        <div class=\"pd-price-box retail\">\n          <div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u0645\u0633\u062A\u0647\u0644\u0643</div>\n          <div class=\"pb-val\">").concat(retail > 0 ? posPriceTxt(retail, p.id) : '—', "</div>\n        </div>\n        <!-- (seq 2990 \u00B7 3008) \u0627\u0644\u062C\u0645\u0644\u0629 \u0648\u0627\u0644\u0623\u062F\u0646\u0649 \u0645\u062E\u0641\u064A\u064A\u0646 \u0633\u0648\u0627\u060C \u0648\u0632\u0631\u0651 \u0648\u0627\u062D\u062F \u0628\u064A\u0638\u0647\u0631\u0647\u0645: \u0633\u0643\u0631\u064A\u0646 \u0623\u0648 \u0632\u0628\u0648\u0646 \u062C\u0646\u0628\u0647 \u0645\u0627 \u0628\u064A\u0628\u064A\u0651\u0646 \u063A\u064A\u0631 \u0633\u0639\u0631\u0647 -->\n        <div class=\"pd-price-box wholesale\" data-px><div class=\"pb-label\">\u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629</div><div class=\"pb-val\">").concat(wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—', "</div></div>\n        ").concat(Number(p.net_cost) > 0 ? "<div class=\"pd-price-box\" data-px data-pd-min><div class=\"pb-label\">\u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0644\u0628\u064A\u0639</div><div class=\"pb-val\">".concat(posPriceTxt(Number(p.net_cost), p.id), "</div></div>") : '', "\n      </div>\n      <button type=\"button\" class=\"px-btn\" data-px-btn aria-pressed=\"false\" onclick=\"posPx()\">\u0623\u0638\u0647\u0631 \u0627\u0644\u062D\u062F\u0651 \u0627\u0644\u0623\u062F\u0646\u0649 \u0648\u0627\u0644\u062C\u0645\u0644\u0629</button>\n\n      ").concat(storeUrl
 ? "<div style=\"display:flex;gap:8px;margin-bottom:10px\">\n        <a href=\"".concat(escH(storeUrl), "\" target=\"_blank\"\n          style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#f1f5f9;border-radius:10px;text-decoration:none;color:#0f172a;font-size:13px;font-weight:800;box-shadow:0 3px 10px rgba(31,52,143,0.3);\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n          <svg width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" viewBox=\"0 0 24 24\"><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/><polyline points=\"15 3 21 3 21 9\"/><line x1=\"10\" y1=\"14\" x2=\"21\" y2=\"3\"/></svg>\n        </a>\n        <button type=\"button\" data-store-share onclick=\"posShareStore('").concat(escH(String(p.id)), "')\" title=\"\u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0646\u062A\u062C \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631 \u0645\u0639 \u0627\u0644\u0632\u0628\u0648\u0646\"\n          style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#0f172a;border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:800;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.6\" y1=\"13.5\" x2=\"15.4\" y2=\"17.5\"/><line x1=\"15.4\" y1=\"6.5\" x2=\"8.6\" y2=\"10.5\"/></svg>\n          \u0645\u0634\u0627\u0631\u0643\u0629 \u0631\u0627\u0628\u0637\u0647\n        </button>\n        </div>")
-: "<button onclick=\"showToast('\u0644\u0627 \u064A\u0648\u062C\u062F \u0631\u0627\u0628\u0637 \u0645\u062A\u062C\u0631 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0646\u062A\u062C \u062D\u0627\u0644\u064A\u0627\u064B','inf')\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#e5e7eb;border-radius:10px;border:none;color:#5b6472;font-size:13px;font-weight:800;margin-bottom:10px;width:100%;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n        </button>", "\n\n      ").concat(p._is_offer && p._offer_items && p._offer_items.length > 1 ? "<button type=\"button\" data-offer-split onclick=\"closeProductDetail(); offerSplitById('".concat(escH(String(p.id)), "')\" style=\"width:100%;margin-bottom:8px;padding:11px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;font:inherit;font-weight:800;cursor:pointer\">\uD83E\uDDE9 \u0628\u064A\u0639\u0647\u0627 \u0645\u0646\u062A\u062C\u0627\u062A \u0645\u0646\u0641\u0635\u0644\u0629 \u0628\u062E\u0635\u0645 \u0627\u0644\u0639\u0631\u0636</button>") : '', "\n      ").concat((!p._is_offer && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? "<!-- (\u0627\u0644\u0645\u0627\u0644\u0643 seq B1048) \u0627\u0644\u0623\u062F\u0645\u0646 \u0645\u0646 \u0646\u0642\u0637\u0629 \u0627\u0644\u0628\u064A\u0639: \u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u00B7 \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u00B7 \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644 -->\n      <div data-pd-admin style=\"display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px\">\n        ".concat(Number(p.cost_price) ? "<div style=\"flex:1 1 100%;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:6px 10px\">\uD83D\uDCB2 \u0627\u0644\u062A\u0643\u0644\u0641\u0629: $ ".concat(Number(p.cost_price).toFixed(2), " <span style=\"color:#94a3b8;font-weight:700\">(\u0644\u0644\u0623\u062F\u0645\u0646 \u0641\u0642\u0637)</span></div>") : '', "\n        <a data-pd-mov href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=mov\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\uD83E\uDDFE \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629</a>\n        <a data-pd-edit href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=edit\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#f1f5f9;color:#0f172a;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\u270F\uFE0F \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644</a>\n      </div>") : '', "\n      <button class=\"pd-add-btn\" ").concat((isEmpty && !p._is_offer) ? 'disabled style="background:#ccc;cursor:not-allowed;"' : '', " onclick=\"closeProductDetail(); addToCartFromDetail('").concat(p.id, "')\">\n        ").concat((isEmpty && !p._is_offer)
+: "<button onclick=\"showToast('\u0644\u0627 \u064A\u0648\u062C\u062F \u0631\u0627\u0628\u0637 \u0645\u062A\u062C\u0631 \u0644\u0647\u0630\u0627 \u0627\u0644\u0645\u0646\u062A\u062C \u062D\u0627\u0644\u064A\u0627\u064B','inf')\"\n          style=\"display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;background:#e5e7eb;border-radius:10px;border:none;color:#5b6472;font-size:13px;font-weight:800;margin-bottom:10px;width:100%;cursor:pointer;font-family:'Cairo',sans-serif;\">\n          <svg width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"21\" r=\"1\"/><circle cx=\"20\" cy=\"21\" r=\"1\"/><path d=\"M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6\"/></svg>\n          \u0639\u0631\u0636 \u0641\u064A \u0627\u0644\u0645\u062A\u062C\u0631\n        </button>", "\n\n      ").concat(p._is_offer && p._offer_items && p._offer_items.length > 1 ? "<button type=\"button\" data-offer-split onclick=\"closeProductDetail(); offerSplitById('".concat(escH(String(p.id)), "')\" style=\"width:100%;margin-bottom:8px;padding:11px;border:1.5px solid #e5e7eb;border-radius:12px;background:#fff;font:inherit;font-weight:800;cursor:pointer\">\uD83E\uDDE9 \u0628\u064A\u0639\u0647\u0627 \u0645\u0646\u062A\u062C\u0627\u062A \u0645\u0646\u0641\u0635\u0644\u0629 \u0628\u062E\u0635\u0645 \u0627\u0644\u0639\u0631\u0636</button>") : '', "\n      ").concat((!p._is_offer && window.GMTRole && GMTRole.isAdmin && GMTRole.isAdmin()) ? "<!-- (\u0627\u0644\u0645\u0627\u0644\u0643 seq B1048) \u0627\u0644\u0623\u062F\u0645\u0646 \u0645\u0646 \u0646\u0642\u0637\u0629 \u0627\u0644\u0628\u064A\u0639: \u0627\u0644\u062A\u0643\u0644\u0641\u0629 \u00B7 \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629 \u00B7 \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644 -->\n      <div data-pd-admin style=\"display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px\">\n        ".concat(Number(p.cost_price) ? "<div style=\"flex:1 1 100%;font-size:12px;font-weight:800;color:#334155;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:6px 10px\">\uD83D\uDCB2 \u0627\u0644\u062A\u0643\u0644\u0641\u0629: $ ".concat(Number(p.cost_price).toFixed(2), " <span style=\"color:#94a3b8;font-weight:700\">(\u0644\u0644\u0623\u062F\u0645\u0646 \u0641\u0642\u0637)</span></div>") : '', "\n        <a data-pd-mov href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=mov\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#0f172a;color:#fff;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\uD83E\uDDFE \u0633\u062C\u0644\u0651 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0627\u0644\u062D\u0631\u0643\u0629</a>\n        <a data-pd-edit href=\"inventory.html?pid=").concat(encodeURIComponent(String(p.id)), "&view=edit\" target=\"_blank\" rel=\"noopener\" style=\"flex:1;text-align:center;padding:9px 10px;background:#f1f5f9;color:#0f172a;border-radius:10px;text-decoration:none;font-size:12.5px;font-weight:800\">\u270F\uFE0F \u0643\u0644\u0651 \u0627\u0644\u062A\u0641\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u062A\u0639\u062F\u064A\u0644</a>\n      </div>") : '', "\n      ").concat(p._is_offer ? '' : "<button type=\"button\" data-relnet-open onclick=\"posRelNet('".concat(escH(String(p.id)), "')\" style=\"width:100%;min-height:44px;margin-bottom:10px;background:#fff;border:1.5px solid #cbd5e1;color:#0f172a;border-radius:10px;padding:10px;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer\">\u0634\u0628\u0643\u0629 \u0627\u0644\u0639\u0644\u0627\u0642\u0627\u062A \u2014 \u0634\u0648 \u0628\u064A\u0631\u0643\u0628 \u0639\u0644\u064A\u0647 \u0648\u0634\u0648 \u0628\u062F\u0627\u0626\u0644\u0647</button>"), "\n      <button class=\"pd-add-btn\" ").concat((isEmpty && !p._is_offer) ? 'disabled style="background:#ccc;cursor:not-allowed;"' : '', " onclick=\"closeProductDetail(); addToCartFromDetail('").concat(p.id, "')\">\n        ").concat((isEmpty && !p._is_offer)
 ? '❌ غير متوفر في فرعك — معاينة فقط'
 : '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>إضافة للسلة', "\n      </button>\n    </div>\n  ");
 if (p._is_offer) {
@@ -16194,9 +16491,20 @@ g._imgs = (p._offer_images && p._offer_images.length ? p._offer_images : (imgSrc
 document.getElementById('product-detail-overlay').classList.add('open');
 posLoadSpecs(p);
 }
+function posRelNet(id) {
+var no = function () { return showToast('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.', 'err'); };
+var go = function () { return GMTRelNet.openById(id).catch(function (e) { console.warn('[relnet]', e && e.message); no(); }); };
+if (window.GMTRelNet)
+return go();
+var s = document.createElement('script');
+s.src = 'gmt-relnet.js?v=20261215b2025';
+s.onload = go;
+s.onerror = function () { s.remove(); no(); };
+document.head.appendChild(s);
+}
 function posLoadSpecs(p) {
 return __awaiter(this, void 0, void 0, function () {
-var body, box, addBtn, sid, it, r, row, _b, html, m, _50;
+var body, box, addBtn, sid, it, r, row, _b, html, m, _51;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -16245,7 +16553,7 @@ box.innerHTML = '<div style="font-weight:900;font-size:13px;margin-bottom:6px">�
 (m.desc ? '<div style="font-size:12px;line-height:1.8;color:var(--text2,#475569);margin-top:8px;white-space:pre-line">' + escH(m.desc) + '</div>' : '');
 return [3, 7];
 case 6:
-_50 = _d.sent();
+_51 = _d.sent();
 box.remove();
 return [3, 7];
 case 7: return [2];
@@ -16258,7 +16566,7 @@ document.getElementById('product-detail-overlay').classList.remove('open');
 }
 function openScanner() {
 return __awaiter(this, void 0, void 0, function () {
-var stream, permErr_1, BrowserMultiFormatReader, devId, devices, back, e_80, e_81;
+var stream, permErr_1, BrowserMultiFormatReader, devId, devices, back, e_81, e_82;
 var _b;
 return __generator(this, function (_d) {
 switch (_d.label) {
@@ -16305,7 +16613,7 @@ devId = (back === null || back === void 0 ? void 0 : back.deviceId) || ((_b = de
 }
 return [3, 9];
 case 8:
-e_80 = _d.sent();
+e_81 = _d.sent();
 devId = undefined;
 return [3, 9];
 case 9:
@@ -16320,7 +16628,7 @@ _d.sent();
 _d.label = 13;
 case 13: return [3, 15];
 case 14:
-e_81 = _d.sent();
+e_82 = _d.sent();
 showToast('الكاميرا غير متاحة — استخدم الإدخال اليدوي', 'inf');
 return [3, 15];
 case 15: return [3, 17];
@@ -16375,7 +16683,7 @@ return closeScanner(); showToast("\u0628\u0627\u0631\u0643\u0648\u062F \u063A\u0
 }
 function posSerialScan(raw) {
 return __awaiter(this, void 0, void 0, function () {
-var code, x, r, _51, p, name, it0, room, q0, it;
+var code, x, r, _52, p, name, it0, room, q0, it;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -16396,7 +16704,7 @@ x = (_b.sent())[0];
 _b.label = 4;
 case 4: return [3, 6];
 case 5:
-_51 = _b.sent();
+_52 = _b.sent();
 return [3, 6];
 case 6:
 if (!x)
@@ -16473,6 +16781,68 @@ this.contentWindow.focus();
 }
 catch (_) { } };
 }
+function posSettings() {
+return __awaiter(this, void 0, void 0, function () {
+var m, el, close, C, e, nl, HOW, R, bx, r, v, all, L, err_2;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+m = GMTModal.open({ title: 'إعدادات نقطتي', id: 'pos-settings', body: '<div data-ps></div>' }), el = m.body.querySelector('[data-ps]');
+close = function () { try {
+m.close();
+}
+catch (_) { } };
+C = window.GMTPinCore, e = C && C.get(), nl = C && C.noLock && C.noLock();
+HOW = { screen: 'بيقفل مع شاشة الجهاز', leave: 'بيقفل كلّ ما طلعت', day: 'مرّة بالنهار', idle: 'إذا انترك' };
+R = [['lock', 'القفل والبصمة', nl ? 'موقّف: بيفتح بلا رمز' : e ? (e.bio ? 'بصمة أو وجه، ورمز' : 'رمز') + ' · ' + (HOW[C.how()] || '') : 'لسّا ما انحطّ رمز'],
+['scan', 'قارئ الباركود والصوت', 'التعريف والرنّة'], ['print', 'الطابعات والأجهزة', 'وصّل أو غيّر'], ['push', 'الإشعارات', 'شو بيوصلك على هالجهاز']];
+el.innerHTML = '<style>[data-ps] .r{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 14px;margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;font:inherit;text-align:start;cursor:pointer}[data-ps] .r b{flex:1;font-size:14.5px}[data-ps] .r small{color:#475569;font-size:12.5px;font-weight:700}[data-ps] h4{margin:14px 2px 8px;font-size:14px;font-weight:900}[data-ps] .b{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13.5px;font-weight:700}</style>' +
+R.map(function (r) { return '<button type="button" class="r" data-ps-go="' + r[0] + '"><b>' + r[1] + '</b><small>' + escH(r[2]) + '</small></button>'; }).join('') + '<h4>أغراض عندك مو للبيع</h4><div data-ps-box style="color:#475569;font-size:13px">عم نجيبها…</div>';
+el.onclick = function (ev) {
+var b = ev.target.closest('[data-ps-go]');
+if (!b)
+return;
+var k = b.dataset.psGo;
+close();
+if (k === 'lock') {
+if (window.GMTPinGo)
+GMTPinGo();
+}
+else if (k === 'scan')
+posDevices('scan');
+else if (k === 'print')
+posDevices();
+else if (k === 'push') {
+if (window.GMTPush)
+GMTPush.openPanel(['pos']);
+}
+else if (k === 'count')
+posCountBoxes();
+};
+bx = el.querySelector('[data-ps-box]');
+_b.label = 1;
+case 1:
+_b.trys.push([1, 4, , 5]);
+return [4, sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/gmt_settings?key=eq.spare_boxes&select=value', { headers: sbHeaders() }, 12000)];
+case 2:
+r = _b.sent();
+if (!r.ok)
+throw new Error('HTTP ' + r.status);
+return [4, r.json()];
+case 3:
+v = ((_b.sent())[0] || {}).value, all = Array.isArray(v) ? v : JSON.parse(v || '[]'), L = all.filter(function (x) { return x && x.branch === branch.key && Number(x.qty) > 0; });
+bx.innerHTML = (L.length ? '<div style="border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;overflow:hidden">' + L.map(function (x) { return '<div class="b"><span>' + escH(x.name) + (x.place ? ' <small style="color:#475569">(' + escH(x.place) + ')</small>' : '') + '</span><b>' + Number(x.qty) + '</b></div>'; }).join('') + '</div>' : 'ما في شي مسجّل على نقطتك.') +
+'<button type="button" class="r" data-ps-go="count" style="margin-top:8px;justify-content:center;font-weight:800">عدّها</button>';
+return [3, 5];
+case 4:
+err_2 = _b.sent();
+bx.textContent = 'ما قدرنا نجيبها. تأكّد من النت وافتح الشاشة من جديد.';
+return [3, 5];
+case 5: return [2];
+}
+});
+});
+}
 window.posWedge = function posWedge(raw, fromCard) {
 if (typeof currentUser === 'undefined' || !currentUser || !branch || !branch.key)
 return true;
@@ -16524,7 +16894,7 @@ function posBtnGuide() {
 if (window.GMTBtnGuide)
 return GMTBtnGuide.open();
 var s = document.createElement('script');
-s.src = "old/gmt-btnguide.js?v=20261215b1472";
+s.src = "old/gmt-btnguide.js?v=20261215b2024";
 s.onload = function () { return GMTBtnGuide.open(); };
 s.onerror = function () { return showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); };
 document.head.appendChild(s);
@@ -16620,7 +16990,7 @@ case 4: return [2];
 }
 function openDailyClose() {
 return __awaiter(this, void 0, void 0, function () {
-var h, base, _b, rInv, rTr, rComm, rExp, invAll, trAll, warn, commAll, _d, expAll, _f, box, start_1, isToday_1, notTrain_1, invToday, sales, refunds, num_1, usd_1, S, isSyp_1, e_82;
+var h, base, _b, rInv, rTr, rComm, rExp, invAll, trAll, warn, commAll, _d, expAll, _f, box, start_1, isToday_1, notTrain_1, invToday, sales, refunds, num_1, usd_1, S, isSyp_1, e_83;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0:
@@ -16708,9 +17078,9 @@ _dcData = { box: box, S: S, warn: warn, branchKey: branch.key, branchName: branc
 renderDailyCloseModal();
 return [3, 12];
 case 11:
-e_82 = _h.sent();
-showToast('تعذّر تجهيز التقفيل: ' + (window.GMTApiErr ? GMTApiErr.say(e_82) : e_82.message), 'err');
-console.error('openDailyClose:', e_82);
+e_83 = _h.sent();
+showToast('تعذّر تجهيز التقفيل: ' + (window.GMTApiErr ? GMTApiErr.say(e_83) : e_83.message), 'err');
+console.error('openDailyClose:', e_83);
 return [3, 12];
 case 12: return [2];
 }
@@ -16794,7 +17164,7 @@ el.style.color = '#dc2626';
 }
 function saveDailyClose() {
 return __awaiter(this, void 0, void 0, function () {
-var raw, btn, box, S, counted, payload, r, rv, rows, _b, _d, _f, m, e_83;
+var raw, btn, box, S, counted, payload, r, rv, rows, _b, _d, _f, m, e_84;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0:
@@ -16885,9 +17255,9 @@ m.remove();
 }
 return [3, 12];
 case 10:
-e_83 = _h.sent();
-showToast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e_83) : e_83.message), 'err');
-console.error('saveDailyClose:', e_83);
+e_84 = _h.sent();
+showToast('تعذّر الحفظ: ' + (window.GMTApiErr ? GMTApiErr.say(e_84) : e_84.message), 'err');
+console.error('saveDailyClose:', e_84);
 return [3, 12];
 case 11:
 _dailyCloseSaving = false;
@@ -16975,7 +17345,7 @@ var _bpWait = '<div style="padding:30px;text-align:center;font-weight:800;color:
 var _bpFail = function (e, again) { return '<div style="padding:24px;text-align:center;font-weight:800;color:#b91c1c">تعذّرت القراءة: ' + escH((e && e.message) || String(e)) + '<br><button type="button" onclick="' + again + '" style="margin-top:10px;background:#f1f5f9;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:900;cursor:pointer;color:#0f172a">🔄 جرّب مرّة تانية</button></div>'; };
 function _bpCash() {
 return __awaiter(this, void 0, void 0, function () {
-var host, bk, _b, R, admin, e_84;
+var host, bk, _b, R, admin, e_85;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -16998,8 +17368,8 @@ host.dataset.bk = bk;
 GMTSettlements.cashMount(host, R, { self: !admin, period: 'month', onFull: openMyStatement, onRefresh: _bpCash });
 return [3, 4];
 case 3:
-e_84 = _d.sent();
-host.innerHTML = _bpFail(e_84, 'setBranchTab(\'cash\')');
+e_85 = _d.sent();
+host.innerHTML = _bpFail(e_85, 'setBranchTab(\'cash\')');
 return [3, 4];
 case 4: return [2];
 }
@@ -17008,7 +17378,7 @@ case 4: return [2];
 }
 function _bpGoods() {
 return __awaiter(this, void 0, void 0, function () {
-var sum, log, _b, R, goodsErr, ym, G, K, pc_1, money, part, side, fix, e_85;
+var sum, log, _b, R, goodsErr, ym, G, K, pc_1, money, part, side, fix, e_86;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -17038,8 +17408,8 @@ sum.querySelectorAll('[data-gd-f]').forEach(function (b) { b.onclick = function 
 o.scrollIntoView({ block: 'start' }); }; });
 return [3, 4];
 case 3:
-e_85 = _d.sent();
-sum.innerHTML = _bpFail(e_85, 'setBranchTab(\'goods\')');
+e_86 = _d.sent();
+sum.innerHTML = _bpFail(e_86, 'setBranchTab(\'goods\')');
 return [3, 4];
 case 4: return [4, log];
 case 5:
@@ -17063,7 +17433,7 @@ return GMTCommBox.groups(comms, invs, trs);
 }
 function posCommBox() {
 return __awaiter(this, void 0, void 0, function () {
-var old, M, w, head, paint, D, G_1, $m_1, f_1, css_1, draw_1, e_86;
+var old, M, w, head, paint, D, G_1, $m_1, f_1, css_1, draw_1, e_87;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -17107,8 +17477,8 @@ M.body.querySelector('[data-cb-stmt]').onclick = function () { M.close(); openMy
 draw_1();
 return [3, 4];
 case 3:
-e_86 = _b.sent();
-paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e_86 && e_86.message) || String(e_86)) + '</div>');
+e_87 = _b.sent();
+paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e_87 && e_87.message) || String(e_87)) + '</div>');
 return [3, 4];
 case 4: return [2];
 }
@@ -17138,7 +17508,7 @@ return { year: year, rows: rows, T: T, ok: Math.abs(n2(T.open + T.inn - T.out + 
 }
 function posYear() {
 return __awaiter(this, void 0, void 0, function () {
-var old, M, w, nm, $m, bal, mon, paint, R_1, years_1, nowM, y_1, parts_1, line_1, box_1, draw_2, e_87;
+var old, M, w, nm, $m, bal, mon, paint, R_1, years_1, nowM, y_1, parts_1, line_1, box_1, draw_2, e_88;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -17178,7 +17548,7 @@ paint((years_1.length > 1 ? '<div style="display:flex;gap:6px;margin-bottom:10px
 (Y.ok ? '' : '<div data-yr-bad style="color:#b91c1c;font-weight:900;margin-bottom:8px">في فرق بالجمع — خبّر الإدارة</div>') + (Y.rows.length ? box_1(Y.T, 'مجموع ' + y_1, true) + Y.rows.slice().reverse().map(function (x) { return box_1(x, escH(mon(x.k))); }).join('') : '<div style="padding:18px;text-align:center;font-weight:800;color:#64748b">ما في حركات بهالسنة</div>') +
 '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn btn-primary" style="flex:1" data-yr-print>طباعة</button><button type="button" class="btn btn-ghost" style="flex:1" data-yr-share>شارك</button></div>');
 M.body.querySelectorAll('[data-yy]').forEach(function (b) { b.onclick = function () { y_1 = b.dataset.yy; draw_2(); }; });
-M.body.querySelector('[data-yr-share]').onclick = function () { return __awaiter(_this, void 0, void 0, function () { var e_88; return __generator(this, function (_b) {
+M.body.querySelector('[data-yr-share]').onclick = function () { return __awaiter(_this, void 0, void 0, function () { var e_89; return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
 _b.trys.push([0, 3, , 4]);
@@ -17189,8 +17559,8 @@ _b.sent();
 return [2];
 case 2: return [3, 4];
 case 3:
-e_88 = _b.sent();
-if (e_88 && e_88.name === 'AbortError')
+e_89 = _b.sent();
+if (e_89 && e_89.name === 'AbortError')
 return [2];
 return [3, 4];
 case 4:
@@ -17203,8 +17573,8 @@ M.body.querySelector('[data-yr-print]').onclick = function () { return _posPrint
 draw_2();
 return [3, 4];
 case 3:
-e_87 = _b.sent();
-paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e_87 && e_87.message) || String(e_87)) + '</div>');
+e_88 = _b.sent();
+paint('<div style="padding:20px;text-align:center;color:#b91c1c;font-weight:800">تعذّرت القراءة: ' + escH((e_88 && e_88.message) || String(e_88)) + '</div>');
 return [3, 4];
 case 4: return [2];
 }
@@ -17332,7 +17702,7 @@ document.body.classList.remove('pos-stats-on');
 }
 window.GMTStmtSign = function (r) {
 return __awaiter(this, void 0, void 0, function () {
-var sig, row, ok, w, _52;
+var sig, row, ok, w, _53;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0: return [4, _posSign('✍️ توقيع على الكشف', r.summary)];
@@ -17352,7 +17722,7 @@ w = _b.sent();
 ok = w.ok;
 return [3, 5];
 case 4:
-_52 = _b.sent();
+_53 = _b.sent();
 return [3, 5];
 case 5:
 showToast(ok ? '✅ انحفظ توقيعك على الكشف' : 'تعذّر حفظ التوقيع — جرّب مرّة تانية', ok ? 'ok' : 'err');
@@ -17408,7 +17778,7 @@ return [2, G];
 }
 function _stmtFetch(o) {
 return __awaiter(this, void 0, void 0, function () {
-var bk, H, base, one, get, _b, inv, cm, tr, admin, me, boss, others, mine, goods, goodsErr, e_89;
+var bk, H, base, one, get, _b, inv, cm, tr, admin, me, boss, others, mine, goods, goodsErr, e_90;
 var _this = this;
 return __generator(this, function (_d) {
 switch (_d.label) {
@@ -17447,9 +17817,9 @@ case 3:
 goods = _d.sent();
 return [3, 5];
 case 4:
-e_89 = _d.sent();
+e_90 = _d.sent();
 goods = [];
-goodsErr = e_89;
+goodsErr = e_90;
 return [3, 5];
 case 5: return [2, { R: GMTSettlements.statementCore({ invoices: inv, comms: cm, transfers: tr, cashier: mine, goods: goods }), admin: admin, mine: mine, goodsErr: goodsErr, comms: (cm || []).filter(function (c) { return !mine || (c.cashier_name || '') === mine; }), invs: inv || [], trs: tr || [] }];
 }
@@ -17513,7 +17883,7 @@ return [2];
 window._paintStatsLists = _paintStatsLists;
 function loadBranchStats() {
 return __awaiter(this, void 0, void 0, function () {
-var bk0, D, R0, trData, invDataRaw, CG_1, invData, totalSales, salesCount, totalTransferred, cv, commPaid, commUnpaid, commHold, commTotal, _cxB, pending, _fz, _fzAmt, _fe, _n, _bp, _wd, _sentAdm, dueDue, expEl, e_90;
+var bk0, D, R0, trData, invDataRaw, CG_1, invData, totalSales, salesCount, totalTransferred, cv, commPaid, commUnpaid, commHold, commTotal, _cxB, pending, _fz, _fzAmt, _fe, _n, _bp, _wd, _sentAdm, dueDue, expEl, e_91;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -17578,7 +17948,7 @@ _paintStatsLists().catch(function (e) { var b = document.getElementById('bs-list
 b.innerHTML = _bpFail(e, 'setBranchTab(\'overview\')'); });
 return [3, 4];
 case 3:
-e_90 = _b.sent();
+e_91 = _b.sent();
 showToast('خطأ في تحميل الإحصائيات', 'err');
 return [3, 4];
 case 4: return [2];
@@ -17641,7 +18011,7 @@ return [2];
 }
 function loadSalesReport() {
 return __awaiter(this, void 0, void 0, function () {
-var now, dateFilter, d, d, srList, srSummary, r, invsRaw, _b, invs, isRefundInv_1, grandTotal, totalItems, salesCount, e_91;
+var now, dateFilter, d, d, srList, srSummary, r, invsRaw, _b, invs, isRefundInv_1, grandTotal, totalItems, salesCount, e_92;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -17698,8 +18068,8 @@ return "<div style=\"background:".concat(isRefund ? '#fef2f2' : 'var(--white)', 
 }).join('');
 return [3, 7];
 case 6:
-e_91 = _d.sent();
-srList.innerHTML = "<div style=\"text-align:center;padding:20px;color:var(--danger);\">\u062E\u0637\u0623: ".concat(escH(e_91.message), "</div>");
+e_92 = _d.sent();
+srList.innerHTML = "<div style=\"text-align:center;padding:20px;color:var(--danger);\">\u062E\u0637\u0623: ".concat(escH(e_92.message), "</div>");
 return [3, 7];
 case 7: return [2];
 }
@@ -17994,7 +18364,7 @@ navigator.geolocation.getCurrentPosition(function (p) { return resolve({ lat: p.
 }
 function selectBranch(key, name) {
 return __awaiter(this, void 0, void 0, function () {
-var e_92, savedSession, sess, currentFP, e_93, ls;
+var e_93, savedSession, sess, currentFP, e_94, ls;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -18014,7 +18384,7 @@ case 4:
 _b.sent();
 return [3, 6];
 case 5:
-e_92 = _b.sent();
+e_93 = _b.sent();
 return [3, 6];
 case 6:
 savedSession = localStorage.getItem('gmt_session');
@@ -18033,7 +18403,7 @@ _b.sent();
 return [2];
 case 9: return [3, 11];
 case 10:
-e_93 = _b.sent();
+e_94 = _b.sent();
 localStorage.removeItem('gmt_session');
 return [3, 11];
 case 11:
@@ -18062,7 +18432,7 @@ inp.type = inp.type === 'password' ? 'text' : 'password';
 }
 function doLogin() {
 return __awaiter(this, void 0, void 0, function () {
-var username, password, errEl, btn, r, users, user_1, _isTrialUser, _sovOk, _53, dev, myDevice, OPEN_DEVICE, _openAcct, e_94;
+var username, password, errEl, btn, r, users, user_1, _isTrialUser, _sovOk, _54, dev, myDevice, OPEN_DEVICE, _openAcct, e_95;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -18112,7 +18482,7 @@ _sovOk = _b.sent();
 _b.label = 6;
 case 6: return [3, 8];
 case 7:
-_53 = _b.sent();
+_54 = _b.sent();
 return [3, 8];
 case 8:
 if (!_sovOk) {
@@ -18132,7 +18502,7 @@ return [2];
 }
 return [3, 11];
 case 9: return [4, (function () { return __awaiter(_this, void 0, void 0, function () {
-var _54, b;
+var _55, b;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -18143,7 +18513,7 @@ _b.trys.push([1, 3, , 4]);
 return [4, GMTPw.check(user_1, password)];
 case 2: return [2, _b.sent()];
 case 3:
-_54 = _b.sent();
+_55 = _b.sent();
 return [2, false];
 case 4:
 b = btoa(encodeURIComponent(password).replace(/%([0-9A-F]{2})/g, function (_, p) { return String.fromCharCode('0x' + p); }));
@@ -18219,8 +18589,8 @@ case 13:
 _b.sent();
 return [3, 15];
 case 14:
-e_94 = _b.sent();
-errEl.textContent = 'خطأ: ' + e_94.message;
+e_95 = _b.sent();
+errEl.textContent = 'خطأ: ' + e_95.message;
 errEl.style.display = 'block';
 btn.textContent = 'دخول ←';
 btn.disabled = false;
@@ -18466,7 +18836,7 @@ return [2];
 }
 clearTimeout(_custSearchTimer);
 _custSearchTimer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-var r, raw, mine_1, data, e_95, local, _b, dd_1, _55;
+var r, raw, mine_1, data, e_96, local, _b, dd_1, _56;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -18496,7 +18866,7 @@ _custCache = data;
 renderCustDropdown(data, val);
 return [3, 12];
 case 5:
-e_95 = _d.sent();
+e_96 = _d.sent();
 _d.label = 6;
 case 6:
 _d.trys.push([6, 10, , 11]);
@@ -18521,7 +18891,7 @@ if (dd_1)
 dd_1.insertAdjacentHTML('afterbegin', '<div style="padding:6px 12px;font-size:11px;font-weight:800;color:#92400e;background:#fffbeb;border-bottom:1px solid #fde68a;">📴 لا اتصال — اقتراحات من الذاكرة المحلية</div>');
 return [3, 11];
 case 10:
-_55 = _d.sent();
+_56 = _d.sent();
 hideCustDropdown();
 return [3, 11];
 case 11: return [3, 12];
@@ -18585,7 +18955,7 @@ var _blockedCustomers = new Set();
 var _customersLoaded = false;
 function loadBlockedCustomers() {
 return __awaiter(this, void 0, void 0, function () {
-var r, data, e_96;
+var r, data, e_97;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -18603,7 +18973,7 @@ case 3:
 _customersLoaded = true;
 return [3, 5];
 case 4:
-e_96 = _b.sent();
+e_97 = _b.sent();
 _customersLoaded = true;
 return [3, 5];
 case 5: return [2];
@@ -18632,7 +19002,7 @@ return [2, !!k && _blockedCustomers.has(k)];
 }
 function saveCustomerAuto(name, phone, invoiceId) {
 return __awaiter(this, void 0, void 0, function () {
-var _was, _p09, r, e_97;
+var _was, _p09, r, e_98;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -18675,7 +19045,7 @@ sendTelegram("<b>\uD83D\uDC64 \u0639\u0645\u064A\u0644 \u062C\u062F\u064A\u062F 
 }
 return [3, 8];
 case 7:
-e_97 = _b.sent();
+e_98 = _b.sent();
 return [3, 8];
 case 8: return [2];
 }
@@ -18714,7 +19084,7 @@ return [2];
 }
 clearTimeout(_customerSearchTimeout);
 _customerSearchTimeout = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-var r, data, match, nameEl, phoneEl, e_98;
+var r, data, match, nameEl, phoneEl, e_99;
 var _b;
 return __generator(this, function (_d) {
 switch (_d.label) {
@@ -18753,7 +19123,7 @@ if (match.name || match.phone)
 showToast("\u2705 \u0639\u0645\u064A\u0644 \u0645\u0648\u062C\u0648\u062F: ".concat(match.name), 'ok');
 return [3, 4];
 case 3:
-e_98 = _d.sent();
+e_99 = _d.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -18808,7 +19178,7 @@ case 4: return [2];
 }
 function _checkNewNotificationsRun() {
 return __awaiter(this, void 0, void 0, function () {
-var base, r0, a0, r, items, e_99;
+var base, r0, a0, r, items, e_100;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -18841,7 +19211,7 @@ _lastNotifCheck = items.reduce(function (m, c) { return (c.approved_at && c.appr
 items.forEach(function (c) { return showCommissionNotif(Number(c.amount), c.note); });
 return [3, 8];
 case 7:
-e_99 = _b.sent();
+e_100 = _b.sent();
 return [3, 8];
 case 8: return [2];
 }
@@ -19006,7 +19376,7 @@ return _dbConnPromise;
 }
 function getMeta(key) {
 return __awaiter(this, void 0, void 0, function () {
-var db_1, e_100;
+var db_1, e_101;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19021,7 +19391,7 @@ req.onerror = function () { return rej(req.error); };
 })];
 case 2: return [2, _b.sent()];
 case 3:
-e_100 = _b.sent();
+e_101 = _b.sent();
 return [2, null];
 case 4: return [2];
 }
@@ -19030,7 +19400,7 @@ case 4: return [2];
 }
 function setMeta(key, value) {
 return __awaiter(this, void 0, void 0, function () {
-var db, e_101;
+var db, e_102;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19041,7 +19411,7 @@ db = _b.sent();
 db.transaction(STORE_META, 'readwrite').objectStore(STORE_META).put({ key: key, value: value });
 return [3, 3];
 case 2:
-e_101 = _b.sent();
+e_102 = _b.sent();
 return [3, 3];
 case 3: return [2];
 }
@@ -19050,7 +19420,7 @@ case 3: return [2];
 }
 function saveProductsOffline(products) {
 return __awaiter(this, void 0, void 0, function () {
-var db, tx, st_3, _mx, e_102;
+var db, tx, st_3, _mx, e_103;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19068,7 +19438,7 @@ case 2:
 _b.sent();
 return [3, 4];
 case 3:
-e_102 = _b.sent();
+e_103 = _b.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -19077,7 +19447,7 @@ case 4: return [2];
 }
 function updateProductOffline(product) {
 return __awaiter(this, void 0, void 0, function () {
-var db_2, e_103;
+var db_2, e_104;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19097,10 +19467,10 @@ case 2:
 _b.sent();
 return [2, true];
 case 3:
-e_103 = _b.sent();
+e_104 = _b.sent();
 try {
 if (window.GMTBug && GMTBug.log)
-GMTBug.log('warn', 'تعذّر تحديث كاش المنتج محلياً: ' + ((e_103 && e_103.message) || e_103), { type: 'prod_cache_fail', productId: product && product.id });
+GMTBug.log('warn', 'تعذّر تحديث كاش المنتج محلياً: ' + ((e_104 && e_104.message) || e_104), { type: 'prod_cache_fail', productId: product && product.id });
 }
 catch (_) { }
 return [2, false];
@@ -19111,7 +19481,7 @@ case 4: return [2];
 }
 function loadProductsOffline() {
 return __awaiter(this, void 0, void 0, function () {
-var db_3, e_104;
+var db_3, e_105;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19126,7 +19496,7 @@ req.onerror = function () { return reject(req.error); };
 })];
 case 2: return [2, _b.sent()];
 case 3:
-e_104 = _b.sent();
+e_105 = _b.sent();
 return [2, []];
 case 4: return [2];
 }
@@ -19135,7 +19505,7 @@ case 4: return [2];
 }
 function getImageBlob(url) {
 return __awaiter(this, void 0, void 0, function () {
-var db_4, e_105;
+var db_4, e_106;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19154,7 +19524,7 @@ req.onerror = function () { return rej(req.error); };
 })];
 case 3: return [2, _b.sent()];
 case 4:
-e_105 = _b.sent();
+e_106 = _b.sent();
 return [2, null];
 case 5: return [2];
 }
@@ -19163,7 +19533,7 @@ case 5: return [2];
 }
 function saveImageBlob(url, blob) {
 return __awaiter(this, void 0, void 0, function () {
-var db, e_106;
+var db, e_107;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19179,7 +19549,7 @@ db.transaction(STORE_IMAGES, 'readwrite').objectStore(STORE_IMAGES)
 .put({ url: url, blob: blob, cached_at: Date.now() });
 return [3, 4];
 case 3:
-e_106 = _b.sent();
+e_107 = _b.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -19188,8 +19558,8 @@ case 4: return [2];
 }
 function prefetchAllImages(products, onProgress) {
 return __awaiter(this, void 0, void 0, function () {
-var withImages, toFetch, withImages_1, withImages_1_1, p, e_107_1, done, i;
-var e_107, _b;
+var withImages, toFetch, withImages_1, withImages_1_1, p, e_108_1, done, i;
+var e_108, _b;
 var _this = this;
 return __generator(this, function (_d) {
 switch (_d.label) {
@@ -19214,14 +19584,14 @@ withImages_1_1 = withImages_1.next();
 return [3, 2];
 case 5: return [3, 8];
 case 6:
-e_107_1 = _d.sent();
-e_107 = { error: e_107_1 };
+e_108_1 = _d.sent();
+e_108 = { error: e_108_1 };
 return [3, 8];
 case 7:
 try {
 if (withImages_1_1 && !withImages_1_1.done && (_b = withImages_1.return)) _b.call(withImages_1);
 }
-finally { if (e_107) throw e_107.error; }
+finally { if (e_108) throw e_108.error; }
 return [7];
 case 8:
 if (!toFetch.length) {
@@ -19234,7 +19604,7 @@ _d.label = 9;
 case 9:
 if (!(i < toFetch.length)) return [3, 12];
 return [4, Promise.allSettled(toFetch.slice(i, i + 5).map(function (p) { return __awaiter(_this, void 0, void 0, function () {
-var r, _b, _d, e_108;
+var r, _b, _d, e_109;
 return __generator(this, function (_f) {
 switch (_f.label) {
 case 0:
@@ -19252,7 +19622,7 @@ _f.sent();
 _f.label = 4;
 case 4: return [3, 6];
 case 5:
-e_108 = _f.sent();
+e_109 = _f.sent();
 return [3, 6];
 case 6:
 onProgress && onProgress(Math.round((++done / toFetch.length) * 100), done, toFetch.length);
@@ -19274,7 +19644,7 @@ case 12: return [2];
 var _posImgUrl = new Map();
 function _allImageBlobs() {
 return __awaiter(this, void 0, void 0, function () {
-var db_5, e_109;
+var db_5, e_110;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19299,7 +19669,7 @@ res(out);
 })];
 case 2: return [2, _b.sent()];
 case 3:
-e_109 = _b.sent();
+e_110 = _b.sent();
 return [2, new Map()];
 case 4: return [2];
 }
@@ -19340,7 +19710,7 @@ return p;
 function imgSrc(prod) { return (prod === null || prod === void 0 ? void 0 : prod._blob_src) || (prod === null || prod === void 0 ? void 0 : prod.image_url) || null; }
 function saveBranchesOffline(b) {
 return __awaiter(this, void 0, void 0, function () {
-var db, tx, st_4, e_110;
+var db, tx, st_4, e_111;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19354,7 +19724,7 @@ st_4.clear();
 b.forEach(function (x) { return st_4.put(x); });
 return [3, 3];
 case 2:
-e_110 = _b.sent();
+e_111 = _b.sent();
 return [3, 3];
 case 3: return [2];
 }
@@ -19363,7 +19733,7 @@ case 3: return [2];
 }
 function loadBranchesOffline() {
 return __awaiter(this, void 0, void 0, function () {
-var db_6, e_111;
+var db_6, e_112;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19378,7 +19748,7 @@ req.onerror = function () { return reject(req.error); };
 })];
 case 2: return [2, _b.sent()];
 case 3:
-e_111 = _b.sent();
+e_112 = _b.sent();
 return [2, []];
 case 4: return [2];
 }
@@ -19387,7 +19757,7 @@ case 4: return [2];
 }
 function savePendingInvoice(payload) {
 return __awaiter(this, void 0, void 0, function () {
-var db_7, e_112, msg;
+var db_7, e_113, msg;
 var _b, _d;
 return __generator(this, function (_f) {
 switch (_f.label) {
@@ -19412,8 +19782,8 @@ window.GMTSound && GMTSound.cue('POS_HOLD');
 catch (_) { }
 return [2, true];
 case 3:
-e_112 = _f.sent();
-msg = (e_112 && e_112.message) ? e_112.message : String(e_112);
+e_113 = _f.sent();
+msg = (e_113 && e_113.message) ? e_113.message : String(e_113);
 try {
 if (window.GMTWarden && GMTWarden.flag) {
 GMTWarden.flag({ kind: 'financial', severity: 'critical', feature: 'POS-OFFLINE', rule: 'OWN-NO-LOST-SALE',
@@ -19441,7 +19811,7 @@ case 4: return [2];
 }
 function getPendingInvoices() {
 return __awaiter(this, void 0, void 0, function () {
-var db_8, e_113;
+var db_8, e_114;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19456,7 +19826,7 @@ req.onerror = function () { return rej(req.error); };
 })];
 case 2: return [2, _b.sent()];
 case 3:
-e_113 = _b.sent();
+e_114 = _b.sent();
 return [2, []];
 case 4: return [2];
 }
@@ -19465,7 +19835,7 @@ case 4: return [2];
 }
 function deletePendingInvoice(localId) {
 return __awaiter(this, void 0, void 0, function () {
-var db, e_114;
+var db, e_115;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19476,7 +19846,7 @@ db = _b.sent();
 db.transaction(STORE_PENDING, 'readwrite').objectStore(STORE_PENDING).delete(localId);
 return [3, 3];
 case 2:
-e_114 = _b.sent();
+e_115 = _b.sent();
 return [3, 3];
 case 3: return [2];
 }
@@ -19486,7 +19856,7 @@ case 3: return [2];
 var _syncRunning = null, _syncFails = 0, _syncNextAt = 0, _syncTimer = null;
 function updatePendingInvoice(localId, patch) {
 return __awaiter(this, void 0, void 0, function () {
-var db_9, _56;
+var db_9, _57;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -19508,7 +19878,7 @@ case 2:
 _b.sent();
 return [3, 4];
 case 3:
-_56 = _b.sent();
+_57 = _b.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -19569,8 +19939,8 @@ return _syncRunning;
 }
 function _syncPendingInner() {
 return __awaiter(this, void 0, void 0, function () {
-var pending, synced, failed, lastErr, flagged, _loop_7, pending_1, pending_1_1, inv, e_115_1, left;
-var e_115, _b;
+var pending, synced, failed, lastErr, flagged, _loop_7, pending_1, pending_1_1, inv, e_116_1, left;
+var e_116, _b;
 var _d, _f, _h, _j;
 return __generator(this, function (_o) {
 switch (_o.label) {
@@ -19583,8 +19953,8 @@ return [2];
 }
 synced = 0, failed = 0, lastErr = '', flagged = 0;
 _loop_7 = function (inv) {
-var P, persist, idata, itemRows, commRows, notes, cl, savedInv_1, ex, invRes, mine, oldNo, fresh, _57, le_1, have, hr, _58, itRes, bk, stockFail, itemRows_1, itemRows_1_1, it, pid, cur, fr, fd, _59, r, e_116_1, have, hr, _60, cr, _e_6, _61, e_117, msg;
-var e_116, _s;
+var P, persist, idata, itemRows, commRows, notes, cl, savedInv_1, ex, invRes, mine, oldNo, fresh, _58, le_1, have, hr, _59, itRes, bk, stockFail, itemRows_1, itemRows_1_1, it, pid, cur, fr, fd, _60, r, e_117_1, have, hr, _61, cr, _e_6, _62, e_118, msg;
+var e_117, _s;
 return __generator(this, function (_v) {
 switch (_v.label) {
 case 0:
@@ -19659,7 +20029,7 @@ case 13:
 fresh = _v.sent();
 return [3, 15];
 case 14:
-_57 = _v.sent();
+_58 = _v.sent();
 return [3, 15];
 case 15:
 if (!(fresh && fresh !== oldNo)) return [3, 18];
@@ -19715,7 +20085,7 @@ have = (_v.sent()).length;
 _v.label = 29;
 case 29: return [3, 31];
 case 30:
-_58 = _v.sent();
+_59 = _v.sent();
 return [3, 31];
 case 31:
 if (!!have) return [3, 33];
@@ -19738,7 +20108,7 @@ if (!(bk && !inv.isTraining)) return [3, 51];
 _v.label = 36;
 case 36:
 _v.trys.push([36, 49, 50, 51]);
-itemRows_1 = (e_116 = void 0, __values(itemRows)), itemRows_1_1 = itemRows_1.next();
+itemRows_1 = (e_117 = void 0, __values(itemRows)), itemRows_1_1 = itemRows_1.next();
 _v.label = 37;
 case 37:
 if (!!itemRows_1_1.done) return [3, 48];
@@ -19761,7 +20131,7 @@ cur = Number((_f = fd === null || fd === void 0 ? void 0 : fd[0]) === null || _f
 _v.label = 41;
 case 41: return [3, 43];
 case 42:
-_59 = _v.sent();
+_60 = _v.sent();
 return [3, 43];
 case 43: return [4, adjustBranchStockAtomic(pid, bk, it.qty, 'dec', cur, { src: 'sale', ref: savedInv_1 && savedInv_1.id })];
 case 44:
@@ -19780,14 +20150,14 @@ itemRows_1_1 = itemRows_1.next();
 return [3, 37];
 case 48: return [3, 51];
 case 49:
-e_116_1 = _v.sent();
-e_116 = { error: e_116_1 };
+e_117_1 = _v.sent();
+e_117 = { error: e_117_1 };
 return [3, 51];
 case 50:
 try {
 if (itemRows_1_1 && !itemRows_1_1.done && (_s = itemRows_1.return)) _s.call(itemRows_1);
 }
-finally { if (e_116) throw e_116.error; }
+finally { if (e_117) throw e_117.error; }
 return [7];
 case 51:
 if (stockFail)
@@ -19808,7 +20178,7 @@ have = (_v.sent()).length;
 _v.label = 55;
 case 55: return [3, 57];
 case 56:
-_60 = _v.sent();
+_61 = _v.sent();
 return [3, 57];
 case 57:
 if (!!have) return [3, 59];
@@ -19856,13 +20226,13 @@ case 68:
 _v.sent();
 return [3, 70];
 case 69:
-_61 = _v.sent();
+_62 = _v.sent();
 return [3, 70];
 case 70: return [3, 73];
 case 71:
-e_117 = _v.sent();
+e_118 = _v.sent();
 failed++;
-msg = (e_117 && e_117.message) ? e_117.message : String(e_117);
+msg = (e_118 && e_118.message) ? e_118.message : String(e_118);
 lastErr = msg;
 return [4, updatePendingInvoice(inv._localId, { _attempts: (inv._attempts || 0) + 1, _lastErr: msg.slice(0, 200) })];
 case 72:
@@ -19894,14 +20264,14 @@ pending_1_1 = pending_1.next();
 return [3, 3];
 case 6: return [3, 9];
 case 7:
-e_115_1 = _o.sent();
-e_115 = { error: e_115_1 };
+e_116_1 = _o.sent();
+e_116 = { error: e_116_1 };
 return [3, 9];
 case 8:
 try {
 if (pending_1_1 && !pending_1_1.done && (_b = pending_1.return)) _b.call(pending_1);
 }
-finally { if (e_115) throw e_115.error; }
+finally { if (e_116) throw e_116.error; }
 return [7];
 case 9:
 if (failed > 0) {
@@ -19993,14 +20363,14 @@ return [2];
   <script>document.addEventListener("DOMContentLoaded", function () { return window.GMTTraining && GMTTraining.mount("pos"); });
 </script>
   <script src="old/gmt-guide-pos.js?v=20261118c"></script>
-<script src="old/gmt-hints.js?v=20261208b101"></script>
+<script src="old/gmt-hints.js?v=20261215b2194"></script>
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="old/gmt-learn.js?v=20261007z5"></script>
-<script src="old/gmt-lessons.js?v=20261010b"></script>
+<script src="old/gmt-lessons.js?v=20261215b2224"></script>
 <script src="old/gmt-nofab.js?v=20261029z4"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b1402"></script>
+<script src="old/gmt-refresh.js?v=20261215b2141"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {

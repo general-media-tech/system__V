@@ -1,21 +1,22 @@
-// (PRT-F61 · seq 2792 «كل اسامي المنتجات على الفواتير تكون في الانجليزي») الجدول · الترجمة للجديد · فاتورة نقطة البيع A4 وحراري وقديمة · المتجر · عرض السعر · النقل
-const H = require('./h.js'), fs = require('fs'), path = require('path'); let bad = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
-const AR = /[؀-ۿ]/, g = {}; new Function('window', 'globalThis', fs.readFileSync(path.join(__dirname, '../../gmt-names-en.js'), 'utf8'))(g, g); const N = g.GMTNameEn;
-{ const T = N._table, en = T.map(r => r[2]); ok(T.length > 500 && en.every(x => x && !AR.test(x) && x.length >= 4) && new Set(en).size === en.length, 'الجدول: ' + T.length + ' اسم، كلّهم إنجليزي وبلا تكرار');
-  const tr = [['بطارية كانون LP-E99 أصلية', 'Battery Canon LP-E99 Original'], ['كاميرا Canon R9 مع عدسة 18-150 أوبن بوكس', 'Camera Canon R9 with Lens 18-150 Open Box'], ['Canon EOS R6', 'Canon EOS R6']]; ok(tr.every(([a, b]) => N.of(a) === b), 'منتج جديد مو بالجدول ⇒ بينترجم: ' + tr.map(x => N.of(x[0])).join(' · '));
-  N.set('zz', 'شي غريب', 'My Name'); ok(N.of('أيّ اسم', 'zz') === 'My Name' && N.of('كلمة غريبة') === 'كلمة غريبة' && N.of('بطارية كانون LP-E8 أصلية') === 'Canon LP-E8 Original Battery', 'الاسم المكتوب بصفحة المنتج أوّلاً · وما في سطر فاضي'); }
+// (PRT-F61 · المالك seq 2792) أسماء المنتجات على الفواتير (الحرارية وA4) بالإنجليزي — وما في اسم بينقص نصّه
+const H = require('./h.js'); require('../../gmt-names-en.js');
+let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
 (async () => {
-  await H.seed();
-  const P = await H.call('/rest/v1/products', [{ name: 'بطارية كانون LP-E8 أصلية', barcode: 'A1', price: 25, daraa: 50 }, { name: 'سترة صحفي', barcode: 'A2', price: 10, daraa: 5 }, { name: 'شي جديد خاصّ', barcode: 'A3', price: 7, daraa: 5, specs: { __name_en: 'Special New Item' }, created_at: '2027-01-02T00:00:00Z' }]);
-  const [I] = await H.call('/rest/v1/invoices', [{ inv_number: 'M 1', branch_key: 'daraa', branch_name: 'درعا', customer_name: 'أحمد', total: 25, paid_amount: 25, sale_type: 'نقدي', created_at: '2026-11-02T09:05:00Z' }]); await H.call('/rest/v1/invoice_items', [{ invoice_id: I.id, product_id: P[0].id, product_name: P[0].name, qty: 1, unit_price: 25 }]);
-  const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });
-  await pg.route(/products\?select=id,name,alt_names,en/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: P[2].id, name: P[2].name, alt_names: null, en: 'Special New Item' }]) }));
-  const r = await pg.evaluate(async ([P, I]) => { await GMTInvoiceTpl.enReady(); await GMTNameEn.ready(5000, true); const out = {}; let last = ''; _posPrintHtml = window._posPrintHtml = h => { last = h; }; _thermalShow = window._thermalShow = mk => { last = mk(60); };
-    cart = {}; P.forEach((p, i) => { cart[p.id] = { prod: p, qty: 1, price: p.price, _seq: i + 1 }; }); const names = h => { const d = new DOMParser().parseFromString(h, 'text/html'); return [...d.querySelectorAll('.items-table tbody .col-desc, .items tbody td:nth-child(2)')].map(x => x.textContent.trim()); };
-    openPrintThermal(); out.th = names(last); openPrintA4(); out.a4 = names(last); await printHistoricalInvoice(I, 'thermal'); out.old = names(last);
-    out.store = names(GMTInvoiceTpl.storeHTML({ ref: '1', items: [{ name: 'سترة صحفي', qty: 1, price: 10 }] })); out.quote = names(GMTInvoiceTpl.quoteHTML({ ref: '1', items: [{ name: 'سترة صحفي', qty: 1, price: 10 }] })); out.cart = Object.values(cart).map(x => x.prod.name); return out; }, [P, I]);
-  const want = 'Canon LP-E8 Original Battery|Press Vest|Special New Item';
-  ok(r.th.join('|') === want, 'الحراري: ' + r.th.join(' · ')); ok(r.a4.join('|') === want, 'A4: ' + r.a4.join(' · ')); ok(r.old.join() === 'Canon LP-E8 Original Battery', 'فاتورة قديمة انعادت طباعتها'); ok(r.store.join() === 'Press Vest' && r.quote.join() === 'Press Vest', 'فاتورة المتجر وعرض السعر'); ok(r.cart.every(x => AR.test(x)), 'بالشاشة والسلّة الاسم العربي متل ما هو');
-  const tr = await pg.evaluate(async ([P]) => { if (!window.GMTTransferPrint) return 'none'; let h = ''; window.open = () => ({ closed: false, close() {}, focus() {}, print() {}, document: { write(x) { h += x; }, open() { h = ''; }, close() {} } }); await GMTTransferPrint.print({ id: 't1', transfer_number: 'T', from_branch_name: 'حلب', to_branch_name: 'درعا', created_at: new Date().toISOString() }, { fetchItems: async () => [{ product_id: P[0].id, product_name: P[0].name, qty: 1 }], products: P }); return /Canon LP-E8 Original Battery/.test(h) && !/بطارية كانون/.test(h); }, [P]); ok(tr === true, 'فاتورة النقل بين الفروع: ' + tr);
-  const real = errs.filter(e => !/404|400|Failed|favicon|ERR_|vibrate/.test(e)); ok(!real.length, 'بلا أخطاء JS ' + real.slice(0, 2)); await browser.close(); console.log(bad ? '❌ ' + bad : '✅ الكل'); process.exit(bad ? 1 : 0);
-})().catch(e => { console.log('✘', e); process.exit(1); });
+  const E = GMTNameEn;
+  ok(E('أرجل هبوط مرتفعة DJI Mini 4 Pro') === 'Extended Landing Gear for DJI Mini 4 Pro', 'أرجل الهبوط ما بتصير «DJI Mini 4 Pro»');
+  ok(E('كفر سيليكون EOS R8 · زهري') === 'Silicone Case for Canon EOS R8 · Pink', 'كفر + لون');
+  ok(E('شنتاية  ظهر  كانون  قياس  ميديوم') === 'Canon Backpack, Medium', 'مسافات مكرّرة');
+  ok(E('EW-83H lens hood هود') === 'EW-83H lens hood', 'الكلمة العربية المكرّرة بتنشال');
+  ok(E('منتج جديد غريب X9') === 'منتج جديد غريب X9', 'اسم ما انترجم ⇒ كما هو كامل');
+  ok(E('Canon R6') === 'Canon R6' && E(null) === '', 'إنجليزي/فاضي كما هو');
+  const { browser, pg } = await H.open('pos.html', { init: H.STAFF_INIT, w: 1200, h: 900, wait: 4000, mobile: false });
+  const r = await pg.evaluate(() => { const it = [{ prod: { id: 'x', name: 'طقم فلاتر لـ DJI Neo (6 قطع)' }, qty: 1, price: 5 }, { prod: { id: 'y', name: '<b>شي</b>' }, qty: 1, price: 5 }];
+    return { a4: buildRowsB(it), th: buildRowsCanon(it), st: GMTInvoiceTpl.rows([{ name: 'عدة تنظيف كاميرا', qty: 1, price: 1 }]) }; });
+  for (const k of ['a4', 'th']) ok(r[k].includes('<bdi dir="ltr">Filter Set for DJI Neo (6 pcs)</bdi>') && r[k].includes('&lt;b&gt;') && !r[k].includes('<b>شي'), (k === 'a4' ? 'ورقة A4' : 'الحرارية') + ': إنجليزي ومهروب');
+  ok(r.st.includes('Camera Cleaning Kit'), 'قالب المتجر/عرض السعر');
+  const tr = await pg.evaluate(async () => { let h = ''; const w = { document: { write: x => { h += x; }, open() {}, close() {} }, closed: false, focus() {}, print() {}, close() {} }; const o0 = window.open; window.open = () => w;
+    try { await GMTTransferPrint.print({ transfer_number: 'T1', id: 't1', from_branch_name: 'حلب', to_branch_name: 'درعا', items: [{ product_name: 'عدة تنظيف كاميرا', qty: 2 }] }, { fetchItems: async () => [{ product_name: 'عدة تنظيف كاميرا', qty: 2 }], products: [] }); await new Promise(r => setTimeout(r, 800)); } catch (e) { h += 'ERR ' + e.message; } window.open = o0; return h + [...document.querySelectorAll('iframe')].map(f => f.srcdoc || (f.contentDocument || {}).documentElement?.outerHTML || '').join(''); });
+  ok(tr.includes('Camera Cleaning Kit'), 'فاتورة النقل بالإنجليزي' + (tr.includes('Camera') ? '' : ': ' + tr.slice(0, 200)));
+  if (process.env.SHOT) { await pg.setContent('<table dir="rtl" border=1>' + r.a4 + '</table>'); await pg.screenshot({ path: process.env.SHOT }); }
+  await browser.close(); console.log(fails ? 'FAIL ' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();

@@ -182,7 +182,11 @@ def deleg_specs():
             if k in ('title', 'owner', 'now'):
                 cur[k] = v; key = None
             elif k in ('files', 'read'):
-                cur[k] = spec_files(v); key = None
+                # (seq 2941) «الملفّات: a · للقراءة: b» بسطر واحد ⇐ اللي بعد «للقراءة» ما بينسمح تعديله (كان يطلع كلّه بـallowed_files)
+                w, _, rd = v.partition('للقراءة:') if k == 'files' else (v, '', '')
+                cur[k] = spec_files(w); key = None
+                if rd:
+                    cur['read'] = cur['read'] + [x for x in spec_files(rd) if x not in cur['files'] and x not in cur['read']]
             else:
                 key = k
                 if v: cur[k].append(v)
@@ -284,8 +288,8 @@ def write_study_skeletons(tools):
     out = ['# 📝 طابور الدراسة — للجلسات A/B/C بـClaude Code بس', '',
            '> المالك B1694 حرفياً: «كلاود العادي لمو كلاود كود ما شغلته يحط دراسه او يدرس شغلته ينفذ فقط» · «الاشياء يلي بدها دراسه … راح نشتغل على دراستها كاولويه بحيث خلاص كل الجلسات … يشتغلوا من الخطط المدروسه مسبقا»',
            '> كيف: افتح `<ID>.md` ⇐ عبّي ①–⑨ (معيار §ه بـ`docs/معايير_Claude_العادي.md`) ⇐ راجع ⇐ `> الحالة: مراجَعة ✅` ⇐ ضيف المراحل كبنود بخطّة الأداة (`<ID>a` · `<ID>b` …) ⇐ مواصفاتها بقسم ⑦ (`### <ID>a`) بتنقرا لحالها وبتصير حزمة تنفيذ للخارجي (سقف النصّ) · المراحل اللي بدها معمارية/مال ⇐ للجلسة. (ملفّ مولَّد — `tools/cc_build.py`)', '']
-    for ss in sorted(rows):
-        L = sorted(rows[ss])
+    for ss in sorted(set(rows) | {'A', 'B'}):   # العنوان بيضلّ ولو الطابور فاضي (P50ب)
+        L = sorted(rows.get(ss, []))
         out += ['## الجلسة ' + ss + ' (' + str(len(L)) + ')', '', '| # | البند | الحجم | الحالة | الوصف |', '|---|---|---|---|---|']
         out += ['| ' + str(k + 1) + ' | [' + r[2] + '](' + r[2] + '.md) | ' + r[3] + ' | ' + r[4] + ' | ' + ('🔝 ' if r[0] == 0 else '') + r[5].replace('|', '¦') + ' |' for k, r in enumerate(L)]
         out.append('')
@@ -389,6 +393,11 @@ def cap_delegation(tools):
 def _code_delegable(it, t=None):
     if it['status'] not in ('pending', 'studied', 'partial'):
         return False, ''
+    if it.get('y') == 27:   # (seq 3063) الفرز مكتوب بالجدول: العادي بس لبنوده، وبتذكرة مكتوبة (ما في مواصفة مولَّدة)
+        if it['who'] != 'ext':
+            return False, WHO27[it['who']]
+        if it['id'] not in deleg_specs():
+            return False, '🤖 لكلاود العادي — تذكرته بتنكتب لمّا يجي دوره'
     pk = pkg_items().get(it['id'])
     if pk and pk['state'] == 'verified':
         return False, 'انعمل بحزمة ' + pk['package'] + ' (متحقّق) — ممنوع يتكلّف من جديد'
@@ -469,6 +478,10 @@ def status_of(cell):
         return 'partial'
     if '❓' in head:
         return 'owner'
+    if c.startswith('🗓️ انتقل لخطط 2027'):   # (seq 3046) ناطر المالك ⇒ خطّة السنة الجاية، ما بينعدّ بنسبة 2026
+        return 'cancelled'
+    if '♾' in head:   # (seq 3024) بند دايم (صندوق أخطاء يومي) — ما بيخلص ⇒ ما بينعدّ بالنسبة
+        return 'cancelled'
     if '⛔' in head or '🚫' in head or 'ملغ' in c[:12]:
         return 'cancelled'
     if '🔬' in head:
@@ -550,9 +563,11 @@ def parse_plans(text=None):
             for sid in sorted(k for k in specs if re.match(re.escape(it['id']) + r'[a-z]$', k) and k not in have):
                 sp = specs[sid]
                 out.append({'id': sid, 'title': clean(sp['title'] or sid, 260), 'src': 'docs/studies/' + it['id'] + '.md', 'size': sp.get('size') if sp.get('size') in SIZE_W else 'ص',
-                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
+                            'deps': it['id'], 'status': 'done' if (it['status'] == 'done' or sp.get('done')) else 'cancelled' if it['status'] == 'cancelled' else 'pending', 'status_txt': ('✅ ' + sp['done']) if sp.get('done') else ('📝 مرحلة من دراسة ' + it['id']),
                             'line': it['line'], 'stage': True, 'parent': it['id']})
         t['items'] = out
+    if text is None:
+        open_2027(tools)
     # (A1846 «رفاع وحدث») تذاكر docs/الخطط/حزم/*.md اللي مو بجداول الخطّة ⇐ بنود جاهزة للتنفيذ الخارجي تحت أداتها
     allids = {it['id'] for t in tools for it in t['items']}
     bycode = {t['code']: t for t in tools}
@@ -581,7 +596,14 @@ def parse_plans(text=None):
         t['arms'] = dict(collections.Counter(it['arm'] for it in t['items']))
         w_all = w_done = 0.0
         cnt = collections.Counter()
+        y27 = any(it.get('y') == 27 for tt in tools for it in tt['items'])
+        if y27:   # (seq 3063) النسبة للسنة الشغّالة · 2026 أرشيف
+            old = [it for it in t['items'] if it.get('y') != 27 and not it.get('stage')]
+            t['y26'] = {'done': sum(1 for i in old if i['status'] == 'done'), 'all': sum(1 for i in old if i['status'] != 'cancelled')}
+            t['n27'] = sum(1 for i in t['items'] if i.get('y') == 27)
         for it in t['items']:
+            if y27 and it.get('y') != 27:
+                continue
             cnt[it['status']] += 1
             if it['status'] == 'cancelled' or it.get('stage'):
                 continue
@@ -595,21 +617,118 @@ def parse_plans(text=None):
         t['counts'] = dict(cnt)
         t['weight'] = round(w_all, 2)
         t['done_weight'] = round(w_done, 2)
-        t['progress'] = round(100 * w_done / w_all, 1) if w_all else 0.0
+        t['progress'] = round(100 * w_done / w_all, 1) if w_all else (100.0 if y27 else 0.0)
         t['remaining_batches'] = round(w_all - w_done, 2)
     return tools, src
 
 
 # (seq 2719) خطط 2027: قائمة لحالها — بتنعرض وما بتدخل بأيّ نسبة ولا بأيّ طابور تنفيذ
-def parse_2027(text=None):
-    f = P('docs/الخطط/خطط_2027.md')
+def parse_2027(text=None, qtext=None):
+    """(seq 2719 · 3052) خطط 2027: كلّ بند بخطّته، وشو ناطر (جواب · إيد المالك · جاهز)، وبيحتمل كلاود العادي ولا لأ (عمود «كلاود العادي» بالجدول)."""
+    f, qf = P('docs/الخطط/خطط_2027.md'), P('docs/الخطط/2027/خطة_قرارات_المالك_2027.md')
     s = text if text is not None else (read(f) if os.path.exists(f) else '')
-    out = []
-    for line in s.split('\n'):
-        if re.match(r'^\| *[A-Z]{2,6}-[A-Z]?\d+ *\|', line):
-            c = [x.strip() for x in line.strip().strip('|').split('|')]
-            if len(c) >= 6:
-                out.append({'id': c[0], 'title': clean(c[1], 260), 'src': clean(c[2], 80), 'size': c[3], 'status_txt': clean(c[-1], 60)})
+    q = qtext if qtext is not None else (read(qf) if text is None and os.path.exists(qf) else '')
+    out, cc, wc = [], None, None
+    for ln, line in enumerate(s.split('\n'), 1):
+        c = [x.strip() for x in line.strip().strip('|').split('|')] if line.startswith('|') else []
+        if len(c) >= 6 and c[0] == 'المعرّف':
+            cc = c.index('كلاود العادي') if 'كلاود العادي' in c else None
+            wc = c.index('مين بيشتغل') if 'مين بيشتغل' in c else None
+        if len(c) >= 6 and re.match(r'^[A-Z]{2,6}-[A-Z]?\d+[a-z]?$', c[0]):
+            st = c[-1]
+            v = c[cc] if cc is not None and len(c) > cc else ''
+            w = c[wc] if wc is not None and len(c) > wc else ''
+            out.append({'id': c[0], 'plan': c[0].split('-')[0], 'title': clean(c[1], 260), 'full': clean(c[1]), 'line': ln, 'src': clean(c[2], 80), 'size': c[3], 'dep': clean(c[4], 60), 'status_txt': clean(st, 60),
+                        'who': 'ext' if 'العادي' in w else 'sonnet' if 'Sonnet' in w else 'owner' if 'إنت' in w else 'opus' if 'Opus' in w else '', 'half': '◐' in st[:3],
+                        'wait': 'done' if '✅' in st[:3] else 'ask' if '❓' in st else 'hand' if '🖐' in st else 'ready', 'cc': 'yes' if v.startswith('نعم') else 'after' if v.startswith('بعد') else 'no', 'cc_txt': clean(v, 90)})
+    part = ''
+    for line in q.split('\n'):
+        if line.startswith('## '):
+            part = line
+        m = re.match(r'^- \[([ xX])\] \*\*(Q-\d+) — (.+?)\*\*', line)
+        if m:
+            out.append({'id': m.group(2), 'plan': 'Q', 'title': clean(m.group(3), 200), 'src': 'خطّة قرارات المالك', 'size': '', 'dep': '', 'status_txt': '', 'wait': 'done' if m.group(1) != ' ' else 'hand' if 'يدويّة' in part else 'ask', 'cc': 'no', 'cc_txt': ''})
+    return out
+
+
+WHO27 = {'ext': '🤖 كلاود العادي', 'sonnet': '⚡ كلاود كود · Sonnet', 'opus': '🧠 كلاود كود · Opus', 'owner': '👤 إنت'}
+NEW27 = {'CEN': ('🏬', 'المراكز المعتمدة والمسوّقين')}
+
+
+def open_2027(tools):
+    """(seq 3063 · 3064) خطط 2027 صارت هي الشغّالة: بنودها بتدخل بأدواتها (y=27) بنفس قواعد 2026 — النسبة والتفويض والحزم.
+    بنود 2026 بتضلّ جنبها أرشيف وما بتنعدّ بالنسبة. بند انتقل من 2026 (ملغى هناك) ⇐ بيضلّ سطر 2027 بس."""
+    rows = [r for r in parse_2027() if r.get('who')]
+    if not rows:
+        return tools
+    ids, by = {r['id'] for r in rows}, {t['code']: t for t in tools}
+    for t in tools:
+        for it in [i for i in t['items'] if i['id'] in ids and i['status'] != 'cancelled']:   # نفس الرقم خلص بـ2026 (CAT-F30) ⇐ الجاي منه جزء جديد
+            print('ℹ️ %s خالص بـ2026 وإله تكملة بـ2027' % it['id'], file=sys.stderr)
+        t['items'] = [i for i in t['items'] if i['id'] not in ids]
+    for r in rows:
+        t = by.get(r['plan'])
+        if not t:
+            ic, nm = NEW27.get(r['plan'], ('🗓️', r['plan']))
+            t = by[r['plan']] = {'code': r['plan'], 'num': str(len(tools) + 1), 'icon': ic, 'name': nm, 'files': '', 'files_ok': [], 'line': 0, 'session': 'A', 'items': []}
+            tools.append(t)
+        t['items'].append({'id': r['id'], 'title': r['title'], 'src': r['src'], 'size': r['size'] if r['size'] in SIZE_W else '', 'deps': '' if r['dep'] == '—' else r['dep'],
+                           'status': 'done' if r['wait'] == 'done' else 'partial' if r['half'] else 'pending' if r['wait'] == 'ready' else 'owner',
+                           'status_txt': '' if r['wait'] == 'ready' else r['status_txt'], 'line': r['line'], 'y': 27, 'who': r['who'], 'wait': r['wait'], **({'full': r['full']} if len(r['full']) > len(r['title']) else {})})
+        t['line27'] = min(t.get('line27') or r['line'], r['line'])
+    return tools
+
+
+def log27(tools):
+    """(seq 3068 «متل الخطط القديمة الها سجل تقدم») سجلّ التقدّم من تاريخ ملفّ الخطّة نفسه (git) — ما في ملفّ سجلّ ينكتب بالإيد ولا يضيع بالدمج.
+    لكلّ بند: أوّل مرّة ظهر وأوّل مرّة وصل لكلّ حالة ⇒ حدث بتاريخه، ومعه نسبة الخطّة والنسبة العامّة قبله وبعده."""
+    f = 'docs/الخطط/خطط_2027.md'
+    items = {i['id']: (t['code'], i) for t in tools for i in t['items'] if i.get('y') == 27 and i['status'] != 'cancelled'}
+    st = lambda r: 'done' if r['wait'] == 'done' else 'partial' if r.get('half') else r['wait']
+    vers = []
+    for line in git('log', '--format=%h|%aI', '--since=2026-12-26T00:00:00Z', '--', f).split('\n'):
+        if '|' in line:
+            h, at = line.split('|')
+            txt = git('show', h + ':' + f)
+            if 'مين بيشتغل' in txt:
+                vers.append((datetime.datetime.fromisoformat(at).astimezone(datetime.timezone.utc).isoformat(timespec='seconds'), h, {r['id']: st(r) for r in parse_2027(txt, '')}))
+    vers.sort(key=lambda v: v[0])
+    now = {k: st(dict(i, half=i['status'] == 'partial')) for k, (_, i) in items.items()}
+    vers.append((datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), '', now))
+    opened, base = vers[0][0], vers[0][2]
+    first, ev = {}, []
+    for at, h, m in vers:
+        for k, v in m.items():
+            if k in items and v not in first.setdefault(k, collections.OrderedDict()):
+                first[k][v] = (at, h)
+    for k, seen in first.items():
+        prev = None
+        for v, (at, h) in seen.items():
+            if prev is None and k in base:
+                prev = v; continue          # حالته يوم الفتح
+            if v in ('done', 'partial') and now[k] not in (('done',) if v == 'done' else ('done', 'partial')):
+                continue                    # رجع انفتح ⇐ ما بينحسب إنجاز
+            ev.append({'at': at, 'c': h, 'tool': items[k][0], 'id': k, 'from': prev or '', 'to': v, 'ver': (re.search(r'\bb\d{3,5}\b', items[k][1].get('status_txt') or '') or [''])[0] if v == 'done' else ''})
+            prev = v
+    ev.sort(key=lambda e: (e['at'], e['tool'], e['id']))
+    cur = {k: base[k] for k in items if k in base}
+    # بند عنده مراحل من 2026: نسبة مراحله الخالصة محسوبة من يوم الفتح، متل حساب الخطّة نفسها
+    sub = {}
+    for t in tools:
+        for k in [i['id'] for i in t['items'] if i['id'] in items]:
+            g = [x for x in t['items'] if x.get('parent') == k]
+            if g:
+                sub[k] = sum(CREDIT.get(x['status'], 0.0) for x in g) / len(g)
+    def pct(code=None):
+        L = [(SIZE_W.get(items[k][1]['size'], 0.5), 1.0 if v == 'done' else sub.get(k, CREDIT.get(v, 0.0))) for k, v in cur.items() if code in (None, items[k][0])]
+        w = sum(a for a, _ in L)
+        return round(100 * sum(a * b for a, b in L) / w, 1) if w else 0.0
+    out = {'opened': opened, 'all0': pct(), 'n0': len(cur), 'tools0': {c: pct(c) for c in {v[0] for v in items.values()}}, 'done0': sorted(k for k, v in cur.items() if v == 'done')}
+    for e in ev:
+        a, b = pct(e['tool']), pct()
+        cur[e['id']] = e['to']
+        e.update({'p0': a, 'p1': pct(e['tool']), 'a0': b, 'a1': pct()})
+    out['events'] = ev
     return out
 
 
@@ -629,7 +748,10 @@ def parse_tasks():
         stv = st.group(1) if st else ''
         if not stv:   # الحالة مكتوبة بالعنوان: «— ✅ gmt-v…» / «⏳»
             t0 = m.group(2)
-            stv = 'COMPLETED' if '✅' in t0 else 'IN_PROGRESS' if ('⏳' in t0 or '🟡' in t0) else 'UNMARKED'
+            tm = re.search(r'⇐\s*`([A-Z_]+)`', b.split('\n')[0])   # (seq 3024) «⇐ `COMPLETED`» بالعنوان
+            if tm:
+                t0 = ''
+            stv = tm.group(1) if tm else 'COMPLETED' if '✅' in t0 else 'IN_PROGRESS' if ('⏳' in t0 or '🟡' in t0) else 'UNMARKED'
         out.append({'id': m.group(1), 'title': clean(m.group(2), 200), 'status': stv,
                      'session': sess_of(ow.group(1) if ow else '') or (m.group(1)[5] if re.match(r'TASK-[ABC]', m.group(1)) else ''),
                      'version': ver.group(1) if ver else ''})
@@ -914,7 +1036,7 @@ def repeats(msgs):
 
 
 # ─────────────────────────── م٤) التقرير الأسبوعي (من السجلّ — مو من الذاكرة · B1575 §١٠)
-def weekly(tools, rels, msgs, commits):
+def weekly(tools, rels, msgs, commits, L27=None):
     now = datetime.datetime.now(datetime.timezone.utc)
     since = now - datetime.timedelta(days=7)
     base_commit = git('log', '-1', '--format=%h|%ad', '--date=iso-strict', '--before=' + since.isoformat(), '--', 'docs/الخطط/حسب_الأداة.md').strip()
@@ -946,6 +1068,15 @@ def weekly(tools, rels, msgs, commits):
             if ps is None and prev_tools:
                 new_items.append({'id': it['id'], 'tool': t['code'], 'status': it['status'], 'title': it['title'][:140]})
     iso = since.isoformat()
+    if L27:   # (seq 3068) السنة الشغّالة: المقارنة من سجلّ التقدّم (قبل أسبوع، أو يوم الفتح إذا أقرب)
+        E, name = L27['events'], {i['id']: (t['code'], i) for t in tools for i in t['items']}
+        old, new = [e for e in E if e['at'] < iso], [e for e in E if e['at'] >= iso]
+        prev_overall = old[-1]['a1'] if old else L27['all0']
+        bt = dict(L27['tools0']); bt.update({e['tool']: e['p1'] for e in old})
+        per_tool = [{'code': t['code'], 'name': t['name'], 'session': t['session'], 'now': t['progress'], 'before': bt.get(t['code'], 0.0)} for t in tools if t.get('n27')]
+        row = lambda e: {'id': e['id'], 'tool': e['tool'], 'status': name[e['id']][1]['status'], 'title': name[e['id']][1]['title'][:140]}
+        done_now, new_items = [row(e) for e in new if e['to'] == 'done'], [row(e) for e in new if not e['from']]
+        base_commit = '|' + L27['opened']
     week_rels = [r for r in rels if r['at'] >= iso]
     week_msgs = [m for m in msgs if m['date'] >= since.date().isoformat()]
     week_commits = collections.Counter(c['session'] for c in commits if c['at'] >= iso)
@@ -1033,6 +1164,8 @@ def item_details(t, tools):
                 k = j
                 continue
             k += 1
+        if it.get('y') == 27:   # بند السنة الشغّالة: وصفه الكامل من جدوله، وتحته أيّ دراسة قديمة
+            chunks.insert(0, '%s · المصدر: %s · الحجم: %s%s' % (it.get('full') or it['title'], it['src'] or '—', it['size'] or '—', ' · بعد: ' + it['deps'] if it['deps'] else ''))
         if chunks:
             out[iid] = '\n\n'.join(chunks)
     return out
@@ -1090,7 +1223,7 @@ def readiness(tools):
             if s == 'partial':
                 R['partial'].append(it['id'])
             openrefs = [r for r in it.get('refs', []) if st.get(r) in OPEN and not it['id'].startswith(r)]   # (B1698) المرحلة WAR-D01a ما بتستنّى بندها الأمّ WAR-D01
-            if openrefs:
+            if openrefs and not it.get('delegable'):   # مفوَّض = اللي قبله رايح معه بنفس الحزمة (block_unready_deps)
                 R['waiting'].append([it['id'], openrefs]); continue
             R['ready'].append(it['id'])
             (R['deleg'] if it.get('delegable') else R['session']).append(it['id'])
@@ -1210,7 +1343,7 @@ def fingerprints(tools):
             p = m.group(2)
             if p.startswith('"'):
                 continue
-            if p in want or re.match(r'[^/]+\.(js|html|css)$', p) or p.startswith(STUDY_DIR + '/'):   # كلّ ملفّات الواجهة — أيّ حزمة بتقدر تسمح بأيّ ملفّ
+            if p in want or re.match(r'(guide/)?[^/]+\.(js|html|css)$', p) or p.startswith(STUDY_DIR + '/'):   # كلّ ملفّات الواجهة — أيّ حزمة بتقدر تسمح بأيّ ملفّ
                 out[p] = m.group(1)[:12]
     return out
 
@@ -1264,6 +1397,7 @@ def triage(msgs, tools):
             r['src'] = 'sonnet'
             r['batch'] = os.path.basename(f)
             son[r['id']] = r
+    st_of = {it['id']: it['status'] for t in tools for it in t['items']}
     ids = {it['id'] for t in tools for it in t['items']}
     item_toks = {it['id']: (t['code'], toks(it['title'])) for t in tools for it in t['items'] if it['status'] != 'cancelled'}
     req = [m for m in msgs if m['kind'] in ('request', 'note', '') and m['len'] >= 25]
@@ -1276,6 +1410,13 @@ def triage(msgs, tools):
             r['items'] = [[x[0], 0.9] for x in m.get('items', []) if x[0] not in have] + r['items']   # الربط الموثّق من «المصدر» أوثق
         else:
             r = quick_triage(m, tools, item_toks)
+        # (seq 3024) الرسالة مربوطة ببنود خطّة وكلّها خلصت ⇒ الرسالة منفَّذة (كانت تضلّ «مفتوحة» لحدّ ما حدا يكتبها بالإيد)
+        lk = [x[0] for x in (r.get('items') or []) if x[1] >= 0.85]
+        doc = [x[0] for x in (m.get('items') or [])]   # ربط موثّق من عمود «المصدر» بالخطّة
+        if r.get('done') in ('partial', 'no'):
+            lk = lk if doc and all(st_of.get(i) in ('done', 'cancelled') for i in doc) and len(doc) == len(lk) else []
+        if r.get('done') in ('unknown', 'partial', 'no') and lk and all(st_of.get(i) in ('done', 'cancelled') for i in lk):
+            r['done'], r['evidence'] = 'yes', 'البند خلص: ' + ' · '.join(lk[:3])
         m['tri'] = {k: r.get(k) for k in ('type', 'tool', 'items', 'done', 'evidence', 'new_item', 'summary', 'src')}
     T = [m for m in req if m.get('tri')]
     open_ = sorted((m for m in T if m['tri']['type'] in ('request', 'bug') and m['tri']['done'] in ('no', 'partial', 'unknown')),
@@ -1392,7 +1533,7 @@ def hygiene(msgs, tools):
                                  'later': row(m, 'رسالة أحدث فيها إلغاء/تبديل'), 'earlier': [row(e, '') for e in L[:j]][-3:]})
                 break
     # ٤) ما بدنا: بنود ملغاة + رسائل إلغاء صريحة
-    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded')]
+    unwanted = [{'id': i['id'], 'tool': t['code'], 'title': i['title'][:140]} for t in tools for i in t['items'] if i['status'] in ('cancelled', 'rejected', 'superseded') and '2027' not in (i.get('status_txt') or '')[:40]]
     return {'stale_open': stale[:200], 'forgotten': sorted(forgot, key=lambda r: r['date'])[:300], 'conflicts': conflict[:150], 'unwanted': unwanted,
             'counts': {'stale_open': len(stale), 'forgotten': len(forgot), 'conflicts': len(conflict), 'unwanted': len(unwanted)},
             'method': 'مرشّحات آلية من فرز Sonnet + الخطط — كلّ سطر بدّه تأكيد جلسة (ما في إغلاق تلقائي)'}
@@ -1471,7 +1612,8 @@ def main():
     commits, sessions, shared, tot = parse_git()
     lessons = parse_lessons()
     reps = repeats(msgs)
-    wk = weekly(tools, rels, msgs, commits)
+    L27 = log27(tools) if any(i.get('y') == 27 for t in tools for i in t['items']) else None
+    wk = weekly(tools, rels, msgs, commits, L27)
     inprog = parse_inprogress()
     ready = readiness(tools)
     ws = workstreams(tools, ready)
@@ -1487,7 +1629,15 @@ def main():
     # النسبة العامة = مجموع الأوزان المنجزة ÷ مجموع الأوزان (الأداة الأكبر تزن أكثر — لا متوسّط بسيط)
     W = sum(t['weight'] for t in tools)
     D = sum(t['done_weight'] for t in tools)
-    allitems = [it for t in tools for it in t['items']]
+    everything = [it for t in tools for it in t['items']]
+    allitems = [it for it in everything if it.get('y') == 27] or everything
+    old26 = [it for it in everything if it.get('y') != 27 and not it.get('stage') and it['status'] != 'cancelled'] if len(allitems) != len(everything) else []
+    who = {k: {'n': 0, 'w': 0.0, 'ready': 0, 'wait': 0} for k in WHO27}
+    for it in allitems:
+        if it.get('y') == 27 and it['status'] not in ('done', 'cancelled'):
+            x = who[it['who']]; x['n'] += 1; x['w'] += SIZE_W.get(it['size'], 0.5); x['ready' if it['status'] != 'owner' else 'wait'] += 1
+    _ws = sum(x['w'] for x in who.values()) or 1
+    for x in who.values(): x['pc'] = round(100 * x['w'] / _ws); x['w'] = round(x['w'], 2)
     ic = collections.Counter(it['status'] for it in allitems)
     tc = collections.Counter(t['status'] for t in tasks)
     rem = W - D
@@ -1555,8 +1705,9 @@ def main():
         },
         'kpi': {
             'overall_progress': round(100 * D / W, 1) if W else 0,
-            'split': split,
-            'tools': len(tools), 'tools_done': sum(1 for t in tools if t['progress'] >= 99.9),
+            'split': split, 'who': who,
+            'y2026': {'items': len(old26), 'done': sum(1 for i in old26 if i['status'] == 'done')} if old26 else None,
+            'tools': sum(1 for t in tools if t.get('n27') or not old26), 'tools_done': sum(1 for t in tools if t['progress'] >= 99.9),
             'tools_active': sum(1 for t in tools if 0 < t['progress'] < 99.9), 'tools_not_started': sum(1 for t in tools if t['progress'] == 0),
             'items': len(allitems), 'items_by_status': dict(ic),
             'remaining_batches': round(rem, 1), 'remaining_range': [round(rem * 0.8), round(rem * 1.5)],
@@ -1571,7 +1722,7 @@ def main():
             'pkgs_verified': sum(1 for p in PKGS if p['state'] == 'verified'),
             'lessons': len(lessons), 'releases': len(rels), 'commits_total': tot,
         },
-        'tools': tools, 'plans_2027': parse_2027(), 'tasks': tasks, 'releases': rels[:400],
+        'tools': tools, 'plans_2027': parse_2027(), 'log27': L27, 'tasks': tasks, 'releases': rels[:400],
         'commits': commits, 'sessions': sessions, 'shared_files_7d': shared,
         'lessons': lessons, 'in_progress': inprog,
         'relations': rel, 'msg_links': mlink, 'repeats': reps, 'weekly': wk,

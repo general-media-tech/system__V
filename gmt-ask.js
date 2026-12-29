@@ -205,11 +205,12 @@
           if (formBusy) return;
           var vals = {}; fields.forEach(function (f) { vals[f.k] = f.el.value; });
           if (!opts.submit) { close(vals); return; }
-          formBusy = true; okBtn.disabled = true; errEl.textContent = '';
+          var okT = okBtn.textContent;   /* (HOME-F22) على نت ضعيف كان الزرّ يبيّن ميت لحدّ ٢٠ث */
+          formBusy = true; okBtn.disabled = true; okBtn.textContent = 'لحظة…'; okBtn.setAttribute('aria-busy', 'true'); errEl.textContent = '';
           Promise.resolve().then(function () { return opts.submit(vals); }).catch(function (e) {
             return { error: (e && e.message) || 'تعذّر الإكمال' };
           }).then(function (r) {
-            formBusy = false; okBtn.disabled = false;
+            formBusy = false; okBtn.disabled = false; okBtn.textContent = okT; okBtn.removeAttribute('aria-busy');
             if (r && r.error) {
               errEl.textContent = r.error;
               try { if (global.GMTSound) GMTSound.play('error'); } catch (_) {}

@@ -86,10 +86,11 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
       b.style.pointerEvents = 'none';
     }
 
-    b.style.opacity = '0';
+    b.style.opacity = '0'; b.__on = true;
     b.style.left = '-9999px';
     // قياس بعد الرسم
     requestAnimationFrame(function () {
+      if (!b.__on) return;      /* تسكّرت قبل ما تنرسم */
       var r = target.getBoundingClientRect();
       var bw = b.offsetWidth, bh = b.offsetHeight;
       var gap = 12;
@@ -103,12 +104,13 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
       var ax = Math.max(10, Math.min(r.left + r.width / 2 - left - 6, bw - 22));
       arrow.style.left = ax + 'px';
       arrow.style.top = below ? '-6px' : (bh - 6) + 'px';
-      b.style.opacity = '1';
+      b.style.visibility = 'visible'; b.style.opacity = '1';
     });
   }
 
   function hide() {
-    if (bubble) { bubble.style.opacity = '0'; bubble.style.pointerEvents = 'none'; }
+    /* 🐞 (CRIT-Y04) شريط الأزرار إله pointer-events:auto لحاله ⇒ كان مخفي وبياخد الكبسات. visibility بتخفيه فعلاً مع كلّ اللي جوّاه */
+    if (bubble) { bubble.__on = false; bubble.style.opacity = '0'; bubble.style.visibility = 'hidden'; bubble.style.pointerEvents = 'none'; }
   }
 
   /* ثقب ضوئي حول العنصر الحقيقي */
@@ -313,6 +315,7 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
     clearSpot(); hide();                  /* لا يبقى ثقبُ/فقاعةُ الخطوة السابقة معلَّقَين فوق عنصرٍ آخر أثناء التخطّي */
     try { n.scrollIntoView({ block: 'center', inline: 'center', behavior: 'auto' }); } catch (_) {}
     setTimeout(function () {
+      if (!inTour || tourIdx !== i) return;      /* تسكّرت الجولة أو انتقلت قبل الرسم */
       /* قد يختفي أثناء التمرير، أو يبقى مقصوصاً/مغطّى — نُعيد الفحص الحقيقيّ لا نَفترض، ونتخطّى بصمت */
       if (!trulyVisible(n)) { tourSkipped++; try { (global.__gmtHintSkips = global.__gmtHintSkips || []).push(String(labelOf(n) || n.id || n.className).slice(0, 40)); } catch (_) {} step(_dir >= 0 ? 1 : -1); return; }
       spotlight(n);

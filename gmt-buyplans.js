@@ -138,13 +138,14 @@
   }
 
   /* ── سجلّ الشراء: «اشترينا بتاريخ كذا عدد كذا» من فواتير الشراء (import_log) ── */
+  function g_poSup(v) { return g.GMTPoName ? GMTPoName.sup(v) : (v.supplier || ''); }   /* (PUR-F96) اسم المورّد بدل رقم النظام */
   async function loadBuys() {
     if (S.buys) return S.buys;
     var rows = [];
     if (g.GMTBuyTrend) await GMTBuyTrend.loadParcels(function (p) { return rest('GET', p); });
     try {
       for (var off = 0; ; off += 100) {
-        var r = await rest('GET', 'import_log?select=id,inv_number,inv_type,inv_date,supplier,status,items_snapshot,created_at&order=created_at.desc&limit=100&offset=' + off);
+        var r = await rest('GET', 'import_log?select=id,inv_number,inv_type,inv_date,supplier,supplier_inv,status,items_snapshot,created_at&order=created_at.desc&limit=100&offset=' + off);
         rows = rows.concat(r || []); if (!r || r.length < 100 || off > 3000) break;
       }
     } catch (_) { rows = []; }
@@ -155,7 +156,7 @@
       (its || []).forEach(function (x) {
         if (!x || !num(x.qty)) return;
         var _u = num(x.orig_unit_price) > 0 ? num(x.orig_unit_price) : num(x.unit_price);
-        out.push({ no: v.inv_number, type: v.inv_type, date: v.inv_date || String(v.created_at || '').slice(0, 10), qty: num(x.qty), name: x.name || '', bc: String(x.barcode || '').toLowerCase(), pid: x.id, tok: tokSet(x.name), inv: v.id, settle: /تسوية/.test((v.supplier || '') + ' ' + (v.inv_number || '')), unit: _u, parts: g.GMTBuyTrend ? GMTBuyTrend.split(x, _u) : null });
+        out.push({ no: v.inv_number, sup: g_poSup(v), type: v.inv_type, date: v.inv_date || String(v.created_at || '').slice(0, 10), qty: num(x.qty), name: x.name || '', bc: String(x.barcode || '').toLowerCase(), pid: x.id, tok: tokSet(x.name), inv: v.id, settle: /تسوية/.test((v.supplier || '') + ' ' + (v.inv_number || '')), unit: _u, parts: g.GMTBuyTrend ? GMTBuyTrend.split(x, _u) : null });
       });
     });
     S.buys = out; return out;
@@ -333,7 +334,7 @@
       if (s.sold != null) info.push('<span>🛒 مبيع ٩٠ يوم ' + fq(s.sold) + '</span>');
       info.push('<span style="color:#94a3b8">' + (s.auto ? '≈ ' : '🔗 ') + esc(String(s.p.name).slice(0, 40)) + '</span>');
     }
-    if (b.length) info.push('<span class="ok">🧾 اشترينا ' + b.slice(0, 2).map(function (y) { return fq(y.qty) + ' · ' + dateAr(y.date) + ' (' + esc(y.no) + ')'; }).join(' · ') + (b.length > 2 ? ' +' + (b.length - 2) : '') + '</span>');
+    if (b.length) info.push('<span class="ok">🧾 اشترينا ' + b.slice(0, 2).map(function (y) { return fq(y.qty) + ' · ' + dateAr(y.date) + ' (' + esc([y.sup, y.no].filter(Boolean).join(' · ')) + ')'; }).join(' · ') + (b.length > 2 ? ' +' + (b.length - 2) : '') + '</span>');
     var tr = b.length ? trendOf(x, b) : null; if (tr) info.push(GMTBuyTrend.line(tr));
     var img = x.image_url ? '<img loading="lazy" alt="" data-a="img" src="' + esc(x.image_url) + '" onerror="this.outerHTML=\'<div class=ph data-a=img>بلا صورة</div>\'">' : '<div class="ph" data-a="img">📷 صورة</div>';
     return '<div class="bp-r' + (x.status === 'bought' ? ' dn' : x.status === 'dropped' ? ' dr' : '') + '" data-grid-row data-it="' + esc(x.id) + '">' +
@@ -783,9 +784,13 @@
     var mode = await askMode(); if (!mode) return;
     try {
       var f = await buildXlsx(items, mode), file = new File([f.blob], f.name, { type: f.blob.type });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: f.name }); } catch (_) {} } else dl(f);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: f.name }); } catch (x) { if (x && x.name === 'AbortError') return; } } else dl(f);   /* سكّر المشاركة ⇒ ما انبعت شي، ما منعلّم */
       var want = items.filter(function (x) { return x.status === 'want'; });
-      if (mode === 'quote' && want.length && await GMTAsk.confirm('علّم ' + want.length + ' بند «طلبنا سعر»؟', { title: 'بعتّه للمورّد؟', okText: 'إيه' })) { for (var i = 0; i < want.length; i++) await patch(want[i], { status: 'asked' }, true); paintPlan(); }
+      if (mode === 'quote' && want.length) {   /* (SH-F08) فوراً + تراجع */
+        for (var i = 0; i < want.length; i++) await patch(want[i], { status: 'asked' }, true);
+        paintPlan();
+        toast('تعلّم ' + want.length + ' بند «طلبنا سعر»', async function () { for (var j = 0; j < want.length; j++) if (want[j].status === 'asked') await patch(want[j], { status: 'want' }, true); paintPlan(); });
+      }
     } catch (e) { fail(e); }
   }
   async function importQuote() {

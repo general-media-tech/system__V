@@ -71,8 +71,16 @@
     return null;
   }
 
-  async function load(force) {
-    if (!force) { var c = readCache(); if (c) return c; }
+  /* (HOME-F12) عدّة أدوات بتطلب الإعدادات بنفس اللحظة ⇐ طلب واحد مشترك. الحفظ بيلغي المشترك (gen) ⇐ القراءة بعده جديدة دايماً */
+  var _flight = null, gen = 0;
+  function load(force) {
+    if (!force) { var c = readCache(); if (c) return Promise.resolve(c); }
+    if (_flight && _flight.gen === gen) return _flight.p;
+    var f = { gen: gen }; _flight = f;
+    f.p = loadNow(f).then(function (v) { if (_flight === f) _flight = null; return v; }, function (e) { if (_flight === f) _flight = null; throw e; });
+    return f.p;
+  }
+  async function loadNow(f) {
     var d = db();
     if (!d) return mem || {};
     try {
@@ -83,6 +91,7 @@
       var rows = await r.json();
       var map = {};
       (rows || []).forEach(function (x) { map[x.key] = x.value; });
+      if (f.gen !== gen) return mem || map;   /* انحفظ شي وقت التحميل ⇐ هالنسخة قديمة، ما منخزّنها */
       mem = map; at = Date.now();
       try { localStorage.setItem(CACHE, JSON.stringify({ at: at, v: map })); } catch (_) {}
     } catch (_) { /* بلا شبكة ⇒ نكتفي بالمحلّي */ }
@@ -157,7 +166,7 @@
         });
         if (!r2.ok) return { local: true, system: false, why: 'HTTP ' + r2.status };
       }
-      mem = null; at = 0;                    // أبطِل الكاش ليُقرأ الجديد
+      mem = null; at = 0; gen++;                    // أبطِل الكاش ليُقرأ الجديد
       await load(true);
       return { local: true, system: true };
     } catch (e) {
@@ -185,7 +194,7 @@
         var rows = await r2.json().catch(function () { return []; });
         if (!Array.isArray(rows) || !rows.length) return { system: false, why: 'لا سطر لهذا المفتاح — شغّل SQL الإعدادات' };
       }
-      mem = null; at = 0;
+      mem = null; at = 0; gen++;
       var back = await settingFresh(key);                 /* لا نصدّق الكتابة قبل أن نقرأها */
       return String(back == null ? '' : back) === v ? { system: true } : { system: false, why: 'لم يثبت في القاعدة (قرأتُ «' + back + '»)' };
     } catch (e) { return { system: false, why: e && e.message }; }

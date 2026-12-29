@@ -8,6 +8,8 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   await H.call('/rest/v1/invoice_items', [{ invoice_id: A.id, product_name: 'فلاش', branch_key: 'daraa', qty: 1, unit_price: 50, actual_price: 50, total: 50 }]);
   const msgs = async () => (await H.call('/rest/v1/gmt_talk_msgs?select=*', undefined, 'GET')) || [];
   const o = await H.open('pos.html', { init: ST, w: 390, h: 844, mobile: true, wait: 5000 }), pg = o.pg;
+  const noPin = p => p.evaluate(() => { setInterval(() => { const w = document.getElementById('gmt-pin-set'); if (w) w.remove(); }, 200); });   /* «اختار رمزك» بتطلع لحساب بلا رمز (HOME-F11) — مو موضوع هالفحص */
+  await noPin(pg);
   const say = async (p, t) => { await p.fill('#gmt-talk textarea', t); await p.click('[data-t-send]'); };
   const has = (p, t) => p.waitForFunction(x => { const e = document.querySelector('#gmt-talk [data-t-body]'); return e && e.textContent.includes(x); }, t, { timeout: 9000 }).then(() => true, () => false);
   await pg.evaluate(() => openInvoiceHistory()); await pg.waitForSelector('[data-inv-view]', { timeout: 9000 });
@@ -22,7 +24,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   const M = await msgs(); ok(M.length === 2 && M[1].body === 'رسالة بلا نت', 'رجع النت ⇒ انبعتت مرّة وحدة ' + M.length); ok(await pg.evaluate(() => !localStorage.getItem('gmt_talk_out_v1')), 'الصادر فضي');
   await pg.evaluate(() => GMTTalk.open({ talk: 77 })); ok(await has(pg, 'مو موجودة'), 'محادثة مو إلك ⇒ ما بتفتح');
   // الإدارة
-  const a = await H.open('admin_pos.html', { init: AD, w: 1366, h: 850, mobile: false, wait: 5000 }), ap = a.pg;
+  const a = await H.open('admin_pos.html', { init: AD, w: 1366, h: 850, mobile: false, wait: 5000 }), ap = a.pg; await noPin(ap);
   await ap.getByText('رسائل النقاط', { exact: true }).first().click(); await ap.waitForSelector('[data-t-open]', { timeout: 9000 }); ok(await has(ap, 'ناطرة جوابك (1)'), 'عند الإدارة: ناطرة جوابك'); ok(await has(ap, 'درعا'), 'واسم النقطة ظاهر');
   await ap.click('[data-t-open]'); await ap.waitForSelector('#gmt-talk textarea', { timeout: 9000 }); ok(await has(ap, 'بلا نت'), 'الإدارة بتشوف الرسالتين'); await say(ap, 'اعطيه خمسة'); await has(ap, 'اعطيه خمسة');
   ok(await ap.evaluate(() => /invoice=/.test((document.querySelector('#gmt-talk a.u-btn') || {}).href || '')), 'رابط الفاتورة موجود');
