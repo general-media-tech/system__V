@@ -30,11 +30,52 @@ const BANK = [
   ['دفعت للمورد 500', 'supplier.pay'],
   ['دفعت 100 دولار لأبو علي', 'ask.paid ابو علي 100'],
   ['دفعت لسامر عمولته 20', 'commission'],
+  /* (BRAIN-Y08) «مين أعطى مين» بلهجتنا */
+  ['سامر رجعلي 100', 'debt.pay owed_to_me سامر 100'],
+  ['رجّع لي خالد 50 من دينه', 'debt.pay owed_to_me خالد 50'],
+  ['رجعت لمحمود 200 من دينه', 'debt.pay i_owe محمود 200'],
+  ['قبضت من سامر 50 من حسابو', 'debt.pay owed_to_me سامر 50'],
+  ['دفعت لمحمود من دينو 40', 'debt.pay i_owe محمود 40'],
+  ['سامر سدد كامل دينه', 'debt.pay owed_to_me سامر'],
+  ['اعطاني أبو علي 300 سلفة', 'debt.new i_owe ابو علي 300 admin'],
+  ['عطاني محمود 100 دين', 'debt.new i_owe محمود 100 admin'],
+  ['احمد داينني 40', 'debt.new i_owe احمد 40 admin'],
+  ['تداينت من احمد 40', 'debt.new i_owe احمد 40 admin'],
+  ['داينت احمد 40', 'debt.new owed_to_me احمد 40 admin'],
+  ['اخدت سلفة 500 من رامي', 'debt.new i_owe رامي 500 admin'],
+  ['اخد مني رامي 40 دين', 'debt.new owed_to_me رامي 40 admin'],
+  ['عطيت ابو احمد خمسين وسجلها عليه', 'debt.new owed_to_me ابو احمد 50 admin'],
+  ['سجل على خالد 70', 'debt.new owed_to_me خالد 70'],
+  ['سجل لمحمود 70 عليي', 'debt.new i_owe محمود 70'],
+  ['صار إلي عند خالد 70', 'debt.new owed_to_me خالد 70'],
+  ['سامر صار عليه 25', 'debt.new owed_to_me سامر 25'],
+  ['انا مديون لمحمود 90', 'debt.new i_owe محمود 90'],
+  ['محمود بدو مني 90', 'debt.new i_owe محمود 90'],
+  ['خالد بيطلعلي منه 60', 'debt.new owed_to_me خالد 60'],
+  ['دين لأحمد 40', 'debt.new i_owe احمد 40'],
+  ['درعا حولت لي 200', 'branch.withdraw 200 daraa'],
+  ['حولي الفاخوري 150', 'branch.withdraw 150 fakhouri'],
+  ['استلمت من درعا 75', 'branch.withdraw 75 daraa'],
+  ['وصلني من حلب 300', 'branch.withdraw 300 haleb'],
+  ['سلفت سامر 20 وأخدت من درعا 50', 'debt.new owed_to_me سامر 20 admin|branch.withdraw 50 daraa'],
+  ['طلعت 30 من الصندوق قهوة', 'expense 30 general قهوة'],
+  ['حطيت 100 مصروف بنزين', 'expense 100 general بنزين'],
+  ['كلفني التوصيل 15', 'expense 15 general التوصيل'],
+  ['دفعنا 60 أجار المحل', 'expense 60 general اجار المحل'],
+  ['سجل مصروف انترنت 25 بدرعا', 'expense 25 daraa branch انترنت'],
+  ['دفعت كهربا الفاخوري 30', 'expense 30 fakhouri branch كهربا'],
+  ['اشتريت ضيافة ب 12', 'expense 12 general ضيافة'],
+  ['مصروفي اليوم 20 أكل', 'expense 20 drawing اكل'],
+  ['صرفت من جيبي 45 على الشحن', 'expense 45 general الشحن (من جيبي)'],
+  ['اشتريت كاميرا ب 300', 'purchase'],
+  /* بضاعة مو مصاري */
+  ['وصلني من حلب 2 بطارية', null], ['سحبت من درعا 3 كاميرات', null], ['سامر رجعلي 2 بطارية', null],
+  ['محمود بدو مني 90؟', null], ['طلعت النتيجة 50', null],
   ['كم دين سامر؟', null], ['كيف بعمل دين', null], ['قديش بصندوق درعا', null], ['انقل 2 بطارية من حلب لدرعا', null], ['بدي كاميرا 250D', null], ['شو سعر عدسة 50 مم', null]
 ];
 (async () => {
   for (const [t, want] of BANK) {
-    const got = O.isCommand(t) ? O.plan(t, B).ops.map(line).join('|') : null;
+    const got = O.isCommand(t) && O.plan(t, B).ops.map(line).join('|') || null;
     ok(got === want, 'بنك الجمل: ' + t, got);
   }
   ok(O.check({ op: 'debt.new', amount: 5, person: 'x', direction: '' }, B).join() === 'direction', 'دين بلا اتجاه ⇒ ناقص');
@@ -57,6 +98,23 @@ const BANK = [
   ok(h[2] === '', '«دفعت لفلان» ما بتنفتح قبل ما يختار شو هي');
   await pg.selectOption('#x [data-bop-card="ask.paid"] [data-bk="as"]', 'debt.new');
   h = await hrefs(); ok(/"op":"debt.new".*"person":"ابو علي".*"direction":"owed_to_me"/.test(h[2]), 'بعد الاختيار: ' + h[2]);
+  /* (BRAIN-Y08) من لوحة العقل نفسها: التجربة · ✗ · «ما فهمت» · التعلّم من تصحيح الاسم */
+  await pg.evaluate(() => { document.getElementById('x').remove(); window.__log = []; const f = window.fetch; window.fetch = function (u, o) { if (/gmt_brain_log/.test(String(u)) && o && o.method === 'POST') window.__log.push(JSON.parse(o.body)); return f.apply(this, arguments); }; localStorage.removeItem('gmt_bop_alias'); });
+  const say = async t => { await pg.evaluate(t => { GMTBrain.open(t); }, t); await pg.waitForFunction(t => [...document.querySelectorAll('[data-bop-text]')].some(e => t.indexOf(e.textContent) >= 0 || e.textContent.length > 3), t, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(700); };
+  await say('جرّب: أخدت من رامي 500 دين');
+  let dry = await pg.evaluate(() => { const L = [...document.querySelectorAll('[data-bops]')].pop(); return L ? { go: !!L.querySelector('[data-bop-go]'), bad: !!L.querySelector('[data-bop-bad]'), t: L.textContent.slice(0, 60) } : null; });
+  ok(dry && !dry.go && dry.bad && /وضع التجربة/.test(dry.t), 'وضع التجربة: بطاقة بلا «افتح»', dry);
+  await pg.locator('[data-bops] [data-bop-bad]').last().click().catch(e => console.log(e.message.slice(0, 100)));
+  ok(await pg.evaluate(() => window.__log.some(r => r.src === 'nf' && /رامي/.test(r.q) && /فهمها غلط/.test(r.answer))), '«✗ غلط» بتنسجّل بقائمة «ما فهمت»');
+  await say('اخدت من ابو احمد 30 دين');
+  await pg.locator('[data-bops] [data-bk="person"]').last().fill('أحمد الحلبي');
+  await pg.evaluate(() => { const a = [...document.querySelectorAll('[data-bop-go]')].pop(); a.addEventListener('click', e => e.preventDefault()); });
+  await pg.locator('[data-bops] [data-bop-go]').last().click().catch(e => console.log(e.message.slice(0, 100)));
+  ok(await pg.evaluate(() => (JSON.parse(localStorage.getItem('gmt_bop_alias')) || {})['ابو احمد'] === 'أحمد الحلبي'), 'تصحيح الاسم انحفظ');
+  await say('دفعت لمحمود من دين 10 من ابو احمد, ابو احمد دفعلي 5');
+  ok(await pg.evaluate(() => { const L = [...document.querySelectorAll('[data-bops]')].pop(); return [...L.querySelectorAll('[data-bk="person"]')].some(e => e.value === 'أحمد الحلبي') && /من تصحيحك/.test(L.textContent); }), 'المرّة الجاية بيحطّ الاسم الصحّ ويقول إنّه من تصحيحك');
+  await pg.evaluate(() => localStorage.removeItem('gmt_bop_alias'));
+
   const base = pg.url().split(/admin_pos\.html/)[0];
   const go = async (tab, op) => { await pg.goto(base + 'admin_pos.html?tab=' + tab + '&bop=' + encodeURIComponent(JSON.stringify(op))).catch(() => {}); };
   const val = id => pg.evaluate(id => (document.getElementById(id) || {}).value, id);
