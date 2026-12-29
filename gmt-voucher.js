@@ -44,7 +44,8 @@
     return r2(s);
   }
   var saleNote = function (code, amount) { return 'دفع بقسيمة ' + code + ': $' + r2(amount).toFixed(2); };
-  var refOf = function (inv) { return String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
+  /* هويّة البيعة (client_ref) ثابتة حتى لو تغيّر رقم الفاتورة */
+  var refOf = function (inv) { return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
 
   /* ── نصّ الزبون (فصحى) ── */
   function text(v) {
@@ -70,9 +71,15 @@
   async function refundPlan(o) {
     var cash = r2(o.cashBack), plan = { cashOut: cash, restore: 0, base: 0, name: o.name || '', phone: o.phone || '', note: '' };
     if (cash <= 0.004) return plan;
+    var inv = o.inv;
+    if (inv.id) {   /* نسخة القاعدة: نسخة الشاشة ممكن تكون ناقصة الملاحظات */
+      var fr = await http('invoices?id=eq.' + encodeURIComponent(inv.id) + '&select=notes,client_ref,branch_key,inv_number');
+      if (fr && fr[0]) inv = Object.assign({}, inv, fr[0]);
+    }
+    plan.ref = refOf(inv);
     /* ① اللي اندفع أصلاً بقسيمة بيرجع لقسيمته — مو كاش */
-    if (spentOf(o.inv.notes) > 0) {
-      var back = await rpc('gmt_voucher_restore', { p: { ref: refOf(o.inv), amount: cash, op: 'dry:' + rnd(), dry: true } });
+    if (spentOf(inv.notes) > 0) {
+      var back = await rpc('gmt_voucher_restore', { p: { ref: plan.ref, amount: cash, op: 'dry:' + rnd(), dry: true } });
       if (!back || !back.ok) throw new Error('هالفاتورة مدفوعة بقسيمة وما قدرنا نرجّعها: ' + why(back));
       plan.restore = r2(Math.min(cash, back.restored)); cash = r2(cash - plan.restore); plan.cashOut = cash;
       if (plan.restore > 0) await g.GMTAsk.alert(money(plan.restore) + ' من هالمرتجع كانت مدفوعة بقسيمة ⇐ بترجع لرصيد القسيمة، مو كاش.', { title: '🎫 قسيمة' });
@@ -106,7 +113,7 @@
     var out = { issues: [], voucher: null }, op = 'ret:' + o.refundId;
     async function retry(fn) { var r = null; for (var i = 0; i < 3; i++) { try { r = await fn(); if (r && r.ok) return r; if (r) return r; } catch (_) {} } return r; }
     if (plan.restore > 0) {
-      var a = await retry(function () { return rpc('gmt_voucher_restore', { p: { ref: refOf(o.inv), amount: plan.restore, op: op, by: o.by || '' } }); });
+      var a = await retry(function () { return rpc('gmt_voucher_restore', { p: { ref: plan.ref || refOf(o.inv), amount: plan.restore, op: op, by: o.by || '' } }); });
       if (!a || !a.ok) out.issues.push('ما رجع ' + money(plan.restore) + ' لرصيد القسيمة — خبّر الإدارة: ' + why(a));
     }
     if (plan.base > 0) {
@@ -137,6 +144,36 @@
   }
   var spend = function (code, amount, ref, op, by) { return rpc('gmt_voucher_spend', { p: { code: code, amount: r2(amount), ref: ref, op: op, by: by || '' } }); };
   var undo = function (amount, ref, op, by) { return rpc('gmt_voucher_restore', { p: { ref: ref, amount: r2(amount), op: op, by: by || '' } }); };
+
+  /* ── البيع بنقطة البيع: قسيمة واحدة مختارة للفاتورة الحاليّة ── */
+  var cur = null;
+  function paint() {
+    var b = g.document && g.document.getElementById('voucherPayBtn'); if (!b) return;
+    b.textContent = cur ? '🎫 ' + cur.code + ' · رصيدها ' + money(cur.balance) + ' — اضغط لشيلها' : '🎫 الدفع بقسيمة';
+    b.classList.toggle('active', !!cur);
+  }
+  function saleClear() { cur = null; paint(); }
+  async function saleToggle(total) {
+    if (cur) { saleClear(); return; }
+    if (!(total > 0)) { await g.GMTAsk.alert('ضيف المنتجات أوّل.', { title: '🎫 قسيمة' }); return; }
+    cur = await pick(total); paint();
+  }
+  /* قبل الحفظ: قدّيش من القسيمة وقدّيش كاش ⇒ { code, amount } أو null (رجوع) */
+  async function salePlan(total, cashPart, credit) {
+    var amt = r2(Math.min(cur.balance, Math.max(0, total - (cashPart || 0))));
+    if (!(amt > 0)) return null;
+    var rest = r2(total - (cashPart || 0) - amt);
+    var ok = await g.GMTAsk.confirm('من القسيمة ' + cur.code + ': ' + money(amt) +
+      (credit ? '\nكاش هلّق: ' + money(cashPart) + '\nدين على الزبون: ' + money(rest) : '\nكاش من الزبون: ' + money(rest)), { title: '🎫 احفظ الفاتورة؟', okText: 'احفظ' });
+    return ok ? { code: cur.code, amount: amt } : null;
+  }
+  /* الصرف ⇒ { ok, amount, note, undo() } · ref = هويّة البيعة */
+  async function saleSpend(plan, saleRef, by) {
+    var ref = 'sale:' + saleRef, r = null;
+    try { r = await spend(plan.code, plan.amount, ref, 'spend:' + rnd(), by); } catch (_) {}
+    if (!r || !r.ok) return { ok: false, msg: r ? why(r) : 'ما في اتّصال — القسيمة بدها نت' };
+    return { ok: true, amount: plan.amount, note: saleNote(plan.code, plan.amount), undo: function () { return undo(plan.amount, ref, 'undo:' + rnd(), by); } };
+  }
 
   /* ── شاشة الإدارة ── */
   async function open() {
@@ -188,5 +225,5 @@
   }
 
   g.GMTVoucher = { spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
-    pick: pick, spend: spend, undo: undo, show: show, send: send, text: text, open: open, why: why };
+    pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
 })(typeof window !== 'undefined' ? window : globalThis);
