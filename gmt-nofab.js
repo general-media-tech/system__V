@@ -94,7 +94,7 @@
     if (queued.length && !pending) { pending = true; raf(function () { setTimeout(flush, 0); }); }
   }
   function start() {
-    sweep();
+    global.setTimeout(sweep, 0);   /* (POS-F58) */
     try { new global.MutationObserver(onMut).observe(doc.body, { childList: true }); } catch (_) {}
     [200, 700, 1500, 3000, 6000, 10000].forEach(function (ms) { global.setTimeout(function () { sweep(); mountTools(); }, ms); });
     global.setInterval(sweep, 5000);
