@@ -304,7 +304,7 @@
         doc.body.style.paddingTop = h ? h + 'px' : '';
         doc.documentElement.style.setProperty('--gmt-topbars', h + 'px');
       }
-      stick();
+      if (!pad.t) pad.t = setTimeout(function () { pad.t = 0; try { stick(); } catch (_) {} }, 0);   /* (POS-F58) بمهمّة لحالها: فتح الصفحة ما بيتجمّع كلّه سوا */
     } catch (_) {}
   }
   function scrollsInside(el) {

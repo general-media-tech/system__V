@@ -105,7 +105,7 @@ raf(function () { setTimeout(flush, 0); });
 }
 }
 function start() {
-sweep();
+global.setTimeout(sweep, 0);
 try {
 new global.MutationObserver(onMut).observe(doc.body, { childList: true });
 }

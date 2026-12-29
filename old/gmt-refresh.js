@@ -268,7 +268,11 @@ var h = barH();
 doc.body.style.paddingTop = h ? h + 'px' : '';
 doc.documentElement.style.setProperty('--gmt-topbars', h + 'px');
 }
+if (!pad.t)
+pad.t = setTimeout(function () { pad.t = 0; try {
 stick();
+}
+catch (_) { } }, 0);
 }
 catch (_) { }
 }
