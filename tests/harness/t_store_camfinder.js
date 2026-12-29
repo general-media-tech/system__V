@@ -33,8 +33,16 @@ const store = { categories: cats, banners: [], offers: [], branches: [], product
   ok(r.noneEmpty, 'لا كاميرا في القائمة بنتيجة فارغة');
   /* الواجهة: الرابط المباشر يفتح على الكاميرا والنوع · الاختيار يُحفظ */
   await pg.evaluate(() => { location.hash = '#cam=r8&k=battery'; }); await pg.waitForTimeout(1200);
-  const u = await pg.evaluate(() => ({ open: document.getElementById('gcf').classList.contains('on'), on: [...document.querySelectorAll('#gcf .chip.on')].map(b => b.textContent).join('|'), cards: document.querySelectorAll('#gcf [data-gcf-grid] > *').length, saved: localStorage.getItem('gmt_my_cam') }));
-  ok(u.open && /EOS R8/.test(u.on) && /بطاريات/.test(u.on) && u.cards === 1, 'store.html#cam=r8&k=battery يفتح على R8 والبطاريات (بطاقة واحدة): ' + JSON.stringify(u));
+  /* (المالك seq 3146) الرابط القديم بيفتح على الشاشة الموحّدة «ما يناسب جهازك» بنفس الكاميرا والنوع */
+  await pg.waitForSelector('#gmt-fit [data-fit-g]', { timeout: 9000 });
+  const u = await pg.evaluate(() => ({ t: document.querySelector('#gmt-fit .fit-hero strong').textContent, on: document.querySelector('#gmt-fit [data-fit-f][aria-pressed=true]').textContent, g: [...document.querySelectorAll('#gmt-fit [data-fit-g]')].map(x => x.dataset.fitG).join(), ids: [...document.querySelectorAll('#gmt-fit [data-fit-slot]')].map(x => x.dataset.fitSlot).join(), pc: document.querySelectorAll('#gmt-fit .pc .quick-cart-btn').length }));
+  ok(/EOS R8/.test(u.t) && u.on === 'بطاريات' && u.g === 'بطاريات' && u.ids === 'e17' && u.pc === 1, 'store.html#cam=r8&k=battery يفتح على R8 والبطاريات ببطاقة المتجر وزرّ السلّة: ' + JSON.stringify(u));
+  await pg.click('#gmt-fit [data-fit-f=""]'); const g1 = await pg.$$eval('#gmt-fit [data-fit-slot]', L => L.map(x => x.dataset.fitSlot).sort().join());
+  ok(['adp', 'bag', 'cov', 'e17', 'lc17', 'rf50', 'sd'].every(x => g1.split(',').includes(x)) && !/ef50|cov6|\be6\b|mug|djib|flipb/.test(g1), 'كلّ ما يناسب R8 بنفس دقّة المحرّك القديم (RF بلا EF): ' + g1);
+  await pg.click('#gmt-fit [data-fit-change]'); ok(await pg.evaluate(() => { const K = [...document.querySelectorAll('#gmt-fit [data-fit-k]')].map(x => x.dataset.fitK); return K[0] === 'cam'; }), 'الكاميرات أوّل قسم');
+  await pg.click('#gmt-fit [data-fit-d="R8"], #gmt-fit [data-fit-d="r8"]'); ok(await pg.evaluate(() => localStorage.getItem('gmt_my_cam')) === 'r8', 'اختيار الكاميرا يُحفظ');
+  await pg.click('#gmt-fit [data-fit-forget]'); ok(!(await pg.evaluate(() => localStorage.getItem('gmt_my_cam'))), '«إزالة من أجهزتي» تمسح الكاميرا');
+  await pg.click('#gmt-fit [data-fit-x]'); await pg.waitForTimeout(400); await pg.evaluate(() => GMTCamFinder.open({ cam: 'r8', kind: 'battery' })); await pg.waitForTimeout(300);
   await pg.evaluate(() => { document.querySelector('#gcf [data-gcf-change]').click(); }); await pg.waitForTimeout(300);
   const many = await pg.evaluate(() => document.querySelectorAll('#gcf [data-cam]').length);
   ok(many > 1, '«غيّر الكاميرا» يعرض القائمة كاملة: ' + many);

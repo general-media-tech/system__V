@@ -1454,7 +1454,7 @@ body.pos-side-open{overflow:hidden}
   <!-- 🔑 مصدر الحقيقة الوحيد لمفاتيح القواعد (2026-07-12) -->
   <script src="old/gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
-<script src="old/gmt-tools.js?v=20261215b2418"></script>
+<script src="old/gmt-tools.js?v=20261215b2432"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
 <script src="old/gmt-account.js?v=20261215b2114"></script>
 <style id="gmt-cv-grid">
@@ -1511,7 +1511,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
 <script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="old/gmt-scan.js?v=20261215b2343" defer></script>
+<script src="old/gmt-scan.js?v=20261215b2457" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
   <script src="old/gmt-notify.js?v=20261215b2417" defer></script>
@@ -1529,10 +1529,10 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
       <script src="old/gmt-labels.js?v=20261215b2349"></script>
-<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2398"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2437"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="old/gmt-scanbasket.js?v=20261215b2343" defer></script>
+<script src="old/gmt-scanbasket.js?v=20261215b2457" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261215b2239" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b2269"></script>
@@ -4273,7 +4273,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2409"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2457"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -5999,19 +5999,20 @@ return [2];
 }, 450);
 }
 window.refreshCustOwed = refreshCustOwed;
-var _custCpSeq = 0;
+var _custCpSeq = 0, _custCpLast = { k: '', at: 0, p: null };
 function refreshCustCoupons(phone) {
 return __awaiter(this, void 0, void 0, function () {
-var box, my, nm, digits, list, r, j, _b, _17, cur, esc, val, exp;
-var _d, _f;
-return __generator(this, function (_h) {
-switch (_h.label) {
+var box, my, nm, digits, list, key, L, j, _17, cur, esc, val, exp;
+var _this = this;
+var _b, _d;
+return __generator(this, function (_f) {
+switch (_f.label) {
 case 0:
 box = document.getElementById('custCoupons');
 if (!box)
 return [2];
 my = ++_custCpSeq;
-nm = (((_d = document.getElementById('custName')) === null || _d === void 0 ? void 0 : _d.value) || '').trim();
+nm = (((_b = document.getElementById('custName')) === null || _b === void 0 ? void 0 : _b.value) || '').trim();
 digits = String(phone || '').replace(/\D/g, '');
 if (digits.length < 9 && nm.length < 3) {
 box.style.display = 'none';
@@ -6019,32 +6020,42 @@ box.innerHTML = '';
 return [2];
 }
 list = [];
-_h.label = 1;
+key = digits + '|' + nm, L = _custCpLast;
+if (L.k !== key || Date.now() - L.at > 10000) {
+L.k = key;
+L.at = Date.now();
+L.p = (function () { return __awaiter(_this, void 0, void 0, function () {
+var r;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0: return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/rpc/gmt_customer_coupons"), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, sbHeaders()), body: JSON.stringify({ p_phone: digits, p_name: nm }) }, 5000)];
 case 1:
-_h.trys.push([1, 6, , 7]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/rpc/gmt_customer_coupons"), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, sbHeaders()), body: JSON.stringify({ p_phone: digits, p_name: nm }) }, 5000)];
+r = _b.sent();
+return [2, r.ok ? r.json() : null];
+}
+});
+}); })();
+}
+_f.label = 1;
+case 1:
+_f.trys.push([1, 3, , 4]);
+return [4, L.p];
 case 2:
-r = _h.sent();
-if (!r.ok) return [3, 4];
-return [4, r.json()];
-case 3:
-_b = _h.sent();
-return [3, 5];
-case 4:
-_b = null;
-_h.label = 5;
-case 5:
-j = _b;
+j = _f.sent();
 list = j && j.ok && Array.isArray(j.coupons) ? j.coupons : [];
-return [3, 7];
-case 6:
-_17 = _h.sent();
+if (!j && L.k === key)
+L.at = 0;
+return [3, 4];
+case 3:
+_17 = _f.sent();
 list = [];
-return [3, 7];
-case 7:
+if (L.k === key)
+L.at = 0;
+return [3, 4];
+case 4:
 if (my !== _custCpSeq)
 return [2];
-cur = (((_f = document.getElementById('couponCode')) === null || _f === void 0 ? void 0 : _f.value) || '').trim().toUpperCase();
+cur = (((_d = document.getElementById('couponCode')) === null || _d === void 0 ? void 0 : _d.value) || '').trim().toUpperCase();
 list = list.filter(function (c) { return String(c.code || '').toUpperCase() !== cur; });
 if (!list.length) {
 box.style.display = 'none';
@@ -6700,7 +6711,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2409";
+s.src = "old/gmt-invsearch.js?v=20261215b2457";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -16632,7 +16643,7 @@ var go = function () { return GMTRelNet.openById(id).catch(function (e) { consol
 if (window.GMTRelNet)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-relnet.js?v=20261215b2343';
+s.src = 'gmt-relnet.js?v=20261215b2457';
 s.onload = go;
 s.onerror = function () { s.remove(); no(); };
 document.head.appendChild(s);
@@ -20356,7 +20367,7 @@ return [2];
 <script src="old/gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b2377"></script>
+<script src="old/gmt-refresh.js?v=20261215b2457"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {

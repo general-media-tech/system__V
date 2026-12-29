@@ -1,0 +1,26 @@
+// (CAT-Y06 · seq 3112) القطع العامّة بشبكة العلاقات: مايك · ضوّ على القاعدة · ترايبود · عصا جيمبال · كبل ريموت · حقيبة بالمقاس · وبضاعة جاية بلا قسم
+global.window = global; global.GMT_COMPAT_NOLOAD = true; require('../../gmt-compat-kb.js'); global.GMTKit = require('../../gmt-kit.js'); const N = require('../../gmt-relnet.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+let id = 0; const P = (name, main, sub, compat, specs) => ({ id: ++id, name, price: 10, cat_main: main, cat_sub: sub, compat: compat || '', specs: specs || {}, alt_names: '' });
+const K = 'كاميرات كانون جديدة';
+const r50 = P('Canon EOS R50 body', 'الكاميرات', K, '', { 'البطارية': 'LP-E17' }), d2000 = P('Canon EOS 2000D', 'الكاميرات', K), m200 = P('Canon EOS M200', 'الكاميرات', K);
+const mic = P('Mic A', 'الصوت', 'مايكات لاسلكية', 'كاميرات DSLR بمدخل 3.5mm TRS · الهواتف'), micMaybe = P('Mic B', 'الصوت', 'مايكات لاسلكية', 'الهواتف · الكاميرات عبر مدخل 3.5 مم حيث يتوفر');
+const lamp = P('ضوّ صغير', 'الإضاءة', 'إضاءة كفّ وصغيرة', 'الكاميرات عبر قاعدة الحذاء (Cold shoe) · فتحة 1/4 بوصة'), lampNo = P('ضوّ مكتب', 'الإضاءة', 'إضاءة كفّ وصغيرة', 'الهواتف');
+const pole = P('عصا تمديد للجيمبال 73cm', 'المثبّتات والترايبود', 'أوزمو موبايل', 'الجيمبالات فتحة 1/4 بوصة'), rs = P('DJI RS 4 Mini', 'المثبّتات والترايبود', 'جيمبال رونين'), om = P('DJI Osmo Mobile 7', 'المثبّتات والترايبود', 'أوزمو موبايل', 'الهواتف');
+const luna = P('Insta360 Luna Ultra', 'المثبّتات والترايبود', 'أوزمو موبايل', 'كاميرا جيمبال مستقلة'), p3 = P('DJI Osmo Pocket 3', 'الكاميرات', 'كاميرات أكشن وجيب', 'كاميرا جيمبال مستقلة'), p4 = P('DJI Osmo Pocket 4', 'الكاميرات', 'كاميرات أكشن وجيب', 'كاميرا جيمبال مستقلة'), micO = P('Dji mic X', 'الصوت', 'مايكات لاسلكية', 'أجهزة أوزمو (DJI Osmo Pocket 3)');
+const cable = P('كبل USB-C dji قصير', 'الدرونات', 'ملحقات الدرون', 'ريموتات DJI بمنفذ USB-C والهواتف'), n2 = P('Dji rc n2', 'الدرونات', 'ملحقات الدرون', 'DJI Neo'), mo = P('موشن DJI RC Motion 3', 'الدرونات', 'ملحقات الدرون', 'DJI Neo');
+const bag = P('حقيبة ستاند 83x8x8', 'إكسسوارات الكاميرا', 'حقائب الكاميرا', 'ستاندات الإضاءة والترايبودات حتى طول 83 سم مطوية'), t55 = P('ترايبود A', 'المثبّتات والترايبود', 'ترايبود', 'كاميرات DSLR', { 'طول الطي': '55 سم' }), s95 = P('Stand 280 cm ستاند', 'الإضاءة', 'ستاندات الإضاءة', '', { 'طول الطي': '95 سم' }), s0 = P('Stand 205 cm ستاند', 'الإضاءة', 'ستاندات الإضاءة');
+const nB = P('LP-E17 copy', '', ''), nS = P('EOS R50 5feathery 5Pink', '', ''), nT = P('TT600 Godox', '', ''), nX = P('كوب حراري', '', '');
+const all = [r50, d2000, m200, mic, micMaybe, lamp, lampNo, pole, rs, om, luna, p3, p4, micO, cable, n2, mo, bag, t55, s95, s0, nB, nS, nT, nX];
+const acc = (h, a) => N.relate(h, all).acc.some(x => x.p === a);
+ok(acc(r50, mic) && !acc(d2000, mic) && !acc(m200, mic), 'مايك 3.5: على R50 · مو على 2000D وM200 (بلا مدخل مايك)');
+ok(!acc(r50, micMaybe), 'مايك «حيث يتوفر» ⇒ ما بينكتب أكيد');
+ok(acc(r50, lamp) && !acc(m200, lamp) && !acc(r50, lampNo), 'ضوّ القاعدة: على R50 · مو على M200 (بلا قاعدة) · واللي مو مكتوب عليه لأ');
+ok(acc(rs, pole) && acc(om, pole) && !acc(p3, pole), 'عصا الجيمبال: للجيمبالات بس');
+ok(N._ent(luna).t === 'action' && N.relate(luna, all).alt.some(x => x.p === p3), 'Luna Ultra كاميرا جيب، وبديلها Osmo Pocket');
+ok(acc(p3, micO) && !acc(p4, micO), 'مايك مكتوب إلو Pocket 3 ⇒ عليها بس');
+ok(acc(n2, cable) && !acc(mo, cable), 'كبل الريموت: RC-N2 إي · Motion لأ');
+ok(acc(t55, bag) && !acc(s95, bag) && !acc(s0, bag), 'الحقيبة: للي بيساع بس، واللي مو مكتوب طوله لأ');
+ok(acc(r50, nB) && acc(r50, nS) && N._ent(nT).t === 'flash' && N._ent(nX).t === 'other', 'بضاعة جاية بلا قسم: بطارية وكفر وفلاش انعرفوا، والكوب لأ');
+const F = N.relateStore(r50, all).acc.map(x => x.why).join(' · '); ok(/ميكروفون يعمل/.test(F) && !/ضوّ|مايك/.test(F), 'نصوص الزبون بالفصحى');
+console.log(fails ? 'FAIL ' + fails + ' / ' + (pass + fails) : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);

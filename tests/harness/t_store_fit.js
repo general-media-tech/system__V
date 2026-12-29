@@ -39,6 +39,14 @@ const prods = [
   ok(await pg.locator('#gmt-fit [data-fit-r] [data-fit-p="drone"]').count() === 1 && await pg.evaluate(() => location.hash) === '#fit=p%3Apad', 'أيّ منتج إله صفحة: المنصّة ⇒ تُستخدم مع الطائرة');
   await pg.click('#gmt-fit [data-fit-x]'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(() => _rnAll().every(p => { const R = GMTRelNet.relateStore(p, _rnAll()); return Array.isArray(R.near); })), 'كلّ منتج إله شبكة');
+  await pg.evaluate(() => { location.hash = '#drone'; }); await pg.waitForSelector('#gmt-fit [data-fit-k="drone"] [data-fit-d="avata2"]', { timeout: 9000 });
+  ok(true, 'الرابط القديم #drone يفتح على الطائرات');
+  await pg.click('#gmt-fit [data-fit-d="avata2"]'); await pg.click('#gmt-fit [data-fit-f="مراوح"]');
+  ok(await order() === 'prop' && await pg.locator('#gmt-fit .fit-tip').getAttribute('href') === 'guide/drone-accessories.html', 'فلتر النوع للطائرة، ورابط نصائح الملحقات');
+  await pg.click('#gmt-fit [data-fit-change]'); ok(/أجهزتك/.test(await pg.locator('#gmt-fit .fit-body h3').first().innerText()), 'الطائرة المختارة تظهر فوق ضمن «أجهزتك»'); await pg.click('#gmt-fit [data-fit-x]');
+  await pg.evaluate(() => { openSearchBar(); }); await pg.waitForTimeout(600); ok(await pg.evaluate(() => { document.activeElement.blur(); openSearchBar(); const a = document.activeElement.id; closeSearch(); return a; }) === 'search-input', 'كبسة البحث والشريط مفتوح ⇒ المؤشّر فوراً');
+  await pg.evaluate(() => openSidebar()); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => { const t = document.getElementById('app-sidebar').innerText; return (t.match(/كاميرتك|طائرتك|جهازك|الدرون/g) || []).length === 2 && /اختر كاميرتك أو طائرتك/.test(t); }), 'بالقائمة مدخل واحد للكاميرا والطائرة'); await pg.evaluate(() => closeSidebar());
   const js = o.errs.filter(e => !/Failed to load resource/.test(e)); ok(!js.length, 'بلا أخطاء جافا ' + js.join(' | '));
   await o.browser.close(); console.log(fails ? 'FAIL ' + fails : 'ALL PASS (' + pass + ')'); process.exit(fails ? 1 : 0);
 })();

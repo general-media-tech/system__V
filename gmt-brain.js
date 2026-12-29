@@ -207,7 +207,7 @@
   var INT_P = null;
   function loadIntel() {
     if (global.GMTIntel) return Promise.resolve(global.GMTIntel);
-    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b2343'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b2457'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
     return INT_P;
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
@@ -254,12 +254,13 @@
   /* (BRAIN-Y07) «دفعت…/سحبت…/سجّل دين…» ⇐ بطاقات عمليات تنفتح معبّاية — بلا ذكاء خارجي وبلا أيّ كتابة */
   async function opsFirst(qn) {
     if (!/دفع|سحب|[اأ]خ[دذ]ت|[اأ]خ[دذ]نا|استلم|قبض|صرف|رج[ّ]?ع|سج[ّ]?ل|استلف|استدن|سل[ّ]?فت|عطي|دين|مصروف|مصاريف|مسحوبات|إله عندي|اله عندي|إلي عند|الي عند/.test(qn)) return null;
-    var O = await lazy('gmt-brain-ops.js?v=20261215b2412', 'GMTBrainOps'); if (!O || !O.isCommand(qn)) return null;
+    var O = await lazy('gmt-brain-ops.js?v=20261215b2432', 'GMTBrainOps'); if (!O || !O.isCommand(qn)) return null;
     var since = encodeURIComponent(new Date(Date.now() - 864e5).toISOString());
     var T = { 'debt.new': ['gmt_manual_debts?voided=not.is.true&', 'في دين بنفس المبلغ انسجّل خلال آخر يوم'], 'debt.pay': ['gmt_debt_events?kind=eq.payment&', 'في دفعة بنفس المبلغ انسجّلت خلال آخر يوم'],
       'branch.withdraw': ['branch_transfers?kind=eq.withdraw&', 'في سحب بنفس المبلغ انسجّل خلال آخر يوم'], 'expense': ['gmt_expenses?voided=not.is.true&', 'في مصروف بنفس المبلغ انسجّل خلال آخر يوم'] };
     return await O.answer(qn, { admin: isAdm(), branches: function () { return q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'); },
-      recent: async function (o) { var t = T[o.op]; if (!t) return ''; var r = await q('MAIN', t[0] + 'select=id&amount=eq.' + Number(o.amount) + '&created_at=gte.' + since + '&limit=1'); return r && r.length ? t[1] + ' — تأكّد إنها مو نفسها.' : ''; } }, h);
+      recent: async function (o) { var t = T[o.op]; if (!t) return ''; var r = await q('MAIN', t[0] + 'select=id&amount=eq.' + Number(o.amount) + '&created_at=gte.' + since + '&limit=1'); return r && r.length ? t[1] + ' — تأكّد إنها مو نفسها.' : ''; },
+      report: function (text, got) { brainLog(text, 'nf', got); } }, h);
   }
   async function moneyFirst(qn) {
     if (/صناديق/.test(qn) && !/(كيف|شلون|وين|ليش)/.test(qn)) return await acctAnswer(qn);
@@ -2737,7 +2738,7 @@ b.type = 'button';
     telegramReady: function () { return !!tg(); }
   };
   /* (BRAIN-Y07) «افتح معبّاية» من بطاقة عملية — بصفحة الإدارة بس */
-  if (/[?&]bop=/.test(String(global.location.search))) lazy('gmt-brain-ops.js?v=20261215b2412', 'GMTBrainOps').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] bop', e); });
+  if (/[?&]bop=/.test(String(global.location.search))) lazy('gmt-brain-ops.js?v=20261215b2432', 'GMTBrainOps').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] bop', e); });
   /* (BRAIN-Y04) رابط «افتح فاتورة النقل معبّاية» — بصفحة الجرد بس */
   if (/[?&]trf=/.test(String(global.location.search))) lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] trf', e); });
 })(window);
