@@ -71,7 +71,7 @@
     return '<div data-rp="' + x.id + '" style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="ltr">' + esc(x.code) + '</b><span style="background:#f1f5f9;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:800">' + ST[x.status] + '</span><small style="color:#5b6472;margin-inline-start:auto">' + (d < 1 ? 'اليوم' : d === 1 ? 'من مبارح' : 'من ' + d + (d <= 10 ? ' أيّام' : ' يوم')) + '</small></div>' +
       '<div style="font-weight:800;margin-top:6px;overflow-wrap:anywhere">' + esc(x.device) + (x.serial ? ' <small dir="ltr" style="color:#5b6472">' + esc(x.serial) + '</small>' : '') + '</div><div style="font-size:14px;color:#334155;overflow-wrap:anywhere">' + esc(x.problem) + '</div>' +
       '<div style="font-size:13px;color:#5b6472;margin-top:4px">' + esc(x.name) + ' · <span dir="ltr">' + esc(x.phone) + '</span>' + (x.province ? ' · ' + esc(x.province) : '') + (x.extras ? ' · معه: ' + esc(x.extras) : '') + (x.tracking ? ' · المفتي <span dir="ltr">' + esc(x.tracking) + '</span>' : '') + (x.fee_syp ? ' · الفحص ' + Number(x.fee_syp).toLocaleString('en-US') + ' ل.س' : '') + '</div>' + (rule ? '<div style="font-size:13px;font-weight:800;color:#166534;margin-top:4px">' + rule + '</div>' : '') +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + (n ? '<button type="button" data-a="next" style="' + B1 + '">' + (n === 'report' ? 'اكتب تقرير الفحص' : n === 'repairing' ? 'الزبون وافق' : ST[n]) + '</button>' : '') + '<button type="button" data-a="wa" style="' + B2 + '">رسالة واتساب</button>' + (x.has_receipt ? '<button type="button" data-a="rc" style="' + B2 + '">الإيصال</button>' : '') + (x.report ? '<button type="button" data-a="rep" style="' + B2 + '">التقرير</button>' : '') + (open_(x) ? '<button type="button" data-a="no" style="' + B2 + '">إلغاء الطلب</button>' : '') + '</div></div>';
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + (n ? '<button type="button" data-a="next" style="' + B1 + '">' + (n === 'report' ? 'اكتب تقرير الفحص' : n === 'repairing' ? 'الزبون وافق' : ST[n]) + '</button>' : '') + '<button type="button" data-a="wa" style="' + B2 + '">رسالة واتساب</button><button type="button" data-a="pr" style="' + B2 + '">اطبع ورقة</button>' + (x.has_receipt ? '<button type="button" data-a="rc" style="' + B2 + '">الإيصال</button>' : '') + (x.report ? '<button type="button" data-a="rep" style="' + B2 + '">التقرير</button>' : '') + (open_(x) ? '<button type="button" data-a="no" style="' + B2 + '">إلغاء الطلب</button>' : '') + '</div></div>';
   }
   function draw() {
     var A = L.filter(function (x) { return F === 'all' || open_(x); }), n = L.filter(open_).length;
@@ -83,6 +83,7 @@
       var h = b.closest('[data-rp]'), x = h && L.find(function (y) { return String(y.id) === h.dataset.rp; }), a = b.dataset.a; if (!x || !a) return;
       if (a === 'wa' && x.status === 'report' && (x.report || {}).need) { say('التقرير ناقص سعر القطع. الإدارة بتفتحه وبتسعّره أوّل', 'warn'); return; }
       if (a === 'wa') { g.open('https://wa.me/' + wa(x) + '?text=' + encodeURIComponent(msg(x)), '_blank', 'noopener'); return; }
+      if (a === 'pr') { b.disabled = true; try { await paper(x); } catch (er) { say(er.message, 'err'); } b.disabled = false; return; }
       if (a === 'rep' || (a === 'next' && NEXT[x.status] === 'report')) { form(x); return; }
       b.disabled = true;
       try {
@@ -91,6 +92,22 @@
         await set(x, { status: a === 'no' ? 'cancelled' : NEXT[x.status] });
       } catch (er) { b.disabled = false; say(er.message, 'err'); }
     };
+  }
+  /* (PRT-Y05 · seq 3132) ورقة صغيرة على طابعة الفواتير. اللي للزبون فصحى، وورقة الجهاز داخلية وبلا أسعار. قراءة بس — ما بتغيّر حالة الطلب */
+  function slip(x, kind) {
+    var R = x.report || {}, day = new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' }), dev = { name: x.device, barcode: x.serial || '', note: x.problem }, inHand = ['new', 'shipped'].indexOf(x.status) < 0;
+    var o = { ref: x.code, list: true, sum: [], items: [dev], info: [['الاسم', x.name], ['الهاتف', x.phone], ['التاريخ', day]] };
+    if (kind === 'tag') return Object.assign(o, { title: 'جهاز صيانة', info: [['الزبون', x.name], ['الهاتف', x.phone], ['معه', x.extras], ['التاريخ', day]] });
+    if (kind === 'rep') return Object.assign(o, { title: 'تقرير فحص', foot: (R.text || '') + (R.fixable !== false && R.total != null ? '\n\nالكلفة الإجمالية: $' + R.total : '') + (R.fixable !== false && R.days ? '\nالمدة المتوقعة: ' + R.days : '') });
+    dev.note = 'الشكوى: ' + x.problem; o.info.push(['المرفقات', x.extras]);
+    return Object.assign(o, { title: inHand ? 'إيصال استلام جهاز' : 'طلب صيانة', foot: (x.fee_syp ? 'أجرة الفحص: ' + Number(x.fee_syp).toLocaleString('en-US') + ' ليرة سورية.\n' : '') + 'لا تُستحق أجرة الفحص عند إتمام الإصلاح لدينا.\nيرجى الاحتفاظ برقم الطلب لمتابعته أو استلام الجهاز.', sign: inHand ? ['المستلِم من المركز'] : [] });
+  }
+  async function paper(x) {
+    var R = x.report || {}, C = [{ k: 'in', t: 'إيصال للزبون' }, { k: 'tag', t: 'ورقة تنحطّ مع الجهاز' }]; if (R.text) C.push({ k: 'rep', t: 'تقرير الفحص' });
+    var k = await g.GMTAsk.choose('شو بدّك تطبع لـ' + x.code + '؟', { title: 'اطبع ورقة', cancelText: 'رجوع', choices: C }); if (!k) return;
+    if (k === 'rep' && R.need) { say('التقرير ناقص سعر القطع. الإدارة بتفتحه وبتسعّره أوّل', 'warn'); return; }
+    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2399'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
+    await g.GMTStockSlip.open(slip(x, k));
   }
   async function set(x, p) { var r = await rpc('set', Object.assign({ id: x.id }, p)); Object.assign(x, r); if (m) draw(); say(x.code + ': ' + ST[x.status]); return x; }
   function form(x) {
