@@ -4,7 +4,7 @@
 ما بيلمس: الصغير أصلاً · اللي ما بيوفّر ٢٥٪ على الأقلّ · الصور اللي فيها شفافية حقيقية (PNG بتضلّ PNG) · الملفّ التالف.
 الأصل محفوظ بتاريخ git (`git log --follow -- <الصورة>` ⇐ `git show <commit>:<الصورة>`).
 تشغيل: python3 tools/slim_images.py            ← تقدير بس، بلا كتابة
-        python3 tools/slim_images.py --apply    ← بيكتب (وبينشاف الفرق البصري لكلّ صورة: لو أكبر من الحدّ بتنترك)"""
+        python3 tools/slim_images.py --apply [صور…]   ← بيكتب (وبينشاف الفرق البصري لكلّ صورة: لو أكبر من الحدّ بتنترك)"""
 import io, os, sys
 from concurrent.futures import ProcessPoolExecutor
 from PIL import Image, ImageOps, ImageChops, ImageStat
@@ -36,7 +36,8 @@ def one(p):
     except Exception as e: return p, s, s, 'خطأ ' + str(e)[:50]
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    L = [os.path.join(r, f) for r, _, fs in os.walk('img/p') for f in fs if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]   # صور محدّدة (الجديدة مع كلّ نشر — img_to_site.py)
+    L = only or [os.path.join(r, f) for r, _, fs in os.walk('img/p') for f in fs if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
     L = [p for p in L if os.path.getsize(p) >= MIN]; why = {}; a = b = n = 0
     with ProcessPoolExecutor(3) as P:
         for p, s, z, w in P.map(one, L, chunksize=4):

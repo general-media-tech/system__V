@@ -239,7 +239,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
   <script src="gmt-scanrecv.js?v=20261215b2349"></script><!-- (TASK-B0549 · A1004 P4 · A0587) الاستلام بالمسح -->
   <script src="gmt-back.js?v=20261215b828"></script><!-- (seq B1115) زرّ الرجوع بالهاتف بيسكّر النافذة مش الصفحة -->
-  <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) -->
+  <script src="gmt-print-open.js?v=20261215b337"></script><!-- (PRT-D01d) --><script src="gmt-stock-slip.js?v=20261215b2389" defer></script><!-- (PRT-Y05) ورقة صغيرة على طابعة الفواتير -->
   <script src="gmt-suppliers.js?v=20261215b2262"></script><!-- (TASK-B0548 · A1004 P3) الموردون -->
   <script src="gmt-pursimple.js?v=20261215b2262"></script><!-- (PUR-Y01) ملخّص · موردون · منتجات -->
   <script src="gmt-poreports.js?v=20261215b2262"></script><!-- (TASK-B0558 · A1004 P6) تقارير المشتريات -->
@@ -277,7 +277,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-packing.js?v=20261125b30" defer></script>
 <script src="gmt-labels.js?v=20261215b2349"></script>
-<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2277"></script>
+<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2398"></script>
 <script src="gmt-store-sync.js?v=20261215b2091"></script>   <!-- (TASK-0339) سعر الجرد ⇐ المتجر فوراً -->
 <!-- 🔴 (2026-10-03 · بلاغ ١٦٩) أُزيل `gmt-deep-inspector.js` (48ك) من هذه الصفحة:
      كان يُحمَّل ويُحلَّل في كل فتحة، و`GMTDeepInspector` **لا يُستعمَل إلّا في
@@ -1067,6 +1067,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
       <button onclick="doPrint()"
         class="bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
         <i data-lucide="printer" class="w-4 h-4"></i> طباعة
+      </button>
+      <button data-po-slip onclick="printPoSlip()" title="قائمة البضاعة على طابعة الفواتير الصغيرة: كرتونة كرتونة، بالعدد، وبلا أسعار"
+        class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
+        <i data-lucide="receipt" class="w-4 h-4"></i> ورقة صغيرة
       </button>
       <button onclick="printBarcodesRoll()" title="كلّ باركودات الفاتورة على طابعة الملصقات — كرتونة كرتونة أو كلّها"
         class="bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg font-black text-xs flex items-center gap-1.5">
@@ -6280,7 +6284,16 @@ function openCarton(n){
   const of=(L[0]._raw||{}).ctn_of, tot=L.reduce((a,i)=>a+(Number(i.qty)||0),0), inv=(typeof _invOpenRow==='function'&&_invOpenRow()||{}).inv_number||'';
   GMTModal.open({id:'pur-ctn',title:'📦 كرتونة '+n+(of?'/'+of:'')+(inv?' · '+inv:''),size:'md',
     body:'<div data-ctn-sum style="font-size:13px;font-weight:800;margin-bottom:8px">'+L.length+' بند · '+tot+' قطعة</div>'+L.map(i=>{const src=i.image_url||(i._raw||{}).image_url||(i.product&&i.product.image_url)||'';return '<div data-ctn-row style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e5e7eb">'+(src?'<img src="'+eh(src)+'" width="48" height="48" loading="lazy" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px;flex:none">':'<span style="width:48px;height:48px;border-radius:8px;background:#f1f5f9;flex:none"></span>')+'<div style="flex:1;min-width:0;overflow-wrap:anywhere"><div style="font-weight:800;font-size:13px">'+eh(i.name||(i.product&&i.product.name)||'')+'</div><div dir="ltr" style="font-size:11px;color:#6b7280;text-align:right">'+eh(((prods||[]).find(p=>String(p.id)===String(i.id||(i._raw||{}).id))||{}).barcode||(i.product&&i.product.barcode)||i.barcode||'')+'</div></div><b style="font-size:15px;white-space:nowrap">× '+eh(i.qty)+'</b></div>';}).join(''),
-    footer:[{text:'🖨️ باركودات هالكرتونة',kind:'primary',onClick:()=>{printBarcodesRoll(n);}},{text:'إغلاق',kind:'ghost'}]});
+    footer:[{text:'🖨️ باركودات هالكرتونة',kind:'primary',onClick:()=>{printBarcodesRoll(n);}},{text:'🧾 محتوياتها ورقة صغيرة',kind:'ghost',onClick:()=>{printPoSlip(n);}},{text:'إغلاق',kind:'ghost'}]});
+}
+/* (PRT-Y05 · seq 3127) بضاعة الفاتورة (أو كرتونة وحدة) على طابعة الفواتير الصغيرة — للاستلام والتجهيز. ⛔ بلا أسعار ولا اسم المورّد */
+function printPoSlip(ctn){
+  if(!window.GMTStockSlip){toast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب','err');return;}
+  const one=ctn!=null&&typeof ctn!=='object', row=(typeof _invOpenRow==='function'&&_invOpenRow())||{}, C=it=>(it._raw||{}).ctn;
+  let L=d_items_ref.filter(it=>Number(it.qty)>0&&(!one||String(C(it))===String(ctn))); if(!L.length){toast('لا توجد منتجات','err');return;}
+  const has=L.some(it=>C(it)!=null); if(has) L=L.map((it,i)=>[it,i]).sort((a,b)=>(C(a[0])==null)-(C(b[0])==null)||String(C(a[0])).localeCompare(String(C(b[0])),'en',{numeric:true})||a[1]-b[1]).map(x=>x[0]);
+  return GMTStockSlip.open({title:one?'كرتونة '+ctn+((L[0]._raw||{}).ctn_of?'/'+L[0]._raw.ctn_of:''):'بضاعة فاتورة شراء',ref:row.inv_number||'',info:[['التاريخ',row.inv_date?String(row.inv_date).slice(0,10):'']],sign:['جهّز','استلم'],
+    items:L.map(it=>{const m=missFmt((it._raw||{}).missing);return{name:it.name||it.product?.name||'',barcode:it.product?.barcode||it.barcode||'',qty:it.qty,group:one||!has?'':C(it)!=null?'كرتونة '+C(it):'خارج الكراتين',note:[_purNonStock(it)==='asset'?'للمحل — ما بينباع':'',m.length?'ناقصه: '+m.join('، '):''].filter(Boolean).join(' · ')};})});
 }
 function _bcAssetsToast(n){ if(n) setTimeout(()=>toast('ℹ️ '+n+' بنداً أصلاً للمحل — بلا باركود','ok'),400); }
 async function printBarcodes(){
@@ -6530,7 +6543,8 @@ function openShortageReport(){
    +R.map((r,i)=>(i+1)+'. '+r.name+(r.short?': المطلوب '+r.q+'، الواصل '+r.got+'، الناقص '+r.short+' (قيمته '+f2(r.short*r.unit)+'$)':'')+(r.miss.length?(r.short?'، ':': ')+'ينقصه: '+r.miss.join('، '):'')).join('\n')
    +'\nإجمالي قيمة العجز: '+f2(val)+'$.\nنرجو التكرّم بإرسال النواقص أو إصدار إشعار دائن بقيمتها.\nمع خالص الشكر والتقدير،\nمجموعة ميديا تيك التجارية';
   GMTModal.open({title:'📦 فاتورة عجز — '+poNm(row),size:'lg',id:'po-short',body:head+tbl+sum+'<textarea data-short-txt readonly dir="rtl" style="width:100%;min-height:150px;margin-top:10px;border:1px solid #cbd5e1;border-radius:10px;padding:8px;font-size:13px;box-sizing:border-box">'+e(txt)+'</textarea>',
-    footer:[{text:'📋 انسخ الرسالة للمورّد',kind:'primary',keepOpen:true,onClick:async()=>{ try{ await navigator.clipboard.writeText(txt); toast('✅ انسخت الرسالة','ok'); }catch(_){ const t=document.querySelector('[data-short-txt]'); if(t){t.select();document.execCommand&&document.execCommand('copy');} toast('✅ انسخت','ok'); } }},{text:'إغلاق',kind:'ghost'}]});
+    footer:[{text:'📋 انسخ الرسالة للمورّد',kind:'primary',keepOpen:true,onClick:async()=>{ try{ await navigator.clipboard.writeText(txt); toast('✅ انسخت الرسالة','ok'); }catch(_){ const t=document.querySelector('[data-short-txt]'); if(t){t.select();document.execCommand&&document.execCommand('copy');} toast('✅ انسخت','ok'); } }},{text:'🧾 ورقة صغيرة',kind:'ghost',keepOpen:true,onClick:()=>{ if(!window.GMTStockSlip){toast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب','err');return;}
+      GMTStockSlip.open({title:'نواقص فاتورة شراء',ref:row.inv_number||'',info:[['التاريخ',row.inv_date?String(row.inv_date).slice(0,10):'']],sign:['دقّقها'],items:R.map(r=>({name:r.name,barcode:r.barcode,qty:r.short,note:[r.short?'المطلوب '+r.q+' · الواصل '+r.got:'',r.miss.length?'ناقصه: '+r.miss.join('، '):''].filter(Boolean).join(' · ')}))}); }},{text:'إغلاق',kind:'ghost'}]});
 }
 /* (PUR-D08b · C) «🔍 قارن رسالتي»: رسالة المورّد ⇄ بنود الفاتورة المفتوحة — GMTPoCompare (نقيّة) · قراءة فقط: ما بتكتب بالقاعدة ولا بتغيّر الفاتورة */
 function _pcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -8355,13 +8369,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2382"></script>
+<script src="gmt-pwa.js?v=20261215b2398"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2382"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2382"></script>
+<script src="gmt-whatsnew.js?v=20261215b2398"></script>
 <script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

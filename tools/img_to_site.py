@@ -60,12 +60,14 @@ def fetch(u):
             if len(b) < 100 or (n and int(n) != len(b)): return 0
         except Exception: return 0
         return (p, b)
-    got = 0
+    got = 0; new = []
     with ThreadPoolExecutor(6) as P:
         for z in P.map(one, need.items()):
             if not z: continue
             if tot + len(z[1]) > LIMIT: print('⚠️ الموقع قرّب من حدّ GitHub (١GB) — وقفت النقل'); break
-            f = f'{ROOT}/img/p/{z[0]}'; os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(z[1]); tot += len(z[1]); got += 1
+            f = f'{ROOT}/img/p/{z[0]}'; os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(z[1]); tot += len(z[1]); got += 1; new.append(f)
+    big = [f for f in new if re.search(r'\.(jpe?g|png)$', f, re.I)]   # (CRIT-Y06) الجديدة الكبيرة بتتصغّر قبل ما تنشر
+    if big: print('   ' + subprocess.run([sys.executable, 'tools/slim_images.py', '--apply'] + [os.path.relpath(f, ROOT) for f in big], cwd=ROOT, capture_output=True, text=True, timeout=120).stdout.strip())
     print(f'🖼️ صور انسحبت للموقع: {got} من {len(need)} · حجم الموقع {tot/1048576:.0f}MB'); return got
 SOCIAL = re.compile(r'(?:instagram\.com/(?:[^/?#]+/)?(?:p|reels?|tv)/|tiktok\.com/[^?#]*/video/|facebook\.com/(?:reel/|watch/?\?v=)|fb\.watch/)([A-Za-z0-9_-]+)', re.I)
 def videos():

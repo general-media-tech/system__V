@@ -1528,7 +1528,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
       <script src="old/gmt-labels.js?v=20261215b2349"></script>
-<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2277"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2398"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="old/gmt-scanbasket.js?v=20261215b2343" defer></script>
@@ -7759,7 +7759,13 @@ return [2];
 });
 }
 window.openExpenseRequest = openExpenseRequest;
-function _cashFeedText(t) {
+function _cashFeedText(t, all) {
+var amt = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', dOf = function (v) { var d = new Date(new Date(v).getTime() + 3 * 36e5); return isNaN(d) ? '' : d.toISOString().slice(8, 10) + '/' + d.toISOString().slice(5, 7); };
+var rv = (all || []).find(function (r) { return r.type === 'reversal' && r.status !== 'cancelled' && String(r.reversed_of || String(r.kind || '').replace(/^reversal:/, '')) === String(t.id); });
+if (rv && (t.type === 'remit' || t.type === 'drawing') && t.kind !== 'pos_sent' && t.status !== 'cancelled')
+return { i: '•', x: 'الإدارة سحبت ' + amt + ' من صندوقك — <b>' + (rv.method === 'cash_back' ? 'ورجّعتها ' : 'وانلغت ') + '<span dir="ltr">' + dOf(rv.created_at) + '</span></b>' };
+if (t.type === 'reversal' && t.method === 'cash_back' && t.status !== 'cancelled')
+return { i: '✅', x: 'الإدارة رجّعت ' + amt + ' لصندوقك — ما عاد إلك شي منها عند الإدارة', n: true, k: ':back' };
 var a = '<b dir="ltr">' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$</b>', m = t.method ? ' (' + escH(t.method) + ')' : '';
 var note = t.note ? String(t.note) : '';
 if (t.kind === 'pos_sent') {
@@ -7802,8 +7808,8 @@ sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoice_commissions?branch_key=eq
 case 1:
 _b = __read.apply(void 0, [_d.sent(), 2]), rt = _b[0], rc = _b[1];
 ev = [];
-(Array.isArray(rt) ? rt : []).forEach(function (t) { var f = _cashFeedText(t); if (f)
-ev.push({ key: 't' + t.id + ':' + t.status, at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
+(Array.isArray(rt) ? rt : []).forEach(function (t) { var f = _cashFeedText(t, rt); if (f)
+ev.push({ key: 't' + t.id + ':' + t.status + (f.k || ''), at: String(t.created_at || ''), i: f.i, x: f.x, admin: !!f.n }); });
 byDay = {};
 (Array.isArray(rc) ? rc : []).forEach(function (c) { var d = String(c.approved_at).slice(0, 10); (byDay[d] = byDay[d] || { at: String(c.approved_at), sum: 0, n: 0 }); byDay[d].sum += Number(c.amount) || 0; byDay[d].n++; if (String(c.approved_at) > byDay[d].at)
 byDay[d].at = String(c.approved_at); });
@@ -17426,7 +17432,7 @@ document.addEventListener('gmt-fx-disp', function () { if (_bpTab === 'goods' &&
 _bpGoods(); });
 function posMyNumbers(R) {
 var ym = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 7), M = GMTSettlements.statementMonth(R, ym), wd = function (c) { return Math.abs((c && c.sum) || 0); };
-return { box: R.box, sent: wd(M.cats.wd), sentAll: Math.abs(R.B.filter(function (x) { return x.cat === 'wd'; }).reduce(function (s, x) { return s + x.eff; }, 0)), way: R.B.filter(function (x) { return x.sent && x.status === 'pending'; }).reduce(function (s, x) { return s + Math.abs(x.eff); }, 0),
+return { box: R.box, sent: Math.abs(((M.cats.wd || {}).sum || 0) + ((M.cats.back || {}).sum || 0)), sentAll: Math.abs(R.B.filter(function (x) { return x.cat === 'wd' || x.cat === 'back'; }).reduce(function (s, x) { return s + x.eff; }, 0)), way: R.B.filter(function (x) { return x.sent && x.status === 'pending'; }).reduce(function (s, x) { return s + Math.abs(x.eff); }, 0),
 owed: R.owed, wait: (R.pend || []).filter(function (x) { return /عمولة/.test(x.t); }).reduce(function (s, x) { return s + (Number(x.v) || 0); }, 0) };
 }
 var _CB = { wait: ['ناطرة سحب', '#6d28d9', '#f5f3ff', '#7c3aed', '#7c3aed'], got: ['قبضتها', '#047857', '#ecfdf5', '#6ee7b7', '#10b981'],
@@ -17497,7 +17503,7 @@ var k = year + '-' + String(m).padStart(2, '0');
 if (k > now || k < first)
 return "continue";
 var M = GMTSettlements.statementMonth(R, k), c = function (x) { return n2((M.cats[x] || {}).sum); };
-rows.push({ k: k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: c('wd'), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
+rows.push({ k: k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: n2(c('wd') + c('back')), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
 };
 for (var m = 1; m <= 12; m++) {
 _loop_6(m);
