@@ -182,7 +182,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261215b2239" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
-<script src="gmt-carrierstmt.js?v=20261215b395" defer></script>
+<script src="gmt-carrierstmt.js?v=20261215b2399" defer></script>
 <script src="gmt-podocs.js?v=20261212a97b" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b2349" defer></script><script src="gmt-poreceive.js?v=20261215b2349" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261215b2024" defer></script><script src="gmt-repairs.js?v=20261215b2338" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
@@ -13496,7 +13496,7 @@ window.bulkHandover = async () => {
     const by = {}; L.forEach(o => { const k = orderCo(o) || 'بلا شركة شحن'; (by[k] = by[k] || []).push(o); });
     const ks = Object.keys(by); let co = ks[0];
     if (ks.length > 1) { co = await GMTAsk.choose('المحدّد لأكتر من شركة. كلّ شركة إلها كشف لحالها:', { title: '🚚 كشف تسليم', cancelText: 'رجوع', choices: ks.map(k => ({ k, t: k + ' — ' + by[k].length + ' أوردر' })) }); if (!co) return; }
-    try { await sheetRate(); await slipLoad(); if (!window.GMTStockSlip) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2389'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); } catch (_) { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); }
+    try { await sheetRate(); await slipLoad(); if (!window.GMTStockSlip) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2399'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); } catch (_) { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); }
     const R = by[co], usd = R.reduce((s, o) => s + collectOf(o), 0), lira = cur === 'syp' && window.GMTOrdCur && R.every(o => (GMTOrdCur.noteRate(o) || GMTOrdCur.rate()) > 0);   /* المجموع = جمع الأرقام المطبوعة نفسها */
     const tot = lira ? R.reduce((s, o) => s + GMTOrdCur.syp(o, collectOf(o)), 0).toLocaleString('en-US') + ' S.P' : '$' + (Math.round(usd * 100) / 100).toLocaleString('en-US'), show = o => slipAmount(o, lira ? 'syp' : 'usd');
     return GMTStockSlip.open({ title: 'كشف تسليم', list: true, info: [['الشركة', co], ['التاريخ', new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })]], sum: ['عدد الطلبات: ' + R.length, 'المطلوب تحصيله: ' + tot], sign: ['المسلِّم', 'اسم المستلم وتوقيعه'],
@@ -13658,14 +13658,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2224"></script>
-<script src="gmt-pwa.js?v=20261215b2398"></script>
+<script src="gmt-pwa.js?v=20261215b2399"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2382"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2398"></script>
+<script src="gmt-whatsnew.js?v=20261215b2399"></script>
 <script src="gmt-refresh.js?v=20261215b2377"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
