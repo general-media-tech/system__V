@@ -9,6 +9,8 @@ tag: '<path d="M20.6 13.4 12 22l-8.5-8.5A2 2 0 0 1 3 12.1V4a1 1 0 0 1 1-1h8.1a2 
 cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.4a1.6 1.6 0 0 0 1.6 1.3h8.8a1.6 1.6 0 0 0 1.6-1.3L21 7H5"/>',
 store: '<path d="M3 9.5 4.6 4h14.8L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M4.5 11.8V20h15v-8.2"/><path d="M9.5 20v-5h5v5"/>',
 truck: '<path d="M3 5h12v11H3z"/><path d="M15 9h3.6l2.4 2.8V16h-6z"/><circle cx="7" cy="18.5" r="1.6"/><circle cx="17.5" cy="18.5" r="1.6"/>',
+scan: '<path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2"/><path d="M3 12h18"/>',
+wrench: '<path d="M14.6 6.4a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.7-3.7a6 6 0 0 1-7.9 7.9l-6.8 6.8a2.1 2.1 0 0 1-3-3l6.8-6.8a6 6 0 0 1 7.9-7.9z"/>',
 factory: '<path d="M3 21V10l5 3V10l5 3V7l8 4v10z"/><path d="M7 21v-3M12 21v-3M17 21v-3"/>',
 money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M5.5 12h.01M18.5 12h.01"/>',
 scale: '<path d="M12 3v17"/><path d="M6 21h12"/><path d="M4 7h16"/><path d="M4 7l-2.5 6.5a3.4 3.4 0 0 0 5 0z"/><path d="M20 7l-2.5 6.5a3.4 3.4 0 0 0 5 0z"/>',
