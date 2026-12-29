@@ -20,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (const W of [390, 1366]) {
     const mob = W < 500;
     const { browser, pg, errs } = await H.open('store.html', { w: W, h: mob ? 844 : 900, mobile: mob, wait: 5000 });
-    const S = q => pg.evaluate(q => { performSearch(q); const sec = document.getElementById('search-results-section');
+    const S = q => pg.evaluate(async q => { performSearch(q); for (let i = 0; i < 200 && document.querySelector('#search-results-section [role=status]'); i++) await new Promise(r => setTimeout(r, 20)); const sec = document.getElementById('search-results-section');
       return { cards: [...(sec ? sec.querySelectorAll('[data-sr-id]') : [])].map(c => c.dataset.srId + (c.dataset.srVariant ? ':' + c.dataset.srVariant : '')), say: ((sec && sec.querySelector('p')) || {}).textContent || '' }; }, q);
     const a = await S('غطا عدسة 85');
     ok(a.cards.join(',') === 's_caps:58mm' && /58مم/.test(a.say), W + ': «غطا عدسة 85» ⇐ غطاء متعدّد الأقطار بخيار 58mm (لا الهودات) ويقول ما فهمه: ' + JSON.stringify(a));

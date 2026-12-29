@@ -304,6 +304,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   window.addEventListener('beforeunload', function () { _dcAway++; });
   document.addEventListener('visibilitychange', function () { if (document.hidden) _dcAway++; });
   /* (23 ك1 «صوّر الباركود» بلاغ كاذب) فتح الكاميرا/اختيار ملفّ أثر برّا الصفحة: input مخفي type=file بينكبس من الكود */
+  /* (seq 3101 «تصدير السجلّ») تنزيل ملفّ من الكود (a[download].click) أثره برّا الصفحة كمان */
+  try { var _ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) _dcAway++; return _ac.apply(this, arguments); }; } catch (_) {}
   try { var _fc = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') _dcAway++; return _fc.apply(this, arguments); }; } catch (_) {}
 
   document.addEventListener('click', function (e) {

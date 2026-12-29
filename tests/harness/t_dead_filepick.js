@@ -26,6 +26,10 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   ok(!L.some(x => /بلا أثر/.test(x) && /كاميرا تجريبية/.test(x)), 'زرّ يفتح الكاميرا ⇒ لا «زر بلا أثر»');
   await clear(); await pg.click('#sharebtn'); await pg.waitForTimeout(2600); L = await grab();
   ok(await pg.evaluate(() => window.__shared === 1) && !L.some(x => /بلا أثر/.test(x) && /مشاركة رابطه/.test(x)), 'زرّ بيفتح قائمة المشاركة ⇒ لا «زر بلا أثر»، والمشاركة انطلبت مرّة وحدة');
+  /* (seq 3101 «تصدير السجلّ») تنزيل ملفّ من الكود = أثر */
+  await pg.evaluate(() => { const s = document.createElement('button'); s.id = 'dlbtn'; s.textContent = 'تصدير السجلّ'; s.onclick = () => { const a = document.createElement('a'); a.href = 'data:text/plain,x'; a.download = 'x.txt'; a.click(); }; document.getElementById('tab-btn-log').parentNode.appendChild(s); });
+  await clear(); await pg.click('#dlbtn'); await pg.waitForTimeout(2600); L = await grab();
+  ok(!L.some(x => /بلا أثر/.test(x) && /تصدير السجلّ/.test(x)), 'زرّ بينزّل ملفّ ⇒ لا «زر بلا أثر»');
   /* أوّل ضغطة بتحمّل مكتبة الأصوات، ونشاط الخلفية (فحص ذاتي · عقل) بينحسب «أثراً» لو وقع بنفس الثانيتين ⇒ حتى ٥ ضغطات */
   await clear(); for (let k = 0; k < 5; k++) { await pg.click('#deadbtn'); await pg.waitForTimeout(2600); L = await grab(); if (L.some(x => /زر تجريبي ميّت/.test(x))) break; }
   ok(L.some(x => /بلا أثر/.test(x) && /زر تجريبي ميّت/.test(x)), 'زرّ ميّت حقيقي ما زال يُسجَّل');

@@ -251,6 +251,12 @@ window.addEventListener('beforeunload', function () { _dcAway++; });
 document.addEventListener('visibilitychange', function () { if (document.hidden)
 _dcAway++; });
 try {
+var _ac = HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download'))
+_dcAway++; return _ac.apply(this, arguments); };
+}
+catch (_) { }
+try {
 var _fc = HTMLInputElement.prototype.click;
 HTMLInputElement.prototype.click = function () { if (this.type === 'file')
 _dcAway++; return _fc.apply(this, arguments); };

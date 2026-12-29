@@ -42,4 +42,9 @@ window.GMT_FIXED_ERRORS = [
   { re: '^POST .*functions/v1/gmt-admin', type: 'شبكة', page: 'الرئيسية', at: '2026-12-27T19:27:56Z', task: 'ALARMS-27K1', what: 'دخول أو تحقّق ما وصل من ضعف النت ⇒ تحذير · الحفظ الضايع وخطأ الخادم بيضلّوا حرج' },
   { re: '<!DOCTYPE html>.*لا يوجد اتصال', type: 'HTTP 503', page: '', at: '2026-12-27T19:27:56Z', task: 'ALARMS-27K1', what: 'ملفّ صوت/صورة/كود بلا نت ⇒ فشل شبكة عادي مو صفحة HTML (sw.js · 23 ك1)' },
   { re: 'old/p/index\\.json', type: 'HTTP 404', page: 'نقطة البيع', at: '2026-12-27T19:27:56Z', task: 'ALARMS-27K1', what: 'نسخة الأجهزة القديمة كانت تدوّر على الملفّ بمجلّد old/ (tools/old/build.js · 25 ك1)' },
+  { re: 'POST .*rpc/gmt_store_(track|tiers)', type: 'شبكة', page: 'المتجر', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'عدّاد الزيارات وقراءة العروض بالخلفية: نت الزبون الضعيف ما عاد «خطأ حرج»، والعرض بينسأل عنه من جديد' },
+  { re: 'POST .*functions/v1/gmt-vision', type: 'شبكة', page: '', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'قراءة الصورة بالعقل: الانتظار ٤٥ ثانية بدل ٢٠' },
+  { re: 'زر بلا أثر: «تصدير السجلّ»', type: 'dead_click', page: '', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'تنزيل ملفّ أثره برّا الصفحة ⇒ ما بينحسب زرّ ميّت' },
+  { re: 'PATCH .*gmt_store\\?id=eq', type: 'شبكة', page: 'الجرد', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'حفظ المتجر صار بينطر ٦٠ ثانية ودفعة وحدة (INV-F84)' },
+  { re: 'sw\\.js\\?vc=', type: 'بطء', page: '', at: '2026-12-29T11:00:00Z', task: 'STO-F106 · seq 3101', what: 'فحص التحديث بالخلفية ما عاد ينكتب «بطء»' },
 ];
