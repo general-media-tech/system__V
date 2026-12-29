@@ -4153,6 +4153,7 @@ async function loadProducts() {
   }
   showLoad('⚡ تحميل البيانات المحفوظة...');
   allProducts = await _attachCachedImages(cached);
+  await new Promise(r => setTimeout(r, 0));   /* (POS-F58) الرسم بمهمّة لحاله */
   _finalizeProductsUI();
   hideLoad();
   /* (TASK-A0571 · المالك seq 970 «ما عم تشتغل إلا من بيانات الكاش المحلي») الذاكرة للفتح السريع فقط — والتحديث من الخادم فوراً ثمّ دورياً */
@@ -8902,7 +8903,7 @@ function renderProds() {
         <div style="position:absolute;top:5px;right:5px;background:#f59e0b;color:white;font-size:9px;font-weight:900;padding:2px 6px;border-radius:6px;z-index:3;">🔥 عرض</div>
         ${inCart ? '<div class="prod-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' : ''}
         ${imgSrc(p)
-          ? `<div class="prod-icon" style="border:2px solid #fbbf24;"><img src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph>🎁</div>'"></div>`
+          ? `<div class="prod-icon" style="border:2px solid #fbbf24;"><img loading="lazy" decoding="async" src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph>🎁</div>'"></div>`
           : `<div class="prod-icon-ph" style="font-size:28px;">🎁</div>`}
         <div class="prod-name" style="color:#92400e;font-weight:900;">${escH(p.name)}</div>
         ${p._offer_desc ? `<div style="font-size:9px;color:#5b6472;font-weight:600;line-height:1.4;margin-bottom:3px;">${escH(p._offer_desc.substring(0,60))}</div>` : ''}
@@ -8923,7 +8924,7 @@ function renderProds() {
       <div class="prod-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
       ${badge}
       ${imgSrc(p)
-        ? `<div class="prod-icon"><img src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>مكان الصورة</small></span></div>'"></div>`
+        ? `<div class="prod-icon"><img loading="lazy" decoding="async" src="${escH(imgSrc(p))}" alt="${escH(p.name)}" onerror="this.parentElement.outerHTML='<div class=prod-icon-ph><span class=ph-cam><small>مكان الصورة</small></span></div>'"></div>`
         : `<div class="prod-icon-ph"><span class="ph-cam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><small>مكان الصورة</small></span></div>`}
       <div class="prod-name">${escH(p.name)}</div>${heldTag}
       <div class="prod-price">
@@ -8932,7 +8933,8 @@ function renderProds() {
       ${addBtn}
     </div>`;
   });
-  const FIRST = 90, STEP = 240;
+  /* (POS-F58 · seq 3120 «تعليق نقطة البيع») ٩٠ بطاقة ثمّ ٢٤٠ دفعة وحدة، وصورهم المحفوظة كلّها بتنفكّ سوا ⇐ الموبايل بيعلّق ٥ ثواني عند الدخول. هلّق اللي بالشاشة والباقي شوي شوي */
+  const FIRST = 36, STEP = 48;
   /* (B1860 «كل ما احدد منتج طيّرني لبرا» · سجلّ التجميد) كلّ «+» ومزامنة (٩٠ث) كانت تمسح الشبكة وترسمها من أوّل: القائمة بتنكمش لـ٩٠ بطاقة
      ⇐ الشاشة بتنطّ لمحلّ تاني، والصور كلّها بتنفكّ من جديد. نفس الفلتر ⇐ منبدّل البطاقات اللي تغيّرت بس، والباقي بيضلّ بمكانه. */
   const _ids = list.map(p => String(p.id));
