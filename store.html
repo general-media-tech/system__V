@@ -3434,7 +3434,7 @@ const _rnPrice=p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.i
 function _rnLink(p){ const k=(window.GMTRelNet&&GMTRelNet.deviceKey(p))||'p:'+p.id; return location.origin+location.pathname+'?direct=1#fit='+encodeURIComponent(k); }
 /* (المالك seq 3112) «كلّ ما يتوافق مع جهازك» — رابطه store.html#fit أو #fit=avata2 */
 function openFit(key){
-    _lazyJs('gmt-relnet.js?v=20261215b2343',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2343',()=>!!window.GMTStoreFit)).then(_rnWarm)
+    _lazyJs('gmt-relnet.js?v=20261215b2343',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2353',()=>!!window.GMTStoreFit)).then(_rnWarm)
       .then(()=>GMTStoreFit.open({ key:key||'', rows:_rnAll(), price:_rnPrice, show:x=>openProductModal(x) }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
@@ -5070,7 +5070,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2352"></script>
+<script src="gmt-pwa.js?v=20261215b2353"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
