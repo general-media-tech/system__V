@@ -57,7 +57,7 @@
     if (!scene.on || !src || !pts.length) { host.hidden = true; return 0; }
     css(); host.hidden = false;
     var root = el('div', 'gsc'), im = el('div', 'gsc-im'), img = el('img'), card = el('div', 'gsc-c'), cur = -1, btns = [], away = opt.cardHost || null, wide = function () { return !away && g.innerWidth >= 1024; };
-    im.style.aspectRatio = String(scene.ratio); if (!away) { root.style.maxWidth = 'max(320px,' + Math.round(scene.ratio * 72) + 'vh)'; root.style.margin = '0 auto'; } img.src = src; img.loading = 'lazy'; img.alt = scene.title || 'تجهيزات استوديو'; img.onerror = function () { host.hidden = true; }; im.appendChild(img);
+    im.style.aspectRatio = String(scene.ratio); if (!away) { root.style.maxWidth = 'max(320px,' + Math.round(scene.ratio * 72) + 'vh)'; root.style.margin = '0 auto'; } img.loading = 'lazy'; img.src = src;   /* lazy قبل src: بالعكس كانت تنزل فوراً */ img.alt = scene.title || 'تجهيزات استوديو'; img.onerror = function () { host.hidden = true; }; im.appendChild(img);
     if (scene.title && !away) root.appendChild(el('h3', 'font-medium text-[18px] mb-3', scene.title));
     card.hidden = true; card.setAttribute('aria-live', 'polite');
     /* التضوية + اسم القطعة وسعرها فوقها (بلا لمس البطاقة — الجولة بتستعملها لحالها) */
