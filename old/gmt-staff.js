@@ -147,8 +147,12 @@ feats: []
 function load() {
 try {
 var o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-if (o && o.session)
+if (!o || !o.session)
+return;
+if (Date.now() - (Number(o.started) || 0) < 12 * 36e5)
 S = o;
+else
+S.feats = o.feats || [];
 }
 catch (e) { }
 }
@@ -349,7 +353,7 @@ var _hidAt = document.hidden ? performance.now() : -1;
 var recentWrites = [];
 window.fetch = function (input, init) {
 return __awaiter(this, void 0, void 0, function () {
-var url, method, isWrite, isRest, t0, res, err_1, ms, bodyStr, sig, now, guarded, dup, dmsg, rec, cl;
+var url, method, isWrite, isRest, t0, res, err_1, ms, bodyStr, sig, now, cond, guarded, dup, dmsg, rec, cl;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -390,7 +394,8 @@ catch (e) { }
 sig = method + '|' + url + '|' + bodyStr.slice(0, 300);
 now = Date.now();
 recentWrites = recentWrites.filter(function (w) { return now - w.t < 3000; });
-guarded = /[?&]updated_at=(eq\.|is\.null)/.test(url) || /\/rpc\/gmt_(track_order|welcome_info|server_now|customer_coupons)(\?|$)/.test(url);
+cond = method === 'PATCH' && (url.split('?')[1] || '').split('&').some(function (p) { return p && !/^(id|select|columns|updated_at)=/.test(p); });
+guarded = cond || /[?&]updated_at=(eq\.|is\.null)/.test(url) || /\/rpc\/gmt_(track_order|welcome_info|server_now|customer_coupons)(\?|$)/.test(url);
 dup = res && res.ok && !guarded ? recentWrites.filter(function (w) { return w.sig === sig && w.ok; }).length : 0;
 recentWrites.push({ sig: sig, t: now, ok: !!(res && res.ok) });
 if (dup >= 1) {
@@ -417,7 +422,7 @@ cl = res.clone();
 catch (_) { }
 (function () {
 return __awaiter(this, void 0, void 0, function () {
-var empty, cj, _b, _c, _1, payload, keys, idm, vurl, vr, arr, row, um, uq, hit, same, condOf, badOf, bad, v2, a2, dbAdj, smsg, e_1;
+var empty, cj, _b, _c, _1, got, payload, keys, idm, vurl, vr, arr, row, um, uq, hit, same, condOf, badOf, bad, v2, a2, dbAdj, smsg, e_1;
 return __generator(this, function (_e) {
 switch (_e.label) {
 case 0:
@@ -437,6 +442,19 @@ case 3:
 _1 = _e.sent();
 return [3, 4];
 case 4:
+if (cond) {
+got = false;
+try {
+got = !!(Array.isArray(cj) && cj.length);
+}
+catch (_) { }
+if (!got) {
+rec.verified = 'skip';
+rec.note = 'كتابة بشرط: ما انطبق أو الردّ بلا صفوف — المستدعي بيقرّر';
+save();
+return [2];
+}
+}
 payload = null;
 try {
 payload = JSON.parse(bodyStr);
@@ -671,7 +689,7 @@ return L.join('\n');
 }
 function send() {
 return __awaiter(this, void 0, void 0, function () {
-var url, key, e_2;
+var url, key, _ls, sig, e_2;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -680,6 +698,11 @@ url = (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_URL) || window.SUPABASE_URL || w
 key = (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY || window.KEY;
 if (!url || !key)
 return [2];
+_ls = S.steps[S.steps.length - 1], sig = [S.session, _ls ? _ls.t : 0, S.steps.length, S.writes.length, S.silent.length, S.slow.length].join('|');
+if (S.sent === sig)
+return [2];
+S.sent = sig;
+save();
 return [4, RF(url + '/rest/v1/inspector_sessions', {
 method: 'POST',
 headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
