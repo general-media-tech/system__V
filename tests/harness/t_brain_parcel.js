@@ -6,7 +6,7 @@ const T = mkRunner('t_brain_parcel'), ok = T.ok;
 (async () => {
   const bad = P.parcelQ.filter(x => (M.intent(x.q) || {}).kind !== x.k);
   const per = {}; P.parcelQ.forEach(x => per[x.k] = (per[x.k] || 0) + 1);
-  ok(Object.keys(per).length === 5 && Math.min(...Object.values(per)) >= 100 && !bad.length, 'الصيغ: ' + (P.parcelQ.length - bad.length) + '/' + P.parcelQ.length + ' ' + bad.slice(0, 4).map(x => x.q + ' ⇒ ' + JSON.stringify(M.intent(x.q))).join(' ¦ '));
+  ok(Object.keys(per).length === 6 && Math.min(...Object.values(per)) >= 100 && !bad.length, 'الصيغ: ' + (P.parcelQ.length - bad.length) + '/' + P.parcelQ.length + ' ' + bad.slice(0, 4).map(x => x.q + ' ⇒ ' + JSON.stringify(M.intent(x.q))).join(' ¦ '));
   const no = P.parcelNot.filter(q => M.intent(q)); ok(!no.length, 'جمل تانية ما بتنحسب طرود: ' + no.map(q => q + ' ⇒ ' + M.intent(q).kind).join(' ¦ '));
   await resetBase();
   const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, wait: 5000 });
@@ -27,6 +27,9 @@ const T = mkRunner('t_brain_parcel'), ok = T.ok;
   a = await ask('وصل مع الطرد 5 ستاند فلاش'); ok(/5 ستاند فلاش/.test(a) && /data-bnote-run="ملاحظة: /.test(a) && /عدّل مخزون/.test(a), 'وصل مع الطرد');
   a = await ask('انحطّت كرتونة فاضية لفلاش'); ok(/data-bnote-run="ملاحظة: /.test(a) && /ما بيتغيّر/.test(a), 'كرتونة ⇒ زرّ ملاحظة بس');
   a = await ask('شو ناقص الأفاتا 360 بالعلبة؟'); ok(/3 بطاريات/.test(a) && /مفك/.test(a), 'محتويات العلبة من المواصفات: ' + a.slice(0, 120));
+  a = await ask('وصلني طرد مو مسجّل'); ok(/سجّله كقطعة جديدة/.test(a) && /امسح واستلم/.test(a) && /purchase\.html\?eu=1/.test(a), 'طرد مو مسجّل ⇒ الخطوات: ' + a.slice(0, 120));
+  a = await ask('ما في قطعة بهالرقم 99999999999999 شو أعمل'); ok(/سجّله كقطعة جديدة/.test(a) && /scan=99999999999999/.test(a), 'برقم مو مسجّل ⇒ الخطوات والرقم: ' + a.slice(0, 120));
+  a = await ask('رقم التتبع 53357169400342 مو مسجل'); ok(/هالرقم مسجّل/.test(a) && /قاعدة فلاش/.test(a), 'رقم مسجّل أصلاً ⇒ بيقول: ' + a.slice(0, 120));
   a = await ask('ليش ما وصلني إشعار عن شحنة DHL؟'); ok(/مفتاحها الرسمي/.test(a) && /الساكتة هلّق \(1\)/.test(a) && /6 أيام/.test(a), 'سبب غياب الإشعار: ' + a.slice(0, 120));
   ok(llm === 0 && !writes.length, 'بلا ذكاء خارجي وبلا كتابة ' + llm + ' ' + writes.join());
   logged = 0; await pg.evaluate(() => GMTBrain.open('وصلني طرد كذا اليوم')); await pg.waitForTimeout(3000); ok(logged === 0, 'ما انكتب بسجلّ الأسئلة ' + logged);

@@ -6,8 +6,8 @@ const jsHas = {}; fs.readdirSync(ROOT).filter(f => /^gmt-.*\.js$/.test(f)).forEa
 const bad = [];
 for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html'))) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const uses = RX.test(s.replace(/<!--[\s\S]*?-->/g, '')) || (s.match(/src="(gmt-[^"?]+\.js)/g) || []).some(m => jsHas[m.slice(5)] && m.slice(5) !== 'gmt-ask.js');
-  if (uses && !/src="gmt-ask\.js/.test(s)) bad.push(f);
+  const uses = RX.test(s.replace(/<!--[\s\S]*?-->/g, '')) || (s.match(/src="(?:lite\/)?(gmt-[^"?]+\.js)/g) || []).map(m => m.replace(/^src="(?:lite\/)?/, '')).some(m => jsHas[m] && m !== 'gmt-ask.js');
+  if (uses && !/src="(?:lite\/)?gmt-ask\.js/.test(s)) bad.push(f);
 }
 ok(!bad.length, 'كلّ صفحة فيها alert بتحمّل gmt-ask.js (نافذة النظام بدل الأصليّة): ' + JSON.stringify(bad));
 const ask = fs.readFileSync(path.join(ROOT, 'gmt-ask.js'), 'utf8');

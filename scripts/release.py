@@ -296,6 +296,10 @@ def main():
             o = subprocess.run(['node', 'tools/old/build.js'], cwd=ROOT, capture_output=True, text=True, timeout=180)
             print('   ' + ('📱 الأجهزة القديمة: ' + o.stdout.strip().split('\n')[-1] if o.returncode == 0 else '⚠ نسخة الأجهزة القديمة ما تجدّدت: ' + (o.stderr or '').strip()[-300:]), flush=True)
         except Exception as x: print('   ⚠ نسخة الأجهزة القديمة ما تجدّدت:', x)
+        # (STO-Y21) النسخ الخفيفة (بلا شروحات) اللي بيحمّلها المتجر بتتولّد من الأصل مع كلّ نشر. فشلها **بيوقف**: وإلا المتجر بيضلّ على كود قديم
+        o = subprocess.run(['node', 'tools/make_lite.js'], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        if o.returncode: sys.exit('✘ النسخ الخفيفة ما تولّدت (node tools/make_lite.js)\n' + (o.stdout + o.stderr)[-400:])
+        print('   🪶 النسخ الخفيفة: ' + o.stdout.strip().split('\n')[-1], flush=True)
         gates(GATES if turn == 1 else FAST)   # الشجرتين انفحصوا كلّ وحدة لحالها ⇒ بعد السبق بيكفّي السريع
         for f in [x for x in sh('git', '-c', 'core.quotepath=off', 'ls-files', '-m').stdout.split('\n') if 'wnt_' in x]: sh('git', 'checkout', '--', f, check=False)
         # (SH-D03) قياس تغطية الأزرار بيتجدّد مع كلّ نشر — بطاقة «صحّة النظام» بالتقرير الأسبوعي بتقراه (فشله ما بيوقف النشر)
@@ -372,8 +376,8 @@ def prepare(a, dry):
         gap = (datetime.datetime.utcnow() - datetime.datetime.strptime(at.group(1), '%Y-%m-%dT%H:%M')).total_seconds() / 60
         if gap < 45 and a.tag != 'إصلاح': print('   💡 آخر نشرة قبل %d دقيقة. كلّ نشرة ~١٫٥ ميغا على كلّ جهاز: إذا مو مستعجلة اجمعها مع اللي بعدها (6ل)' % gap)
     if dry: print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:'); return build
-    ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js', '*.css').stdout.split('\n') if f and not f.startswith('tests/')]
-    files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/', 'old/'))]
+    ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js', '*.css').stdout.split('\n') if f and not f.startswith(('tests/', 'lite/'))]
+    files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/', 'old/', 'lite/'))]
     texts = {}
     for f in files:
         try: texts[f] = open(os.path.join(ROOT, f), encoding='utf-8', newline='').read()
