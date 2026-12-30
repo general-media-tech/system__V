@@ -4433,9 +4433,9 @@ async function initStore(){
     _introStart=Date.now();
     setTimeout(function _mx(){ if(_IV.on&&!_IV.end&&Date.now()-_introStart<7500)return setTimeout(_mx,300); _closeIntro(); },_INTRO_MAX_MS);
     setTimeout(_storeStallGuard,12000);
-    createModals(); updateCartBadge(); setupEventHandlers(); initNotifications();
+    createModals(); updateCartBadge(); setupEventHandlers();
     window._notifPlace = _notifPlace;
-    _onDom(() => { try { if (window.GMTStoreOnboard) { GMTStoreOnboard.auto(); GMTStoreOnboard.welcome().then(()=>{ try{ renderCartItems(); }catch(_){} }); } } catch(_){} });
+    _onDom(() => { initNotifications(); try { if (window.GMTStoreOnboard) { GMTStoreOnboard.auto(); GMTStoreOnboard.welcome().then(()=>{ try{ renderCartItems(); }catch(_){} }); } } catch(_){} });
 
     const cached=_cache.getStore();
     if(cached){ await new Promise(r=>setTimeout(r,0));   /* (CRIT-F12) الشاشة بترسم قبل ما نبلّش الشغل التقيل */
@@ -4595,7 +4595,8 @@ async function _invRefresh(){
               const ks = (r || []).map(x => String(x.key_name || '')).filter(k => /^[a-z][a-z0-9_]*$/.test(k) && k !== 'germany' && k !== 'china');
               if (ks.length) { keys = ks; try { localStorage.setItem(_INV_KEYS_LS, JSON.stringify({ at: Date.now(), k: ks })); } catch (_) {} } } catch (_) {}
         /* (seq B1321) من كلّ قوائم المتجر مو بس الظاهرة — بوّابة الاكتمال بتخفي القائمة اللي سعرها 0 لحتى يوصل سعر الجرد، فلازم ينطلب سعرها */
-        const ids = new Set((((_lastRec && Array.isArray(_lastRec.products)) ? _lastRec.products : null) || store.products || []).flatMap(p => p ? [p.inv_id].concat(...(Array.isArray(p.options) ? p.options : []).map(o => ((o && o.values) || []).map(v => v && v.inv_id))) : []).filter(v => v != null && v !== '').map(String).filter(v => /^[0-9a-f-]{8,}$/i.test(v)));
+        const idsOf = () => new Set((((_lastRec && Array.isArray(_lastRec.products)) ? _lastRec.products : null) || store.products || []).flatMap(p => p ? [p.inv_id].concat(...(Array.isArray(p.options) ? p.options : []).map(o => ((o && o.values) || []).map(v => v && v.inv_id))) : []).filter(v => v != null && v !== '').map(String).filter(v => /^[0-9a-f-]{8,}$/i.test(v)));
+        const ids = idsOf();
         if (!ids.size) return;
         /* (seq 3170) طلب واحد (~17 ك.ب مضغوط) بدل ٥ طلبات ورا بعض، كلّ واحد رابطه ٤٫٥ ك.ب أرقام: عالنت الضعيف كانت توصل لـ٢٠ ثانية وتنقطع بنصّها.
            القاعدة بتعطي ١٠٠٠ سطر بالمرّة ⇒ إذا رجعوا كاملين منكمّل الصفحة اللي بعدها */
@@ -4609,7 +4610,7 @@ async function _invRefresh(){
         }
         _invOkAt = Date.now();
         /* الكلّ محفوظ (لمّا يوصل الكتالوج الكامل بعد الخفيف ما بينقص سعر)، وإعادة الرسم بس إذا تغيّر شي من قوائم المتجر */
-        const o0 = _invMap || {}; let changed = false; for (const id of ids) { const a = m[id], b = o0[id]; if (!a !== !b || (a && (a.p !== b.p || a.q !== b.q))) { changed = true; break; } }
+        const o0 = _invMap || {}; let changed = false; for (const id of idsOf() /* (STO-Y20) الكتالوج الكامل ممكن وصل ونحن عم نستنّى السعر ⇐ منقارن باللي معروض هلّق */) { const a = m[id], b = o0[id]; if (!a !== !b || (a && (a.p !== b.p || a.q !== b.q))) { changed = true; break; } }
         _invMap = m; try { localStorage.setItem(_INV_LS, JSON.stringify({ at: Date.now(), m })); } catch (_) {}
         if ((changed || _invMiss) && _lastRec) { _invMiss = false; const _b4 = store.products || []; _applyRecord(_lastRec, true);
             try { if (_b4.length && _patchCards(_b4)) { loadPackages(); renderScene(); setTimeout(_gmtIncompleteNote, 0); } else renderAll(); _refreshOpenModal && _refreshOpenModal(); } catch (_) {} }
