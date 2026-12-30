@@ -143,3 +143,13 @@ exports.voucherQ = (function () {
   for (const f of frames) for (const p of pre) for (const n of nums) out.push(p + f(n));
   return out;
 })();
+
+/* (6ت) أسئلة «المركز المعتمد» — امتحانها t_brain_center (≥١٠٠ صيغة) */
+exports.centerQ = (function () {
+  const base = ['قديش باقي عند المركز', 'مين متأخر من المراكز', 'شو ضل بضاعة عند المركز', 'قديش ربح المركز', 'كشف المركز', 'حساب المركز',
+    'افتح المراكز المعتمدة', 'شو وضع المركز المعتمد', 'قديش باقي على المراكز', 'بضاعة المركز', 'شو في بالمراكز', 'كم مركز معتمد عنا'];
+  const pre = ['', 'يا عقل ', 'لو سمحت ', 'هلق ', 'ورجيني '], post = ['', ' ؟'], out = [];
+  for (const b of base) for (const p of pre) for (const x of post) out.push(p + b + x);
+  return out;
+})();
+exports.centerNot = ['افتح مركز القيادة', 'شو في بمركز الصيانة', 'سجل عند المركز 50', 'وين مركز المفتي باريحا', 'كم كاميرا بالمركز الرئيسي', 'قديش باقي عند درعا'];
