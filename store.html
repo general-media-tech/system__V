@@ -3511,9 +3511,11 @@ function openDroneGuide(d){
 }
 /* (المالك seq 3112) «ما يناسب جهازك» — كاميرا أو طائرة · رابطه store.html#fit أو #fit=avata2 · o: {kind, focus:'cam'|'drone'} */
 function openFit(key,o){
-    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2468',()=>!!window.GMTStoreFit)).then(_rnWarm)
+    const slow=setTimeout(()=>{ try{ showToast('جارٍ تجهيز المنتجات المتوافقة…','info'); }catch(_){} },700);
+    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2468',()=>!!window.GMTStoreFit)).then(()=>new Promise(r=>setTimeout(r,0))).then(_rnWarm)
+      .then(async()=>{ await GMTRelNet.prep(_rnAll()); if(window.GMTCamFinder&&GMTCamFinder.prep) await GMTCamFinder.prep(); })   /* (STO-F115) الحساب على دفعات */
       .then(()=>GMTStoreFit.open({ key:typeof key==='string'?key:'', kind:(o&&o.kind)||'', focus:(o&&o.focus)||'', rows:_rnAll(), products:store.products, price:_rnPrice, show:x=>openProductModal(x) }))
-      .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
+      .then(()=>clearTimeout(slow)).catch(()=>{ clearTimeout(slow); if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 function _drawRelNet(net,me,L){
     if(!net||!GMTRelNet.view) return; const map=GMTRelNet.view(me,L,{store:true,mapOnly:true,price:_rnPrice}); if(!map) return;
@@ -3525,7 +3527,7 @@ function _drawRelNet(net,me,L){
 function openDroneFinder(){ openFit('',{ focus:'drone' }); }
 /* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
 async function _rnWarm(){ if(_rnOf===store.products&&_rnRows) return; const src=store.products, P=(src||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)), out=[]; let t=performance.now();
-    for(const p of P){ const r=GMTRelNet.fromStore(p,_catPath); if(GMTRelNet.warm) GMTRelNet.warm(r); out.push(r); if(performance.now()-t>10){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); } }
+    for(const p of P){ const r=GMTRelNet.fromStore(p,_catPath); if(GMTRelNet.warm) GMTRelNet.warm(r); out.push(r); if(performance.now()-t>40){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); } }
     if(src===store.products){ _rnRows=out; _rnOf=src; } }
 function openRelNet(){
     const id=String(_pmId); if(!window.GMTRelNet) return;
