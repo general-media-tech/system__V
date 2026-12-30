@@ -5662,11 +5662,16 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     return p.replace(m[0], m[1] + 'order=' + m[2] + ',id.' + dir);
   }
   async function raw(get, p, page, max) {
-    var out = [];
-    for (var off = 0; off < max; off += page) {
-      var rows = await get(paged(p, page, off));
+    var out = [], off = 0, rows;
+    while (off < max) {
+      try { rows = await get(paged(p, page, off)); } catch (e) {
+        /* (INV-F44) القاعدة قطعت القراءة (5xx) أو النت أبطأ من المهلة ⇒ دفعة أصغر من نفس السطر، بدل ما الشاشة تطلع فاضية */
+        if (page <= 60 || !(e && (e.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014/.test(String(e.message || e))))) throw e;
+        page = Math.floor(page / 4); continue;
+      }
       if (!Array.isArray(rows)) break;
       for (var i = 0; i < rows.length; i++) out.push(rows[i]);
+      off += page;
       if (rows.length < page) break;
     }
     return out;

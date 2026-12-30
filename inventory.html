@@ -2307,7 +2307,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-brand.js?v=20261029z4"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-sync.js?v=20261205a48"></script>
-  <script src="gmt-core.js?v=20261215b2598"></script><script defer src="gmt-freeze.js?v=20261215b2687"></script><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-core.js?v=20261215b2808"></script><script defer src="gmt-freeze.js?v=20261215b2687"></script><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف + عملة العرض -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -4697,9 +4697,8 @@ async function loadProducts() {
     const _hadPurchIdx = !!_purchaseBarcodes;
     loadPurchaseBarcodeIndex().then(ix => { if (ix && !_hadPurchIdx && invActiveView() === 'table') { try { renderAll(); } catch (_) {} } }).catch(() => {});
     gmtShowOfflineBadge(offline);
-    if (offline && !fromCache) {
-      showToast('⚠️ تعذّر الاتصال بالخادم ولا توجد بيانات محلية محفوظة بعد', 'error');
-    } else if (offline) {
+    invNoData(offline && !fromCache && !allProducts.length);
+    if (offline && fromCache) {
       showToast('🔌 وضع عدم الاتصال — يعمل النظام بالبيانات المحفوظة محلياً', 'warning');
     }
     /* ⚡ (١٨ ت١) المنتجات تُرسم حال وصولها — كانت تنتظر طلب العروض أيضاً قبل أوّل رسمة. الشارات تُضاف بعده برسمةٍ ثانية. */
@@ -4737,6 +4736,22 @@ async function loadProducts() {
   _offersSig = null;
 }
 let _offersSig = null;
+/* (INV-F44 · 30 ك1) القراءة فشلت وما في نسخة عالجهاز: كان الجرد يقول «0 منتج · 0 قطعة» ويوقف. هلّق: رسالة واضحة، بلا أصفار كاذبة، وبيرجع يجرّب لحاله */
+let _invNdT = 0, _invNdN = 0;
+function invNoData(on) {
+  clearTimeout(_invNdT); document.body.classList.toggle('inv-nodata', !!on);
+  let el = document.getElementById('inv-nodata');
+  if (!on) { _invNdN = 0; if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'inv-nodata'; el.setAttribute('role', 'alert');
+    el.style.cssText = 'margin:10px 14px;padding:16px;border:1px solid #fcd34d;border-radius:14px;background:#fffbeb;color:#92400e;font-size:14px;font-weight:800;line-height:1.8;text-align:center';
+    el.innerHTML = '<div>المنتجات ما وصلت لسّا (النت ضعيف أو الخادم مشغول). عم نجرّب لحالنا.</div><button type="button" class="u-btn u-btn--primary" style="margin-top:10px;min-height:44px;padding:0 20px">جرّب هلّق</button>';
+    el.insertAdjacentHTML('beforeend', '<style>body.inv-nodata #inv-refresh-ind,body.inv-nodata #stats-bar .stat-card,body.inv-nodata #stats-bar .gd-sec:first-child,body.inv-nodata .filter-chip .badge{display:none!important}</style>');
+    el.querySelector('button').onclick = () => { clearTimeout(_invNdT); loadProducts(); };
+    const st = document.getElementById('stats-bar'); st.parentNode.insertBefore(el, st);
+  }
+  _invNdT = setTimeout(() => loadProducts(), Math.min(60, 6 * Math.pow(2, _invNdN++)) * 1000);
+}
 
 // مؤشر بسيط لوضع عدم الاتصال
 function gmtShowOfflineBadge(offline) {
@@ -16916,13 +16931,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2807"></script>
+<script src="gmt-pwa.js?v=20261215b2808"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2782"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2807"></script>
+<script src="gmt-whatsnew.js?v=20261215b2808"></script>
 <script src="gmt-store-sync.js?v=20261215b2091" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>

@@ -6381,36 +6381,44 @@ return p.replace(m[0], m[1] + 'order=' + m[2] + ',id.' + dir);
 }
 function raw(get, p, page, max) {
 return __awaiter(this, void 0, void 0, function () {
-var out, off, rows, i;
+var out, off, rows, e_17, i;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-out = [];
-off = 0;
+out = [], off = 0;
 _b.label = 1;
 case 1:
-if (!(off < max)) return [3, 4];
-return [4, get(paged(p, page, off))];
+if (!(off < max)) return [3, 6];
+_b.label = 2;
 case 2:
+_b.trys.push([2, 4, , 5]);
+return [4, get(paged(p, page, off))];
+case 3:
 rows = _b.sent();
+return [3, 5];
+case 4:
+e_17 = _b.sent();
+if (page <= 60 || !(e_17 && (e_17.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014/.test(String(e_17.message || e_17)))))
+throw e_17;
+page = Math.floor(page / 4);
+return [3, 1];
+case 5:
 if (!Array.isArray(rows))
-return [3, 4];
+return [3, 6];
 for (i = 0; i < rows.length; i++)
 out.push(rows[i]);
-if (rows.length < page)
-return [3, 4];
-_b.label = 3;
-case 3:
 off += page;
+if (rows.length < page)
+return [3, 6];
 return [3, 1];
-case 4: return [2, out];
+case 6: return [2, out];
 }
 });
 });
 }
 function fetchAll(get, path, opts) {
 return __awaiter(this, void 0, void 0, function () {
-var page, max, p, s, e_17;
+var page, max, p, s, e_18;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -6426,7 +6434,7 @@ _b.trys.push([1, 3, , 4]);
 return [4, raw(get, s, page, max)];
 case 2: return [2, _b.sent()];
 case 3:
-e_17 = _b.sent();
+e_18 = _b.sent();
 return [2, raw(get, p, page, max)];
 case 4: return [2];
 }
