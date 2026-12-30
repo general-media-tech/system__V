@@ -6745,7 +6745,14 @@ window.openCarrierRemits = async (company0) => {
             de.textContent = d == null ? '—' : (d > 0 ? '+' : '') + f2(d); de.style.color = d ? '#b91c1c' : '#047857';
             w.querySelector('[data-rm-reason]').classList.toggle('hidden', !d);
             { const cc = w.querySelector('[data-rm-collect]'); if (cc) { cc.disabled = !!d; if (d) cc.checked = false; else if (amt !== '') cc.checked = true; } }
+            saveTxt();
         };
+        /* (ORD-Y02② · seq 3193 «بكبسة») ما بيدخل شي عالصندوق لحاله: الزرّ نفسه بيقول شو رح يدخل */
+        const saveTxt = () => {
+            const amt = w.querySelector('[data-rm-amt]').value, n = cand.filter(o => sel[o.id]).length, cc = w.querySelector('[data-rm-collect]');
+            w.querySelector('[data-rm-save]').textContent = n && amt !== '' && cc && cc.checked && !cc.disabled ? '💵 سجّل الحوالة ودخّل $' + f2(amt) + ' عالصندوق' : '💾 سجّل الحوالة بس (بلا ما تدخل عالصندوق)';
+        };
+        { const cc = w.querySelector('[data-rm-collect]'); if (cc) cc.onchange = saveTxt; }
         w.querySelector('[data-rm-amt]').oninput = upd; upd();
         w.querySelector('[data-rm-save]').onclick = async () => {
             const msg = w.querySelector('[data-rm-msg]'), picked = cand.filter(o => sel[o.id]);
@@ -13666,14 +13673,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2627"></script>
+<script src="gmt-pwa.js?v=20261215b2639"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2622"></script>
+<script src="gmt-brain.js?v=20261215b2639"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2627"></script>
+<script src="gmt-whatsnew.js?v=20261215b2639"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
