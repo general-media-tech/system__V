@@ -1469,7 +1469,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-center.js?v=20261215b2549"></script><script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b2579"></script><script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -8308,6 +8308,8 @@ async function _confirmRefundInner() {
     if (window.GMTVoucher && !_vp) { hideLoad(); showToast('أُلغي الإرجاع — ما انكتب شي', 'inf'); return; }
     const cashOut = _vp ? _vp.cashOut : cashBack;                              // اللي بيطلع من الدرج فعلاً
 
+    /* (CEN-Y01 · المالك 2813) القطعة التالفة بالمركز على حسابه ⇐ بتضلّ محسوبة عليه، وما بتنكتب خسارة على الشركة */
+    const _cenDmg = centerOn() && _bk === branch.key && (document.getElementById('refund-condition') || {}).value === 'damaged';
     // ─── ١. حفظ فاتورة الإرجاع — لازم نتأكد من نجاحها فعلياً قبل أي خطوة تانية ───
     const refundRes = await sbPostAdaptive('/rest/v1/invoices', {
       inv_number         : 'R-' + (refundInvoice.inv_number || refundInvoice.id) + '-' + Date.now().toString(36).toUpperCase(),
@@ -8316,7 +8318,7 @@ async function _confirmRefundInner() {
       total              : -totalRefund,
       items_count        : refundedItems.reduce((s,i) => s + i.refundQty, 0),
       customer_name      : refundInvoice.customer_name || null,
-      notes              : 'مرتجع: ' + reason + ' | فاتورة أصل: #' + refundInvoice.inv_number + (debtCancelled > 0 ? ' | أُلغي من الدين: $' + debtCancelled.toFixed(2) : '') + (_vp && _vp.note ? ' | ' + _vp.note : ''),
+      notes              : 'مرتجع: ' + reason + ' | فاتورة أصل: #' + refundInvoice.inv_number + (debtCancelled > 0 ? ' | أُلغي من الدين: $' + debtCancelled.toFixed(2) : '') + (_vp && _vp.note ? ' | ' + _vp.note : '') + (_cenDmg ? ' [تالفة على المركز]' : ''),
       sale_type          : 'مرتجع',
       payment_status     : 'paid',
       paid_amount        : -cashOut,
@@ -8362,7 +8364,7 @@ async function _confirmRefundInner() {
     // ─── ٣. إعادة المخزون — فرقٌ نسبيّ ذرّي على رصيد القاعدة الحالي (لا على كاش الجهاز) ───
     /* (seq A1208–A1209) تالفة ⇒ ما بترجع للمخزون · خسارة «خسائر» بكلفتها (cost_price) — بموافقة الإدارة إذا مو أدمن */
     const _damaged = (document.getElementById('refund-condition') || {}).value === 'damaged';
-    if (_damaged) {
+    if (_damaged && !_cenDmg) {
       let _lossUsd = 0; const _noCost = [];
       refundedItems.forEach(it => { const p = allProducts.find(x => String(x.id) === String(it.product_id)); const c = Number(p && p.cost_price) || 0;
         if (c > 0) _lossUsd += c * (Number(it.refundQty) || 0); else _noCost.push(it.product_name || it.name || '?'); });
@@ -8426,9 +8428,11 @@ async function _confirmRefundInner() {
              بلا عمولة بنود (فواتير قديمة) ⇒ النسبة كما كانت. ولا يتجاوز العكس صافي ما بقي من العمولة. */
           const _hasItemComm = refundedItems.every(i => i.commission != null && isFinite(Number(i.commission)));
           const _itemRev = _hasItemComm ? refundedItems.reduce((s2, i) => s2 + Number(i.commission) * i.refundQty, 0) : null;
-          const reversal = round2(_itemRev != null && !(rows || []).some(r => r.created_by === 'admin')
+          /* (CEN-Y01) المركز: ربح الفاتورة بعد المرتجع من القاعدة (كلّ قطعة بسعر دفعتها) ⇐ الصندوق والكشف بالسنت سوا */
+          const _cenP = centerOn() && _bk === branch.key && !rit.error && rows.length ? await GMTCenter.profit(refundInvoice.id) : null;
+          const reversal = _cenP ? round2(netCur - _cenP.profit) : round2(_itemRev != null && !(rows || []).some(r => r.created_by === 'admin')
             ? Math.max(0, Math.min(netCur, _itemRev)) : netCur * share);
-          if (reversal > 0.004) {
+          if (_cenP ? Math.abs(reversal) > 0.004 : reversal > 0.004) {
             const orig = (rows || []).find(r => r.cashier_name) || {};
             const allApproved = (rows || []).length > 0 && (rows || []).every(r => r.approved === true);
             const cm = await postCommOnce([{
@@ -13173,7 +13177,7 @@ async function bootApp() {
 
   document.title = `GMT — فرع ${branch.name}`;
   /* (CEN-Y01) مركز معتمد؟ الجواب من الخادم، والنقطة العاديّة بتضلّ متل ما هي */
-  if (window.GMTCenter) { GMTCenter.load(branch.key).then(() => { if (centerOn()) { renderProds(); syncCartTotal(); } }).catch(() => {}); }
+  if (window.GMTCenter) { GMTCenter.load(branch.key).then(() => { if (centerOn()) { renderProds(); syncCartTotal(); GMTCenter.menu(document.getElementById('pos-repair-in')); } }).catch(() => {}); }
 
   // نبدأ تحميل المنتجات والصور بالخلفية، ونعرض شاشات الترحيب/التعليم فوقها مباشرة
   // بدل انتظار اكتمال التحميل بالكامل — الشاشتان (التعليم القصير وشرائح الترحيب) نصوص
@@ -14160,14 +14164,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2572"></script>
+<script src="gmt-pwa.js?v=20261215b2579"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b2572"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2572"></script>
+<script src="gmt-whatsnew.js?v=20261215b2579"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
