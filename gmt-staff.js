@@ -193,7 +193,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   function load() {
     try {
       var o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-      if (o && o.session) S = o;
+      if (!o || !o.session) return;
+      /* (SH-F77) الجلسة = يوم شغل. كانت تضلّ مفتوحة للأبد (٣٩ يوم) ⇒ أخطاء انقطاع قديم بتنعاد وبتنحسب كلّ يوم «كتابات فاشلة» */
+      if (Date.now() - (Number(o.started) || 0) < 12 * 36e5) S = o; else S.feats = o.feats || [];
     } catch (e) {}
   }
   function save() {
@@ -430,7 +432,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     /* (TASK-A0594 · المالك seq A1146 — بلاغ «كتابة مزدوجة» gmt_store#1) كتابةٌ بشرط تزامن (updated_at=eq./is.null) لا تتضاعف بطبيعتها:
        الثانية بنفس الشرط تُطابق 0 صفّاً (200 بقائمة فارغة) ثمّ تُعاد بقراءة جديدة — كانت تُبلَّغ خطأً حرجاً كاذباً */
     /* وتتبّع الزبون لطلبه (gmt_track_order) قراءة بـPOST: كبس مرّتين ⇒ نفس السؤال، ما في شي بينكتب */
-    var guarded = /[?&]updated_at=(eq\.|is\.null)/.test(url) || /\/rpc\/gmt_(track_order|welcome_info|server_now|customer_coupons)(\?|$)/.test(url);
+    /* (SH-F77) وكلّ PATCH بشرط على عمود تاني (haleb=eq.5 · remaining_amount=eq.… · is_locked=…) نفس الحكي: ما انطبق ⇒ 0 صفوف عن قصد، مو فشل صامت */
+    var cond = method === 'PATCH' && (url.split('?')[1] || '').split('&').some(function (p) { return p && !/^(id|select|columns|updated_at)=/.test(p); });
+    var guarded = cond || /[?&]updated_at=(eq\.|is\.null)/.test(url) || /\/rpc\/gmt_(track_order|welcome_info|server_now|customer_coupons)(\?|$)/.test(url);
     var dup = res && res.ok && !guarded ? recentWrites.filter(function (w) { return w.sig === sig && w.ok; }).length : 0;
     recentWrites.push({ sig: sig, t: now, ok: !!(res && res.ok) });
     if (dup >= 1) {
@@ -455,6 +459,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       (async function () {
         try {
           var empty = false; if (cl) try { var cj = JSON.parse(await cl.text()); empty = Array.isArray(cj) && !cj.length; } catch (_) {}
+          if (cond) { var got = false; try { got = !!(Array.isArray(cj) && cj.length); } catch (_) {} if (!got) { rec.verified = 'skip'; rec.note = 'كتابة بشرط: ما انطبق أو الردّ بلا صفوف — المستدعي بيقرّر'; save(); return; } }
           var payload = null;
           try { payload = JSON.parse(bodyStr); } catch (e) { return; }
           if (!payload || Array.isArray(payload)) return;
@@ -647,6 +652,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       var url = (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_URL) || window.SUPABASE_URL || window.SB;
       var key = (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY || window.KEY;
       if (!url || !key) return;
+      /* (SH-F77) ما صار شي جديد من آخر إرسال ⇒ ما منعيد (الخروج بيطلق حدثين، والمؤقّت كلّ ٥ دقايق) */
+      var _ls = S.steps[S.steps.length - 1], sig = [S.session, _ls ? _ls.t : 0, S.steps.length, S.writes.length, S.silent.length, S.slow.length].join('|');
+      if (S.sent === sig) return; S.sent = sig; save();
       await RF(url + '/rest/v1/inspector_sessions', {
         method: 'POST',
         headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
