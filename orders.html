@@ -153,7 +153,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-core.js?v=20261215b2598"></script><script src="gmt-custfile.js?v=20261215b2613"></script><script defer src="gmt-freeze.js?v=20261215b2607"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01b) توجيه الأوردرات -->
-<script src="gmt-fx.js?v=20261215b1964"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-prepaid.js?v=20261215b2533"></script><!-- (ACC-D14) سعر الصرف المركزي -->
+<script src="gmt-fx.js?v=20261215b1964"></script><script src="gmt-ordcur.js?v=20261215b343"></script><script src="gmt-resv.js?v=20261215b2663"></script><script src="gmt-resv-staff.js?v=20261215b2663" defer></script><script src="gmt-prepaid.js?v=20261215b2533"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-custpick.js?v=20261215b2249" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
 <script src="gmt-bidi.js?v=20261007z"></script>
@@ -1211,6 +1211,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
         <!-- تبويبات الحجوزات -->
         <div class="flex gap-2 px-4 py-3 overflow-x-auto no-scrollbar shrink-0 bg-white border-b border-gray-100">
             <button onclick="switchResTab('all')"      id="res-tab-all"      class="shrink-0 px-4 py-2 rounded-xl text-xs font-black bg-dark text-white">الكل</button>
+            <button onclick="switchResTab('requested')" id="res-tab-requested" class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-500">ناطر العربون <span id="res-badge-requested" class="bg-red-100 text-red-700 px-1.5 rounded-full font-black mr-1">0</span></button>
             <button onclick="switchResTab('reserved')" id="res-tab-reserved" class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-500">محجوز <span id="res-badge-reserved" class="bg-orange-100 text-orange-600 px-1.5 rounded-full font-black mr-1">0</span></button>
             <button onclick="switchResTab('arrived')"  id="res-tab-arrived"  class="shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-500">وصل <span id="res-badge-arrived" class="bg-blue-100 text-blue-600 px-1.5 rounded-full font-black mr-1">0</span></button>
         </div>
@@ -6839,8 +6840,8 @@ function lateStripOf(o) { try { const x = lateItemsFor(o, Date.now())[0]; return
 /* الحجوزات اللي طوّلت: وصلت وما انستلمت ٣ أيام · أو عربون عنّا من ١٤ يوم والقطعة ما وصلت */
 function stuckReservations(now) {
     return (reservations || []).map(x => { const ar = x.status === 'arrived', d = Math.floor((now - new Date((ar && (x.notified_arrival_at || x.updated_at)) || x.created_at).getTime()) / 86400000);
-        if (!((ar && d >= 3) || (x.status === 'reserved' && d >= 14))) return null;
-        return { days: d, html: '<div class="order-card card-shadow relative" data-stuck-res="' + escH(x.id) + '">' + lateStripHTML(d, ar ? 'القطعة وصلت والزبون ما استلمها' : 'محجوزة بعربون والقطعة ما وصلت', ar ? 'اتّصل بالزبون يستلمها ويدفع الباقي' : 'شوف إيمت بتوصل القطعة وخبّر الزبون') +
+        const rq = x.status === 'requested'; if (!((ar && d >= 3) || (x.status === 'reserved' && d >= 14) || (rq && d >= 2))) return null;
+        return { days: d, html: '<div class="order-card card-shadow relative" data-stuck-res="' + escH(x.id) + '">' + lateStripHTML(d, rq ? 'طلب حجز من المتجر وما وصل عربونه' : ar ? 'القطعة وصلت والزبون ما استلمها' : 'محجوزة بعربون والقطعة ما وصلت', rq ? 'احكي مع الزبون: بيدفع العربون أو بينلغى الطلب' : ar ? 'اتّصل بالزبون يستلمها ويدفع الباقي' : 'شوف إيمت بتوصل القطعة وخبّر الزبون') +
             '<h4 class="font-black text-gray-800 text-sm">' + escH(x.name || x.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(x.phone || x.customer_phone, x.name || x.customer_name) : '') + '</h4><p class="text-[11px] text-gray-500 font-bold mb-3">' + escH(x.item || x.product_name || '') + '</p><button type="button" onclick="openReservationsPanel()" class="w-full bg-dark text-white py-3 rounded-xl text-xs font-black">🔖 افتح الحجوزات</button></div>' }; }).filter(Boolean).sort((a, b) => b.days - a.days);
 }
 function paintKinds(groups, late, now) {
@@ -6854,7 +6855,7 @@ function paintKinds(groups, late, now) {
         ['trf', '🔁 نقل بين الفروع', by('trf')], ['in', '📨 جاي من أشخاص', by('in')], ['po', '📦 مشترياتنا الجاية', by('po')]].filter(g => g[2].length);
     const nStuck = G.reduce((t, g) => t + g[2].length, 0), kind = kindNow();
     const custN = ['confirm', 'pending', 'prepared', 'frozen', 'shipped', 'arrived', 'got', 'delivered'].reduce((t, k) => t + groups[k].length, 0);
-    const resN = (reservations || []).filter(x => x.status === 'reserved' || x.status === 'arrived').length;
+    const resN = (reservations || []).filter(x => x.status === 'requested' || x.status === 'reserved' || x.status === 'arrived').length;
     const T = [['stuck', '🚨', 'بدّو تدخّل', nStuck], ['all', '📋', 'الكلّ', null], ['cust', '👥', 'زبائن', custN], ['ret', '↩️', 'مرتجعات', groups.returned.length], ['po', '📦', 'مشترياتنا', inb('po')], ['trf', '🔁', 'نقل', inb('trf')], ['in', '📨', 'من أشخاص', inb('in')], ['res', '🔖', 'حجوزات', resN]];
     const box = document.getElementById('ord-kinds');
     if (box) box.innerHTML = T.map(([k, ic, lb, n]) => { const on = kind === k, hot = k === 'stuck' && n > 0;
@@ -10449,18 +10450,7 @@ function printHTMLDoc(html) {
 }
 
 /* ══════════ فاتورة الحجز المبدئية — الشروط والأحكام (نص المالك حرفياً) ══════════ */
-const RES_TERMS = [
-    'يعتبر دفع العربون أو توقيع العميل على هذه الفاتورة موافقةً على جميع الشروط والأحكام الواردة فيها.',
-    'مدة التوريد التقديرية من 25 إلى 30 يومًا، وقد تمتد إلى 60 يومًا أو أكثر بحسب ظروف الشحن أو الجمارك أو المورد أو أي ظروف خارجة عن إرادة المتجر.',
-    'لا يتحمل المتجر أي مسؤولية عن التأخير الناتج عن شركات الشحن أو الجمارك أو المورد أو أي ظرف خارج عن إرادته.',
-    'العربون غير قابل للاسترداد بعد تأكيد الطلب وبدء إجراءات الشراء، إلا في حال تعذر توفير المنتج.',
-    'لا يحق للعميل إلغاء الطلب بعد تأكيده وبدء شرائه، وفي حال الإلغاء يتحمل العميل جميع التكاليف والخسائر المترتبة على ذلك.',
-    'يلتزم العميل باستلام الطلب خلال 7 أيام من تاريخ إشعاره بوصوله، وإلا يحق للمتجر اتخاذ ما يراه مناسبًا بشأن الطلب.',
-    'يخضع المنتج لضمان الوكيل أو الشركة المصنعة فقط (إن وجد)، ولا يقدم المتجر أي ضمان إضافي ما لم يُذكر خلاف ذلك.',
-    'قد تختلف عبوة المنتج أو بلد المنشأ أو رقم الإصدار باختلاف دفعات التصنيع، مع بقاء مواصفات المنتج الأساسية مطابقة للطلب.',
-    'في حال مصادرة الشحنة أو احتجازها أو منع دخولها من قبل الجهات الجمركية أو أي جهة رسمية لأسباب خارجة عن إرادة المتجر، يتحمل المتجر كامل المسؤولية، ولا يتحمل العميل أي مسؤولية أو تكاليف إضافية.',
-    'يحتفظ المتجر بحقه في رفض أي مطالبة أو طلب يخالف الشروط والأحكام المذكورة أعلاه.',
-];
+const RES_TERMS = (window.GMTResv && GMTResv.TERMS) || [];   /* (STO-Y14) النصّ نفسه بـgmt-resv.js — مصدر واحد للمتجر وورقة الحجز */
 
 /* ═════════════════════════════════════════════════════════════════
    🧾 ورقة الحجز — بالهوية البصرية لإيصال الأوردر نفسها (TASK-0317 · المالك seq 494)
@@ -11283,7 +11273,7 @@ let reservations = [];
 let currentResTab = 'all';
 
 async function sbGetReservations() {
-    const r = await fetch(`${SUPA_URL}/rest/v1/${RES_TABLE}?select=*&order=created_at.desc`, { headers: SB_HEADERS });
+    const r = await fetch(`${SUPA_URL}/rest/v1/${RES_TABLE}?select=*&status=in.(requested,reserved,arrived)&order=created_at.desc`, { headers: SB_HEADERS });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
 }
@@ -11317,6 +11307,7 @@ window.openReservationsPanel = async () => {
         showToast('خطأ في جلب الحجوزات: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
     }
     renderReservations();
+    if (window.GMTResvStaff) GMTResvStaff.load();   /* (STO-Y14) وين وصل العربون + الجاي بالطريق */
 };
 window.closeReservationsPanel = () => {
     document.getElementById('reservationsPanel').classList.add('hidden');
@@ -11339,9 +11330,11 @@ window.calcResEditRemaining = () => {
 
 // ── عرض الحجوزات ──
 function renderReservations() {
-    const groups = { reserved:[], arrived:[] };
+    const groups = { requested:[], reserved:[], arrived:[] };
     let totFull=0, totDep=0, totRem=0;
     reservations.forEach(r => {
+        if (r.status === 'requested') { groups.requested.push(r); return; }   /* (STO-Y14) طلب من المتجر ناطر العربون ⇒ ما بينحسب بالمجاميع */
+        if (!groups[r.status]) return;
         totFull += parseFloat(r.full_price)||0;
         totDep  += parseFloat(r.deposit)||0;
         if (r.status !== 'converted') totRem += parseFloat(r.remaining)||0;
@@ -11350,16 +11343,17 @@ function renderReservations() {
     setText('res-stat-total',     fxM(totFull));
     setText('res-stat-deposit',   fxM(totDep));
     setText('res-stat-remaining', fxM(totRem));
+    setText('res-badge-requested', groups.requested.length);
     setText('res-badge-reserved', groups.reserved.length);
     setText('res-badge-arrived',  groups.arrived.length);
 
     // badge في الهيدر
-    const total = groups.reserved.length + groups.arrived.length;
+    const total = groups.requested.length + groups.reserved.length + groups.arrived.length;
     const hb = document.getElementById('res-header-badge');
     if (hb) { hb.textContent = total; hb.classList.toggle('hidden', total === 0); }
 
     // تبويبات
-    ['all','reserved','arrived'].forEach(t => {
+    ['all','requested','reserved','arrived'].forEach(t => {
         const btn = document.getElementById('res-tab-' + t);
         if (!btn) return;
         btn.className = currentResTab === t
@@ -11368,7 +11362,7 @@ function renderReservations() {
     });
 
     const show = currentResTab === 'all'
-        ? [...groups.reserved, ...groups.arrived]
+        ? [...groups.requested, ...groups.reserved, ...groups.arrived]
         : (groups[currentResTab] || []);
 
     document.getElementById('res-list').innerHTML = show.length
@@ -11379,9 +11373,10 @@ function renderReservations() {
 
 function resCardHTML(r) {
     const isReserved = r.status === 'reserved';
-    const badgeCls   = isReserved ? 'bg-orange-100 text-orange-600' : 'bg-blue-100 text-blue-600';
-    const badgeTxt   = isReserved ? 'محجوز — بانتظار الوصول' : 'وصل — بانتظار نقله';
-    const actionBtn  = isReserved
+    const isAsk      = r.status === 'requested', RS = window.GMTResvStaff;   /* (STO-Y14) */
+    const badgeCls   = isAsk ? 'bg-red-100 text-red-700' : isReserved ? 'bg-orange-100 text-orange-600' : 'bg-blue-100 text-blue-600';
+    const badgeTxt   = isAsk ? 'طلب من المتجر — ناطر العربون' : isReserved ? 'محجوز — بانتظار الوصول' : 'وصل — بانتظار نقله';
+    const actionBtn  = isAsk ? (RS ? RS.askBtns(r) : '') : isReserved
         ? `<button onclick="confirmResArrived(${r.id})" class="flex-1 bg-orange-500 text-white py-3 rounded-xl text-xs font-black active:scale-95 transition-transform">📦 القطعة وصلت</button>`
         : `<button onclick="convertToOrder(${r.id})" class="flex-1 bg-blue-600 text-white py-3 rounded-xl text-xs font-black active:scale-95 transition-transform flex items-center justify-center gap-1"><i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> نقل لقسم الطلبات</button>`;
 
@@ -11416,7 +11411,8 @@ function resCardHTML(r) {
             <div><p class="text-[9px] font-bold text-gray-400 mb-0.5">المتبقي</p><p class="text-sm font-black text-red">$${parseFloat(r.remaining||0).toLocaleString()}</p></div>
         </div>
         ${r.notes ? `<p class="text-[10px] bg-yellow-50 p-2 rounded-lg text-gray-600 font-bold border border-yellow-100 mb-3">📝 ${escH(r.notes)}</p>` : ''}
-        <div class="flex gap-2"><button onclick="printReservation(${r.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-700 shrink-0 transition-colors" title="طباعة فاتورة الحجز المبدئية"><i data-lucide="printer" class="w-4 h-4"></i></button><button onclick="shareReservation(${r.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-emerald-600 shrink-0 transition-colors" title="مشاركة صورة الفاتورة المبدئية"><i data-lucide="share-2" class="w-4 h-4"></i></button><button onclick="viewResReceipt(${r.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-500 hover:text-red-600 shrink-0 transition-colors" title="${r.receipt_url ? 'صورة الحجز المحفوظة' : 'تجهيز صورة الحجز وحفظها'}">🖼️</button>${(r.status === 'arrived' && r.phone) ? `<button onclick="notifyResArrived(${r.id})" data-hint="تبليغ الزبون على واتساب: وصلت قطعتك وستكون قيد الشحن خلال 24 ساعة" class="h-10 px-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center gap-1 text-emerald-800 text-[11px] font-black shrink-0" title="تبليغ الوصول">📲 ${r.notified_arrival_at ? 'أعد التبليغ' : 'بلّغ الزبون'}</button>` : ''}${actionBtn}</div>
+        ${RS ? RS.chip(r) : ''}
+        <div class="flex gap-2${isAsk ? ' flex-wrap' : ''}"><button onclick="printReservation(${r.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-gray-700 shrink-0 transition-colors" title="طباعة فاتورة الحجز المبدئية"><i data-lucide="printer" class="w-4 h-4"></i></button><button onclick="shareReservation(${r.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-400 hover:text-emerald-600 shrink-0 transition-colors" title="مشاركة صورة الفاتورة المبدئية"><i data-lucide="share-2" class="w-4 h-4"></i></button><button onclick="viewResReceipt(${r.id})" class="w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center text-gray-500 hover:text-red-600 shrink-0 transition-colors" title="${r.receipt_url ? 'صورة الحجز المحفوظة' : 'تجهيز صورة الحجز وحفظها'}">🖼️</button>${(r.status === 'arrived' && r.phone) ? `<button onclick="notifyResArrived(${r.id})" data-hint="تبليغ الزبون على واتساب: وصلت قطعتك وستكون قيد الشحن خلال 24 ساعة" class="h-10 px-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center gap-1 text-emerald-800 text-[11px] font-black shrink-0" title="تبليغ الوصول">📲 ${r.notified_arrival_at ? 'أعد التبليغ' : 'بلّغ الزبون'}</button>` : ''}${actionBtn}</div>
     </div>`;
 }
 window.notifyResArrived = async (id) => {
@@ -11520,7 +11516,7 @@ document.getElementById('formAddReservation').onsubmit = async (e) => {
         showToast('✅ تم حفظ الحجز', 'ok');
         /* (TASK-0317) تبليغ الزبون بالحجز والعربون ثم حفظ الصورة — بالخلفية، ولا يُعطّلان الحفظ */
         { const _sv = Array.isArray(result) ? result[0] : result;
-          if (_sv) (async () => { try { await notifyResCreated(_sv); } catch (err) { console.warn('[res] تبليغ الحجز:', err && err.message); } await saveResReceipt(_sv); })(); }
+          if (_sv) (async () => { try { await notifyResCreated(_sv); } catch (err) { console.warn('[res] تبليغ الحجز:', err && err.message); } await saveResReceipt(_sv); if (window.GMTResvStaff) await GMTResvStaff.after(_sv.id); })(); }
     } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     finally { btn.disabled = false; btn.textContent = 'حفظ الحجز'; }
 };
@@ -11569,6 +11565,7 @@ document.getElementById('formEditReservation').onsubmit = async (e) => {
         closeModal('editReservationModal');
         renderReservations();
         showToast('✅ تم تعديل الحجز', 'ok');
+        if (window.GMTResvStaff) GMTResvStaff.after(id);   /* (STO-Y14) تغيّر العربون ⇒ الصندوق معه */
     } catch(err) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
     finally { btn.disabled = false; btn.textContent = 'حفظ التعديلات'; }
 };
@@ -11577,7 +11574,8 @@ window.deleteReservation = async () => {
     const id = document.getElementById('res-edit-id').value;
     closeModal('editReservationModal');
     try {
-        const was = reservations.find(x => x.id == id), U = was && _ordU();   /* (ORD-F71) كان ينحذف بلا سؤال وبلا رجعة */
+        const was = reservations.find(x => x.id == id), U = was && _ordU();
+        if (was && window.GMTResvStaff && await GMTResvStaff.cancel(was)) return;   /* (STO-Y14) إله عربون بالصندوق أو طلب من المتجر ⇒ إلغاء مو حذف */   /* (ORD-F71) كان ينحذف بلا سؤال وبلا رجعة */
         if (!U && !(await GMTAsk.confirm('حذف هالحجز؟ ما بيرجع.', { title: 'حذف حجز', okText: 'احذفه', danger: true }))) return;
         await sbDeleteReservation(id);
         reservations = reservations.filter(x => x.id != id);
@@ -11679,10 +11677,12 @@ window.convertToOrder = async (id) => {
             address:     r.address || '',
             product:     productStr,
             qty:         items.reduce((s,i) => s + i.qty, 0),
-            price:       parseFloat(r.remaining)||0,
+            /* (STO-Y14) السعر الكامل والتحصيل = الباقي — كان السعر = الباقي، فالمبيع ناقص قدّ العربون */
+            price:       parseFloat(r.full_price) || parseFloat(r.remaining) || 0,
+            ...(parseFloat(r.deposit) > 0 ? { collect_amount: Math.max(0, parseFloat(r.remaining) || 0) } : {}),
             items_json:  JSON.stringify(items),
             branch:      r.branch || '',
-            notes:       `${r.notes ? r.notes + ' | ' : ''}منقول من الحجوزات | عربون مدفوع: $${r.deposit || 0}`,
+            notes:       `${r.notes ? r.notes + ' | ' : ''}منقول من الحجوزات | عربون مدفوع: $${r.deposit || 0}` + (window.GMTResvStaff ? await GMTResvStaff.tag(r) : ''),
             status:      'pending',
             serial_code: serialCode,
         };
@@ -11690,7 +11690,7 @@ window.convertToOrder = async (id) => {
         const newOrder = Array.isArray(result) ? result[0] : result;
         orders.unshift(newOrder);
 
-        await sbDeleteReservation(id);
+        if (window.GMTResvStaff) await GMTResvStaff.moved(r, newOrder); else await sbDeleteReservation(id);
         reservations = reservations.filter(x => x.id != id);
 
         render();
@@ -11699,6 +11699,7 @@ window.convertToOrder = async (id) => {
 
         // إشعار تيليجرام كامل مع صورة
         sendNewOrderNotification(newOrder, items, parseFloat(r.remaining)||0).catch(() => {});
+        if (window.GMTPrepaid) GMTPrepaid.after(newOrder, PREPAID_DEP);   /* العربون مو مسجّل وين وصل ⇒ بيسأل */
 
     } catch(err) { showToast('خطأ في النقل: ' + (window.GMTApiErr ? GMTApiErr.say(err) : err.message), 'err'); }
 };
@@ -13673,14 +13674,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2659"></script>
+<script src="gmt-pwa.js?v=20261215b2663"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2652"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2659"></script>
+<script src="gmt-whatsnew.js?v=20261215b2663"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
