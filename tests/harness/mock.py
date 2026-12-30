@@ -540,6 +540,7 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn == 'gmt_center': return self.reply(200, {'center': False} if (body or {}).get('p_op') == 'me' else [])   # (CEN-Y01) ولا فرع مركز معتمد
             if fn in ('gmt_preorder_info', 'gmt_preorder_request') and OPTS.get('preorder'):   # (STO-Y14) كـtools/sql/sto_y14_preorder.sql — المنطق الكامل مفحوص بـtests/sql/run_sto_y14.sh
                 q = (body or {}).get('p') or {}; inv = str(q.get('inv') or (body or {}).get('p_inv') or ''); I = OPTS['preorder'].get(inv); R = tbl('gmt_reservations')
                 if not I: return self.reply(200, {'ok': False, 'why': 'product'})

@@ -41,7 +41,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   const m = await pg.evaluate(() => [...document.querySelectorAll('[data-coll-miss]')].map(e => ({ id: +e.dataset.collMiss, t: e.innerText.replace(/\s+/g, ' ') })));
   ok(m.length === 1 && m[0].id === O[2].id && /83/.test(m[0].t), '⑦ الناقص بيبيّن بـ«بدّو تدخّل»، والقديم قبل ٥ ت١ لأ: ' + JSON.stringify(m).slice(0, 170));
   if (process.env.SHOT_DIR) await pg.locator('[data-coll-miss]').first().screenshot({ path: process.env.SHOT_DIR + '/miss.png' });
-  await pg.evaluate(() => document.querySelector('[data-coll-miss] button').click()); await pg.waitForTimeout(900);
+  await pg.evaluate(() => document.querySelector('[data-coll-miss] button[onclick^="collFix"]').click()); await pg.waitForTimeout(900);
   ok((await rows(2)).length === 1 && await pg.evaluate(() => !document.querySelector('[data-coll-miss]')), '⑧ «سجّلها بالصندوق» ⇒ دخلت والبطاقة راحت');
   /* تعديل أوردر مقبوض ⇒ تنبيه إنّ المبلغ بيضلّ بالصندوق */
   const edit = async (i, f) => { await pg.evaluate(id => openEditModal(id), O[i].id); await pg.waitForTimeout(400); await pg.evaluate(f); await pg.evaluate(() => { window.__q = ''; window.__c0 = window.__c0 || GMTAsk.confirm; GMTAsk.confirm = async m => { window.__q = m; return false; }; document.getElementById('formEdit').requestSubmit(); }); await pg.waitForTimeout(1500);

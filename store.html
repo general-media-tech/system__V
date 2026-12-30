@@ -25,7 +25,7 @@ window.GMT_PUBLIC = 1;</script>
     <!-- (STO-F113) الوصل مع القاعدتين بيبلّش مع أوّل سطر، مو بعد تنزيل السكربتات --><link rel="preconnect" href="https://ysawzwtmodkqqbqoiojj.supabase.co" crossorigin><link rel="preconnect" href="https://tupldwylzrkjzqtaiscv.supabase.co" crossorigin>
     <!-- (STO-F114) الخطّ والأيقونات بينزلوا بلا ما يوقّفوا ظهور الصفحة (media=print لحدّ ما يوصلوا) -->
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261003" media="print" onload="this.media='all'"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261003" media="print" onload="this.media='all'"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261003" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261215b2723" media="print" onload="this.media='all'"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261215b2723" media="print" onload="this.media='all'"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261215b2723" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="lib/tailwind.css?v=20261007z5">
     <!-- (2026-08-26) أُزيل tailwind.config: كان بقيّة من CDN المحذوف ويرمي ReferenceError يوقف كل السكربتات بعده. الألوان صارت مبنيّة داخل lib/tailwind.css -->
     <style>
@@ -1781,7 +1781,7 @@ function _pmResvPaint(p, s){
     const b = document.getElementById('pm-resv'); if (!b) return; b.hidden = true; if (s !== 'order' || p.package_items || !(parseFloat(p.price) > 0)) return;
     const sel = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean);
     const all = (p.options || []).flatMap(o => (o && o.values) || []).map(v => v && v.inv_id).filter(Boolean), inv = sel.length === 1 ? sel[0] : !sel.length && !all.length ? p.inv_id : null; if (!inv) return;
-    _lazyJs('gmt-resv.js?v=20261215b2663', () => !!window.GMTResv).then(() => { if (String(_pmId) === String(p.id)) GMTResv.paint(b, p, inv); }).catch(() => {});
+    _lazyJs('gmt-resv.js?v=20261215b2728', () => !!window.GMTResv).then(() => { if (String(_pmId) === String(p.id)) GMTResv.paint(b, p, inv); }).catch(() => {});
 }
 /* (STO-D01e · seq 685) «أعلمني عند التوفّر» — شغّال (وافق المالك seq 2926 · الجدول gmt_store_watch) */
 window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON !== false;
@@ -2445,7 +2445,7 @@ window.downloadInvoice = function(){
     if(!printable){ showToast('لا توجد فاتورة','error'); return; }
     // Use print to save as PDF/image
     const w = window.open('','_blank','width=400,height=700');
-    w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>فاتورة</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><script src="lib/phosphor/regular/style.css?v=20261003"></` + `script><style>body{font-family:'Tajawal',sans-serif;margin:0;padding:0;background:white;direction:rtl;}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${printable.outerHTML}<script>window.onload=function(){window.print();}</` + `script>
+    w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>فاتورة</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><script src="lib/phosphor/regular/style.css?v=20261215b2723"></` + `script><style>body{font-family:'Tajawal',sans-serif;margin:0;padding:0;background:white;direction:rtl;}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>${printable.outerHTML}<script>window.onload=function(){window.print();}</` + `script>
 </body></html>`);
     w.document.close();
 };
@@ -3511,7 +3511,7 @@ function openDroneGuide(d){
 }
 /* (المالك seq 3112) «ما يناسب جهازك» — كاميرا أو طائرة · رابطه store.html#fit أو #fit=avata2 · o: {kind, focus:'cam'|'drone'} */
 function openFit(key,o){
-    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2468',()=>!!window.GMTStoreFit)).then(_rnWarm)
+    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2728',()=>!!window.GMTStoreFit)).then(_rnWarm)
       .then(()=>GMTStoreFit.open({ key:typeof key==='string'?key:'', kind:(o&&o.kind)||'', focus:(o&&o.focus)||'', rows:_rnAll(), products:store.products, price:_rnPrice, show:x=>openProductModal(x) }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
@@ -5162,7 +5162,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2719"></script>
+<script src="gmt-pwa.js?v=20261215b2728"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

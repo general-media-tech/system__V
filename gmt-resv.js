@@ -48,7 +48,7 @@
     btn.hidden = false;
   }
 
-  var CSS = '#gmt-resv{position:fixed;inset:0;z-index:100050;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,18,25,.55);font-family:Cairo,sans-serif;direction:rtl}' +
+  var CSS = '#gmt-resv{display:flex;align-items:flex-end;justify-content:center;background:rgba(15,18,25,.55);font-family:Cairo,sans-serif;direction:rtl}' +
     '#gmt-resv .bx{background:#fff;color:#111;width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}@media(min-width:640px){#gmt-resv{align-items:center}#gmt-resv .bx{border-radius:22px}}' +
     '#gmt-resv h3{font-size:18px;font-weight:800;margin:0;line-height:1.5}#gmt-resv .hd{display:flex;align-items:flex-start;gap:10px;justify-content:space-between;margin-bottom:12px}#gmt-resv .hd p{font-size:13px;color:#4b5563;margin:2px 0 0;line-height:1.6}' +
     '#gmt-resv .x{width:44px;height:44px;border:0;border-radius:12px;background:#f3f4f6;color:#111;font-size:18px;line-height:44px;padding:0;text-align:center;cursor:pointer;flex:none}' +
@@ -62,7 +62,7 @@
   function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
   function sheet(html, title) {
     if (!doc.getElementById('gmt-resv-css')) { var c = doc.createElement('style'); c.id = 'gmt-resv-css'; c.textContent = CSS; doc.head.appendChild(c); }
-    var e = doc.getElementById('gmt-resv'); if (!e) { e = doc.createElement('div'); e.id = 'gmt-resv'; e.setAttribute('data-gmt-modal', 'gmt-resv'); e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.addEventListener('click', function (v) { if (v.target === e || v.target.closest('[data-x]')) close(); }); doc.body.appendChild(e); doc.addEventListener('keydown', key, true); }
+    var e = doc.getElementById('gmt-resv'); if (!e) { e = doc.createElement('div'); e.id = 'gmt-resv'; e.setAttribute('data-gmt-modal', 'gmt-resv'); g.GMTUI.cover(e, 'z-index:100050'); e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.addEventListener('click', function (v) { if (v.target === e || v.target.closest('[data-x]')) close(); }); doc.body.appendChild(e); doc.addEventListener('keydown', key, true); }
     e.setAttribute('aria-label', title); e.innerHTML = '<div class="bx">' + html + '</div>'; return e;
   }
   function head(t, sub) { return '<div class="hd"><div><h3>' + t + '</h3><p>' + sub + '</p></div><button type="button" class="x" data-x aria-label="إغلاق">✕</button></div>'; }
