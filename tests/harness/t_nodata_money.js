@@ -1,0 +1,19 @@
+// (CRIT-F19) القاعدة ما ردّت ⇒ ولا شاشة مال بتقول «0» أو بتضلّ تدور ساكتة: الإدارة · ربح المحاسبة بلا كلفة · الأوردرات · المشتريات — وبترجع لحالها
+const H = require('./h.js');
+let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const X = { status: 500, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"message":"HTTP 500 down"}' };
+(async () => {
+  await H.seed(); await H.call('/rest/v1/invoices', [{ id: 'nd-1', inv_number: 'ND-1', branch_key: 'haleb', branch_name: 'حلب', total: 50, paid_amount: 50, remaining_amount: 0, payment_status: 'paid', sale_type: 'نقدي', created_at: new Date().toISOString() }]);
+  await H.call('/rest/v1/invoice_items', [{ id: 'ndi-1', invoice_id: 'nd-1', product_name: 'قطعة', qty: 1, unit_price: 50, total: 50, cost_price: 20 }]);
+  const run = async (page, re, f) => { const o = await H.open('logo.jpg', { init: H.ADMIN_INIT, w: 1366, h: 900, mobile: false, wait: 0 }), S = { down: true }; await o.ctx.route(/\/rest\/v1\//, r => S.down && re.test(r.request().url()) && r.request().method() === 'GET' ? r.fulfill(X) : r.fallback());
+    await o.pg.goto(H.BASE + page, { waitUntil: 'domcontentloaded' }); try { await f(o.pg, S); } catch (e) { ok(false, page + ' ' + e.message.slice(0, 120)); } const E = o.errs.filter(x => !/Failed to load|status of|ERR_|HTTP 500|down/.test(x)); ok(!E.length, page + ': بلا أخطاء ' + E.slice(0, 2).join('|').slice(0, 160)); await o.browser.close(); };
+  const see = (pg, s, t) => pg.waitForSelector(s, { timeout: t || 40000 }).then(() => true, () => false);
+  await run('admin_pos.html', /./, async pg => { ok(await see(pg, '[data-src-err]') && /ما قدرنا نفتح البيانات/.test(await pg.innerText('[data-src-err]')) && await pg.evaluate(() => document.getElementById('page-loader').style.display === 'none'), 'الإدارة: رسالة وزرّ بدل صفحة بيضا أو دوّارة'); });
+  await run('admin_pos.html?tab=accounting', /\/invoice_items\?/, async (pg, S) => { ok(await see(pg, '[data-cost-retry]'), 'المحاسبة: الكلفة ما وصلت ⇒ بيقول ما منعرف الربح'); const t = await pg.innerText('[data-real-profit]'); ok(/…/.test(t) && !/كلفة المباع/.test(t), 'وبلا رقم ربح غلط: ' + t.replace(/\s+/g, ' ').slice(0, 90)); if (process.env.SHOT) await pg.locator('[data-real-profit]').screenshot({ path: process.env.SHOT });
+    S.down = false; await pg.click('[data-cost-retry]'); ok(await pg.waitForFunction(() => /كلفة المباع/.test(document.querySelector('[data-real-profit]').innerText), null, { timeout: 15000 }).then(() => true, () => false), '«جرّب مرّة تانية» ⇒ طلع الربح'); });
+  await run('orders.html', /gmt_orders/, async (pg, S) => { ok(await pg.innerText('#grandTotal') === '…', 'الأوردرات: «…» وهي عم تحمّل، مو $0'); ok(await see(pg, '#ord-nodata') && !(await pg.isVisible('#appContent')) && await pg.innerText('#grandTotal') === '…', 'ما وصلوا ⇒ رسالة بلا قائمة فاضية ولا $0');
+    S.down = false; await pg.click('#ord-nodata button'); ok(await pg.waitForFunction(() => !document.getElementById('ord-nodata') && document.getElementById('appContent').getClientRects().length > 0 && document.getElementById('grandTotal').textContent !== '…', null, { timeout: 15000 }).then(() => true, () => false), 'رجع ⇒ القائمة والمجموع طلعوا'); });
+  await run('purchase.html', /import_log/, async (pg, S) => { ok(await see(pg, '#purLoadErr') && await pg.isVisible('#purLoadErr'), 'المشتريات: التنبيه ظاهر'); ok(!/ولا فاتورة|\$0/.test(await pg.innerText('#pur-sum').catch(() => '')), 'وبلا «ولا فاتورة» و«$0» كاذبين');
+    S.down = false; await pg.evaluate(() => purRetryLoad()); ok(await pg.waitForFunction(() => !document.getElementById('purLoadErr'), null, { timeout: 15000 }).then(() => true, () => false), 'رجع ⇒ التنبيه راح'); });
+  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('CRASH', e.message); process.exit(1); });

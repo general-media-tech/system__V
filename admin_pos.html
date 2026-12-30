@@ -549,7 +549,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-center.js?v=20261215b2619" defer></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-core.js?v=20261215b2808"></script><script defer src="gmt-freeze.js?v=20261215b2687"></script><script src="gmt-custfile.js?v=20261215b2613"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b2619" defer></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-core.js?v=20261215b2828"></script><script defer src="gmt-freeze.js?v=20261215b2687"></script><script src="gmt-custfile.js?v=20261215b2613"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-invnote.js?v=20261215b1342" defer></script><!-- (LNS-F55 م١ · seq 2682) ملاحظات على الفاتورة -->
   <script src="gmt-invraise.js?v=20261215b1402" defer></script><!-- (LNS-F55 م٢ · seq 2727) رفع سعر قطعة -->
   <script src="gmt-invsearch.js?v=20261215b2747" defer></script><!-- (SH-F52 · seq 2671) بحث جوّا الفاتورة -->
@@ -621,7 +621,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <!-- PAGE LOADER -->
 <div id="page-loader" style="display:none;">
   <div class="loader"></div>
-  <div style="font-size:13px;color:var(--text3);">جارٍ التحميل...</div>
+  <div data-load-txt style="font-size:13px;color:var(--text3);">جارٍ التحميل...</div>
 </div>
 
 <!-- TOPBAR -->
@@ -741,7 +741,7 @@ async function adminCashPost(row) {
   if (!r || !r.ok) throw new Error((r && (r.text || r.error)) || 'تعذّر تسجيل حركة الصندوق');
   return r.data;
 }
-let _costById = {}, _costByName = {}, _itemsByInv = {}, _costReady = false;
+let _costById = {}, _costByName = {}, _itemsByInv = {}, _costReady = false, _costFail = false;
 /* 🔴 (مراجعة ACCT-13) الترقيم بـ offset بلا ترتيبٍ فريد يكرّر صفوفاً أو يُسقط أخرى بين الصفحات (فيتضخّم/ينقص الصندوق والكلفة).
    نضيف id كمفتاح كسر تعادل؛ فإن رفضه الجدول (لا عمود id) نرجع للمسار الأصلي. */
 async function _sbAllRaw(path) {
@@ -783,7 +783,8 @@ async function loadCostData() {
     _itemsByInv = {};
     items.forEach(it => { (_itemsByInv[String(it.invoice_id)] = _itemsByInv[String(it.invoice_id)] || []).push(it); });
     _costReady = true;
-  } catch (e) { console.warn('[GMT] كلفة البضاعة:', e && e.message); }
+    _costFail = false;
+  } catch (e) { _costFail = !_costReady; console.warn('[GMT] كلفة البضاعة:', e && e.message); }
   await yearP;
 }
 /* كلفة قطع الفاتورة: {cost, known} — known=false إن غابت القطع أو كلفة أيٍّ منها */
@@ -970,7 +971,7 @@ const _srcErrHtml = bad => '<div role="alert" data-src-err style="background:#fe
   + bad.map(k => SRC[k].t).join(' · ') + '<br><button class="btn btn-sm" data-src-retry style="margin-top:8px;background:#991b1b;color:#fff;border:0;" onclick="switchTab(activeTab)">🔄 جرّب مرّة تانية</button></div>';
 async function _switchWhenLoaded(tab) {
   const c = document.getElementById('app-content');
-  c.innerHTML = _srcLoadingHtml();
+  c.innerHTML = _srcLoadingHtml(); _slowHint();
   const bad = await (TAB_SRC[tab] ? ensureSources(TAB_SRC[tab]) : _srcLoadAll());
   if (activeTab !== tab) return;                       /* راح لتبويب تاني وهو ناطر */
   if (!bad.length) return switchTab(tab);
@@ -981,8 +982,15 @@ function _loadCostThenRender(p) {
   (p || loadCostData()).then(() => { try { if (activeTab === 'invoices' || activeTab === 'overview' || activeTab === 'accounting') switchTab(activeTab); } catch (_) {} });
 }
 
+/* (CRIT-F19) التحميل طوّل ⇒ منقول ليش، بدل دوّارة ساكتة */
+function _slowHint() {
+  setTimeout(() => {
+    const T = 'النت ضعيف أو الخادم مشغول. عم نجرّب لحالنا، لحظات…', L = document.getElementById('page-loader'), d = L && L.style.display !== 'none' ? L.querySelector('[data-load-txt]') : document.querySelector('#app-content [data-src-loading] p');
+    if (d) d.textContent = T;
+  }, 8000);
+}
 async function bootApp() {
-  document.getElementById('page-loader').style.display = 'flex';
+  _slowHint(); document.getElementById('page-loader').style.display = 'flex';
   document.getElementById('topbar').style.display = 'flex';
   /* (المالك seq 210) «الأدوات التي ليس لها علاقة بأدمن نقاط البيع — كالعملاء والعروض والكوبونات — طالعها أدواتٍ منفصلة على الواجهة الرئيسيّة»:
      تبويباتها (data-solo) مخفيّة هنا، وتُفتح من الرئيسيّة أداةً وحدها: admin_pos.html?tab=customers ⇒ بلا شريط تبويبات وبعنوانها */
@@ -1028,7 +1036,12 @@ async function bootApp() {
       try { const _ad = new URLSearchParams(location.search).get('add'); if (_t0 === 'expenses' && /^(general|drawing|branch)$/.test(_ad || '')) openAddExpenseModal(_ad === 'drawing' ? 'drawing' : _ad === 'general'); } catch (_) {}
       if (!_srcLazy && !_costShown) _loadCostThenRender(_costP);
       if (_t0 !== 'overview') try { document.querySelectorAll('.main-tab').forEach(b => b.classList.toggle('active', (b.getAttribute('onclick') || '').indexOf("'" + _t0 + "'") >= 0)); } catch (_) {} }
-  } catch(e) { showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
+  } catch(e) {
+    showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err');
+    /* (CRIT-F19) الفروع ما انقرت ⇒ كانت الصفحة تضلّ بيضا */
+    const c = document.getElementById('app-content');
+    if (!branches.length && c && !c.querySelector('[data-src-err]')) c.innerHTML = _srcErrHtml([]).replace('ما قدرنا نحمّل: ', 'ما قدرنا نفتح البيانات. النت ضعيف أو الخادم مشغول.').replace('switchTab(activeTab)', 'location.reload()');
+  }
   _navOn = !_solo;
   document.getElementById('page-loader').style.display = 'none';
   triggerOnboarding();
@@ -1057,7 +1070,7 @@ async function loadInvoices() {
     let rows, lastErr;
     for (const extra of [',notes,paid_external,order_id,order_serial', ',notes,paid_external', ',notes', ',paid_external', '']) {
       try { rows = await _sbAll('/rest/v1/invoices?order=created_at.desc&select=' + base + extra); lastErr = null; break; }
-      catch (e0) { lastErr = e0; }
+      catch (e0) { lastErr = e0; if (window.GMTFetchAll && GMTFetchAll.srv && GMTFetchAll.srv(e0)) break; }   /* الخادم أو النت ⇐ تجريب أعمدة تانية ما بيفيد وبيطوّل */
     }
     if (lastErr) throw lastErr;
     allInvoices = rows; return true;
@@ -7953,14 +7966,14 @@ function renderAccounting() {
     <div data-acc-subs></div>
 
     <!-- الربح — على الفواتير معروفة الكلفة فقط -->
-    <div style="background:${LP.profit >= 0 ? 'linear-gradient(135deg,#15803d,#166534)' : 'linear-gradient(135deg,#b91c1c,#7f1d1d)'};border-radius:16px;padding:18px;margin-bottom:16px;color:#fff;">
+    <div data-real-profit style="background:${!_costReady ? '#475569' : LP.profit >= 0 ? 'linear-gradient(135deg,#15803d,#166534)' : 'linear-gradient(135deg,#b91c1c,#7f1d1d)'};border-radius:16px;padding:18px;margin-bottom:16px;color:#fff;">
       <div style="font-size:11px;font-weight:800;opacity:0.85;margin-bottom:4px;">💎 الربح الفعليّ — ${_periodLbl}</div>
-      <div style="font-size:28px;font-weight:900;" dir="ltr">${_m(LP.profit)}</div>
+      <div style="font-size:28px;font-weight:900;" dir="ltr">${_costReady ? _m(LP.profit) : '…'}</div>
       ${LP.invCount === 0 ? `<div style="margin-top:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.22);border-radius:8px;padding:8px 10px;line-height:1.8;">لا فواتير في ${_periodLbl}${_lastInvDate ? ' — آخر فاتورة بتاريخ ' + _lastInvDate : ''}. <button onclick="accSelectedMonth='all';renderAccounting();" style="background:#fff;color:#14532d;border:0;border-radius:7px;padding:3px 10px;font-family:inherit;font-weight:900;cursor:pointer;margin-inline-start:6px;">اعرض كل الفترة</button></div>` : `
       <div style="font-size:10.5px;font-weight:700;opacity:0.95;margin-top:6px;line-height:1.9;">
-        (مبيعات ${_m(LP.salesKnown)} − كلفة المباع ${_m(LP.cogs)} − عمولات ${_m(LP.comm)}) − مصاريف تشغيل ${_m(LP.expenses)}
-        <br>${LP.invCount} فاتورة في الفترة · مبيعاتها كلّها ${_m(LP.salesAll)}
-        ${!_costReady ? '<br>⏳ جارٍ تحميل كلفة القطع…' : (LP.unknownCount ? `<br>⚠️ ${LP.unknownCount} فاتورة (${_m(LP.unknownSales)}) <b>بلا كلفة معروفة</b> لبعض قطعها — لا تدخل الربح. أدخل كلفة القطع من «إدارة المنتجات» فتدخل.` : '')}
+        ${!_costReady ? '' : `(مبيعات ${_m(LP.salesKnown)} − كلفة المباع ${_m(LP.cogs)} − عمولات ${_m(LP.comm)}) − مصاريف تشغيل ${_m(LP.expenses)}<br>`}
+        ${LP.invCount} فاتورة في الفترة · مبيعاتها كلّها ${_m(LP.salesAll)}
+        ${!_costReady ? (_costFail ? '<br>ما قدرنا نجيب كلفة القطع، فما منعرف الربح هلّق. <button type="button" class="btn btn-sm" data-cost-retry style="background:#fff;color:#334155;border:0" onclick="this.disabled=true;_loadCostThenRender()">جرّب مرّة تانية</button>' : '<br>⏳ جارٍ تحميل كلفة القطع… الربح بيبيّن لمّا توصل') : (LP.unknownCount ? `<br>⚠️ ${LP.unknownCount} فاتورة (${_m(LP.unknownSales)}) <b>بلا كلفة معروفة</b> لبعض قطعها — لا تدخل الربح. أدخل كلفة القطع من «إدارة المنتجات» فتدخل.` : '')}
         ${LP.capital > 0.004 ? `<br>خارج الربح: مشتريات رأسماليّة ${_m(LP.capital)}` : ''}
         ${LP.drawings > 0.004 ? `<br>خارج الربح: المسحوبات الشخصية للمدير (حسابٌ مستقلّ) ${_m(LP.drawings)}` : ''}
         ${LP.poOut > 0.004 ? `<br>خارج الربح: مشتريات وجمارك دُفعت (خروج نقد، كلفتها داخل كلفة البضاعة) ${_m(LP.poOut)}` : ''}
@@ -8624,14 +8637,14 @@ renderOffers = function(){
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2809"></script>
+<script src="gmt-pwa.js?v=20261215b2828"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2782"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
 <script src="gmt-salefeed.js?v=20261213a114"></script>
-<script src="gmt-whatsnew.js?v=20261215b2809"></script>
+<script src="gmt-whatsnew.js?v=20261215b2828"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
