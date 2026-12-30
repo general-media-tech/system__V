@@ -570,7 +570,7 @@
         try { var was = await unlinkStore(sp.id, bc); offerRelink(url0, function (arr) { return relinkRows(arr, was); }); say('✅ فُكّ الارتباط — المنتجان مستقلّان الآن'); loadStore(); if (ctx.onSaved) try { ctx.onSaved(p, { inv: { store_url: null }, unlink: sp.id }); } catch (_) {} }
         catch (er) { b.disabled = false; say('❌ لم يُفكّ: ' + (er && er.message || er), true); }
       };
-      $('[data-pe-addimg]').onclick = function () { var i = $('[data-pe-newimg]'), u = realImg(i.value); if (isHttp(u) && S.imgs.indexOf(u) === -1) { i.value = ''; addFromLink(u); } };
+      $('[data-pe-addimg]').onclick = function () { var i = $('[data-pe-newimg]'), u = realImg(i.value); if (!isHttp(u)) { i.focus(); say('الصق رابط صورة يبدأ بـ https', true); return; } if (S.imgs.indexOf(u) !== -1) { say('هالصورة موجودة بالمنتج من قبل', true); return; } i.value = ''; addFromLink(u); };
       wireOptAdd(sp, prods);
     }, function (e) { $('[data-pe-store]').innerHTML = '<h3>🛒 المتجر</h3><p class="pe-note" style="color:#b91c1c">تعذّرت قراءة المتجر: ' + esc(e && e.message || e) + '</p>'; }); }
     loadStore();
