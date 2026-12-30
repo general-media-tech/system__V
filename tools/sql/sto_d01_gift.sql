@@ -1,4 +1,4 @@
--- STO-D01 · بطاقات الهدايا فوق بطاقة الرصيد (المالك seq 745 · 3184) — ما بينطبق على القاعدة الحيّة قبل موافقته
+-- STO-D01 · بطاقات الهدايا فوق بطاقة الرصيد (المالك seq 745 · 3184) — انطبق ٣٠ ك١ ٢٠٢٦ (seq 3192)
 -- البيع = قسيمة + حركة «دخل للدرج» بنفس العمليّة (يا التنتين يا ولا وحدة). مو فاتورة ⇒ لا مبيع ولا ربح ولا عمولة لحتى تنصرف.
 alter table public.gmt_vouchers add column if not exists gift_from text;
 alter table public.gmt_vouchers add column if not exists gift_tr uuid;
