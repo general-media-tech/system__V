@@ -73,6 +73,22 @@ const dump = async () => H.call('/__dump', undefined, 'GET');
   await pg.evaluate(() => { document.querySelectorAll('.gmt-modal-ov,.gmtask-ov').forEach(x => x.remove()); GMTCustFile.open('0933000000', 'زبون'); });
   await pg.waitForFunction(() => /رصيد قسيمة/.test((document.getElementById('cust-profile') || {}).textContent || ''), null, { timeout: 8000 }).catch(() => {});
   ok(/إله \(رصيد قسيمة\)60\.00 \$/.test(await pg.evaluate(() => (document.getElementById('cust-profile') || {}).textContent || '')), 'ملفّ الزبون: «إله (رصيد قسيمة) 60$» جنب «عليه»');
+  /* (ADMIN-Y15) أوردر متجر مدفوع من بطاقة الزبون ⇐ فاتورته: مبلغ البطاقة برّا الدرج · نقدي أو آجل */
+  let payStat = 'paid', phN = 0;
+  await pg.route(/\/rest\/v1\/rpc\/gmt_card_/, r => { const fn = r.request().url().split('/').pop(); calls.push([fn, JSON.parse(r.request().postData() || '{}')]);
+    const d = fn === 'gmt_card_take' ? { ok: true, id: 9, name: 'صاحب البطاقة', phone: '0955123123', number: '9000101234563750', balance: 60 } : fn === 'gmt_card_pays_of' ? { ok: true, list: [{ order: 'ORD-77', amount: 60, status: payStat }] } : { ok: true, balance: 0 };
+    r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(d) }); });
+  const ORD = { id: 990077, order_number: 'ORD-77', serial_code: 'ORD-77', name: 'أوردر بطاقة', phone: '0933000000', price: 100, collect_amount: 40, status: 'pending', notes: '💳 مدفوع من بطاقة الرصيد ••••3750: $60.00' };
+  const ordInv = async (type, who) => { const O = { ...ORD, name: who, serial_code: 'ORD-7' + phN, phone: '09441' + String(++phN).padStart(5, '0') }; delete O.id; const [row] = await H.call('/rest/v1/gmt_orders', [O]); await prep(who); await pg.evaluate(([o, t]) => { _orderMode = 'existing'; _lastOrderSearchResults = [o]; selectExistingOrder(o.id); saleType = t; document.getElementById('custName').value = o.name; document.getElementById('custPhone').value = o.phone; }, [row, type]); await pg.waitForTimeout(500); await pg.evaluate(() => { saveAndFinish(); }); await pg.waitForTimeout(1800); return (await inv(who))[0]; };
+  for (const [t, who] of [['نقدي', 'أوردر بطاقة نقدي'], ['آجل (شحن)', 'أوردر بطاقة آجل']]) { await pg.evaluate(() => { document.querySelectorAll('.gmt-modal-ov,.gmtask-ov').forEach(x => x.remove()); });
+    const x = await ordInv(t, who); if (!x) console.log('   ⓘ شو طلع: ' + await pg.evaluate(() => ((document.querySelector('.gmtask-ov,.gmt-modal-ov') || {}).innerText || '') + ' || ' + ((document.getElementById('toast') || {}).innerText || '') + ' || ' + saleType)); ok(x && Number(x.paid_external) === 60 && x.prepaid_channel === 'voucher' && /دفع بقسيمة CARD-3750: \$60\.00 \(أوردر ORD-77\)/.test(x.notes || '') && !/مدفوع مسبقاً/.test(x.notes || ''), 'أوردر مدفوع من البطاقة (' + t + '): 60 برّا الدرج: ' + (x ? x.paid_external + ' · ' + x.prepaid_channel + ' · ' + x.notes : 'ما في فاتورة'));
+    if (x && t !== 'نقدي') ok(Number(x.paid_amount) === 60 && Number(x.remaining_amount) === 40, 'والآجل: مدفوع 60 وباقي 40'); }
+  payStat = 'reversed'; const no = await ordInv('نقدي', 'أوردر بطاقة رجعت'); ok(!no && /رجع لصاحبه/.test(await pg.evaluate(() => (document.querySelector('.gmtask-ov') || {}).textContent || '')), 'مبلغ البطاقة رجع ⇒ ما بتنحفظ فاتورة كأنو مدفوع'); await press('حسناً');
+  /* مسح بطاقة الزبون بماسح المنتجات */
+  calls.length = 0; await pg.evaluate(() => { document.querySelectorAll('.gmt-modal-ov,.gmtask-ov').forEach(x => x.remove()); }); await prep(''); await pg.evaluate(() => { _selectedOrder = null; _orderMode = 'none'; handleBarcode('GMTC:12345678'); }); await pg.waitForTimeout(700);
+  ok(/صاحب البطاقة/.test(await pg.textContent('#voucherPayBtn')), 'مسح بطاقة الزبون بماسح المنتجات ⇒ انربطت بالفاتورة');
+  await pg.evaluate(() => { saveAndFinish(); }); await press('احفظ'); await pg.waitForTimeout(1800); const ci = (await inv('صاحب البطاقة'))[0], cs = calls.find(c => c[0] === 'gmt_card_sale');
+  ok(ci && Number(ci.paid_external) === 60 && cs && cs[1].p_ref === 'sale:' + ci.client_ref && cs[1].p_amount === 60, 'والفاتورة: 60 من البطاقة و40 كاش بمسحة وحدة');
   if (bad.length) console.log('   ⓘ ' + [...new Set(bad)].slice(0, 4).join('\n   ⓘ '));
   const real = errs.filter(e => !/Failed to load resource/.test(String(e)));
   ok(!real.length, 'بلا أخطاء' + (real.length ? ': ' + String(real[0]).slice(0, 120) : ''));

@@ -231,7 +231,7 @@
   var MNY_P = null;
   function loadMoney() {
     if (global.GMTBrainMoney) return Promise.resolve(global.GMTBrainMoney);
-    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2478'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2537'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
     return MNY_P;
   }
   /* (BRAIN-Y02) أسئلة المصاري قبل أيّ جواب محفوظ أو بحث منتج: «مين عليه دين» كان يرجّع رابط بلا أرقام و«صناديق النقاط» يدوّر منتج */

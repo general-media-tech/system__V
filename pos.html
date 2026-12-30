@@ -1469,7 +1469,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-voucher.js?v=20261215b2483" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2483"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -1498,7 +1498,7 @@ window.GMT_FEATURES = [
 <script src="gmt-scan.js?v=20261215b2468" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b2478" defer></script>
+  <script src="gmt-notify.js?v=20261215b2537" defer></script>
   <script src="gmt-push.js?v=20261215b2439" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
   <script src="gmt-inbox.js?v=20261215b2121" defer></script>
@@ -3734,7 +3734,7 @@ async function checkIncomingTransfer(id) {
   let items = null;
   try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
   if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
-  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b2478'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b2537'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
   const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
   const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
@@ -5235,7 +5235,7 @@ function _posInvRaise(box, inv, items) {
 function _posInvSearch(el, items) {
   const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
   if (window.GMTInvSearch) return go();
-  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b2478'; s.onload = go; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b2537'; s.onload = go; document.head.appendChild(s);
 }
 
 async function openInvoiceHistory() {
@@ -6145,7 +6145,7 @@ document.addEventListener('DOMContentLoaded', () => { const sel = document.getEl
 /* (INV-F36e) مدخل «📋 سجلّ الودائع» من قائمة الترويسة: تحميل كسول لـgmt-custody.js */
 window.posOpenCustody = function () {
   if (window.GMTCustody) return GMTCustody.openPanel();
-  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2478';
+  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2537';
   sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
   document.head.appendChild(sc);
 };
@@ -6153,7 +6153,7 @@ window.posOpenCustody = function () {
 window.posRepairIn = function () {
   const go = () => GMTRepairs.intake({ branch: (branch && branch.name) || '', by: (currentUser && (currentUser.acting_admin_name || currentUser.display_name || currentUser.username)) || '', list: true });
   if (window.GMTRepairs) return go();
-  const sc = document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2509';
+  const sc = document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2537';
   sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err');
   document.head.appendChild(sc);
 };
@@ -10154,7 +10154,8 @@ function refreshPrepaidWhereBox() {
   const full = (typeof computeOrderLinkedTotal === 'function')
       ? (Number(computeOrderLinkedTotal().finalTotal) || cartTotal())
       : cartTotal();
-  const show = paid > 0.004;
+  const _cd = window.GMTVoucher && isOrderCollection() ? GMTVoucher.cardPaid(_selectedOrder) : 0;   /* (ADMIN-Y15) اللي من البطاقة معروف وين راح */
+  const show = paid - _cd > 0.004;
   box.style.display = show ? '' : 'none';
   const n = document.getElementById('prepaidWhereNote');
   if (n && show) {
@@ -10475,7 +10476,7 @@ function selectExistingOrder(id, opt) {
         if (typeof updateRemainingDisplay === 'function') updateRemainingDisplay();
         if (typeof refreshPrepaidWhereBox === 'function') refreshPrepaidWhereBox();
       }
-      showToast('💵 هذا الأوردر مدفوع مسبقاً $' + _prepaid.toFixed(2) + ' — المطلوب تحصيله $' + _coll.toFixed(2), 'ok');
+      showToast((window.GMTVoucher && GMTVoucher.cardPaid(o) ? '💳 من بطاقة الزبون $' + GMTVoucher.cardPaid(o).toFixed(2) + ' · ' : '') + '💵 هذا الأوردر مدفوع مسبقاً $' + _prepaid.toFixed(2) + ' — المطلوب تحصيله $' + _coll.toFixed(2), 'ok');
     } else if (_prepaid < -0.004) {
       /* 🚚 (2026-09-26 · المرحلة الثانية) المطلوب تحصيله **أكبر** من قيمة الفاتورة:
          هذا ليس خطأً — الأوردرات تضيف أجور شحن 1–5$ على التحصيل لا على الفاتورة،
@@ -10950,6 +10951,10 @@ async function _saveAndFinishInner() {
 
   /* (ADMIN-Y12) القسيمة المختارة: تأكيد «قدّيش منها وقدّيش كاش» قبل أيّ كتابة */
   let _vch = null, _vchDone = null;
+  const _cardPaid = (window.GMTVoucher && _orderMode === 'existing' && _selectedOrder) ? GMTVoucher.cardPaid(_selectedOrder) : 0;   /* (ADMIN-Y15) الزبون دفعه من بطاقته بالمتجر */
+  if (_cardPaid && GMTVoucher.sale()) { showToast('💳 هالأوردر مدفوع من بطاقة الزبون — شيل القسيمة من الفاتورة', 'err'); return; }
+  if (_cardPaid && !await GMTVoucher.orderReady(_selectedOrder)) return;
+  if (_cardPaid && saleType === 'آجل (شحن)') { const _pf = document.getElementById('partialPaymentAmount'); if (_pf && !(parseFloat(_pf.value) >= _cardPaid - 0.004)) { _pf.value = _cardPaid.toFixed(2); updateRemainingDisplay(); } }   /* انمسحت الخانة ⇒ مبلغ البطاقة ما بيصير دَين */
   if (window.GMTVoucher && GMTVoucher.sale()) {
     if (!navigator.onLine) { showToast('🎫 القسيمة بدها نت — شيلها أو استنّى الاتصال', 'err'); return; }
     const _credit = saleType === 'آجل (شحن)';
@@ -11037,12 +11042,15 @@ async function _saveAndFinishInner() {
     try {
       const _pp = saleType === 'آجل (شحن)'
         ? (parseFloat(document.getElementById('partialPaymentAmount')?.value || '0') || 0) : 0;
-      if (_pp > 0.004) {
+      /* من البطاقة (آجل أو نقدي سوا: الزبون ما دفعها هلّق ⇒ برّا الدرج) · والباقي دفعة عادية */
+      const _cp = Math.round(Math.min(_cardPaid, grandTotal) * 100) / 100, _px = Math.max(0, Math.round((_pp - _cp) * 100) / 100);
+      if (_cp > 0) { _prepaidNote = GMTVoucher.orderNote(_selectedOrder, _cp); _prepaidChannel = 'voucher'; _paidExternal = _cp; }
+      if (_px > 0.004) {
         const _w = (typeof prepaidWhereValue === 'function' ? prepaidWhereValue() : '') || 'غير محدّد';
-        _prepaidNote = `مدفوع مسبقاً $${_pp.toFixed(2)} عبر: ${_w}`;
+        _prepaidNote = (_prepaidNote ? _prepaidNote + ' | ' : '') + `مدفوع مسبقاً $${_px.toFixed(2)} عبر: ${_w}`;
         const _ch = (typeof prepaidChannelInfo === 'function') ? prepaidChannelInfo() : { code: 'other', inDrawer: false };
-        _prepaidChannel = _ch.code;
-        if (!_ch.inDrawer) _paidExternal = Math.round(_pp * 100) / 100;
+        if (!_cp) _prepaidChannel = _ch.code;
+        if (!_ch.inDrawer) _paidExternal = Math.round((_paidExternal + _px) * 100) / 100;
       }
     } catch (_) {}
     /* (TASK-0145) مع عمولة ⇒ المبلغ الذي حدّده الأدمن (صفر أو أقلّ = بلا عمولة) */
@@ -11878,6 +11886,7 @@ function closeScanner() {
 }
 
 function handleBarcode(code) {
+  if (window.GMTVoucher && GMTVoucher.catchScan(code)) { closeScanner(); return; }   /* (ADMIN-Y15 · seq 3156) بطاقة الزبون ⇒ بتنربط بالفاتورة */
   const p = allProducts.find(x => (x.barcode||'').trim() === code.trim()) || allProducts.find(x => String(x.maker_barcode||'').trim() && String(x.maker_barcode).trim() === code.trim());   /* باركود الشركة عالعلبة (INV-F40) */
   if (p) {
     closeScanner();
@@ -11909,6 +11918,7 @@ async function posSerialScan(raw) {
 /* الماسح بيكتب بخانة البحث وبيضغط Enter: ولا منتج طابق ⇒ يمكن رقم جهاز */
 async function posSearchEnter(e) {
   if (e.key !== 'Enter') return; const inp = e.target, v = inp.value.trim(); if (v.length < 5) return;
+  if (window.GMTVoucher && GMTVoucher.catchScan(v)) { e.preventDefault(); inp.value = ''; renderProds(); return; }   /* قارئ الباركود على بطاقة الزبون */
   const q = v.toLowerCase(); if (allProducts.some(p => [p.barcode, p.maker_barcode, p.name, p.alt_names].some(t => String(t || '').toLowerCase().includes(q)))) return;
   e.preventDefault(); if (await posSerialScan(v) && inp.value.trim() === v) { inp.value = ''; renderProds(); }
 }
@@ -14134,14 +14144,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2528"></script>
+<script src="gmt-pwa.js?v=20261215b2537"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b2502"></script>
+<script src="gmt-brain-load.js?v=20261215b2537"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2528"></script>
+<script src="gmt-whatsnew.js?v=20261215b2537"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

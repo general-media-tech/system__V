@@ -124,6 +124,8 @@
     var m = new Z.QRCodeWriter().encode(s, Z.BarcodeFormat.QR_CODE, 0, 0, hs), n = m.getWidth(), u = Math.floor(w / (n + 8)), z = Math.round((w - u * n) / 2);   /* هامش ٤ وحدات */
     x.fillStyle = '#0c0e12'; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) if (m.get(i, j)) x.fillRect(a + z + i * u, b + z + j * u, u, u);
   }
+  /* رمز لحاله على لوحة جاهزة (رمز الدفع بالفرع) */
+  function qrOn(c, s) { var x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); qr(x, s, 0, 0, c.width); }
   function back(v) {
     var o = body(), x = o.x, num = group(v.number || numberOf(v.code)), L = 100, RX = W - 100, dim = '#9a9da4', hi = '#f2f3f5', qs = 500;
     qr(x, link(v), L, 100, qs);
@@ -142,5 +144,5 @@
     [front(v), back(v)].forEach(function (k, i) { x.save(); x.shadowColor = 'rgba(10,12,16,.35)'; x.shadowBlur = 40; x.shadowOffsetY = 16; x.drawImage(k, 60, 60 + i * (H + 60)); x.restore(); });
     return c;
   }
-  g.GMTCard = { ready: ready, front: front, back: back, draw: draw, numberOf: numberOf, codeOf: codeOf, idOf: idOf, group: group, link: link, W: W, H: H };
+  g.GMTCard = { ready: ready, front: front, back: back, draw: draw, numberOf: numberOf, codeOf: codeOf, idOf: idOf, group: group, link: link, qr: qrOn, W: W, H: H };
 })(window);

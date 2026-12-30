@@ -48,14 +48,19 @@ async function sendJob() {
   const { data: evs } = await sb.from('gmt_customer_events').select('*').eq('status', 'pending').order('id').limit(100);
   let sent = 0, failed = 0;
   for (const e of evs || []) {
-    const { data: subs } = await sb.from('gmt_customer_push').select('*').eq('order_id', e.order_id).is('disabled_at', null);
-    const m = msgFor(e.kind, e.data || {}); let es = 0, ef = 0;
-    const payload = JSON.stringify({ t: m.t, b: m.b, u: './track_order.html?q=' + encodeURIComponent(e.data?.num || ''), k: 'cust_' + e.kind, tag: 'order-' + e.order_id });
+    /* (ADMIN-Y16) order_id = card:<رقم> ⇐ إشعار رصيد البطاقة: أجهزة البطاقة وصفحة «بطاقتي» */
+    const card = /^card:(\d+)$/.exec(String(e.order_id || '')), tbl = card ? 'gmt_card_push' : 'gmt_customer_push';
+    const q = sb.from(tbl).select('*').is('disabled_at', null);
+    const { data: subs } = await (card ? q.eq('card_id', Number(card[1])) : q.eq('order_id', e.order_id));
+    const m = card ? { t: String(e.data?.title || 'بطاقة رصيد الشراء'), b: String(e.data?.num || '') } : msgFor(e.kind, e.data || {}); let es = 0, ef = 0;
+    const payload = JSON.stringify(card
+      ? { t: m.t, b: m.b, u: './store.html?open=card', k: 'cust_card', tag: 'card-' + e.id }
+      : { t: m.t, b: m.b, u: './track_order.html?q=' + encodeURIComponent(e.data?.num || ''), k: 'cust_' + e.kind, tag: 'order-' + e.order_id });
     for (const sub of subs || []) {
       try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 172800, urgency: 'high' }); es++; sent++;
-        await sb.from('gmt_customer_push').update({ last_sent_at: new Date().toISOString(), fail_count: 0 }).eq('id', sub.id);
+        await sb.from(tbl).update({ last_sent_at: new Date().toISOString(), fail_count: 0 }).eq('id', sub.id);
       } catch (er: any) { ef++; failed++; const sc = er?.statusCode, fc = (sub.fail_count || 0) + 1;
-        await sb.from('gmt_customer_push').update(sc === 404 || sc === 410 || fc >= 5 ? { disabled_at: new Date().toISOString(), fail_count: fc } : { fail_count: fc }).eq('id', sub.id); }
+        await sb.from(tbl).update(sc === 404 || sc === 410 || fc >= 5 ? { disabled_at: new Date().toISOString(), fail_count: fc } : { fail_count: fc }).eq('id', sub.id); }
     }
     await sb.from('gmt_customer_events').update({ status: 'sent', sent_at: new Date().toISOString(), result: { targets: (subs || []).length, sent: es, failed: ef } }).eq('id', e.id);
   }
