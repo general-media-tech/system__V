@@ -165,7 +165,10 @@
     var H = { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' };
     var go = function () {
       return remote(d).then(function (v) {
-        take(v); C.at = now(); store(); var at = C.at;
+        take(v);
+        /* (سجلّ الأخطاء «نفس عملية الكتابة تكرّرت» · الأوردرات وإعدادات الأجهزة) حفظين ورا بعض: الأوّل رفع كلّ شي ⇒ التاني ما عاد يكتب نفس المحتوى مرّة تانية */
+        if (v && JSON.stringify(Object.assign({}, v, { at: '' })) === JSON.stringify(Object.assign({}, C, { at: '' }))) { C.at = v.at; store(); meta({ seen: v.at || '', dirty: 0 }); return { ok: true, why: '' }; }
+        C.at = now(); store(); var at = C.at;
         return global.fetch(d.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: H, body: JSON.stringify({ key: KEY, value: JSON.stringify(C) }) })
           .then(function (r) { if (r.ok) meta(C.at === at ? { seen: at, dirty: 0 } : { seen: at }); return { ok: r.ok, why: r.ok ? '' : 'HTTP ' + r.status }; });
       }).catch(function (e) { return { ok: false, why: e && e.message }; });
