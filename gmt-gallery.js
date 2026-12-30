@@ -41,14 +41,24 @@
       prods.filter(function (x) { return x && x.inv_id != null && String(x.inv_id) === String(p.id); })[0] || (byBc.length === 1 ? byBc[0] : null);
   }
   function uniq(a) { var seen = {}; return a.filter(function (u) { u = String(u || '').trim(); if (!u || seen[u]) return false; seen[u] = 1; return true; }); }
+  /* (سجلّ المالك 3255 · «صور للعلبة… فقط للجرد») صور تصوير الشباب بـimage_meta.__box: بتبيّن بصفحة الجرد بس
+     (المزامنة ما بتاخدها للمتجر والنشرة ما بتنسخها لـimg/p لأنّها مو بـimages) */
+  function boxImages(p) {
+    var D = global.GMT_DB && global.GMT_DB.MAIN, loc = global.location || {};
+    if (!p || !p.id || !D || !/\/inventory(\.html)?$/.test(String(loc.pathname || ''))) return Promise.resolve([]);
+    var had = p.image_meta && Array.isArray(p.image_meta.__box) ? p.image_meta.__box : [];
+    return fetch(D.url + '/rest/v1/products?id=eq.' + encodeURIComponent(p.id) + '&select=box:image_meta->__box', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (a) { return a && a[0] && Array.isArray(a[0].box) ? a[0].box : had; }, function () { return had; });
+  }
   function imagesFor(p) {
     /* (TASK-0259) صور الجرد كلّها بترتيب الجرد (images) — ثمّ صور المتجر */
     var own = p && Array.isArray(p.images) && p.images.length ? p.images.concat(p.image_url || []) : (p && p.image_url ? [p.image_url] : []);
     if (!p) return Promise.resolve([]);
-    return catalog().then(function (prods) {
-      var sp = findStore(prods, p), si = sp ? [].concat(sp.image || [], sp.image_url || [], sp.images || []) : [];
+    return Promise.all([catalog(), boxImages(p)]).then(function (got) {
+      var prods = got[0], sp = findStore(prods, p), si = sp ? [].concat(sp.image || [], sp.image_url || [], sp.images || []) : [];
       var hid = Array.isArray(p.images_hidden) ? p.images_hidden.map(String) : [];   // (TASK-0262) المخفيّة من الجرد ونقطة البيع
-      return uniq(own.concat(si.map(function (x) { return typeof x === 'string' ? x : (x && (x.url || x.src)) || ''; }).filter(function (u) { return hid.indexOf(String(u)) === -1; })));
+      return uniq(own.concat(si.map(function (x) { return typeof x === 'string' ? x : (x && (x.url || x.src)) || ''; }).filter(function (u) { return hid.indexOf(String(u)) === -1; })).concat(got[1].filter(function (u) { return hid.indexOf(String(u)) === -1; })));
     }, function () { return own; });
   }
 
