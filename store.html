@@ -2671,26 +2671,16 @@ async function submitNewComment(){
     if(!/^(\+?963|0)?9\d{8}$/.test(phone)) return showToast('اكتب رقم هاتفك (09XXXXXXXX) — لا يُنشَر','error');
     const _rate = _commRating;   /* يُحفظ قبل تصفير النجوم — كان الإشعار يصل دائماً «0/5» */
 
-    /* ══ كتابةٌ متدرّجة (نمط P1) ══
-       عمودٌ واحد غير موجود يرفض الطلب **كلّه** في PostgREST. وأنت لم تُشغّل
-       SQL، فـ`rating` و`phone` قد لا يكونان أعمدةً. فنُحاول الكامل أوّلاً،
-       وإن رُفض نُسقط الحقول الجديدة ونحفظ ما يُقبَل — فلا يضيع رأيُ الزبون
-       بسبب عمودٍ ناقص، ويبقى التقييمُ محفوظاً في نصّه. */
-    const full = { name, text, rating: _commRating, phone: phone || null };
-    let ok = await insertComment(full);
-    let degraded = false;
+    /* (STO-F117) رقم الزبون ما بينحفظ بجدول التقييمات (ما فيه عمود، ونصّ التعليق علنيّ) — بيوصل للإدارة
+       بسجلّ العملاء وبالإشعار تحت. النجوم أساسيّة بالجدول؛ لو العمود ناقص بقاعدة قديمة بتنكتب بالنصّ. */
+    let ok = await insertComment({ name, text, rating: _commRating });
     if (!ok) {
-        degraded = true;
         const stars = '★'.repeat(_commRating) + '☆'.repeat(5 - _commRating);
-        ok = await insertComment({
-            name,
-            text: text + '\n(التقييم: ' + stars + ' ' + _commRating + '/5' + (phone ? ' · هاتف: ' + phone : '') + ')'
-        });
+        ok = await insertComment({ name, text: text + '\n(التقييم: ' + stars + ' ' + _commRating + '/5)' });
     }
 
-    nameEl.value=''; textEl.value=''; if(phoneEl) phoneEl.value='';
-    setCommRating(0);
-    renderCommentsList();
+    /* ما منمسح اللي كتبه الزبون إلا إذا انحفظ */
+    if (ok) { nameEl.value=''; textEl.value=''; if(phoneEl) phoneEl.value=''; setCommRating(0); renderCommentsList(); }
 
     if (!ok) { showToast('تعذّر حفظ التقييم — حاول مرّةً أخرى','error'); return; }
     showToast('تم إضافة تقييمك بنجاح ✓','success');
@@ -2704,8 +2694,6 @@ async function submitNewComment(){
             headers: GMT_DB.headers(_M, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
             body: JSON.stringify({ name, phone: _p09, branch_name: 'المتجر الإلكتروني' }) }).catch(() => {});
     } catch (_) {}
-    if (degraded) console.warn('[GMT] حُفظ التقييم بصيغةٍ مبسّطة — عمودا rating/phone غير موجودين (SQL)');
-
     /* 🔔 طلبك ٩٠: «+ إشعار» — يصلك التقييم فوراً على قناتك لا بعد أن تتذكّر
        فتحَ المتجر. ولا نُعلّق واجهة الزبون على نجاح الإرسال. */
     try {
@@ -5185,7 +5173,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
 <script>/* (STO-Y20) المنتجات بترسم هون: كلّ شي بيلزمها صار محمّل، والباقي (defer) بينزل بعدها */ initStore();</script>
 <script type="text/gmt-late" src="lite/gmt-hints.js?v=20261215b2194"></script>
-<script defer src="lite/gmt-pwa.js?v=20261215b2928"></script>
+<script defer src="lite/gmt-pwa.js?v=20261215b2952"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
