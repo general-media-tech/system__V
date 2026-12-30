@@ -36,5 +36,11 @@ ok(!bad.length, 'ولا سؤال أو طلب زبون طلع عملية (' + P.n
   let llm = 0; pg.on('request', r => { if (/functions\/v1\/gmt-brain/.test(r.url())) llm++; });
   const ans = await pg.evaluate(async l => { const out = []; for (const q of l) { try { out.push(/فهمت:|ما قدرت أقرا الجرد/.test(String(await GMTBrain.ask(q)))); } catch (_) { out.push(false); } } return out; }, ['زبونه بدها اضاءه ب 20 دولار', 'بدها ضو ب20', 'زبونة بدها مايك بعشرين دولار', 'بدو ترايبود تحت ال 20 دولار', 'زبون بدو بطاريه بحدود 20']);
   ok(ans.every(Boolean) && !llm, 'الجواب الكامل من الجرد (مو من الذكاء الخارجي): ' + ans.join() + ' · خارجي=' + llm);
+  /* استلام الصيانة: الزرّ بيفتح الشاشة وخاناتها معبّاية (الهاتف ما بينحطّ برابط) */
+  await pg.evaluate(() => GMTBrain.open('زبون جاب كاميرا كانون للتصليح ما عم تشتغل ورقمه 0900000000'));
+  await pg.locator('[data-bop-repair]').first().click({ timeout: 20000 }).catch(() => {});
+  await pg.waitForFunction(() => (document.getElementById('ri-device') || {}).value, null, { timeout: 15000 }).catch(() => {});
+  const rv = await pg.evaluate(() => ['ri-phone', 'ri-device', 'ri-problem'].map(i => (document.getElementById(i) || {}).value).join('|'));
+  ok(rv === '0900000000|كاميرا كانون|ما عم تشتغل', 'استلام الصيانة معبّا: ' + rv);
   await browser.close(); T.done();
 })();
