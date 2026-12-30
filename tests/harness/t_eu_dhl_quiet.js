@@ -1,6 +1,6 @@
 // (PUR-F102 · سجلّ 3230) شحنة DHL ساكتة 3 أيام+ ⇒ بـ«لازم تتصرّف» مع سببها · وغيرها بمحلّه
 const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
-const day = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10), now = new Date().toISOString();
+const day = d => new Date(Date.now() + 3 * 36e5 - d * 864e5).toISOString().slice(0, 10), now = new Date().toISOString();
 (async () => {
   await H.seed();
   await H.call('/rest/v1/import_log', [{ id: 985, inv_number: 'EU-Q', inv_type: 'germany', supplier: 'x', inv_date: day(9), status: 'transit', total_amount: 0, eur_rate: 1.1, items_snapshot: [], created_at: now }]);

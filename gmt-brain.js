@@ -481,6 +481,16 @@
         (x.customer_name ? ' · ' + esc(x.customer_name) : '') + '<br><a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || no) + '" style="display:inline-block;margin-top:4px;border-radius:11px;padding:8px 14px;font-size:14px;font-weight:800;background:#1f348f;color:#fff;text-decoration:none">افتح الفاتورة</a></div>';
     }).join('') + (ret ? '<div style="font-size:12px;color:#526077;margin-top:4px">المرتجع من تفاصيل الفاتورة بكبستك — العقل ما بيرجّع لحاله.</div>' : '');
   }
+  /* (6ت · طلب G س3229/3231) طرد وصل · كرتونة · محتويات العلبة · ليش ما إجا إشعار DHL — الوحدة بتتحمّل بس إذا الجملة بتخصّها */
+  async function parcelQ(text) {
+    if (!/طرد|طرود|شحن|بكج|علب|كرتون/.test(String(text || ''))) return null;
+    var P = await lazy('gmt-brain-parcel.js?v=20261215b2862', 'GMTBrainParcel'); if (!P) return null;
+    var want = P.intent(text); if (!want) return null;
+    return await P.answer(want, text, { admin: isAdm(), esc: esc, q: function (p) { return q('MAIN', p); }, search: async function (name) {
+      var S = global.GMTSuggest || await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); if (!S) return [];
+      var L = await q('MAIN', 'products?select=id,name,group_name,category,brand,alt_names&limit=5000');
+      return Array.isArray(L) ? S.search(name, L, 12).map(function (x) { return x.item || x; }) : []; } });
+  }
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2494,6 +2504,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'private'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
       try { var rq = await resvQ(question); if (rq) { LAST_SRC = 'private'; return asHtml(rq); } } catch (_) {}
       try { var iq = await invoiceQ(question); if (iq) { LAST_SRC = 'private'; return asHtml(iq); } } catch (_) {}
+      try { var xq = await parcelQ(question); if (xq) { LAST_SRC = 'private'; return asHtml(xq); } } catch (_) {}
       try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
       try { var pq = await personQ(question); if (pq) { LAST_SRC = 'private'; return asHtml(pq); } } catch (_) {}

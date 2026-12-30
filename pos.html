@@ -5684,7 +5684,7 @@ function toggleInvHistDetail(id) {
             body: JSON.stringify({ invoice_id: null, invoice_number: null, is_locked: false, status: 'pending' }) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
     }
-    try { await fetch(CONFIG.SUPABASE_URL + '/rest/v1/invoices?id=eq.' + origInvId, { method: 'PATCH', headers: H, body: JSON.stringify({ order_id: null, order_serial: null }) }); } catch (_e) { window.gmtSwallow && gmtSwallow('فكّ ربط الفاتورة الأصلية بالأوردر', _e); }
+    try { const r2 = await fetch(CONFIG.SUPABASE_URL + '/rest/v1/invoices?id=eq.' + origInvId, { method: 'PATCH', headers: H, body: JSON.stringify({ order_id: null, order_serial: null }) }); if (!r2.ok) throw new Error('HTTP ' + r2.status); } catch (_e) { window.gmtSwallow && gmtSwallow('فكّ ربط الفاتورة الأصلية بالأوردر', _e); }
   }
   window.__gmtAfterRefund = async function (inv, type) {
     /* (TASK-0260) مرتجع الفاتورة بعد «تأكيد استلامنا» للمرتجع ⇒ يُعلَّم على المرتجع في الأوردرات «🧾 مرتجع الفاتورة نُفّذ» */
@@ -7800,21 +7800,52 @@ function posRepaintTotals() {
 
 /* قفلٌ ذرّي للأوردر المختار **قبل** إنشاء الفاتورة (O1): كاشيران اختارا الأوردر نفسه قبل قفله فتُنشأ فاتورتان وتُخصم البضاعة مرّتين
    ثم تُفشِل الثانيةُ الربطَ ببلاغٍ فقط. PATCH مشروط (غير مقفول) بـreturn=representation: 'ok' | 'taken' | نصّ خطأ. */
-async function claimOrder(orderId) {
+async function claimOrder(orderId, at) {
   const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_orders?id=eq.${encodeURIComponent(orderId)}&or=(is_locked.is.false,is_locked.is.null)`, {
     method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
-    body: JSON.stringify({ is_locked: true, prepared_by: currentUser?.display_name || null, prepared_at: _srvIso() })
+    body: JSON.stringify({ is_locked: true, prepared_by: currentUser?.display_name || null, prepared_at: at || _srvIso() })
   });
   if (!r.ok) return 'HTTP ' + r.status;
   const rows = await r.json().catch(() => null);
   return Array.isArray(rows) ? (rows.length ? 'ok' : 'taken') : 'تعذّر قراءة ردّ القفل';
 }
-async function releaseOrder(orderId) {
-  await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_orders?id=eq.${encodeURIComponent(orderId)}&is_locked=eq.true&invoice_id=is.null`, {
+/* (POS-F63) الفاتورة ما انحفظت ⇒ الكوبون والأوردر المحجوزين بيرجعوا متاحين. كان الترجيع محاولة وحدة بصمت: فشلت ⇒ كوبون الزبون محروق أو الأوردر مقفول بلا فاتورة.
+   هلّق: بينكتب عالجهاز أوّلاً وبينعاد لحتى يزبط (بعد شوي · لمّا يرجع النت · بأوّل حفظ · قبل المزامنة).
+   الفلتر بوقت حجزنا نحنا ⇒ حجز كاشير تاني أو فاتورة انربطت ما بينلمسوا أبداً. */
+const _REL_KEY = 'gmt_pos_release';
+function _relList() { try { const a = JSON.parse(localStorage.getItem(_REL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+function _relDrop(at, id) { try { localStorage.setItem(_REL_KEY, JSON.stringify(_relList().filter(x => !(x.at === at && String(x.id) === String(id))))); } catch (_) {} }
+async function _relOne(x) {
+  const e = encodeURIComponent, cp = x.k === 'coupon';
+  const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/' + (cp ? 'gmt_coupons?code=eq.' + e(x.id) + '&is_used=eq.true&used_at=eq.' + e(x.at)
+      : 'gmt_orders?id=eq.' + e(x.id) + '&is_locked=eq.true&invoice_id=is.null&prepared_at=eq.' + e(x.at)), {
     method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify({ is_locked: false, prepared_by: null, prepared_at: null })
-  });
+    body: JSON.stringify(cp ? { is_used: false, used_at: null } : { is_locked: false, prepared_by: null, prepared_at: null })
+  }, 6000);
+  if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) { window.gmtSwallow && gmtSwallow('ترجيع حجز ' + (cp ? 'كوبون' : 'أوردر') + ' مرفوض', 'HTTP ' + r.status, true); return; }   /* مرفوض ⇐ الإعادة ما بتنفع: تنبيه، وما منوقّف المزامنة عليه */
+  if (!r.ok) throw new Error('HTTP ' + r.status);
 }
+let _relBusy = null, _relTimer = 0;
+function posReleaseRun() {
+  if (_relBusy) return _relBusy;
+  _relBusy = (async () => {
+    for (const x of _relList()) {
+      try { await _relOne(x); _relDrop(x.at, x.id); }
+      catch (err) { window.gmtSwallow && gmtSwallow('ترجيع حجز ' + (x.k === 'coupon' ? 'كوبون' : 'أوردر'), err); break; }
+    }
+    if (_relList().length) { clearTimeout(_relTimer); _relTimer = setTimeout(posReleaseRun, 30000); }
+  })().finally(() => { _relBusy = null; });
+  return _relBusy;
+}
+async function posRelease(k, id, at) {
+  if (!id || !at) return;
+  try { localStorage.setItem(_REL_KEY, JSON.stringify(_relList().concat([{ k, id: String(id), at }]).slice(-50))); }
+  catch (_) { try { await _relOne({ k, id, at }); } catch (_) {} return; }   /* الذاكرة مليانة ⇐ محاولة مباشرة */
+  if (_relBusy) await _relBusy;
+  await posReleaseRun();
+}
+window.addEventListener('online', () => { posReleaseRun(); });
+setTimeout(() => { if (_relList().length) posReleaseRun(); }, 5000);
 /* تفرّد رقم الفاتورة (X2): الترقيم «اقرأ الأكبر ثم +1» بلا قفل — جهازان بالاسم نفسه يحفظان معاً فيأخذان الرقم نفسه.
    بعد الإدراج نتحقق: إن وُجدت فاتورة أقدم (created_at ثم id) بالرقم نفسه فنحن الخاسر ⇒ رقم جديد. (حتى يُضاف UNIQUE في SQL 36.) */
 async function ensureUniqueInvNumber(invoice) {
@@ -7845,27 +7876,26 @@ async function ensureUniqueInvNumber(invoice) {
 
 /* حجزٌ ذرّي للكوبون **قبل** إنشاء الفاتورة: PATCH مشروط (is_used=false/null) بـreturn=representation.
    'ok' = حُجز لنا · 'used' = سبقنا غيرنا (صفر صفوف) · نصّ = خطأ (شبكة/RLS). (K4: كان يُختَم بعد الحفظ فيمنح كاشيران الخصم نفسه.) */
-async function claimCoupon(code) {
+async function claimCoupon(code, at) {
   if (!code) return 'ok';
+  const _at = at || _srvIso();
   try {
     const r = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}&or=(is_used.is.false,is_used.is.null)`, {
       method: 'PATCH',
       headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify({ is_used: true, used_at: _srvIso() })
+      body: JSON.stringify({ is_used: true, used_at: _at })
     });
     if (!r.ok) return 'HTTP ' + r.status;
     const rows = await r.json().catch(() => null);
-    if (Array.isArray(rows)) return rows.length ? 'ok' : 'used';
+    if (Array.isArray(rows) && rows.length) return 'ok';
+    if (Array.isArray(rows)) {   /* (POS-F63) محاولة سابقة إلنا وصلت وضاع ردّها ⇒ الحجز إلنا، مو «مستعمل» */
+      if (!at) return 'used';
+      const m = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}&used_at=eq.${encodeURIComponent(at)}&select=code`, { headers: sbHeaders() }, 6000);
+      if (!m.ok) return 'HTTP ' + m.status;
+      return (await m.json()).length ? 'ok' : 'used';
+    }
     return 'تعذّر قراءة ردّ الحجز';
   } catch (e) { throw e; }
-}
-/* تحرير كوبون حُجز ولم تُحفظ فاتورته (فشل قبل الإنشاء) */
-async function releaseCoupon(code) {
-  if (!code) return;
-  await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_coupons?code=eq.${encodeURIComponent(code)}`, {
-    method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-    body: JSON.stringify({ is_used: false, used_at: null })
-  });
 }
 /* بعد انقطاع/مهلة أثناء إدراج الفاتورة: هل أُدرجت فعلاً؟ (تُعاد فقط إن طابق الإجمالي وعدد القطع — لا نتبنّى فاتورة رقمٌ مكرَّر لغيرها) */
 async function findInvoiceByNumber(num, total, count) {
@@ -11006,7 +11036,7 @@ async function _saveAndFinishInner() {
   let realInvNum = invNum;
   try { realInvNum = await fetchNextInvNumber(); } catch(_) {}
   invNum = realInvNum;
-  let _couponClaimed = false, _invoiceCreated = false, _claimedCode = '', _orderClaimedId = null;   // لتحرير الكوبون إن فشل الحفظ قبل إنشاء الفاتورة
+  let _couponClaimed = false, _invoiceCreated = false, _claimedCode = '', _orderClaimedId = null, _couponAt = '', _orderAt = '';   // لتحرير الكوبون إن فشل الحفظ قبل إنشاء الفاتورة
   let _offlinePack = null;                                   // الحمولة الكاملة للطابور المحلي إن انقطع الاتصال في أيّ مرحلة
   let _stagesDone = false;                                   // (TASK-0010) انتهت كتابة الفاتورة وبنودها ومخزونها وعمولتها
   const _progress = { invoiceId: null, itemsDone: false, stock: {}, commDone: false, couponDone: false };   // ما أُنجز فعلاً (تُكمله المزامنة بلا تكرار)
@@ -11250,18 +11280,23 @@ async function _saveAndFinishInner() {
 
     /* ─── حجز الكوبون ذرّياً **قبل** إنشاء الفاتورة (كان يُختَم بعد الحفظ بلا انتظار فيمنح كاشيران الخصم نفسه — K4) ─── */
     if (saleType === 'آجل (شحن)' && _orderMode === 'existing' && _selectedOrder) {
-      const oc = await claimOrder(_selectedOrder.id);
+      if (_relList().length) await posReleaseRun();
+      _orderClaimedId = _selectedOrder.id; _orderAt = _srvIso();   /* قبل الطلب: إذا ضاع الردّ منعرف شو نرجّع */
+      const oc = await claimOrder(_orderClaimedId, _orderAt);
       if (oc === 'taken') {
+        _orderClaimedId = null;
         hideLoad();
         showToast('⛔ هذا الأوردر ارتبط للتو بفاتورة أخرى — حدّث قائمة الأوردرات واختر غيره. لم تُحفظ فاتورة', 'err');
         return;
       }
       if (oc !== 'ok') throw new Error('تعذّر قفل الأوردر: ' + oc);
-      _orderClaimedId = _selectedOrder.id;
     }
     if (_couponCode && _activeCoupon && _couponDisc > 0 && !_linkedOrderDiscount) {
-      const cl = await claimCoupon(_couponCode);
+      if (_relList().length) await posReleaseRun();
+      _claimedCode = _couponCode; _couponAt = _srvIso();
+      const cl = await claimCoupon(_couponCode, _couponAt);
       if (cl === 'used') {
+        if (_orderClaimedId != null) await posRelease('order', _orderClaimedId, _orderAt);   /* الأوردر انحجز قبل الكوبون */
         _activeCoupon = null;
         const _ce = document.getElementById('couponCode'); if (_ce) _ce.value = '';
         const _cs = document.getElementById('couponStatus'); if (_cs) { _cs.style.display = 'none'; _cs.textContent = ''; }
@@ -11270,14 +11305,14 @@ async function _saveAndFinishInner() {
         return;
       }
       if (cl !== 'ok') throw new Error('تعذّر حجز الكوبون: ' + cl);
-      _couponClaimed = true; _claimedCode = _couponCode; _progress.couponDone = true;
+      _couponClaimed = true; _progress.couponDone = true;
     }
     /* (ADMIN-Y12) الصرف قبل الإدراج — فشل ⇒ ولا فاتورة */
     if (_vch) {
       _vchDone = await GMTVoucher.saleSpend(_vch, _saleRef, currentUser?.display_name || '');
       if (!_vchDone.ok) {
-        if (_couponClaimed) { try { await releaseCoupon(_claimedCode); } catch (_) {} }
-        if (_orderClaimedId != null) { try { await releaseOrder(_orderClaimedId); } catch (_) {} }
+        if (_couponClaimed) await posRelease('coupon', _claimedCode, _couponAt);
+        if (_orderClaimedId != null) await posRelease('order', _orderClaimedId, _orderAt);
         hideLoad(); showToast('🎫 ' + _vchDone.msg + ' — ما انحفظت الفاتورة', 'err');
         GMTVoucher.saleClear(); return;
       }
@@ -11564,8 +11599,10 @@ ${escH(offerShortageNote)}
   } catch(e) {
     hideLoad();
     /* فشل قبل إنشاء الفاتورة وقد حُجز الكوبون ⇒ يُحرَّر كي لا يضيع على الزبون (والنسخة الأوفلاين تحجزه عند المزامنة) */
-    if (_couponClaimed && !_invoiceCreated) { try { await releaseCoupon(_claimedCode); } catch (_) {} }
-    if (_orderClaimedId != null && !_invoiceCreated) { try { await releaseOrder(_orderClaimedId); } catch (_) {} }
+    /* (POS-F63) النت انقطع والفاتورة رايحة للمزامنة ⇒ الحجز المؤكّد بيضلّ إلها (كان بينفكّ وهي معلّمة «الكوبون خلص» ⇒ الكوبون بينصرف مرّتين) */
+    const _toSync = !!_offlinePack && (!navigator.onLine || /fetch|network|Failed|timeout|abort|Load failed/i.test(String(e.message)));
+    if (_couponAt && !_invoiceCreated && !(_toSync && _couponClaimed)) await posRelease('coupon', _claimedCode, _couponAt);
+    if (_orderClaimedId != null && !_invoiceCreated && !_toSync) await posRelease('order', _orderClaimedId, _orderAt);
     /* (ADMIN-Y12) ما انكتبت فاتورة بهالقسيمة ⇒ يرجع رصيدها · (انقطاع ⇒ الفاتورة بتنحفظ للمزامنة والصرف بيضلّ) */
     if (_vchDone && _vchDone.ok && (e.resumeInvoice || (!_invoiceCreated && navigator.onLine && !/fetch|network|Failed|timeout|abort|Load failed/i.test(String(e.message))))) {
       try { const u = await _vchDone.undo(); if (!u || !u.ok) throw 0; } catch (_) { showToast('⚠️ رصيد القسيمة انخصم وما رجع — خبّر الإدارة (' + _vch.code + ' · ' + _vch.amount + '$)', 'err'); }
@@ -13983,7 +14020,10 @@ async function _syncPendingInner() {
       const notes = [];
       // ١) الكوبون: حجزٌ ذرّي (قد يكون استُهلك أثناء الانقطاع — البيع تمّ فعلاً فتُسجَّل الفاتورة وتُوسَم للمراجعة)
       if (inv.couponCode && !P.couponDone) {
-        const cl = await claimCoupon(inv.couponCode);
+        if (_relList().length) await posReleaseRun();
+        if (_relList().some(x => x.k === 'coupon' && x.id === String(inv.couponCode))) throw new Error('الكوبون ' + inv.couponCode + ' لسّا عم يرجع');
+        if (!P.couponAt) { P.couponAt = _srvIso(); await persist(); }
+        const cl = await claimCoupon(inv.couponCode, P.couponAt);
         if (cl === 'used') { notes.push('الكوبون ' + inv.couponCode + ' كان قد استُهلك قبل المزامنة'); P.couponDone = true; }
         else if (cl === 'ok') P.couponDone = true;
         else throw new Error('تعذّر حجز الكوبون: ' + cl);
@@ -14186,14 +14226,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2829"></script>
+<script src="gmt-pwa.js?v=20261215b2862"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b2782"></script>
+<script src="gmt-brain-load.js?v=20261215b2862"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2829"></script>
+<script src="gmt-whatsnew.js?v=20261215b2862"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
