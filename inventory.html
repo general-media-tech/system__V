@@ -2329,7 +2329,7 @@ body.inv-stats-open #branch-filter-row{display:none !important}   /* (TASK-A0593
   <script src="gmt-modal.js?v=20261215b1565" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-oplog.js?v=20261215b2469" defer></script>
-  <script src="gmt-stock.js?v=20261215b785" defer></script>
+  <script src="gmt-stock.js?v=20261215b785" defer></script><script src="gmt-center.js?v=20261215b2599" defer></script>
   <script src="gmt-offline-ops.js?v=20261215b1996" defer></script><!-- (INV-F79) تعديل الكمّيات بلا إنترنت -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-notify.js?v=20261215b2537" defer></script>
@@ -4101,6 +4101,7 @@ window.pm2Sync=pm2Sync;
       <div id="st-summary-section" style="display:none;">
         <label style="font-size:11px;font-weight:800;color:var(--text2);display:block;margin-bottom:6px;">📦 المنتجات المختارة</label>
         <div id="st-selected-list"></div>
+        <div id="st-center-box"></div><!-- (CEN-Y01) أسعار المركز المعتمد — فاضية إذا الوجهة نقطة عاديّة -->
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px;background:var(--surface2);border-radius:10px;padding:10px;font-size:12px;font-weight:700;">
           <div>القطع: <span id="st-total-qty">0</span></div>
           <div>التكلفة: <span id="st-total-cost">$0.00</span></div>
@@ -14678,6 +14679,7 @@ function onStBranchChange() {
         it.maxAvail = (p ? (Number(p[stState.fromBranch]) || 0) : 0) + (stState.fromBranch === stState.editingFrom ? (Number(it.oldQty) || 0) : 0); });
       try { renderStSelectedList(); recalcStSummary(); } catch (_) {}
     }
+    try { recalcStSummary(); } catch (_) {}   /* (CEN-Y01) تغيّرت الوجهة ⇐ خانات سعر المركز */
     renderStProductSearch();
     try{ stApplyPending(); }catch(e){}     // (٦ ت١) منتجاتٌ محدّدة من المجموعات/الجماعي بانتظار الفرعين
     try{ stSuggestMissing(); }catch(e){}   // 💡 [T13] اقتراح الغائب عن الوجهة
@@ -15171,6 +15173,7 @@ function renderStSelectedList() {
 }
 
 function recalcStSummary() {
+  try { window.GMTCenter && GMTCenter.form(document.getElementById('st-center-box'), stState, stSaveDraft); } catch (_) {}   /* (CEN-Y01) سعرنا عالمركز */
   const items = Object.values(stState.items);
   let totalQty = 0, totalCost = 0, totalSale = 0;
   items.forEach(it => {
@@ -15225,6 +15228,11 @@ async function _saveStockTransferInner() {
                      ' — احذفها من الفاتورة', 'error');
   }
 
+  /* (CEN-Y01 · المالك 2811) الوجهة مركز معتمد ⇐ كلّ قطعة لازم سعرها قبل الحفظ */
+  const _cenErr = window.GMTCenter ? await GMTCenter.formCheck(stState) : '';
+  if (_cenErr) return showToast('⚠ ' + _cenErr, 'error');
+  const _cenSt = JSON.parse(JSON.stringify(stState));
+
   stCreatorName = creator;
   try { localStorage.setItem('gmt_st_creator_name', creator); } catch (e) {}
 
@@ -15239,6 +15247,7 @@ async function _saveStockTransferInner() {
       title: (document.getElementById('st-title')?.value||'').trim() || null });
     hideLoading();
     if (!_ed.ok) { if (_ed.stuck) { try { await loadStockTransfers(); await loadProducts(); } catch (_) {} } return GMTAsk.alert((_ed.stuck ? '⚠️ ' : '⛔ ما انحفظ التعديل: ') + (_ed.error || '؟')); }
+    if (window.GMTCenter) await GMTCenter.formSave(stState.editingId, _cenSt);
     try { stLogMove(stState.editingId, stState.editingNo, 'edit', 'عُدّلت بمكانها (' + _ed.moves + ' حركة)'); } catch (_) {}
     try { localStorage.removeItem(ST_DRAFT_KEY); stDraftBadge(); } catch (e) {}
     if (_ed.rowErr && _ed.rowErr.length) showToast('⚠️ المخزون تعدّل صح، بس بنود ما انكتبت: ' + _ed.rowErr.slice(0, 3).join('، '), 'error');
@@ -15294,6 +15303,7 @@ async function _saveStockTransferInner() {
     });
     if (!_ct.ok) { hideLoading(); return showToast(_ct.error || 'فشل إنشاء الفاتورة', 'error'); }
     const transfer = _ct.transfer;
+    if (window.GMTCenter) await GMTCenter.formSave(transfer.id, _cenSt);
     try { localStorage.removeItem(ST_DRAFT_KEY); stDraftBadge(); } catch (e) {}   // الفاتورة وُجدت: المسوّدة لا تُستأنف
     if (_ct.colsMissing) { try { showToast('ℹ️ قاعدتك بلا أعمدة «المطلوب» — النقل الجزئي معطَّل (كاملٌ أو يفشل). شغّل SQL الأعمدة من «تسوية معلّقة»', 'info'); } catch (_) {} }
     const failedItems = _ct.failedItems, anyFail = failedItems.length > 0;
@@ -16906,13 +16916,13 @@ window.showWelcomeSlidesForce = showWelcomeSlidesForce;
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2598"></script>
+<script src="gmt-pwa.js?v=20261215b2599"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2592"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2598"></script>
+<script src="gmt-whatsnew.js?v=20261215b2599"></script>
 <script src="gmt-store-sync.js?v=20261215b2091" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-fields.js?v=20261215b391"></script>
