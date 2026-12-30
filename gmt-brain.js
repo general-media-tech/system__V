@@ -268,6 +268,30 @@
     var sum = L.reduce(function (a, v) { return a + Number(v.balance || 0); }, 0), usd = function (n) { return Math.round(Number(n || 0) * 100) / 100 + '$'; };
     return '🎫 <b>الرصيد المتاح: ' + usd(sum) + '</b>' + L.map(function (v) { return '<br>• ' + esc(v.code) + (v.name ? ' — ' + esc(v.name) : '') + ': ' + usd(v.balance); }).join('');
   }
+  /* (6ت · طلب I) «المركز المعتمد»: قراءة بس — العقل بيفتح شاشته والأرقام بتنحسب هنيك (GMTCenter.statement). لا تسعير ولا حفظ */
+  async function centerQ(text) {
+    var t = String(text || '').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652ـ]/g, '');
+    if (/(?:^|\s)(?:و)?(?:سجل|ادفع|دفعت|دفعنا|اضف|ضيف|حط|سعر(?:لي)?\s|حول)(?=\s|$)/.test(t)) return null;
+    var mine = /حساب(?:ي|نا)\s+(?:مع|عند)\s+(?:ال)?ادار[ةه]|(?:باقي|ضل)\s+(?:علي|علينا)\s+(?:لل|ل)(?:ال)?ادار[ةه]/.test(t);
+    var cen = /(?:مركز|مراكز)\s+(?:ال)?معتمد|(?:^|\s)(?:ب)?(?:ال)?مراكز(?=\s|$|؟)|(?:^|\s)(?:عند|علي|على|ربح|حساب|كشف|بضاع[ةه])\s+(?:ال)?مركز(?=\s|$|؟)|(?:^|\s)(?:عند|علي|على)\s+(?:ال)?مراكز/.test(t) && !/(?:مركز|مراكز)\s+(?:ال)?(?:قياد|صيان|نشر|شحن|تسليم|مدين)/.test(t);
+    if (!mine && !cen) return null;
+    var C = await lazy('gmt-center.js?v=20261215b2579', 'GMTCenter'); if (!C) return 'ما قدرت أحمّل «المركز المعتمد» — جرّب كمان شوي.';
+    var btn = function (k, label) { return '<br><button type="button" data-bcen="' + k + '" style="margin-top:8px;min-height:44px;border:0;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;background:#1f348f;color:#fff;cursor:pointer">' + label + '</button>'; };
+    if (mine || !isAdm()) {
+      if (C.on && C.on()) return 'حسابك مع الإدارة (الباقي وبضاعتك ومبيعاتك) بهالشاشة:' + btn('mine', 'افتح «حسابي مع الإدارة»');
+      return mine ? 'هالنقطة مو «مركز معتمد»، أو الكشف بيتفتح من نقطة البيع نفسها.' : '🔒 حسابات المراكز للإدارة بس.';
+    }
+    var n = -1;
+    try {
+      var D = global.GMT_DB.MAIN, r = await global.fetch(D.url + '/rest/v1/rpc/gmt_center', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_op: 'list', p: {} }) });
+      if (r.ok) { var j = await r.json(); if (Array.isArray(j)) n = j.length; }
+    } catch (_) {}
+    return (n === 0 ? 'ما في مراكز معتمدة لسّا — بتنضاف من نفس الشاشة.' : (n > 0 ? 'عندك ' + n + ' مركز معتمد. ' : '') + 'الباقي والمتأخّر أكتر من أسبوع والبضاعة والربح بشاشة المراكز:') + btn('admin', 'افتح المراكز المعتمدة');
+  }
+  if (global.document) global.document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-bcen]'); if (!b || !global.GMTCenter) return;
+    e.preventDefault(); global.GMTCenter[b.getAttribute('data-bcen') === 'mine' ? 'mine' : 'admin']();
+  }, true);
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2277,6 +2301,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     }
     if (!/^__LLM__/.test(question)) {
       try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'local'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
+      try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
       try { var bz = await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
