@@ -22,7 +22,7 @@
     m = /(\d{1,2}-\d{1,2}-\d{4}#\d+)/.exec(t); if (m) return { k: 'order', v: m[1] };
     if (/(اوردر|طلبيه|طلب|شحنه)( |$)/.test(n)) { m = /(?:SAT)?\d{5,}/i.exec(t); if (m) return { k: 'order', v: m[0] }; }
     var rest = n.replace(/(من )?(ال)?بدايه (لل|الي ال|ل)نهايه|من اوله?ا? لا?اخره?ا?/g, ' ').replace(/شو صار (ب|مع )/, ' ').replace(ASK, ' ').replace(/(^| )(شو|هي|هو|لي|يا|عقل|عطيني|اعطيني|هات|من|لحد|هلق|كامله|كامل|القطعه|قطعه|المنتج|منتج|سيريال|ايمي|رقم|كل|عن)(?= |$)/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!rest || rest.length < 2) return null; var one = rest.replace(/ /g, '');
+    if (!rest || rest.length < 2 || /^(ال)?(اوردر|طلبيه|طلب)( |$)/.test(rest)) return null; var one = rest.replace(/ /g, '');   /* «شو صار بطلب أحمد» أوردر مو منتج */
     if (/^[a-z0-9-]{8,}$/i.test(one) && /\d{4}/.test(one)) return { k: 'serial', v: one.toUpperCase(), name: rest };
     return { k: 'product', v: rest };
   }
