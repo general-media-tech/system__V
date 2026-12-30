@@ -2981,6 +2981,8 @@ function sbHeaders() {
 // الأساس يبقى «الهامش فوق سعر الجملة» (قرار المالك).
 let COMMISSION_RATE = 0.65;   /* (seq 2457 · المالك) 65٪ لنقطة البيع · 35٪ للشركة */
 function centerOn() { return !!(window.GMTCenter && GMTCenter.on()); }   /* (CEN-Y01) مركز معتمد ⇐ الفرق كلّه إله فوق سعرنا، وبلا جبر · النقطة العاديّة ما بيتغيّر عليها شي */
+/* (CEN-Y07) المركز باع بسعرنا أو تحته: بلا مراجعة ولا «جملة» — بس قدّيش عليه */
+function posCenHint(price, ws, qty) { const d = Math.round((ws - price) * qty * 100) / 100; return `<div class="pt-ws-hint warn" style="grid-column:1/-1;background:#fff7ed;border-color:#f97316;color:#9a3412;">${d > 0 ? 'أقلّ من سعرنا عليك، والفرق $' + d.toFixed(2) + ' عليك' : 'بنفس سعرنا عليك، فما إلك ربح فيها'}</div>`; }
 function posWs(i) { return centerOn() ? GMTCenter.base([i])[0] : Number(i.prod.wholesale_price) || 0; }
 function commissionRate() {
   if (centerOn()) return 1;
@@ -9481,7 +9483,7 @@ function renderCart() {
         <div class="pt-ws-hint" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;">
           البيع ممنوع — السعر ($${price.toFixed(2)}) أقل من أو يساوي الحدّ الأدنى للبيع ($${netCost.toFixed(2)})
         </div>` : ''}
-      ${warnNoCommission ? `
+      ${warnNoCommission && centerOn() ? posCenHint(price, wholesale, item.qty) : warnNoCommission ? `
         <div class="pt-ws-hint warn" style="background:#fff7ed;border-color:#f97316;color:#9a3412;">
           أنت تبيع بدون ربح لك — السعر أقل من سعر الجملة ($${wholesale.toFixed(2)})<br>
           <span style="font-size:11px;font-weight:700;line-height:1.5;">
@@ -9542,6 +9544,8 @@ function updPriceCart(id, v) {
     }
     if (atNet) {
       hintEl.innerHTML = `<div class="pt-ws-hint" style="grid-column:1/-1;background:#fef2f2;border-color:#fca5a5;color:#991b1b;font-weight:900;">🚫 السعر المدخل غير مسموح — يرجى رفع السعر</div>`;
+    } else if (atWS && centerOn()) {
+      hintEl.innerHTML = posCenHint(raw, wholesale, cart[id].qty);
     } else if (atWS) {
       hintEl.innerHTML = `<div class="pt-ws-hint warn" style="grid-column:1/-1;background:#fff7ed;border-color:#f97316;color:#9a3412;">⚠️ تحذير: سعر البيع أقل من أو يساوي سعر الجملة<br><span style="font-size:11px;font-weight:700;line-height:1.5;">• هذه العملية ستدخل مراجعة إدارية<br>• الإدارة قد لا تتحمل فرق التكلفة<br>• قد يُحتسب عليك مبلغ سالب من ربحك<br>• قد تُخصم الفروقات من رصيدك</span></div>`;
     } else if (comm > 0) {
@@ -9715,7 +9719,7 @@ function validateCheckout() {
       if(_cb){_cb.disabled=false;_cb.innerHTML='✅ تأكيد';}
       hideLoad(); return;
     }
-    const _nc = Number(item.prod.net_cost) || 0;
+    const _nc = centerOn() ? 0 : Number(item.prod.net_cost) || 0;   /* (CEN-Y07 · 2811 · 2812) المركز حرّ بسعره، والحدّ الأدنى رقم إلنا وما بيبيّن له */
     if (!(saleType === 'آجل (شحن)' && _orderMode === 'existing' && _selectedOrder) && _nc > 0 && item.price <= _nc) {
       const _sb=document.getElementById('btn-save-invoice');
       const _cb=document.getElementById('btn-confirm-save');
@@ -9748,7 +9752,8 @@ function renderInvItemsRows() {
   const isSyp = invoiceCurrency === 'syp';
   rowsEl.innerHTML = items.map(item => {
     const ws        = Number(item.prod.wholesale_price) || 0;
-    const cost      = Number(item.prod.cost_price) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
+    const _cen      = centerOn(), _gd = _cen ? GMTCenter.guide(item.prod.id) : 0;   /* (CEN-Y07 · المالك 2812 «مخفية عنه») */
+    const cost      = _cen ? 0 : Number(item.prod.cost_price) || 0;   /* (TASK-A0594 · المالك seq A1147) الكلفة = cost_price (الشراء + التكاليف الموزّعة) — net_cost هو «الحدّ الأدنى للبيع» لا الكلفة */
     const isBelowWs = ws > 0 && item.price <= ws;
     const isBelowCost = cost > 0 && item.price < cost;
     const lineTotal = isSyp
@@ -9778,7 +9783,7 @@ function renderInvItemsRows() {
               ${posSerialLine(item)}
               ${isBelowCost
                 ? '<div style="font-size:10px;color:#991b1b;font-weight:800;margin-top:2px;">⛔ تحت الكلفة</div>'
-                : (isBelowWs ? '<div style="font-size:10px;color:#b45309;font-weight:800;margin-top:2px;">⚠️ تحت سعر الجملة</div>' : '')}
+                : (isBelowWs ? '<div style="font-size:10px;color:#b45309;font-weight:800;margin-top:2px;">' + (_cen ? '⚠️ مو فوق سعرنا عليك' : '⚠️ تحت سعر الجملة') + '</div>' : '')}
             </div>
             <div style="font-size:14px;font-weight:900;color:var(--text,#0f172a);white-space:nowrap;direction:ltr;unicode-bidi:isolate;">${lineTotal}</div>
           </div>
@@ -9787,7 +9792,8 @@ function renderInvItemsRows() {
 
       ${(cost > 0 || ws > 0) ? `<div style="display:flex;gap:14px;margin:9px 0 5px;padding-inline-start:62px;font-size:10.5px;font-weight:700;color:var(--text3,#526077);">
         ${cost > 0 ? `<span>الكلفة <b style="color:var(--text2,#334155);direction:ltr;unicode-bidi:isolate;">$${cost.toFixed(2)}</b></span>` : ''}
-        ${ws   > 0 ? `<span>الجملة <b style="color:var(--text2,#334155);direction:ltr;unicode-bidi:isolate;">$${ws.toFixed(2)}</b></span>` : ''}
+        ${_gd  > 0 ? `<span>الاسترشادي <b style="color:var(--text2,#334155);direction:ltr;unicode-bidi:isolate;">$${_gd.toFixed(2)}</b></span>` : ''}
+        ${ws   > 0 ? `<span>${_cen ? 'سعرنا عليك' : 'الجملة'} <b style="color:var(--text2,#334155);direction:ltr;unicode-bidi:isolate;">$${ws.toFixed(2)}</b></span>` : ''}
       </div>` : '<div style="height:6px"></div>'}
 
       <div style="display:flex;align-items:center;gap:8px;padding-inline-start:62px;flex-wrap:wrap;">
@@ -10966,7 +10972,7 @@ async function _saveAndFinishInner() {
       const _g = gmtPriceGuard(item.prod, item.price);
       if (!_g.allowed) { showToast(`${item.prod.name}: ${_g.reason}`, 'err'); return; }
     }
-    const _nc = Number(item.prod.net_cost) || 0;
+    const _nc = centerOn() ? 0 : Number(item.prod.net_cost) || 0;   /* (CEN-Y07 · 2811 · 2812) المركز حرّ بسعره، والحدّ الأدنى رقم إلنا وما بيبيّن له */
     if (!(saleType === 'آجل (شحن)' && _orderMode === 'existing' && _selectedOrder) && _nc > 0 && item.price <= _nc) {
       const _sb = document.getElementById('btn-save-invoice');
       const _cb = document.getElementById('btn-confirm-save');
@@ -11057,7 +11063,7 @@ async function _saveAndFinishInner() {
     // فحص البيع أقل من سعر الجملة
     /* السعر الفعلي بعد توزيع الخصم (كوبون/يدوي) — لا بعد خصم الأوردر المربوط (عمولته صفر أصلاً) */
     const _effPrice = (i) => Number(i.price) * itemNetRatio(_ctSave, i);   /* (TASK-A0503) خصم الكوبون على البنود غير المعروضة وحدها */
-    const hasBelowWholesale = items.some(i => {
+    const hasBelowWholesale = !centerOn() && items.some(i => {   /* (2811) المركز بيبيع بالسعر اللي بدّه ⇐ لا مراجعة ولا تنبيه */
       const ws = Number(i.prod.wholesale_price) || 0;
       return ws > 0 && _effPrice(i) <= ws + 1e-9;
     });
@@ -11756,9 +11762,10 @@ function posOfferBodyHTML(p) {
   return h;
 }
 /* (POS-F57 · المالك seq 3008) تفاصيل المنتج: الجملة والأدنى مخفيين لحدّ ما ينكبس الزرّ، وبيرجعوا يختفوا مع كلّ منتج جديد أو لمّا تطلع من التطبيق. السلّة ما بتتأثّر (seq 3009) */
+function posPxLbl(on) { return (on ? 'خبّي ' : 'أظهر ') + (centerOn() ? 'سعرنا عليك' : 'الحدّ الأدنى والجملة'); }
 function posPx(v) {
   const on = document.body.classList.toggle('pos-px', v === undefined ? !document.body.classList.contains('pos-px') : !!v);
-  document.querySelectorAll('[data-px-btn]').forEach(b => { b.textContent = on ? 'خبّي الحدّ الأدنى والجملة' : 'أظهر الحدّ الأدنى والجملة'; b.setAttribute('aria-pressed', String(on)); });
+  document.querySelectorAll('[data-px-btn]').forEach(b => { b.textContent = posPxLbl(on); b.setAttribute('aria-pressed', String(on)); });
 }
 window.posPx = posPx;
 document.addEventListener('visibilitychange', () => { if (document.hidden) posPx(false); });
@@ -11815,14 +11822,14 @@ function openProductDetail(id) {
 
       <div class="pd-prices-row">
         <div class="pd-price-box retail">
-          <div class="pb-label">سعر المستهلك</div>
+          <div class="pb-label">${centerOn() && GMTCenter.guide(p.id) ? 'السعر الاسترشادي' : 'سعر المستهلك'}</div>
           <div class="pb-val">${retail > 0 ? posPriceTxt(retail, p.id) : '—'}</div>
         </div>
         <!-- (seq 2990 · 3008) الجملة والأدنى مخفيين سوا، وزرّ واحد بيظهرهم: سكرين أو زبون جنبه ما بيبيّن غير سعره -->
-        <div class="pd-price-box wholesale" data-px><div class="pb-label">سعر الجملة</div><div class="pb-val">${wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—'}</div></div>
-        ${Number(p.net_cost) > 0 ? `<div class="pd-price-box" data-px data-pd-min><div class="pb-label">الحدّ الأدنى للبيع</div><div class="pb-val">${posPriceTxt(Number(p.net_cost), p.id)}</div></div>` : ''}
+        <div class="pd-price-box wholesale" data-px><div class="pb-label">${centerOn() ? 'سعرنا عليك' : 'سعر الجملة'}</div><div class="pb-val">${wholesale > 0 ? posPriceTxt(wholesale, p.id) : '—'}</div></div>
+        ${!centerOn() && Number(p.net_cost) > 0 ? `<div class="pd-price-box" data-px data-pd-min><div class="pb-label">الحدّ الأدنى للبيع</div><div class="pb-val">${posPriceTxt(Number(p.net_cost), p.id)}</div></div>` : ''}
       </div>
-      <button type="button" class="px-btn" data-px-btn aria-pressed="false" onclick="posPx()">أظهر الحدّ الأدنى والجملة</button>
+      <button type="button" class="px-btn" data-px-btn aria-pressed="false" onclick="posPx()">${posPxLbl(false)}</button>
 
       ${storeUrl
         ? `<div style="display:flex;gap:8px;margin-bottom:10px">
