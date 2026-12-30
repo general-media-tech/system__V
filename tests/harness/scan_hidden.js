@@ -44,7 +44,7 @@ for (const page of pages) {
   const html = read(page);
   const defs = new Set();
   definedIn(html, defs);
-  const srcs = [...html.matchAll(/<script[^>]+src=["']([^"'?#]+)/g)].map(m => m[1]);
+  const srcs = [...html.matchAll(/<script[^>]+src=["']([^"'?#]+)|_lazyJs\('([^'?#]+)/g)].map(m => (m[1] || m[2]).replace(/^lite\//, ''));   /* lite/ نفس الأصل بلا شروحات · _lazyJs بينزل عند الحاجة */
   for (const s of srcs) if (jsDefs[s]) jsDefs[s].forEach(x => defs.add(x));
   /* ids العناصر متاحة كمتغيّرات عامّة في المتصفّح (named access) */
   for (const m of html.matchAll(/\sid=["']([A-Za-z_$][\w$-]*)["']/g)) defs.add(m[1]);

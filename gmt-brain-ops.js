@@ -18,11 +18,11 @@
     { op: 'ask.paid', t: 'دفعت لحدا (شو هي؟)', ready: 1, slots: { as: 'debt.pay | debt.new | expense', person: 'نصّ', amount: 'رقم $' } },
     { op: 'custody', t: 'وديعة / إعارة عند حدا', ready: 1, slots: { kind: 'loan | consign', person: 'نصّ', items: 'نصّ (المنتج بيختاره الإنسان)' } },
     { op: 'eu.parcel', t: 'رسالة شراء أوروبي ملصوقة', ready: 1, slots: { raw: 'نصّ الرسالة' } },
-    { op: 'supplier.pay', t: 'دفعة لمورّد / شحن', ready: 0 }, { op: 'commission', t: 'عمولة موظّف', ready: 0 },
+    { op: 'supplier.pay', t: 'دفعة لمورّد / شحن', ready: 0, go: 1 }, { op: 'commission', t: 'عمولة موظّف', ready: 0, go: 1 },
     { op: 'stock.move', t: 'نقل بضاعة', ready: 1, by: 'gmt-brain-prep' },
     { op: 'quote', t: 'عرض سعر', ready: 1, by: 'gmt-brain-prep' },
-    { op: 'purchase', t: 'فاتورة شراء / شحنة', ready: 0 }, { op: 'price', t: 'تغيير سعر', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج (بيختاره الإنسان)', amount: 'السعر الجديد $' } }, { op: 'adjust', t: 'تسوية جرد', ready: 0 },
-    { op: 'return', t: 'مرتجع / تبديل', ready: 0 }, { op: 'sale', t: 'عملية بيع', ready: 0 }, { op: 'order', t: 'حالة أوردر', ready: 0 }, { op: 'warranty', t: 'صيانة / كفالة', ready: 0 },
+    { op: 'purchase', t: 'فاتورة شراء / شحنة', ready: 0, go: 1 }, { op: 'price', t: 'تغيير سعر', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج (بيختاره الإنسان)', amount: 'السعر الجديد $' } }, { op: 'adjust', t: 'تسوية جرد', ready: 0, go: 1 },
+    { op: 'return', t: 'مرتجع / تبديل', ready: 0, go: 1 }, { op: 'sale', t: 'عملية بيع', ready: 0, go: 1 }, { op: 'order', t: 'حالة أوردر', ready: 0, go: 1 }, { op: 'warranty', t: 'صيانة / كفالة', ready: 0, go: 1 },
     { op: 'repair', t: 'استلام جهاز صيانة', ready: 1, slots: { device: 'نصّ', person: 'نصّ', phone: 'رقم (ما بينحطّ برابط)', problem: 'نصّ' } },
     { op: 'barcode', t: 'باركود الشركة لمنتج', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج', code: '8–14 رقم' } },
     { op: 'serial', t: 'رقم قطعة (سيريال/IMEI)', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج', code: 'الرقم' } },
@@ -88,9 +88,49 @@
   var QUESTION = /^\s*(?:كيف|شلون|شو|قديش|قدي\s|كم|ليش|وين|هل|مين|ايمت|امتى|متى|اي[ةه]?\s)|[؟?]\s*$/;
   var ACT = /^\s*(?:مصروف|مصاريف|مصروفي|مسحوبات)\s|(?:^|\s)(?:اله\s+عندي|الي\s+عند|اعطاني|عطاني|سلفني|داينني|دينني|صار\s+علي[ه]?|مديون|(?:بدو|بده|بدها)\s+مني|بيطلعلي|حولت?\s+لي|حولي|وصلني|وصلتني|بعتلي|كلفني|كلفتني|(?:اخد|اخذ)\s+مني|(?:استلف|تسلف|استقرض)(?=\s)|رجع\s?لي|سدد|بعتولنا|بعتولي|بعتوا\s+(?:لنا|لي)|بعتلنا|بعتتلنا|حولولنا|حولولي|حولوا\s+(?:لنا|لي)|حولتلنا|دزولنا|وصلنا|(?:رجعنا|رجعت)(?:ل(?:هم|و|ه|ها)|\s+ل(?:هم|و)))(?=\s|$)|(?:^|\s)(?:غير|عدل|خلي|حط|سوي|زيد|نزل|صار)\s+سعر(?=\s)|^\s*سعر\s.+\s(?:صار|يصير|خليه)\s|(?:^|\s)و?(?:داينت|دينت|تداينت|طلعت|حطيت|اشتريت|وفيت|سجل(?:لي)?|دفعت|دفعنا|دفعلي|دفعولي|سددت|عطيت|اعطيت|عطينا|سحبت|سحبنا|اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|صرفت|صرفنا|رجعت|رجعنا|استلفت|استدنت|سلفت|دين(?:\s+جديد)?\s+(?:على|علي|ل))/;
   /* فعل ماضي + (مبلغ أو «سجل … دين») ⇒ أمر تسجيل؛ السؤال مو أمر */
+  /* (BRAIN-Y10) العمليات اللي شاشتها هي اللي بتسجّلها: العقل بيلاقي السجلّ وبيفتح الشاشة، ما بيعبّي ولا بيحفظ */
+  var GO = { 'return': ['pos.html', 'افتح نقطة البيع'], sale: ['pos.html', 'افتح نقطة البيع'], warranty: ['orders.html?repairs=1', 'افتح طلبات الصيانة'],
+    order: ['orders.html', 'افتح الأوردرات'], purchase: ['purchase.html', 'افتح المشتريات'], adjust: ['inventory.html?settle=1', 'افتح تسوية الجرد'],
+    'supplier.pay': ['purchase.html?aging=1', 'افتح ديون المورّدين'], commission: ['admin_pos.html', 'افتح إدارة نقطة البيع'] };
+  var STAFF_GO = /^(?:return|sale|warranty)$/;
+  var THING = '(?:كاميرا|كاميره|كمرا|عدس[ةه]|درون|مايك|ستاند|ترايبود|فلاش|بطاري[ةه]|شاحن|منتج|بضاع[ةه]|قطع[ةه]|جهاز)';
+  var NOTWHO = new RegExp('^(?:سجل|سجلي|سجلت|انه|هلق|هلا|ايضا|اليوم|من|شوي|يا|عقل|لو|سمحت|طيب|رجع|رجعت|رجعلي|يرجع|ترجع|مرتجع|تبديل|بدل|بدلت|يبدل|تبدل|بدو|بده|بدها|اعمل|عمل|في|ل|لل|تبع|عند|عن|وين|صار|صارت|شو|مع|صيان[ةه]|بصيان[ةه]|افتح|' + THING + '|كانون|نيكون|سوني|فوجي|غودوكس|dji|افاتا|ميني|نيو|هيرو|اوسمو|بوكيت)$', 'i');
+  function goName(c) {
+    var out = [];
+    c.replace(/[؟?]/g, ' ').split(/\s+/).forEach(function (w) {
+      var bare = w.replace(/^و?(?:بال|لل|ال)/, '');
+      if (!w || /[\d$]/.test(w) || NOTWHO.test(w) || NOTWHO.test(bare) || out.length > 1) return;
+      if (!out.length && /^(?:ال|بال|لل)/.test(w)) return;
+      out.push(!out.length && w.charAt(0) === 'ل' && w.length > 3 ? w.slice(1) : w);
+    });
+    return out.join(' ');
+  }
+  function goIn(c) {
+    if (/دولار|\$|مصاري|دين|اعار[ةه]|امان[ةه]|وديع[ةه]/.test(c)) return null;
+    if (/(?:^|\s)(?:وين(?:\s+صارت?)?|شو\s+صار\s+ب)\s*(?:جهاز|صيان[ةه](?:\s+جهاز)?)\s+(?!ال)\S/.test(c) && !/مستودع|قارئ|باركود|طابع|كاشير/.test(c)) {
+      var wn = goName(c); return wn ? { op: 'warranty', text: c, name: wn } : null;
+    }
+    if (QUESTION.test(c)) return null;
+    if (/تسوي[ةه]\s*(?:ال)?جرد/.test(c) && /(?:^|\s)(?:سجل|اعمل|سوي|ابدا|بدي|بدنا)(?=\s|$)/.test(c)) return { op: 'adjust', text: c };
+    if (/تقرير|قائم[ةه]|لائح[ةه]|اعرض|فرجيني|ورجيني|جدول|احصا|(?:^|\s)كم\s/.test(c)) return null;
+    if (!/(?:^|\s)(?:رجع|رجعت|يرجع|ترجع|بدل|بدلت|يبدل|تبدل|تبديل|مرتجع)(?=\s|$)/.test(c)) return null;
+    if (!new RegExp('(?:^|\\s)(?:ال)?' + THING + '(?=\\s|$)').test(c) && !/(?:^|\s)(?:مرتجع|تبديل)(?=\s|$)/.test(c)) return null;
+    var n = goName(c); return n ? { op: 'return', text: c, name: n } : null;
+  }
+  function goCard(o) {
+    var def = CATALOG.filter(function (c) { return c.op === o.op; })[0], to = GO[o.op];
+    var found = (o.invoices || []).map(function (x) {
+      return '<div style="margin-top:6px;font-size:13px">🧾 ' + H(x.inv_number || x.id) + ' · <b>' + H(x.customer_name || '') + '</b> · ' + Number(x.total || 0) + '$ · ' + H(String(x.created_at || '').slice(0, 10)) +
+        ' <a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '" style="font-weight:900;color:#1f348f">افتح الفاتورة</a></div>';
+    }).join('');
+    return '<div data-bop-go="' + H(o.op) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b>' + (o.name ? ' — ' + H(o.name) : '') +
+      (found || (o.invoices ? '<div style="color:#b45309;font-size:12.5px;margin-top:4px">ما لقيت فاتورة بهالاسم — دوّر برقم الفاتورة أو الهاتف.</div>' : '')) +
+      '<br><a href="' + to[0] + '" style="' + BTN + '">' + to[1] + '</a><div style="font-size:11px;color:#64748b;margin-top:4px">ما بيتسجّل شي من هون · «' + H(o.text) + '»</div></div>';
+  }
   function isCommand(text) {
     var t = clean(String(text).replace(TRY, ''));
     if (isEu(String(text))) return true;
+    if (split(t).some(function (c) { return goIn(c); })) return true;
     if (/سعر\s+(?:ال)?(?:صرف|دولار)(?=\s|$)/.test(t)) return false;
     if (!QUESTION.test(t) && EXPLIST.test(t) && amountOf(t)) return true;
     if (!QUESTION.test(t) && (SALE.test(t) || /(?:^|\s)سجل(?:لي)?(?=\s).*مرتجع/.test(t) || /مرتجع.*(?:^|\s)سجل(?:ه|و)?(?=\s|$)/.test(t))) return true;
@@ -215,6 +255,7 @@
     var rp = codeOp(c) || stockOp(c) || repairIn(c) || voucher(c); if (rp) return rp;
     var cu = custody(c, brs); if (cu) return cu;
     var pr = priceOp(c); if (pr) return pr;
+    var go = goIn(c); if (go) return go;
     for (var i = 0; i < LATER.length; i++) if (LATER[i][1].test(c) && !/دين/.test(c)) return { op: LATER[i][0], text: c };
 
     var paid = /(?:^|\s)و?(?:دفعت|دفعنا|سددت|عطيت|اعطيت|عطينا)/.test(c), got = /(?:^|\s)و?(?:اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|دفعلي|دفعولي)/.test(c);
@@ -404,6 +445,7 @@
   var TRY = /^\s*(?:جر[ّ]?ب|تجربة|تجربه|وضع التجربة)(?:\s*[:：،\-]\s*|\s+)/;
   function card(o, warn, dry) {
     var def = CATALOG.filter(function (c) { return c.op === o.op; })[0];
+    if (def.go && GO[o.op]) return goCard(o);
     if (!def.ready && o.op !== 'branch.pay') return '<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b> — لسّا ما بقدر أعبّيها، سجّلها من ' + (o.op === 'sale' || o.op === 'return' ? 'نقطة البيع <a href="pos.html" style="font-weight:900;color:#1f348f">(افتحها)</a>.' : 'شاشتها.') + '<br><small style="color:#64748b">' + H(o.text) + '</small></div>';
     var foot = !dry && o.op === 'serial' ? '<button type="button" data-bop-serial style="' + IN + ';margin-top:8px;background:#1f348f;color:#fff">افتح إضافة الأرقام</button>' : !dry && o.op === 'repair' ? '<button type="button" data-bop-repair style="' + IN + ';margin-top:8px;background:#1f348f;color:#fff">افتح استلام الصيانة</button>' : dry ? '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-bop-ok style="' + IN + ';background:#f0fdf4">✓ فهمت صح</button><button type="button" data-bop-bad style="' + IN + ';background:#fef2f2">✗ غلط</button></div>' : '<a data-bop-go href="#" style="' + BTN + '"></a>';
     return '<div data-bop-card="' + H(o.op) + '" data-heard="' + H(o.heard || o.person || '') + '" data-cur="' + H(o.currency || '') + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + TITLE[o.op] + '</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + body(o).join('') + '</div>' +
@@ -486,11 +528,12 @@
     var dry = TRY.test(text); if (dry) text = text.replace(TRY, '');
     BRS = await io.branches() || [];
     var p = plan(text, BRS); if (!p.ops.length) return null;
-    if (!io.admin) return '🔒 تسجيل المصاري للإدارة.';
+    if (!io.admin && !p.ops.every(function (x) { return STAFF_GO.test(x.op); })) return '🔒 تسجيل المصاري للإدارة.';
     var cards = [], A = aliases();
     for (var i = 0; i < p.ops.length; i++) {
       var o = p.ops[i], warn = '', real = o.person && A[norm(o.person).trim()];
       if (real) { o.heard = o.person; o.person = real; }
+      if (o.op === 'return' && o.name && io.admin && io.invoices) try { o.invoices = await io.invoices(o.name) || []; } catch (_) {}
       if (o.op === 'eu.parcel' && io.parse) try { o.parsed = await io.parse(o.raw) || null; } catch (_) {}
       if (/^(price|barcode|serial|stock)$/.test(o.op) && io.find && o.product) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
       if (!dry && io.recent && Number(o.amount) > 0) try { warn = await io.recent(o) || ''; } catch (_) {}

@@ -185,6 +185,8 @@
     var t = v instanceof Date ? v.getTime() : Date.parse(s);
     return isNaN(t) ? s.slice(0, 10) : new Date(t + 3 * 36e5).toISOString().slice(0, 10);
   }
+  /* (ACC-F33) شهر الحركة = شهر دمشق: مصروف الساعة ١ الصبح أوّل الشهر كان ينحسب على الشهر (أو السنة) اللي قبله بحساب المالك */
+  function ymOf(v) { return localYMD(v).slice(0, 7); }
   function inRange(dateStr, range) {
     if (!range || (!range.ym && !range.from && !range.to)) return true;
     var s = String(dateStr || '');
@@ -260,19 +262,19 @@
     /* (A1200) ضخّ/سحب المالك المسجّل صراحةً (gmt_fin_moves) */
     (ctx.finMoves || []).forEach(function (f) {
       if (!f || f.voided || (f.kind !== 'owner_in' && f.kind !== 'owner_out')) return;
-      var ym = String(f.at || f.created_at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = num(f.amount);
+      var ym = ymOf(f.at || f.created_at) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = num(f.amount);
       if (f.kind === 'owner_in') { m.funded += a; T.funded += a; } else { m.drawings += a; T.drawings += a; if (classify(f).nature === 'owner_settlement') T.settlements += a; }   /* settlements = جزء من السحوبات (للعرض) */
     });
     var srcOf = sourcesOf(ctx.expenses);
     ledgerAll(ctx.expenses).forEach(function (e) {
       if (!e || !e.approved || e.voided) return;
-      var ym = String(e.created_at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = usd(e);
+      var ym = ymOf(e.created_at) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }), a = usd(e);
       var fs = srcOf(e);
       if (fs === 'owner') { m.funded += a; T.funded += a; }
       else if (fs === 'unknown') { m.unknown += a; T.unknown += a; }
       else if (!poInfo(e) && isDrawing(e)) { m.drawings += a; T.drawings += a; }
     });
-    drawerDraws(ctx).forEach(function (d) { var ym = String(d.at || '').slice(0, 7) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }); m.drawings += d.amount; T.drawings += d.amount; });
+    drawerDraws(ctx).forEach(function (d) { var ym = ymOf(d.at) || '—', m = M[ym] || (M[ym] = { ym: ym, funded: 0, drawings: 0, unknown: 0 }); m.drawings += d.amount; T.drawings += d.amount; });
     var months = Object.keys(M).sort().reverse().map(function (k) { var x = M[k]; return { ym: x.ym, funded: r2(x.funded), drawings: r2(x.drawings), unknown: r2(x.unknown), net: r2(x.funded - x.drawings) }; })
       .filter(function (x) { return x.funded || x.drawings || x.unknown; });
     return { months: months, funded: r2(T.funded), drawings: r2(T.drawings), unknown: r2(T.unknown), settlements: r2(T.settlements), net: r2(T.funded - T.drawings) };
@@ -345,21 +347,21 @@
     var add = function (ym, f, a) { var m = M[ym] || (M[ym] = { ym: ym, deposits: 0, paidPurchases: 0, paidSubs: 0, paidOps: 0, drawings: 0, settlements: 0, unknown: 0 }); m[f] += a; T[f] += a; };
     var counted = [];   /* قيود انعدّت من حركة ضخّها المربوطة */
     (ctx.finMoves || []).forEach(function (f) {
-      if (!f || f.voided) return; var c = classify(f), ym = String(f.at || f.created_at || '').slice(0, 7) || '—', a = num(f.amount);
+      if (!f || f.voided) return; var c = classify(f), ym = ymOf(f.at || f.created_at) || '—', a = num(f.amount);
       var lk = c.nature === 'owner_in' ? pocketLink(f, ctx) : null;
       if (lk) { add(ym, lk.field, a); if (lk.dup) counted.push(lk.dup); }
       else if (c.nature === 'owner_in') add(ym, 'deposits', a); else if (c.nature === 'personal_draw') add(ym, 'drawings', a); else if (c.nature === 'owner_settlement') add(ym, 'settlements', a);
     });
     ledgerAll(ctx.expenses).forEach(function (e) {
       if (!e || !e.approved || e.voided) return;
-      var c = classify(e), ym = String(e.created_at || '').slice(0, 7) || '—', a = usd(e);
+      var c = classify(e), ym = ymOf(e.created_at) || '—', a = usd(e);
       if (c.nature === 'personal_draw') { add(ym, 'drawings', a); return; }
       if (c.nature === 'owner_settlement') { add(ym, 'settlements', a); return; }
       if (c.paidBy === 'unknown') { add(ym, 'unknown', a); return; }
       if (counted.indexOf(e) >= 0) return;
       if (c.paidBy === 'owner') add(ym, c.nature === 'purchase' ? 'paidPurchases' : c.nature === 'subscription' ? 'paidSubs' : 'paidOps', a);
     });
-    drawerDraws(ctx).forEach(function (d) { add(String(d.at || '').slice(0, 7) || '—', 'drawings', d.amount); });
+    drawerDraws(ctx).forEach(function (d) { add(ymOf(d.at) || '—', 'drawings', d.amount); });
     var fin = function (x) { var paid = x.paidPurchases + x.paidSubs + x.paidOps, net = x.deposits + paid - x.drawings;
       return { ym: x.ym, deposits: r2(x.deposits), paidPurchases: r2(x.paidPurchases), paidSubs: r2(x.paidSubs), paidOps: r2(x.paidOps), drawings: r2(x.drawings), settlements: r2(x.settlements), unknown: r2(x.unknown),
                netInjected: r2(net),

@@ -46,7 +46,7 @@ const PARTIAL = '*اعلام تحميل بحري جزئي في مستودعات�
   /* المرحلة التالية بكبسة ⇐ تاريخ اليوم */
   await pg.evaluate(() => document.querySelectorAll('[data-ship-more]').forEach(d => d.open = true)); await pg.click('[data-ship-st="syria"]'); await sleep(700);
   d = await H.call('/__dump', undefined, 'GET'); S = d.gmt_po_shipments[0];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = await pg.evaluate(() => GMTClock.today());   /* يوم دمشق — UTC بيفشل بعد نصّ الليل */
   ok(S.status === 'syria' && S.stage_dates.syria === today, '«🇸🇾 وصلت سوريا» بتاريخ اليوم');
   /* «دخلت مستودعنا» ⇐ بيسأل عن الشحن والجمارك (لكيو كارجو) — «بعدين» ⇐ بتضلّ دين */
   await pg.evaluate(() => { window.__asked = []; });
