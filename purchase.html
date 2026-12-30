@@ -231,7 +231,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-core.js?v=20261215b2828"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
-  <script src="gmt-ledger.js?v=20261215b1158"></script>
+  <script src="gmt-ledger.js?v=20261215b2917"></script>
   <script src="gmt-modal.js?v=20261215b1565"></script> <!-- (SH-D04f/g/h) -->
   <script src="gmt-buytrend.js?v=20261215b785"></script><!-- (PUR-F51) تغيّر أسعار الشراء -->
   <script src="gmt-poitem.js?v=20261215b2882"></script><!-- (TASK-B0555 · A988) بند الفاتورة ⇐ ملفّ المنتج -->
@@ -5595,8 +5595,25 @@ function _movedMap(s){
   return m||{};
 }
 
+/* (PUR-F107) شو وصل فعلاً من هالفاتورة هلّق: الفاتورة من القاعدة + دفتر الاستلام + اللي ضلّ محفوظ بهالجهاز إذا انقطع النت بنصّ الترحيل ⇐ الأكبر.
+   بيرمي خطأ إذا ما قدر يقرا — ما منخمّن (كان الفشل يمرّ بصمت ⇒ إعادة ترحيل أو منتجات مكرّرة). */
+const _arrPendKey=id=>'gmt_arr_pend_'+id;
+function _arrPend(id,moved){ try{ if(moved) localStorage.setItem(_arrPendKey(id),JSON.stringify(moved)); else localStorage.removeItem(_arrPendKey(id)); }catch(_){} }
+async function _arrFresh(s){
+  const e=encodeURIComponent(s.id), got=await Promise.all([
+    sb('GET',`/rest/v1/import_log?id=eq.${e}&select=id,status,transferred,transferred_at,transfer_moved,items_snapshot`),
+    sb('GET',`/rest/v1/stock_receipts?import_id=eq.${e}&kind=eq.transfer_arrive&select=product_id,qty`)]);
+  const row=Array.isArray(got[0])?got[0][0]:null; if(!row||!Array.isArray(got[1])) throw new Error('الفاتورة ما انقرت من القاعدة');
+  const led={}, moved=Object.assign({},_movedMap(row)); let loc={}; try{ loc=JSON.parse(localStorage.getItem(_arrPendKey(s.id))||'{}')||{}; }catch(_){}
+  got[1].forEach(x=>{ const k=String(x.product_id); led[k]=(led[k]||0)+(Number(x.qty)||0); });
+  [led,loc].forEach(m=>Object.keys(m).forEach(k=>{ moved[k]=Math.max(Number(moved[k]||0),Number(m[k])||0); }));
+  return {row,moved};
+}
+const _arrNoRead=e=>'⛔ ما قدرت إقرا الفاتورة من القاعدة'+(e&&e.message?' ('+e.message+')':'')+' — ما انضاف شي للمخزون. تأكّد من النت وجرّب من جديد.';
 async function markArrived(id){
   const s=ships.find(x=>String(x.id)===String(id));if(!s)return;
+  let _fr; try{ _fr=await _arrFresh(s); }catch(e){ alert(_arrNoRead(e)); return; }
+  ['status','transferred','transferred_at','transfer_moved'].forEach(k=>{ s[k]=_fr.row[k]; }); if(Array.isArray(_fr.row.items_snapshot)) s.items_snapshot=_fr.row.items_snapshot;
   if (s.transferred) {
     alert(`⛔ الفاتورة (${poNm(s)}) رُحِّلت بالكامل مسبقاً`
       + (s.transferred_at ? ` بتاريخ ${new Date(s.transferred_at).toLocaleString('ar-SY')}` : '') + `.
@@ -5619,23 +5636,23 @@ async function markArrived(id){
   //    من مسار الترحيل إطلاقاً. النتيجة: لو حُذفت قطعة من الجرد وهي مرتبطة بفاتورة، يمرّ الترحيل
   //    دون أن يجدها فتضيع كميتها. الآن يُستدعى قبل أي نقل: يكتشف القطع المفقودة ويعيد إنشاءها
   //    تلقائياً (بكميات صفرية) ثم يكمل الترحيل — فلا شيء يضيع ولا تتكرّر القطع.
-  if (window.GMTIntegrity && typeof GMTIntegrity.guardTransfer === 'function') {
+  /* (PUR-F107) البند المربوط بمنتج موجود = موجود ولو تغيّر باركود المنتج بعد الفاتورة (EU-2026-0001 · Neo 2) — كان الحارس بيسأل بالباركود بس ويعمل منتج مكرّر */
+  const _idHave=new Set();
+  try{ const _ids=[...new Set(items.map(i=>String(i.id||'')).filter(v=>/^[0-9a-f-]{36}$/i.test(v)))];
+    for(let k=0;k<_ids.length;k+=100) (await sb('GET',`/rest/v1/products?id=in.(${encodeURIComponent(_ids.slice(k,k+100).join(','))})&select=id`)||[]).forEach(p=>_idHave.add(String(p.id)));
+  }catch(e){ alert(_arrNoRead(e)); return; }
+  const _guard=items.filter(i=>!_idHave.has(String(i.id||'')));
+  if (_guard.length && window.GMTIntegrity && typeof GMTIntegrity.guardTransfer === 'function') {
     try {
-      const _go = await GMTIntegrity.guardTransfer(Object.assign({},s,{items_snapshot:items}));   // (PUR-F55) بلا الأصول — وإلّا بيرجّعها منتجات للجرد
+      const _go = await GMTIntegrity.guardTransfer(Object.assign({},s,{items_snapshot:_guard}));   // (PUR-F55) بلا الأصول — وإلّا بيرجّعها منتجات للجرد
       if (_go === false) return;   // المستخدم اختار التوقّف
     } catch (e) { console.warn('guardTransfer:', e); }
   }
   // 🔒 (2026-08-15) منع المضاعفة نهائياً: اعتمد سجل الاستلام (stock_receipts) مصدرَ حقيقة
   //    لِما رُحّل فعلاً — لأن حالة الفاتورة قد تكون قديمة (نُقل المخزون وفشل تحديث الحالة)
   //    فكانت إعادة الترحيل تضاعف الكمية. الآن نكتشف المُرحّل الحقيقي ونصحّح الحالة ونمنع الإعادة.
-  const _ledger={};
-  try{
-    const recs=await sb('GET',`/rest/v1/stock_receipts?import_id=eq.${s.id}&kind=eq.transfer_arrive&select=product_id,qty`);
-    (Array.isArray(recs)?recs:[]).forEach(r=>{ const pid=String(r.product_id); _ledger[pid]=(_ledger[pid]||0)+(Number(r.qty)||0); });
-  }catch(e){ /* غياب السجل ⇒ اعتمد transfer_moved */ }
-  const _field=_movedMap(s);
   const moved={};
-  items.forEach(it=>{ const pid=String(it.id); moved[pid]=Math.max(Number(_field[pid]||0), Number(_ledger[pid]||0)); });
+  items.forEach(it=>{ const pid=String(it.id); moved[pid]=Number(_fr.moved[pid]||0); });
 
   // مُرحّلة بالكامل فعلاً (حسب السجل)؟ ⇒ صحّح الحالة القديمة وامنع إعادة الترحيل
   const _fullyMoved = _arrMerge(items).every(it => (Number(moved[String(it.id)]||0)) >= (Number(it.qty)||0));
@@ -5643,7 +5660,7 @@ async function markArrived(id){
     if(!s.transferred){
       try{
         await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,{status:'arrived',transferred:true,transferred_at:new Date().toISOString(),transferred_by:'purchases',transfer_moved:moved},{Prefer:'return=minimal'});
-        const i=ships.findIndex(x=>String(x.id)===String(s.id)); if(i>=0) ships[i]={...ships[i],status:'arrived',transferred:true,transfer_moved:moved};
+        const i=ships.findIndex(x=>String(x.id)===String(s.id)); if(i>=0) ships[i]={...ships[i],status:'arrived',transferred:true,transfer_moved:moved}; _arrPend(s.id,null);
       }catch (_e) { window.gmtSwallow && gmtSwallow('وسم الشحنة «تمّ الترحيل» بعد نقل الكميات', _e, true); }
     }
     await _registerSerials(s,items,moved);   /* (INV-F39d) لو انقطع النت بين الترحيل وتسجيل الأرقام ⇒ بتنسجّل هون (بلا تكرار) */
@@ -5683,14 +5700,14 @@ async function markArrived(id){
       const rows=await sb('GET',`/rest/v1/products?id=in.(${encodeURIComponent(part)})&select=id,barcode,${src}`);
       (rows||[]).forEach(p=>{ byId.set(String(p.id),p); if(p.barcode) byBar.set(String(p.barcode).trim().toLowerCase(),p); });
     }
-  }catch(e){ console.warn('[تجهيز] جلب بالمعرّفات',e.message); }
+  }catch(e){ alert(_arrNoRead(e)); return; }   /* (PUR-F107) بلا قراءة ⇐ كلّ البنود بتبيّن «محذوفة» وبتنعمل منتجات مكرّرة */
   try{
     for(let k=0;k<bars.length;k+=100){
       const part=bars.slice(k,k+100).map(_q).join(',');
       const rows=await sb('GET',`/rest/v1/products?barcode=in.(${encodeURIComponent(part)})&select=id,barcode,${src}`);
       (rows||[]).forEach(p=>{ byId.set(String(p.id),p); if(p.barcode) byBar.set(String(p.barcode).trim().toLowerCase(),p); });
     }
-  }catch(e){ console.warn('[تجهيز] جلب بالباركودات',e.message); }
+  }catch(e){ alert(_arrNoRead(e)); return; }
 
   // ② سوِّ كل بند: أسند معرّفاً حقيقياً، أو أنشئه إن كان مفقوداً فعلاً
   for(const it of items){
@@ -5829,9 +5846,11 @@ var _gmtM_SH_D04q_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-a
       if(mv>0&&dest) plan.push(Object.assign({pid,mv,dest},_arrSerPick(tr,pid)));
     });
     if(!plan.length){ alert('⛔ لم تختر أي كمية للترحيل.'); return; }
-    if(!(await _arrSerCheck(plan,items,moved))) return;
+    const _go=ov.querySelector('#arr-go'); if(_go.disabled) return; _go.disabled=true;   /* (PUR-F107) كبستين ورا بعض = ترحيل واحد */
+    let _okS=false; try{ _okS=await _arrSerCheck(plan,items,moved); }finally{ if(!_okS) _go.disabled=false; }
+    if(!_okS) return;
     _gmtM_SH_D04q_3.close();
-    await executeArrival(s, src, plan);
+    await executeArrival(s, src, plan, moved);
   };
 }
 
@@ -5892,9 +5911,15 @@ async function _arrAdd(pid,dest,mv,p){
   }
   throw new Error('الكمّية عم تتغيّر من جهاز تاني — جرّب بعد شوي');
 }
-async function executeArrival(s, src, plan){
+async function executeArrival(s, src, plan, shown){
   const _lines=(s.items_snapshot||[]).filter(it=>!_purNonStock(it)), items=_arrMerge(_lines);
-  const moved=_movedMap(s);
+  /* (PUR-F107) منعيد القراءة قبل الكتابة: جهاز تاني استلم من نفس الفاتورة والنافذة مفتوحة ⇐ منوقف قبل ما تنضاف مرّتين */
+  let _f; try{ _f=await _arrFresh(s); }catch(e){ alert(_arrNoRead(e)); return; }
+  const moved=_f.moved;
+  if(_f.row.transferred===true||(shown&&plan.some(r=>Number(moved[r.pid]||0)>Number(shown[r.pid]||0)))){
+    Object.assign(s,{status:_f.row.status,transferred:_f.row.transferred,transferred_at:_f.row.transferred_at,transfer_moved:_f.row.transfer_moved}); render();
+    alert('⛔ هالفاتورة استلم منها جهاز تاني وإنت فاتح النافذة — ما انضاف شي. افتح «وصلت» من جديد وبتشوف شو باقي.'); return;
+  }
   const okList=[], failedItems=[];
   toast('⏳ جارٍ الترحيل…','ok');
 
@@ -5936,7 +5961,7 @@ async function executeArrival(s, src, plan){
       const vp=await _arrAdd(row.pid,row.dest,row.mv,p);
       cache.set(String(row.pid), vp);   // حدِّث الذاكرة المؤقّتة
       moved[row.pid]=Number(moved[row.pid]||0)+row.mv;
-      okList.push({name:it.name,qty:row.mv,dest:row.dest}); row._ok=true;
+      okList.push({name:it.name,qty:row.mv,dest:row.dest}); row._ok=true; _arrPend(s.id,moved);
       try{
         await sb('POST','/rest/v1/stock_receipts',{
           import_id:s.id, product_id:row.pid, branch_key:row.dest, qty:row.mv,
@@ -5954,11 +5979,12 @@ async function executeArrival(s, src, plan){
     : {status:'transit',transferred:false,transfer_moved:moved};   // ⛔ لا ختم بلا وصول كامل
 
   try{
-    await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,patch,{Prefer:'return=minimal'});
+    for(let t=0;;t++){ try{ await sb('PATCH',`/rest/v1/import_log?id=eq.${s.id}`,patch,{Prefer:'return=minimal'}); break; }catch(e){ if(t>=2) throw e; await new Promise(y=>setTimeout(y,1200)); } }
+    _arrPend(s.id,null);
     const idx=ships.findIndex(x=>String(x.id)===String(s.id));
     if(idx>=0) ships[idx]={...ships[idx],...patch};
   }catch(e){
-    toast('⚠️ تم نقل المخزون لكن تعذّر تحديث حالة الفاتورة — حدّث الصفحة','err');
+    toast('⚠️ الكمّيات انضافت بس الفاتورة ما تحدّثت (النت) — لمّا يرجع افتح «وصلت» من نفس الجهاز: ما رح تنضاف مرّتين','err');
     console.warn('markArrived patch:',e.message);
   }
   /* (INV-F39d · seq 2173–2176) أرقام IMEI/Serial المسجَّلة بسطور الفاتورة ⇒ gmt_serials (in_stock + فاتورة الشراء + سعر السطر + تاريخ الشراء).
@@ -8381,13 +8407,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2912"></script>
+<script src="gmt-pwa.js?v=20261215b2919"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2914"></script>
+<script src="gmt-brain.js?v=20261215b2917"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2912"></script>
+<script src="gmt-whatsnew.js?v=20261215b2919"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
