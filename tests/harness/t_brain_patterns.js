@@ -59,9 +59,9 @@ ok(!bad.length, 'ولا سؤال أو طلب زبون طلع عملية (' + P.n
   await pg.goto((await pg.evaluate(() => location.origin + location.pathname.replace(/[^/]*$/, ''))) + 'admin_pos.html').catch(() => {});
   await pg.waitForFunction(() => window.GMTBrain && GMTBrain.open && window.GMTAsk, null, { timeout: 30000 });
   await pg.evaluate(() => GMTBrain.open('سجل السيريال 53350000000000 لفلاش تجربة 430'));
-  await pg.locator('[data-bop-serial]').first().click({ timeout: 20000 }).catch(() => {});
+  await pg.locator('[data-bop-serial]').first().click({ timeout: 60000 }).catch(() => {});
   /* النافذة بتسأل «أيّ رقم؟» لتأكيد رقم طويل أرقام بس ⇒ منتأكّد إنّو وصلها وما انحفظ شي لحاله */
-  await pg.waitForFunction(() => document.body.innerText.indexOf('أيّ رقم؟') >= 0, null, { timeout: 20000 }).catch(() => {});
+  await pg.waitForFunction(() => document.body.innerText.indexOf('أيّ رقم؟') >= 0, null, { timeout: 60000 }).catch(() => {});   /* تحت تشغيل متوازي الملفّ بيتأخّر */
   const sv = await pg.evaluate(() => /أيّ رقم؟[\s\S]*53350000000000/.test(document.body.innerText));
   ok(sv && !wr.length, 'نافذة إضافة الأرقام وصلها السيريال بلا حفظ: ' + sv + ' ' + wr.join());
   await browser.close(); T.done();

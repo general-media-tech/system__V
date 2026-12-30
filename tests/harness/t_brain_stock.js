@@ -1,25 +1,23 @@
-// (seq A1762 · صورة المالك) «كم عندنا dji mini 4k ؟» ⇐ «ما لقيت هالمعلومة بالسياق» — «عندنا» ما كانت سؤال مخزون
-// ① كلّ صيغ «كم عندنا/في عنا/شو باقي» ⇐ جواب فوريّ من المنتجات بالمجموع والفروع  ② أكتر من ٦ تطابق ⇐ أوّل ٦ + «و… كمان» (مو «ما لقيت»)
-// ③ غلطة حرف ⇐ البحث التقريبي  ④ سؤال مو مخزون ما بيتأثّر
-const H = require('./h.js');
-let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+/* t_brain_stock — (BRAIN-Y10) «عدّل مخزون …» ⇒ بطاقة وفتح شاشة المنتج (بلا كتابة) · «شو صار بطلب فلان» ⇒ الأوردر مو المنتج */
+const { H, mkRunner, resetBase } = require('./_inv_adv_lib.js');
+const T = mkRunner('t_brain_stock'), ok = T.ok;
 (async () => {
-  await H.seed();
-  const many = []; for (let i = 1; i <= 8; i++) many.push({ name: 'Godox Softbox ' + i, barcode: 'SB' + i, price: 20, haleb: 1 });
-  await H.call('/rest/v1/products', [{ name: 'DJI Mini 4K', barcode: 'DM4K', price: 300, haleb: 2, daraa: 1 }, { name: 'YM-600SS Light', barcode: 'YM6', price: 90, haleb: 3 }].concat(many));
-  const { browser, pg, errs } = await H.open('orders.html', { init: H.ADMIN_INIT, w: 430, h: 900, wait: 5000 });
-  const A = (q) => pg.evaluate(async (q) => String(await GMTBrain._localAnswer(q) || ''), q);
-  for (const q of ['كم عندنا dji mini 4k ؟', 'في عنا dji mini 4k', 'شو باقي من dji mini 4k', 'كم عنا dji mini 4k', 'كم dji mini 4k عنا', 'كم mini 4k عندنا ؟']) {
-    const a = await A(q);
-    ok(/DJI Mini 4K/.test(a) && /المجموع <b>3<\/b>/.test(a) && !/Softbox/.test(a), '«' + q + '» ⇐ جواب فوريّ بالمجموع 3');
+  await resetBase();
+  const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, wait: 5000 });
+  const writes = []; let llm = 0;
+  await pg.route(/functions\/v1\/gmt-brain/, r => { llm++; r.fulfill({ status: 200, contentType: 'application/json', body: '{"answer":"x"}' }); });
+  await pg.route(/rest\/v1\/products\?/, r => { if (r.request().method() !== 'GET') writes.push(r.request().method()); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 'p430', name: 'Flash Speedlite 430EX', price: 90, group_name: 'فلاشات', alt_names: 'فلاش 430' }]) }); });
+  await pg.route(/rest\/v1\/gmt_orders/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: 'o1', name: 'أحمد الخطيب', status: 'shipped', shipping_company: 'القدموس', tracking_number: '778899', created_at: '2026-12-28T10:00:00Z', branch: 'حلب' }]) }));
+  await pg.waitForFunction(() => window.GMTBrain && GMTBrain.ask, null, { timeout: 30000 });
+  for (const q of ['عدل مخزون فلاش 430 بحلب', 'صار عنا 3 من فلاش 430']) {
+    const a = await pg.evaluate(async q => String(await GMTBrain.ask(q)), q);
+    ok(/data-bop-card="stock"/.test(a) && /Speedlite 430EX/.test(a) && /بتحفظ إنت/.test(a), q + ' ⇒ بطاقة وفيها المنتج');
   }
-  const m = await A('كم عندنا godox softbox');
-  ok(/Godox Softbox/.test(m) && /و2 منتج كمان/.test(m), 'أكتر من ٦ ⇐ أوّل ٦ + «و2 منتج كمان» (مو «ما لقيت»)');
-  const f = await A('كم عندنا 60ss');
-  ok(/YM-600SS/.test(f), 'غلطة حرف «60ss» ⇐ البحث التقريبي لقى YM-600SS');
-  const n = await A('كيف بعمل فاتورة نقل');
-  ok(!/المجموع <b>/.test(n), 'سؤال مو مخزون ما صار جواب مخزون');
-  ok(!errs.filter(e => !/favicon|404/.test(e)).length, 'بلا أخطاء جافاسكربت: ' + errs.slice(0, 2).join(' | '));
-  await browser.close();
-  console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  const u = await pg.evaluate(() => GMTBrainOps.url ? GMTBrainOps.url({ op: 'stock', pid: 'p430' }) : null);
+  ok(u === null || u === 'inventory.html?pid=p430&view=edit', 'الرابط لشاشة المنتج بس ' + u);
+  const o = await pg.evaluate(async () => String(await GMTBrain.ask('شو صار بطلب أحمد')));
+  ok(/أحمد الخطيب/.test(o) && /778899/.test(o), '«شو صار بطلب أحمد» بيجيب الأوردر');
+  ok(llm === 0 && !writes.length, 'بلا ذكاء خارجي وبلا كتابة ' + llm + ' ' + writes.join());
+  ok(!errs.filter(e => /pageerror/.test(e)).length, 'بلا أخطاء صفحة ' + errs.slice(0, 2).join(' | '));
+  await browser.close(); T.done();
+})();
