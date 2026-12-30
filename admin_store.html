@@ -1332,7 +1332,7 @@ async function updateField(field,value){
         try { if (window.GMTStoreSync && GMTStoreSync.homePublish) GMTStoreSync.homePublish(); } catch (_) {}
         return;
     }
-    const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value}).eq('id',1); if(error)throw error;
+    const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value, updated_at:new Date().toISOString()}).eq('id',1); if(error)throw error;   /* (STO-F111) بلا وقت التعديل، الزبون يلي عنده نسخة محفوظة ما كان يشوف الأقسام والبنرات الجديدة */
     _slog(field, value);
     if (field === 'products') { _familyImagesToInv(value); _listingFieldsToInv(value); _snapProds(value); }
     /* (TASK-0300) أيّ حفظٍ هنا ⇒ نسخة واجهة المتجر الخفيفة تُعاد (عميل supabase هنا لا يمرّ باعتراض fetch) */
@@ -3783,7 +3783,7 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b2583"></script>
+<script src="gmt-pwa.js?v=20261215b2587"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
@@ -3791,7 +3791,7 @@ renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); }
 <script src="gmt-brain.js?v=20261215b2572"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2583"></script>
+<script src="gmt-whatsnew.js?v=20261215b2587"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،

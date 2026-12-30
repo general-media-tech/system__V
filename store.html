@@ -473,7 +473,7 @@ window.GMT_PUBLIC = 1;</script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="gmt-compat-kb.js?v=20261215b2005"></script>
   <script src="gmt-kit.js?v=20261215b1900"></script>
-  <script src="gmt-lists.js?v=20261215b785"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
+  <script src="gmt-lists.js?v=20261215b2587"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
   <script src="gmt-camfinder.js?v=20261215b785"></script>
   <script src="gmt-studio.js?v=20261215b785"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
   <script src="gmt-scene.js?v=20261215b2308"></script>   <!-- (STO-F76) صورة الاستوديو التفاعلية -->
@@ -1075,21 +1075,34 @@ const CACHE_TTL = 5 * 60 * 1000;
 const _cache = {
     get(k) { try { const r = localStorage.getItem('sbc_'+k); if(!r) return null; const {ts,d} = JSON.parse(r); if(Date.now()-ts>CACHE_TTL){localStorage.removeItem('sbc_'+k);return null;} return d; } catch{return null;} },
     set(k,d){ try{localStorage.setItem('sbc_'+k, JSON.stringify({ts:Date.now(),d}));}catch{} },
-    del(k)  { try{localStorage.removeItem('sbc_'+k);}catch{} }
+    del(k)  { try{localStorage.removeItem('sbc_'+k);}catch{} },
+    /* (STO-F111) الكتالوج كان ينحفظ مرّتين بنفس الجهاز (sbc_store + آخر نسخة = ٢٫٥ مليون حرف) ⇒ على الآيفون الذاكرة بتتعبّى والسلّة ما بتنحفظ. هلّق علامة صغيرة «نزل بهالوقت» والنسخة وحدة */
+    getStore() {
+        const c = this.get('store'); if (!c || !c.__mark) return c;   /* نسخة كاملة من قبل التحديث بتضلّ تنقرا لحدّ ما تنتهي */
+        try { const L = JSON.parse(localStorage.getItem(STORE_LAST_GOOD) || 'null'), r = L && L.rec; if (r && !r.__light && r.updated_at === c.u && Array.isArray(r.products) && r.products.length) return Object.assign({}, r, { __fromCache: true }); } catch (_) {}
+        return null;
+    },
+    setStore(d) { if (d && d.updated_at) this.set('store', { __mark: 1, u: d.updated_at }); }
 };
+/* السلّة أهمّ من نسخة الكتالوج: إذا ذاكرة الجهاز مليانة منفضّي النسخة المحفوظة (بترجع تنزل لحالها) ومنحفظ السلّة */
+function _saveCart() {
+    const v = JSON.stringify(store.cart);
+    try { localStorage.setItem('gmt_cart', v); return true; } catch (_) {}
+    try { localStorage.removeItem('sbc_store'); localStorage.removeItem(STORE_LAST_GOOD); localStorage.setItem('gmt_cart', v); return true; } catch (_) { return false; }
+}
 
 // ── SUPABASE ───────────────────────────────────
 /* (seq 3170 «انقطع الطلب بعد 20 ثانية · gmt_store») مهلة طويلة للتنزيلات الكبيرة: على نت ضعيف الكتالوج (~300 ك.ب) كان ينقطع كلّ مرّة بنصّه وما يخلص أبداً */
 function _longSignal(ms) { try { const c = new AbortController(); setTimeout(() => { try { c.abort(); } catch (_) {} }, ms); return c.signal; } catch (_) { return undefined; } }
 async function fetchStoreRecord() {
-    const cached = _cache.get('store');
+    const cached = _cache.getStore();
     if (cached) return cached;
     try {
         let q = _sb.from(CONFIG.TABLE_STORE).select('*').eq('id',1); const sg = _longSignal(90000);
         if (sg && q.abortSignal) q = q.abortSignal(sg);
         const {data,error} = await q.single();
         if (error) throw error;
-        _cache.set('store', data);
+        _cache.setStore(data);
         return data;
     } catch(e) { console.warn('fetchStore:', e.message); return null; }
 }
@@ -1935,7 +1948,7 @@ function _quickAddToCart(prod, btnEl) {
     } else {
         store.cart.push({...prod, _cartId:cid, price:parseFloat(prod.price||0), qty:1});
     }
-    localStorage.setItem('gmt_cart', JSON.stringify(store.cart));
+    _saveCart();
     updateCartBadge();
 
     // Switch button to "view cart"
@@ -1949,7 +1962,7 @@ function updateCartBadge() {
     document.querySelectorAll('[data-dh-badge]').forEach(b=>{ b.hidden=!count; b.textContent=count>99?'99+':count; });
     if (count > 0) { badge.textContent = count>99?'99+':count; badge.classList.remove('hidden'); badge.classList.add('cart-add-anim'); setTimeout(()=>badge.classList.remove('cart-add-anim'),300); }
     else badge.classList.add('hidden');
-    localStorage.setItem('gmt_cart', JSON.stringify(store.cart));
+    _saveCart();
     _refreshAllCartBtns();
     _storeCartPing();
 }
@@ -3512,7 +3525,7 @@ function pmCompleteAdd(){
     const sel=(store.products||[]).filter(p=>_pmcSel.has(p.id)); if(!sel.length) return;
     if(_pmMiss((store.products||[]).find(p=>String(p.id)===String(_pmId)))){ productModalAddToCart(); return; }   /* الخيار المطلوب ناقص ⇐ رسالته، وما بتدخل الملحقات لحالها */
     sel.forEach(p=>{ const ex=store.cart.find(i=>i._cartId===p.id); if(ex) ex.qty=(ex.qty||1)+1; else store.cart.push({...p,_cartId:p.id,price:parseFloat(p.price||0),qty:1}); });
-    try{ localStorage.setItem('gmt_cart',JSON.stringify(store.cart)); }catch(_){}
+    _saveCart();
     updateCartBadge(); _pmcSel=new Set();
     productModalAddToCart();   // المنتج نفسه بخياراته وكمّيته — ثمّ السلّة
 }
@@ -3896,7 +3909,7 @@ function productModalAddToCart(){
     const ex=store.cart.find(i=>i._cartId===cid);
     if(ex){ const nq=(ex.qty||1)+rq; ex.qty=Math.min(nq,stock); if(nq>stock)showToast(`الحد الأقصى (${stock})`,'error'); }
     else { store.cart.push({...prod,_cartId:cid,price:up,qty:Math.min(rq,stock),selectedVariants:sv.length?sv:undefined}); }
-    localStorage.setItem('gmt_cart',JSON.stringify(store.cart));
+    _saveCart();
     updateCartBadge();
 
     // [6] switch button to "view cart"
@@ -4384,7 +4397,7 @@ async function initStore(){
     createModals(); updateCartBadge(); setupEventHandlers(); initNotifications();
     try { window._notifPlace = _notifPlace; if (window.GMTStoreOnboard) { GMTStoreOnboard.auto(); GMTStoreOnboard.welcome().then(()=>{ try{ renderCartItems(); }catch(_){} }); } } catch(_){}
 
-    const cached=_cache.get('store');
+    const cached=_cache.getStore();
     if(cached){ await new Promise(r=>setTimeout(r,0));   /* (CRIT-F12) الشاشة بترسم قبل ما نبلّش الشغل التقيل */
         _applyRecord(cached); await new Promise(r=>setTimeout(r,0)); renderAll(); _contentReady=true;_storeStallClear(); _tryCloseIntro(); if(!window._deepLinkApplied) setTimeout(_applyDeepLink, window.__gmtDirect?0:500); _refreshBackground(); return; }
 
@@ -4402,7 +4415,7 @@ async function initStore(){
         await new Promise(r=>setTimeout(r,0)); renderAll(); _contentReady = true; _tryCloseIntro();
         let ua = null;
         try { const r = await _sb.from(CONFIG.TABLE_STORE).select('updated_at').eq('id', 1).single(); ua = r && r.data && r.data.updated_at; } catch (_) {}
-        if (ua && ua === _last.rec.updated_at) { window.__gmtCatWait = false; { const L = _last.rec, sv = () => _cache.set('store', L); window.requestIdleCallback ? requestIdleCallback(sv, { timeout: 5000 }) : setTimeout(sv, 1500); } setTimeout(_applyDeepLink, 500); return; }
+        if (ua && ua === _last.rec.updated_at) { window.__gmtCatWait = false; _cache.setStore(_last.rec); setTimeout(_applyDeepLink, 500); return; }
         const fresh = await fetchStoreRecord().catch(() => null);
         if (fresh) { const y0 = window.scrollY; _applyFresh(fresh, _last.rec); window.scrollTo(0, y0); _refreshOpenModal(); _homeSelfHeal(fresh); }
         window.__gmtCatWait = false; setTimeout(_applyDeepLink, 500);
@@ -5066,6 +5079,9 @@ function _applyFresh(fresh, old) {
 }
 async function _refreshBackground(){
     try {
+        /* (STO-F111) كانت كلّ إعادة فتح خلال ٥ دقايق تنزّل الكتالوج كلّه وتقارنه حرف بحرف. هلّق سؤال صغير عن «آخر تعديل» أوّل */
+        const u0 = _lastRec && !_lastRec.__light && _lastRec.updated_at;
+        if (u0) { try { const r = await _sb.from(CONFIG.TABLE_STORE).select('updated_at').eq('id', 1).single(); if (r && r.data && r.data.updated_at === u0) return; } catch (_) {} }
         _cache.del('store');
         const rec=await fetchStoreRecord(); if(!rec)return;
         const _v=_gmtVisible(rec);
@@ -5112,7 +5128,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2583"></script>
+<script src="gmt-pwa.js?v=20261215b2587"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

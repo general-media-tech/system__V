@@ -75,7 +75,7 @@
       else S.cart.push(Object.assign({}, p, { _cartId: p.id, price: pr, qty: Math.min(it.qty, stock) }));
       added++;
     });
-    try { localStorage.setItem('gmt_cart', JSON.stringify(S.cart)); } catch (_) {}
+    try { if (g._saveCart) g._saveCart(); else localStorage.setItem('gmt_cart', JSON.stringify(S.cart)); } catch (_) {}
     try { if (g.updateCartBadge) g.updateCartBadge(); } catch (_) {}
     return { added: added, skipped: skipped };
   }
