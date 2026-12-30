@@ -253,6 +253,21 @@
   }
   /* (BRAIN-Y03) «جهّز …» ⇐ معاينة ورابط للصفحة معبّاية — بلا أيّ كتابة */
   function lazy(src, name) { return global[name] ? Promise.resolve(global[name]) : new Promise(function (ok) { var sc = document.createElement('script'); sc.src = src; sc.onload = function () { ok(global[name] || null); }; sc.onerror = function () { ok(null); }; document.head.appendChild(sc); }); }
+  /* (6ت · طلب C س3112) «قديش باقي بقسيمة …» ⇒ قراءة بدالّة القسائم (موظّف مسجّل) — الاسم والجوّال ما بيطلعوا لأيّ ذكاء خارجي */
+  async function voucherQ(text) {
+    var t = String(text || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+    if (!/(?:قسيم[ةه]|قسايم|قسائم|كوبون|البطاق[ةه]\s+الشرائي)/.test(t) || !/(?:رصيد|باقي|ضل|قديش|[أا]ديش|(?:^|\s)كم(?=\s)|فيها|شو\s)/.test(t) || /(?:^|\s)(?:و)?(?:اعمل|سوي|سجل|طلع|اصدر|جدد)/.test(t)) return null;
+    var ph = /(?:\+?963|00963|0)?9\d{2}[\s-]?\d{3}[\s-]?\d{3}/.exec(t), code = /(?:^|\s)((?:V-)?(?=[A-Z-]*\d)(?=[\d-]*[A-Z])[A-Z0-9-]{4,20}|V-[A-Z0-9]{3,20})(?=\s|$|؟|\?)/i.exec(t);
+    var key = ph ? ph[0].replace(/\D/g, '') : code ? code[1] : '';
+    if (!key) return 'اكتبلي رقم القسيمة أو جوّال الزبون — مثلاً: «قديش باقي بقسيمة 09xxxxxxxx».';
+    var V = await lazy('gmt-voucher.js?v=20261215b2583', 'GMTVoucher'); if (!V) return 'ما قدرت أحمّل القسائم — جرّب كمان شوي.';
+    var r = null; try { r = await V.find(key); } catch (_) {}
+    if (!r || !r.ok) return r && r.why === 'staff_only' ? '🔒 رصيد القسائم للموظّف المسجّل دخوله بس.' : 'ما قدرت أقرا القسائم هلّق — جرّب من شاشة القسائم.';
+    var L = r.list || [];
+    if (!L.length) return 'ما في قسيمة فيها رصيد بهالرقم.';
+    var sum = L.reduce(function (a, v) { return a + Number(v.balance || 0); }, 0), usd = function (n) { return Math.round(Number(n || 0) * 100) / 100 + '$'; };
+    return '🎫 <b>الرصيد المتاح: ' + usd(sum) + '</b>' + L.map(function (v) { return '<br>• ' + esc(v.code) + (v.name ? ' — ' + esc(v.name) : '') + ': ' + usd(v.balance); }).join('');
+  }
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2136,7 +2151,8 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     var rt = global.GMTBrainRouter ? Promise.resolve(true) : new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-router.js?v=20261215b2292'; sc.onload = function () { res(true); }; sc.onerror = function () { RT_P = null; res(false); }; document.head.appendChild(sc); });
     return (RT_P = Promise.all([rt, Promise.resolve(srcs).catch(function () {})]).then(function () { return global.GMTBrainRouter || null; }));
   }
-  function histAdd(question, a, slots) { if (slots && /ما في منتج بهالاسم|وما لقيت شي/.test(String(a || ''))) slots.notFound = true; HIST.push({ q: question, a: String(a || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1200), slots: slots || null }); if (HIST.length > 20) HIST.shift(); }
+  var noPhone = function (x) { return String(x || '').replace(/(?:\+?963|00963|0)9\d{8}/g, '09xxxxxxxx'); };
+  function histAdd(question, a, slots) { question = noPhone(question); a = noPhone(a); if (slots && /ما في منتج بهالاسم|وما لقيت شي/.test(String(a || ''))) slots.notFound = true; HIST.push({ q: question, a: String(a || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 1200), slots: slots || null }); if (HIST.length > 20) HIST.shift(); }
   /* الذكاء مشغول (429/502/503/504 أو انقطاع) ⇐ محاولة تانية وحدة بعد شوي، وبعدها رسالة بسيطة بدل كلام السجلّات والمفاتيح */
   function busyErr(st) {
     var m = st ? '🙏 الذكاء الاصطناعي مشغول هلّق (ممكن خلص حدّه المجاني لهالوقت). جرّب كمان شوي.' : '📡 ما قدرت أوصل للذكاء الاصطناعي — تأكّد من الإنترنت وجرّب كمان مرّة.';
@@ -2260,6 +2276,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { LAST_SRC = 'local'; return asHtml(await sysErrorsAnswer()); } catch (_) {}
     }
     if (!/^__LLM__/.test(question)) {
+      try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'local'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
       try { var bz = await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
