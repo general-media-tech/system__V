@@ -91,7 +91,7 @@ switch (_b.label) {
 case 0:
 _b.trys.push([0, 6, , 7]);
 if (!!window.GMTVoucher) return [3, 2];
-return [4, new Promise(function (res) { var s = document.createElement('script'); s.src = "old/gmt-voucher.js?v=20261215b2533"; s.onload = s.onerror = res; document.head.appendChild(s); })];
+return [4, new Promise(function (res) { var s = document.createElement('script'); s.src = "old/gmt-voucher.js?v=20261215b2563"; s.onload = s.onerror = res; document.head.appendChild(s); })];
 case 1:
 _b.sent();
 _b.label = 2;

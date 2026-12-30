@@ -327,7 +327,8 @@ m = g.GMTModal.open({ id: 'gmt-voucher-card', title: '🎫 بطاقة الزبو
 '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="text">💳 ابعتها لموبايل الزبون</button>' +
 '<button type="button" class="btn btn-ghost btn-sm" data-vc="share">📲 الصورة</button>' +
 '<a class="btn btn-ghost btn-sm" data-vc="save" download="' + esc(v.code) + '.png" href="' + url + '">⬇️ احفظها</a>' +
-'<button type="button" class="btn btn-ghost btn-sm" data-vc="lost">📵 ضاع موبايله</button></div>' });
+'<button type="button" class="btn btn-ghost btn-sm" data-vc="lost">📵 ضاع موبايله</button>' +
+(canNfc() ? '<button type="button" class="btn btn-ghost btn-sm" data-vc="nfc">📶 اكتبها على بطاقة NFC</button>' : '') + '</div>' });
 m.body.addEventListener('click', function (e) {
 var t = e.target.closest('[data-vc]');
 if (!t)
@@ -339,6 +340,10 @@ return;
 }
 if (k === 'lost') {
 lost(v);
+return;
+}
+if (k === 'nfc') {
+nfcWrite(v);
 return;
 }
 if (k !== 'share')
@@ -532,24 +537,91 @@ g.setTimeout(function () { end(null); }, 300); }, 300);
 });
 }
 function nfcRead() {
+return nfcTap('قرّب بطاقة الزبون من ظهر الجهاز.', function (rd, sig, ok, bad) { rd.onreading = function (e) { ok(nfcText(e)); }; rd.scan({ signal: sig }).catch(bad); }, 'اكتب الرقم بدالها')
+.then(function (r) { return r && typeof r.ok === 'string' ? r.ok : ''; });
+}
+function nfcTap(msg, run, cancel) {
 return new Promise(function (res) {
-var ac = new g.AbortController(), done = false, end = function (v) { if (done)
+var ac = new g.AbortController(), done = false, ov = null;
+function end(v) { if (done)
 return; done = true; try {
 ac.abort();
 }
-catch (_) { } res(v); };
+catch (_) { } if (ov && ov._gmtClose && ov.isConnected)
+ov._gmtClose(); res(v); }
+g.GMTAsk.choose(msg, { title: '📶 بطاقة NFC', cancelText: cancel || 'إلغاء' }).then(function () { end(null); });
+var L = g.document.querySelectorAll('.gmtask-ov');
+ov = L[L.length - 1];
 try {
-var rd = new g.NDEFReader();
-rd.onreading = function (e) { var t = ''; (e.message.records || []).forEach(function (r) { try {
+run(new g.NDEFReader(), ac.signal, function (x) { end({ ok: x || true }); }, function (e) { end({ err: e || 'x' }); });
+}
+catch (e) {
+end({ err: e });
+}
+});
+}
+var nfcText = function (e) { var t = ''; (e.message.records || []).forEach(function (r) { try {
 t = t || new g.TextDecoder().decode(r.data);
 }
-catch (_) { } }); end(t); };
-rd.scan({ signal: ac.signal }).catch(function () { end(''); });
+catch (_) { } }); return t; };
+var nfcWhy = function (e) {
+var n = e && e.name;
+return n === 'NotAllowedError' ? 'المتصفّح ما سمح بالـNFC — اسمحله من إعدادات الموقع، وتأكّد إنو NFC شغّال بالموبايل.' : n === 'NotSupportedError' ? 'هالموبايل ما فيه NFC، أو البطاقة مو من النوع المناسب (NTAG213 أو 215).'
+: n === 'NotReadableError' ? 'الـNFC مطفّي بالموبايل — شغّله وجرّب.' : e === 'other' ? 'اللي انكتب ما طلع نفس بطاقة الزبون — جرّب مرّة تانية.' : 'ما انكتبت. خلّي البطاقة ثابتة على ظهر الموبايل وجرّب. إذا مقفولة من قبل، ما عاد بتنكتب.';
+};
+function nfcWrite(v) {
+return __awaiter(this, void 0, void 0, function () {
+var url, T, w, c, can, l;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+url = g.GMTCard.link({ code: v.code }), T = { title: '📶 بطاقة NFC' };
+return [4, nfcTap('قرّب بطاقة فاضية من ظهر الموبايل وخلّيها ثابتة. اللي مكتوب عليها قبل بيروح.', function (rd, sig, ok, bad) { rd.write({ records: [{ recordType: 'url', data: url }] }, { signal: sig }).then(ok, bad); })];
+case 1:
+w = _a.sent();
+if (!w)
+return [2];
+if (!w.err) return [3, 3];
+return [4, g.GMTAsk.alert(nfcWhy(w.err), T)];
+case 2:
+_a.sent();
+return [2];
+case 3: return [4, nfcTap('انكتبت. بعّد البطاقة ورجّع قرّبها لنتأكّد.', function (rd, sig, ok, bad) {
+rd.onreading = function (e) { nfcText(e) === url ? ok() : bad('other'); };
+rd.onreadingerror = function () { bad('read'); };
+rd.scan({ signal: sig }).catch(bad);
+})];
+case 4:
+c = _a.sent();
+if (!c)
+return [2];
+if (!c.err) return [3, 6];
+return [4, g.GMTAsk.alert(nfcWhy(c.err), T)];
+case 5:
+_a.sent();
+return [2];
+case 6:
+can = typeof g.NDEFReader.prototype.makeReadOnly === 'function';
+if (!!can) return [3, 8];
+return [4, g.GMTAsk.alert('جاهزة ✓ البطاقة عليها رصيد ' + (v.name || 'الزبون') + '.', T)];
+case 7:
+_a.sent();
+return [2];
+case 8: return [4, g.GMTAsk.confirm('جاهزة ✓ بدّك تقفلها حتى ما حدا يغيّر اللي عليها؟ القفل نهائي: ما عاد بتنكتب لزبون تاني.', { title: '📶 بطاقة NFC', okText: 'اقفلها' })];
+case 9:
+if (!(_a.sent()))
+return [2];
+return [4, nfcTap('قرّب نفس البطاقة لنقفلها.', function (rd, sig, ok, bad) { rd.makeReadOnly({ signal: sig }).then(ok, bad); })];
+case 10:
+l = _a.sent();
+if (!l) return [3, 12];
+return [4, g.GMTAsk.alert(l.ok ? 'انقفلت ✓' : 'ما انقفلت، بس البطاقة شغّالة. ' + (l.err && l.err.name === 'NotSupportedError' ? 'هالنوع ما بينقفل.' : 'جرّب مرّة تانية إذا بدّك.'), T)];
+case 11:
+_a.sent();
+_a.label = 12;
+case 12: return [2];
 }
-catch (_) {
-return end('');
-}
-g.GMTAsk.confirm('قرّب بطاقة الزبون من ظهر الجهاز.', { title: '📶 بطاقة NFC', okText: 'اكتب الرقم بدالها' }).then(function (ok) { end(ok ? '' : null); });
+});
 });
 }
 function scanCard() {
