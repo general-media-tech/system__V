@@ -42,7 +42,7 @@
     return rpc('gmt_card_me', { p_key: s.k }).then(function (r) {
       if (r && r.ok) me = r;
       else if (r && r.why === 'card') { me = null; set(KEY, null); }   /* انوقفت البطاقة أو طلع الجهاز */
-      paint(); return r;
+      again(); return r;
     });
   }
 
@@ -158,8 +158,8 @@
       return sheet(p(a === 'drop' ? 'تُزال البطاقة من هذا الجهاز فقط، ويبقى رصيدكم محفوظًا. لإضافتها مجدّدًا يلزم رابط جديد من موظّفنا.' : 'تتوقّف البطاقة على جميع الأجهزة، ويبقى رصيدكم محفوظًا. لإعادة تفعيلها يلزم رابط جديد من موظّفنا.') +
         btn('yes', a === 'drop' ? 'إزالة من هذا الجهاز' : 'إيقاف البطاقة', 1) + btn('no', 'رجوع'), function (x) {
         if (x === 'no') return open(); if (x !== 'yes') return;
-        if (a === 'drop') { set(KEY, null); me = null; close(); paint(); return; }
-        rpc('gmt_card_stop', { p_key: s.k }).then(function (r) { if (!r) return toast('تعذّر الاتصال — يُرجى إعادة المحاولة', 'error'); set(KEY, null); me = null; close(); paint(); toast('أُوقفت البطاقة، ورصيدكم محفوظ', 'success'); });
+        if (a === 'drop') { set(KEY, null); me = null; close(); again(); return; }
+        rpc('gmt_card_stop', { p_key: s.k }).then(function (r) { if (!r) return toast('تعذّر الاتصال — يُرجى إعادة المحاولة', 'error'); set(KEY, null); me = null; close(); again(); toast('أُوقفت البطاقة، ورصيدكم محفوظ', 'success'); });
       });
     }
   }
@@ -185,19 +185,21 @@
 
   /* ── السلّة: بتنخصم لحالها إذا البطاقة على الجهاز (وبيقدر يطفّيها) ── */
   var plain = '';
+  function again() { try { if (typeof renderCartItems === 'function') return renderCartItems(); } catch (_) {} paint(); }   /* المبلغ على زرّ التأكيد كمان */
   function on() { return !!(saved() && me && me.balance > 0 && !get(OFF)); }
   function share(x) { return on() ? r2(Math.min(me.balance, Math.max(0, x))) : 0; }
   function paint(x) {   /* x = ثمن البضاعة بعد الخصم */
     if (x != null) goods = r2(x);
-    var el = doc.getElementById('store-use-voucher'), lab = el && el.parentNode; if (!lab) return;
+    var el = doc.getElementById('store-use-voucher'), lab = el && el.parentNode; if (!lab) return 0;
     if (!plain) plain = lab.innerHTML;
-    if (!saved()) { if (lab.getAttribute('data-card')) { lab.removeAttribute('data-card'); lab.innerHTML = plain; } return; }
+    if (!saved()) { if (lab.getAttribute('data-card')) { lab.removeAttribute('data-card'); lab.innerHTML = plain; } return 0; }
     var pend = get(PEND), held = !!(pend && pend.goods === goods && !get(OFF)), a = held ? pend.amt : share(goods);
     lab.setAttribute('data-card', '1');
     lab.innerHTML = '<input type="checkbox" id="store-use-voucher" style="margin-top:2px;width:22px;height:22px;accent-color:' + RED + ';flex:none"' + (on() || held ? ' checked' : '') + (me && !(me.balance > 0) && !held ? ' disabled' : '') + '>' +
       '<span style="font-size:13px;font-weight:800;color:#111;flex:1;line-height:1.7">الدفع من بطاقتي <span dir="ltr">•••• ' + last4() + '</span><br><span style="font-size:12.5px;font-weight:700;color:#4b5563">' +
       (held ? 'يُدفع من البطاقة <b dir="ltr" style="color:#111">' + money(a) + '</b>. يُرجى تأكيد الطلب مجدّدًا لإتمامه.' : !me ? 'جارٍ تحميل الرصيد…' : !(me.balance > 0) ? 'لا يوجد رصيد متاح حاليًا.' : a > 0 ? 'يُدفع من البطاقة <b dir="ltr" style="color:#111">' + money(a) + '</b>، ويبقى فيها <b dir="ltr" style="color:#111">' + money(me.balance - a) + '</b>' + (a < goods ? '. الباقي من ثمن البضاعة <b dir="ltr" style="color:#111">' + money(goods - a) + '</b>' : '') + '. أجرة التوصيل تُدفع عند الاستلام.' : 'الرصيد المتاح <b dir="ltr">' + money(me.balance) + '</b>') + '</span></span>';
-    lab.querySelector('input').onchange = function () { set(OFF, this.checked ? null : 1); paint(); };
+    lab.querySelector('input').onchange = function () { set(OFF, this.checked ? null : 1); again(); };
+    return a;
   }
   /* قبل إرسال الطلب ⇒ null = بلا بطاقة · { amt, last } = انخصم · { stop: نصّ } = ما منبعت الطلب */
   function charge(order, x) {

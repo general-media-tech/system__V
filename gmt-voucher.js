@@ -76,6 +76,15 @@
       e.style.cssText += ok ? ';border-color:#86c79b;background:#f0fdf4;color:#166534' : back ? '' : ';border-color:#fca5a5;background:#fef2f2;color:#b91c1c';
     });
   }
+  /* قبل فاتورة أوردر مدفوع من البطاقة: الدفعة لازم تكون قائمة فعلاً بالقاعدة. ما في نت ⇒ الموظّف بيقرّر على الملاحظة */
+  async function orderReady(o) {
+    var r = null; try { r = await rpc('gmt_card_pays_of', { p_orders: [o.order_number] }); } catch (_) {}
+    if (!r || !r.ok) return g.GMTAsk.confirm('مكتوب إنو ' + money(cardPaid(o)) + ' اندفعوا من بطاقة الزبون، وما قدرنا نتأكّد هلّق (' + (r ? why(r) : 'ما في اتّصال') + '). تكمّل؟', { title: '💳 دفعة البطاقة', okText: 'كمّل' });
+    var p = (r.list || [])[0];
+    if (p && p.status === 'paid' && Math.abs(Number(p.amount) - cardPaid(o)) < 0.005) return true;
+    await g.GMTAsk.alert((p && p.status === 'reversed' ? 'مبلغ البطاقة رجع لصاحبه' : 'ما انخصم شي من البطاقة لهالأوردر') + '. صلّح «المدفوع مسبقاً» بالأوردر قبل الفاتورة، وحصّل المبلغ كامل.', { title: '⚠️ دفعة البطاقة' });
+    return false;
+  }
   var tmr = 0, tmr2 = 0;
   function orderChip(o) {
     if (cardPaid(o)) {
@@ -388,5 +397,6 @@
   }
 
   g.GMTVoucher = { spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
-    card: card, cardPaid: cardPaid, catchScan: catchScan, orderNote: function (o) { return cardPaid(o) ? 'دفع بقسيمة CARD-' + PAID.exec(String(o.notes))[1] + ': $' + cardPaid(o).toFixed(2) + ' (أوردر ' + o.order_number + ')' : ''; }, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
+    card: card, cardPaid: cardPaid, catchScan: catchScan, orderReady: orderReady,
+    orderNote: function (o, amt) { return cardPaid(o) ? 'دفع بقسيمة CARD-' + PAID.exec(String(o.notes))[1] + ': $' + r2(amt == null ? cardPaid(o) : amt).toFixed(2) + ' (أوردر ' + o.order_number + ')' : ''; }, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
 })(typeof window !== 'undefined' ? window : globalThis);

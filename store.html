@@ -2021,7 +2021,7 @@ function renderCartItems() {
     const couponDisc = _od.disc;
     DELIVERY_FEE = storeOrderFee(Math.max(0, total - couponDisc));
     const totalWithDelivery = Math.max(0, total - couponDisc) + DELIVERY_FEE;
-    try { window.GMTStoreCard && GMTStoreCard.paint(totalWithDelivery - DELIVERY_FEE); } catch (_) {}   // (ADMIN-Y15)
+    let _cardAmt = 0; try { _cardAmt = window.GMTStoreCard ? GMTStoreCard.paint(totalWithDelivery - DELIVERY_FEE) || 0 : 0; } catch (_) {}   // (ADMIN-Y15) اللي رح ينخصم من البطاقة
     try { const _dv = document.querySelector('#cart-delivery-display .font-medium'); if (_dv) _dv.textContent = sm(DELIVERY_FEE); } catch (_) {}
     try { _storeTierBar(); } catch (_) {}
     const summaryWrap = document.getElementById('cart-summary-wrap');
@@ -2061,7 +2061,7 @@ function renderCartItems() {
             couponRow.style.display='none';
         }
     }
-    if(tot) tot.textContent = smTot(totalWithDelivery, couponDisc, DELIVERY_FEE);
+    if(tot) tot.textContent = (_cardAmt ? 'الباقي ' : '') + smTot(Math.max(0, totalWithDelivery - _cardAmt), couponDisc + _cardAmt, DELIVERY_FEE);
     try { _storeWelcomeHint(); } catch(_){}
 }
 
@@ -2225,7 +2225,7 @@ async function submitOrder(name, phone, address, notes, payment) {
             store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
             showToast('تمّ حفظ طلبك ✓ — أكّده برسالة واتساب','success');
             setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),900);
-            setTimeout(()=>showInvoice({orderId,name,phone,address,notes:_invNotes,payment,items:cartSnapshot,subtotal,total,syp:_syp}),1400);
+            setTimeout(()=>showInvoice({orderId,name,phone,address,notes:_invNotes,paid:_card?_card.amt:0,payment,items:cartSnapshot,subtotal,total,syp:_syp}),1400);
             return;
         }
         if (supaRes === 'fail') _orderOutboxPush(orderData, msg, tgOk);   /* وصل الاحتياط بس ⇐ لازم يدخل النظام كمان لمّا ترجع القاعدة */
@@ -2236,7 +2236,7 @@ async function submitOrder(name, phone, address, notes, payment) {
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
         const waConfirm='مرحباً، أؤكّد طلبي رقم '+orderId+' باسم '+name+'، والإجمالي '+_totT+(_card?'، دُفع منه '+_card.amt.toFixed(2)+' '+CONFIG.CURRENCY+' من بطاقة الرصيد، والباقي '+_dueT:'')+'.';
-        setTimeout(()=>showInvoice({orderId,name,phone,address,notes:_invNotes,payment,items:cartSnapshot,subtotal,total,syp:_syp,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
+        setTimeout(()=>showInvoice({orderId,name,phone,address,notes:_invNotes,paid:_card?_card.amt:0,payment,items:cartSnapshot,subtotal,total,syp:_syp,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
     } else {
         // واتساب/شام كاش: رسالة واتساب هي القناة الفعلية للتاجر، فلا يضيع الطلب حتى لو تعذّر حفظه بالقاعدة.
         const [tgOk, supaRes] = await Promise.all([_within(sendTG(msg), 3000, false), _within(insertOrderToSupabase(orderData), window.__ORDER_MS, 'fail')]);
@@ -2260,7 +2260,7 @@ async function submitOrder(name, phone, address, notes, payment) {
 // ══════════════════════════════════════════════
 // INVOICE SYSTEM
 // ══════════════════════════════════════════════
-function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,total,waConfirm,syp}){
+function showInvoice({orderId,name,phone,address,notes,paid,payment,items,subtotal,total,waConfirm,syp}){
     const overlay = document.getElementById('invoice-overlay');
     if(!overlay) return;
     const sheet = document.getElementById('invoice-sheet');
@@ -2270,7 +2270,7 @@ function showInvoice({orderId,name,phone,address,notes,payment,items,subtotal,to
     try {
         if (window.GMTInvoiceTpl) {
             const html = GMTInvoiceTpl.storeHTML({
-                ref: orderId, name: name, phone: phone, address: address, notes: notes, payment: payment,
+                ref: orderId, name: name, phone: phone, address: address, notes: notes, paid: paid || 0, payment: payment,
                 /* (TASK-B0413 · seq 727 «البكج لما يظهر بالفاتورة يظهر كمجموعة منتجات كلّ منتج على حدة — حتى للزبون داخل المتجر») نفس توسيع الأوردرات */
                 items: _orderLines(items).map((i, n) => ({ name: i.name, qty: i.qty, price: i.price, syp: syp ? syp.lines[n] : null })),
                 currency: syp ? 'syp' : 'usd', rate: syp ? syp.rate : 0, syp: syp,
