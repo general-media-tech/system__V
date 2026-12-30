@@ -25,7 +25,7 @@
   var laf = false;
   try {
     if (g.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).indexOf('long-animation-frame') >= 0) {
-      new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.duration >= MIN && e.duration < 60000) send(brief(e)); }); }).observe({ type: 'long-animation-frame', buffered: true }); laf = true;
+      new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.duration >= MIN && e.duration < 60000 && (e.blockingDuration == null || e.blockingDuration >= 1500)) send(brief(e));   /* إطار طويل بس الخيط فاضي = عم يستنّى تنزيل ملفّ، مو تعليق */ }); }).observe({ type: 'long-animation-frame', buffered: true }); laf = true;
     }
   } catch (_) {}
   if (!laf) { var p = performance.now(); setInterval(function () { var n = performance.now(), d = n - p - 1000; p = n; if (d >= MIN && d < 60000 && !hid && doc.visibilityState === 'visible') send({ ms: Math.round(d) }); hid = doc.visibilityState === 'hidden'; }, 1000); }
