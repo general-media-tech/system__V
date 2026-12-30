@@ -153,3 +153,14 @@ exports.centerQ = (function () {
   return out;
 })();
 exports.centerNot = ['افتح مركز القيادة', 'شو في بمركز الصيانة', 'سجل عند المركز 50', 'وين مركز المفتي باريحا', 'كم كاميرا بالمركز الرئيسي', 'قديش باقي عند درعا'];
+
+/* (BRAIN-Y12) «افتح <شاشة>» — امتحانها t_brain_open (≥١٠٠ صيغة) */
+exports.openQ = (function () {
+  const screens = [['الجرد', 'inventory.html'], ['المشتريات', 'purchase.html'], ['الأوردرات', 'orders.html'], ['نقطة البيع', 'pos.html'], ['سجل المبيعات', 'sales_log.html'],
+    ['التسويات', 'أداة_التسويات.html'], ['الديون', 'admin_pos.html?tab=debts'], ['المصاريف', 'admin_pos.html?tab=expenses'], ['الإدارة', 'الإدارة.html'], ['مركز القيادة', 'مركز_القيادة.html']];
+  const frames = [n => 'افتح ' + n, n => 'افتحلي ' + n, n => 'خدني على ' + n, n => 'وديني ع ' + n, n => 'افتح صفحة ' + n, n => 'افتح شاشة ' + n, n => 'فوت على ' + n];
+  const pre = ['', 'يا عقل ', 'لو سمحت '], out = [];
+  for (const [n, u] of screens) for (const f of frames) for (const p of pre) out.push({ q: p + f(n), u });
+  return out;
+})();
+exports.openNot = ['افتح عرض سعر لكاميرا 700D لأبو محمد', 'وين الديون', 'قديش الديون', 'كيف بفتح فاتورة', 'افتح الفاتورة رقم 120', 'سجل دين 50 على سامر', 'شو سجل المبيعات اليوم'];

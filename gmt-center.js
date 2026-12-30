@@ -123,6 +123,7 @@
   /* ═══ الكشف: شو إلنا، شو وصل، شو باقي ═══
      عليه: سعرنا على اللي انباع + الاشتراك + قبض أوردراتنا + قسايم طلّعناها لزبونه بدل ما يرجّعله كاش
      وصلنا: حوالات مؤكّدة + اللي دفعه الزبون إلنا مباشرة (حوالة/بطاقة/قسيمة). سحب ربحه من الصندوق مو إلنا، ومصاريفه عليه */
+  /* نفس الحساب بالقاعدة لإشعار الصبح: gmt__center_late ⇐ أيّ تعديل هون بيتعدّل هونيك */
   function statement(A, invs, trs, now) {
     var ord = {}, C = global.GMTCash, by = {}, orders = 0, ext = 0, vch = 0, got = 0, wait = 0, old = 0;
     (A.sales || []).forEach(function (s) { if (s.ord) ord[s.pool] = 1; else if (now - new Date(s.at).getTime() > 7 * 864e5) old += cents(s.due); });
@@ -135,7 +136,7 @@
     var ours = { remit: 1, drawing: 1, kasr: 1 }, ship = /^مصروف: أجور أوردر مرتجع /;   /* أجور مرتجع أوردراتنا دفعها من صندوقه ⇐ علينا (المالك 2813) */
     (trs || []).forEach(function (t) {
       if (t.status === 'cancelled') return; var k = C.kindOf(t), e = cents(C.effect(t, by)), o = k === 'reversal' ? by[t.reversed_of || String(t.kind || '').replace(/^reversal:/, '')] : null;
-      if (k === 'collection' && ord[t.invoice_id]) orders += e;
+      if (k === 'collection' && (ord[t.invoice_id] || t.kind === 'gift') || (o && o.kind === 'gift')) orders += e;   /* (STO-D01) باع بطاقة هدية ⇐ الكاش بدرجه إلنا، والرصيد علينا · وإلغاؤها بينقصه */
       if (ours[k] || (o && ours[C.kindOf(o)]) || (k === 'expense' && ship.test(String(t.note || '')))) { if (t.status === 'received') got -= e; else wait -= e; }
     });
     var fees = (A.fees || []).reduce(function (s, f) { return s + cents(f.usd); }, 0), due = cents(A.due), bal = due + fees + orders + vch - got - ext;
@@ -159,7 +160,7 @@
     var row = function (t, v) { return Math.abs(v) < 0.005 ? '' : '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px"><span>' + t + '</span><b dir="ltr">' + (v < 0 ? '-' : '') + usd(Math.abs(v)) + '</b></div>'; }, z = Math.abs(s.balance) < 0.005;
     return '<div data-c-st style="border:2px solid ' + (s.late > 0 ? '#b91c1c' : '#0f172a') + ';border-radius:14px;padding:12px 14px;margin-bottom:12px"><div style="text-align:center;font-weight:800">' + (z ? 'الحساب مسكّر، ما في شي باقي' : s.balance > 0 ? 'باقي للإدارة عند المركز' : 'باقي للمركز عند الإدارة') + '</div>' + (z ? '' : '<div dir="ltr" style="text-align:center;font-size:28px;font-weight:900">' + usd(Math.abs(s.balance)) + '</div>') +
       (s.late > 0 ? '<div role="alert" style="text-align:center;color:#b91c1c;font-weight:800;margin-bottom:6px">منهم ' + usd(s.late) + ' مرق عليهم أكتر من أسبوع</div>' : '') +
-      row('سعر الإدارة على اللي انباع', s.due) + row('اشتراك شهري', s.fees) + row('قبض أوردرات الإدارة', s.orders) + row('قسايم للزبائن بدل الكاش', s.vouchers) + row('وصل للإدارة', -s.got) + row('دفعه الزبون للإدارة مباشرة', -s.ext) + (s.waiting > 0 ? '<div style="font-size:13px;color:#92400e;font-weight:700">في ' + usd(s.waiting) + ' انبعتت وناطرة تأكيد الإدارة</div>' : '') + '</div>';
+      row('سعر الإدارة على اللي انباع', s.due) + row('اشتراك شهري', s.fees) + row('قبض أوردرات الإدارة وبطاقات الهدايا', s.orders) + row('قسايم للزبائن بدل الكاش', s.vouchers) + row('وصل للإدارة', -s.got) + row('دفعه الزبون للإدارة مباشرة', -s.ext) + (s.waiting > 0 ? '<div style="font-size:13px;color:#92400e;font-weight:700">في ' + usd(s.waiting) + ' انبعتت وناطرة تأكيد الإدارة</div>' : '') + '</div>';
   }
   function salesHtml(A) { return H('المبيعات') + ((A.sales || []).slice(0, 100).map(function (s) { return box('<b dir="ltr">' + esc(s.no || '—') + '</b> · ' + esc(String(s.at || '').slice(0, 10)) + (s.ord ? ' · أوردر للإدارة' : '<div style="font-size:13px">المبيع ' + usd(s.net) + ' · للإدارة ' + usd(s.due) + ' · الربح ' + (s.profit < 0 ? '-' : '') + usd(Math.abs(s.profit)) + (Number(s.remaining) > 0 ? ' · باقي عالزبون ' + usd(s.remaining) : '') + '</div>')); }).join('') || '<p style="color:#5b6472;font-weight:700">ما في مبيعات لسّا</p>'); }
   function lotsHtml(A) { return H('البضاعة عند المركز') + ((A.lots || []).map(function (l) { return box('<b>' + esc(l.product_name) + '</b><div style="font-size:13px">ضلّ ' + l.left_qty + ' من ' + l.got + ' · سعر الإدارة ' + usd(l.price) + (l.guide ? ' · الاسترشادي ' + usd(l.guide) : '') + '</div>'); }).join('') || '<p style="color:#5b6472;font-weight:700">ما في بضاعة مسعّرة</p>'); }

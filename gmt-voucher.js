@@ -14,6 +14,7 @@
   var WHY = {
     code: 'الرمز مو صحيح — خلّي الزبون يفتح بطاقته من جديد', used: 'هالرمز انستعمل — خلّي الزبون يفتح بطاقته من جديد', expired: 'خلصت مدّة الرمز — خلّي الزبون يفتح بطاقته وامسحها من جديد', blocked: 'البطاقة موقوفة من صاحبها — ابعتله رابط جديد من «قسائم الشراء»',
     staff_only: 'لازم تكون داخل بحسابك بكلمة السرّ — سجّل خروج وادخل من جديد', admin_only: 'هالعمليّة للإدارة بس',
+    branch: 'الفرع مو معروف — اختار الفرع وجرّب', gift_used: 'انصرف من هالهدية، فما عاد بتنلغى',
     missing: 'ما في قسيمة بهالرقم', voided: 'القسيمة ملغاة', balance: 'رصيد القسيمة أقلّ من المبلغ', phone: 'رقم هاتف الزبون ناقص',
     amount: 'المبلغ مو صحيح', over: 'المبلغ أكبر من اللي بيحقّ للزبون عن هالمرتجع', 'return': 'فاتورة المرتجع مو موجودة', reason: 'اكتب السبب', op: 'العمليّة انبعتت قبل بمبلغ تاني'
   };
@@ -109,7 +110,7 @@
   var refOf = function (inv) { var m = CARDORD.exec(String(inv.notes || '')); if (m) return 'order:' + m[1]; return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
 
   /* ── البطاقة (gmt-voucher-card.js بتتحمّل عند الحاجة) ── */
-  var CARD_V = '20261230y15', cardP = null;
+  var CARD_V = '20261230gift', cardP = null;
   function card() {
     if (g.GMTCard) return g.GMTCard.ready().then(function () { return g.GMTCard; });
     return cardP || (cardP = new Promise(function (res) {
@@ -118,12 +119,12 @@
       s.onerror = function () { cardP = null; res(null); }; g.document.head.appendChild(s);
     }));
   }
-  var draw = function (v) { var d = new Date(); return g.GMTCard.draw({ code: v.code, name: v.name, balance: v.balance, asOf: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }); };
+  var draw = function (v) { var d = new Date(); return g.GMTCard.draw({ code: v.code, name: v.name, balance: v.balance, gift: v.gift, gift_from: v.gift_from, asOf: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }); };
 
   /* ── نصّ الزبون (فصحى) ── */
   function text(v, url) {   /* url = رابط التفعيل (مرّة وحدة) */
     var num = url ? url.num : g.GMTCard ? g.GMTCard.numberOf(v.code) : '';
-    return 'بطاقة رصيد الشراء من General Media Tech\n' +
+    return (v.gift ? '🎁 وصلتكم هديّة' + (v.gift_from ? ' من ' + v.gift_from : '') + '\n\n' : '') + 'بطاقة رصيد الشراء من General Media Tech\n' +
       (num ? 'رقم البطاقة: ' + g.GMTCard.group(num) + '\n' : '') + 'المعرّف: ' + v.code + '\n' + (v.name ? 'باسم: ' + v.name + '\n' : '') +
       'الرصيد المتاح: ' + money(v.balance) + '\nبلا تاريخ انتهاء.\n\n' +
       (url ? 'لإضافة البطاقة إلى جهازكم والدفع منها في المتجر وفروعنا (الرابط لجهاز واحد وصالح ثلاثة أيّام، يُرجى عدم مشاركته):\n' + url.href + '\n\n' : '') +
@@ -147,7 +148,7 @@
   async function show(v) {
     if (!(await card())) { await g.GMTAsk.alert('ما قدرنا نحمّل رسم البطاقة — تأكّد من النت وجرّب مرّة تانية.', { title: '🎫 البطاقة' }); return; }
     var c = draw(v), url = c.toDataURL('image/png');
-    var m = g.GMTModal.open({ id: 'gmt-voucher-card', title: '🎫 بطاقة الزبون', size: 'md', body:
+    var m = g.GMTModal.open({ id: 'gmt-voucher-card', title: v.gift ? '🎁 بطاقة الهدية' : '🎫 بطاقة الزبون', size: 'md', body:
       '<img alt="بطاقة ' + esc(v.code) + '" src="' + url + '" style="width:100%;border-radius:14px;display:block">' +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="text">💳 ابعتها لموبايل الزبون</button>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-vc="share">📲 الصورة</button>' +
@@ -374,6 +375,29 @@
     return { ok: true, amount: plan.amount, note: saleNote(plan.code, plan.amount), undo: function () { return undo(plan.amount, ref, 'undo:' + rnd(), by); } };
   }
 
+  /* (STO-D01 · seq 745) بيع بطاقة هدية: كاش بدرج الفرع + رصيد للمستلم بعمليّة وحدة. مو فاتورة ⇒ بتنحسب مبيع لمّا تنصرف */
+  async function gift(branchKey) {
+    if (!branchKey) { await g.GMTAsk.alert('اختار الفرع وسجّل دخول أوّل.', { title: '🎁 بطاقة هدية' }); return null; }
+    var op = 'gift:' + rnd(), made = null, busy = false;
+    var f = await g.GMTAsk.form('المستلم بتوصله البطاقة على الواتساب، وبيصرفها بالمتجر أو بأيّ فرع.', { title: '🎁 بيع بطاقة هدية', okText: 'قبضت الكاش — اعملها', fields: [
+      { k: 'amount', label: 'المبلغ $', type: 'number', placeholder: '50 · 100 · 200 أو أيّ مبلغ' },
+      { k: 'phone', label: 'رقم هاتف المستلم', dir: 'ltr', type: 'tel' }, { k: 'name', label: 'اسم المستلم' }, { k: 'from', label: 'الهدية من مين؟ (اختياري)' }],
+      live: function (x) { return Number(x.amount) > 0 ? '💵 حطّ ' + money(x.amount) + ' كاش بالدرج' : ''; },
+      submit: async function (x) {
+        if (!(Number(x.amount) > 0)) return { error: 'المبلغ مو صحيح' };
+        if (digits(x.phone).length < 9) return { error: 'رقم هاتف المستلم ناقص' };
+        if (!String(x.name || '').trim()) return { error: 'اكتب اسم المستلم' };
+        if (busy) return { error: 'عم تنحفظ…' }; busy = true;
+        var res = null; try { res = await rpc('gmt_gift_sell', { p: { op: op, amount: r2(x.amount), phone: digits(x.phone), name: x.name, from: x.from, branch_key: branchKey } }); } catch (_) {}
+        busy = false;
+        if (!res) return { error: 'ما في اتّصال. جرّب مرّة تانية، وما بتنحسب مرّتين' };
+        if (!res.ok) return { error: why(res) };
+        made = res.voucher; return true;
+      } });
+    if (!f || !made) return null;
+    await show(made); return made;
+  }
+
   /* ── شاشة الإدارة ── */
   async function open() {
     var r; try { r = await rpc('gmt_voucher_list', {}); } catch (e) { r = null; }
@@ -383,7 +407,7 @@
       return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin-top:8px;' + (v.voided || v.balance <= 0 ? 'opacity:.55;' : '') + '">' +
         '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:900;"><span dir="ltr">' + esc(v.code) + '</span><span>' + (v.voided ? 'ملغاة' : money(v.balance) + ' من ' + money(v.amount)) + '</span></div>' +
         '<div style="font-size:12px;color:#64748b;font-weight:700;">' + esc(v.name || '—') + ' · <span dir="ltr">' + esc(v.phone || '') + '</span> · ' + esc(String(v.at || '').slice(0, 10)) +
-        (v.return_ref ? ' · عن مرتجع' : ' · يدويّة') + (v.by ? ' · ' + esc(v.by) : '') + (v.note ? ' · ' + esc(v.note) : '') + '</div>' +
+        (v.gift ? ' · 🎁 هدية' + (v.gift_from ? ' من ' + esc(v.gift_from) : '') : v.return_ref ? ' · عن مرتجع' : ' · يدويّة') + (v.by ? ' · ' + esc(v.by) : '') + (v.note ? ' · ' + esc(v.note) : '') + '</div>' +
         (v.voided || v.balance <= 0 ? '' : '<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-ghost btn-sm" data-vsend="' + esc(v.code) + '">🎫 البطاقة</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-vvoid="' + esc(v.code) + '">إلغاء</button></div>') + '</div>';
     }).join('');
@@ -395,7 +419,8 @@
       var t = e.target.closest('button'); if (!t) return;
       if (t.hasAttribute('data-vsend')) { var v = r.list.filter(function (x) { return x.code === t.getAttribute('data-vsend'); })[0]; if (v) show(v); return; }
       if (t.hasAttribute('data-vvoid')) {
-        var reason = await g.GMTAsk.prompt('سبب إلغاء القسيمة ' + t.getAttribute('data-vvoid') + '؟', { title: 'إلغاء قسيمة' });
+        var gv = r.list.filter(function (x) { return x.code === t.getAttribute('data-vvoid'); })[0] || {};
+        var reason = await g.GMTAsk.prompt((gv.gift ? 'هي بطاقة هدية مدفوعة: لمّا تلغيها بينطرح ' + money(gv.amount) + ' من درج الفرع، ورجّعهم للي اشتراها.\n' : '') + 'سبب إلغاء القسيمة ' + t.getAttribute('data-vvoid') + '؟', { title: gv.gift ? 'إلغاء بطاقة هدية' : 'إلغاء قسيمة' });
         if (!reason) return;
         var x = await rpc('gmt_voucher_void', { p_code: t.getAttribute('data-vvoid'), p_reason: reason });
         if (!x || !x.ok) await g.GMTAsk.alert(why(x)); else open(); return;
@@ -423,7 +448,7 @@
     });
   }
 
-  g.GMTVoucher = { spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
+  g.GMTVoucher = { gift: gift, spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
     card: card, cardPaid: cardPaid, catchScan: catchScan, orderReady: orderReady,
     orderNote: function (o, amt) { return cardPaid(o) ? 'دفع بقسيمة CARD-' + PAID.exec(String(o.notes))[1] + ': $' + r2(amt == null ? cardPaid(o) : amt).toFixed(2) + ' (أوردر ' + o.order_number + ')' : ''; }, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
 })(typeof window !== 'undefined' ? window : globalThis);

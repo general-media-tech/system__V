@@ -1486,7 +1486,7 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-center.js?v=20261215b2599"></script><script src="old/gmt-voucher.js?v=20261215b2583" defer></script><script src="old/gmt-core.js?v=20261215b2598"></script><script src="old/gmt-custfile.js?v=20261215b2583"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
+      <script src="old/gmt-center.js?v=20261215b2619"></script><script src="old/gmt-voucher.js?v=20261215b2613" defer></script><script src="old/gmt-core.js?v=20261215b2598"></script><script src="old/gmt-custfile.js?v=20261215b2613"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
   <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
@@ -1529,7 +1529,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
       <script src="old/gmt-labels.js?v=20261215b2607"></script>
-<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2479"></script>
+<script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2613"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="old/gmt-scanbasket.js?v=20261215b2468" defer></script>
@@ -1845,6 +1845,7 @@ catch (e) { }
       <button onclick="openSendRemit()" data-hint="بعت مصاري للإدارة (شام كاش · حوالة) — بتطلع من صندوقك وبتضلّ «بالطريق» لحتى تأكّد الإدارة." style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📤 بعت للإدارة</button>
       <button id="gmt-mystmt-btn" onclick="openMyStatement()" data-hint="كشف حسابك بكلّ الحركات ولمين باقي" style="flex:1;background:#fff;color:#0f172a;border:1.5px solid #0f172a;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📜 كشفي</button>
       <button id="gmt-admin-withdraw" style="display:none;flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;" data-hint="للأدمن: سجّل إنّك سحبت مصاري من صندوق هالنقطة (بيفتح نافذة السحب بإدارة النقاط)" onclick="openAdminWithdraw()">💵 سجّل سحب</button>
+      <button data-gift-sell onclick="window.GMTVoucher ? GMTVoucher.gift(branch && branch.key).then(v => { if (v) loadBranchStats(); }) : showToast('لسّا عم تتحمّل — جرّب بعد ثانية', 'err')" data-hint="زبون بدّه يهدي حدا: بتقبض منه كاش، والمستلم بيوصله الرصيد ببطاقة على الواتساب." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">🎁 بيع بطاقة هدية</button>
       <button onclick="openExpenseRequest()" data-hint="تسجيل مصروف من الصندوق — يبقى معلّقاً لا يُخصم حتى توافق الإدارة." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>تسجيل مصروف</button>
       <button onclick="openDailyClose()" data-hint="تقفيل اليوم: يقارن الكاش المعدود بالمتوقّع في الدرج ويُظهر العجز أو الزيادة، ثم يحفظ ويطبع." style="flex:1;background:#0f766e;color:white;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
@@ -7806,7 +7807,10 @@ case 'comm_box': return { i: '💜', x: 'ربحك ' + a + ' انحسب مقبو�
 case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دفعت ' + a + ' من جيبك للصندوق', n: true };
 case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
 case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
-case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
+case 'collection':
+if (t.kind === 'gift')
+return { i: '🎁', x: 'دخل ' + a + ' — ' + escH(note.slice(0, 60)), n: true };
+return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
 case 'kasr':
 if (t.kind === 'opening_diff')
 return { i: '•', x: 'جرد بداية السنة: طلع بصندوقك ' + (Number(t.amount) < 0 ? 'زيادة ' : 'نقص ') + a + ' عن المسجّل، وصار الرصيد متل ما انعدّ', n: true };
