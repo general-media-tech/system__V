@@ -475,10 +475,10 @@ window.GMT_PUBLIC = 1;</script>
        ══════════════════════════════════════════════════════════════════════ -->
   <script src="gmt-suggest.js?v=20261215b2054"></script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
-  <script src="gmt-compat-kb.js?v=20261215b2005"></script>
-  <script src="gmt-kit.js?v=20261215b1900"></script>
+  <script src="gmt-compat-kb.js?v=20261215b2747"></script>
+  <script src="gmt-kit.js?v=20261215b2747"></script>
   <script src="gmt-lists.js?v=20261215b2587"></script>   <!-- «📋 قوائمي»: قوائم تجميع المشتريات + مشاركتها برابط #list= -->
-  <script src="gmt-camfinder.js?v=20261215b785"></script>
+  <script src="gmt-camfinder.js?v=20261215b2747"></script>
   <script src="gmt-studio.js?v=20261215b785"></script>   <!-- (TASK-A0522 · المالك seq 744) «🎬 جهّز استوديوك» -->   <!-- (TASK-A0518 · المالك seq 744–745) «🎯 إكسسوارات كاميرتك» -->   <!-- (TASK-A0509) «كمّل طقمك»: ربط كلّ منتج بما يلزمه فعلاً -->   <!-- (seq 221) البحث بالتوافق في المتجر: «هود 18-55» · «غطاء عدسة 85» -->
   <script src="gmt-scene.js?v=20261215b2308"></script>   <!-- (STO-F76) صورة الاستوديو التفاعلية -->
   <script src="gmt-shipping-offices.js?v=20261215b2024" defer></script>   <!-- (TASK-0361 · seq 637) بنك مكاتب شركات الشحن في اختيار مكان الوصول -->
@@ -3494,7 +3494,7 @@ let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
 function _renderRelNet(prod){
     const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); const net=document.getElementById('pm-net'); if(net){ net.classList.add('hidden'); net.innerHTML=''; } if(!window.GMTKit||!prod) return; const id=String(prod.id);
-    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b2747',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
         const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); _drawRelNet(net,me,L);
         if(/[?&]net=1(&|$)/.test(location.search)&&!_rnShared){ _rnShared=true; openRelNet(); } }).catch(()=>{});
     window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
@@ -3505,15 +3505,17 @@ const _rnPrice=p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.i
 function _rnLink(p){ const k=(window.GMTRelNet&&GMTRelNet.deviceKey(p))||'p:'+p.id; return location.origin+location.pathname+'?direct=1#fit='+encodeURIComponent(k); }
 /* (STO-Y12 · seq 3113) أقسام «أشياء لمحترف الدرون» — التوافق من نفس محرّك #fit */
 function openDroneGuide(d){
-    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(()=>_lazyJs('gmt-droneguide.js?v=20261215b2362',()=>!!window.GMTDroneGuide))
+    _lazyJs('gmt-relnet.js?v=20261215b2747',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(()=>_lazyJs('gmt-droneguide.js?v=20261215b2362',()=>!!window.GMTDroneGuide))
       .then(()=>GMTDroneGuide.open({ drone: typeof d==='string'?d:'', load: ()=>_rnWarm().then(_rnAll), openFit }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الدليل. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 /* (المالك seq 3112) «ما يناسب جهازك» — كاميرا أو طائرة · رابطه store.html#fit أو #fit=avata2 · o: {kind, focus:'cam'|'drone'} */
 function openFit(key,o){
-    _lazyJs('gmt-relnet.js?v=20261215b2457',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2728',()=>!!window.GMTStoreFit)).then(_rnWarm)
+    const slow=setTimeout(()=>{ try{ showToast('جارٍ تجهيز المنتجات المتوافقة…','info'); }catch(_){} },700);
+    _lazyJs('gmt-relnet.js?v=20261215b2747',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2728',()=>!!window.GMTStoreFit)).then(()=>new Promise(r=>setTimeout(r,0))).then(_rnWarm)
+      .then(async()=>{ await GMTRelNet.prep(_rnAll()); if(window.GMTCamFinder&&GMTCamFinder.prep) await GMTCamFinder.prep(); })   /* (STO-F115) الحساب على دفعات */
       .then(()=>GMTStoreFit.open({ key:typeof key==='string'?key:'', kind:(o&&o.kind)||'', focus:(o&&o.focus)||'', rows:_rnAll(), products:store.products, price:_rnPrice, show:x=>openProductModal(x) }))
-      .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
+      .then(()=>clearTimeout(slow)).catch(()=>{ clearTimeout(slow); if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 function _drawRelNet(net,me,L){
     if(!net||!GMTRelNet.view) return; const map=GMTRelNet.view(me,L,{store:true,mapOnly:true,price:_rnPrice}); if(!map) return;
@@ -3525,7 +3527,7 @@ function _drawRelNet(net,me,L){
 function openDroneFinder(){ openFit('',{ focus:'drone' }); }
 /* (CRIT-F12) التجهيز على دفعات ~١٠ ملّي بدل ٦٠٠ منتج بضربة */
 async function _rnWarm(){ if(_rnOf===store.products&&_rnRows) return; const src=store.products, P=(src||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)), out=[]; let t=performance.now();
-    for(const p of P){ const r=GMTRelNet.fromStore(p,_catPath); if(GMTRelNet.warm) GMTRelNet.warm(r); out.push(r); if(performance.now()-t>10){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); } }
+    for(const p of P){ const r=GMTRelNet.fromStore(p,_catPath); if(GMTRelNet.warm) GMTRelNet.warm(r); out.push(r); if(performance.now()-t>40){ await new Promise(r=>setTimeout(r,0)); t=performance.now(); } }
     if(src===store.products){ _rnRows=out; _rnOf=src; } }
 function openRelNet(){
     const id=String(_pmId); if(!window.GMTRelNet) return;
@@ -5162,7 +5164,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2729"></script>
+<script src="gmt-pwa.js?v=20261215b2747"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
