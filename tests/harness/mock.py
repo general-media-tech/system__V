@@ -540,6 +540,7 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn == 'gmt_center': return self.reply(200, {'center': False} if (body or {}).get('p_op') == 'me' else [])   # (CEN-Y01) ولا فرع مركز معتمد
             if fn == 'gmt_invoice_raise':   # (LNS-F55 م٢) كـtools/sql/lns_f55b_invoice_raise.sql — المنطق الكامل مفحوص بـtests/sql/run_b2727.sh
                 p = (body or {}).get('p') or {}; OPS = tbl('_raise_ops')
                 er = lambda t: self.reply(400, {'code': 'P0001', 'message': t})
