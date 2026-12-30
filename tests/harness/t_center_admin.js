@@ -1,0 +1,15 @@
+// (CEN-Y01) شاشة «المراكز المعتمدة» عند الإدارة: مركز جديد · تسعير البضاعة · الحساب
+const H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) bad++; };
+(async () => {
+  await H.seed(); const o = await H.open('admin_pos.html?tab=stocktransfers', { init: H.ADMIN_INIT, w: 390, h: 844, wait: 6000 }), pg = o.pg, ops = [], h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }; let made = false, priced = false;
+  await o.ctx.route(/\/rpc\/gmt_center$/, x => { if (x.request().method() === 'OPTIONS') return x.fulfill({ status: 200, headers: h }); const b = x.request().postDataJSON(); ops.push(b); let r = {};
+    if (b.p_op === 'list') r = made ? [{ branch_key: 'daraa', active: true }] : []; if (b.p_op === 'save') made = true; if (b.p_op === 'price') priced = true;
+    if (b.p_op === 'account') r = { due: 310, net: 375, profit: 65, goods: 440, unpriced: priced ? [] : [{ item_id: 'i1', transfer: 'TR-9', name: 'كاميرا <b>أ', qty: 2, received: false }], lots: [{ product_name: 'عدسة', got: 5, left_qty: 4, price: 110, guide: 130 }], sales: [{ no: '55', at: '2027-01-02', net: 375, due: 310, profit: 65, remaining: 0 }], nolot: [], diff: [{ name: 'فلاش', stock: 2, lots: 1 }] };
+    x.fulfill({ status: 200, headers: h, contentType: 'application/json', body: JSON.stringify(r) }); });
+  const W = ms => pg.waitForTimeout(ms), T = () => pg.textContent('#gmt-centers'); await pg.click('[data-centers-open]'); await pg.waitForSelector('#cen-b');
+  ok(/ما في مراكز/.test(await T()) && await pg.locator('#cen-b option[value="haleb"]').count() === 0, 'فاضية، وحلب مو بالقائمة'); await pg.selectOption('#cen-b', 'daraa'); await pg.click('[data-c-new]'); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri'); ok(!made, 'بيسأل قبل'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForSelector('[data-c-save]');
+  if (SHOT) await pg.screenshot({ path: SHOT + '/cen_admin.png' }); const t = await T(); ok(['$310', '$65', '$375', '$440', 'كاميرا <b>أ', 'لسّا ما استلمها', 'بمخزونه 2'].every(k => t.includes(k)), 'الأرقام والتنبيه بيبيّنوا');
+  await pg.click('[data-c-save]'); ok(/عالأقلّ/.test(await pg.textContent('[data-c-err]')), 'بلا سعر ما بينحفظ'); await pg.fill('[data-p]', '100'); await pg.fill('[data-g]', '90'); await pg.click('[data-c-save]'); ok(/الاسترشادي/.test(await pg.textContent('[data-c-err]')) && !priced, 'الاسترشادي أقلّ من سعرنا ⇒ بيوقف');
+  await pg.fill('[data-g]', '130'); await pg.click('[data-c-save]'); await W(600); const p = ops.find(x => x.p_op === 'price'); ok(p && JSON.stringify(p.p) === '{"branch":"daraa","items":[{"item_id":"i1","price":100,"guide":130}]}', 'السعر انبعت صح'); ok(!await pg.$('[data-c-save]'), 'ما ضلّ شي بلا سعر');
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'بلا طفح أفقي'); const E = o.errs.filter(x => !/Failed to load|status of|ERR_|vibrate|404/.test(x)); ok(!E.length, 'بلا أخطاء ' + E.slice(0, 2)); await o.browser.close(); console.log(bad ? '❌ ' + bad : '✅ الكلّ'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('✘', e); process.exit(1); });

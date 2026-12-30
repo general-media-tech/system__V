@@ -549,7 +549,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b2533" defer></script><script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><!-- (SH-Y04) --><script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-invnote.js?v=20261215b1342" defer></script><!-- (LNS-F55 م١ · seq 2682) ملاحظات على الفاتورة -->
   <script src="gmt-invraise.js?v=20261215b1402" defer></script><!-- (LNS-F55 م٢ · seq 2727) رفع سعر قطعة -->
   <script src="gmt-invsearch.js?v=20261215b2478" defer></script><!-- (SH-F52 · seq 2671) بحث جوّا الفاتورة -->
@@ -8230,6 +8230,7 @@ async function renderStockTransfersAdmin() {
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           إنشاء فاتورة نقل
         </button>
+        <button type="button" class="btn btn-ghost btn-sm" data-centers-open onclick="window.GMTCenter&&GMTCenter.admin()">المراكز المعتمدة</button>
         ${['all','pending','received','cancelled'].map(f => `
           <button onclick="stAdminFilter='${f}';renderStockTransfersAdmin();"
             style="padding:6px 14px;border-radius:999px;font-size:11px;font-weight:800;border:1.5px solid var(--border);cursor:pointer;

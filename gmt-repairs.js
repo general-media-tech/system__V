@@ -203,10 +203,10 @@
       if (miss) { E.textContent = miss[1]; q('#ri-' + miss[0]).focus(); return; }
       E.textContent = ''; b.disabled = true; b.textContent = 'لحظة…';
       try {
-        if (!code && unsure) { var f = (await rpc('list')).filter(function (y) { return same(y, p); })[0]; if (f) code = f.code; unsure = false; }
+        if (!code && unsure) { var f = (await rpc('list', { phone9: dig(p.phone).slice(-9) })).filter(function (y) { return same(y, p); })[0]; if (f) code = f.code; unsure = false; }
         if (!code) { try { code = await create(p); } catch (er) { unsure = !er.sure; throw er.sure || er.message.indexOf('ما وصل') === 0 ? er : new Error('انقطع النت. اكبس «سجّل الاستلام» مرّة تانية، وما رح يتسجّل مرّتين'); } }
         w.body.querySelectorAll('[data-ri-form] input,[data-ri-form] textarea').forEach(function (n) { n.disabled = true; });   /* انسجّل ⇐ ما بيتعدّل من هون */
-        var all = await rpc('list'), y = all.filter(function (z) { return z.code === code; })[0]; if (!y) throw new Error('انسجّل الطلب ' + code + ' بس ما قدرت أفتحه. اكبس مرّة تانية');
+        var all = await rpc('list', { code: code }), y = all.filter(function (z) { return z.code === code; })[0]; if (!y) throw new Error('انسجّل الطلب ' + code + ' بس ما قدرت أفتحه. اكبس مرّة تانية');
         if (y.status === 'new') y = Object.assign(y, await rpc('set', { id: y.id, status: 'received', note: AT + (br || 'الإدارة') + (by ? ' — ' + by : '') }));
         x = y; done(); if (m) { L = all; draw(); }
       } catch (er2) { E.textContent = (code ? 'الطلب ' + code + ' انسجّل، وباقي خطوة: ' : '') + er2.message; b.disabled = false; b.textContent = code ? 'كمّل' : 'سجّل الاستلام'; }
