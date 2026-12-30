@@ -64,7 +64,7 @@ if (prodsP)
 return prodsP;
 prodsP = (function () {
 return __awaiter(this, void 0, void 0, function () {
-var out, off, n, rows, _1;
+var out, off, n, rows;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -74,35 +74,33 @@ out = [], off = 0;
 n = 0;
 _a.label = 1;
 case 1:
-if (!(n < 8)) return [3, 7];
-_a.label = 2;
-case 2:
-_a.trys.push([2, 4, , 5]);
+if (!(n < 8)) return [3, 4];
 return [4, get('products?select=id,name,barcode,image_url&order=id&limit=1000&offset=' + off)];
-case 3:
+case 2:
 rows = _a.sent();
-return [3, 5];
-case 4:
-_1 = _a.sent();
-return [3, 7];
-case 5:
 if (!Array.isArray(rows))
-return [3, 7];
+throw new Error('ردّ غير مفهوم');
 out = out.concat(rows);
 if (rows.length < 1000)
-return [3, 7];
+return [3, 4];
 off += 1000;
-_a.label = 6;
-case 6:
+_a.label = 3;
+case 3:
 n++;
 return [3, 1];
-case 7: return [2, out];
+case 4: return [2, out];
 }
 });
 });
 })().catch(function () { prodsP = null; return []; });
 return prodsP;
 }
+var known = false;
+function catalog() { return known ? loadProducts() : loadProducts().then(function (L) { if (L.length && !known) {
+g.GMTBasket.setProducts(L);
+known = true;
+} return L; }); }
+function later(fn) { say('⏳ أسماء المنتجات عم توصل — كمّل مسح، ما بيضيع شي', 'warn'); catalog().then(function () { say(''); fn(); }); return null; }
 var btn = null, ov = null, view = 'list';
 var CB = 'border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;min-width:30px;height:30px;font-weight:900;cursor:pointer;font-family:inherit';
 var WB = CB + ';padding:0 10px';
@@ -149,13 +147,15 @@ return false;
 } }
 function custodyCode(code) { if (!/^CUS-\d{1,8}$/i.test(String(code || '').trim()))
 return false; need('GMTCustody').then(function () { return g.GMTCustody.openDoc(String(code)); }).catch(function (e) { toast('تعذّر: ' + e.message, 'warn'); }); return true; }
-function addCode(code, src) {
+function addCode(code, src, late) {
 code = String(code || '').trim();
 if (!code)
 return null;
 if (custodyCode(code))
 return null;
 var B = g.GMTBasket, r = B.add(code, 1, src);
+if (!(r && r.ok) && !known && !late)
+return later(function () { addCode(code, src, true); });
 if (r && r.ok) {
 sound('scan');
 toast('🧺 ' + (r.name || code) + ' × ' + r.qty);
@@ -244,7 +244,7 @@ case 2:
 e_1 = _a.sent();
 toast(e_1.message, 'error');
 return [2];
-case 3: return [4, loadProducts()];
+case 3: return [4, catalog()];
 case 4:
 list = _a.sent();
 one = askQty();
@@ -539,7 +539,7 @@ case 5:
 e_8 = _d.sent();
 say(e_8.message, 'bad');
 return [2];
-case 6: return [4, loadProducts()];
+case 6: return [4, catalog()];
 case 7:
 _d.sent();
 B = g.GMTBasket;
@@ -700,6 +700,7 @@ ov.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:520px;w
 doc.body.appendChild(ov);
 syncMeta();
 paintList();
+catalog();
 var inp = ov.querySelector('[data-bb-code]');
 inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') {
 e.preventDefault();
@@ -913,13 +914,8 @@ paintBtn();
 });
 }
 function init() {
-return __awaiter(this, void 0, void 0, function () {
-var list;
-return __generator(this, function (_a) {
-switch (_a.label) {
-case 0:
 if (!g.GMTBasket || !isAdmin())
-return [2];
+return;
 btn = doc.createElement('button');
 btn.type = 'button';
 btn.id = 'gmt-basket-btn';
@@ -929,14 +925,14 @@ btn.setAttribute('data-keep-fab', '1');
 btn.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9000;display:none;align-items:center;gap:4px;border:0;border-radius:999px;background:#0f1219;color:#fff;padding:9px 14px;font-weight:900;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;font-family:inherit';
 btn.addEventListener('click', open);
 doc.body.appendChild(btn);
-return [4, loadProducts()];
-case 1:
-list = _a.sent();
-g.GMTBasket.setProducts(list);
 ready = true;
-g.GMTBasket.listen({ when: function () { return !!ov; }, onScan: function (r, code) {
+g.GMTBasket.listen({ when: function () { return !!ov; }, onScan: function heard(r, code, late) {
 if (custodyCode(code))
 return;
+if (!(r && r.ok) && !known && late !== true) {
+later(function () { heard(g.GMTBasket.add(code, 1, 'scan'), code, true); });
+return;
+}
 if (r && r.ok) {
 sound('scan');
 toast('🧺 ' + (r.name || code) + ' × ' + r.qty);
@@ -953,10 +949,6 @@ showQty(r.pid, 'scanner');
 } });
 doc.addEventListener('gmt-basket-change', function () { paintBtn(); paintList(); });
 paintBtn();
-return [2];
-}
-});
-});
 }
 g.GMTBasketBar = { init: init, open: open, close: close, refresh: redraw, _actions: actionsView, _labels: labels, _loadProducts: loadProducts, _addCode: addCode, _card: card, _camera: camera, _need: need };
 if (doc.readyState === 'loading')
