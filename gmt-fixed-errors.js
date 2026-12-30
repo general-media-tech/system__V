@@ -50,4 +50,8 @@ window.GMT_FIXED_ERRORS = [
   { re: 'rpc/gmt_customer_coupons', type: 'تكرار', page: '', at: '2026-12-29T20:30:00Z', task: 'POS-F62 · seq 3149', what: 'كوبونات نفس الزبون: طلب واحد بدل التكرار' },
   { re: 'POST .*gmt_audit', type: 'شبكة', page: '', at: '2026-12-29T20:30:00Z', task: 'POS-F62 · seq 3149', what: 'سطر التدقيق اللي انقطع نتّه بينحفظ عالجهاز وبيرجع ينبعت بلا تكرار' },
   { re: 'onclick=this\\.select', type: 'dead_click', page: '', at: '2026-12-29T20:30:00Z', task: 'POS-F62 · seq 3149', what: 'خانة كتابة مو زرّ ⇒ ما بتنحسب بلا أثر' },
+  { re: 'products\\?select=id,price', type: 'شبكة', page: 'المتجر', at: '2026-12-30T01:10:00Z', task: 'STO-F109 · seq 3170', what: 'الأسعار والكمّيات: طلب واحد قصير بدل ٥ ورا بعض، ومهلة ٦٠ ثانية' },
+  { re: 'gmt_store\\?select=\\*', type: 'شبكة', page: 'المتجر', at: '2026-12-30T01:10:00Z', task: 'STO-F109 · seq 3170', what: 'الكتالوج الكامل بمهلة ٩٠ ثانية بدل ٢٠' },
+  { re: 'products-images/lens/', type: 'HTTP 400', page: 'المتجر', at: '2026-12-30T01:10:00Z', task: 'STO-F109 · seq 3170', what: 'سؤال «الصورة مبنيّة؟» جواب عادي مو خطأ' },
+  { re: 'p/index\\.json', type: 'شبكة', page: 'المتجر', at: '2026-12-30T01:10:00Z', task: 'STO-F109 · seq 3170', what: 'قائمة روابط المشاركة بتنزل بعد الكتالوج وما بتنكتب خطأ' },
 ];
