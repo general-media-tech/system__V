@@ -126,3 +126,9 @@
 - الجاي: PUR كلّه يا منفّذ يا ناطر قرار ⇐ احجز خطّة غيرها.
 
 - 23 ك1 (seq 2553/2555): قرار «القديم بيتسكّر» + ACC-F22 b953 · **ختم PUR** (117: ✅104 🔒7 ⏳4 ⛔1 📝1) و**CAT** (✅26 ⛔1 ⏳1) ⇐ docs/مراجعات_الخطط/PUR.md · CAT.md · t_po_proforma_b1874 انصلح. الجاي: ختم ACC؟ (قسم A الأصلي).
+
+## 30 ك1 · STO-Y14 الحجز المسبق بعربون ٢٠٪ (سجلّ 3193 · 3194) — نسخة تجربة، ناطر «انشر»
+- الكود جاهز على `claude/session-C`: `gmt-resv.js` (المتجر + الشروط) · `gmt-resv-staff.js` (الأوردرات) · أماكن صغيرة بـstore/orders/admin_pos. الدراسة: آخر `docs/studies/STO-D01.md`.
+- القاعدة **ما انطبقت**: `tools/sql/sto_y14_preorder.sql` (حالات جديدة لـgmt_reservations + دالّتين) — لازم تنطبق **قبل** النشر (بلاها التحويل لأوردر ما بيقدر يكتب «completed»).
+- فحوص: `run_sto_y14.sh` 21 · `t_resv_pre` 34 · t_resv 26 · t_btn_orders_i 26 · t_order_prepaid 15 · t_ord_kinds 30 · t_owner_patterns 91 · t_tool_charter 19.
+- بعد «انشر»: apply_migration ⇐ فحص حيّ متراجع ⇐ release.py ⇐ `try_publish.py clear` ⇐ STO-Y14 = ✅ bNNNN ⇐ fixed_in بسطر 3194 (جلستي) ⇐ `cc_claim ask BRAIN` (الحجز المسبق) ⇐ done STO.
