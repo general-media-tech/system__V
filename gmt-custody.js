@@ -76,7 +76,7 @@
   }
   /* رقم قطعة طلعت معه: مسجّل عنّا ⇐ بينعرف منتجه لحاله · جديد ⇐ بينسجّل على المنتج والفرع يلي بالفاتورة */
   async function addSerial(rec, raw, pid) {
-    await lib('gmt-serial.js?v=20261215b878', function () { return !!g.GMTSerial; });
+    await lib('gmt-serial.js?v=20261215b2647', function () { return !!g.GMTSerial; });
     var P = g.GMTSerial.parse(raw), code = P.candidates.length === 1 ? P.candidates[0].code : P.candidates.length ? '' : g.GMTSerial.norm(raw);
     if (!code && P.candidates.length) throw new Error('بالمسحة أكتر من رقم. اكتب رقم القطعة لحاله');
     if (!/^[A-Z0-9]{5,40}$/.test(code)) throw new Error('هالرقم مو رقم قطعة');
