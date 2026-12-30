@@ -333,7 +333,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
                 <p class="text-[10px] font-bold text-gray-400">المجموع الكلي</p>
                 <p class="text-[9px] text-gray-400 font-semibold">انقر لعرض التفاصيل</p>
             </div>
-            <div style="text-align:left"><p id="grandTotal" class="text-2xl font-black text-red">$0</p>
+            <div style="text-align:left"><p id="grandTotal" class="text-2xl font-black text-red">…</p>
               <p id="grandRetNote" class="text-[10px] font-bold" style="color:#b45309;display:none"></p></div>
         </div>
         <button onclick="openBulkPrint()" data-hint="طباعة كل الأوردرات غير المشحونة دفعة واحدة — أربعة بكل ورقة A4، مع إمكانية إلغاء تحديد ما لا تريده."
@@ -385,7 +385,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
     <!-- لودر -->
     <div id="loader" class="text-center py-20">
         <div class="w-10 h-10 border-4 border-red border-t-transparent rounded-full spin mx-auto"></div>
-        <p class="mt-4 text-[10px] font-bold text-gray-400 tracking-widest uppercase">جارٍ الاتصال بـ Supabase...</p>
+        <p class="mt-4 text-[10px] font-bold text-gray-400 tracking-widest uppercase">عم نجيب الأوردرات…</p>
     </div>
 
     <div id="appContent" class="hidden space-y-6">
@@ -1905,6 +1905,19 @@ window.addEventListener('scroll', () => {
     lastScrollY = Math.max(0, window.scrollY);
 }, { passive: true });
 
+/* (CRIT-F19) ما انقروا وما في نسخة عالجهاز ⇐ رسالة وزرّ، والقائمة الفاضية مخفيّة (كانت تبيّن كأنّو ما في ولا أوردر). الصفحة بترجع تجرّب كلّ ٣٠ ثانية */
+function ordNoData(on) {
+    let b = document.getElementById('ord-nodata'); const h = document.getElementById('appContent');
+    if (h) h.style.display = on ? 'none' : '';
+    if (!on) { if (b) b.remove(); return; }
+    setText('grandTotal', '…');
+    if (b || !h) return;
+    b = document.createElement('div'); b.id = 'ord-nodata'; b.setAttribute('role', 'alert');
+    b.style.cssText = 'margin:14px 0;padding:18px;border:1px solid #fcd34d;border-radius:16px;background:#fffbeb;color:#92400e;font-size:14px;font-weight:800;line-height:1.8;text-align:center';
+    b.innerHTML = '<div>الأوردرات ما وصلت لسّا (النت ضعيف أو الخادم مشغول). عم نجرّب لحالنا.</div><button type="button" class="u-btn u-btn--primary" style="margin-top:10px;min-height:44px;padding:0 20px">جرّب هلّق</button>';
+    b.querySelector('button').onclick = async function () { this.disabled = true; this.textContent = 'لحظة…'; try { await loadOrders(); } finally { this.disabled = false; this.textContent = 'جرّب هلّق'; } };
+    h.parentNode.insertBefore(b, h);
+}
 async function loadOrders(opt) {
     /* (TASK-A0551) دورة التحديث: ما تغيّر فقط — والكامل كلّ ٥ دقائق */
     if (opt && opt.poll && _ordMaxUpd && Array.isArray(orders) && orders.length && !_ordersLoadAll && Date.now() - _ordFullAt < ORD_FULL_EVERY) {
@@ -1931,7 +1944,7 @@ async function loadOrders(opt) {
         orders = await sbGet();
         _ordFullAt = Date.now(); _ordMaxUpd = ordMaxUpd(orders);   /* (TASK-A0551) */
         if (_prevIds) { const fresh = orders.filter(o => !_prevIds.has(String(o.id))); if (fresh.length) setTimeout(() => ordNewAlert(fresh), 0); }
-        setConnStatus(true);
+        setConnStatus(true); ordNoData(false);
         render();
         if (window.GMTOrderPick) GMTOrderPick.sync(orders.filter(pickable), () => render());   /* (ORD-F51) مين انفحصت قطعه من باقي الأجهزة */
         try { localStorage.setItem(CK, JSON.stringify({ at: Date.now(), rows: orders })); } catch (_) {}
@@ -1949,7 +1962,7 @@ async function loadOrders(opt) {
             showToast('📴 لا اتصال — عُرضت آخر نسخة محفوظة محلياً (' + restored.length + ' طلباً' +
                       (mins != null ? ' · منذ ' + mins + ' دقيقة' : '') + ')', 'warn');
         } else {
-            showToast('خطأ في الاتصال: ' + e.message, 'err');
+            showToast('خطأ في الاتصال: ' + e.message, 'err'); ordNoData(true);
         }
     } finally {
         document.getElementById('loader').classList.add('hidden');
@@ -2188,7 +2201,7 @@ function render() {
     // إجمالي غير محصّل
     /* (المالك ٢١ ك١ «المرتجعات هاي لوحة لازم تعطيني شو معي» — يعكس قاعدة seq 187) المرتجع غير المستلم **خارج** المجموع الكلي من لحظة إنشائه؛ بيبقى ظاهر لحاله بمربّع «مرتجع لم يُستلم» */
     const grand = sumP + sumPr + sumS + sumD;
-    setText('grandTotal',  fxM(grand));
+    setText('grandTotal',  _ordFullAt || orders.length ? fxM(grand) : '…');   /* لسّا ما انقروا ⇐ مو صفر */
     /* (seq B1047 «عملت مرتجع بس ما نزل من المجموع») بقاعدة seq 187 يبقى المرتجع في المجموع حتى «✅ استلمناه» — يُقال ذلك تحت المجموع بدل أن يبدو خطأً */
     { const n = document.getElementById('grandRetNote'); if (n) { const v = sumR + sumRA; n.style.display = v ? '' : 'none'; n.textContent = v ? 'خارج المجموع: مرتجعات لم نستلمها بعد ' + fxM(v) : ''; } }
     setText('sumPending',  fxM(sumP));

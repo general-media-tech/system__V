@@ -1603,14 +1603,14 @@ async function _waitForGMTCache(maxMs){
 
   let _purFailN=0, _purFailT=null;
   function purLoadFail(){
-    _purFailN++; let b=document.getElementById('purLoadErr');
+    window._shipsFail=true; _purFailN++; let b=document.getElementById('purLoadErr');
     if(!b){ b=document.createElement('div'); b.id='purLoadErr'; b.setAttribute('role','alert'); b.style.cssText='background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:13px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap';
       const host=document.getElementById('appContent'); if(host) host.insertBefore(b,host.firstChild); }
     const wait=Math.min(30,5*_purFailN);
     b.innerHTML='<span style="flex:1;min-width:200px">⚠️ ما قدرت جيب الفواتير من القاعدة (الاتصال ضعيف أو مقطوع) — الأرقام اللي تحت <u>مو حقيقية</u>. عم جرّب كمان مرّة بعد '+wait+' ثانية…</span><button type="button" onclick="purRetryLoad()" style="border:0;background:#991b1b;color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-weight:900;cursor:pointer">🔄 جرّب هلّق</button>';
     clearTimeout(_purFailT); _purFailT=setTimeout(()=>{ if(_purFailN) purRetryLoad(); }, wait*1000);
   }
-  function purLoadOk(){ if(_purFailN){ _purFailN=0; clearTimeout(_purFailT); const b=document.getElementById('purLoadErr'); if(b) b.remove(); try{toast('✅ رجع الاتصال — الفواتير انحمّلت','ok');}catch(_){} } }
+  function purLoadOk(){ window._shipsFail=false; if(_purFailN){ _purFailN=0; clearTimeout(_purFailT); const b=document.getElementById('purLoadErr'); if(b) b.remove(); try{toast('✅ رجع الاتصال — الفواتير انحمّلت','ok');}catch(_){} } }
   window.purRetryLoad=function(){ const b=document.getElementById('purLoadErr'); if(b){ const sp=b.querySelector('span'); if(sp) sp.textContent='⏳ عم جرّب…'; } loadAll(); };
   /* (PUR-F90 · seq 2786 «كمل») الفواتير بتبيّن أوّل ما توصل، والمنتجات بتكمّل بالخلفية. كبسة قبل ما تخلص المنتجات بتنطر وبتتنفّذ لحالها:
      بلا المنتجات مطابقة البنود كانت رح تعتبر المنتج الموجود «جديد» */
@@ -1630,7 +1630,7 @@ async function _waitForGMTCache(maxMs){
       sb('GET','/rest/v1/inv_columns?is_branch=eq.true&order=sort_order.asc').catch(()=>[])
     ]);
     /* (B1544 «ليش فارغة؟») فشل التحميل كان بيبيّن أصفار كأنّو ما في شي ⇐ هلّق: تنبيه واضح + إعادة تلقائية، وما منمسح آخر نسخة */
-    if(!Array.isArray(s)){ purLoadFail(); if(!Array.isArray(ships)) ships=[]; }
+    if(!Array.isArray(s)){ purLoadFail(); if(!Array.isArray(ships)) ships=[]; purShow(); }   /* (CRIT-F19) التنبيه كان مخبّى ورا الدوّارة لحدّ ما تخلص المنتجات */
     else { ships=s.filter(x=>!/^ملغاة/.test(String((x&&x.supplier)||''))); purLoadOk(); }   /* (seq 2996) الملغاة بتضلّ بالقاعدة بسجلّها، وما بتنعرض */
     if(window.GMTBuyTrend) GMTBuyTrend.loadParcels(p=>sb('GET','/rest/v1/'+p));   /* (PUR-F51) بالخلفية */
     window._shipsLoaded=true;   /* (TASK-0338) لبوت المسودة: يتحقّق أن فاتورة المسودة ما زالت موجودة */

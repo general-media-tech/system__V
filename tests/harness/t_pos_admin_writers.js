@@ -11,8 +11,8 @@ const get = q => H.call('/rest/v1/' + q, undefined, 'GET');
   await H.call('/rest/v1/stock_transfer_items', [{ transfer_id: T.id, product_id: P.id, product_name: P.name, qty: 2, unit_cost: 10, sale_price: 25 }, { transfer_id: T.id, product_id: Q.id, product_name: Q.name, qty: 3, unit_cost: 3, sale_price: 7 }, { transfer_id: T0.id, product_id: Q.id, product_name: 'بند نقل ثاني', qty: 9, unit_cost: 1, sale_price: 1 }]);
 
   const o = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 }), pg = o.pg;
-  let down = '';
-  await pg.route(/\/rest\/v1\/(gmt_expenses|invoices)(\?|$)/, r => down && r.request().url().includes(down) && r.request().method() !== 'GET' ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"down"}' }) : r.fallback());
+  let down = '', code = 503;
+  await pg.route(/\/rest\/v1\/(gmt_expenses|invoices)(\?|$)/, r => down && r.request().url().includes(down) && r.request().method() !== 'GET' ? r.fulfill({ status: code, contentType: 'application/json', body: '{"message":"down"}' }) : r.fallback());
   await pg.evaluate(() => { window.__m = []; window.__p = []; const t0 = showToast; showToast = window.showToast = function (m) { __m.push(String(m)); return t0.apply(this, arguments); };
     GMTUI.confirm = async () => window.__yes !== false; _posPrintHtml = window._posPrintHtml = h => { __p.push(h); }; _thermalShow = window._thermalShow = mk => { __p.push(mk(80)); }; });
   const msgs = () => pg.evaluate(() => __m.splice(0).join(' | '));
@@ -24,8 +24,13 @@ const get = q => H.call('/rest/v1/' + q, undefined, 'GET');
   let e = await exp('أجرة اختبار', '0'); ok(/مبلغ/.test(e) && !(await rows()).length, 'openExpenseRequest: صفر مرفوض: ' + e);
   e = await exp('أجرة اختبار', '-5'); ok(/مبلغ/.test(e) && !(await rows()).length, 'openExpenseRequest: سالب مرفوض');
   e = await exp('', '5'); ok(/البند/.test(e) && !(await rows()).length, 'openExpenseRequest: بلا بند مرفوض');
-  down = 'gmt_expenses'; e = await exp('أجرة اختبار', '12'); down = ''; let m = await msgs();
-  ok(/تعذّر/.test(e) && !/✅/.test(m) && !(await rows()).length && await pg.inputValue('#ex-title') === 'أجرة اختبار', 'openExpenseRequest: القاعدة واقفة ⇐ بيقولها واللي انكتب بيضلّ');
+  /* القاعدة رفضت الطلب نفسه ⇐ بيقولها واللي انكتب بيضلّ */
+  code = 400; down = 'gmt_expenses'; e = await exp('أجرة اختبار', '12'); down = ''; let m = await msgs();
+  ok(/تعذّر/.test(e) && !/✅/.test(m) && !(await rows()).length && await pg.inputValue('#ex-title') === 'أجرة اختبار', 'openExpenseRequest: القاعدة رفضت ⇐ بيقولها واللي انكتب بيضلّ');
+  /* القاعدة واقفة ⇐ بينحفظ عالجهاز مرّة وحدة وما بيقول «انبعت» */
+  code = 503; down = 'gmt_expenses'; await exp('أجرة اختبار', '12'); down = ''; m = await msgs();
+  const q = await pg.evaluate(async () => { const a = (await GMTOfflineOps.list()).filter(o => o.type === 'expense'); for (const o of a) await GMTOfflineOps.remove(o.id); return a.map(o => o.row.title + '|' + o.row.amount); });
+  ok(/انحفظ المصروف على الجهاز/.test(m) && !/✅/.test(m) && !(await rows()).length && q.length === 1 && q[0] === 'أجرة اختبار|12', 'openExpenseRequest: القاعدة واقفة ⇐ محفوظ عالجهاز مرّة وحدة بلا «تمّ»: ' + m);
   await exp('أجرة اختبار', '12'); let r = await rows(); m = await msgs();
   ok(r.length === 1 && Number(r[0].amount) === 12 && r[0].currency === 'usd' && r[0].approved === false && r[0].branch_key === await pg.evaluate(() => branch.key) && /✅/.test(m), 'openExpenseRequest: سطر واحد لفرعه وناطر الموافقة');
   await pg.click('#ex-x'); await pg.waitForTimeout(300);

@@ -5661,13 +5661,17 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     var dir = /\.desc(\.|$)/.test(m[2].split(',').pop()) ? 'desc' : 'asc';
     return p.replace(m[0], m[1] + 'order=' + m[2] + ',id.' + dir);
   }
+  /* الخادم أو النت (مو غلط بالطلب نفسه) */
+  function srv(e) { return !!e && (e.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014|Failed to fetch|Load failed|NetworkError/i.test(String(e.message || e))); }
   async function raw(get, p, page, max) {
-    var out = [], off = 0, rows;
+    var out = [], off = 0, rows, t0, small = 0;
     while (off < max) {
+      t0 = Date.now();
       try { rows = await get(paged(p, page, off)); } catch (e) {
         /* (INV-F44) القاعدة قطعت القراءة (5xx) أو النت أبطأ من المهلة ⇒ دفعة أصغر من نفس السطر، بدل ما الشاشة تطلع فاضية */
-        if (page <= 60 || !(e && (e.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014/.test(String(e.message || e))))) throw e;
-        page = Math.floor(page / 4); continue;
+        /* فشل فوري = القاعدة واقعة كلّها (مو دفعة تقيلة) ⇒ ما منطوّل الانتظار بمحاولات ما بتنفع */
+        if (small || page < 500 || Date.now() - t0 < 2800 || !srv(e)) throw e;
+        small = 1; page = Math.floor(page / 4); continue;   /* مرّة وحدة بس: إذا الربع كمان انقطع فالمشكلة مو بالحجم */
       }
       if (!Array.isArray(rows)) break;
       for (var i = 0; i < rows.length; i++) out.push(rows[i]);
@@ -5682,8 +5686,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     var p = strip(path);
     var s = opts.noIdOrder ? p : strictOrder(p);
     if (s === p) return raw(get, p, page, max);
-    try { return await raw(get, s, page, max); } catch (e) { return raw(get, p, page, max); }
+    try { return await raw(get, s, page, max); } catch (e) { if (srv(e)) throw e; return raw(get, p, page, max); }   /* الاحتياط بس لجدول بلا عمود id */
   }
+  fetchAll.srv = srv;
   fetchAll.rest = function (base, headers) {
     return async function (p) {
       var r = await fetch(base + p, { headers: headers });
