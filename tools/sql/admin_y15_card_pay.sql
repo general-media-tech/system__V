@@ -198,12 +198,13 @@ end $$;
 -- الزبون بيسترجع دفعة أوردر ما وصل أصلاً (بعد وصوله الإلغاء للموظّف)
 create or replace function public.gmt_card_unpay(p_key text, p_order text) returns jsonb
 language plpgsql security definer set search_path to 'public' as $$
-declare c gmt_cards;
+declare c gmt_cards; x numeric;
 begin
   c := gmt_card_by_key(p_key); if c.id is null then return jsonb_build_object('ok', false, 'why', 'card'); end if;
   if not exists (select 1 from gmt_card_pays where order_ref = p_order and card_id = c.id) then return jsonb_build_object('ok', false, 'why', 'order'); end if;
   if exists (select 1 from gmt_orders where order_number = p_order) then return jsonb_build_object('ok', false, 'why', 'order'); end if;
-  return jsonb_build_object('ok', true, 'restored', gmt_card_reverse(p_order, 'customer'), 'balance', gmt_card_balance(c.phone_key));
+  x := gmt_card_reverse(p_order, 'customer');   -- جملة لحالها: الرصيد بنفس الجملة بيطلع قبل الإرجاع
+  return jsonb_build_object('ok', true, 'restored', x, 'balance', gmt_card_balance(c.phone_key));
 end $$;
 
 -- إيقاف البطاقة من صاحبها (ضاع الموبايل): كلّ الأجهزة بتطلع. رابط جديد من الموظّف بيرجّعها

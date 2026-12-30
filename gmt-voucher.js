@@ -109,7 +109,7 @@
   var refOf = function (inv) { var m = CARDORD.exec(String(inv.notes || '')); if (m) return 'order:' + m[1]; return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
 
   /* ── البطاقة (gmt-voucher-card.js بتتحمّل عند الحاجة) ── */
-  var CARD_V = '20261229y18', cardP = null;
+  var CARD_V = '20261230y15', cardP = null;
   function card() {
     if (g.GMTCard) return g.GMTCard.ready().then(function () { return g.GMTCard; });
     return cardP || (cardP = new Promise(function (res) {

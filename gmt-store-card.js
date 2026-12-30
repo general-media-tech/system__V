@@ -6,7 +6,7 @@
 (function (g) {
   'use strict';
   if (g.GMTStoreCard) return;
-  var doc = g.document, KEY = 'gmt_store_card', PEND = 'gmt_store_card_pay', OFF = 'gmt_store_card_off', V = '20261229y18', RED = '#D5001C';
+  var doc = g.document, KEY = 'gmt_store_card', PEND = 'gmt_store_card_pay', OFF = 'gmt_store_card_off', V = '20261230y15', RED = '#D5001C';
   var me = null, loading = null, box = null, timer = 0, goods = 0;
   function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (_) { return null; } }
   function set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
@@ -14,6 +14,7 @@
   function money(v) { return r2(v).toFixed(2) + ' $'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(t, k) { try { g.showToast && g.showToast(t, k); } catch (_) {} }
+  function rest(v) { try { if (typeof smP === 'function') return smP(r2(v)); } catch (_) {} return money(v); }   /* الباقي بعملة السلّة · رصيد البطاقة دايماً دولار */
   function saved() { var s = get(KEY); return s && /^[A-Za-z0-9_-]{43}$/.test(s.k || '') && /^900010\d{10}$/.test(s.n || '') ? s : null; }
   function last4() { var s = saved(); return s ? s.n.slice(-4) : ''; }
   /* ⇒ جواب القاعدة · null = ما في اتّصال */
@@ -197,7 +198,7 @@
     lab.setAttribute('data-card', '1');
     lab.innerHTML = '<input type="checkbox" id="store-use-voucher" style="margin-top:2px;width:22px;height:22px;accent-color:' + RED + ';flex:none"' + (on() || held ? ' checked' : '') + (me && !(me.balance > 0) && !held ? ' disabled' : '') + '>' +
       '<span style="font-size:13px;font-weight:800;color:#111;flex:1;line-height:1.7">الدفع من بطاقتي <span dir="ltr">•••• ' + last4() + '</span><br><span style="font-size:12.5px;font-weight:700;color:#4b5563">' +
-      (held ? 'يُدفع من البطاقة <b dir="ltr" style="color:#111">' + money(a) + '</b>. يُرجى تأكيد الطلب مجدّدًا لإتمامه.' : !me ? 'جارٍ تحميل الرصيد…' : !(me.balance > 0) ? 'لا يوجد رصيد متاح حاليًا.' : a > 0 ? 'يُدفع من البطاقة <b dir="ltr" style="color:#111">' + money(a) + '</b>، ويبقى فيها <b dir="ltr" style="color:#111">' + money(me.balance - a) + '</b>' + (a < goods ? '. الباقي من ثمن البضاعة <b dir="ltr" style="color:#111">' + money(goods - a) + '</b>' : '') + '. أجرة التوصيل تُدفع عند الاستلام.' : 'الرصيد المتاح <b dir="ltr">' + money(me.balance) + '</b>') + '</span></span>';
+      (held ? 'يُدفع من البطاقة <b dir="ltr" style="color:#111">' + money(a) + '</b>. يُرجى تأكيد الطلب مجدّدًا لإتمامه.' : !me ? 'جارٍ تحميل الرصيد…' : !(me.balance > 0) ? 'لا يوجد رصيد متاح حاليًا.' : a > 0 ? 'يُدفع من البطاقة <b dir="ltr" style="color:#111">' + money(a) + '</b>، ويبقى فيها <b dir="ltr" style="color:#111">' + money(me.balance - a) + '</b>' + (a < goods ? '. الباقي من ثمن البضاعة <b dir="ltr" style="color:#111">' + rest(goods - a) + '</b>' : '') + '. أجرة التوصيل تُدفع عند الاستلام.' : 'الرصيد المتاح <b dir="ltr">' + money(me.balance) + '</b>') + '</span></span>';
     lab.querySelector('input').onchange = function () { set(OFF, this.checked ? null : 1); again(); };
     return a;
   }

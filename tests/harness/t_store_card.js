@@ -44,7 +44,7 @@ const T = 'A'.repeat(43), SHOT = process.env.SHOT;
   const qr = await pg.evaluate(() => { const Z = ZXing, src = new Z.HTMLCanvasElementLuminanceSource(document.querySelector('#gmt-card [data-qr]')), h = new Map(); h.set(Z.DecodeHintType.TRY_HARDER, true); try { return new Z.QRCodeReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)), h).getText(); } catch (e) { return 'ERR ' + e.name; } });
   ok(qr === 'GMTC:12345678', 'رمز الفرع بينقرا: ' + qr); await shot('2-card');
   await pg.click('#gmt-card [data-cd="close"]'); await pg.evaluate(() => openModal('cart-modal')); await pg.evaluate(() => renderCartItems());
-  c = await box(); ok(c.on && /60\.00 \$/.test(c.t) && /40\.00 \$/.test(c.t), 'السلّة: البطاقة مشغّلة لحالها (60 منها و40 باقي): ' + c.t);
+  c = await box(); ok(c.on && /60\.00 \$/.test(c.t) && /\$?40\.00/.test(c.t), 'السلّة: البطاقة مشغّلة لحالها (60 منها و40 باقي): ' + c.t);
   ok(/الباقي.*42\.00/.test(await pg.textContent('#cart-total')), 'وزرّ التأكيد عليه الباقي مع التوصيل: ' + await pg.textContent('#cart-total'));
   await pg.evaluate(() => document.getElementById('store-use-voucher').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(300); await shot('3-cart');
 
@@ -56,7 +56,7 @@ const T = 'A'.repeat(43), SHOT = process.env.SHOT;
   ok(o && Math.abs(Number(o.price) - Number(o.collect_amount) - 60) < 0.005 && new RegExp('💳 مدفوع من بطاقة الرصيد ••••' + db.num.slice(-4) + ': \\$60\\.00').test(o.notes || ''), 'الطلب: التحصيل ناقص 60 والملاحظة بتقول من البطاقة: ' + (o && o.collect_amount));
   ok(o && !/استعمال رصيد القسيمة/.test(o.notes || ''), 'وما في طلب مراجعة قسيمة كمان');
   ok(await pg.evaluate(() => !localStorage.getItem('gmt_store_card_pay')), 'والمبلغ المحجوز انمسح بعد نجاح الطلب');
-  await pg.waitForTimeout(900); await shot('4-invoice'); ok(/دُفع من بطاقة الرصيد: 60\.00/.test(await pg.evaluate(() => window.__storeInvoiceHTML || '')), 'فاتورة الزبون فيها المدفوع من البطاقة');
+  await pg.waitForTimeout(900); await shot('4-invoice'); ok(/دُفع من بطاقة الرصيد: \$?60\.00/.test(await pg.evaluate(() => window.__storeInvoiceHTML || '')), 'فاتورة الزبون فيها المدفوع من البطاقة');
   await pg.evaluate(() => { const i = document.getElementById('invoice-overlay'); if (i) i.classList.add('hidden'); });
 
   db.bal = 500; await pg.evaluate(() => GMTStoreCard.load()); await cart(); c = await box();
