@@ -55,7 +55,7 @@
   function card(k, c, t, title, big, small) { return '<button type="button" class="ps-k" data-ps-go="' + k + '" style="--c:' + c + ';--t:' + t + '"><i>' + title + '</i><b dir="auto">' + big + '</b><small>' + small + '</small></button>'; }
   function paintSum() {
     var el = document.getElementById('pur-sum'); if (!el) return; var ships = H.ships(), s;
-    if (!g._shipsLoaded || !g.GMTSuppliers || !g.GMTPoReports) { el.innerHTML = ''; return; }
+    if (!g._shipsLoaded || !g.GMTSuppliers || !g.GMTPoReports || (g._shipsFail && !(ships && ships.length))) { el.innerHTML = ''; return; }   /* الفواتير ما انقرت ⇐ بلا «ولا فاتورة» و«$0» كاذبين */
     s = summary(ships);
     var py = !g.GMTPoPay || (GMTPoPay.ready && !GMTPoPay.ready()) ? null : s;   /* الدفعات لسّا ما انقرت ⇐ بلا رقم، أحسن من رقم غلط */
     el.innerHTML = card('way', '#1f348f', '#1f348f', 'بالطريق لعنا', s.way ? invN(s.way) : 'ولا فاتورة', (s.way ? 'بضاعة بـ<bdi>' + usd(s.wayUsd) + '</bdi>' : 'ما في شي جاي هلّق') + (s.wayNow ? '<br>و' + invN(s.wayNow) + ' فورية ناطرة الاستلام' : '')) +
