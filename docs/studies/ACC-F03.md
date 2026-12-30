@@ -216,3 +216,9 @@ dead_click: زر بلا أثر: «تسجيل دين جديد مدين لي (دا
 - [admin_pos.html — commit 7949f6489](https://github.com/general-media-tech/system__V/blob/7949f6489/admin_pos.html)
 - [gmt-custledger.js — commit 7949f6489](https://github.com/general-media-tech/system__V/blob/7949f6489/gmt-custledger.js)
 - [gmt-print-open.js — commit 7949f6489](https://github.com/general-media-tech/system__V/blob/7949f6489/gmt-print-open.js) — يُحمّل في صفحة الإدارة، لكن محتواه غير مرفق محلياً ضمن الحزمة.
+
+## التنفيذ (b2629 · موافقة seq 3193)
+- الجدول `gmt_people` هويّة بس (الاسم · رقمه · أسماؤه المدموجة) **وبلا أيّ مبلغ**. مغلق عن القراءة المباشرة، والدخول من `gmt_people_op` للإدارة بس.
+- `gmt-people.js`: كلّ الأرقام من مصدرها (الديون · الودائع · الأغراض). الدمج بكبسة وبينفكّ، وما بيغيّر ولا دين.
+- التشابه بالاسم اقتراح بس. «لأ، شخصين» بينحفظ وما بيرجع يسأل.
+- الفحص: `t_people.js`.
