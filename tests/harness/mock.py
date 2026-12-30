@@ -759,6 +759,13 @@ class H(BaseHTTPRequestHandler):
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close','gmt_stocktake_post') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
                 except ValueError as e: return self.reply(400, {'code': 'P0001', 'message': str(e)})
+            if fn == 'gmt_store_patch' and OPTS.get('store_patch'):   # (INV-F43) مختصر tools/sql/inv_f43_store_patch.sql
+                b = body or {}; st = [r for r in tbl('gmt_store') if str(r.get('id')) == '1']; it = b.get('p_items') or []; CALLS.append({'fn': fn, 'n': len(it)})
+                if not st: return self.reply(200, {'ok': False, 'why': 'none'})
+                if st[0].get('updated_at') != b.get('p_prev'): return self.reply(200, {'ok': False, 'why': 'conflict'})
+                by = {x['id']: x for x in it}; pr = st[0].get('products') or []
+                if len([1 for x in pr if x.get('id') in by]) != len(it): return self.reply(200, {'ok': False, 'why': 'ids'})
+                st[0]['products'] = [by.get(x.get('id'), x) for x in pr]; st[0]['updated_at'] = '2026-12-30T10:00:%02d.%06d+00:00' % (next(SEQ) % 60, next(SEQ)); return self.reply(200, {'ok': True, 'n': len(it), 'updated_at': st[0]['updated_at']})
             if fn == 'gmt_box_commit' and OPTS.get('box_fn'):   # (CRIT-F04) مختصر tools/sql/CRIT_F04_box_commit.sql — المنطق الكامل مفحوص بـt_box_commit_sql.py
                 p = (body or {}).get('p') or {}; bk = p.get('branch_key'); CALLS.append(p)
                 old = [r for r in tbl('gmt_settlements') if (r.get('snapshot') or {}).get('op') == p.get('op')]
