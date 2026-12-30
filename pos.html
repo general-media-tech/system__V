@@ -1469,7 +1469,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-center.js?v=20261215b2599"></script><script src="gmt-voucher.js?v=20261215b2583" defer></script><script src="gmt-core.js?v=20261215b2598"></script><script src="gmt-custfile.js?v=20261215b2583"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b2613"></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-core.js?v=20261215b2598"></script><script src="gmt-custfile.js?v=20261215b2613"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -1517,7 +1517,7 @@ window.GMT_FEATURES = [
   <script src="gmt-warmup.js?v=20261122w"></script>
   <script src="gmt-lens.js?v=20261215b2468" defer></script>
   <script src="gmt-labels.js?v=20261215b2607"></script>
-<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2479"></script>
+<script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2613"></script>
 <script src="gmt-commbox.js?v=20261215b2239"></script>
 <script src="gmt-lazylib.js?v=20261215b1292" defer></script>
 <script src="gmt-scanbasket.js?v=20261215b2468" defer></script>
@@ -1827,6 +1827,7 @@ window.GMT_FEATURES = [
       <button onclick="openSendRemit()" data-hint="بعت مصاري للإدارة (شام كاش · حوالة) — بتطلع من صندوقك وبتضلّ «بالطريق» لحتى تأكّد الإدارة." style="flex:1;background:#0f766e;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📤 بعت للإدارة</button>
       <button id="gmt-mystmt-btn" onclick="openMyStatement()" data-hint="كشف حسابك بكلّ الحركات ولمين باقي" style="flex:1;background:#fff;color:#0f172a;border:1.5px solid #0f172a;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">📜 كشفي</button>
       <button id="gmt-admin-withdraw" style="display:none;flex:1;background:#1a1a1a;color:#fff;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;" data-hint="للأدمن: سجّل إنّك سحبت مصاري من صندوق هالنقطة (بيفتح نافذة السحب بإدارة النقاط)" onclick="openAdminWithdraw()">💵 سجّل سحب</button>
+      <button data-gift-sell onclick="window.GMTVoucher ? GMTVoucher.gift(branch && branch.key).then(v => { if (v) loadBranchStats(); }) : showToast('لسّا عم تتحمّل — جرّب بعد ثانية', 'err')" data-hint="زبون بدّه يهدي حدا: بتقبض منه كاش، والمستلم بيوصله الرصيد ببطاقة على الواتساب." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;">🎁 بيع بطاقة هدية</button>
       <button onclick="openExpenseRequest()" data-hint="تسجيل مصروف من الصندوق — يبقى معلّقاً لا يُخصم حتى توافق الإدارة." style="flex:1;background:#fff;color:#0f172a;border:1px solid #e2e8f0;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>تسجيل مصروف</button>
       <button onclick="openDailyClose()" data-hint="تقفيل اليوم: يقارن الكاش المعدود بالمتوقّع في الدرج ويُظهر العجز أو الزيادة، ثم يحفظ ويطبع." style="flex:1;background:#0f766e;color:white;border:none;border-radius:10px;padding:9px;font-family:'Cairo',sans-serif;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
@@ -5843,7 +5844,8 @@ function _cashFeedText(t, all) {
     case 'emp_debt': return { i: '🤝', x: 'الإدارة سجّلت إنّك دفعت ' + a + ' من جيبك للصندوق', n: true };
     case 'reversal': return { i: '↩️', x: 'تصحيح من الإدارة: ' + escH(note.slice(0, 90) || ('عكس ' + Math.abs(Number(t.amount) || 0).toFixed(2) + '$')), n: true };
     case 'expense': return { i: '🧾', x: 'مصروف ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
-    case 'collection': return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
+    case 'collection': if (t.kind === 'gift') return { i: '🎁', x: 'دخل ' + a + ' — ' + escH(note.slice(0, 60)), n: true };
+      return { i: '💵', x: 'تحصيل ' + a + (note ? ' — ' + escH(note.slice(0, 60)) : '') };
     /* (ACC-F21) جرد بداية السنة: الفرق = المسجَّل − المعدود، فالسالب زيادة بالصندوق */
     case 'kasr': if (t.kind === 'opening_diff') return { i: '•', x: 'جرد بداية السنة: طلع بصندوقك ' + (Number(t.amount) < 0 ? 'زيادة ' : 'نقص ') + a + ' عن المسجّل، وصار الرصيد متل ما انعدّ', n: true };
       return { i: '➖', x: 'كسر ' + a, n: true };
@@ -14164,14 +14166,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2607"></script>
+<script src="gmt-pwa.js?v=20261215b2613"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b2607"></script>
+<script src="gmt-brain-load.js?v=20261215b2613"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2607"></script>
+<script src="gmt-whatsnew.js?v=20261215b2613"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
