@@ -197,3 +197,15 @@ exports.dayList = (function () {
   for (const h of heads) for (const sp of seps) for (const x of a) for (const y of b.slice(0, 2)) out.push({ q: h + x + ' 20' + sp + y + ' 8', want: [20, 8] });
   return out;
 })();
+
+/* (STO-Y14 · 6ت) أسئلة الحجز المسبق — امتحانها t_brain_resv (≥١٠٠ صيغة) */
+exports.resvQ = (function () {
+  const pre = ['', 'يا عقل ', 'لو سمحت ', 'هلق ', 'عقل '], out = [];
+  const all = ['مين حاجز مسبقا', 'مين حاجز مسبقاً؟', 'شو الحجوزات', 'ورجيني الحجوزات', 'كم حجز عنا', 'اعرض الحجوزات', 'الحجوزات المسبقة', 'مين الحاجزين', 'شو في حجوزات', 'قديش عنا حجوزات'];
+  const pend = ['شو الحجوزات الناطرة عربون', 'مين ناطر عربون', 'مين لسا ما دفع العربون', 'حجوزات بانتظار العربون', 'كم حجز ناطر عربون', 'شو الحجوزات بدون عربون'];
+  const open = ['افتح الحجوزات', 'خدني على الحجوزات', 'وديني ع الحجوزات'];
+  const paid = ['وصل عربون حجز أحمد', 'أحمد دفع العربون تبع الحجز', 'وصلنا عربون حجز أحمد', 'سجل عربون حجز أحمد'];
+  for (const p of pre) { for (const b of all) out.push({ q: p + b, k: 'all' }); for (const b of pend) out.push({ q: p + b, k: 'pend' }); for (const b of open) out.push({ q: p + b, k: 'open' }); for (const b of paid) out.push({ q: p + b, k: 'paid' }); }
+  return out;
+})();
+exports.resvNot = ['جهز عرض سعر لزبون', 'كم كاميرا عنا', 'قديش عليه أحمد', 'سجل مصروف 20 مازوت'];

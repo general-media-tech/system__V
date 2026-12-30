@@ -427,6 +427,41 @@
     var b = e.target && e.target.closest && e.target.closest('[data-bperson]'); if (!b || !global.GMTDebts || !global.GMTDebts.openPerson) return;
     e.preventDefault(); global.GMTDebts.openPerson(b.getAttribute('data-bperson'));
   }, true);
+  /* (6ت · STO-Y14 · طلب C) «مين حاجز مسبقاً · مين ناطر عربون · افتح الحجوزات · وصل عربون حجز فلان». قراءة بس؛ تثبيت العربون بكبسة الموظّف.
+     أسماء الزبائن ⇒ خاصّ (بلا سجلّ أسئلة ولا ذكاء خارجي) · الجوّال ما بينعرض */
+  async function resvQ(text) {
+    var t = String(text || '').replace(/[\u064B-\u0652ـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?!.،]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:يا عقل|لو سمحت|عقل|يا|هلق)\s+)+/, '');
+    if (!/(?:حجوزات|حجز|حاجز|حاجزين|حاجزه|محجوز|محجوزه|عربون|عرابين)(?=\s|$)/.test(t) || /عرض\s+(?:ال)?سعر|تذكره|سياره|فندق|طيران/.test(t)) return null;
+    var openW = /(?:^|\s)(?:افتح|افتحلي|خدني|وديني|فوت|دخلني)(?=\s)/.test(t), paid = /(?:وصل|وصلنا|دفع|حول|بعت|سجل|اندفع|استلمت)(?:\S*)\s+(?:.*\s)?(?:ال)?عربون|(?:ال)?عربون\s+(?:.*\s)?(?:وصل|اندفع)/.test(t);
+    if (paid && /(?:^|\s)(?:ما|لسا|مين|بدون)\s+(?:\S+\s+)?(?:دفع|وصل|حول|بعت)/.test(t)) paid = false;   /* «مين لسا ما دفع العربون» سؤال مو خبر */
+    var listW = /(?:^|\s)(?:مين|شو|ورجيني|اعرض|اعرضلي|كم|قديش|اديش|هات|في)(?=\s)|^(?:ال)?(?:حجوزات|عرابين)(?=\s|$)/.test(t);
+    if (!openW && !paid && !listW) return null;
+    var go = typeof global.openReservationsPanel === 'function' ? '<br><button type="button" data-bres-open style="margin-top:6px;min-height:44px;border:0;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;background:#1f348f;color:#fff;cursor:pointer">افتح الحجوزات</button>'
+      : '<br><a href="orders.html?bres=1" style="display:inline-block;margin-top:6px;border-radius:11px;padding:8px 14px;font-size:14px;font-weight:800;background:#1f348f;color:#fff;text-decoration:none">افتح الحجوزات</a>';
+    if (openW && !paid) return 'الحجوزات المسبقة بصفحة الأوردرات:' + go;
+    var L = await q('MAIN', 'gmt_reservations?select=name,customer_name,item,product_name,qty,full_price,total_amount,deposit,status&status=in.(requested,reserved,arrived)&order=created_at.desc&limit=500');
+    if (!Array.isArray(L)) return 'ما قدرت أقرا الحجوزات هلّق — افتحها من الأوردرات.' + go;
+    var ST = { requested: 'ناطر عربون', reserved: 'محجوز', arrived: 'وصلت القطعة' }, usd = function (v) { return Math.round(Number(v || 0) * 100) / 100 + '$'; };
+    var line = function (r) { return '• ' + esc(r.name || r.customer_name || 'بلا اسم') + ' — ' + esc(r.item || r.product_name || '') + (Number(r.qty) > 1 ? ' ×' + Number(r.qty) : '') + ' <span style="color:#526077">(' + (ST[r.status] || esc(r.status)) + (Number(r.deposit) > 0 ? ' · عربون ' + usd(r.deposit) : '') + ')</span>'; };
+    var words = t.split(' ').filter(function (w) { return w.length > 2 && !/^(?:مين|شو|ورجيني|اعرض|اعرضلي|كم|قديش|اديش|هات|عنا|عندنا|هلق|اليوم|عربون|العربون|عرابين|العرابين|حجز|الحجز|حجوزات|الحجوزات|حاجز|حاجزين|حاجزه|محجوز|محجوزه|مسبق|مسبقا|المسبقه|المسبق|ناطر|ناطرين|ناطره|بانتظار|لسا|دفع|وصل|وصلنا|حول|بعت|سجل|اندفع|استلمت|تبع|منو|زبون|الزبون|يا|عقل|لو|سمحت|القطعه|وصلت|في|ما|لهلق|بدون|الناطره|كلها|كل)$/.test(w); });
+    if (words.length) {
+      var hit = L.filter(function (r) { var f = ' ' + String((r.name || r.customer_name || '') + ' ' + (r.item || r.product_name || '')).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase() + ' '; return words.some(function (w) { return f.indexOf(' ' + w.replace(/^(?:ل|لل)(?=\S{3})/, '').toLowerCase()) >= 0; }); });
+      if (hit.length) return (paid ? 'هاد الحجز — ثبّت العربون من شاشة الحجوزات بإيدك:<br>' : '') + hit.slice(0, 8).map(line).join('<br>') + go;
+      if (paid) return 'ما لقيت حجز مفتوح بهالاسم. دوّر عليه بالحجوزات:' + go;
+    }
+    if (paid) return 'تثبيت العربون من شاشة الحجوزات بكبسة (بيدخل الصندوق):' + go;
+    var pend = /(?:ناطر|ناطرين|ناطره|بانتظار|لسا|ما دفع|بدون).{0,12}عربون|عربون.{0,12}(?:ناطر|لسا)/.test(t), arr = /وصلت|وصل(?=\s|$)/.test(t) && !/عربون/.test(t);
+    var F = pend ? L.filter(function (r) { return r.status === 'requested'; }) : arr ? L.filter(function (r) { return r.status === 'arrived'; }) : L;
+    if (!F.length) return (pend ? 'ما في حجز ناطر عربون.' : arr ? 'ما في حجز وصلت قطعته.' : 'ما في حجوزات مفتوحة هلّق.') + go;
+    var n = function (st) { return L.filter(function (r) { return r.status === st; }).length; };
+    return '📌 <b>' + (pend ? 'ناطرين عربون' : arr ? 'وصلت قطعتهم' : 'الحجوزات المفتوحة') + ' (' + F.length + ')</b>' + (!pend && !arr ? '<br><span style="font-size:12px;color:#526077">ناطر عربون ' + n('requested') + ' · محجوز ' + n('reserved') + ' · وصلت ' + n('arrived') + '</span>' : '') +
+      '<br>' + F.slice(0, 8).map(line).join('<br>') + (F.length > 8 ? '<br>… و' + (F.length - 8) + ' كمان' : '') + go;
+  }
+  if (global.document) global.document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-bres-open]'); if (!b || typeof global.openReservationsPanel !== 'function') return;
+    e.preventDefault(); var pn = global.document.getElementById('gmt-brain-panel'); if (pn && pn._gmtClose) pn._gmtClose(); global.openReservationsPanel();
+  }, true);
+  if (global.location && /[?&]bres=1(?:&|$)/.test(String(global.location.search))) { var bresN = 0, bresT = setInterval(function () { if (typeof global.openReservationsPanel === 'function' && global.document.readyState === 'complete') { clearInterval(bresT); try { global.history.replaceState(global.history.state, '', global.location.pathname); } catch (_) {} global.openReservationsPanel(); } else if (++bresN > 60) clearInterval(bresT); }, 300); }
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2438,6 +2473,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     }
     if (!/^__LLM__/.test(question)) {
       try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'private'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
+      try { var rq = await resvQ(question); if (rq) { LAST_SRC = 'private'; return asHtml(rq); } } catch (_) {}
       try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
       try { var pq = await personQ(question); if (pq) { LAST_SRC = 'private'; return asHtml(pq); } } catch (_) {}
