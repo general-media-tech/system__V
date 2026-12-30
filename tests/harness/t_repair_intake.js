@@ -22,5 +22,8 @@ const H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0; const ok = (c
   ok(['إيصال استلام جهاز', 'R-00101', 'Canon 700D', 'SN-77', 'الفلاش ما بيشتغل', 'شاحن', 'نقطة الاستلام', 'درعا'].every(k => t.includes(k)), 'الإيصال فيه كلّ شي');
   await pg.goBack().catch(() => {}); await W(800); await pg.evaluate(() => { document.querySelectorAll('[data-ri-new]').forEach(b => b.click()); }); await pg.waitForSelector('[data-ri-list]'); await pg.click('[data-ri-list]'); await pg.waitForSelector('[data-rp]');
   ok(await pg.locator('[data-rp]').count() === 1 && /درعا/.test(await pg.textContent('[data-rp]')), 'قائمة النقطة: أجهزتها بس'); if (SHOT) await pg.screenshot({ path: SHOT + '/ri4.png' });
+  /* زرّ «خدني» ببطاقات الجديد: زرّ القائمة اللي بيفتحها لازم يكون موجود فعلاً بنقطة البيع (كان '#menu' وما بيفتح شي) */
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../gmt-whatsnew.js'), 'utf8'), go = src.split('\n').find(l => l.includes("sel: '#pos-repair-in'")) || '', op = (go.match(/ o: '([^']*)'/) || [])[1];
+  ok(op && await pg.locator(op).count() === 1, 'البطاقة بتفتح القائمة الصحّ: ' + op);
   const E = o.errs.filter(x => !/Failed to load|status of|ERR_|vibrate|404/.test(x)); ok(!E.length, 'بلا أخطاء ' + E.slice(0, 2)); await o.browser.close(); console.log(bad ? '❌ ' + bad : '✅ الكلّ'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('✘', e); process.exit(1); });
