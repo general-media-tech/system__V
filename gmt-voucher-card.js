@@ -110,7 +110,8 @@
     var o = body(), x = o.x, num = group(v.number || numberOf(v.code)), L = 100, RX = W - 100, dim = '#9a9da4', hi = '#f2f3f5';
     engrave(x, 1130, 400, 800);
     brand(x, L - 14, 84, 142);
-    t(x, 'بطاقة رصيد الشراء', RX, 158, 50, 600, hi);
+    t(x, v.gift ? 'بطاقة هديّة' : 'بطاقة رصيد الشراء', RX, 158, 50, 600, hi);
+    if (v.gift && v.gift_from) { var gf = 'هديّة من ' + v.gift_from; t(x, gf, RX, 232, fit(x, gf, 760, 38, 500), 500, dim); }
     digits(x, num, L - 8, 668, 92, 64, 50, hi);
     var nm = v.name || 'حامل هذه البطاقة';
     t(x, 'حامل البطاقة', RX, 812, 34, 500, dim); t(x, nm, RX, 880, fit(x, nm, 800, 56, 600), 600, hi);
