@@ -18,7 +18,7 @@
     ['sale_review', '🧾 كلّ فاتورة بيع لحالها (للأدمن — بتفتح على الموافقة والعمولة)', ['sale_review']],
     ['reports', '📊 التقارير الدوريّة (تقرير المبيعات الأسبوعي · أوردرات عالقة)', ['sales_weekly', 'order_stuck']],
     ['center_late', '🏪 مركز معتمد متأخّر بالدفع أكتر من أسبوع', ['center_late']],
-    ['deficit', '⚠️ نقص بالجرد (عجز ٣ قطع أو أكتر · أو قطعة غالية)', ['stock_deficit']]];
+    ['deficit', '⚠️ نقص بالجرد (عجز ٣ قطع أو أكتر · أو قطعة غالية · أو قطعة تالفة)', ['stock_deficit']]];
   var CUE = { order: 'order', order_new: 'order', order_confirmed: 'success', order_shipped: 'truck', order_delivered: 'notify', order_completed: 'cash', order_returned: 'warn',
     transfer: 'truck', transfer_received: 'success', transfer_aging: 'warn', stock_in: 'truck', stock_count: 'notify', stock_deficit: 'warn', product_new: 'notify',
     offer: 'notify', price: 'notify', version: 'update', expense: 'notify', expense_approved: 'success', cash_transfer: 'cash', daily_close: 'notify', settlement: 'notify',
