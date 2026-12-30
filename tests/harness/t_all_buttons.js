@@ -22,6 +22,7 @@ let crit = 0; const dead = [];
         const BUILT = /^(alert|confirm|prompt|print|open|close|fetch|setTimeout|history|location|document|window|event|this|if|return|void|new|typeof|navigator|console|Math|JSON|Number|String|Object|Array|Promise|parseInt|parseFloat|encodeURIComponent|decodeURIComponent|localStorage|sessionStorage|scrollTo|requestAnimationFrame|Date|Boolean)$/;
         const badFn = [], links = [], noH = [];
         document.querySelectorAll('[onclick]').forEach(e => {
+          if (e.hidden) return;   /* زرّ عليه hidden هو نفسه ⇒ بيظهر بس بعد ما ينزل ملفّه الكسول (pm-resv ⇐ gmt-resv.js) */
           const code = e.getAttribute('onclick') || '';
           for (const m of code.matchAll(/(?:^|[;\s{(!&|?:,])(?:return\s+|await\s+)?([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)*\s*\(/g)) {
             const n = m[1]; if (BUILT.test(n)) continue;
