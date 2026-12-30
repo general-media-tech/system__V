@@ -72,11 +72,17 @@
     if (!t) return 'ما في رقم تتبّع';
     if (!s.auto_checked_at) return 'ما انفحصت لسّا';
     var ev = Date.parse(e.event_at || ''), ck = Date.parse(s.auto_checked_at);
-    if ((code === 'NotFound' || code === 'Registered') && s.carrier === 'dhl') return 'DHL بيبيّن تفاصيل أقلّ بلا الرمز البريدي للمستلم — افتح 🔎 تتبّع وشوف حالتها الفعلية' + (isFinite(ck) ? ' (آخر فحص ' + relT(s.auto_checked_at) + ')' : '');
+    if ((code === 'NotFound' || code === 'Registered') && s.carrier === 'dhl') return 'DHL ما عم تعطي النظام حالتها (ناقص مفتاح DHL الرسمي) فما بيوصلك إشعار عنها — افتح 🔎 تتبّع وشوفها بإيدك';
     if (code === 'NotFound' || code === 'Registered') return 'لسّا ما في معلومات عند شركة الشحن' + (isFinite(ck) ? ' (آخر فحص ' + relT(s.auto_checked_at) + ')' : '');
     if (isFinite(ev) && now - ev > 48 * H && (s.status === 'transit' || s.status === 'shipped')) return 'آخر حدث قبل ' + Math.round((now - ev) / H / 24 * 10) / 10 + ' يوم';
     if (isFinite(ck) && now - ck > 6 * H) return 'التتبّع ما انفحص من ' + Math.round((now - ck) / H) + ' س';
     return '';
+  }
+  /* (PUR-F102 · سجلّ 3230) شحنة DHL ساكتة من 3 أيام أو أكتر: ما في إشعار بيجي عنها ⇒ بتطلع بـ«لازم تتصرّف» لحالها. بيرجّع عدد الأيام أو 0 */
+  function dhlQuiet(s) {
+    var code = s.auto_code || (s.auto_event || {}).code || '';
+    if (s.carrier !== 'dhl' || !String(s.tracking || '').trim() || ['bought', 'shipped', 'transit'].indexOf(s.status) < 0 || (code && code !== 'NotFound' && code !== 'Registered')) return 0;
+    var d = daysSince(s.bought_at || s.created_at); return d != null && d >= 3 ? d : 0;
   }
   function isOpen(s) { return s.status !== 'arrived' && s.status !== 'cancelled'; }
   function summary(list) {
@@ -332,7 +338,7 @@
     var noCarr = hasTr && (!s.carrier || s.carrier === 'other') && s.status !== 'cancelled' ? '<div data-eu-nocarrier style="margin-top:8px;padding:8px 10px;border:1.5px solid var(--gmt-warning,#b45309);border-radius:var(--u-r2,14px)"><div style="font-size:12.5px;font-weight:800;color:var(--gmt-warning,#b45309);margin-bottom:6px">! شركة الشحن غير محدّدة — لهيك ما في تتبّع</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
       (carG && carG !== 'other' ? '<button type="button" data-eu-setcarr="' + carG + '" data-eu-id="' + esc(s.id) + '" class="u-btn u-btn--primary u-btn--sm">✓ هي ' + esc(CARRIERS[carG]) + '</button>' : '') +
       Object.keys(CARRIERS).filter(function (k) { return k !== 'other' && k !== carG; }).map(function (k) { return '<button type="button" data-eu-setcarr="' + k + '" data-eu-id="' + esc(s.id) + '" class="u-btn u-btn--second u-btn--sm">' + esc(CARRIERS[k]) + '</button>'; }).join('') + '</div></div>' : '';
-    var CT = s.status === 'pickup' ? ['#D5001C', '#fef2f2', '🏪 بانتظار استلامك — روح خدها'] : s.status === 'delivered' ? ['#b45309', '#fffbeb', '📬 واصلة — أكّد إنها وصلتك'] : s.status === 'problem' ? ['#dc2626', '#fef2f2', '⚠️ فيها مشكلة'] : noTr ? ['#ea580c', '#fff7ed', '🔢 بلا رقم تتبّع — ما فينا نتتبّعها'] : s.status === 'arrived' ? ['#15803d', '#f0fdf4', ''] : s.status === 'cancelled' ? ['#64748b', '#f1f5f9', ''] : ['#2563eb', '#eff6ff', ''];
+    var CT = s.status === 'pickup' ? ['#D5001C', '#fef2f2', '🏪 بانتظار استلامك — روح خدها'] : s.status === 'delivered' ? ['#b45309', '#fffbeb', '📬 واصلة — أكّد إنها وصلتك'] : s.status === 'problem' ? ['#dc2626', '#fef2f2', '⚠️ فيها مشكلة'] : noTr ? ['#ea580c', '#fff7ed', '🔢 بلا رقم تتبّع — ما فينا نتتبّعها'] : dhlQuiet(s) ? ['#b45309', '#fffbeb', '🔎 صار إلها ' + dhlQuiet(s) + (dhlQuiet(s) > 10 ? ' يوم' : ' أيام') + ' وDHL ما بتخبّرنا — شيك عليها، ممكن تكون وصلت'] : s.status === 'arrived' ? ['#15803d', '#f0fdf4', ''] : s.status === 'cancelled' ? ['#64748b', '#f1f5f9', ''] : ['#2563eb', '#eff6ff', ''];
     return '<div data-eu-card="' + esc(s.id) + '" data-eu-tone="' + (noTr ? 'notrack' : s.status) + '" class="u-card u-card--tight" style="margin-bottom:10px;min-width:0;overflow:hidden;border-color:' + CT[0] + '55;' + (noTr ? 'border-style:dashed;border-width:1.5px;' : '') + 'background:linear-gradient(180deg,' + CT[1] + ' 0,#fff 46px);box-shadow:inset -5px 0 0 ' + CT[0] + ',var(--u-sh-1,0 1px 2px rgba(15,18,25,.05));' + (dim ? 'opacity:.85;' : '') + '">' +
       (CT[2] ? '<div data-eu-ribbon style="margin:-2px -4px 8px 0;padding:5px 10px;font-size:12px;font-weight:800;color:' + CT[0] + ';border-bottom:1px solid ' + CT[0] + '33">' + CT[2] + '</div>' : '') +
       /* الاسم + الحالة */
@@ -510,8 +516,8 @@
       else if (!L.length) el.innerHTML = '<div style="text-align:center;color:#64748b;font-size:13px;padding:20px">ما في قطع هون.</div>';
       else if (st.f !== 'all' || st.q.trim()) el.innerHTML = L.map(C).join('');
       else el.innerHTML = GROUPS.map(function (G) {
-        var R = L.filter(function (s) { return G[2].indexOf(s.status) >= 0; }); if (!R.length) return '';
-        if (G[0] === 'act') R = G[2].reduce(function (a, k) { return a.concat(R.filter(function (s) { return s.status === k; })); }, []);   /* (seq 2485) بانتظار الاستلام أوّل شي، بعدها واصلة */
+        var R = L.filter(function (s) { return dhlQuiet(s) ? G[0] === 'act' : G[2].indexOf(s.status) >= 0; }); if (!R.length) return '';
+        if (G[0] === 'act') R = G[2].reduce(function (a, k) { return a.concat(R.filter(function (s) { return s.status === k; })); }, []).concat(R.filter(dhlQuiet));   /* (seq 2485) بانتظار الاستلام أوّل شي، بعدها واصلة */
         var lim = G[0] === 'done' && !st.showDone ? 3 : G[0] === 'x' && !st.showDone ? 0 : R.length;
         return '<div data-eu-group="' + G[0] + '" style="margin-bottom:6px"><div class="u-section" style="margin-top:14px">' + G[1] + ' <span style="color:var(--u-ink-3,#5b6472);font-weight:800">(' + R.length + ')</span></div>' +
           R.slice(0, lim).map(C).join('') + (R.length > lim ? '<button data-eu-showdone style="' + BTN + ';width:100%;margin-bottom:6px">عرض الكلّ (' + R.length + ')</button>' : '') + '</div>';
@@ -1171,6 +1177,6 @@
     loadAll().then(function () { if (document.body.contains(w)) { paintList(); if (o.scan) scanReceive(o.scan); } }); loadBot();
     return w;
   }
-  g.GMTEuParcels = { searchText: searchText, matchWhy: matchWhy, serSpot: serSpot, matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
+  g.GMTEuParcels = { searchText: searchText, matchWhy: matchWhy, serSpot: serSpot, matchTrack: matchTrack, _fromLink: fromLink, _trackUrl: trackUrl, _stallWhy: stallWhy, _dhlQuiet: dhlQuiet, STATUS: STATUS, CARRIERS: CARRIERS, carrierOf: carrierOf, hint: hint, trackUrl: trackUrl, eurTotal: eurTotal, summary: summary, arEvent: arEvent, pickupInfo: pickupInfo, addWorkdays: addWorkdays, cleanTxt: cleanTxt, stageOf: stageOf, ago: ago, loadAll: loadAll, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTEuParcels;
 })(typeof window !== 'undefined' ? window : globalThis);
