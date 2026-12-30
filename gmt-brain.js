@@ -386,6 +386,47 @@
       if (r && r.ok && row) { row.style.opacity = '.55'; b.textContent = 'انشطبت ✓'; } else { b.disabled = false; toast('⚠️ ما انشطبت — جرّب كمان مرّة'); }
     }).catch(function () { b.disabled = false; toast('⚠️ ما انشطبت — جرّب كمان مرّة'); });
   }, true);
+  /* (6ت · ACC-F03 · طلب I) «شو عليه فلان · أمانة فلان · شو معه · كشف حساب» ⇒ من GMTDebts.everyone() (بيحترم الأسماء المدموجة). للأدمن · قراءة بس */
+  async function personQ(text) {
+    var t = String(text || '').replace(/[\u064B-\u0652ـ]/g, '').replace(/[؟?!.]+\s*$/, '').trim(), n = t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    var lead = '^(?:(?:يا عقل|عقل|لو سمحت|هلق|رجاء)\\s+)*', m, kind = '';
+    if (new RegExp(lead + 'ادمج\\s+\\S').test(n)) kind = 'merge';
+    else if ((m = new RegExp(lead + '(?:(?:شو|قديش|اديش|كم)\\s+)?(?:امانه|وديعه)\\s+(?!عند(?=\\s))(.+)$').exec(n))) kind = 'dep';
+    else if ((m = new RegExp(lead + '(?:(?:ورجيني|اعرض|افتح|شو|هات)\\s+)?كشف(?:\\s+حساب)?\\s+(.+)$').exec(n))) kind = 'st';
+    else if ((m = new RegExp(lead + '(?:شو|قديش|اديش|كم)\\s+(?:(?:باقي|ضل)\\s+)?(?:اله|الو|الها|له|لها|عليه|عليها|علي|معه|معها|مع|عنده|عندها|عند|حساب)\\s+(.+)$').exec(n))) kind = 'q';
+    if (!kind || !isAdm()) return null;
+    var page = '<br><a href="admin_pos.html?tab=debts" style="display:inline-block;margin-top:6px;border-radius:11px;padding:8px 14px;font-size:14px;font-weight:800;background:#1f348f;color:#fff;text-decoration:none">افتح الأشخاص</a>';
+    if (kind === 'merge') return 'دمج اسمين بيتعمل من صفحة الأشخاص بكبستك إنت:' + page;
+    var name = t.slice(t.length - m[1].length).trim();
+    if (!name || /\d/.test(name) || name.split(/\s+/).length > 3) return null;
+    var D = global.GMTDebts, whole = typeof global.loadDebts === 'function';
+    if (!whole || !D || !D.everyone) return kind === 'q' ? null : 'حساب «' + esc(name) + '» (ديونه وأمانته وأغراضه) بصفحة الأشخاص:' + page;
+    var L = null;
+    try {
+      try { D.everyone(); } catch (_) { await global.loadDebts(); }
+      var P = global.GMTPeople || await lazy('gmt-people.js?v=20261215b2639', 'GMTPeople'); if (P && P.load) await P.load();
+      if (global.GMTDeposits) await global.GMTDeposits.load();
+      L = D.everyone();
+    } catch (_) {}
+    if (!L) return null;
+    var words = D.normName(name).split(' ').filter(Boolean);
+    var hit = L.filter(function (p) { var f = ' ' + String(p.find || D.normName(p.name)) + ' '; return words.every(function (w) { return f.indexOf(' ' + w + ' ') >= 0; }); });
+    if (!hit.length) return kind === 'st' || kind === 'dep' ? 'ما لقيت شخص باسم «' + esc(name) + '».' + page : null;
+    var usd = function (v) { return Math.round(Number(v || 0) * 100) / 100 + '$'; };
+    return hit.slice(0, 4).map(function (p) {
+      var rows = [];
+      if (p.owedMe > 0.005) rows.push('إلك عنده: <b>' + usd(p.owedMe) + '</b>');
+      if (p.iOwe > 0.005) rows.push('إلو عندك: <b>' + usd(p.iOwe) + '</b>');
+      if (p.owedMe > 0.005 && p.iOwe > 0.005) rows.push('الصافي: ' + (p.net >= 0 ? 'إلك ' : 'إلو ') + usd(Math.abs(p.net)));
+      if (p.trust > 0.005) rows.push('أمانة إله: <b>' + usd(p.trust) + '</b>');
+      if (p.pcs) rows.push('معه أغراض: <b>' + p.pcs + '</b>');
+      return '👤 <b>' + esc(p.name) + '</b><br>' + (rows.join('<br>') || 'ما عليه ولا إله شي.') + (D.openPerson ? '<br><button type="button" data-bperson="' + esc(p.key).replace(/"/g, '&quot;') + '" style="margin-top:6px;min-height:40px;border:0;border-radius:10px;padding:6px 14px;font:inherit;font-size:13px;font-weight:800;background:#1f348f;color:#fff;cursor:pointer">افتح صفحته</button>' : '');
+    }).join('<br><br>') + (hit.length > 4 ? '<br>… و' + (hit.length - 4) + ' كمان' : '');
+  }
+  if (global.document) global.document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-bperson]'); if (!b || !global.GMTDebts || !global.GMTDebts.openPerson) return;
+    e.preventDefault(); global.GMTDebts.openPerson(b.getAttribute('data-bperson'));
+  }, true);
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2399,6 +2440,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'private'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
       try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
+      try { var pq = await personQ(question); if (pq) { LAST_SRC = 'private'; return asHtml(pq); } } catch (_) {}
       try { var bz = await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
