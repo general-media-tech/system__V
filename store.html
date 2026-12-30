@@ -101,6 +101,7 @@ window.GMT_PUBLIC = 1;</script>
         #pm-buyrow #product-modal-price { font-size: 26px; line-height: 1.1; }
         #product-modal-description.clamp { max-height: 7.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); margin-bottom: 4px; }
         #pm-desc-more { background: none; border: 0; color: #D5001C; font: 700 13px Cairo, sans-serif; padding: 2px 0 12px; cursor: pointer; }
+        #pm-pwatch { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 0 12px; padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; } #pm-pwatch[hidden] { display: none; } #pm-pwatch[aria-pressed=true] { background: #f0fdf4; border-color: #15803d; } #pm-pwatch i { font-size: 20px; color: #D5001C; } #pm-pwatch b { display: block; font-size: 14px; line-height: 1.4; } #pm-pwatch small { display: block; font-size: 12px; color: #4b5563; }
         #pm-watch { width: 100%; display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; padding: 10px 14px; min-height: 56px; border: 1.5px solid #111; border-radius: 14px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; } #pm-watch[hidden] { display: none; } #pm-watch[aria-pressed=true] { background: #f0fdf4; border-color: #15803d; } #pm-watch i { font-size: 22px; } #pm-watch b { display: block; font-size: 14px; font-weight: 800; } #pm-watch small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-watch:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
         #pm-relnet { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px; min-height: 56px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; }
         #pm-relnet.hidden { display: none; } #pm-relnet i { font-size: 24px; color: var(--primary, #D5001C); } #pm-relnet b { display: block; font-size: 14px; font-weight: 800; } #pm-relnet small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-relnet:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
@@ -1740,10 +1741,12 @@ function pmPaintStock(){
 }
 /* (STO-D01e · seq 685) «أعلمني عند التوفّر» — شغّال (وافق المالك seq 2926 · الجدول gmt_store_watch) */
 window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON !== false;
-function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; if (!window.GMT_STORE_WATCH_ON || s !== 'order') return; b.dataset.pid = p.id;
-    _lazyJs('gmt-store-watch.js?v=20261215b1358', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) GMTStoreWatch.paint(b, p, s); }).catch(() => {}); }
-function pmWatch(){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
-    const v = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean); GMTStoreWatch.toggle(document.getElementById('pm-watch'), p, v, 'order'); }
+/* «راقب السعر» (سجلّ 745 · 3167 · 3175): شغّال، جدوله gmt_price_watch */
+window.GMT_PRICE_WATCH_ON = window.GMT_PRICE_WATCH_ON !== false;
+function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; const w = document.getElementById('pm-pwatch'); w.hidden = true; const stock = window.GMT_STORE_WATCH_ON && s === 'order', price = window.GMT_PRICE_WATCH_ON && parseFloat(p.price) > 0; if (!stock && !price) return; b.dataset.pid = w.dataset.pid = p.id;
+    _lazyJs('gmt-store-watch.js?v=20261215b2548', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) { if (stock) GMTStoreWatch.paint(b, p, s); if (price) GMTStoreWatch.price.paint(w, p, s); } }).catch(() => {}); }
+function pmWatch(k){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
+    const v = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean); if (k === 'price') GMTStoreWatch.price.toggle(document.getElementById('pm-pwatch'), p, v, ''); else GMTStoreWatch.toggle(document.getElementById('pm-watch'), p, v, 'order'); }
 function _buildProductCard(prod) {
     const imgUrl = prod.images?.[0] || '';
     const displayName = prod.short_name || prod.name;
@@ -2863,6 +2866,7 @@ function createModals(into){
                 <div id="pm-stock" aria-live="polite"></div>
                 <button type="button" id="pm-watch" hidden aria-pressed="false" onclick="pmWatch()"><i class="ph ph-bell" aria-hidden="true"></i><span><b></b><small></small></span></button>   <!-- (STO-D01e) -->
                 <div id="product-modal-variants" onclick="setTimeout(pmPaintStock,0)"></div>
+                <button type="button" id="pm-pwatch" hidden aria-pressed="false" onclick="pmWatch('price')"><i class="ph ph-trend-down" aria-hidden="true"></i><span><b></b><small></small></span></button>   <!-- (STO-D01e · سجلّ 745) راقب السعر -->
                 <!-- (STO-F71) نصوص كلّ سطر من صفحة «التوصيل والكفالة» نفسها — الضغطة بتفتح التفاصيل -->
                 <div id="pm-serve">
                     <button type="button" onclick="GMTStoreInfo.open('delivery')"><i class="ph ph-truck"></i><span>توصيل إلى محافظتك أو استلام من الفرع</span><i class="ph ph-caret-left"></i></button>
@@ -5108,7 +5112,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2542"></script>
+<script src="gmt-pwa.js?v=20261215b2548"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
