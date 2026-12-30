@@ -22,8 +22,8 @@ exports.needs = Object.keys(CATS).map(cat => ({ cat, re: CATS[cat][0].source, li
 const WHO = ['سامر', 'محمود', 'خالد', 'ابو علي', 'رامي'];
 const AMT = [['40', 40], ['40 دولار', 40], ['40$', 40], ['٤٠', 40], ['اربعين', 40]];
 const BR = [['درعا', 'daraa'], ['الفاخوري', 'fakhouri'], ['حلب', 'haleb']];
-const PRE = ['', 'سجل', 'سجل انه', 'هلق', 'يا عقل سجل', 'لو سمحت سجل'];
-const POST = ['', 'اليوم', 'هلق', 'من شوي'];
+const PRE = ['', 'سجل', 'سجل انه', 'هلق', 'يا عقل سجل', 'لو سمحت سجل', 'ايضا سجل'];
+const POST = ['', 'اليوم', 'هلق', 'من شوي', 'ايضا'];
 const op = (key, frames, slots) => ({ op: key, list: pick(cross(PRE, frames, ...slots, POST).map(row => {
   const pre = row[0], f = row[1], post = row[row.length - 1], vals = row.slice(2, -1), r = f(...vals);
   return { q: join(pre, r[0], post), want: r[1] };
@@ -63,8 +63,29 @@ exports.ops = [
     (b, a) => ['استلمت من ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
     (b, a) => ['وصلني من ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
     (b, a) => [b[0] + ' حولت لي ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
-    (b, a) => ['اخدت من صندوق ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }]
+    (b, a) => ['اخدت من صندوق ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
+    (b, a) => [b[0] + ' بعتولنا ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
+    (b, a) => [b[0] + ' حولولنا ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }]
   ], [BR, AMT]),
+  op('branch.pay (رجعنا)', [
+    (b, a) => [b[0] + ' رجعنالهم ال' + a[1] + ' النقص', { op: 'branch.pay', branch: b[1], type: 'return' }],
+    (b, a) => ['رجعنا ل' + b[0] + ' ' + a[0], { op: 'branch.pay', branch: b[1], type: 'return' }],
+    (b, a) => ['رجعت ل' + b[0] + ' ' + a[0], { op: 'branch.pay', branch: b[1], type: 'return' }]
+  ], [BR, AMT]),
+  op('استلام صيانة', [
+    (d, w) => [w + ' جاب ' + d + ' للتصليح', { op: 'repair', device: d }],
+    (d, w) => [w + ' جابت ' + d + ' للصيانة', { op: 'repair', device: d }],
+    (d, w) => ['استلمنا ' + d + ' للصيانة', { op: 'repair', device: d }],
+    (d, w) => ['استلمت ' + d + ' للتصليح', { op: 'repair', device: d }],
+    (d, w) => ['جهاز صيانة ' + d, { op: 'repair', device: d }],
+    (d, w) => [w + ' عنده ' + d + ' عطلانة', { op: 'repair', device: d }]
+  ], [['كاميرا', 'كاميرا كانون', 'عدسة', 'درون', 'ضو', 'مايك'], ['زبون', 'زبونة', 'شب', 'الزبون']]),
+  op('قسيمة', [
+    (a, p) => ['اعمل قسيمة ب ' + a[0], { op: 'voucher', amount: a[1] }],
+    (a, p) => ['سوي قسيمة شراء ' + a[0], { op: 'voucher', amount: a[1] }],
+    (a, p) => ['بدي انشاء قسيمة لهذا الزبون رجع لي ' + a[0] + ' اضافه ' + p + '% من المبلغ', { op: 'voucher', amount: a[1], pct: p }],
+    (a, p) => ['طلع قسيمة للزبون ' + a[0] + ' وزيادة ' + p + '%', { op: 'voucher', amount: a[1], pct: p }]
+  ], [AMT, [5, 10, 3]]),
   op('custody', [
     (p, i) => [i + ' عند ' + p, { op: 'custody', person: p }],
     (p, i) => ['عطيت ' + p + ' ' + i + ' إعارة', { op: 'custody', person: p, kind: 'loan' }],
@@ -80,4 +101,4 @@ exports.ops = [
   ], [['بطارية LP-E17', 'كانون 250D', 'كاميرا R50', 'ضو Pl26', 'مايك SE MS2', 'ترايبود 3888'], ['25', '90', '430']])
 ];
 /* أسئلة وكلام عادي — ممنوع تطلع منها عملية */
-exports.notOps = ['كم دين سامر؟', 'شو عليي مصاري؟', 'كم صار سعر R50؟', 'سعر الصرف صار 15000', 'وين الهولدر؟ عند مين', 'محمود بدو مني 90؟', 'اعرض البطاريات عند بلال'].concat(exports.needs.flatMap(n => n.list.slice(0, 25).map(x => x.q)));
+exports.notOps = ['كيف بعمل قسيمة', 'قديش رصيد القسيمة', 'وين شاشة الصيانة', 'العدسة عند التصليح', 'دفعت 20 تصليح عدسة؟', 'كم صار على الصيانة؟', 'كم دين سامر؟', 'شو عليي مصاري؟', 'كم صار سعر R50؟', 'سعر الصرف صار 15000', 'وين الهولدر؟ عند مين', 'محمود بدو مني 90؟', 'اعرض البطاريات عند بلال'].concat(exports.needs.flatMap(n => n.list.slice(0, 25).map(x => x.q)));

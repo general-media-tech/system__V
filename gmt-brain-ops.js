@@ -22,10 +22,12 @@
     { op: 'stock.move', t: 'نقل بضاعة', ready: 1, by: 'gmt-brain-prep' },
     { op: 'quote', t: 'عرض سعر', ready: 1, by: 'gmt-brain-prep' },
     { op: 'purchase', t: 'فاتورة شراء / شحنة', ready: 0 }, { op: 'price', t: 'تغيير سعر', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج (بيختاره الإنسان)', amount: 'السعر الجديد $' } }, { op: 'adjust', t: 'تسوية جرد', ready: 0 },
-    { op: 'return', t: 'مرتجع / تبديل', ready: 0 }, { op: 'order', t: 'حالة أوردر', ready: 0 }, { op: 'repair', t: 'صيانة / كفالة', ready: 0 }
+    { op: 'return', t: 'مرتجع / تبديل', ready: 0 }, { op: 'order', t: 'حالة أوردر', ready: 0 }, { op: 'warranty', t: 'صيانة / كفالة', ready: 0 },
+    { op: 'repair', t: 'استلام جهاز صيانة', ready: 1, slots: { device: 'نصّ', person: 'نصّ', phone: 'رقم (ما بينحطّ برابط)', problem: 'نصّ' } },
+    { op: 'voucher', t: 'قسيمة شراء', ready: 1, slots: { amount: 'رقم $', pct: 'زيادة %' } }
   ];
   var LATER = [['purchase', /فاتور[ةه]\s*(?:ال)?شرا|وصلت\s+(?:ال)?شحن[ةه]/], ['adjust', /تسوي[ةه]\s*(?:ال)?جرد/],
-    ['return', /مرتجع|(?:^|\s)(?:رج[ّ]?ع)\s+(?:ال)?(?:كاميرا|عدس|منتج|بضاع)|تبديل/], ['order', /(?:ال)?[اأ]وردر|انشحن/], ['repair', /صيان[ةه]|كفال[ةه]/]];
+    ['return', /مرتجع|(?:^|\s)(?:رج[ّ]?ع)\s+(?:ال)?(?:كاميرا|عدس|منتج|بضاع)|تبديل/], ['order', /(?:ال)?[اأ]وردر|انشحن/], ['warranty', /صيان[ةه]|كفال[ةه]/]];
 
   function digits(s) { return String(s || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }); }
   /* توحيد بنفس الطول ما عدا التشكيل: أإآ→ا · ى→ي */
@@ -46,8 +48,8 @@
       return v ? a + (pre === 'ب' ? 'ب ' : pre === 'و' ? 'و' : '') + v * mult : all;
     });
   }
-  var FILLER = /(^|\s)(?:يا\s+(?:عقل|معلم|زلم[ةه]|حبيبي)|لو\s+سمحت|من\s+فضلك|رجاء|هلق|هلا|هسا|من\s+شوي|قبل\s+شوي|اليوم|طيب|تمام)(?=\s|$)/g;
-  function clean(s) { return numWords(norm(s).replace(FILLER, '$1').replace(FILLER, '$1')).replace(/[ \t]+/g, ' ').trim(); }
+  var FILLER = /(^|\s)(?:يا\s+(?:عقل|معلم|زلم[ةه]|حبيبي)|لو\s+سمحت|من\s+فضلك|رجاء|هلق|هلا|هسا|من\s+شوي|قبل\s+شوي|اليوم|طيب|تمام|ايضا|كمان|\S*\*\S*)(?=\s|$)/g;
+  function clean(s) { return numWords(norm(s).replace(FILLER, '$1').replace(FILLER, '$1').replace(/(^|\s)(?:ال|هال|لل)\s*(?=\d)/g, '$1')).replace(/[ \t]+/g, ' ').trim(); }
   function amountOf(c) {
     var m = /(?:^|[\s$ـب])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d{1,2})?)(?:\s*(الف|k))?(?![\d\/\-:a-z]|\s?(?:مم|mm|ملم|واط)(?=\s|$))/i.exec(c);   /* «250D» و«50 مم» مو مبالغ */
     if (m) return { v: Number(m[1].replace(/,/g, '')) * (m[2] ? 1000 : 1), raw: m[0] };
@@ -80,13 +82,13 @@
   }
 
   var QUESTION = /^\s*(?:كيف|شلون|شو|قديش|قدي\s|كم|ليش|وين|هل|مين|ايمت|امتى|متى|اي[ةه]?\s)|[؟?]\s*$/;
-  var ACT = /^\s*(?:مصروف|مصاريف|مصروفي|مسحوبات)\s|(?:^|\s)(?:اله\s+عندي|الي\s+عند|اعطاني|عطاني|سلفني|داينني|دينني|صار\s+علي[ه]?|مديون|(?:بدو|بده|بدها)\s+مني|بيطلعلي|حولت?\s+لي|حولي|وصلني|وصلتني|بعتلي|كلفني|كلفتني|(?:اخد|اخذ)\s+مني|رجع\s?لي|سدد)(?=\s|$)|(?:^|\s)(?:غير|عدل|خلي|حط|سوي|زيد|نزل|صار)\s+سعر(?=\s)|^\s*سعر\s.+\s(?:صار|يصير|خليه)\s|(?:^|\s)و?(?:داينت|دينت|تداينت|طلعت|حطيت|اشتريت|وفيت|سجل(?:لي)?|دفعت|دفعنا|دفعلي|دفعولي|سددت|عطيت|اعطيت|عطينا|سحبت|سحبنا|اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|صرفت|صرفنا|رجعت|رجعنا|استلفت|استدنت|سلفت|دين(?:\s+جديد)?\s+(?:على|علي|ل))/;
+  var ACT = /^\s*(?:مصروف|مصاريف|مصروفي|مسحوبات)\s|(?:^|\s)(?:اله\s+عندي|الي\s+عند|اعطاني|عطاني|سلفني|داينني|دينني|صار\s+علي[ه]?|مديون|(?:بدو|بده|بدها)\s+مني|بيطلعلي|حولت?\s+لي|حولي|وصلني|وصلتني|بعتلي|كلفني|كلفتني|(?:اخد|اخذ)\s+مني|رجع\s?لي|سدد|بعتولنا|بعتولي|بعتوا\s+(?:لنا|لي)|بعتلنا|بعتتلنا|حولولنا|حولولي|حولوا\s+(?:لنا|لي)|حولتلنا|دزولنا|وصلنا|(?:رجعنا|رجعت)(?:ل(?:هم|و|ه|ها)|\s+ل(?:هم|و)))(?=\s|$)|(?:^|\s)(?:غير|عدل|خلي|حط|سوي|زيد|نزل|صار)\s+سعر(?=\s)|^\s*سعر\s.+\s(?:صار|يصير|خليه)\s|(?:^|\s)و?(?:داينت|دينت|تداينت|طلعت|حطيت|اشتريت|وفيت|سجل(?:لي)?|دفعت|دفعنا|دفعلي|دفعولي|سددت|عطيت|اعطيت|عطينا|سحبت|سحبنا|اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|صرفت|صرفنا|رجعت|رجعنا|استلفت|استدنت|سلفت|دين(?:\s+جديد)?\s+(?:على|علي|ل))/;
   /* فعل ماضي + (مبلغ أو «سجل … دين») ⇒ أمر تسجيل؛ السؤال مو أمر */
   function isCommand(text) {
     var t = clean(String(text).replace(TRY, ''));
     if (isEu(String(text))) return true;
     if (/سعر\s+(?:ال)?(?:صرف|دولار)(?=\s|$)/.test(t)) return false;
-    if (!QUESTION.test(t) && split(t).some(function (c) { return custody(c, []); })) return true;
+    if (!QUESTION.test(t) && split(t).some(function (c) { return custody(c, []) || repairIn(c) || voucher(c); })) return true;
     return !QUESTION.test(t) && ACT.test(t) && (!!amountOf(t) || /دفع[ةه](?:\s|$)|سدد\s+(?:كامل\s+)?(?:ال)?دين/.test(t) || /سجل/.test(t) && /دين|مصروف|سحب|دفع/.test(t));
   }
   /* (BRAIN-Y10) «هولدر تلسن عند بلال» · «عطيت سامر الكاميرا إعارة» ⇒ فاتورة تسليم (وديعة/إعارة) — بضاعة مو مصاري */
@@ -104,6 +106,29 @@
     if (!person || /^(?:ال)?(?:مورد|صين|تصليح|صيانة)$/.test(person) || branchIn(c, brs)) return null;
     items = items.replace(/(?:^|\s)(?:سجل(?:لي)?|انه|تركت|تركنا|حطيت|سلمت|سلمنا|عطيت|اعطيت|عطينا|ل|لـ|(?:ال|ك)?(?:وديعه|وديعة|اعاره|اعارة|امانه|امانة))(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     return { op: 'custody', kind: lend && /وديع|امان/.test(lend[0]) ? 'consign' : 'loan', person: person, items: items, text: c };
+  }
+  /* (BRAIN-Y10 · س3169) «زبون جاب كاميرا للتصليح» · «سجل جهاز صيانة» ⇒ شاشة استلام الصيانة معبّاية · (6ت من C · س3112) «اعمل قسيمة ب500 وزيادة 5%» */
+  var FIX = '(?:ال|لل|ل|ع)?\\s*(?:تصليح|صيان[ةه])';
+  var REP = [new RegExp('(?:^|\\s)(?:زبون[ةه]?|الزبون[ةه]?|شخص|واحد|وحد[ةه]|شب)\\s+(?:\\S+\\s+){0,3}?(?:جاب|جابت|جايب|جايبه|جايب[ةه]|سلم|سلمنا|عنده|عندها|معه|معها)\\s+(.+?)\\s+(?:' + FIX + '|يتصلح|تتصلح|نصلحها|نصلحه|عطلان[ةه]?|خربان[ةه]?)'),
+    new RegExp('(?:^|\\s)(?:استلمت|استلمنا|اخدت|اخدنا|خدنا)\\s+(.+?)\\s+' + FIX + '(?=\\s|$)'),
+    new RegExp('^\\s*(?:(?:سجل(?:لي)?|بدي|بدنا|اعمل)\\s+)+(?:(?:استلام|اسجل|نسجل|سجل)\\s+)*(?:جهاز\\s+(?:لل?)?)?(?:ال)?(?:صيان[ةه]|تصليح)(?=\\s|$)\\s*(.*)$'),
+    new RegExp('^\\s*(?:سجل(?:لي)?\\s+)?(?:استلام\\s+)?جهاز\\s+(?:لل?)?(?:صيان[ةه]|تصليح)\\s*(.*)$')];
+  function repairIn(c) {
+    if (/دفع|مصروف|صرف|دولار|\$|عمول/.test(c)) return null;   /* أجرة تصليح = مصروف مو استلام */
+    for (var i = 0; i < REP.length; i++) {
+      var m = REP[i].exec(c); if (!m) continue;
+      var rest = String(m[1] || ''), name = nameAfter(c, /(?:^|\s)(?:و)?اسم(?:ه|ها|و)\s+/), ph = (/(?:^|\s)(09\d{8})(?=\s|$)/.exec(c) || [])[1] || '';
+      var pr = (/(?:^|\s)((?:ما\s+(?:عم\s+|ع\s*م\s+)?(?:ب?ت|ب?ي)\S+|مكسور\S*|عطل\S*|مشكلت\S*|مشكلة|المشكلة)(?:\s.*)?)$/.exec(c) || [])[1] || '';
+      var dev = rest.replace(pr, ' ').replace(/(?:^|\s)(?:و?اسم(?:ه|ها|و)\s+\S+|ورقم\S*|رقم\S*|09\d{8}|تبعو|تبعها|تبعه|من\s+(?:ال)?زبون\S*|عنا)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+      return { op: 'repair', device: dev, person: name, phone: ph, problem: pr.replace(/\s*(?:و?رقم\S*\s*)?09\d{8}/g, '').trim(), text: c };
+    }
+    return null;
+  }
+  function voucher(c) {
+    if (!/قسيم[ةه]/.test(c) || !/(?:^|\s)(?:و)?(?:سجل|اعمل|سوي|طلع|اصدر|انشاء|انشئ|انشي|عطيه|اعطيه|بدي|بدنا|حضر)/.test(c)) return null;
+    var pct = (/(\d+(?:\.\d+)?)\s*(?:%|بالمي[ةه]|بالما?ي[ةه]|100 بال)/.exec(c) || [])[1];
+    var am = (c.replace(/\d+(?:\.\d+)?\s*(?:%|بالمي[ةه])/g, ' ').match(/\d+(?:\.\d{1,2})?/) || [])[0];
+    return { op: 'voucher', amount: am ? Number(am) : null, pct: pct ? Number(pct) : null, text: c };
   }
   function split(text) {
     return norm(text).split(/\n|[،؛]|,(?!\d)|\.(?!\d)|(?:^|\s)(?:وبعدين|بعدين|وكمان|ثم|وبعدها)(?=\s)|\s+و(?=(?:سجل|دفعت|دفعنا|عطيت|اعطيت|سحبت|اخدت|اخذت|استلمت|قبضت|صرفت|رجعت|رجعنا|استلفت|سلفت)(?:\s|$))/)
@@ -141,17 +166,18 @@
   /* «وصلني من حلب ٢ بطارية» بضاعة مو مصاري */
   var GOODS = /(?:^|\s)(?:ال)?(?:كاميرا|كاميرات|عدس\S*|بطاري\S*|فلاش\S*|درون\S*|قطع[ةه]?|قطعتين|منتج\S*|كرتون\S*|كراتين|شنط\S*|حب[ةه]|حبات|بضاع[ةه]|ميكروفون\S*|شاحن\S*|هولدر\S*|حامل|ستاند|ترايبود|كيبل|مثبت|جيمبال|شريح[ةه]|فلاش[ةه]|اضاء[ةه]|مايك\S*|ضو|لمب[ةه]|كشاف|عد[ةه]|اغراض|غراض)(?=\s|$)/;
   /* (BRAIN-Y10) «غيّر سعر X لـ ٢٠٠» · «سعر X صار ٢٠٠» — آخر رقم هو السعر (اسم المنتج فيه أرقام) */
-  var PRICE = /(?:^|\s)(?:(?:غير|عدل|خلي|حط|سوي|زيد|نزل)\s+سعر|صار\s+سعر)(?=\s)|^\s*سعر\s+(?!(?:ال)?(?:صرف|دولار)).+\s(?:صار|يصير|خليه)\s/;
+  var PRICE = /(?:^|\s)(?:(?:غير|عدل|خلي|حط|سوي|زيد|نزل)\s+سعر|صار\s+سعر)(?=\s)|^\s*(?:(?:سجل(?:لي)?|انه)\s+)*سعر\s+(?!(?:ال)?(?:صرف|دولار)).+\s(?:صار|يصير|خليه)\s/;
   function priceOp(c) {
     if (!PRICE.test(c) || /سعر\s+(?:ال)?(?:صرف|دولار)(?=\s|$)/.test(c)) return null;
     var nums = c.match(/(?:^|\s|\$|ل|ـ)\d+(?:\.\d{1,2})?(?=\s|\$|$)/g) || [], last = nums.length ? nums[nums.length - 1] : '', at = last ? c.lastIndexOf(last) : -1;
-    var name = (at >= 0 ? c.slice(0, at) + ' ' + c.slice(at + last.length) : c).replace(/(?:^|\s)(?:سجل|غير|عدل|خلي|خليه|حط|سوي|زيد|نزل|سعر|السعر|صار|يصير|بدو|ل|لل|الي|علي|=|ـ|دولار|\$|ليره|ليرة|ل\.س)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    var name = (at >= 0 ? c.slice(0, at) + ' ' + c.slice(at + last.length) : c).replace(/(?:^|\s)(?:سجل|سجلي|انه|غير|عدل|خلي|خليه|حط|سوي|زيد|نزل|سعر|السعر|صار|يصير|بدو|ل|لل|الي|علي|=|ـ|دولار|\$|ليره|ليرة|ل\.س)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     var o = { op: 'price', product: name, amount: last ? Number(last.replace(/[^\d.]/g, '')) : null, text: c }; if (SYP.test(c)) o.currency = 'syp'; return o;
   }
   /* جملة وحدة ⇒ عملية أو null */
   function one(c, brs, prev) {
     var am = amountOf(c), a = am ? am.v : null, rest = am ? c.replace(am.raw, ' ') : c, br = branchIn(rest, brs), cur = SYP.test(c) ? 'syp' : 'usd', m;
     var O = function (op, extra) { var o = { op: op, amount: a, text: c }; if (cur === 'syp') o.currency = 'syp'; for (var k in extra) o[k] = extra[k]; return o; };
+    var rp = repairIn(c) || voucher(c); if (rp) return rp;
     var cu = custody(c, brs); if (cu) return cu;
     var pr = priceOp(c); if (pr) return pr;
     for (var i = 0; i < LATER.length; i++) if (LATER[i][1].test(c) && !/دين/.test(c)) return { op: LATER[i][0], text: c };
@@ -159,8 +185,8 @@
     var paid = /(?:^|\s)و?(?:دفعت|دفعنا|سددت|عطيت|اعطيت|عطينا)/.test(c), got = /(?:^|\s)و?(?:اخدت|اخذت|اخدنا|استلمت|استلمنا|قبضت|قبضنا|دفعلي|دفعولي)/.test(c);
     var pulled = /(?:^|\s)و?(?:سحبت|سحبنا)/.test(c), back = /(?:^|\s)و?(?:رجعت|رجعنا)/.test(c);
     var goods = GOODS.test(c) && !/دولار|\$|مصاري|دين/.test(c);
-    if (goods && (br && (pulled || got || /(?:^|\s)(?:حولت?\s+لي|حولي|وصلني|وصلتني|بعتت?\s+لي|بعتلي)(?=\s|$)/.test(c)) || /رجع|اخد|اخذ|اعطا|عطا|بدو|بده/.test(c))) return null;
-    if (br && /(?:^|\s)(?:حولت?\s+لي|حولي|وصلني|وصلتني|بعتت?\s+لي|بعتلي)(?=\s|$)/.test(c)) return O('branch.withdraw', { branch: br.key, note: '' });
+    if (goods && (br && (pulled || got || /(?:^|\s)(?:حولت?\s+لي|حولي|وصلني|وصلتني|بعتت?\s+لي|بعتلي|بعتولنا|بعتولي|بعتوا\s+(?:لنا|لي)|بعتلنا|بعتتلنا|حولولنا|حولولي|حولوا\s+(?:لنا|لي)|حولتلنا|دزولنا|وصلنا)(?=\s|$)/.test(c)) || /رجع|اخد|اخذ|اعطا|عطا|بدو|بده/.test(c))) return null;
+    if (br && /(?:^|\s)(?:حولت?\s+لي|حولي|وصلني|وصلتني|بعتت?\s+لي|بعتلي|بعتولنا|بعتولي|بعتوا\s+(?:لنا|لي)|بعتلنا|بعتتلنا|حولولنا|حولولي|حولوا\s+(?:لنا|لي)|حولتلنا|دزولنا|وصلنا)(?=\s|$)/.test(c)) return O('branch.withdraw', { branch: br.key, note: '' });
     if (br && paid && EXP.test(c)) pulled = false;
     else if (!br) for (var j = 0; j < RULES.length; j++) {
       var hit = RULES[j].re.exec(c); if (!hit || NOTNAME.test(hit[1]) || EXP.test(hit[1])) continue;
@@ -245,6 +271,7 @@
     if (!def) return ['op'];
     if (!def.ready && o.op !== 'branch.pay') return ['later'];
     if (o.op === 'eu.parcel') return String(o.raw || '').trim() ? [] : ['raw'];
+    if (o.op === 'repair' || o.op === 'voucher') return [];
     if (o.op === 'custody') return [!String(o.person || '').trim() && 'person', !/^(loan|consign)$/.test(o.kind) && 'kind'].filter(Boolean);
     var needAmount = o.op !== 'branch.withdraw';
     if (needAmount ? !(Number(o.amount) > 0) : o.amount != null && !(Number(o.amount) > 0)) bad.push('amount');
@@ -263,6 +290,8 @@
   var KEYS = ['op', 'amount', 'person', 'direction', 'cash', 'kind', 'title', 'branch', 'currency'];
   function url(o) {
     if (o.op === 'eu.parcel') return 'purchase.html?eu=1&bop=' + encodeURIComponent(JSON.stringify({ op: o.op, raw: o.raw }));
+    if (o.op === 'voucher') return 'admin_pos.html?bop=' + encodeURIComponent(JSON.stringify({ op: o.op }));
+    if (o.op === 'repair') return '';   /* الهاتف ما بينحطّ برابط — الزرّ بيفتح الشاشة بنفس الصفحة */
     if (o.op === 'custody') return 'inventory.html?bop=' + encodeURIComponent(JSON.stringify({ op: o.op, kind: o.kind, person: o.person, items: o.items || '' }));
     if (o.op === 'price') return 'inventory.html?pid=' + encodeURIComponent(o.pid) + '&view=edit&bprice=' + encodeURIComponent(o.amount);
     if (o.op === 'branch.pay') return o.type === 'commission' ? url({ op: 'branch.withdraw', branch: o.branch }) : 'admin_pos.html?tab=transfers';
@@ -285,6 +314,11 @@
       return ['<input type="hidden" data-bk="raw" value="' + H(String(o.raw).replace(/\n/g, '\\n')) + '">',
         '<div style="font-size:12.5px;font-weight:800">' + (r.eur_price ? 'السعر ' + n(r.eur_price) + ' · حماية ' + n(r.eur_protection) + ' · شحن ' + n(r.eur_shipping) + (r.eur_discount ? ' · خصم ' + n(r.eur_discount) : '') + (r.total ? ' · المجموع ' + n(r.total) : '') : 'بقرا الأرقام بشاشة القطعة') + (r.title ? '' : ' · اسم القطعة بتكتبه') + '</div>'];
     }
+    if (o.op === 'repair') return [inp('device', o.device, 'الجهاز'), inp('person', o.person, 'اسم الزبون'), inp('phone', o.phone, 'رقمه'), inp('problem', o.problem, 'العطل')];
+    if (o.op === 'voucher') {
+      var tot = o.amount && o.pct ? Math.round(o.amount * (100 + o.pct)) / 100 : o.amount;
+      return ['<div style="font-size:13px;font-weight:800">' + (o.amount ? 'المبلغ ' + o.amount + '$' + (o.pct ? ' + زيادة ' + o.pct + '% ⇒ ' + tot + '$' : '') : 'المبلغ بتكتبه بشاشة القسائم') + '</div>'];
+    }
     if (o.op === 'custody') return [sel('kind', o.kind, [['loan', 'إعارة (بترجع)'], ['consign', 'وديعة عنده']]), inp('person', o.person, 'عند مين'), inp('items', o.items, 'شو')];
     if (o.op === 'price') {
       var L = o.choices || [];
@@ -299,7 +333,7 @@
     if (o.op === 'branch.pay') return [sel('branch', o.branch, brOpts()), amount + ' $', sel('type', o.type, [['commission', 'عمولة'], ['advance', 'سلفة'], ['return', 'ردّ مصاري سحبتها']])];
     return [];
   }
-  var TITLE = { 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'price': '🏷️ تغيير سعر', 'custody': '🤝 بضاعة عند حدا', 'eu.parcel': '📦 قطعة من أوروبا', 'branch.pay': '🏪 مصاري لفرع' };
+  var TITLE = { 'repair': '🛠️ استلام جهاز صيانة', 'voucher': '🎫 قسيمة شراء', 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'price': '🏷️ تغيير سعر', 'custody': '🤝 بضاعة عند حدا', 'eu.parcel': '📦 قطعة من أوروبا', 'branch.pay': '🏪 مصاري لفرع' };
   /* (BRAIN-Y08) «بيتعلّم من تصحيحك»: غيّرت الاسم بالبطاقة وفتحتها ⇒ بيتذكّر على هالجهاز، ورجّعته متل ما كان ⇒ بينسى */
   var AKEY = 'gmt_bop_alias';
   function aliases() { try { return JSON.parse(g.localStorage.getItem(AKEY)) || {}; } catch (_) { return {}; } }
@@ -313,7 +347,7 @@
   function card(o, warn, dry) {
     var def = CATALOG.filter(function (c) { return c.op === o.op; })[0];
     if (!def.ready && o.op !== 'branch.pay') return '<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b> — لسّا ما بقدر أعبّيها، سجّلها من شاشتها.<br><small style="color:#64748b">' + H(o.text) + '</small></div>';
-    var foot = dry ? '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-bop-ok style="' + IN + ';background:#f0fdf4">✓ فهمت صح</button><button type="button" data-bop-bad style="' + IN + ';background:#fef2f2">✗ غلط</button></div>' : '<a data-bop-go href="#" style="' + BTN + '"></a>';
+    var foot = !dry && o.op === 'repair' ? '<button type="button" data-bop-repair style="' + IN + ';margin-top:8px;background:#1f348f;color:#fff">افتح استلام الصيانة</button>' : dry ? '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-bop-ok style="' + IN + ';background:#f0fdf4">✓ فهمت صح</button><button type="button" data-bop-bad style="' + IN + ';background:#fef2f2">✗ غلط</button></div>' : '<a data-bop-go href="#" style="' + BTN + '"></a>';
     return '<div data-bop-card="' + H(o.op) + '" data-heard="' + H(o.heard || o.person || '') + '" data-cur="' + H(o.currency || '') + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + TITLE[o.op] + '</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + body(o).join('') + '</div>' +
       (o.unsure ? '<div style="color:#b45309;font-size:12px;margin-top:4px">ما قلت «دين» — إذا هو عم يدفعلك من دين قديم اكتب «من دين ' + H(o.person) + '».</div>' : '') +
       (o.note === 'debt' ? '<div style="color:#b45309;font-size:12px;margin-top:4px">قلت إنها دين عليك: بنافذة السحب اختار «بتضلّ دين عليّ» — وما تسجّلها دين لحالها حتى ما تنحسب مرّتين.</div>' : '') +
@@ -346,9 +380,25 @@
     if (bad.length && !manual) { a.removeAttribute('href'); a.style.opacity = '.4'; } else { a.setAttribute('href', url(o)); a.style.opacity = '1'; }
     return o;
   }
+  /* (س3169) استلام الصيانة: نفس شاشة نقطة البيع (GMTRepairs.intake) وبنعبّي خاناتها — «سجّل الاستلام» بإيد الموظّف */
+  function startRepair(v) {
+    var ses = {}; try { ses = JSON.parse(g.localStorage.getItem('gmt_session') || '{}') || {}; } catch (_) {}
+    var go = function () {
+      if (g.GMTBrain && g.GMTBrain.close) try { g.GMTBrain.close(); } catch (_) {}
+      g.GMTRepairs.intake({ branch: ses.branch_name || '', by: g.localStorage.getItem('gmt_operator_name') || ses.display_name || ses.username || '', list: true });
+      var n = 0, t = setInterval(function () {
+        if (!g.document.getElementById('ri-name')) { if (++n > 40) clearInterval(t); return; }
+        clearInterval(t);
+        [['ri-device', v.device], ['ri-name', v.person], ['ri-phone', v.phone], ['ri-problem', v.problem]].forEach(function (f) { var el = g.document.getElementById(f[0]); if (el && f[1]) { el.value = f[1]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+      }, 100);
+    };
+    if (g.GMTRepairs) return go();
+    var sc = g.document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2552'; sc.onload = go; g.document.head.appendChild(sc);
+  }
   var REPORT = null;   /* (BRAIN-Y08) «ما فهمت» والـ✗ ⇒ سجلّ «أسئلة ما عرف يجاوبها» */
   function clicked(e) {
     var t = e.target, c = t.closest && t.closest('[data-bop-card]'); if (!c) return;
+    if (t.closest('[data-bop-repair]')) { e.preventDefault(); startRepair(read(c)); return; }
     var go = t.closest('[data-bop-go]');
     if (go) { var h0 = c.getAttribute('data-heard'), p = c.querySelector('[data-bk="person"]'); if (go.hasAttribute('href') && h0 && p) learn(h0, p.value); return; }
     var ok = t.closest('[data-bop-ok]'), bad = t.closest('[data-bop-bad]'); if (!ok && !bad) return;
@@ -420,6 +470,11 @@
       var ta = g.document.querySelector('[data-eu-paste]'); ta.value = o.raw; ta.dispatchEvent(new Event('input', { bubbles: true }));
       var btn = g.document.querySelector('[data-eu-parse]'); if (btn) btn.click();
       say('🧠 راجع الأرقام والاسم، ثمّ «حفظ»'); return true;
+    }
+    if (o.op === 'voucher') {   /* شاشة القسائم بإدارة نقطة البيع */
+      if (!await until(function () { return g.GMTRole && g.GMTVoucher; }, W)) return false;
+      if (!await g.GMTRole.requireAdmin('قسيمة شراء من العقل')) return false;
+      g.GMTVoucher.open(); return true;
     }
     if (o.op === 'custody') {   /* (BRAIN-Y10) بصفحة الجرد: نفس زرّ «➕ سلّم معدّات لحدا» */
       if (check(o).length || !await until(function () { return g.GMTRole && g.GMTCustody && g.document.querySelector('[data-out-new]'); }, W)) return false;
