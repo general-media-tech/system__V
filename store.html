@@ -1744,7 +1744,7 @@ window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON !== false;
 /* «راقب السعر» (سجلّ 745 · 3167 · 3175): شغّال، جدوله gmt_price_watch */
 window.GMT_PRICE_WATCH_ON = window.GMT_PRICE_WATCH_ON !== false;
 function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; const w = document.getElementById('pm-pwatch'); w.hidden = true; const stock = window.GMT_STORE_WATCH_ON && s === 'order', price = window.GMT_PRICE_WATCH_ON && parseFloat(p.price) > 0; if (!stock && !price) return; b.dataset.pid = w.dataset.pid = p.id;
-    _lazyJs('gmt-store-watch.js?v=20261215b1358', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) { if (stock) GMTStoreWatch.paint(b, p, s); if (price) GMTStoreWatch.price.paint(w, p, s); } }).catch(() => {}); }
+    _lazyJs('gmt-store-watch.js?v=20261215b2548', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) { if (stock) GMTStoreWatch.paint(b, p, s); if (price) GMTStoreWatch.price.paint(w, p, s); } }).catch(() => {}); }
 function pmWatch(k){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
     const v = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean); if (k === 'price') GMTStoreWatch.price.toggle(document.getElementById('pm-pwatch'), p, v, ''); else GMTStoreWatch.toggle(document.getElementById('pm-watch'), p, v, 'order'); }
 function _buildProductCard(prod) {
@@ -5112,7 +5112,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2542"></script>
+<script src="gmt-pwa.js?v=20261215b2548"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
