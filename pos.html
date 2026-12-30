@@ -1469,7 +1469,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-center.js?v=20261215b2619"></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-core.js?v=20261215b2598"></script><script src="gmt-custfile.js?v=20261215b2613"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b2619"></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-resv-pos.js?v=20261215b2693" defer></script><script src="gmt-core.js?v=20261215b2598"></script><script src="gmt-custfile.js?v=20261215b2613"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -9541,6 +9541,7 @@ function updQtyCart(id, v) {
 }
 
 function syncCartTotal() {
+  if (window.GMTResvPos) GMTResvPos.paint(cart, { center: centerOn() });   /* (STO-Y15) القطعة محجوزة لزبون دافع عربون ⇐ تنبيه بس */
   const _ct = computeOrderLinkedTotal();
   const t   = _ct.finalTotal;
   const el = document.getElementById('cartTotal');
