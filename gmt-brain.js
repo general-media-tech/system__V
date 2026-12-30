@@ -272,8 +272,8 @@
   async function centerQ(text) {   /* الفهم والأجوبة كلّها بـgmt-brain-center.js (BRAIN-F53) — هون بس إيمتى بيتحمّل */
     var t = String(text || ''), on = !!(global.GMTCenter && global.GMTCenter.on && global.GMTCenter.on());
     if (!on && !/مركز|مراكز|[إا]دار[ةه]/.test(t)) return null;
-    var B = await lazy('gmt-brain-center.js?v=20261215b2893', 'GMTBrainCenter'); if (!B) return null;
-    return B.answer(t, { adm: isAdm(), esc: esc, center: function () { return lazy('gmt-center.js?v=20261215b2619', 'GMTCenter'); } });
+    var B = await lazy('gmt-brain-center.js?v=20261215b2914', 'GMTBrainCenter'); if (!B) return null;
+    return B.answer(t, { adm: isAdm(), esc: esc, center: function () { return lazy('gmt-center.js?v=20261215b2914', 'GMTCenter'); } });
   }
   if (global.document) global.document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('[data-bcen]'); if (!b || !global.GMTCenter) return;
