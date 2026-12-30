@@ -1166,7 +1166,6 @@ async function fetchComments() {
     } catch { return []; }
 }
 async function insertComment(data) {
-    insertComment.missing = '';
     try {
         let lastErr = null;
         for (const col of _cmtCols()) {
@@ -1176,10 +1175,10 @@ async function insertComment(data) {
             if (!error) { try { localStorage.setItem(_CMT_LS, col); } catch (_) {} _cache.del('comments'); return true; }
             lastErr = error;
             if (!_cmtMissingCol(error)) break;                          // ليس «عموداً ناقصاً» — لا نغيّر الاسم
-            /* أيُّ عمودٍ ناقص؟ إن كان عمود النصّ نفسه جرّبنا الاسم التالي؛ وإن كان rating توقّفنا ونُعيده بـinsertComment.missing لتُكتب النجوم في النصّ */
+            /* أيُّ عمودٍ ناقص؟ إن كان عمود النصّ نفسه جرّبنا الاسم التالي؛ وإن كان rating/phone توقّفنا ليُسقطهما استدعاءُ التدرّج في الواجهة */
             const m = String(error.message || '').match(/'([^']+)' column|\.([a-z_]+) does not exist|column "?([a-z_]+)"?/i);
             const missing = m ? (m[1] || m[2] || m[3] || '') : '';
-            if (missing && missing !== col) { insertComment.missing = missing; break; }
+            if (missing && missing !== col) break;
         }
         return false;
     } catch { return false; }
@@ -2672,20 +2671,21 @@ async function submitNewComment(){
     if(!/^(\+?963|0)?9\d{8}$/.test(phone)) return showToast('اكتب رقم هاتفك (09XXXXXXXX) — لا يُنشَر','error');
     const _rate = _commRating;   /* يُحفظ قبل تصفير النجوم — كان الإشعار يصل دائماً «0/5» */
 
-    /* 🐞 (STO-F117 · 30 ك1) ولا تقييم كان عم ينحفظ: جدول التقييمات ما فيه خانة هاتف ⇐ المحاولة الأولى بتنرفض، والتانية كانت تشيل
-       النجوم كمان وهي إلزاميّة ⇐ بتنرفض. وكانت بدّها تكتب رقم الزبون جوّا نصّ بيشوفه الكلّ. هلّق الرقم ما بينبعت للجدول أصلاً
-       (بيروح لسجلّ العملاء ولإشعار الإدارة بس)، والكلام ما بينمسح إلا لمّا ينحفظ. */
-    if (submitNewComment._busy) return; submitNewComment._busy = true;
-    let ok = false;
-    try {
-        ok = await insertComment({ name, text, rating: _rate });
-        if (!ok && insertComment.missing === 'rating') ok = await insertComment({ name, text: text + '\n(التقييم: ' + '★'.repeat(_rate) + '☆'.repeat(5 - _rate) + ' ' + _rate + '/5)' });
-    } finally { submitNewComment._busy = false; }
-    if (!ok) { showToast('تعذّر حفظ التقييم، وكلامك ما زال مكتوباً — حاول مرّةً أخرى','error'); return; }
+    /* (STO-F117) رقم الزبون ما بينحفظ بجدول التقييمات (ما فيه عمود، ونصّ التعليق علنيّ) — بيوصل للإدارة
+       بسجلّ العملاء وبالإشعار تحت. النجوم أساسيّة بالجدول؛ لو العمود ناقص بقاعدة قديمة بتنكتب بالنصّ. */
+    if (submitNewComment._busy) return; submitNewComment._busy = true;   /* كبستين ورا بعض = تقييم واحد */
+    setTimeout(() => { submitNewComment._busy = false; }, 25000);
+    let ok = await insertComment({ name, text, rating: _commRating });
+    if (!ok) {
+        const stars = '★'.repeat(_commRating) + '☆'.repeat(5 - _commRating);
+        ok = await insertComment({ name, text: text + '\n(التقييم: ' + stars + ' ' + _commRating + '/5)' });
+    }
 
-    nameEl.value=''; textEl.value=''; if(phoneEl) phoneEl.value='';
-    setCommRating(0);
-    renderCommentsList();
+    submitNewComment._busy = false;
+    /* ما منمسح اللي كتبه الزبون إلا إذا انحفظ */
+    if (ok) { nameEl.value=''; textEl.value=''; if(phoneEl) phoneEl.value=''; setCommRating(0); renderCommentsList(); }
+
+    if (!ok) { showToast('تعذّر حفظ التقييم — حاول مرّةً أخرى','error'); return; }
     showToast('تم إضافة تقييمك بنجاح ✓','success');
     /* (٨ ث — تدقيق المطابقة) «المقيّمون من الموقع يصيرون عملاء» — يُضاف لسجلّ العملاء إن لم يكن فيه
        (لا يكتب فوق اسم عميلٍ موجود). الرقم بصيغة نقطة البيع 09… كي لا يتكرّر الزبون. */
@@ -2697,7 +2697,6 @@ async function submitNewComment(){
             headers: GMT_DB.headers(_M, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
             body: JSON.stringify({ name, phone: _p09, branch_name: 'المتجر الإلكتروني' }) }).catch(() => {});
     } catch (_) {}
-
     /* 🔔 طلبك ٩٠: «+ إشعار» — يصلك التقييم فوراً على قناتك لا بعد أن تتذكّر
        فتحَ المتجر. ولا نُعلّق واجهة الزبون على نجاح الإرسال. */
     try {
@@ -5177,7 +5176,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
 <script>/* (STO-Y20) المنتجات بترسم هون: كلّ شي بيلزمها صار محمّل، والباقي (defer) بينزل بعدها */ initStore();</script>
 <script type="text/gmt-late" src="lite/gmt-hints.js?v=20261215b2194"></script>
-<script defer src="lite/gmt-pwa.js?v=20261215b2942"></script>
+<script defer src="lite/gmt-pwa.js?v=20261215b2952"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
