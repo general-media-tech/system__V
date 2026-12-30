@@ -2,7 +2,7 @@
    قراءة فقط (GET) · للإدارة بس · إذا أيّ مصدر ما انقرا ⇐ ما منعطي رقم. */
 (function (g) {
   'use strict';
-  var LIBS = [['GMTLedger', 'gmt-ledger.js?v=20261215b1158'], ['GMTPoPay', 'gmt-popay.js?v=20261215b2469'], ['GMTDebts', 'gmt-debts.js?v=20261215b2647']];
+  var LIBS = [['GMTLedger', 'gmt-ledger.js?v=20261215b1158'], ['GMTPoPay', 'gmt-popay.js?v=20261215b2693'], ['GMTDebts', 'gmt-debts.js?v=20261215b2693']];
   function need(x) {
     if (g[x[0]]) return Promise.resolve();
     return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = x[1]; s.onload = function () { res(); }; s.onerror = function () { rej(new Error(x[1])); }; document.head.appendChild(s); });
@@ -13,6 +13,8 @@
   function intent(n) {
     n = ' ' + n + ' ';
     if (/^ (?:اعطيني |بدي )?(?:ملخص|خلاصه)(?: اليوم| يومي| مبارح| الشغل)? $|^ شو (?:الوضع|وضع الشغل) (?:اليوم |هلق )?$/.test(n)) return { brief: true };
+    /* (BRAIN-Y11 «يبادر») «شو ناطرني · شو لازم أعمل اليوم · شو المعلّق» ⇒ نفس الملخّص وفيه اللي ناطرك */
+    if (/^ (?:(?:يا عقل|عقل|يا|لو سمحت|هلق) )*(?:شو (?:في |في شي |عندي |عنا )?(?:ناطرني|ناطرنا|مستنيني|معلق|المعلق|المعلقات|بده متابعه)|شو (?:لازم|المطلوب)(?: مني)?(?: (?:اعمل|اعملو|انتبه|اتابع|نعمل|نتابع)(?:ه| له)?)?|شو علي (?:اعمل|اليوم))(?: (?:اليوم|هلق|يا عقل))* $/.test(n.replace(/\s*[؟?!.]+\s*$/, ' '))) return { brief: true };
     if (/ (?:كيف|شلون|وين|ليش|اكتب|سجل|ضيف|اضف|سدد|ادفع|حط|حطلي|قيد|الغي|احذف|صلح|اعمل) /.test(n)) return null;
     if (/صندوق (?:ال)?(?:اداره|مركزي|مركز)|(?:كاش|سيوله|مصاري) (?:ال)?اداره/.test(n) || /^ (?:كم|قديش|قدي|اديش|شو) (?:في |عنا |عندي |مجود |موجود )?(?:بال|ب)?صندوق (?:هلق |هلا |اليوم |حاليا )?$/.test(n)) return { box: true };
     if (!/ [وبل]{0,2}(?:ال)?(?:دين|ديون|الديون|مديون|مديونين)(?:ه|ها|هم|نا|ي|ك|كم)? | عليه دين | عليهم دين | مين عليه | مين (?:اله|له|الو) /.test(n)) return null;
@@ -54,9 +56,23 @@
       var S = io.sales ? await Promise.all([io.sales({ a: d0, b: null }), io.sales({ a: y0, b: d0 })]) : [null, null];
       var sum = function (dir) { return X.debts.reduce(function (s, d) { return s + (d.direction === dir ? g.GMTDebts.remainOf(d) : 0); }, 0); };
       var line = function (t, v) { return '• ' + t + ': ' + v; }, sales = function (s) { return s ? $(s.total) + ' (' + s.inv + ' فاتورة · ' + s.ord + ' أوردر)' : 'ما انقرت'; };
+      /* اللي ناطرك — من نفس مصادر شاشاته، أعداد بس (بلا أسماء) وكلّ سطر بيودّيك لشاشته */
+      var p2 = function (x) { return String(x).padStart(2, '0'); }, today = now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
+      var late = function (dir) { return X.debts.filter(function (d) { return d.direction === dir && !d.voided && d.due_date && String(d.due_date).slice(0, 10) < today && g.GMTDebts.remainOf(d) > 0.004; }); };
+      var a = function (u, t) { return '<a href="' + u + '" style="font-weight:800">' + t + '</a>'; }, wait = [];
+      var tot = function (L) { return $(L.reduce(function (s, d) { return s + g.GMTDebts.remainOf(d); }, 0)); };
+      var lm = late('owed_to_me'), li = late('i_owe');
+      if (lm.length) wait.push('⏰ ديون إلك فات موعدها: ' + lm.length + ' (' + tot(lm) + ') — ' + a('admin_pos.html?tab=debts', 'افتحها'));
+      if (li.length) wait.push('⏰ ديون عليك فات موعدها: ' + li.length + ' (' + tot(li) + ') — ' + a('admin_pos.html?tab=debts', 'افتحها'));
+      var R = null; try { R = await io.get('gmt_reservations?select=status&status=in.(requested,arrived)&limit=500'); } catch (_) {}
+      var cnt = function (st) { return (Array.isArray(R) ? R : []).filter(function (r) { return r.status === st; }).length; };
+      if (cnt('requested')) wait.push('📌 حجوزات ناطرة عربون: ' + cnt('requested') + ' — ' + a('orders.html?bres=1', 'افتحها'));
+      if (cnt('arrived')) wait.push('📦 حجوزات وصلت قطعتها: ' + cnt('arrived') + ' — ' + a('orders.html?bres=1', 'افتحها'));
+      var notes = 0; try { notes = io.notes ? await io.notes() : 0; } catch (_) {}
+      if (notes) wait.push('📒 ملاحظات مفتوحة: ' + notes + ' — اكتب «ملاحظاتي»');
       return '🌅 <b>ملخّص اليوم</b><br>' + [line('مبيعات اليوم', sales(S[0])), line('مبيعات مبارح', sales(S[1])),
         line('صندوق الإدارة', X.box.cash < -0.004 ? 'ناقص تسجيل ' + $(X.box.cash) : $(X.box.cash)), line('إلك عند الناس', $(sum('owed_to_me'))), line('عليك للناس', $(sum('i_owe'))),
-        line('فواتير شراء بالطريق', X.way)].join('<br>') + foot('accounting', 'المحاسبة');
+        line('فواتير شراء بالطريق', X.way)].join('<br>') + (wait.length ? '<br><br>👉 <b>ناطرك:</b><br>' + wait.join('<br>') : '') + foot('accounting', 'المحاسبة');
     }
     if (want.box) {
       var B = X.box;

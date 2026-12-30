@@ -178,7 +178,8 @@ const q = p => H.call('/rest/v1/' + p, undefined, 'GET');
   await step('نقل للطلبات', async () => {
     await click(card().getByRole('button', { name: /نقل لقسم الطلبات/ }), 3500);
     const o = (await q('gmt_orders')).find(x => x.name === 'حجز فحص');
-    ok(!!o && o.status === 'pending' && Number(o.price) === 380 && /120/.test(o.notes || '') && !(await res()).some(x => x.id == id1), '«نقل لقسم الطلبات» ⇐ أوردر ' + (o ? [o.status, o.price, o.qty].join(' · ') : 'غير موجود') + ' والحجز انشال');
+    /* (STO-Y14) السعر الكامل والتحصيل = الباقي، والحجز بينحفظ «صار أوردر» بدل ما ينمحى */
+    ok(!!o && o.status === 'pending' && Number(o.price) === 500 && Number(o.collect_amount) === 380 && /120/.test(o.notes || '') && (await res()).some(x => x.id == id1 && x.status === 'completed'), '«نقل لقسم الطلبات» ⇐ أوردر ' + (o ? [o.status, o.price, o.qty].join(' · ') : 'غير موجود') + ' والحجز انشال');
   });
 
   const real = errs.filter(e => !/404|400|503|favicon|Failed to load|sandboxed|about:srcdoc|CORS policy|woff2|ERR_FAILED/.test(e));

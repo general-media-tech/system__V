@@ -606,7 +606,7 @@ return [2, { err: 'قائمة الاشتراكات ما عم تنقرا' }];
 if (!doc || !(doc.items || []).length)
 return [2, { n: 0 }];
 if (!!global.GMTSubs) return [3, 5];
-return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2469'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2659'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); })];
 case 4:
 _b.sent();
 _b.label = 5;
@@ -743,7 +743,7 @@ case 5: return [2];
 }
 }); });
 }
-_collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+_collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; saveBadge(out); return out; }, function (e) { _collecting = null; throw e; });
 return _collecting;
 }
 function style() {
@@ -970,23 +970,46 @@ b.style.cssText += "position:fixed;top:8px;right:8px;z-index:" + (Z - 50) + ';';
 document.body.appendChild(b);
 })();
 }
+var CACHE_KEY = 'gmt_notify_badge', CACHE_MS = 120000;
+function whoKey() { var u = {}; try {
+u = JSON.parse(localStorage.getItem('gmt_session') || '{}') || {};
+}
+catch (_) { } return [isAdmin() ? 'A' : 'S', u.id || u.username || u.name || '', u.branch_key || '', visibleItems().map(function (i) { return i.id; }).join(',')].join('|'); }
+function countUp(rows) { return rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0); }
+function saveBadge(rows) { try {
+if (rows.some(function (r) { return r.err; }))
+localStorage.removeItem(CACHE_KEY);
+else
+localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), who: whoKey(), n: countUp(rows) }));
+}
+catch (_) { } }
+function cachedN() { try {
+var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'), age = c ? Date.now() - c.at : -1;
+return c && age >= 0 && age < CACHE_MS && c.who === whoKey() && c.n >= 0 ? c.n : null;
+}
+catch (_) {
+return null;
+} }
 function quietCount() {
 return __awaiter(this, void 0, void 0, function () {
-var rows, _a, n, e_11;
-return __generator(this, function (_b) {
-switch (_b.label) {
+var rows, n, _a, _b, e_11;
+return __generator(this, function (_c) {
+switch (_c.label) {
 case 0:
-_b.trys.push([0, 4, , 5]);
-if (!(_lastResults && Date.now() - _lastAt < 20000)) return [3, 1];
-_a = _lastResults;
-return [3, 3];
-case 1: return [4, collect()];
+_c.trys.push([0, 4, , 5]);
+rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : null, n = rows ? null : cachedN();
+if (!(n == null)) return [3, 3];
+_a = countUp;
+_b = rows;
+if (_b) return [3, 2];
+return [4, collect()];
+case 1:
+_b = (_c.sent());
+_c.label = 2;
 case 2:
-_a = _b.sent();
-_b.label = 3;
+n = _a.apply(void 0, [_b]);
+_c.label = 3;
 case 3:
-rows = _a;
-n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
 paintBadge(n);
 try {
 global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } }));
@@ -994,7 +1017,7 @@ global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } }));
 catch (_) { }
 return [3, 5];
 case 4:
-e_11 = _b.sent();
+e_11 = _c.sent();
 return [3, 5];
 case 5: return [2];
 }

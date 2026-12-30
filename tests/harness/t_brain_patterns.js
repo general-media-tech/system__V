@@ -15,6 +15,13 @@ for (const g of P.ops) {
   }
   report('عملية ' + g.op, fails, g.list.length);
 }
+{ const f = P.dayList.filter(c => { const o = O.plan(c.q, BRS).ops; return !(O.isCommand(c.q) && o.length === 2 && o.every((x, i) => x.op === 'expense' && x.amount === c.want[i] && x.title)); }).map(c => c.q.replace(/\n/g, ' ⏎ ')); report('يومي بالحكي — مصاريف', f, P.dayList.length); }
+{ const day = [['اليوم دفعت 20 مازوت وسحبت من درعا 100 وسامر عطاني 16 دولار من اصل 20 وسجل لدرعا عمولة 15', 'expense:20 branch.withdraw:100 debt.new:16 branch.pay:15'],
+    ['خلصنا اليوم هيك صار: مصروف كهربا 30، بلال سدد 50، اخدت من درعا 200، وعبيدة استلف مني 40', 'expense:30 debt.pay:50 branch.withdraw:200 debt.new:40'],
+    ['درعا بعتولنا 50.\nرجعنالهم ال100 النقص', 'branch.withdraw:50 branch.pay:100'],
+    ['اليوم سحبت من درعا 200 وبلال سدد 50 وسامر استلف مني 10', 'branch.withdraw:200 debt.pay:50 debt.new:10']];
+  for (const [q, want] of day) { const got = O.plan(q, BRS).ops.map(o => o.op + ':' + o.amount).join(' '); ok(got === want, 'يومي بالحكي: ' + want + (got === want ? '' : ' ≠ ' + got)); }
+  const who = O.plan('مصروف كهربا 30، وعبيدة استلف مني 40، وليد سدد 50', BRS).ops.map(o => o.person || '').join('|'); ok(who === '|عبيدة|وليد', 'أسماء بعد «و» وأسماء أوّلها واو: ' + who); }
 const bad = P.notOps.filter(q => O.isCommand(q));
 ok(!bad.length, 'ولا سؤال أو طلب زبون طلع عملية (' + P.notOps.length + ')' + (bad.length ? ': ' + bad.slice(0, 4).join(' ¦ ') : ''));
 (async () => {

@@ -836,6 +836,6 @@
              note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
   }
   global.GMTDebts = { isOpenSale: isOpenSale, invColBy: invColBy, lessCollected: lessCollected, purchaseRows: purchaseRows, isJam: isJam, custodyMatch: custodyMatch, _custody: custodyLib, _phoneKey: phoneKey, pk: pk, everyone: everyone, _docHTML: docHTML, _personHTML: personHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
-    loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
+    loadEvents: loadEvents, eventsOk: function () { return _evOk; }, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
     init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);

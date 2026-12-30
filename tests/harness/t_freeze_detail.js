@@ -2,7 +2,7 @@
 const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
 (async () => {
   await H.seed();
-  for (const P of ['store.html', 'orders.html']) {
+  for (const P of ['store.html', 'orders.html', 'home.html', 'labels.html']) {
     const o = await H.open(P, { init: P === 'store.html' ? '' : H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 5000 }), pg = o.pg; const L = () => pg.evaluate(() => GMTBug.list().filter(e => e.type === 'تفصيل تعليق').map(e => ({ sev: e.sev, d: JSON.parse(e.detail) })));
     ok((await L()).length === 0, P + ': بلا تعليق ⇒ بلا سطر');
     await pg.evaluate(() => { document.documentElement.classList.add('translated-rtl'); window.zz = function zBusy() { const t = performance.now(); while (performance.now() - t < 2900); }; setTimeout(zz, 50); }); await pg.waitForTimeout(6000);
