@@ -106,7 +106,7 @@
   }
   /* (SH-Y01) تاريخ الجهاز من سجلّ القطع: كلّ خطوة ومين عملها، وإذا نفس السيريال انباع من عنّا بيطلع معه */
   async function hist(x) {
-    if (!g.GMTUnits) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-units.js?v=20261215b2468'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّل سجلّ القطع. تأكّد من النت وجرّب من جديد')); }; doc.head.appendChild(s); });
+    if (!g.GMTUnits) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-units.js?v=20261215b2537'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّل سجلّ القطع. تأكّد من النت وجرّب من جديد')); }; doc.head.appendChild(s); });
     await g.GMTUnits.open(x.code);
   }
   async function paper(x) {
