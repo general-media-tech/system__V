@@ -12,6 +12,7 @@ for (const f of files) {
   while ((m = re.exec(s))) {
     const line = s.slice(0, m.index).split('\n').length, txt = s.split('\n')[line - 1];
     if (/function\s+(prompt|confirm)\b/.test(txt)) continue;
+    if (f.endsWith('.js') && new RegExp('^  function ' + m[2] + '\\s*\\(', 'm').test(s)) continue;   // دالّة محلّية بنفس الاسم جوّا الملفّ (gmt-store-verify) — مو تبع المتصفّح
     if (/GMTAsk/.test(txt) || (/^\s*:/.test(txt) && /GMTAsk/.test(s.split('\n').slice(Math.max(0, line - 4), line - 1).join('\n')))) continue;      // احتياطٌ فقط حين لا يُحمَّل GMTAsk (النمط المعتمد: GMTAsk ? GMTAsk.confirm : …)
     bad.push(f + ':' + line + '  ' + txt.trim().slice(0, 90));
   }
