@@ -142,17 +142,30 @@ export function mapDhl(n: string, d: any) {
   return mapInfo(n, { carrier: 'dhl', track_info: { latest_status: { status: refineDe(DHLS[String(st.statusCode || 'unknown')] || 'NotFound', String(st.description || st.status || '')), sub_status: String(st.status || '').slice(0, 120) },
     latest_event: st.description || st.status ? { description: st.description || st.status, location: loc, time_utc: st.timestamp || '' } : null } });
 }
-async function viaDhl(key: string, nums: string[], zips: Record<string, string> = {}) {
-  const out: any[] = [];
-  for (const n of nums) {
+/* (PUR-F104 · سجلّ 3253) حدود DHL: طلب كلّ ٥ ثواني و٢٥٠ باليوم. كان الـ404 يعيد الطلب بنفس اللحظة ⇒ 429 ⇒ الشحنة بتعلق وبتوقّف اللي وراها.
+   هلّق: طلب واحد للرقم (الألماني ⇐ service=parcel-de من أوّل)، والإعادة بس إذا الطلب نفسه انرفض (400) وبعد مهلة. مفتاح مرفوض ⇐ err بيرجع لحاله. */
+export const DHL_GAP = 5200, DHL_MAX = 8;
+export function dhlUrl(n: string, zip: string, de: boolean) {
+  const z = String(zip || '').replace(/\s+/g, '');
+  return 'https://api-eu.dhl.com/track/shipments?trackingNumber=' + encodeURIComponent(n) + (de ? '&service=parcel-de' : '') + (/^[0-9A-Za-z-]{3,10}$/.test(z) ? '&recipientPostalCode=' + encodeURIComponent(z) : '');
+}
+export async function viaDhl(key: string, nums: string[], zips: Record<string, string> = {}, gap = DHL_GAP) {
+  const out: any[] = []; let last = 0, stop = '';
+  const get = async (u: string) => {
+    const w = last + gap - Date.now(); if (last && w > 0) await new Promise((r) => setTimeout(r, w));
+    last = Date.now(); return await fetch(u, { headers: { 'DHL-API-Key': key, Accept: 'application/json' } });
+  };
+  for (const [i, n] of nums.entries()) {
+    if (stop || i >= DHL_MAX) { out.push({ n, ok: false, error: stop || 'dhl later' }); continue; }
     try {
-      /* (A1916 «دوماً رمز المستلم البريدي لـDHL») الرمز البريدي للمستلم بيفتح التفاصيل الكاملة لشحنات DHL Paket */
-      const z = String(zips[n] || '').replace(/\s+/g, ''), zq = /^[0-9A-Za-z-]{3,10}$/.test(z) ? '&recipientPostalCode=' + encodeURIComponent(z) : '';
-      let r = await fetch('https://api-eu.dhl.com/track/shipments?trackingNumber=' + encodeURIComponent(n) + zq, { headers: { 'DHL-API-Key': key, Accept: 'application/json' } });
-      if (zq && (r.status === 404 || r.status === 400)) r = await fetch('https://api-eu.dhl.com/track/shipments?trackingNumber=' + encodeURIComponent(n) + zq + '&service=parcel-de', { headers: { 'DHL-API-Key': key, Accept: 'application/json' } });
+      const de = /^(\d{12}|(00)?\d{20}|JJD\w+)$/i.test(n);
+      let r = await get(dhlUrl(n, zips[n], de));
+      if (r.status === 400) r = await get(dhlUrl(n, zips[n], !de));
       if (r.status === 404) { out.push({ n, ok: true, found: false, code: 'NotFound', level: 0, status: AR.NotFound[1] }); continue; }
       const d = await r.json().catch(() => null);
-      out.push(r.ok && d ? mapDhl(n, d) : { n, ok: false, error: 'dhl http ' + r.status });
+      if (r.ok && d) { out.push(mapDhl(n, d)); continue; }
+      if ([401, 403, 429].includes(r.status)) stop = 'dhl http ' + r.status;
+      out.push({ n, ok: false, error: 'dhl http ' + r.status });
     } catch (e) { out.push({ n, ok: false, error: String(e).slice(0, 120) }); }
   }
   return out;
@@ -181,11 +194,14 @@ Deno.serve(async (req) => {
   } catch (_) { /* بلا رمز = السلوك القديم */ }
   /* التوزيع: DHL ⇐ بابها الرسمي (إذا في مفتاح) · الباقي ⇐ pkge · وإلّا البدائل القديمة */
   if (kdhl || kpk) {
-    const dhlN = kdhl ? nums.filter((n) => carriers[n] === 'dhl') : [];
+    let dhlN = kdhl ? nums.filter((n) => carriers[n] === 'dhl') : [];
+    let dhlOut: any[] = dhlN.length ? await viaDhl(kdhl, dhlN, zips) : [], dhlErr = '';
+    /* المفتاح مرفوض (غلط أو لسّا ما تفعّل) ⇐ منرجع للطريق القديم ومنحكي ليش، بدل ما الشحنة تعلق */
+    if (dhlOut.length && /40[13]$/.test(String(dhlOut[0].error || ''))) { dhlErr = dhlOut[0].error; if (kpk) { dhlN = []; dhlOut = []; } }
     const rest = nums.filter((n) => !dhlN.includes(n));
-    const out = [...(dhlN.length ? await viaDhl(kdhl, dhlN, zips) : []),
+    const out = [...dhlOut,
       ...(rest.length ? (kpk ? await viaPkge(kpk, rest, carriers, zips) : k24 ? await viaShip24(k24, rest) : rest.map((n) => ({ n, ok: false, error: 'no_key_for_carrier' }))) : [])];
-    return J({ ok: true, src: [kdhl && dhlN.length ? 'dhl' : '', kpk && rest.length ? 'pkge' : ''].filter(Boolean).join('+'), out });
+    return J({ ok: true, src: [kdhl && dhlN.length ? 'dhl' : '', kpk && rest.length ? 'pkge' : ''].filter(Boolean).join('+'), dhl: !kdhl ? 'no_key' : dhlErr || 'ok', out });
   }
   if (!key) return J({ ok: true, src: 'ship24', out: await viaShip24(k24, nums) });
   try {
