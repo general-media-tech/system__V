@@ -946,20 +946,44 @@ a.btn{text-decoration:none}
   /* ═══ (TASK-B0509) «ينتظرك الآن» — نفس أسئلة لوحة «ينتظرك» (gmt-notify.js) معروضةً في الرئيسيّة مباشرةً:
      ما عدده أكبر من صفر فقط، وكلُّ سطرٍ يفتح مكانه. لا صفرَ مكذوب: ما تعذّرت قراءته لا يُعرض صفراً. ═══ */
   var _waitAt = 0, _waitBusy = false;
-  function paintWait(rows) {
+  /* (HOME-F24 · نت ضعيف) آخر عدد وصل لكلّ بند بيتذكّره الجهاز لنفس الشخص ⇐ بيبيّن فوراً مع وقته، والبند اللي ما انقرا بيضلّ على آخر معروف.
+     «لا شيء معلّق» بس إذا انقرا كلّشي فعلاً */
+  var WKEY = 'gmt_home_wait', WMAX = 24 * 3600e3;
+  function waitWho() { var u = {}; try { u = JSON.parse(localStorage.getItem('gmt_session') || '{}') || {}; } catch (_) {} return [A() ? 'A' : 'S', u.id || u.username || u.name || '', u.branch_key || ''].join('|'); }
+  function waitMem() { try { var c = JSON.parse(localStorage.getItem(WKEY) || 'null'); return c && c.who === waitWho() && c.v ? c.v : {}; } catch (_) { return {}; } }
+  function waitSave(rows) {
+    var v = waitMem(), t = Date.now(), any = false;
+    rows.forEach(function (r) { if (r && r.item && !r.err) { v[r.item.id] = [Number(r.n) || 0, t]; any = true; } });
+    if (any) try { localStorage.setItem(WKEY, JSON.stringify({ who: waitWho(), v: v })); } catch (_) {}
+  }
+  function waitOld(id, v) { var x = v[id], age = x ? Date.now() - x[1] : -1; return x && age >= 0 && age < WMAX ? x : null; }
+  function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'هلّق' : m < 60 ? 'قبل ' + m + ' د' : 'قبل ' + Math.round(m / 60) + ' س'; }
+  /* اللوحة من ذاكرة الجهاز قبل ما يوصل الجواب · false ⇐ ما في شي محفوظ */
+  function paintWaitMem() {
+    var N = window.GMTNotify, v = waitMem(), rows = (N && N.visibleItems ? N.visibleItems() : []).map(function (it) { return { item: it, err: 'wait' }; }).filter(function (r) { return waitOld(r.item.id, v); });
+    if (!rows.length) return false; paintWait(rows, true); return true;
+  }
+  function paintWait(rows, mem) {
     var slot = $('wait-slot'); if (!slot) return;
-    var due = (rows || []).filter(function (r) { return !r.err && r.n > 0; });
-    var bad = (rows || []).filter(function (r) { return r.err; }).length;
+    rows = rows || [];
+    var v = waitMem(), oldest = 0, old = 0;
+    rows = rows.map(function (r) { var x = r.err && r.item ? waitOld(r.item.id, v) : null; if (!x) return r; old++; oldest = oldest ? Math.min(oldest, x[1]) : x[1]; return { item: r.item, n: x[0], old: 1 }; });
+    var due = rows.filter(function (r) { return !r.err && r.n > 0; });
+    var bad = rows.filter(function (r) { return r.err; }).length;
+    var note = mem ? 'آخر تحديث ' + ago(oldest) + ' · عم يتحدّث…' : (old || bad) ? 'النت ضعيف' + (old ? ' · ' + old + ' بند من آخر قراءة (' + ago(oldest) + ')' : '') + (bad ? ' · ' + bad + ' بند ما انقرا' : '') : '';
+    var foot = note ? '<div class="mu" data-wait-note style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12.5px"><span>' + note + '</span>' + (mem ? '' : '<button type="button" class="btn sm" data-wait-retry>جرّب من جديد</button>') + '</div>' : '';
     var head = '<div class="wait-h"><h3>ينتظرك الآن</h3>' + (due.length ? '<span class="chip rd">' + due.length + '</span>' : '') + '</div>';
+    var hook = function () { var b = slot.querySelector('[data-wait-retry]'); if (b) b.onclick = function () { b.disabled = true; b.textContent = 'عم يحاول…'; fillWait(true); }; };
     if (!due.length) {
-      slot.innerHTML = head + '<div class="wait-ok">' + ic('check', 16) + (bad ? 'لا شيء معلّق فيما قرأناه · تعذّرت قراءة ' + bad + ' بند' : 'لا شيء معلّق الآن') + '</div>';
+      var none = rows.length && bad === rows.length;
+      slot.innerHTML = head + '<div class="wait-ok">' + (none ? 'ما قدرنا نقرا شي هلّق' : ic('check', 16) + (bad ? 'لا شيء معلّق فيما قرأناه' : 'لا شيء معلّق الآن')) + '</div>' + foot; hook();
       return;
     }
     slot.innerHTML = head + '<div class="wait-l">' + due.slice(0, 8).map(function (r) {
       var it = r.item || {}, go = it.go || {};
-      return '<a class="wr-i" href="' + esc(go.href || '#') + '" data-tool="' + esc(go.href || '') + '"><span class="n">' + fm(r.n) + '</span>' +
+      return '<a class="wr-i"' + (r.old ? ' data-old="1"' : '') + ' href="' + esc(go.href || '#') + '" data-tool="' + esc(go.href || '') + '"><span class="n">' + fm(r.n) + '</span>' +
         '<span style="min-width:0"><b>' + esc(String(it.title || '').replace(/^[^\u0600-\u06FFa-zA-Z0-9]+\s*/, '')) + '</b><small>' + esc(go.label || '') + '</small></span></a>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + foot; hook();
   }
   function fillWait(force) {
     var slot = $('wait-slot'); if (!slot) return;
@@ -967,11 +991,13 @@ a.btn{text-decoration:none}
     if (!N || !N.collect) { slot.innerHTML = ''; return; }
     var last = N.last && N.last();
     if (last && !force && Date.now() - _waitAt < 60000) { paintWait(last); return; }
-    if (last) paintWait(last);
+    if (last && force) { /* «عم يحاول…» بيضلّ ظاهر لحدّ ما يوصل الجواب */ }
+    else if (last) paintWait(last);
+    else if (paintWaitMem()) { /* انعرض آخر معروف */ }
     else slot.innerHTML = '<div class="wait-h"><h3>ينتظرك الآن</h3></div><div class="sk" style="height:46px"></div>';
     if (_waitBusy) return;
     _waitBusy = true;
-    N.collect().then(function (rows) { _waitAt = Date.now(); paintWait(rows); }, function () { if (!last) slot.innerHTML = ''; })
+    N.collect().then(function (rows) { _waitAt = Date.now(); waitSave(rows); paintWait(rows); }, function () { if (!last && !paintWaitMem()) slot.innerHTML = ''; })
       .then(function () { _waitBusy = false; });
   }
   /* ═══ (HOME-D01e · «توزيع المخزون» للأدمن) المكوّن المشترك GMTDist بوضع compact: بالمخزن + بالطريق — نفس أرقام الجرد.
@@ -1008,7 +1034,7 @@ a.btn{text-decoration:none}
     }).catch(function () { var sl = $('dist-slot'); if (sl) sl.innerHTML = ''; })
       .then(function () { _distBusy = false; });
   }
-  window.addEventListener('gmt-notify-count', function () { try { var N = window.GMTNotify; if (N && N.last && N.last()) { _waitAt = Date.now(); paintWait(N.last()); } } catch (_) {} });
+  window.addEventListener('gmt-notify-count', function () { try { var N = window.GMTNotify; if (N && N.last && N.last()) { _waitAt = Date.now(); waitSave(N.last()); paintWait(N.last()); } } catch (_) {} });
   window.addEventListener('load', function () { setTimeout(function () { if (roleNow() !== 'guest') fillWait(); }, 300); });
 
   function fillAuth(again) {
@@ -1603,14 +1629,14 @@ a.btn{text-decoration:none}
   try { var s0 = session(); if (s0 && s0.id != null && !isAdmin()) GMTAccount.grants(s0.id).then(function () { render(); }); } catch (_) {}
 })();
 </script>
-<script src="gmt-pwa.js?v=20261215b2808"></script>
+<script src="gmt-pwa.js?v=20261215b2819"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2782"></script>
 <script src="gmt-scanbasket.js?v=20261215b2747"></script>
 <script src="gmt-basketbar.js?v=20261215b2799"></script><!-- (LNS-D05 ب) سلّة المسح للأدمن -->
-<script src="gmt-whatsnew.js?v=20261215b2808"></script>
-<script src="gmt-store-sync.js?v=20261215b2091" defer></script>
+<script src="gmt-whatsnew.js?v=20261215b2819"></script>
+<script src="gmt-store-sync.js?v=20261215b2809" defer></script>
 <script src="gmt-similar.js?v=20261215b391" defer></script>
 <script src="gmt-merge-review.js?v=20261215b2081" defer></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
