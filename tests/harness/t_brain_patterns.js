@@ -42,5 +42,20 @@ ok(!bad.length, 'ولا سؤال أو طلب زبون طلع عملية (' + P.n
   await pg.waitForFunction(() => (document.getElementById('ri-device') || {}).value, null, { timeout: 15000 }).catch(() => {});
   const rv = await pg.evaluate(() => ['ri-phone', 'ri-device', 'ri-problem'].map(i => (document.getElementById(i) || {}).value).join('|'));
   ok(rv === '0900000000|كاميرا كانون|ما عم تشتغل', 'استلام الصيانة معبّا: ' + rv);
+  /* (6ت) باركود الشركة: صفحة الجرد بتفتح المنتج والخانة معبّاية بلا حفظ · السيريال: الزرّ بيفتح نافذة إضافة الأرقام */
+  const pid = String(((await H.call('/rest/v1/products', [{ name: 'فلاش تجربة 430', barcode: 'BAR430', price: 90, group_name: 'فلاشات', haleb: 2 }])) || [])[0].id);
+  const wr = []; pg.on('request', r => { if (/rest\/v1\/(products|gmt_serials)/.test(r.url()) && !/^(GET|HEAD|OPTIONS)$/.test(r.method())) wr.push(r.method()); });
+  await pg.goto((await pg.evaluate(() => location.origin + location.pathname.replace(/[^/]*$/, ''))) + 'inventory.html?pid=' + pid + '&view=edit&bbar=4960999617947').catch(() => {});
+  await pg.waitForFunction(() => (document.querySelector('input[data-f="maker_barcode"]') || {}).value === '4960999617947', null, { timeout: 45000 }).catch(() => {});
+  const bv = await pg.evaluate(() => (document.querySelector('input[data-f="maker_barcode"]') || {}).value);
+  ok(bv === '4960999617947' && !wr.length, 'باركود الشركة معبّا بلا حفظ: ' + bv + ' ' + wr.join());
+  await pg.goto((await pg.evaluate(() => location.origin + location.pathname.replace(/[^/]*$/, ''))) + 'admin_pos.html').catch(() => {});
+  await pg.waitForFunction(() => window.GMTBrain && GMTBrain.open && window.GMTAsk, null, { timeout: 30000 });
+  await pg.evaluate(() => GMTBrain.open('سجل السيريال 53350000000000 لفلاش تجربة 430'));
+  await pg.locator('[data-bop-serial]').first().click({ timeout: 20000 }).catch(() => {});
+  /* النافذة بتسأل «أيّ رقم؟» لتأكيد رقم طويل أرقام بس ⇒ منتأكّد إنّو وصلها وما انحفظ شي لحاله */
+  await pg.waitForFunction(() => document.body.innerText.indexOf('أيّ رقم؟') >= 0, null, { timeout: 20000 }).catch(() => {});
+  const sv = await pg.evaluate(() => /أيّ رقم؟[\s\S]*53350000000000/.test(document.body.innerText));
+  ok(sv && !wr.length, 'نافذة إضافة الأرقام وصلها السيريال بلا حفظ: ' + sv + ' ' + wr.join());
   await browser.close(); T.done();
 })();

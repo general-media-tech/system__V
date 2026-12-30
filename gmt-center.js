@@ -108,6 +108,62 @@
   }
   function sold(r) { if (!S || !r || !r.left) return; r.left.forEach(function (x) { S.lots.forEach(function (l) { if (l.id === x.id) l.left = x.left; }); }); keep(); }
 
+  /* ربح فاتورة بعد مرتجعها. null ⇐ مو معروف (نت مقطوع أو فاتورة من قبل المركز) وبيمشي الحساب العادي */
+  async function profit(id) { try { var r = await rpc('profit', { branch: bk, invoice: String(id) }); return r && r.known ? { profit: Number(r.profit), due: Number(r.due) } : null; } catch (_) { return null; } }
+
+  /* ═══ الكشف: شو إلنا، شو وصل، شو باقي ═══
+     عليه: سعرنا على اللي انباع + الاشتراك + قبض أوردراتنا + قسايم طلّعناها لزبونه بدل ما يرجّعله كاش
+     وصلنا: حوالات مؤكّدة + اللي دفعه الزبون إلنا مباشرة (حوالة/بطاقة/قسيمة). سحب ربحه من الصندوق مو إلنا، ومصاريفه عليه */
+  function statement(A, invs, trs, now) {
+    var ord = {}, C = global.GMTCash, by = {}, orders = 0, ext = 0, vch = 0, got = 0, wait = 0, old = 0;
+    (A.sales || []).forEach(function (s) { if (s.ord) ord[s.pool] = 1; else if (now - new Date(s.at).getTime() > 7 * 864e5) old += cents(s.due); });
+    (invs || []).forEach(function (i) {
+      if (/^\[تدريب\]/.test(i.customer_name || '')) return; var e = cents(Math.max(0, Number(i.paid_external) || 0)), m, re = /قسيمة شراء:\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/g;
+      if (ord[i.original_invoice_id || i.id] || i.order_id || i.order_serial) { ord[i.id] = 1; orders += cents(C.invCash(i)) - e; return; }
+      ext += e; while ((m = re.exec(String(i.notes || '')))) if (i.original_invoice_id) vch += cents(m[1]);
+    });
+    (trs || []).forEach(function (t) { by[t.id] = t; });
+    var ours = { remit: 1, drawing: 1, kasr: 1 };
+    (trs || []).forEach(function (t) {
+      if (t.status === 'cancelled') return; var k = C.kindOf(t), e = cents(C.effect(t, by)), o = k === 'reversal' ? by[t.reversed_of || String(t.kind || '').replace(/^reversal:/, '')] : null;
+      if (k === 'collection' && ord[t.invoice_id]) orders += e;
+      if (ours[k] || (o && ours[C.kindOf(o)])) { if (t.status === 'received') got -= e; else wait -= e; }
+    });
+    var fees = (A.fees || []).reduce(function (s, f) { return s + cents(f.usd); }, 0), due = cents(A.due), bal = due + fees + orders + vch - got - ext;
+    return { due: due / 100, fees: fees / 100, orders: orders / 100, vouchers: vch / 100, got: got / 100, ext: ext / 100, waiting: wait / 100, balance: bal / 100, late: Math.max(0, Math.min(bal, old + fees + orders + vch - got - ext)) / 100 };
+  }
+  async function pages(path) {
+    var D = global.GMT_DB.MAIN, out = [];
+    for (var k = 0; k < 50; k++) {
+      var r = await global.fetch(D.url + '/rest/v1/' + path + '&order=id&limit=1000&offset=' + k * 1000, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('ما قدرت أجيب حركة الصندوق. جرّب من جديد');
+      var j = await r.json(); out = out.concat(j); if (j.length < 1000) return out;
+    }
+    throw new Error('الحركات كتيرة وما انجابت كلّها');
+  }
+  async function account(b) {
+    var A = await rpc('account', { branch: b }), q = '&created_at=gte.' + encodeURIComponent(A.since), e = encodeURIComponent(A.branch);
+    var R = await Promise.all([pages('invoices?branch_key=eq.' + e + q + '&select=id,total,paid_amount,remaining_amount,paid_external,payment_status,sale_type,notes,customer_name,original_invoice_id,order_id,order_serial'),
+      pages('branch_transfers?branch_key=eq.' + e + q + '&select=id,type,kind,status,amount,reversed_of,invoice_id')]);
+    A.st = statement(A, R[0], R[1], Date.now()); return A;
+  }
+  function stHtml(s) {
+    var row = function (t, v) { return Math.abs(v) < 0.005 ? '' : '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px"><span>' + t + '</span><b dir="ltr">' + (v < 0 ? '-' : '') + usd(Math.abs(v)) + '</b></div>'; }, z = Math.abs(s.balance) < 0.005;
+    return '<div data-c-st style="border:2px solid ' + (s.late > 0 ? '#b91c1c' : '#0f172a') + ';border-radius:14px;padding:12px 14px;margin-bottom:12px"><div style="text-align:center;font-weight:800">' + (z ? 'الحساب مسكّر، ما في شي باقي' : s.balance > 0 ? 'باقي للإدارة عند المركز' : 'باقي للمركز عند الإدارة') + '</div>' + (z ? '' : '<div dir="ltr" style="text-align:center;font-size:28px;font-weight:900">' + usd(Math.abs(s.balance)) + '</div>') +
+      (s.late > 0 ? '<div role="alert" style="text-align:center;color:#b91c1c;font-weight:800;margin-bottom:6px">منهم ' + usd(s.late) + ' مرق عليهم أكتر من أسبوع</div>' : '') +
+      row('سعر الإدارة على اللي انباع', s.due) + row('اشتراك شهري', s.fees) + row('قبض أوردرات الإدارة', s.orders) + row('قسايم للزبائن بدل الكاش', s.vouchers) + row('وصل للإدارة', -s.got) + row('دفعه الزبون للإدارة مباشرة', -s.ext) + (s.waiting > 0 ? '<div style="font-size:13px;color:#92400e;font-weight:700">في ' + usd(s.waiting) + ' انبعتت وناطرة تأكيد الإدارة</div>' : '') + '</div>';
+  }
+  function salesHtml(A) { return H('المبيعات') + ((A.sales || []).slice(0, 100).map(function (s) { return box('<b dir="ltr">' + esc(s.no || '—') + '</b> · ' + esc(String(s.at || '').slice(0, 10)) + (s.ord ? ' · أوردر للإدارة' : '<div style="font-size:13px">المبيع ' + usd(s.net) + ' · للإدارة ' + usd(s.due) + ' · الربح ' + (s.profit < 0 ? '-' : '') + usd(Math.abs(s.profit)) + (Number(s.remaining) > 0 ? ' · باقي عالزبون ' + usd(s.remaining) : '') + '</div>')); }).join('') || '<p style="color:#5b6472;font-weight:700">ما في مبيعات لسّا</p>'); }
+  function lotsHtml(A) { return H('البضاعة عند المركز') + ((A.lots || []).map(function (l) { return box('<b>' + esc(l.product_name) + '</b><div style="font-size:13px">ضلّ ' + l.left_qty + ' من ' + l.got + ' · سعر الإدارة ' + usd(l.price) + (l.guide ? ' · الاسترشادي ' + usd(l.guide) : '') + '</div>'); }).join('') || '<p style="color:#5b6472;font-weight:700">ما في بضاعة مسعّرة</p>'); }
+  /* كشف المركز لنفسه (من قائمة نقطة البيع) */
+  async function mine() {
+    var m = global.GMTModal.open({ id: 'gmt-center-mine', title: 'حسابي مع الإدارة', size: 'md' }); m.setBody('<div style="padding:26px;text-align:center;font-weight:700">لحظة…</div>');
+    try { var A = await account(bk); m.setBody(stHtml(A.st) + lotsHtml(A) + salesHtml(A)); } catch (e) { m.setBody(warn(esc(e.message))); }
+  }
+  function menu(after) {
+    var d = global.document; if (!after || d.getElementById('pos-center-acc')) return; var b = after.cloneNode(false); b.id = 'pos-center-acc'; b.removeAttribute('onclick'); b.setAttribute('data-hint', 'شو باقي عليك للإدارة، وشو ضلّ عندك بضاعة، وربحك بكلّ فاتورة.'); b.textContent = 'حسابي مع الإدارة';
+    b.addEventListener('click', function () { try { global.closeHdrMoreMenu(); } catch (_) {} mine(); }); after.parentNode.insertBefore(b, after);
+  }
+
   /* ═══ شاشة الإدارة ═══ */
   var B1 = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:0;background:#D5001C;color:#fff', B2 = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a',
     IN = 'width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid #cbd5e1;border-radius:11px;padding:9px 12px;font:inherit;font-size:16px';
@@ -126,21 +182,21 @@
       try {
         var R = await Promise.all([rpc('list'), branches()]), L = R[0] || []; N = {}; R[1].forEach(function (b) { N[b.key_name] = b.display_name; });
         var free = R[1].filter(function (b) { return !L.some(function (c) { return c.branch_key === b.key_name; }) && ['haleb', 'germany', 'china'].indexOf(b.key_name) < 0; });
-        m.setBody((L.map(function (c) { return '<button type="button" data-c-open="' + esc(c.branch_key) + '" style="' + B2 + ';width:100%;text-align:start;margin-bottom:8px">' + esc(N[c.branch_key] || c.branch_key) + (c.active ? '' : ' (موقّف)') + '</button>'; }).join('') || '<p style="text-align:center;color:#5b6472;font-weight:700">ما في مراكز معتمدة لسّا</p>') +
+        var T = await Promise.all(L.map(function (c) { return account(c.branch_key).then(function (x) { return x.st; }, function () { return null; }); }));
+        m.setBody((L.map(function (c, k) { var z = T[k], due = !z ? 'ما انجاب الحساب' : Math.abs(z.balance) < 0.005 ? 'الحساب مسكّر' : (z.balance > 0 ? 'باقي عنده ' : 'باقي له ') + usd(Math.abs(z.balance)) + (z.late > 0 ? ' · متأخّر ' + usd(z.late) : ''); return '<button type="button" data-c-open="' + esc(c.branch_key) + '" style="' + B2 + ';width:100%;text-align:start;margin-bottom:8px">' + esc(N[c.branch_key] || c.branch_key) + (c.active ? '' : ' (موقّف)') + '<div style="font-size:13px;color:' + (z && z.late > 0 ? '#b91c1c' : '#5b6472') + '">' + due + '</div></button>'; }).join('') || '<p style="text-align:center;color:#5b6472;font-weight:700">ما في مراكز معتمدة لسّا</p>') +
           H('مركز جديد') + (free.length ? '<label for="cen-b" style="font-weight:800;font-size:14px">أيّ نقطة؟</label><select id="cen-b" style="' + IN + ';margin:4px 0 10px"><option value="">اختار</option>' + free.map(function (b) { return '<option value="' + esc(b.key_name) + '">' + esc(b.display_name) + '</option>'; }).join('') + '</select><button type="button" data-c-new style="' + B1 + '">خلّيها مركز معتمد</button>' : '') + '<p style="font-size:13px;color:#5b6472">إذا المركز مو بالقائمة، ضيفه أوّل كنقطة بيع جديدة.</p>');
       } catch (e) { bad(e); }
     }
     async function show(b) {
       now = b; m.setBody('<div style="padding:26px;text-align:center;font-weight:700">لحظة…</div>');
       try {
-        var A = await rpc('account', { branch: b }), U = A.unpriced || [], c = function (t, v) { return '<div style="background:#f8fafc;border-radius:12px;padding:10px;text-align:center"><div style="font-size:12.5px;font-weight:700;color:#5b6472">' + t + '</div><b dir="ltr" style="font-size:18px">' + v + '</b></div>'; };
+        var A = await account(b), U = A.unpriced || [], c = function (t, v) { return '<div style="background:#f8fafc;border-radius:12px;padding:10px;text-align:center"><div style="font-size:12.5px;font-weight:700;color:#5b6472">' + t + '</div><b dir="ltr" style="font-size:18px">' + v + '</b></div>'; };
         m.setBody('<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><button type="button" data-c-home style="' + B2 + '">رجوع</button><b style="font-size:17px">' + esc(N[b] || b) + '</b></div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + c('إلنا من مبيعاته', usd(A.due)) + c('ربحه', usd(A.profit)) + c('مبيعاته', usd(A.net)) + c('بضاعتنا عنده', usd(A.goods)) + '</div><p style="font-size:13px;color:#5b6472;margin:8px 0">هاد من المبيعات بس. اللي سلّمك ياه بيبيّن بالصندوق والتسويات.</p>' +
+          stHtml(A.st) + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">' + c('مبيعاته', usd(A.net)) + c('ربحه', (A.profit < 0 ? '-' : '') + usd(Math.abs(A.profit))) + c('بضاعتنا عنده', usd(A.goods)) + '</div>' +
           (A.nolot || []).map(function (x) { return warn('في ' + Math.abs(x.qty) + ' قطعة انباعت بلا دفعة مسعّرة' + (x.priced ? ' (انحسبت على آخر سعر)' : ' (مو محسوبة)')); }).join('') +
           (A.diff || []).map(function (x) { return warn('«' + esc(x.name) + '»: بمخزونه ' + x.stock + '، وبحسابه ' + x.lots); }).join('') +
           (U.length ? H('بضاعة بلا سعر (' + U.length + ')') + U.map(function (x) { return '<div data-i="' + esc(x.item_id) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>' + esc(x.name) + '</b> ×' + x.qty + '<div style="font-size:13px;color:#5b6472">' + esc(x.transfer) + (x.received ? '' : ' · لسّا ما استلمها') + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><label style="font-size:13px;font-weight:800">سعرنا عليه $<input data-p type="number" min="0.01" step="0.01" inputmode="decimal" style="' + IN + '"></label><label style="font-size:13px;font-weight:800">الاسترشادي $<input data-g type="number" min="0" step="0.01" inputmode="decimal" style="' + IN + '"></label></div></div>'; }).join('') + '<div data-c-err role="alert" style="color:#b91c1c;font-weight:800;min-height:20px"></div><button type="button" data-c-save style="' + B1 + ';width:100%">احفظ الأسعار</button>' : '') +
-          H('البضاعة عنده') + ((A.lots || []).map(function (l) { return box('<b>' + esc(l.product_name) + '</b><div style="font-size:13px">ضلّ ' + l.left_qty + ' من ' + l.got + ' · سعرنا ' + usd(l.price) + (l.guide ? ' · الاسترشادي ' + usd(l.guide) : '') + '</div>'); }).join('') || '<p style="color:#5b6472;font-weight:700">ما في بضاعة مسعّرة</p>') +
-          H('المبيعات') + ((A.sales || []).map(function (s) { return box('<b dir="ltr">' + esc(s.no || '—') + '</b> · ' + esc(String(s.at || '').slice(0, 10)) + (s.ord ? ' · أوردر إلنا' : '<div style="font-size:13px">باع ' + usd(s.net) + ' · إلنا ' + usd(s.due) + ' · ربحه ' + usd(s.profit) + (Number(s.remaining) > 0 ? ' · باقي عالزبون ' + usd(s.remaining) : '') + '</div>')); }).join('') || '<p style="color:#5b6472;font-weight:700">ما باع شي لسّا</p>'));
+          lotsHtml(A) + salesHtml(A) + H('الاشتراك الشهري') + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:13px;font-weight:800">القيمة $<input data-f-usd type="number" min="0" step="0.5" inputmode="decimal" value="' + (A.fee_usd == null ? '' : A.fee_usd) + '" style="' + IN + '"></label><label style="font-size:13px;font-weight:800">يوم بالشهر (1 لـ28)<input data-f-day type="number" min="1" max="28" inputmode="numeric" value="' + (A.fee_day == null ? '' : A.fee_day) + '" style="' + IN + '"></label></div><div data-f-err role="alert" style="color:#b91c1c;font-weight:800;min-height:20px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-c-fee style="' + B2 + '">احفظ الاشتراك</button><button type="button" data-c-act="' + (A.active ? '0' : '1') + '" style="' + B2 + '">' + (A.active ? 'وقّف بيع المركز' : 'رجّع بيع المركز') + '</button></div>');
       } catch (e) { bad(e); }
     }
     m.body.addEventListener('click', async function (e) {
@@ -151,6 +207,15 @@
         var b = m.body.querySelector('#cen-b').value; if (!b) { m.body.querySelector('#cen-b').focus(); return; }
         if (!await global.GMTAsk.confirm('من هلّق «' + N[b] + '» بتبيع بسعرنا المكتوب بكلّ فاتورة، والباقي ربحها. البضاعة اللي عندها من قبل ما بتنباع إلّا إذا وصلتها بفاتورة نقل جديدة ومسعّرة.', { title: 'مركز معتمد', okText: 'خلّيها مركز', cancelText: 'رجوع' })) return;
         t.disabled = true; try { await rpc('save', { branch: b }); await show(b); } catch (er) { bad(er); } return;
+      }
+      if (t.hasAttribute('data-c-fee')) {
+        var fu = m.body.querySelector('[data-f-usd]').value, fd = m.body.querySelector('[data-f-day]').value, fe = m.body.querySelector('[data-f-err]');
+        if ((fu !== '' && !(Number(fu) >= 0)) || (Number(fu) > 0 && !(Number(fd) >= 1 && Number(fd) <= 28 && Number(fd) % 1 === 0))) { fe.textContent = 'اكتب القيمة، ويوم من 1 لـ28'; return; }
+        t.disabled = true; try { await rpc('save', { branch: now, fee_usd: fu === '' ? null : Number(fu), fee_day: fd === '' ? null : Number(fd) }); await show(now); } catch (e3) { fe.textContent = e3.message; t.disabled = false; } return;
+      }
+      if (t.dataset.cAct) {
+        var go = t.dataset.cAct === '1'; if (!await global.GMTAsk.confirm(go ? 'بيرجع المركز يبيع من نقطته.' : 'ما عاد يقدر يحفظ فاتورة بيع. حسابه وبضاعته بيضلّوا متل ما هنّي.', { title: go ? 'رجّع البيع' : 'وقّف البيع', okText: go ? 'رجّعه' : 'وقّفه', cancelText: 'رجوع' })) return;
+        t.disabled = true; try { await rpc('save', { branch: now, active: go }); await show(now); } catch (e4) { bad(e4); } return;
       }
       if (t.hasAttribute('data-c-save')) {
         var E = m.body.querySelector('[data-c-err]'), I = []; E.textContent = '';
@@ -163,6 +228,6 @@
     await home();
   }
 
-  global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, admin: admin };
+  global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, profit: profit, statement: statement, mine: mine, menu: menu, admin: admin };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.GMTCenter;
 })(typeof window !== 'undefined' ? window : globalThis);
