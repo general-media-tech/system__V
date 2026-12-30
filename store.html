@@ -638,7 +638,6 @@ window.GMT_PUBLIC = 1;</script>
     <section class="px-4" id="notif-slot"></section>
 
     <!-- (STO-F77) تجهيزات حسب العمل — نفس أنواع «جهّز استوديوك» · (STO-F76) صورة الاستوديو التفاعلية (gmt_settings · store_scene) -->
-    <section class="px-4 mt-6" id="scene-slot" hidden></section>
     <section class="px-4 mt-6" id="work-slot" hidden></section>
 
     <section class="px-4 mt-6" id="why-slot" hidden></section>   <!-- (STO-F96) «لماذا تشتري منّا» — gmt-store-info.js -->
@@ -654,6 +653,8 @@ window.GMT_PUBLIC = 1;</script>
             </div>
         </section>
     </div>
+    <!-- (STO-Y22 · سجلّ 3243) صورة الاستوديو: تحت الأقسام كلّها، مو بواجهة المتجر. renderProducts بينقلها قبل الأقسام المعادة -->
+    <section class="px-4 mt-6" id="scene-slot" hidden></section>
 </main>
 
 <!-- ══ BOTTOM NAV ══════════════════════════════ -->
@@ -1609,7 +1610,8 @@ function renderProducts() {
         }
     } catch (e) { console.warn('[GMT] تعذّر عرض المنتجات بلا قسم:', e && e.message); }
 
-    container.innerHTML = ''; container.appendChild(frag);
+    const _scn = document.getElementById('scene-slot');   /* (STO-Y22) بعد آخر قسم وقبل الأقسام المعادة؛ نفس العنصر بينتقل فما بينعاد رسمه */
+    container.innerHTML = ''; container.appendChild(frag); if (_scn) container.appendChild(_scn);
     _endlessSetup(container, _blocks);
     if (window.GMTCat) GMTCat.refresh();
     /* (STO-F90) إعادة الرسم (تحديث بالخلفية · عملة) والزبون عم يبحث ⇐ كانت تمسح النتائج وتترك الصفحة فاضية. هلّق البحث بينعاد */
