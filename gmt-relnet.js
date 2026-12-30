@@ -439,7 +439,7 @@
      o.all = قائمة الصفحة إذا عندها كلّ المنتجات بمواصفاتها · o.stock(p) = عدّ المخزون تبعها */
   var LIB = null, SETP = null;
   function lib(n, u) { return g[n] ? Promise.resolve() : new Promise(function (ok, bad) { var x = g.document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { bad(new Error(n)); }; g.document.head.appendChild(x); }); }
-  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2005'), lib('GMTKit', 'gmt-kit.js?v=20261215b1900'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
+  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2737'), lib('GMTKit', 'gmt-kit.js?v=20261215b2737'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
   async function api(q) { var D = g.GMT_DB.MAIN, r = await fetch(D.url + '/rest/v1/' + q, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   function setp() {
     if (SETP && Date.now() - SETP.at < 3e5) return SETP.p;

@@ -20,7 +20,15 @@ function lat(s) {
 return String(s == null ? '' : s).replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
 .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
 }
-function kindOf(t) {
+function once(f) { var M = new Map(); return function (t) { var k = String(t == null ? '' : t), r = M.get(k); if (r === undefined) {
+if (M.size > 6000)
+M.clear();
+r = f(k);
+M.set(k, r);
+} return r; }; }
+var fixCodes = once(fixCodes_), codesOfM = once(codesOf_);
+function codesOf(t) { return codesOfM(t).slice(); }
+var kindOf = once(function (t) {
 t = fixCodes(t);
 if (/تريغر|تريجر|ترغر|trigger|transmitter/i.test(t))
 return 'trigger';
@@ -43,15 +51,15 @@ return 'flash';
 if (/مايك|ميكروفون|مايكروفون|microphone|\bmic\b|lavalier/i.test(t))
 return 'mic';
 return 'other';
-}
+});
 var SUF = /^(II|III|IV|V|VI|PRO|MKII|MKIII|MKIV|C|N|NH)$/;
 var UNIT = /^\d+(MM|CM|W|V|MAH|WH|K|G|KG|M|FPS|P|X|IN)$/;
-function fixCodes(t) {
+function fixCodes_(t) {
 return lat(t).replace(/[－–—‑]/g, '-').replace(/\b(ET|EW|ES|HB|LH|LP|LC|BG|NB|BP)\s*-?\s*(E?\d{1,3}[A-Z]{0,2})(?=lens|\b)/gi, function (m, a, c) { return a.toUpperCase() + '-' + c.toUpperCase() + ' '; })
 .replace(/\b(LP|LC)-(\d)/gi, '$1-E$2')
 .replace(/(^|\s)E(\d{1,2}(?:NH|N)?)(?=\s|$)/gi, function (m, sp, c) { return /بطاري|battery|شاحن|charger/i.test(t) ? sp + 'LP-E' + c.toUpperCase() : m; });
 }
-function codesOf(t) {
+function codesOf_(t) {
 t = fixCodes(t);
 var tk = lat(t).toUpperCase().replace(/[‐-―]/g, '-').split(/[^A-Z0-9\-]+/).filter(Boolean), out = [];
 for (var i = 0; i < tk.length; i++) {
