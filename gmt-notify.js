@@ -483,7 +483,7 @@
     if (_collecting) return _collecting;
     var list = visibleItems(), out = new Array(list.length), i = 0;
     async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err, href: r.href }; } }
-    _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+    _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; saveBadge(out); return out; }, function (e) { _collecting = null; throw e; });
     return _collecting;
   }
 
@@ -663,11 +663,19 @@
     })();
   }
 
+  /* (ADMIN-Y10 · seq 3197) الجرس كان يعيد ~38 طلب بكلّ صفحة بتنفتح ⇐ عدد الشارة بيتذكّره الجهاز دقيقتين لنفس الشخص.
+     الشارة بس: فتح اللوحة و«تحديث» والرئيسية بيسألوا القاعدة دايماً. والحساب الناقص (في بند فشل) ما بينحفظ */
+  var CACHE_KEY = 'gmt_notify_badge', CACHE_MS = 120000;
+  function whoKey() { var u = {}; try { u = JSON.parse(localStorage.getItem('gmt_session') || '{}') || {}; } catch (_) {} return [isAdmin() ? 'A' : 'S', u.id || u.username || u.name || '', u.branch_key || '', visibleItems().map(function (i) { return i.id; }).join(',')].join('|'); }
+  function countUp(rows) { return rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0); }
+  function saveBadge(rows) { try { if (rows.some(function (r) { return r.err; })) localStorage.removeItem(CACHE_KEY); else localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), who: whoKey(), n: countUp(rows) })); } catch (_) {} }
+  function cachedN() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'), age = c ? Date.now() - c.at : -1; return c && age >= 0 && age < CACHE_MS && c.who === whoKey() && c.n >= 0 ? c.n : null; } catch (_) { return null; } }
+
   /* عدُّ ما يحتاج تدخّلاً مرّةً بعد الإقلاع — بهدوء، بلا إبطاء الصفحة */
   async function quietCount() {
     try {
-      var rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : await collect();
-      var n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
+      var rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : null, n = rows ? null : cachedN();
+      if (n == null) n = countUp(rows || await collect());
       paintBadge(n);
       try { global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } })); } catch (_) {}   /* (TASK-0032) صوت «وصول إشعار» حين يزيد العدد */
     } catch (e) {}
