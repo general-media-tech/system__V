@@ -275,7 +275,7 @@
     var mine = /حساب(?:ي|نا)\s+(?:مع|عند)\s+(?:ال)?ادار[ةه]|(?:باقي|ضل)\s+(?:علي|علينا)\s+(?:لل|ل)(?:ال)?ادار[ةه]/.test(t);
     var cen = /(?:مركز|مراكز)\s+(?:ال)?معتمد|(?:^|\s)(?:ب)?(?:ال)?مراكز(?=\s|$|؟)|(?:^|\s)(?:عند|علي|على|ربح|حساب|كشف|بضاع[ةه])\s+(?:ال)?مركز(?=\s|$|؟)|(?:^|\s)(?:عند|علي|على)\s+(?:ال)?مراكز/.test(t) && !/(?:مركز|مراكز)\s+(?:ال)?(?:قياد|صيان|نشر|شحن|تسليم|مدين)/.test(t);
     if (!mine && !cen) return null;
-    var C = await lazy('gmt-center.js?v=20261215b2613', 'GMTCenter'); if (!C) return 'ما قدرت أحمّل «المركز المعتمد» — جرّب كمان شوي.';
+    var C = await lazy('gmt-center.js?v=20261215b2619', 'GMTCenter'); if (!C) return 'ما قدرت أحمّل «المركز المعتمد» — جرّب كمان شوي.';
     var btn = function (k, label) { return '<br><button type="button" data-bcen="' + k + '" style="margin-top:8px;min-height:44px;border:0;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;background:#1f348f;color:#fff;cursor:pointer">' + label + '</button>'; };
     if (mine || !isAdm()) {
       if (C.on && C.on()) return 'حسابك مع الإدارة (الباقي وبضاعتك ومبيعاتك) بهالشاشة:' + btn('mine', 'افتح «حسابي مع الإدارة»');
