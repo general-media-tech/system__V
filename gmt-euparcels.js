@@ -943,7 +943,8 @@
         return !M.length ? '⚠️ ما في قطعة بهالرقم: ' + code : M.length > 1 ? '⚠️ الرقم على كذا قطعة' : M[0].title + (isOpen(M[0]) ? '' : ' — مستلمة من قبل');
       }
       var inp = v.querySelector('[data-sc-in]'), buf = '', last = 0;
-      function fromInput() { var c = inp.value; if (!c.trim()) { toast('اكتب رقم التتبّع بالخانة أوّلاً، أو امسحه بالكاميرا', 'err'); inp.focus(); return; } inp.value = ''; var m = take(c); if (/^(⚠️|ممسوح)/.test(m)) toast(m, 'err'); }
+      function fromInput() { var c = inp.value; if (!c.trim()) { inp.focus(); toast('اكتب رقم الطرد بالخانة أوّل، أو افتح الكاميرا', 'err'); return; }   /* (سجلّ الأخطاء 30 ك1) كان بيسكت */
+        inp.value = ''; var m = take(c); if (/^(⚠️|ممسوح)/.test(m)) toast(m, 'err'); }
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); fromInput(); } });
       /* القارئ اللاسلكي والتركيز برّا الخانة */
       function keys(e) {

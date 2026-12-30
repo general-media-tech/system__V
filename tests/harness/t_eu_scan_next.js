@@ -9,7 +9,7 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
   await pg.evaluate(() => { window.__cams = []; window.GMTScan = Object.assign({}, window.GMTScan, { camera: (cb, o) => { __cams.push(o.title || ''); window.__cb = cb; } }); openEuParcels(); }); await pg.waitForSelector('[data-eu-card]', { timeout: 8000 });
   await pg.click('[data-eu-scan]'); await pg.waitForSelector('[data-eu-scanbox]'); await sleep(200); if (!await pg.evaluate(() => __cams.length)) await pg.click('[data-sc-cam]');
   const soon = await pg.evaluate(() => (document.querySelector('[data-sc-soon]') || {}).innerText || ''); ok(/طالعين للتوصيل اليوم/.test(soon) && /q3/.test(soon) && !/q1/.test(soon), 'الطالع للتوصيل اليوم بيبيّن مع الناطرين');
-  await pg.click('[data-sc-add]'); await sleep(300); ok(/اكتب رقم التتبّع/.test(await pg.innerText('body')), '«أضف» والخانة فاضية ⇒ رسالة');
+  await pg.click('[data-sc-add]'); await sleep(300); ok(/اكتب رقم الطرد/.test(await pg.innerText('body')), '«أضف» والخانة فاضية ⇒ رسالة');
   await pg.evaluate(() => __cb('53353169401877')); await pg.click('[data-sc-ok]'); await sleep(2000);
   let D = await H.call('/__dump', undefined, 'GET'); const st = id => D.gmt_eu_parcels.find(x => x.id === id).status;
   ok(st('q1') === 'arrived' && await pg.evaluate(() => __cams.length === 1 && !document.getElementById('gmt-serial-entry')), 'تأكيد الأوّل ⇒ ما انفتحت شاشة السيريال ولا كاميرتها');

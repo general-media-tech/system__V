@@ -64,6 +64,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   // (TASK-0262 · seq 194) «بتتزامن الصور مع الجرد والنقطة والمتجر»: بعد الربط القائمتان فيهما الصور نفسها (كلٌّ بترتيبه)
   const sy = await pg.evaluate(() => ({ inv: [...document.querySelectorAll('#gmt-pe [data-pe-invimgs] [data-u]')].map(i => i.getAttribute('data-u')).sort(), st: [...document.querySelectorAll('#gmt-pe [data-pe-imgs] img')].length }));
   ok(sy.inv.includes('https://img.example/s1.png') && sy.inv.length === sy.st, 'متزامنة: صورة المتجر صارت في الجرد وصور الجرد في المتجر: ' + JSON.stringify({ inv: sy.inv.length, st: sy.st }));
+  { const T = v => pg.evaluate(v => { const q = x => document.querySelector('#gmt-pe ' + x), i = q('[data-pe-newimg]'); i.value = v == null ? q('[data-pe-imgs] img').src : v; q('[data-pe-addimg]').click(); const m = q('[data-pe-msg]').textContent; i.value = ''; return m; }, v);
+    const e1 = await T(''), e2 = await T('https://img.example/s1.png'); ok(/https/.test(e1) && /موجودة/.test(e2), '«أضف» صورة: رابط ناقص أو مكرّر ⇒ بيحكي السبب (كان يسكت): ' + e1 + ' · ' + e2); }
   // (TASK-0256 · seq 181) روابط الصور · رابط الفيديو في المتجر · زرّ العدسة تحت الصورة
   await pg.evaluate(() => { const i = document.querySelector('#gmt-pe [data-pe-linkimg]'); i.value = 'https://www.google.com/imgres?imgurl=https%3A%2F%2Fimg.example%2Fst2.png&q=x'; document.querySelector('#gmt-pe [data-pe-linkadd]').click();
     const v = document.querySelector('#gmt-pe [data-s="video_url"]'); v.value = 'https://youtu.be/abc123'; });
