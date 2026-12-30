@@ -238,7 +238,7 @@
   function peopleLib() {
     if (global.GMTPeople) return global.GMTPeople.load();
     return _ppP || (_ppP = new Promise(function (res, rej) {
-      var sc = doc.createElement('script'); sc.src = 'gmt-people.js?v=20261215b2599'; sc.onload = function () { global.GMTPeople ? res(global.GMTPeople.load()) : rej(new Error('ملفّ ناقص')); };
+      var sc = doc.createElement('script'); sc.src = 'gmt-people.js?v=20261215b2639'; sc.onload = function () { global.GMTPeople ? res(global.GMTPeople.load()) : rej(new Error('ملفّ ناقص')); };
       sc.onerror = function () { _ppP = null; sc.remove(); rej(new Error('ما وصل الملفّ')); }; doc.head.appendChild(sc);
     }));
   }

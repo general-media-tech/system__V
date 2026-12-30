@@ -2,7 +2,7 @@
    قراءة فقط (GET) · للإدارة بس · إذا أيّ مصدر ما انقرا ⇐ ما منعطي رقم. */
 (function (g) {
   'use strict';
-  var LIBS = [['GMTLedger', 'gmt-ledger.js?v=20261215b1158'], ['GMTPoPay', 'gmt-popay.js?v=20261215b2469'], ['GMTDebts', 'gmt-debts.js?v=20261215b2607']];
+  var LIBS = [['GMTLedger', 'gmt-ledger.js?v=20261215b1158'], ['GMTPoPay', 'gmt-popay.js?v=20261215b2469'], ['GMTDebts', 'gmt-debts.js?v=20261215b2639']];
   function need(x) {
     if (g[x[0]]) return Promise.resolve();
     return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = x[1]; s.onload = function () { res(); }; s.onerror = function () { rej(new Error(x[1])); }; document.head.appendChild(s); });
