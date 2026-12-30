@@ -22,6 +22,7 @@ window.GMT_PUBLIC = 1;</script>
 <meta name="robots" content="index,follow,max-image-preview:large">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- (STO-F113) الوصل مع القاعدتين بيبلّش مع أوّل سطر، مو بعد تنزيل السكربتات --><link rel="preconnect" href="https://ysawzwtmodkqqbqoiojj.supabase.co" crossorigin><link rel="preconnect" href="https://tupldwylzrkjzqtaiscv.supabase.co" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261003"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261003"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261003">
     <link rel="stylesheet" href="lib/tailwind.css?v=20261007z5">
@@ -444,6 +445,9 @@ window.GMT_PUBLIC = 1;</script>
     </style>
 </head>
 <body class="bg-white font-sans text-dark pb-24 antialiased selection:bg-primary selection:text-white">
+  <script src="gmt-netlite.js?v=1"></script>
+  <script>/* (STO-F113) زائر جديد: نسخة الواجهة الخفيفة بتبلّش تنزل هلّق مع السكربتات، مو بعد ما يخلصوا. يلي عنده نسخة محفوظة ما بتلزمه */
+  (function () { try { if (localStorage.getItem('gmt_store_last_good_v1')) return; var u = 'https://ysawzwtmodkqqbqoiojj.supabase.co/storage/v1/object/public/products-images/store/home.json'; window.__gmtHomeEarly = { u: u, p: fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) }; } catch (_) {} })();</script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
   <script src="gmt-core.js?v=20261215b2598"></script><script defer src="gmt-freeze.js?v=20261215b2607"></script><script defer src="gmt-dbmove.js?v=20261215b2258"></script>
@@ -4473,7 +4477,9 @@ async function _fetchStoreHome() {
     } catch (_) { return null; } };
     const M = window.GMT_DB && GMT_DB.MAIN;
     /* (seq 2784 «المتجر لازم يكون مستقل تماماً») القاعدتين واقفين ⇒ آخر نسخة منشورة مع الموقع نفسه (بتتجدّد مع كلّ نشر) */
-    return (M && await get(M.url + '/storage/v1/object/public/products-images/store/home.json', 8000)) || await get('data/store_home.json', 12000);
+    const hu = M ? M.url + '/storage/v1/object/public/products-images/store/home.json' : '', E = window.__gmtHomeEarly; window.__gmtHomeEarly = null;
+    if (E && E.u === hu) { const d = await Promise.race([E.p, new Promise(r => setTimeout(r, 20000, null))]); if (d && Array.isArray(d.products) && d.products.length) return d; return await get('data/store_home.json', 20000); }
+    return (hu && await get(hu, 20000)) || await get('data/store_home.json', 20000);   /* كانت ٨ ثواني: عالنت الضعيف بتنقطع بالنصّ وبترجع من الأوّل */
 }
 /* موظّفٌ يفتح المتجر والنسخة الخفيفة أقدم من الكتالوج ⇒ تُحدَّث (الزبون لا يكتب شيئاً) */
 function _homeSelfHeal(rec) {
