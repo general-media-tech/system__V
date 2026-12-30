@@ -483,7 +483,7 @@
   }
   /* (6ت · طلب G س3229/3231) طرد وصل · كرتونة · محتويات العلبة · ليش ما إجا إشعار DHL — الوحدة بتتحمّل بس إذا الجملة بتخصّها */
   async function parcelQ(text) {
-    if (!/طرد|طرود|شحن|بكج|علب|كرتون/.test(String(text || ''))) return null;
+    if (!/طرد|طرود|شحن|بكج|علب|كرتون|باكيت|تتبع|رقم/.test(String(text || ''))) return null;
     var P = await lazy('gmt-brain-parcel.js?v=20261215b2862', 'GMTBrainParcel'); if (!P) return null;
     var want = P.intent(text); if (!want) return null;
     return await P.answer(want, text, { admin: isAdm(), esc: esc, q: function (p) { return q('MAIN', p); }, search: async function (name) {
