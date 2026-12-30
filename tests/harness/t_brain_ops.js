@@ -3,7 +3,7 @@ const { H, mkRunner, resetBase } = require('./_inv_adv_lib.js');
 global.window = globalThis; require('../../gmt-brain-ops.js'); const O = globalThis.GMTBrainOps; delete globalThis.window;
 const R = mkRunner('t_brain_ops'); const ok = R.ok;
 const B = [{ key_name: 'haleb', display_name: 'حلب' }, { key_name: 'daraa', display_name: 'درعا' }, { key_name: 'fakhouri', display_name: 'الفاخوري' }];
-const line = o => [o.op, o.direction, o.person, o.product, o.amount, o.branch, o.kind, o.title, o.type, o.cash, o.note, o.currency].filter(x => x !== undefined && x !== '' && x !== null).join(' ');
+const line = o => [o.op, o.direction, o.person, o.items, o.product, o.amount, o.branch, o.kind, o.title, o.type, o.cash, o.note, o.currency].filter(x => x !== undefined && x !== '' && x !== null).join(' ');
 /* [الجملة، العمليات المنتظرة] — null = مو أمر تسجيل */
 const BANK = [
   ['أخدت من أبو فلان 500 دين، وعطيت منهم 100 لدرعا، ودفعت 50 من دين سامر', 'debt.new i_owe ابو فلان 500 admin|branch.pay 100 daraa|debt.pay i_owe سامر 50'],
@@ -77,6 +77,12 @@ const BANK = [
   ['سعر كاميرا R50 صار 700 دولار', 'price كاميرا R50 700'],
   ['خلي سعر الفلاش 430 اي اكس 2 = 90', 'price الفلاش 430 اي اكس 2 90'],
   ['سعر الصرف صار 15000', null], ['كم صار سعر R50؟', null],
+  /* (BRAIN-Y10) بضاعة عند حدا */
+  ['هولدر تلسن عند بلال بكور', 'custody بلال بكور هولدر تلسن loan'],
+  ['عطيت سامر الكاميرا إعارة', 'custody سامر الكاميرا loan'],
+  ['تركت العدسة وديعة عند خالد', 'custody خالد العدسة consign'],
+  ['سلمت محمود 2 بطارية أمانة', 'custody محمود 2 بطارية consign'],
+  ['وين الهولدر؟ عند مين', null], ['اعرض البطاريات عند بلال', null], ['بدي فلاش عند الفاخوري', null], ['العدسة عند التصليح', null], ['إلي عند رامي 60', 'debt.new owed_to_me رامي 60'],
   ['كم دين سامر؟', null], ['كيف بعمل دين', null], ['قديش بصندوق درعا', null], ['انقل 2 بطارية من حلب لدرعا', null], ['بدي كاميرا 250D', null], ['شو سعر عدسة 50 مم', null]
 ];
 (async () => {
@@ -159,6 +165,13 @@ const BANK = [
   const pv = await pg.evaluate(() => (document.querySelector('input[data-f="price"]') || {}).value);
   ok(pv === '25' && !/bprice/.test(pg.url()), 'السعر الجديد بخانة التعديل: ' + pv);
   ok((await H.call('/__dump', undefined, 'GET')).products.find(x => x.id === pr.id).price === 30 && !pw.length, 'السعر ما تغيّر قبل «حفظ»: ' + pw.join());
+
+  /* (BRAIN-Y10) «… عند بلال» ⇐ صفحة الجرد بتفتح فاتورة التسليم معبّاية */
+  const cw = []; pg.on('request', r => { if (/rest\/v1\/(branch_stock_transfers|stock_transfer_items|products|rpc\/)/.test(r.url()) && !/^(GET|HEAD|OPTIONS)$/.test(r.method()) && !/__probe__/.test(String(r.postData()))) cw.push(r.method()); });
+  await pg.goto(base + 'inventory.html?bop=' + encodeURIComponent(JSON.stringify({ op: 'custody', kind: 'consign', person: 'بلال بكور', items: 'بطارية' }))).catch(() => {});
+  await pg.waitForFunction(() => (document.querySelector('[data-ho-name]') || {}).value === 'بلال بكور', null, { timeout: 45000 }).catch(() => {});
+  const ho = await pg.evaluate(() => ['[data-ho-kind]', '[data-ho-name]', '[data-ho-q]'].map(s => (document.querySelector(s) || {}).value));
+  ok(ho.join('|') === 'consign|بلال بكور|بطارية' && !cw.length, 'فاتورة التسليم معبّاية بلا أيّ حركة: ' + ho.join('|') + ' ' + cw.join());
 
   ok(!writes.length, 'ولا كتابة مال: ' + JSON.stringify(seen) + ' ' + writes.join(' | ').slice(0, 200));
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء: ' + JSON.stringify(je.slice(0, 3)));
