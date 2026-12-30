@@ -1332,7 +1332,7 @@ async function updateField(field,value){
         try { if (window.GMTStoreSync && GMTStoreSync.homePublish) GMTStoreSync.homePublish(); } catch (_) {}
         return;
     }
-    const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value}).eq('id',1); if(error)throw error;
+    const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value, updated_at:new Date().toISOString()}).eq('id',1); if(error)throw error;   /* (STO-F111) بلا وقت التعديل، الزبون يلي عنده نسخة محفوظة ما كان يشوف الأقسام والبنرات الجديدة */
     _slog(field, value);
     if (field === 'products') { _familyImagesToInv(value); _listingFieldsToInv(value); _snapProds(value); }
     /* (TASK-0300) أيّ حفظٍ هنا ⇒ نسخة واجهة المتجر الخفيفة تُعاد (عميل supabase هنا لا يمرّ باعتراض fetch) */
