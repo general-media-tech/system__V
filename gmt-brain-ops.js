@@ -16,6 +16,7 @@
     { op: 'branch.withdraw', t: 'سحب من صندوق فرع', ready: 1, slots: { branch: 'مفتاح الفرع', amount: 'رقم $' } },
     { op: 'branch.pay', t: 'مصاري لفرع', ready: 0, slots: { branch: 'مفتاح الفرع', amount: 'رقم $', type: 'commission | advance | return' } },
     { op: 'ask.paid', t: 'دفعت لحدا (شو هي؟)', ready: 1, slots: { as: 'debt.pay | debt.new | expense', person: 'نصّ', amount: 'رقم $' } },
+    { op: 'custody', t: 'وديعة / إعارة عند حدا', ready: 1, slots: { kind: 'loan | consign', person: 'نصّ', items: 'نصّ (المنتج بيختاره الإنسان)' } },
     { op: 'supplier.pay', t: 'دفعة لمورّد / شحن', ready: 0 }, { op: 'commission', t: 'عمولة موظّف', ready: 0 },
     { op: 'stock.move', t: 'نقل بضاعة', ready: 1, by: 'gmt-brain-prep' },
     { op: 'quote', t: 'عرض سعر', ready: 1, by: 'gmt-brain-prep' },
@@ -57,7 +58,7 @@
     var w = c.slice(m.index + m[0].length).trim().split(/\s+/), out = [];
     for (var i = 0; i < w.length && out.length < 3; i++) { var x = w[i].replace(/[،,.:؟?!]+$/, ''); /* «علي» اسم إذا إجى أوّل أو بعد «أبو/أم/عبد» */
       var isName = x === 'علي' && (!out.length || /^(?:ابو|ام|ابن|عبد)$/.test(out[out.length - 1]));
-      if (!x || /\d/.test(x) || !isName && STOPW.test(x) || /^(?:دفع|سحب|اخد|اخذ|عطي|سجل|رجع|استلم|قبض)/.test(x)) break; out.push(x); if (x !== w[i]) break; }
+      if (!x || /\d/.test(x) || !isName && STOPW.test(x) || GOODS.test(x) || LEND.test(x) || /^(?:دفع|سحب|اخد|اخذ|عطي|سجل|رجع|استلم|قبض)/.test(x)) break; out.push(x); if (x !== w[i]) break; }
     return out.join(' ').replace(/^(?:ال)?(?:زبون|سيد|استاذ|معلم)\s+/, '');
   }
 
@@ -66,7 +67,24 @@
   /* فعل ماضي + (مبلغ أو «سجل … دين») ⇒ أمر تسجيل؛ السؤال مو أمر */
   function isCommand(text) {
     var t = norm(String(text).replace(TRY, '')).trim();
+    if (!QUESTION.test(t) && split(t).some(function (c) { return custody(c, []); })) return true;
     return !QUESTION.test(t) && ACT.test(t) && (!!amountOf(t) || /دفع[ةه](?:\s|$)|سدد\s+(?:كامل\s+)?(?:ال)?دين/.test(t) || /سجل/.test(t) && /دين|مصروف|سحب|دفع/.test(t));
+  }
+  /* (BRAIN-Y10) «هولدر تلسن عند بلال» · «عطيت سامر الكاميرا إعارة» ⇒ فاتورة تسليم (وديعة/إعارة) — بضاعة مو مصاري */
+  var LEND = /^(?:ال|ك)?(?:وديعه|وديعة|اعاره|اعارة|امانه|امانة)$/;
+  function custody(c, brs) {
+    var lend = /(?:^|\s)(?:ال|ك)?(?:وديعه|وديعة|اعاره|اعارة|امانه|امانة)(?=\s|$)/.exec(c);
+    if (/^\s*(?:اعرض|فرجيني|ورجيني|اعطيني|عطيني|قائم[ةه]|لائح[ةه]|بدي|بدنا|ابحث|دور|جرد)/.test(c)) return null;   /* طلب عرض مو تسليم */
+    if (/دولار|\$|مصاري|دين|(?:^|\s)(?:عند|ل)\s*(?:ال)?(?:مورد|صين|تصليح|صيانه|صيانة|شحن)/.test(c)) return null;
+    var at = /(?:^|\s)عند\s+/.exec(c), person = '', items = '';
+    if (at && (GOODS.test(c.slice(0, at.index)) || lend)) {
+      person = nameAfter(c, /(?:^|\s)عند\s+/); items = c.slice(0, at.index);
+    } else if (lend) {
+      person = nameAfter(c, /(?:^|\s)(?:عطيت|اعطيت|سلمت|عطينا|سلمنا)\s+(?:ل|لـ)?\s*/) || nameAfter(c, /(?:^|\s)ل(?!ي\s)(?=\S{2})/); items = c.replace(person, ' ');
+    } else return null;
+    if (!person || /^(?:ال)?(?:مورد|صين|تصليح|صيانة)$/.test(person) || branchIn(c, brs)) return null;
+    items = items.replace(/(?:^|\s)(?:سجل(?:لي)?|انه|تركت|تركنا|حطيت|سلمت|سلمنا|عطيت|اعطيت|عطينا|ل|لـ|(?:ال|ك)?(?:وديعه|وديعة|اعاره|اعارة|امانه|امانة))(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    return { op: 'custody', kind: lend && /وديع|امان/.test(lend[0]) ? 'consign' : 'loan', person: person, items: items, text: c };
   }
   function split(text) {
     return norm(text).split(/\n|[،؛]|,(?!\d)|\.(?!\d)|(?:^|\s)(?:وبعدين|بعدين|وكمان|ثم|وبعدها)(?=\s)|\s+و(?=(?:سجل|دفعت|دفعنا|عطيت|اعطيت|سحبت|اخدت|اخذت|استلمت|قبضت|صرفت|رجعت|رجعنا|استلفت|سلفت)(?:\s|$))/)
@@ -102,7 +120,7 @@
     return own && x ? x + ' (من جيبي)' : x;
   }
   /* «وصلني من حلب ٢ بطارية» بضاعة مو مصاري */
-  var GOODS = /(?:^|\s)(?:ال)?(?:كاميرا|كاميرات|عدس\S*|بطاري\S*|فلاش\S*|درون\S*|قطع[ةه]?|قطعتين|منتج\S*|كرتون\S*|كراتين|شنط\S*|حب[ةه]|حبات|بضاع[ةه]|ميكروفون\S*|شاحن\S*)(?=\s|$)/;
+  var GOODS = /(?:^|\s)(?:ال)?(?:كاميرا|كاميرات|عدس\S*|بطاري\S*|فلاش\S*|درون\S*|قطع[ةه]?|قطعتين|منتج\S*|كرتون\S*|كراتين|شنط\S*|حب[ةه]|حبات|بضاع[ةه]|ميكروفون\S*|شاحن\S*|هولدر\S*|حامل|ستاند|ترايبود|كيبل|مثبت|جيمبال|شريح[ةه]|فلاش[ةه]|اضاء[ةه]|عد[ةه]|اغراض|غراض)(?=\s|$)/;
   /* (BRAIN-Y10) «غيّر سعر X لـ ٢٠٠» · «سعر X صار ٢٠٠» — آخر رقم هو السعر (اسم المنتج فيه أرقام) */
   var PRICE = /(?:^|\s)(?:(?:غير|عدل|خلي|حط|سوي|زيد|نزل)\s+سعر|صار\s+سعر)(?=\s)|^\s*سعر\s+(?!(?:ال)?(?:صرف|دولار)).+\s(?:صار|يصير|خليه)\s/;
   function priceOp(c) {
@@ -115,6 +133,7 @@
   function one(c, brs, prev) {
     var am = amountOf(c), a = am ? am.v : null, rest = am ? c.replace(am.raw, ' ') : c, br = branchIn(rest, brs), cur = SYP.test(c) ? 'syp' : 'usd', m;
     var O = function (op, extra) { var o = { op: op, amount: a, text: c }; if (cur === 'syp') o.currency = 'syp'; for (var k in extra) o[k] = extra[k]; return o; };
+    var cu = custody(c, brs); if (cu) return cu;
     var pr = priceOp(c); if (pr) return pr;
     for (var i = 0; i < LATER.length; i++) if (LATER[i][1].test(c) && !/دين/.test(c)) return { op: LATER[i][0], text: c };
 
@@ -199,6 +218,7 @@
     var bad = [], def = CATALOG.filter(function (c) { return c.op === (o && o.op); })[0];
     if (!def) return ['op'];
     if (!def.ready && o.op !== 'branch.pay') return ['later'];
+    if (o.op === 'custody') return [!String(o.person || '').trim() && 'person', !/^(loan|consign)$/.test(o.kind) && 'kind'].filter(Boolean);
     var needAmount = o.op !== 'branch.withdraw';
     if (needAmount ? !(Number(o.amount) > 0) : o.amount != null && !(Number(o.amount) > 0)) bad.push('amount');
     if ((o.op === 'debt.new' || o.op === 'debt.pay') && !String(o.person || '').trim()) bad.push('person');
@@ -215,6 +235,7 @@
   var TAB = { 'debt.new': 'debts', 'debt.pay': 'debts', 'expense': 'expenses', 'branch.withdraw': 'transfers', 'branch.pay': 'transfers' };
   var KEYS = ['op', 'amount', 'person', 'direction', 'cash', 'kind', 'title', 'branch', 'currency'];
   function url(o) {
+    if (o.op === 'custody') return 'inventory.html?bop=' + encodeURIComponent(JSON.stringify({ op: o.op, kind: o.kind, person: o.person, items: o.items || '' }));
     if (o.op === 'price') return 'inventory.html?pid=' + encodeURIComponent(o.pid) + '&view=edit&bprice=' + encodeURIComponent(o.amount);
     if (o.op === 'branch.pay') return o.type === 'commission' ? url({ op: 'branch.withdraw', branch: o.branch }) : 'admin_pos.html?tab=transfers';
     var x = {}; KEYS.forEach(function (k) { if (o[k] != null && o[k] !== '') x[k] = o[k]; });
@@ -231,6 +252,7 @@
   var WHY = { pid: 'المنتج', as: 'شو هي', amount: 'المبلغ', person: 'الاسم', direction: 'مين إلو عند مين', branch: 'الفرع', type: 'نوعها', kind: 'نوع المصروف', currency: 'المبلغ بالدولار (كتبت ليرة)' };
   function body(o) {
     var amount = inp('amount', o.amount, 'المبلغ', 1);
+    if (o.op === 'custody') return [sel('kind', o.kind, [['loan', 'إعارة (بترجع)'], ['consign', 'وديعة عنده']]), inp('person', o.person, 'عند مين'), inp('items', o.items, 'شو')];
     if (o.op === 'price') {
       var L = o.choices || [];
       if (!L.length) return ['<span style="color:#b91c1c">ما لقيت منتج باسم «' + H(o.product) + '» — اكتب اسمه أوضح.</span>'];
@@ -244,7 +266,7 @@
     if (o.op === 'branch.pay') return [sel('branch', o.branch, brOpts()), amount + ' $', sel('type', o.type, [['commission', 'عمولة'], ['advance', 'سلفة'], ['return', 'ردّ مصاري سحبتها']])];
     return [];
   }
-  var TITLE = { 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'price': '🏷️ تغيير سعر', 'branch.pay': '🏪 مصاري لفرع' };
+  var TITLE = { 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'price': '🏷️ تغيير سعر', 'custody': '🤝 بضاعة عند حدا', 'branch.pay': '🏪 مصاري لفرع' };
   /* (BRAIN-Y08) «بيتعلّم من تصحيحك»: غيّرت الاسم بالبطاقة وفتحتها ⇒ بيتذكّر على هالجهاز، ورجّعته متل ما كان ⇒ بينسى */
   var AKEY = 'gmt_bop_alias';
   function aliases() { try { return JSON.parse(g.localStorage.getItem(AKEY)) || {}; } catch (_) { return {}; } }
@@ -356,6 +378,15 @@
     q.delete('bop'); g.history.replaceState(g.history.state, '', g.location.pathname + (String(q) ? '?' + q : '') + g.location.hash);   /* مرّة وحدة */
     var o; try { o = JSON.parse(raw); } catch (_) { return false; }
     var W = wait || 1200;
+    if (o.op === 'custody') {   /* (BRAIN-Y10) بصفحة الجرد: نفس زرّ «➕ سلّم معدّات لحدا» */
+      if (check(o).length || !await until(function () { return g.GMTRole && g.GMTCustody && g.document.querySelector('[data-out-new]'); }, W)) return false;
+      if (!await g.GMTRole.requireAdmin('تسليم بضاعة من العقل')) return false;
+      g.document.querySelector('[data-out-new]').click();
+      if (!await until(function () { return g.document.querySelector('[data-ho-name]'); }, 40)) return false;
+      var put = function (sel0, v, ev) { var e = g.document.querySelector(sel0); if (e && v) { e.value = v; e.dispatchEvent(new Event(ev || 'input', { bubbles: true })); } };
+      put('[data-ho-kind]', o.kind, 'change'); put('[data-ho-name]', o.person); put('[data-ho-q]', o.items);
+      say('🧠 اختار الفرع والمنتج من القائمة وراجع، ثمّ «سلّم»'); return true;
+    }
     if (!await until(function () { return g.GMTRole && g.GMTAsk && (g.branches || []).length; }, W)) return false;
     if (check(o, g.branches).filter(function (k) { return k !== 'amount' || o.op !== 'branch.withdraw'; }).length) return false;
     if (!await g.GMTRole.requireAdmin('تسجيل عملية من العقل')) return false;
