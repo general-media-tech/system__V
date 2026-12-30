@@ -7,7 +7,7 @@
   if (g.GMTUnits) return;
   var ST = { stock: { in_stock: 'بالمخزون', sold: 'مبيع', returned: 'مرتجع', warranty: 'بالكفالة', void: 'رقمه ملغى' },
     repair: { new: 'ناطر يشحن', shipped: 'بالطريق إلنا', received: 'وصل لعنّا', checking: 'عم ينفحص', report: 'ناطر موافقة الزبون', repairing: 'عم يتصلّح', ready: 'جاهز للإرجاع', returned: 'رجع للزبون', cancelled: 'ملغى' } };
-  var EV = { registered: 'تسجّل رقمه', purchase_received: 'وصل من الشراء', purchase_linked: 'انربط بفاتورة شرائه', in_stock: 'دخل المخزون', sold: 'انباع', returned: 'رجع من الزبون', transfer: 'انتقل', warranty: 'انعملت كفالته', missing: 'تعدّلت النواقص', cost: 'تعدّلت بيانات الشراء',
+  var EV = { registered: 'تسجّل رقمه', purchase_received: 'وصل من الشراء', purchase_linked: 'انربط بفاتورة شرائه', in_stock: 'دخل المخزون', sold: 'انباع', returned: 'رجع من الزبون', transfer: 'انتقل', warranty: 'انعملت كفالته', custody_out: 'طلع أمانة أو إعارة', custody_back: 'رجع من الأمانة', custody_sold: 'انباع عند يلي معه', missing: 'تعدّلت النواقص', cost: 'تعدّلت بيانات الشراء',
     void: 'انلغى الرقم', note: 'ملاحظة', correct: 'تصحيح', place: 'تغيّر مكانه', seen: 'تغيّر وضعه وما انكتب ليش' };
   var KIND = { stock: 'جهاز من بضاعتنا', repair: 'جهاز زبون للصيانة' }, BR = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -36,20 +36,38 @@
     document.head.appendChild(s);
   }
   /* سطر واحد بالتاريخ + تصحيحاته تحته */
-  function evHtml(u, x, fix, admin) {
+  function evHtml(u, x, fix, admin, o) {
     var t = x.ev === 'state' ? (x.from ? 'صار: ' : '') + st(u, x.to) : (EV[x.ev] || x.ev), sub = [dt(x.at), x.by, x.ref, x.branch ? br(x.branch) : ''].filter(Boolean).map(esc).join(' · ');
     if (x.ev === 'seen' && x.from) t += ' (من «' + st(u, x.from) + '» لـ«' + st(u, x.to) + '»)';
     return '<div class="gun-e" data-ev="' + x.id + '"><b' + (x.ev === 'seen' ? ' class="gun-w"' : '') + '>' + esc(t) + '</b>' + (x.note ? ': ' + esc(x.note) : '') + (x.off && x.ev !== 'seen' ? ' <span class="gun-w" style="font-size:12.5px">خارج الترتيب المعتاد</span>' : '') +
-      '<div class="gun-m">' + sub + '</div>' + (x.reason ? '<div class="gun-m">السبب: ' + esc(x.reason) + '</div>' : '') +
+      '<div class="gun-m">' + sub + '</div>' + (x.reason ? '<div class="gun-m">السبب: ' + esc(x.reason) + '</div>' : '') + (o ? shipHtml(o) : '') +
       fix.map(function (f) { return '<div class="gun-x"><b>تصحيح:</b> ' + esc(f.note) + '<div class="gun-m">السبب: ' + esc(f.reason) + ' · ' + esc(f.by) + ' · ' + dt(f.at) + '</div></div>'; }).join('') +
       (admin ? '<button type="button" class="gun-lnk" data-fix="' + x.id + '">صحّح هالسطر</button>' : '') + '<div data-form></div></div>';
   }
-  function unitHtml(u, admin) {
-    var E = u.events || [], F = E.filter(function (x) { return x.ev === 'correct'; }), L = E.filter(function (x) { return x.ev !== 'correct'; }).slice().reverse();
-    return '<div class="gun-u" data-unit="' + u.id + '"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="ltr">' + esc(u.code) + '</b><span class="gun-s">' + esc(st(u, u.state)) + '</span>' + (u.place ? '<span class="gun-s">' + esc(br(u.place)) + '</span>' : '') + '</div>' +
+  /* وين القطعة هلّق: آخر حركة أمانة بلا رجوع ولا بيع بعدها */
+  function away(u) { var r = ''; (u.events || []).forEach(function (x) { if (x.ev === 'custody_out') r = x.ref || 'أمانة'; else if (/^(custody_back|custody_sold|sold|returned|void)$/.test(x.ev)) r = ''; }); return r; }
+  /* شحن القطعة: من فاتورة بيعها للأوردر المربوط فيها. قراءة بس، وإذا ما لقى بيسكت */
+  async function ships(U) {
+    var M = {}, inv = []; U.forEach(function (u) { (u.events || []).forEach(function (x) { if (x.ev === 'sold' && x.ref && inv.indexOf(x.ref) < 0) inv.push(x.ref); }); }); if (!inv.length) return M;
+    var get = async function (p) { var r = await g.fetch(g.GMT_DB.MAIN.url + '/rest/v1/' + p, { headers: H() }); if (!r.ok) throw new Error(r.status); return r.json(); };
+    try {
+      var I = (await get('invoices?select=inv_number,order_id&order_id=not.is.null&inv_number=in.(' + encodeURIComponent(inv.slice(0, 40).map(function (x) { return '"' + String(x).replace(/["\\]/g, '') + '"'; }).join(',')) + ')')) || []; if (!I.length) return M;
+      var O = {}; ((await get('gmt_orders?select=id,serial_code,status,shipping_company,tracking_number,shipped_at,delivered_at,returned_at&id=in.(' + I.map(function (x) { return Number(x.order_id); }).filter(Boolean).join(',') + ')')) || []).forEach(function (o) { O[o.id] = o; });
+      I.forEach(function (x) { if (O[x.order_id]) M[x.inv_number] = O[x.order_id]; });
+    } catch (_) {}
+    return M;
+  }
+  function shipHtml(o) {
+    var t = o.returned_at || o.status === 'returned' ? 'رجع من الشحن' : o.delivered_at || o.status === 'completed' ? 'وصل للزبون' : o.shipped_at || o.status === 'shipped' ? 'بالطريق للزبون' : 'عم يتجهّز للشحن';
+    return '<div class="gun-m" data-ship><b>الشحن: ' + t + '</b> · أوردر <span dir="ltr">' + esc(o.serial_code || o.id) + '</span>' + (o.shipping_company ? ' · ' + esc(o.shipping_company) : '') + (o.tracking_number ? ' · تتبّع <span dir="ltr">' + esc(o.tracking_number) + '</span>' : '') +
+      [['طلع', o.shipped_at], ['وصل', o.delivered_at], ['رجع', o.returned_at]].map(function (d) { return d[1] ? ' · ' + d[0] + ' <span dir="ltr">' + dt(d[1]) + '</span>' : ''; }).join('') + '</div>';
+  }
+  function unitHtml(u, admin, S) {
+    var E = u.events || [], F = E.filter(function (x) { return x.ev === 'correct'; }), L = E.filter(function (x) { return x.ev !== 'correct'; }).slice().reverse(), aw = away(u);
+    return '<div class="gun-u" data-unit="' + u.id + '"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="ltr">' + esc(u.code) + '</b><span class="gun-s">' + esc(aw && u.state === 'in_stock' ? 'برّا: ' + aw : st(u, u.state)) + '</span>' + (u.place ? '<span class="gun-s">' + esc(br(u.place)) + '</span>' : '') + '</div>' +
       '<div class="gun-t" style="margin-top:6px">' + esc(u.title || 'بلا اسم') + '</div><div class="gun-m">' + KIND[u.kind] + (u.serial ? ' · <span dir="ltr">' + esc(u.serial) + '</span>' : '') + (u.ref ? ' · <span dir="ltr">' + esc(u.ref) + '</span>' : '') + '</div>' +
       (u.who ? '<div class="gun-m">الزبون: ' + esc(u.who) + (u.phone ? ' · <span dir="ltr">' + esc(u.phone) + '</span>' : '') + '</div>' : '') +
-      '<div class="gun-f"><button type="button" class="gun-b" data-note>زيد ملاحظة</button></div><div data-nform></div><div data-tl>' + (L.length ? L.map(function (x) { return evHtml(u, x, F.filter(function (f) { return f.corrects === x.id; }), admin); }).join('') : '<div class="gun-em">ما في أحداث لسّا</div>') + '</div></div>';
+      '<div class="gun-f"><button type="button" class="gun-b" data-note>زيد ملاحظة</button></div><div data-nform></div><div data-tl>' + (L.length ? L.map(function (x) { return evHtml(u, x, F.filter(function (f) { return f.corrects === x.id; }), admin, x.ev === 'sold' && S ? S[x.ref] : null); }).join('') : '<div class="gun-em">ما في أحداث لسّا</div>') + '</div></div>';
   }
   /* نموذج صغير بمكانه: ملاحظة أو تصحيح. اللي انكتب ما بيضيع إذا وقع النت، والكبسة مرّتين = سطر واحد */
   function form(box, fix, send) {
@@ -78,7 +96,7 @@
   function norm(q) { q = String(q == null ? '' : q).trim(); var m = /^([ru])[-\s]?(\d{1,9})$/i.exec(q); if (!m) return q; var k = m[1].toUpperCase(), n = String(Number(m[2])), w = k === 'R' ? 5 : 6; while (n.length < w) n = '0' + n; return k + '-' + n; }
   function isCode(q) { return /^(R-\d{5,}|U-\d{6,})$/.test(norm(q)); }
   async function history(el, q, quiet) {
-    q = norm(q); css(); var go = async function () { var r = await rpc('track', { q: q }); await branches(); var U = (r && r.units) || []; el.innerHTML = U.length ? U.map(function (u) { return unitHtml(u, r.admin); }).join('') : quiet ? '' : '<div class="gun-em">ما لقينا قطعة بهالرقم</div>'; return U.length; };
+    q = norm(q); css(); var go = async function () { var r = await rpc('track', { q: q }); await branches(); var U = (r && r.units) || [], S = await ships(U); el.innerHTML = U.length ? U.map(function (u) { return unitHtml(u, r.admin, S); }).join('') : quiet ? '' : '<div class="gun-em">ما لقينا قطعة بهالرقم</div>'; return U.length; };
     wire(el, go);
     async function first() { try { return await go(); } catch (e) { if (quiet) { el.innerHTML = ''; return 0; } el.innerHTML = err(e); var a = el.querySelector('[data-again]'); if (a) a.onclick = function () { this.disabled = true; first(); }; return 0; } }
     return first();

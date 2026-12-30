@@ -1514,7 +1514,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-scan.js?v=20261215b2468" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b2478" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b2537" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b2121" defer></script>
   <script src="old/gmt-auth.js?v=20261215b2091"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -4274,7 +4274,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2478"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2537"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6712,7 +6712,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2478";
+s.src = "old/gmt-invsearch.js?v=20261215b2537";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8561,7 +8561,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b2478";
+sc.src = "old/gmt-custody.js?v=20261215b2537";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -8570,7 +8570,7 @@ var go = function () { return GMTRepairs.intake({ branch: (branch && branch.name
 if (window.GMTRepairs)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-repairs.js?v=20261215b2509';
+sc.src = 'gmt-repairs.js?v=20261215b2537';
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
