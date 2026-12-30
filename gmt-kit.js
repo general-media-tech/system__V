@@ -37,11 +37,14 @@
   var DRONE_NO = /(^|\s)rc(\s|\d|$)|rc ?n\d|ريمونت|ريموت|remote|controller|motion|موشن|goggles|نظار|fpv|fvp/i;
 
   /* ── مطابقة كود بالمساواة: «r8» يطابق «EOS R8» ولا يطابق «R80»، و«s600» لا يطابق «EOS 600D» ── */
-  function codeTokens(t) {
+  /* (STO-F115 · سجلّ الأخطاء «تجمّدت الواجهة ٥٫٧ث») نفس النصّ بينسأل عنه عشرات المرّات (كلّ منتج × كلّ كاميرا) ⇐ الجواب بينحفظ. الدوال نفسها ما بتتأثّر بشي غير النصّ */
+  function once(f) { var M = new Map(); return function (t) { var k = String(t == null ? '' : t), r = M.get(k); if (r === undefined) { if (M.size > 6000) M.clear(); r = f(k); M.set(k, r); } return r; }; }
+  function codeTokens(t) { return codeTokensM(t); }
+  var codeTokensM = once(function (t) {
     var w = AR(t).replace(/[^a-z0-9ء-ي]+/g, ' ').trim().split(' ').filter(Boolean), out = {};
     for (var i = 0; i < w.length; i++) { out[w[i]] = 1; if (i + 1 < w.length) out[w[i] + w[i + 1]] = 1; if (i + 2 < w.length) out[w[i] + w[i + 1] + w[i + 2]] = 1; }
     return out;
-  }
+  });
   function mcodes(t) { return (String(t || '').match(/[A-Za-z]{1,6}[- ]?\d{1,4}[A-Za-z]{0,3}|\d{2,4}[A-Za-z]{1,2}/g) || []).map(function (x) { return x.replace(/[- ]/g, '').toLowerCase(); }).filter(function (x) { return x.length >= 3 && /\d/.test(x) && /[a-z]/.test(x); }); }
   function fitsCode(text, codes) { if (!codes.length) return false; var tk = codeTokens(text); return codes.some(function (c) { return tk[c] === 1; }); }
 
