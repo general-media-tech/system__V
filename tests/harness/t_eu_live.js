@@ -6,7 +6,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await H.seed(); const now = new Date().toISOString();
   await H.call('/rest/v1/import_log', [{ id: 982, inv_number: 'EU-L', inv_type: 'germany', supplier: 'x', inv_date: '2026-12-01', status: 'transit', total_amount: 0, eur_rate: 1.1, items_snapshot: [], created_at: now }]);
   await H.call('/rest/v1/gmt_eu_parcels', [{ id: 'l1', title: 'فلاش', tracking: '358110318601', carrier: 'dhl', status: 'transit', eur_price: 38, bought_at: '2026-12-16', invoice_id: 982, stage_dates: {}, created_at: now }, { id: 'l2', title: 'هيرميس', tracking: '53353169400672', carrier: 'hermes', status: 'transit', eur_price: 37, bought_at: '2026-12-18', invoice_id: 982, stage_dates: {}, created_at: now }]);
-  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 900, mobile: true, wait: 4500 });
+  const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1280, h: 900, wait: 4500 });
   try {
     await pg.evaluate(() => { const o = document.getElementById('gmt-wn-ov'); if (o) o.remove(); }); await pg.evaluate(() => openEuParcels()); await pg.waitForSelector('[data-euparcels]', { timeout: 8000 }); await sleep(700);
     ok(await pg.evaluate(() => !!document.querySelector('[data-eu-live-go]') && !!document.querySelector('a[data-eu-ext][href="gmt-track-ext.zip"]')), 'زرّ «🔄 تحديث حيّ» + «🧩 تثبيت الإضافة» (رابط الـzip) ظاهران');
@@ -25,5 +25,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok((d.gmt_eu_parcels || []).filter(x => x.id === 'l1' || x.id === 'l2').every(x => x.status === 'transit'), 'عرض فقط: حالة الشحنتين بالقاعدة ما تغيّرت (القرار بيدك)');
     ok(errs.filter(e => !/favicon|ERR_|Failed to load resource/i.test(e)).length === 0, 'بلا أخطاء JS ' + errs.slice(0, 2));
   } finally { await browser.close(); }
+  // (PUR-F101) الموبايل: إضافات كروم ما بتشتغل ⇒ الزرّين مخفيين
+  { const m = await H.open('purchase.html', { init: H.ADMIN_INIT + ";Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile'});", w: 390, h: 900, mobile: true, wait: 4500 });
+    try {
+      await m.pg.evaluate(() => { const o = document.getElementById('gmt-wn-ov'); if (o) o.remove(); }); await m.pg.evaluate(() => openEuParcels()); await m.pg.waitForSelector('[data-euparcels] [data-eu-card]', { timeout: 8000 }); await sleep(700);
+      ok(await m.pg.evaluate(() => ['[data-eu-live-go]', '[data-eu-ext]'].every(q => { const b = document.querySelector(q); return b && b.offsetParent === null; })), 'على الموبايل: زرّ الإضافة و«تحديث حيّ» مخفيين');
+    } finally { await m.browser.close(); } }
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
