@@ -5873,6 +5873,25 @@ async function _arrSerCheck(plan,items,moved){
   }
   return true;
 }
+/* (PUR-F106) إضافة الواصل للفرع مشروطة على الكمّية اللي قريناها: انباعت قطعة بالأثناء ⇐ منقرا من جديد ومنعيد (كان الرقم القديم يمحي البيعة).
+   انقطع النت بعد الإرسال ⇐ منقرا: صارت الكمّية الجديدة = انكتبت، ضلّت القديمة = منعيد (الشرط بيمنع مرّتين)، غير هيك = منوقف ومنحكي. */
+async function _arrAdd(pid,dest,mv,p){
+  const url=`/rest/v1/products?id=eq.${pid}`;
+  for(let i=0;i<5;i++){
+    const raw=p[dest], cur=Number(raw)||0, next=cur+mv; let rows=null, net=null;
+    try{ rows=await sb('PATCH',url+`&${dest}=`+(raw==null?'is.null':'eq.'+encodeURIComponent(raw)),{[dest]:next},{Prefer:'return=representation'}); }
+    catch(e){ if(!(e instanceof TypeError)&&!/HTTP 5\d\d|abort|network|fetch/i.test(String(e&&(e.name+' '+e.message)))) throw e; net=e; await new Promise(y=>setTimeout(y,900)); }
+    if(Array.isArray(rows)&&rows.length){ if((Number(rows[0][dest])||0)!==next) throw new Error('لم تُحفظ القيمة فعلياً بالقاعدة'); return Object.assign({},p,rows[0]); }
+    let f; try{ f=(await sb('GET',url+'&select=id,'+dest))[0]; }catch(_){ if(net) throw new Error('انقطع النت وما تأكّدنا إذا انضافت — شوف كمّية المنتج بالفرع قبل ما تعيد'); throw _; }
+    if(!f) throw new Error('المنتج غير موجود في قاعدة الجرد');
+    const got=Number(f[dest])||0;
+    if(net&&got===next) return Object.assign({},p,f);
+    if(net&&got!==cur) throw new Error('انقطع النت والكمّية تغيّرت بنفس اللحظة — شوف كمّية المنتج بالفرع قبل ما تعيد');
+    if(!net&&got===cur&&(f[dest]==null)===(raw==null)) throw new Error('لم تُحفظ القيمة فعلياً بالقاعدة (تحقق من صلاحيات RLS لجدول products)');
+    p=Object.assign({},p,f);
+  }
+  throw new Error('الكمّية عم تتغيّر من جهاز تاني — جرّب بعد شوي');
+}
 async function executeArrival(s, src, plan){
   const _lines=(s.items_snapshot||[]).filter(it=>!_purNonStock(it)), items=_arrMerge(_lines);
   const moved=_movedMap(s);
@@ -5912,16 +5931,9 @@ async function executeArrival(s, src, plan){
       const deducted = Math.min(availSrc, row.mv);
       const shortfall = row.mv - deducted;
       const newSrcQty=availSrc-deducted;
-      const newDestQty=(Number(p[row.dest])||0)+row.mv;
       /* (TASK-A0595 · seq A1168 · د١) عمود العبور (الصين/ألمانيا) صار **مشتقّاً من الفواتير بالقاعدة** (trg_products_transit_guard):
          لا نكتبه — ينقص وحده لمّا تُحفظ `transfer_moved` أدناه. نكتب الوجهة فقط ونتحقّق منها. */
-      const upd=await sb('PATCH',`/rest/v1/products?id=eq.${row.pid}`,{[row.dest]:newDestQty},{Prefer:'return=representation'});
-      // ✅ تحقّق من نفس استجابة التعديل — بلا رحلة قراءة إضافية (كان يضاعف زمن الترحيل)
-      const vp=Array.isArray(upd)?upd[0]:upd;
-      if((Number(vp?.[row.dest])||0)!==newDestQty){
-        failedItems.push({name:it.name,reason:'لم تُحفظ القيمة فعلياً بالقاعدة (تحقق من صلاحيات RLS لجدول products)'});
-        continue;
-      }
+      const vp=await _arrAdd(row.pid,row.dest,row.mv,p);
       cache.set(String(row.pid), vp);   // حدِّث الذاكرة المؤقّتة
       moved[row.pid]=Number(moved[row.pid]||0)+row.mv;
       okList.push({name:it.name,qty:row.mv,dest:row.dest}); row._ok=true;
