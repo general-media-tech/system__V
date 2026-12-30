@@ -97,7 +97,7 @@ const BANK = [
   await resetBase({ cols: [['haleb', 'حلب'], ['daraa', 'درعا']] });
   await H.call('/rest/v1/gmt_manual_debts', [{ id: 9101, direction: 'i_owe', person_name: 'محمود', amount: 500, settled: false, voided: false, created_at: '2026-01-02T10:00:00Z' }]);
   const { browser, pg, errs } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, wait: 6000 });
-  const writes = [], seen = []; pg.on('request', r => { if (/rest\/v1\/(gmt_manual_debts|gmt_debt_events|gmt_expenses|branch_transfers|gmt_settlements|rpc\/)/.test(r.url()) && !/^(GET|HEAD|OPTIONS)$/.test(r.method()) && !/__probe__/.test(String(r.postData()))) {   /* فحص gmt-core الذاتي (كمّية 0) مو كتابة */ writes.push(r.method() + ' ' + r.url().split('/v1/')[1].slice(0, 80)); seen.push([pg.url().split('/').pop().slice(0, 60), String(r.postData()).slice(0, 120)]); } });
+  const writes = [], seen = []; pg.on('request', r => { if (/rest\/v1\/(gmt_manual_debts|gmt_debt_events|gmt_expenses|branch_transfers|gmt_settlements|rpc\/)/.test(r.url()) && !/^(GET|HEAD|OPTIONS)$/.test(r.method()) && !/__probe__/.test(String(r.postData())) && !/rpc\/gmt_tracking_health/.test(r.url())) {   /* فحص gmt-core الذاتي (كمّية 0) مو كتابة */ writes.push(r.method() + ' ' + r.url().split('/v1/')[1].slice(0, 80)); seen.push([pg.url().split('/').pop().slice(0, 60), String(r.postData()).slice(0, 120)]); } });
   await pg.waitForFunction(() => !!(window.GMTBrain && window.GMTAsk && (window.branches || []).length), null, { timeout: 30000 });
   const html = await pg.evaluate(async () => String(await GMTBrain.ask('أخدت من رامي 500 دين، وسحبت من درعا 100، ودفعت لأبو علي 20')));
   ok(/data-bops/.test(html) && /3 عمليات/.test(html), 'العقل بيرجّع ٣ بطاقات: ' + html.replace(/<[^>]+>/g, ' ').slice(0, 90));
@@ -172,6 +172,20 @@ const BANK = [
   await pg.waitForFunction(() => (document.querySelector('[data-ho-name]') || {}).value === 'بلال بكور', null, { timeout: 45000 }).catch(() => {});
   const ho = await pg.evaluate(() => ['[data-ho-kind]', '[data-ho-name]', '[data-ho-q]'].map(s => (document.querySelector(s) || {}).value));
   ok(ho.join('|') === 'consign|بلال بكور|بطارية' && !cw.length, 'فاتورة التسليم معبّاية بلا أيّ حركة: ' + ho.join('|') + ' ' + cw.join());
+
+  /* (BRAIN-Y10) رسالة شراء أوروبي ملصوقة بالعقل (سطر واحد) ⇐ «قطعة جديدة» بشحنات أوروبا معبّاية */
+  await pg.goto(base + 'admin_pos.html').catch(() => {});
+  await pg.waitForFunction(() => !!window.GMTBrain && !!window.GMTAsk, null, { timeout: 30000 });
+  const eh = await pg.evaluate(async () => String(await GMTBrain.ask('118,50 € Betrag Käuferschutz Versand Aktionsrabatt Heute 10:00 Automatische Nachricht Details → 110,00 € 5,00 € 6,50 € -3,00 سجل هاد فلاش 00340434100000000001 Testblitz 900')));
+  await pg.evaluate(h => { const d = document.createElement('div'); d.id = 'x'; d.innerHTML = h; document.body.appendChild(d); }, eh);
+  await pg.waitForTimeout(500);
+  const el = await pg.evaluate(() => (document.querySelector('#x [data-bop-go]') || { getAttribute: () => '' }).getAttribute('href') || '');
+  ok(/^purchase\.html\?eu=1&bop=/.test(el) && /السعر 110\.00€ · حماية 5\.00€ · شحن 6\.50€ · خصم 3\.00€ · المجموع 118\.50€/.test(eh), 'بطاقة القطعة بأرقامها الصحّ: ' + eh.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 170));
+  const ew = []; pg.on('request', r => { if (/rest\/v1\/(gmt_eu_|gmt_parcels|gmt_settings|gmt_purchase|rpc\/)/.test(r.url()) && !/^(GET|HEAD|OPTIONS)$/.test(r.method()) && !/__probe__/.test(String(r.postData()))) if (!/gmt_tracking_health/.test(r.url())) ew.push(r.method() + ' ' + r.url().split('/v1/')[1].slice(0, 40)); });
+  await pg.goto(base + el).catch(() => {});
+  await pg.waitForFunction(() => (document.querySelector('[data-ef="eur_price"]') || {}).value === '110', null, { timeout: 45000 }).catch(() => {});
+  const ev = await pg.evaluate(() => ['eur_price', 'eur_protection', 'eur_shipping', 'eur_discount', 'title', 'tracking'].map(k => (document.querySelector('[data-ef="' + k + '"]') || {}).value));
+  ok(ev.slice(0, 4).join('|') === '110|5|6.5|3' && !ew.length, 'خانات القطعة: ' + ev.join('|') + ' ' + ew.join());
 
   ok(!writes.length, 'ولا كتابة مال: ' + JSON.stringify(seen) + ' ' + writes.join(' | ').slice(0, 200));
   const je = errs.filter(e => !/Failed to load resource/.test(e)); ok(!je.length, 'بلا أخطاء: ' + JSON.stringify(je.slice(0, 3)));
