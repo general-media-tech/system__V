@@ -1,4 +1,4 @@
--- STO-Y14 «الحجز المسبق بعربون ٢٠٪» (سجلّ المالك 745 · 3193 · 3194) — ⏳ ناطر موافقة المالك، ما انطبق على الحيّ.
+-- STO-Y14 «الحجز المسبق بعربون ٢٠٪» (سجلّ المالك 745 · 3193 · 3194) — ✅ مطبَّق 30 ك1 (وافق المالك seq 3198 · migration sto_y14_preorder).
 -- بلا جدول جديد: gmt_reservations نفسه (قسم الحجوزات بالأوردرات). بيتغيّر شرط الحالة + بتنضاف دالّتين للمتجر.
 -- requested = طلب من المتجر ناطر العربون (deposit = 0) · reserved = العربون وصل · arrived · completed = صار أوردر · cancelled
 alter table public.gmt_reservations drop constraint if exists gmt_reservations_status_check;
