@@ -501,7 +501,7 @@
   }
   /* (BRAIN-Y07) «دفعت…/سحبت…/سجّل دين…» ⇐ بطاقات عمليات تنفتح معبّاية — بلا ذكاء خارجي وبلا أيّ كتابة */
   async function opsFirst(qn) {
-    if (!/تسوي[ةه]|وين (صار )?(جهاز|صيان)|شو صار بصيان|يبدل|تبدل|تبديل|مرتجع|دفع|سحب|[اأ]خ[دذ]ت|[اأ]خ[دذ]نا|استلم|قبض|صرف|رج[ّ]?ع|سج[ّ]?ل|استلف|استدن|سل[ّ]?فت|عطي|دين|مصروف|مصاريف|مسحوبات|إله عندي|اله عندي|إلي عند|الي عند|سعر|داين|مديون|مني|صار عليه|حو[ّ]?ل|وصل|طلعت|حطيت|اشتريت|كلف|عند|[اإ]عار[ةه]|وديع|[اأ]مان[ةه]|تركت|سل[ّ]?مت|€|بعت|صيان|تصليح|يتصلح|تتصلح|عطلان|خربان|قسيم|باركود|سيريال|سريال|[اإ]يمي|imei|عمول|[اأ]جار|سدد|مصاريف|مصروفات|يومي|استلف|تسلف|(?:عدل|صحح|ظبط|زبط|حدث)(?:لي)?\s+(?:ال)?(?:مخزون|كمي[ةه]|عدد|رصيد|جرد)|صار\s+(?:في\s+)?(?:عنا|عندنا|عندي)\s+\d+/i.test(qn)) return null;
+    if (!/تالف|تلف|انكسر|ابعت|ابعث|جهز|اكتب|خبر|بلغ|تسوي[ةه]|وين (صار )?(جهاز|صيان)|شو صار بصيان|يبدل|تبدل|تبديل|مرتجع|دفع|سحب|[اأ]خ[دذ]ت|[اأ]خ[دذ]نا|استلم|قبض|صرف|رج[ّ]?ع|سج[ّ]?ل|استلف|استدن|سل[ّ]?فت|عطي|دين|مصروف|مصاريف|مسحوبات|إله عندي|اله عندي|إلي عند|الي عند|سعر|داين|مديون|مني|صار عليه|حو[ّ]?ل|وصل|طلعت|حطيت|اشتريت|كلف|عند|[اإ]عار[ةه]|وديع|[اأ]مان[ةه]|تركت|سل[ّ]?مت|€|بعت|صيان|تصليح|يتصلح|تتصلح|عطلان|خربان|قسيم|باركود|سيريال|سريال|[اإ]يمي|imei|عمول|[اأ]جار|سدد|مصاريف|مصروفات|يومي|استلف|تسلف|(?:عدل|صحح|ظبط|زبط|حدث)(?:لي)?\s+(?:ال)?(?:مخزون|كمي[ةه]|عدد|رصيد|جرد)|صار\s+(?:في\s+)?(?:عنا|عندنا|عندي)\s+\d+/i.test(qn)) return null;
     var O = await lazy('gmt-brain-ops.js?v=20261215b2902', 'GMTBrainOps'); if (!O || !O.isCommand(qn)) return null;
     var since = encodeURIComponent(new Date(Date.now() - 864e5).toISOString());
     var T = { 'debt.new': ['gmt_manual_debts?voided=not.is.true&', 'في دين بنفس المبلغ انسجّل خلال آخر يوم'], 'debt.pay': ['gmt_debt_events?kind=eq.payment&', 'في دفعة بنفس المبلغ انسجّلت خلال آخر يوم'],
@@ -510,6 +510,7 @@
       recent: async function (o) { var t = T[o.op]; if (!t) return ''; var r = await q('MAIN', t[0] + 'select=id&amount=eq.' + Number(o.amount) + '&created_at=gte.' + since + '&limit=1'); return r && r.length ? t[1] + ' — تأكّد إنها مو نفسها.' : ''; },
       report: function (text, got) { brainLog(text, 'nf', got); },
       parse: async function (raw) { var P = await lazy('gmt-euparse.js?v=20261215b2492', 'GMTEuParse'); return P && P.parse(raw); },
+      orders: function (name) { var w = String(name).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); return q('MAIN', 'gmt_orders?select=id,name,status,created_at&name=ilike.*' + w + '*&is_deleted=not.is.true&order=created_at.desc&limit=4'); },
       invoices: function (name) { var w = String(name).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); return q('MAIN', 'invoices?select=id,inv_number,customer_name,total,created_at&customer_name=ilike.*' + w + '*&is_refund=not.is.true&order=created_at.desc&limit=4'); },
       find: async function (name) { var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); var L = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return S && Array.isArray(L) ? S.search(name, L, 6) : []; } }, h);
   }

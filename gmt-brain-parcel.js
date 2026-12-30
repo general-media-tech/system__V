@@ -88,10 +88,11 @@
     if (!ctx.admin) return 'شحنات أوروبا واستلامها من صلاحيّات الإدارة.';
     if (want.kind === 'why') {
       var L = await ctx.q(COLS + '&carrier=eq.dhl&status=in.(bought,shipped,transit)&order=bought_at.asc&limit=200');
-      var head = '🔕 <b>شركة DHL ما عم تعطي النظام حالة الشحنة</b> لأنّ مفتاحها الرسمي لسا ناقص ⇒ ما بيجي إشعار عنها. الشحنة الساكتة من 3 أيام أو أكتر بتطلع بشحنات أوروبا تحت «لازم تتصرّف».';
+      /* (PUR-F105 · سجلّ 3256) DHL ألمانيا صارت تتتابع من السيرفر متل هيرمس — بلا مفتاح وبلا إضافة */
+      var head = '🚚 <b>النظام بيتابع شحنات DHL ألمانيا لحاله</b> متل هيرمس، وبيوصل إشعار لمّا تتحرّك. اللي بتضلّ 3 أيام أو أكتر بلا خبر من DHL بتطلع بشحنات أوروبا تحت «لازم تتصرّف».';
       if (!Array.isArray(L)) return head + link('افتح شحنات أوروبا');
       var S = L.filter(quietDays);
-      return head + (S.length ? '<br><br>الساكتة هلّق (' + S.length + '):<br>' + S.slice(0, 6).map(function (s) { return '• ' + esc(s.title || 'بلا اسم') + ' — ' + quietDays(s) + ' أيام · <span dir="ltr">…' + esc(String(s.tracking).slice(-6)) + '</span>'; }).join('<br>') + (S.length > 6 ? '<br>… و' + (S.length - 6) + ' كمان' : '') : '<br><br>ما في شحنة DHL ساكتة هلّق.') + link('افتح شحنات أوروبا');
+      return head + (S.length ? '<br><br>بلا خبر هلّق (' + S.length + '):<br>' + S.slice(0, 6).map(function (s) { return '• ' + esc(s.title || 'بلا اسم') + ' — ' + quietDays(s) + ' أيام · <span dir="ltr">…' + esc(String(s.tracking).slice(-6)) + '</span>'; }).join('<br>') + (S.length > 6 ? '<br>… و' + (S.length - 6) + ' كمان' : '') : '<br><br>ما في شحنة DHL بلا خبر هلّق.') + link('افتح شحنات أوروبا');
     }
     var keep = 'الاستلام بتثبّته إنت من شحنات أوروبا — العقل ما بيغيّر شي لحاله.';
     if (want.kind === 'unreg') {
