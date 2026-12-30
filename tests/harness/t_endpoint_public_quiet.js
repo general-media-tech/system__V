@@ -4,7 +4,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
 async function run(page, init, cut, first) {
   const { browser, pg, ctx } = await H.open(page, { w: 390, mobile: true, init, wait: first || 100 }); const w = [];
   await ctx.route(/rest\/v1\/gmt_settings/, r => { const q = r.request(); if (q.method() !== 'GET') { if (/_endpoint/.test(q.postData() || '')) { w.push(q.postData()); console.log('   ↳', page, String(q.postData()).slice(0, 90)); } return r.fallback(); } return cut ? r.abort() : r.fallback(); });
-  await pg.evaluate(() => { try { localStorage.removeItem('gmt_endpoints_cache_v1'); } catch (_) {} }); await pg.reload(); await pg.waitForTimeout(9000); await browser.close(); return w.length;
+  await pg.evaluate(() => { try { localStorage.removeItem('gmt_endpoints_cache_v2'); } catch (_) {} }); await pg.reload(); await pg.waitForTimeout(9000); await browser.close(); return w.length;
 }
 (async () => {
   await H.seed(); await H.call('/rest/v1/gmt_settings', [{ key: 'x_probe_row', value: '1' }]);
