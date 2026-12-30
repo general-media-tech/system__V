@@ -1,4 +1,4 @@
-// (BRAIN-F53 · CEN-Y07 · 6ت) العقل بيعرف المراكز المعتمدة: فهم النوع (≥١٠٠ لكلّ نوع) · الأجوبة بالأرقام · القواعد · المركز لنفسه بلا أرقامنا · بلا ذكاء خارجي ولا كتابة
+// (BRAIN-F54 · CEN-Y07 · 6ت) العقل بيعرف المراكز المعتمدة: فهم النوع (≥١٠٠ لكلّ نوع) · الأجوبة بالأرقام · القواعد · المركز لنفسه بلا أرقامنا · بلا ذكاء خارجي ولا كتابة
 const P = require('./brain_patterns.js'), H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '✔ ' : '✘ ') + m); if (!c) bad++; };
 require('../../gmt-brain-center.js'); const B = globalThis.GMTBrainCenter;
 for (const k in P.centerKinds) { const L = P.centerKinds[k], f = L.filter(x => !B.maybe(x) || B.kindOf(x) !== k); ok(L.length >= 100 && !f.length, k + ': ' + (L.length - f.length) + '/' + L.length + ' ' + f.slice(0, 4).map(x => x + '⇒' + B.kindOf(x)).join(' ¦ ')); }

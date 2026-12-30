@@ -30,7 +30,7 @@ const T = mkRunner('t_brain_parcel'), ok = T.ok;
   a = await ask('وصلني طرد مو مسجّل'); ok(/سجّله كقطعة جديدة/.test(a) && /امسح واستلم/.test(a) && /purchase\.html\?eu=1/.test(a), 'طرد مو مسجّل ⇒ الخطوات: ' + a.slice(0, 120));
   a = await ask('ما في قطعة بهالرقم 99999999999999 شو أعمل'); ok(/سجّله كقطعة جديدة/.test(a) && /scan=99999999999999/.test(a), 'برقم مو مسجّل ⇒ الخطوات والرقم: ' + a.slice(0, 120));
   a = await ask('رقم التتبع 53357169400342 مو مسجل'); ok(/هالرقم مسجّل/.test(a) && /قاعدة فلاش/.test(a), 'رقم مسجّل أصلاً ⇒ بيقول: ' + a.slice(0, 120));
-  a = await ask('ليش ما وصلني إشعار عن شحنة DHL؟'); ok(/مفتاحها الرسمي/.test(a) && /الساكتة هلّق \(1\)/.test(a) && /6 أيام/.test(a), 'سبب غياب الإشعار: ' + a.slice(0, 120));
+  a = await ask('ليش ما وصلني إشعار عن شحنة DHL؟'); ok(/بيتابع شحنات DHL/.test(a) && !/مفتاح|إضافة/.test(a) && /بلا خبر هلّق \(1\)/.test(a) && /6 أيام/.test(a), 'سبب غياب الإشعار: ' + a.slice(0, 120));
   ok(llm === 0 && !writes.length, 'بلا ذكاء خارجي وبلا كتابة ' + llm + ' ' + writes.join());
   logged = 0; await pg.evaluate(() => GMTBrain.open('وصلني طرد كذا اليوم')); await pg.waitForTimeout(3000); ok(logged === 0, 'ما انكتب بسجلّ الأسئلة ' + logged);
   ok(!errs.filter(e => /pageerror/.test(e)).length, 'بلا أخطاء صفحة ' + errs.slice(0, 2).join(' | '));

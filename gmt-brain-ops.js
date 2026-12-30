@@ -23,6 +23,7 @@
     { op: 'quote', t: 'عرض سعر', ready: 1, by: 'gmt-brain-prep' },
     { op: 'purchase', t: 'فاتورة شراء / شحنة', ready: 0, go: 1 }, { op: 'price', t: 'تغيير سعر', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج (بيختاره الإنسان)', amount: 'السعر الجديد $' } }, { op: 'adjust', t: 'تسوية جرد', ready: 0, go: 1 },
     { op: 'return', t: 'مرتجع / تبديل', ready: 0, go: 1 }, { op: 'sale', t: 'عملية بيع', ready: 0, go: 1 }, { op: 'order', t: 'حالة أوردر', ready: 0, go: 1 }, { op: 'warranty', t: 'صيانة / كفالة', ready: 0, go: 1 },
+    { op: 'custmsg', t: 'رسالة للزبون', ready: 0, go: 1 }, { op: 'damaged', t: 'قطعة تالفة', ready: 0, go: 1 },
     { op: 'repair', t: 'استلام جهاز صيانة', ready: 1, slots: { device: 'نصّ', person: 'نصّ', phone: 'رقم (ما بينحطّ برابط)', problem: 'نصّ' } },
     { op: 'barcode', t: 'باركود الشركة لمنتج', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج', code: '8–14 رقم' } },
     { op: 'serial', t: 'رقم قطعة (سيريال/IMEI)', ready: 1, slots: { product: 'نصّ', pid: 'رقم المنتج', code: 'الرقم' } },
@@ -91,8 +92,10 @@
   /* (BRAIN-Y10) العمليات اللي شاشتها هي اللي بتسجّلها: العقل بيلاقي السجلّ وبيفتح الشاشة، ما بيعبّي ولا بيحفظ */
   var GO = { 'return': ['pos.html', 'افتح نقطة البيع'], sale: ['pos.html', 'افتح نقطة البيع'], warranty: ['orders.html?repairs=1', 'افتح طلبات الصيانة'],
     order: ['orders.html', 'افتح الأوردرات'], purchase: ['purchase.html', 'افتح المشتريات'], adjust: ['inventory.html?settle=1', 'افتح تسوية الجرد'],
-    'supplier.pay': ['purchase.html?aging=1', 'افتح ديون المورّدين'], commission: ['admin_pos.html', 'افتح إدارة نقطة البيع'] };
+    'supplier.pay': ['purchase.html?aging=1', 'افتح ديون المورّدين'], commission: ['admin_pos.html', 'افتح إدارة نقطة البيع'],
+    custmsg: ['orders.html', 'افتح الأوردرات'], damaged: ['inventory.html', 'افتح الجرد'] };
   var STAFF_GO = /^(?:return|sale|warranty)$/;
+  var OST = { pending: 'قيد التجهيز', prepared: 'محضّرة', shipped: 'بالطريق', delivered: 'بانتظار التحصيل', completed: 'تم التحصيل', returned: 'مرتجع' };
   var THING = '(?:كاميرا|كاميره|كمرا|عدس[ةه]|درون|مايك|ستاند|ترايبود|فلاش|بطاري[ةه]|شاحن|منتج|بضاع[ةه]|قطع[ةه]|جهاز)';
   var NOTWHO = new RegExp('^(?:سجل|سجلي|سجلت|انه|هلق|هلا|ايضا|اليوم|من|شوي|يا|عقل|لو|سمحت|طيب|رجع|رجعت|رجعلي|يرجع|ترجع|مرتجع|تبديل|بدل|بدلت|يبدل|تبدل|بدو|بده|بدها|اعمل|عمل|في|ل|لل|تبع|عند|عن|وين|صار|صارت|شو|مع|صيان[ةه]|بصيان[ةه]|افتح|' + THING + '|كانون|نيكون|سوني|فوجي|غودوكس|dji|افاتا|ميني|نيو|هيرو|اوسمو|بوكيت)$', 'i');
   function goName(c) {
@@ -105,12 +108,34 @@
     });
     return out.join(' ');
   }
+  /* «ابعت لسامر رسالة إنه طلبيته انشحنت» — الصيغة بزرّ الواتساب بالأوردر نفسه، العقل بس بيلاقيه */
+  var MSGW = /^(?:و|ب)?(?:ال)?(?:ابعت\S*|ابعث\S*|جهز\S*|اكتب\S*|خبر|خبرو|بلغ|بلغو|رساله|رسالة|واتس|واتساب|انه|ان|انو|زبون|للزبون|طلبي\S*|اوردر\S*|انشحن\S*|وصل\S*|جاهز\S*|تتبع|رقم|على|عالواتس|ع)$/;
+  function msgIn(c) {
+    if (!/(?:^|\s)(?:ابعت|ابعث|ابعتله|جهز|جهزلي|اكتب|اكتبلي|خبر|بلغ)/.test(c) || !/رسال[ةه]|واتس|طلبي|اوردر/.test(c)) return null;
+    if (/(?:ال|لل)(?:ادار|مدير|موظف|فرع|مورد|شرك)|تيلي|جديد|عرض\s+سعر|اعلان|منشور|كل\s+(?:ال)?زباين/.test(c)) return null;
+    var out = [];
+    c.split(/\s+/).forEach(function (w) {
+      if (!w || /[\d$]/.test(w) || MSGW.test(w) || NOTWHO.test(w) || out.length > 1) return;
+      if (!out.length && /^(?:ال|بال|لل)/.test(w)) return;
+      out.push(!out.length && w.charAt(0) === 'ل' && w.length > 3 ? w.slice(1) : w);
+    });
+    return out.length ? { op: 'custmsg', text: c, name: out.join(' ') } : null;
+  }
+  /* «سجل تالف كاميرا 250d» · «انكسرت عدسة 50 بالمحل» — الكمّية بتتعدّل من الجرد بسبب «قطعة تالفة» */
+  var DMG = /(?:^|\s)(?:تالف[ةه]?|تلفت?|انكسرت?)(?=\s|$)/;
+  function dmgIn(c) {
+    if (!DMG.test(c) || /زبون|صيان|كفال|دولار|\$|مصاري|دين/.test(c)) return null;
+    var name = c.replace(/(?:^|\s)(?:سجلي?|انه|انو|في|عندنا|عنا|صار|صارت|تالف[ةه]?|تلفت?|انكسرت?|وحد[ةه]|قطع[ةه]|كسر)(?=\s|$)/g, ' ')
+      .replace(/(?:^|\s)(?:بال\S+|بدرعا|بحلب|بالفاخوري|من\s+(?:ال)?(?:محل|فرع|مستودع))(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    return name.length > 1 ? { op: 'damaged', text: c, product: name } : null;
+  }
   function goIn(c) {
     if (/دولار|\$|مصاري|دين|اعار[ةه]|امان[ةه]|وديع[ةه]/.test(c)) return null;
     if (/(?:^|\s)(?:وين(?:\s+صارت?)?|شو\s+صار\s+ب)\s*(?:جهاز|صيان[ةه](?:\s+جهاز)?)\s+(?!ال)\S/.test(c) && !/مستودع|قارئ|باركود|طابع|كاشير/.test(c)) {
       var wn = goName(c); return wn ? { op: 'warranty', text: c, name: wn } : null;
     }
     if (QUESTION.test(c)) return null;
+    var other = msgIn(c) || dmgIn(c); if (other) return other;
     if (/تسوي[ةه]\s*(?:ال)?جرد/.test(c) && /(?:^|\s)(?:سجل|اعمل|سوي|ابدا|بدي|بدنا)(?=\s|$)/.test(c)) return { op: 'adjust', text: c };
     if (/تقرير|قائم[ةه]|لائح[ةه]|اعرض|فرجيني|ورجيني|جدول|احصا|(?:^|\s)كم\s/.test(c)) return null;
     if (!/(?:^|\s)(?:رجع|رجعت|يرجع|ترجع|بدل|بدلت|يبدل|تبدل|تبديل|مرتجع)(?=\s|$)/.test(c)) return null;
@@ -119,7 +144,15 @@
   }
   function goCard(o) {
     var def = CATALOG.filter(function (c) { return c.op === o.op; })[0], to = GO[o.op];
-    var found = (o.invoices || []).map(function (x) {
+    var found = (o.orders || []).map(function (x) {
+      return '<div style="margin-top:6px;font-size:13px">📦 <b>' + H(x.name || '') + '</b> · ' + H(OST[x.status] || x.status || '') + ' · ' + H(String(x.created_at || '').slice(0, 10)) +
+        ' <a href="orders.html?order=' + encodeURIComponent(x.id) + '" style="font-weight:900;color:#1f348f">افتح الأوردر</a></div>';
+    }).join('') + (o.orders && !o.orders.length ? '<div style="color:#b45309;font-size:12.5px;margin-top:4px">ما لقيت أوردر بهالاسم.</div>' : '') +
+      (o.op === 'custmsg' && o.orders && o.orders.length ? '<div style="font-size:12px;color:#526077;margin-top:4px">الرسالة بزرّ الواتساب على الأوردر نفسه.</div>' : '') +
+      (o.choices || []).slice(0, 4).map(function (x) {
+        return '<div style="margin-top:6px;font-size:13px">📦 ' + H(x.name) + ' <a href="inventory.html?pid=' + encodeURIComponent(x.id) + '&view=edit" style="font-weight:900;color:#1f348f">عدّل الكمية</a></div>';
+      }).join('') + (o.op === 'damaged' ? '<div style="font-size:12px;color:#526077;margin-top:4px">بتعديل الكمية اختار السبب «قطعة تالفة».</div>' : '') +
+      (o.invoices || []).map(function (x) {
       return '<div style="margin-top:6px;font-size:13px">🧾 ' + H(x.inv_number || x.id) + ' · <b>' + H(x.customer_name || '') + '</b> · ' + Number(x.total || 0) + '$ · ' + H(String(x.created_at || '').slice(0, 10)) +
         ' <a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '" style="font-weight:900;color:#1f348f">افتح الفاتورة</a></div>';
     }).join('');
@@ -528,11 +561,13 @@
     var dry = TRY.test(text); if (dry) text = text.replace(TRY, '');
     BRS = await io.branches() || [];
     var p = plan(text, BRS); if (!p.ops.length) return null;
-    if (!io.admin && !p.ops.every(function (x) { return STAFF_GO.test(x.op); })) return '🔒 تسجيل المصاري للإدارة.';
+    if (!io.admin && !p.ops.every(function (x) { return STAFF_GO.test(x.op); })) return p.ops.some(function (x) { return /^(?:custmsg|damaged|adjust)$/.test(x.op); }) ? '🔒 هالعملية للإدارة.' : '🔒 تسجيل المصاري للإدارة.';
     var cards = [], A = aliases();
     for (var i = 0; i < p.ops.length; i++) {
       var o = p.ops[i], warn = '', real = o.person && A[norm(o.person).trim()];
       if (real) { o.heard = o.person; o.person = real; }
+      if (o.op === 'custmsg' && o.name && io.admin && io.orders) try { o.orders = await io.orders(o.name) || []; } catch (_) {}
+      if (o.op === 'damaged' && io.admin && io.find) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
       if (o.op === 'return' && o.name && io.admin && io.invoices) try { o.invoices = await io.invoices(o.name) || []; } catch (_) {}
       if (o.op === 'eu.parcel' && io.parse) try { o.parsed = await io.parse(o.raw) || null; } catch (_) {}
       if (/^(price|barcode|serial|stock)$/.test(o.op) && io.find && o.product) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
