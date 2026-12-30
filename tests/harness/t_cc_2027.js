@@ -22,7 +22,7 @@ const MD = ['| المعرّف | البند | المصدر | الحجم | يعت�
     await pg.selectOption('#pw', 'y26'); await pg.waitForTimeout(300); const y = await read(); ok(y.its > 500 && y.who === '', w + ': أرشيف 2026 موجود كامل (' + y.its + ')');
     ok(t.over <= 1 && q.over <= 1 && !errs.filter(e => !/Failed to|favicon|status of|ERR_/.test(e)).length, w + ': بلا طفح ولا أخطاء ' + t.over);
     await pg.selectOption('#pw', ''); await pg.evaluate(() => { location.hash = '#ext'; }); await pg.waitForTimeout(1500);
-    const x = await pg.evaluate(() => { const r = document.querySelector('.ccs-row[data-code="MIX"]'), D = CCH.D; return { mix: r && r.querySelectorAll('li').length, all: D.kpi.delegable, first: document.querySelector('.ccs-row') === r }; });
+    const x = await pg.evaluate(() => { const r = document.querySelector('.ccs-row[data-code="MIX"]'), D = CCH.D; return { mix: r && r.querySelectorAll('li').length, all: new Set(Object.keys(D.readiness).flatMap(c => D.readiness[c].deleg || [])).size, first: document.querySelector('.ccs-row') === r }; });
     ok(x.mix === x.all && x.first, w + ': حزمة وحدة فيها كلّ الجاهز من كلّ الخطط ' + JSON.stringify(x));
     if (w === 1366) {   // الحزمة الكبيرة فعلياً: كلّ البنود وملفّاتها، وبعدها ما بتنعرض مرّتين
       const [d] = await Promise.all([pg.waitForEvent('download', { timeout: 45000 }), pg.click('.ccs-row[data-code="MIX"] [data-sdl]')]), z = path.join(require('fs').mkdtempSync(path.join(require('os').tmpdir(), 'mix_')), 'k.zip'); await d.saveAs(z);

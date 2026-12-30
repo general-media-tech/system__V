@@ -90,7 +90,7 @@ const audit = async () => ((await H.call('/__dump', undefined, 'GET')).gmt_audit
   console.log('   ', rows.join(' ; '));
   ok(rows[0].startsWith('3|') && /حامل/.test(rows[0]), 'الأكثر طلباً أولاً: حامل ×٣');
   await pg.screenshot({ path: OUT + 'unmet_page.png' });
-  await pg.click('.it [data-done]'); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(800);
+  await pg.click('.it [data-done]'); await pg.waitForTimeout(1200);   /* (b2114) بلا «متأكّد؟»: مكانها زرّ تراجع */
   ok(!(await pg.evaluate(() => document.body.innerText)).includes('حامل ثلاثي'), 'بعد «تمّ توفيره» يختفي من المفتوح');
   await pg.click('[data-c="rs"]'); ok((await pg.evaluate(() => document.querySelector('.it .tm') && document.querySelector('.it .tm').textContent)) && true, 'يظهر في «المعالَجة»');
   await pg.click('[data-c="rs"]');

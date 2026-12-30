@@ -1486,7 +1486,7 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-center.js?v=20261215b2619"></script><script src="old/gmt-voucher.js?v=20261215b2613" defer></script><script src="old/gmt-core.js?v=20261215b2598"></script><script src="old/gmt-custfile.js?v=20261215b2613"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
+      <script src="old/gmt-center.js?v=20261215b2619"></script><script src="old/gmt-voucher.js?v=20261215b2613" defer></script><script src="old/gmt-resv-pos.js?v=20261215b2713" defer></script><script src="old/gmt-core.js?v=20261215b2598"></script><script src="old/gmt-custfile.js?v=20261215b2613"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
   <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
@@ -3184,7 +3184,7 @@ case 4: return [2];
 }
 function sbPost(path, body) {
 return __awaiter(this, void 0, void 0, function () {
-var ks_1, r, data, e_5;
+var ks_1, r, _tx, data, e_5;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3203,9 +3203,18 @@ body: JSON.stringify(body),
 })];
 case 2:
 r = _b.sent();
-return [4, r.json()];
+if ([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530, 544].indexOf(r.status) >= 0)
+return [2, { error: 'Failed to fetch (HTTP ' + r.status + ')', data: null }];
+return [4, r.text()];
 case 3:
-data = _b.sent();
+_tx = _b.sent();
+data = null;
+try {
+data = _tx ? JSON.parse(_tx) : null;
+}
+catch (_) {
+return [2, { error: r.ok ? 'Failed to fetch (ردّ ناقص)' : "HTTP ".concat(r.status), data: null }];
+}
 if (!r.ok)
 return [2, { error: (data === null || data === void 0 ? void 0 : data.message) || (data === null || data === void 0 ? void 0 : data.error) || "HTTP ".concat(r.status), data: null }];
 return [2, { data: Array.isArray(data) ? data : [data], error: null }];
@@ -13790,6 +13799,8 @@ updateFab();
 }
 function syncCartTotal() {
 var _b;
+if (window.GMTResvPos)
+GMTResvPos.paint(cart, { center: centerOn() });
 var _ct = computeOrderLinkedTotal();
 var t = _ct.finalTotal;
 var el = document.getElementById('cartTotal');
@@ -17173,7 +17184,7 @@ function posBtnGuide() {
 if (window.GMTBtnGuide)
 return GMTBtnGuide.open();
 var s = document.createElement('script');
-s.src = "old/gmt-btnguide.js?v=20261215b2024";
+s.src = "old/gmt-btnguide.js?v=20261215b2728";
 s.onload = function () { return GMTBtnGuide.open(); };
 s.onerror = function () { return showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); };
 document.head.appendChild(s);

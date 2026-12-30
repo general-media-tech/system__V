@@ -31,6 +31,7 @@ const meta = (h, k) => (new RegExp('<meta (?:property|name)="' + k + '" content=
   let { browser, pg, errs } = await H.open('p/' + sid.replace(/[^A-Za-z0-9_-]/g, '_') + '.html?s=1', { init: H.STAFF_INIT, w: 390, h: 800, wait: 2500 });
   ok(/store\.html$/.test(new URL(pg.url()).pathname) && decodeURIComponent(new URL(pg.url()).hash) === '#product=' + sid, 'فتح p/… ⇐ بيحوّل فوراً للمتجر على المنتج: ' + pg.url().replace(/^.*\//, ''));
   await pg.waitForTimeout(3500);
+  await pg.evaluate(() => gmtShareIndex()); await pg.waitForFunction(() => _shareIds, null, { timeout: 20000 });   /* القائمة بتنزل بعد 9 ثواني (seq 3170) */
   const u = await pg.evaluate(s => [gmtProductShareUrl(s), gmtProductShareUrl('مو_موجود_99')], sid);
   ok(/\/p\/[A-Za-z0-9_-]+\.html\?s=1$/.test(u[0]) && /store\.html#product=/.test(u[1]), 'المتجر: منتج إله صفحة ⇐ p/… · منتج جديد بلا صفحة ⇐ الرابط القديم: ' + JSON.stringify(u.map(x => x.replace(/^.*\//, ''))));
   await browser.close();

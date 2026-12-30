@@ -51,7 +51,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ③ عرض المتجر
   const { browser: b2, pg: p2 } = await H.open('store.html', { w: 390, h: 800, wait: 6000, init: '' });
   /* (TASK-B0526 · قرار المالك seq 824 «الجرد مصدر وحيد») القائمة المربوطة تُعرض بسعر الجرد (579.99 بعد ④) — والتقريب نفسه يُختبر على قائمةٍ غير مربوطة بـ550 */
-  await H.call('/rest/v1/gmt_store?id=eq.1', { products: [{ id: 'p_cam', name: 'كاميرا', price: 550, inv_id: A.id }, { id: 'p_free', name: 'غير مربوط', price: 550 }] }, 'PATCH');
+  await H.call('/rest/v1/gmt_store?id=eq.1', { updated_at: new Date().toISOString(), products: [{ id: 'p_cam', name: 'كاميرا', price: 550, inv_id: A.id }, { id: 'p_free', name: 'غير مربوط', price: 550 }] }, 'PATCH');
   await p2.reload(); await sleep(6000);
   const shown = await p2.evaluate(() => Object.fromEntries((typeof store !== 'undefined' && store.products || []).map(p => [p.id, p.price])));
   const cardTxt = await p2.evaluate(() => document.body.innerText);

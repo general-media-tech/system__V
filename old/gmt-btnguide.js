@@ -13,7 +13,7 @@ var S = [
 ] },
 { k: 'menu', t: 'القائمة ☰', w: 'اكبس ☰ فوق', open: 'menu', L: [
 ['صفحتي', '', '#pos-home-btn'],
-['إنشاء كفالة', 'شهادة كفالة للزبون على كاميرا أو عدسة.', M + '[onclick*="openGuaranteeSystem"]'],
+['استلام صيانة', '', '#pos-repair-in'], ['إنشاء كفالة', 'شهادة كفالة للزبون على كاميرا أو عدسة.', M + '[onclick*="openGuaranteeSystem"]'],
 ['الأوردرات', 'طلبات الشحن والمتجر: شو لازم يتجهّز، شو انشحن، وشو ناطر تحصيل.', '#orders-link'],
 ['استقبال سلّة جهاز', '', M + '[onclick*="GMTBasketRecv"]'], ['زبائني', '', '#gmt-mycust-menu'], ['أماكن الوصول', 'مكاتب شركات الشحن وأرقامها بكلّ مدينة', '#pos-offices-link'], ['عرض سعر', '', '#pos-quotes-link'], ['زبون طلب شي ما عنّا', '', '#pos-wanted-link'],
 ['ملف الفاتورة', '', '#gmt-invoice-profile-menu'], ['طباعة باركود', '', M + '[onclick*="openBarcodeModal"]'],

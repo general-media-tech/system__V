@@ -15,7 +15,7 @@
   function hit(d, text) { var hay = latin(d.name).replace(/(\d)[^a-z0-9\u0600-\u06ff]+(?=\d)/g, '$1|').replace(/[^a-z0-9\u0600-\u06ff|]/g, ''), T = latin(text).split(/[^a-z0-9\u0600-\u06ff]+/).filter(Boolean); return T.every(function (t) { return hay.indexOf(t) >= 0; }); }
   function css() {
     if (document.getElementById('gmt-fit-css')) return; var s = document.createElement('style'); s.id = 'gmt-fit-css';
-    s.textContent = 'html.gmt-fit-open .modal-overlay{z-index:9450}#gmt-fit{position:fixed;inset:0;z-index:9400;background:#f8fafc;overflow:auto;direction:rtl;color:#0f1219;font-family:inherit;-webkit-overflow-scrolling:touch}' +
+    s.textContent = 'html.gmt-fit-open .modal-overlay{z-index:9450}#gmt-fit{background:#f8fafc;overflow:auto;direction:rtl;color:#0f1219;font-family:inherit;-webkit-overflow-scrolling:touch}' +
       '#gmt-fit *{box-sizing:border-box}#gmt-fit [hidden]{display:none!important}.fit-top{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e5e7eb;padding:10px 12px}.fit-w{max-width:1100px;margin:0 auto}' +
       '.fit-h{display:flex;align-items:center;gap:8px}.fit-h h2{margin:0;flex:1;font-size:16px;font-weight:900}.fit-b{min-height:44px;min-width:44px;border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:0 14px;font:800 13px inherit;font-family:inherit;color:inherit;cursor:pointer}' +
       '.fit-red{background:#D5001C;border-color:#D5001C;color:#fff}.fit-in{width:100%;margin-top:8px;min-height:46px;border:1.5px solid #e2e8f0;border-radius:12px;padding:0 14px;font:600 16px inherit;font-family:inherit;background:#fff;color:inherit}' +
@@ -116,7 +116,8 @@
     css(); if (ROWS !== o.rows || !DEVS) { ROWS = o.rows; SP = {}; (o.products || []).forEach(function (p) { SP[String(p.id)] = p; }); DEVS = devs(); }
     key = k;
     if (fresh) {
-      el = document.createElement('div'); el.id = 'gmt-fit'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'ما يناسب جهازك');
+      el = document.createElement('div'); el.id = 'gmt-fit'; g.GMTUI.cover(el, 'z-index:9400').removeAttribute('data-gmt-modal');   /* الرجوع بإيد الصفحة نفسها (#fit)، مو gmt-back */
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'ما يناسب جهازك');
       el.innerHTML = '<div class="fit-top"><div class="fit-w"><div class="fit-h"><h2>ما يناسب جهازك</h2><button type="button" class="fit-b" data-fit-x aria-label="إغلاق">✕</button></div><input class="fit-in" type="search" autocomplete="off" placeholder="اكتب اسم الكاميرا أو الطائرة: R50، Avata 2" aria-label="اسم الجهاز أو المنتج"></div></div><div class="fit-body"><div class="fit-w"></div></div>';
       document.body.appendChild(el); document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('gmt-fit-open');
       pushed = !/^#fit/.test(location.hash); setHash(pushed);
