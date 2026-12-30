@@ -1,6 +1,6 @@
 /* ADMIN-Y15 — الموظّف وبطاقة الزبون: رابط التفعيل · ضاع الموبايل · مسح رمز الزبون والخصم · شارة الأوردر · المرتجع · الدفعة المقدّمة (بلا قاعدة) */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..', '..');
+const root = (process.env.ROOT || path.join(__dirname, '..', '..'));
 let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? '  ✔ ' : '  ✘ FAIL ') + m); };
 (async () => {
   const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 390, height: 780 } }), errs = [], calls = []; pg.on('pageerror', e => errs.push(e.message));
@@ -9,7 +9,7 @@ let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? 
   await pg.route('http://t.local/**', r => { const p = new URL(r.request().url()).pathname, fn = p.split('/').pop();
     if (p === '/') return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html dir="rtl"><meta charset="utf-8"><body><input id="custName"><input id="custPhone"><div id="o"></div></body></html>' });
     if (R[fn]) { calls.push([fn, JSON.parse(r.request().postData() || '{}')]); return r.fulfill({ contentType: 'application/json', body: JSON.stringify(R[fn]) }); }
-    const f = path.join(root, p); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
+    const f = process.env.OVR && p === '/gmt-voucher.js' ? process.env.OVR : path.join(root, p); return fs.existsSync(f) && fs.statSync(f).isFile() ? r.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
   await pg.goto('http://t.local/');
   await pg.evaluate(() => { window.GMT_DB = { MAIN: { url: 'http://t.local', key: 'k' } }; window.showToast = () => {}; window.wa = []; });
   for (const f of ['gmt-ask.js', 'gmt-modal.js', 'gmt-prepaid.js', 'gmt-voucher.js']) await pg.addScriptTag({ url: 'http://t.local/' + f });
@@ -47,6 +47,23 @@ let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) bad++; console.log((c ? 
   await pg.waitForFunction(() => !document.querySelector('.gmtask-ov'));
   const rq = pg.evaluate(([i]) => GMTVoucher.refundPlan({ inv: i, cashBack: 60, offer: false }).catch(e => ({ err: e.message })), [inv]); await press('حسناً'); const r2 = await rq;
   ok(r2 && r2.restore === 0 && r2.cashOut === 0, 'الأوردر رجع من قبل ⇒ ما بينعطى مرّتين');
+  /* NFC (قارئ وهمي): كتابة ⇐ تأكّد ⇐ قفل · وقراءة بالنقطة */
+  await pg.evaluate(() => { document.querySelectorAll('.gmtask-ov').forEach(x => x.remove()); window.tag = { url: '', lock: false, fail: '', auto: 1 };
+    const wait = s => new Promise((ok, no) => { const t = setInterval(() => { if (s && s.aborted) { clearInterval(t); no(new DOMException('a', 'AbortError')); } else if (tag.near) { clearInterval(t); tag.near = 0; ok(); } }, 20); });
+    window.NDEFReader = class { async write(m, o) { await wait(o.signal); if (tag.fail) throw new DOMException('x', tag.fail); tag.url = m.records[0].data; }
+      async scan(o) { wait(o.signal).then(() => this.onreading({ message: { records: [{ data: new TextEncoder().encode(tag.swap || tag.url) }] } })).catch(() => {}); }
+      async makeReadOnly(o) { await wait(o.signal); tag.lock = true; } }; });
+  const tap = async () => { await pg.waitForFunction(() => /قرّب/.test(([...document.querySelectorAll('.gmtask-ov')].pop() || {}).textContent || '')); await pg.evaluate(() => { tag.near = 1; }); await pg.waitForTimeout(350); };
+  const openCard = async () => { await pg.evaluate(() => { document.querySelectorAll('.gmtask-ov').forEach(x => x.remove()); const m = document.getElementById('gmt-voucher-card'); if (m) m.remove(); GMTVoucher.show({ code: 'V-K7M2QP', name: 'أحمد', phone: '0933000000', amount: 60, balance: 60 }); }); await pg.waitForSelector('#gmt-voucher-card [data-vc="nfc"]'); await pg.click('#gmt-voucher-card [data-vc="nfc"]'); };
+  await openCard(); await tap(); await tap(); ok(/جاهزة/.test(await pg.textContent('.gmtask-ov')), 'NFC: انكتبت وانقرت وتأكّدنا منها'); await press('اقفلها'); await tap();
+  const tg = await pg.evaluate(() => ({ ...tag, id: GMTCard.idOf(tag.url), txt: ([...document.querySelectorAll('.gmtask-ov')].pop() || {}).textContent })); ok(tg.lock && tg.id === 'V-K7M2QP' && !/k=/.test(tg.url) && /انقفلت/.test(tg.txt), 'وعليها رابط البطاقة بس (بلا مفتاح)، وانقفلت: ' + tg.url.slice(-24)); await press('حسناً');
+  await pg.evaluate(() => { tag.swap = 'https://x/'; }); await openCard(); await tap(); await tap(); ok(/ما طلع نفس بطاقة/.test(await pg.textContent('.gmtask-ov')), 'قرا غير اللي انكتب ⇒ بينبّه'); await press('حسناً');
+  await pg.evaluate(() => { tag.swap = ''; tag.fail = 'NotReadableError'; }); await openCard(); await tap(); ok(/مطفّي/.test(await pg.textContent('.gmtask-ov')), 'NFC مطفّي ⇒ بيقول للموظّف شو يعمل'); await press('حسناً');
+  await openCard(); await press('إلغاء'); await pg.waitForTimeout(250); ok(await pg.evaluate(() => !document.querySelector('.gmtask-ov')), 'إلغاء ⇒ بيرجع بلا كتابة');
+  R.gmt_voucher_find = { ok: true, list: [{ code: 'V-K7M2QP', balance: 60, amount: 60, name: 'أحمد' }] };
+  await pg.evaluate(() => { tag.fail = ''; const m = document.getElementById('gmt-voucher-card'); if (m) m.remove(); window.pk = null; GMTVoucher.pick(100).then(x => { window.pk = x; }); });
+  await pg.waitForSelector('.gmtask-ov'); if (/كيف بدّك/.test(await pg.textContent('.gmtask-ov'))) await press('قرّب بطاقة NFC'); await tap(); await pg.waitForTimeout(500);
+  ok(await pg.evaluate(() => pk && pk.code === 'V-K7M2QP' && !document.querySelector('.gmtask-ov')), 'بالنقطة: تقريب البطاقة بيجيبها، والنافذة بتسكّر لحالها');
   ok(!errs.length, 'بلا أخطاء' + (errs[0] ? ': ' + errs[0] : ''));
   await b.close(); console.log(bad ? `FAILED ${bad}/${n}` : `ALL PASS (${n})`); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message); process.exit(1); });
