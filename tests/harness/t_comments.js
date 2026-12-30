@@ -24,6 +24,27 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   // بعد التذكّر: أوّل محاولة بالعمود الصحيح (بلا طلبات فاشلة)
   const r2 = await s.pg.evaluate(async () => { const calls = []; const orig = _sb.from; _sb.from = (t) => { const o = orig(t); return { select(sel) { calls.push(sel); return o.select(sel); } }; }; _cache.del && _cache.del('comments'); await fetchComments(); return calls; });
   ok(r2.length >= 1 && /comment/.test(r2[0]), 'الطلب التالي يبدأ بالعمود المحفوظ: ' + r2[0]);
+  /* (STO-F117) جدول المتجر الفعليّ: rating إجباريّ وما في phone ⇒ الإرسال بينحفظ، والرقم ما بينكتب بنصّ علنيّ */
+  const run = (fail) => s.pg.evaluate(async fail => {
+    const rows = [], calls = [];
+    _sb.from = () => ({
+      select() { return { order: async () => ({ data: rows.slice(), error: null }) }; },
+      async insert(a) { const r = a[0]; calls.push(Object.keys(r).join(',')); if (fail) return { error: { message: 'network' } };
+        if ('phone' in r) return { error: { code: 'PGRST204', message: "Could not find the 'phone' column of 'gmt_comments'" } };
+        if (r.rating == null) return { error: { code: '23502', message: 'null value in column "rating"' } };
+        rows.push(r); return { error: null }; }
+    });
+    window.fetch = async () => new Response('{}');
+    const set = (id, v) => { let e = document.getElementById(id); if (!e) { e = document.createElement('input'); e.id = id; document.body.appendChild(e); } e.value = v; };
+    set('comm-name', 'خالد'); set('comm-text', 'خدمة ممتازة'); set('comm-phone', '0900000000'); setCommRating(4);
+    await submitNewComment();
+    return { rows, calls, left: document.getElementById('comm-text').value };
+  }, fail);
+  const a = await run(false);
+  ok(a.rows.length === 1 && a.rows[0].rating === 4 && a.calls.length === 1, 'التقييم بينحفظ من أوّل طلب: ' + a.calls.join(' | '));
+  ok(!/0900000000/.test(JSON.stringify(a.rows)) && a.left === '', 'الرقم مو بالنصّ العلنيّ والخانات بتنمسح');
+  const b = await run(true);
+  ok(!b.rows.length && b.left === 'خدمة ممتازة', 'إذا فشل الحفظ بيضلّ النصّ مكتوب');
   console.log('errs:', s.errs.filter(e => !/400|404|Failed|أصول/.test(e)).slice(0, 3));
   await s.browser.close(); console.log(fails ? 'FAILS=' + fails : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })();
