@@ -43,6 +43,8 @@ const one = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return 
 let CATS = [], FULL = null, BYCAT = {};
 const cat = id => CATS.find(c => String(c.id) === String(id));
 const catsOf = p => (Array.isArray(p.category_ids) && p.category_ids.length ? p.category_ids : [p.category_id]).map(cat).filter(c => c && !c.hidden);
+/* (STO-F116) منتج مخفي بالمتجر (كلّ أقسامه مخفية) ⇐ رابطه المباشر بيضلّ شغّال، بس ما بيطلع بالفهرس ولا بخريطة جوجل */
+const isHid = p => (Array.isArray(p.category_ids) && p.category_ids.length ? p.category_ids : [p.category_id]).some(i => (cat(i) || {}).hidden) && !catsOf(p).length;
 function pageHead(name, img, abs, desc, extra) {
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' +
     '<title>' + esc(name) + ' — General Media Tech</title>\n' +
@@ -60,7 +62,7 @@ function rich(p) {
   const about = one(desc.join(' · ') || specs.slice(0, 5).map(r => r.label + ': ' + r.value).join(' · ') || p.name, 155);
   const near = (c ? BYCAT[c.id] || [] : []).filter(x => x.id !== p.id), at = near.findIndex(x => String(x.id) > String(p.id)), rel = near.slice(Math.max(0, at)).concat(near.slice(0, Math.max(0, at))).slice(0, 8);
   const ld = Object.assign({ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: about, image: imgs.length ? imgs : undefined, url: SITE + 'p/' + safe(p.id) + '.html', sku: String(f.barcode || p.id), category: c ? c.name : undefined }, brand ? { brand: { '@type': 'Brand', name: brand } } : {});
-  return { head: '<meta name="description" content="' + esc(about) + '"><script type="application/ld+json" id="ld">' + J(ld) + '</script>',
+  return { head: (isHid(p) ? '<meta name="robots" content="noindex">' : '') + '<meta name="description" content="' + esc(about) + '"><script type="application/ld+json" id="ld">' + J(ld) + '</script>',
     body: (desc.length ? '<section><h2>الوصف</h2>' + desc.slice(0, 14).map(t => '<p>' + esc(t) + '</p>').join('') + '</section>' : '') +
       (specs.length ? '<section><h2>المواصفات</h2><table>' + specs.map(r => '<tr><th>' + esc(r.label) + '</th><td>' + esc(r.value) + '</td></tr>').join('') + '</table></section>' : '') +
       (compat ? '<section><h2>التوافق</h2><p>' + esc(compat) + '</p></section>' : '') +
@@ -92,12 +94,12 @@ function indexPage(prods) {
   const tops = CATS.filter(c => !c.hidden && !c.parent_id), kids = t => CATS.filter(c => !c.hidden && String(c.parent_id) === String(t.id)), seen = new Set();
   const list = c => { const L = BYCAT[c.id] || []; L.forEach(p => seen.add(p.id)); return L.length ? '<ul>' + L.map(p => '<li><a href="' + safe(p.id) + '.html">' + esc(p.name) + '</a></li>').join('') + '</ul>' : ''; };
   const body = tops.map(t => { const own = list(t), k = kids(t).map(c => { const l = list(c); return l ? '<h3 id="c-' + safe(c.id) + '">' + esc(c.name) + '</h3>' + l : ''; }).join(''); return own || k ? '<section><h2 id="c-' + safe(t.id) + '">' + esc(t.name) + '</h2>' + own + k + '</section>' : ''; }).join('\n');
-  const rest = prods.filter(p => !p.__pkg && !seen.has(p.id));
+  const rest = prods.filter(p => !p.__pkg && !seen.has(p.id) && !isHid(p));
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>جميع المنتجات — General Media Tech</title>\n' +
     '<meta name="description" content="جميع منتجات متجر General Media Tech في سورية: كاميرات وعدسات وإضاءة ومايكات وترايبودات ودرونات وملحقاتها، مرتّبةً حسب القسم."><link rel="canonical" href="' + SITE + 'p/index.html"><link rel="stylesheet" href="p.css"></head>\n' +
     '<body><header><a href="../store.html">General Media Tech</a></header><main class="idx"><h1>جميع المنتجات</h1>\n' + body + (rest.length ? '<section><h2>منتجات أخرى</h2><ul>' + rest.map(p => '<li><a href="' + safe(p.id) + '.html">' + esc(p.name) + '</a></li>').join('') + '</ul></section>' : '') + '\n</main></body></html>\n';
 }
-const siteMap = prods => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ['p/index.html'].concat(prods.filter(p => !p.__pkg).map(p => 'p/' + safe(p.id) + '.html')).map(u => '  <url><loc>' + SITE + u + '</loc></url>').join('\n') + '\n</urlset>\n';
+const siteMap = prods => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ['p/index.html'].concat(prods.filter(p => !p.__pkg && !isHid(p)).map(p => 'p/' + safe(p.id) + '.html')).map(u => '  <url><loc>' + SITE + u + '</loc></url>').join('\n') + '\n</urlset>\n';
 /* سجلّ المتجر الكامل (وصف ومواصفات) بنفس المفتاح العامّ اللي بيقرا فيه المتجر. ما انقرا ⇐ الصفحات بتطلع بلا وصف، وبينقال */
 async function loadFull() {
   const W = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, location: { hostname: 'x', pathname: '/', href: 'https://x/' }, document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: () => ({ style: {} }), head: { appendChild() {} } } }; W.window = W;
