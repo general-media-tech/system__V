@@ -361,11 +361,16 @@ def prepare(a, dry):
     sw, wn = open(sw_p, encoding='utf-8').read(), open(wn_p, encoding='utf-8').read()
     if len(sw.encode('utf-8')) < SW_MIN or not cur_version(sw): sys.exit('✘ sw.js غير سليم (%d بايت) — استرجعه من الفرع الحيّ قبل النشر' % len(sw.encode('utf-8')))
     L = lane(); ver, n0 = cur_version(sw); build = next_build(sw, wn, L[1]); old, new = '%sb%d' % (ver, n0), '%sb%d' % (ver, build)
-    # (CRIT-F06) «شو الجديد» بيكبر ~٣٠ بند باليوم ⇒ لمّا يعدّي ٦٠٠ ك.ب بينتقل الأقدم من ٩ أيّام لـgmt-whatsnew-old.js لحاله
-    if not dry and len(wn.encode('utf-8')) > 600 * 1024:
+    # (CRIT-F06 ⇐ SH-Y11) «شو الجديد» بينزل مع كلّ نشرة ⇒ لمّا تعدّي البطاقات الكاملة ٩٠ بيضلّ آخر ٤٠، والشرح القديم بينتقل لـgmt-whatsnew-old.js لحاله
+    if not dry and len(re.findall(r'^    \{ v: \d+,', wn, re.M)) > 90:
         subprocess.run(['python3', 'tools/wn_split.py'], cwd=ROOT, check=True); wn = open(wn_p, encoding='utf-8').read()
     vnum = max([int(x) for x in re.findall(r'\{ v: (\d+),', wn)] or [0]) + 1
     print('٢) النسخة: %s ⇐ %s · بطاقة v=%d' % (old, new, vnum))
+    # (SH-Y11) كلّ نشرة ⇒ كلّ جهاز بينزّل الصفحات اللي بيستعملها من جديد بالخلفية (~١٫٥ م.ب) والنت عند الفروع ضعيف
+    at = re.search(r"\bat: '(\d{4}-\d\d-\d\dT\d\d:\d\d)", wn)
+    if at:
+        gap = (datetime.datetime.utcnow() - datetime.datetime.strptime(at.group(1), '%Y-%m-%dT%H:%M')).total_seconds() / 60
+        if gap < 45 and a.tag != 'إصلاح': print('   💡 آخر نشرة قبل %d دقيقة. كلّ نشرة ~١٫٥ ميغا على كلّ جهاز: إذا مو مستعجلة اجمعها مع اللي بعدها (6ل)' % gap)
     if dry: print('٣) [dry-run] ما بيكتب. البوّابات بتتشغّل على الشجرة الحالية:'); return build
     ch = [f for f in sh('git', '-c', 'core.quotepath=off', 'diff', '--name-only', 'origin/%s...HEAD' % a.live, '--', '*.js', '*.css').stdout.split('\n') if f and not f.startswith('tests/')]
     files = [f for f in sh('git', '-c', 'core.quotepath=off', 'ls-files', '*.html', '*.js').stdout.split('\n') if f and f not in ('gmt-whatsnew.js',) and not f.startswith(('tests/', 'node_modules/', 'old/'))]
