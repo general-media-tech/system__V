@@ -336,6 +336,56 @@
     if (hit[2] && !isAdm()) return '🔒 شاشة «' + hit[1] + '» للإدارة.';
     return '<a href="' + hit[0] + '" style="display:inline-block;margin-top:4px;min-height:44px;line-height:28px;border-radius:11px;padding:8px 16px;font-size:14px;font-weight:800;background:#1f348f;color:#fff;text-decoration:none">افتح «' + hit[1] + '»</a>';
   }
+  /* (BRAIN-Y09 · س3193) دفتر الملاحظات: «ملاحظة: …» · «ذكرني …» · «ملاحظاتي». بالقاعدة بدالّة gmt_note (كلّ واحد بيشوف ملاحظاته)،
+     وما بتنسجّل بسجلّ أسئلة العقل ولا بتروح لأيّ ذكاء خارجي (LAST_SRC = 'private') */
+  async function noteRpc(op, p) {
+    var d = db('MAIN'); if (!d) return null;
+    var r = await global.fetch(d.url + '/rest/v1/rpc/gmt_note', { method: 'POST', headers: { apikey: d.key, Authorization: 'Bearer ' + d.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_op: op, p: p || {} }) });
+    return r.ok ? await r.json() : null;
+  }
+  var NOTE_WHY = '🔒 الدفتر للداخل بحسابه — اطلع من الحساب وادخل من جديد.';
+  function noteAct(body) {   /* «لازم سجل مصروف …» ⇒ زرّ يجهّز العملية */
+    var P = global.GMTBrainOps, b = String(body || '').replace(/^(?:لازم|بدي|بدنا|مشان)\s+/, '');
+    return P && P.isCommand && P.isCommand(b) ? '<button type="button" data-bnote-run="' + esc(b).replace(/"/g, '&quot;') + '" style="margin-inline-start:6px;min-height:36px;border:1.5px solid #1f348f;border-radius:9px;background:#fff;color:#1f348f;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;padding:4px 10px">جهّزها</button>' : '';
+  }
+  function noteList(L) {
+    if (!L.length) return '📒 دفترك فاضي. اكتب «ملاحظة: …» وبحفظها.';
+    return '📒 <b>ملاحظاتك المفتوحة (' + L.length + ')</b>' + L.map(function (x) {
+      var d = new Date(x.at);
+      return '<div data-bnote-row style="border:1px solid #e2e8f0;border-radius:11px;padding:8px 10px;margin-top:7px;overflow-wrap:anywhere">' + esc(x.body) + '<div style="margin-top:5px;font-size:11.5px;color:#64748b">' + (isNaN(d) ? '' : d.getDate() + '/' + (d.getMonth() + 1)) +
+        ' <button type="button" data-bnote-done="' + esc(x.id) + '" style="margin-inline-start:6px;min-height:36px;border:0;border-radius:9px;background:#15803d;color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;padding:4px 12px">✓ خلصت</button>' + noteAct(x.body) + '</div></div>';
+    }).join('');
+  }
+  async function noteQ(text) {
+    var t = String(text || '').replace(/[\u064B-\u0652ـ]/g, '').trim(), n = t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه');
+    var lead = '^(?:(?:يا عقل|عقل|لو سمحت|هلق|رجاء)[\\s،,]+)*';
+    var add = new RegExp(lead + '(?:و)?(?:(?:(?:سجل|اكتب|دون|حط|ضيف|خلي)(?:لي|ها|ي)?\\s+)?(?:عندك\\s+)?ملاحظه(?:\\s+(?:عندك|بالدفتر))?\\s*(?:[:：\\-]|،|\\s)|(?:دون|دونلي)\\s+(?:عندك\\s+)?|ذكرني(?:\\s+(?:انه|اني|ب(?=\\s)))?\\s+)\\s*').exec(n);
+    var list = new RegExp(lead + '(?:(?:شو|ورجيني|اعرض|اعرضلي|افتح|افتحلي|وين|هات)\\s+)?(?:(?:هي|كل)\\s+)?(?:ملاحظاتي|ملاحظاتنا|الملاحظات|دفتر\\s+(?:ال)?ملاحظات(?:ي)?|دفتري)\\s*[؟?]?$').test(n);
+    if (!add && !list) return null;
+    if (add && !list) {
+      var body = t.slice(add[0].length).replace(/^[\s:：،\-]+/, '').trim(); if (!body) return 'شو بدّك أكتب؟ مثلاً: «ملاحظة: رجّع 100 لدرعا».';
+      if (/^(?:على|علي|ع)\s+(?:ال)?(?:فاتوره|فاتورة|اوردر|أوردر|منتج)/.test(body)) return null;   /* ملاحظة على فاتورة/منتج مو للدفتر */
+      await lazy('gmt-brain-ops.js?v=20261215b2562', 'GMTBrainOps');
+      var a = null; try { a = await noteRpc('add', { body: body }); } catch (_) {}
+      if (!a) return '⚠️ ما انحفظت — ما قدرت أوصل للقاعدة. جرّب كمان مرّة.';
+      if (!a.ok) return a.why === 'staff_only' ? NOTE_WHY : '⚠️ ما انحفظت (الملاحظة طويلة أو فاضية).';
+      return '📝 <b>انكتبت بدفترك:</b> ' + esc(body) + noteAct(body) + '<div style="font-size:11.5px;color:#64748b;margin-top:4px">بتشوفها إنت بس · «ملاحظاتي» بتعرضها كلّها (' + (a.list || []).length + ')</div>';
+    }
+    await lazy('gmt-brain-ops.js?v=20261215b2562', 'GMTBrainOps');
+    var r = null; try { r = await noteRpc('list'); } catch (_) {}
+    if (!r) return '⚠️ ما قدرت أقرا الدفتر هلّق.';
+    return r.ok ? noteList(r.list || []) : NOTE_WHY;
+  }
+  if (global.document) global.document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-bnote-done],[data-bnote-run]'); if (!b) return;
+    e.preventDefault();
+    if (b.hasAttribute('data-bnote-run')) { openPanel(b.getAttribute('data-bnote-run')); return; }
+    b.disabled = true;
+    noteRpc('done', { id: b.getAttribute('data-bnote-done') }).then(function (r) {
+      var row = b.closest('[data-bnote-row]');
+      if (r && r.ok && row) { row.style.opacity = '.55'; b.textContent = 'انشطبت ✓'; } else { b.disabled = false; toast('⚠️ ما انشطبت — جرّب كمان مرّة'); }
+    }).catch(function () { b.disabled = false; toast('⚠️ ما انشطبت — جرّب كمان مرّة'); });
+  }, true);
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2257,7 +2307,8 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     return r;
   }
   function brainLog(question, src, ans) {
-    var d = db('MAIN'); if (!d) return;
+    var d = db('MAIN'); if (!d || src === 'private') return;
+    question = noPhone(question); ans = ans == null ? ans : noPhone(ans);
     var by = ''; try { by = (global.GMTRole && GMTRole.name && GMTRole.name()) || ''; } catch (_) {}
     var txt = String(ans == null ? '' : ans).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     if (src === 'llm' && NF_TXT.test(txt)) src = 'nf';
@@ -2334,6 +2385,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
   async function askCore(question) {
     question = forceAI(question);
     var RT = null, slots = null, rr = null, cc = null, byAI = /^__LLM__/.test(question), raw = question.replace(/^__LLM__/, '');   /* raw: «طيب و…» بتفيد المتابعة */
+    if (!byAI) { var nq = await noteQ(raw); if (nq) { LAST_SRC = 'private'; var no = new String(nq); no.__html = true; return no; } }   /* (BRAIN-Y09) قبل أيّ تنضيف للجملة */
     if (/^\s*(?:تقرير فحص|هاي المشاكل المرصودة)/.test(question)) question = '__LLM__' + question;   /* نصّ من النظام نفسه (تقرير الصحّة · الفاحص) مو سؤال عن منتج ⇐ للذكاء دغري */
     /* (مراجعة سجلّ العقل 16 ك1: «طيب. كم r100 عنا؟» راح للذكاء ⇐ «ما لقيت») حشو بأوّل الجملة ما بيغيّر المعنى */
     if (!/^__LLM__/.test(question)) question = normQ(question);
@@ -2344,7 +2396,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { LAST_SRC = 'local'; return asHtml(await sysErrorsAnswer()); } catch (_) {}
     }
     if (!/^__LLM__/.test(question)) {
-      try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'local'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
+      try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'private'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
       try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
       try { var bz = await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
@@ -2510,6 +2562,8 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
       '• أقترح تطويرات<br><br>' +
       (nErr ? '<span style="color:#b91c1c">⚠️ رصدت <b>' + nErr + '</b> خطأ بهالجلسة — اسألني عنهم.</span>'
             : '<span style="color:#15803d">✅ ما في أخطاء مرصودة بهالصفحة.</span>') + '<br><span data-syserr style="font-size:12px;color:#526077">📡 جارٍ فحص أخطاء النظام كلّه…</span>');
+    /* (BRAIN-Y09) «بيرجعلك فيها» — تذكير بالملاحظات المفتوحة */
+    if (!preset) noteRpc('list').then(function (r) { var k = r && r.ok && (r.list || []).length; if (k) add('bot', '📒 عندك <b>' + k + '</b> ' + (k > 10 ? 'ملاحظة مفتوحة' : k > 1 ? 'ملاحظات مفتوحة' : 'ملاحظة مفتوحة') + ' — اكتب «ملاحظاتي».'); }).catch(function () {});
     /* (B1593) سطر أخطاء النظام كلّه (مو بس هالصفحة) */
     ensureSysErr().then(function () { return global.GMTSysErr ? GMTSysErr.load(7) : null; }).then(function (G) {
       var sp = log.querySelector('[data-syserr]'); if (!sp) return;
@@ -2624,7 +2678,7 @@ b.type = 'button';
         var a = await ask(q);
         if (a && a.__q != null) lastQ = a.__q;   /* (BRAIN-F02) «ابحث» ⇐ زرّ الذكاء والسجلّ على السؤال الأصلي مو على الكلمة */
         t.querySelector('div').innerHTML = (a && a.__html) ? String(a) : fmt(a);
-        if (LAST_SRC && LAST_SRC !== 'llm' && lastQ) t.querySelector('div').insertAdjacentHTML('beforeend', '<div style="margin-top:6px"><button type="button" data-ga-act="llm" data-q="' + esc(lastQ).replace(/"/g, '&quot;') + '" style="border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✨ جاوب بالذكاء (بيستهلك رصيد)</button></div>');
+        if (LAST_SRC && LAST_SRC !== 'llm' && LAST_SRC !== 'private' && lastQ) t.querySelector('div').insertAdjacentHTML('beforeend', '<div style="margin-top:6px"><button type="button" data-ga-act="llm" data-q="' + esc(lastQ).replace(/"/g, '&quot;') + '" style="border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer">✨ جاوب بالذكاء (بيستهلك رصيد)</button></div>');
         brainLog(a && a.__q || q, LAST_SRC || 'local', a);
       } catch (e) {
         brainLog(q, 'err', e && e.message);
