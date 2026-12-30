@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نسخة تجربة — GMT</title>
+<link rel="icon" href="../gmt-icon-192.png">
+<style>
+@font-face{font-family:Cairo;font-weight:200 1000;font-display:swap;src:url(../lib/fonts/Cairo-var-arabic.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+*{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:#0f1219;font:16px/1.8 Cairo,Tahoma,sans-serif}main{max-width:640px;margin:0 auto;padding:24px 16px 48px}h1{font-size:26px;margin:0 0 4px}
+.c{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:18px;margin-top:14px}.c h2{font-size:19px;margin:0 0 6px}.m{color:#5b6472;font-size:14px}.c p{margin:0 0 10px;white-space:pre-line}
+a.b,button{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:#D5001C;color:#fff;font:800 16px Cairo,Tahoma,sans-serif;text-decoration:none;cursor:pointer}a.w,button.w{background:#fff;color:#0f1219;border:1.5px solid #cbd5e1}:focus-visible{outline:3px solid #0f1219;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>نسخة تجربة</h1>
+<div class="m">بتشوف التعديل على بياناتك الحقيقية قبل ما يطلع للموظّفين. ما بينحفظ منها شي.</div>
+<div id="o" aria-live="polite"><div class="c">عم جهّز التجربة…</div></div>
+</main>
+<script>
+(async function () {
+  var o = document.getElementById('o'), esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  var show = function (h) { o.innerHTML = h; };
+  try {
+    var r = await fetch('manifest.json?t=' + Date.now(), { cache: 'no-store' }), M = r.ok ? await r.json() : null;
+    var S = navigator.serviceWorker;
+    if (!M || !M.files || !M.files.length) { if (S) { var old = await S.getRegistration('./'); if (old && /\/try\/sw\.js/.test((old.active || old.installing || old.waiting || {}).scriptURL || '')) await old.unregister(); } return show('<div class="c"><h2>ما في تجربة مفتوحة هلّق</h2><p>لمّا يكون في تعديل بدّه نظرتك بتلاقيه هون.</p><a class="b w" href="../home.html">الرئيسية</a></div>'); }
+    if (!S) return show('<div class="c"><h2>هالمتصفّح ما بيفتح نسخة التجربة</h2><p>افتح الرابط من كروم أو سفاري، ومو من نافذة خاصّة.</p></div>');
+    var reg = await S.register('sw.js', { scope: './', updateViaCache: 'none' }), t = Date.now();
+    while (!(reg.active && S.controller && /\/try\/sw\.js/.test(S.controller.scriptURL)) && Date.now() - t < 9000) await new Promise(function (f) { setTimeout(f, 150); });
+    if (!reg.active) throw new Error('sw');
+    show('<div class="c"><h2>' + esc(M.title) + '</h2><p>' + esc(M.note) + '</p><div class="m">' + esc(M.by) + ' · ' + new Date(M.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) + '</div>' +
+      (M.pages || []).map(function (p) { return '<a class="b" href="' + esc(p.u) + '">' + esc(p.t) + '</a>'; }).join('') + '</div><div class="c"><p>عجبك؟ اكتب للجلسة «انشر». بدّك تعديل؟ اكتبه متل ما هو.</p><a class="b w" href="../home.html">الرئيسية العادية</a></div>');
+  } catch (e) { show('<div class="c" role="alert"><h2>ما فتحت نسخة التجربة</h2><p>تأكّد من النت وجرّب من جديد.</p><button type="button" onclick="location.reload()">جرّب من جديد</button></div>'); }
+})();
+</script>
+</body>
+</html>
