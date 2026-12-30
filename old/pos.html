@@ -1514,7 +1514,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-scan.js?v=20261215b2468" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b2607" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b2647" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b2121" defer></script>
   <script src="old/gmt-auth.js?v=20261215b2091"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1537,7 +1537,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-basketrecv.js?v=20261215b2239" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b2469"></script>
 <script src="old/gmt-quotes.js?v=20261215b1047"></script>
-<script src="old/gmt-serial.js?v=20261215b878"></script>
+<script src="old/gmt-serial.js?v=20261215b2647"></script>
 <script src="old/gmt-warranty-auto.js?v=20261215b785" defer></script>
 <!-- (POS-D09q) نواة الماسح الموحد -->
 <script src="old/gmt-offline-ops.js?v=20261215b1996"></script><!-- (POS-F53) مصروف · تحويل · مرتجع بلا إنترنت -->
@@ -4279,7 +4279,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2607"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2647"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6717,7 +6717,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2607";
+s.src = "old/gmt-invsearch.js?v=20261215b2647";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8569,7 +8569,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b2607";
+sc.src = "old/gmt-custody.js?v=20261215b2647";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -14152,7 +14152,7 @@ return " <button type=\"button\" data-serial-chip=\"".concat(escH(key), "\" oncl
 function posSerialLine(item) {
 if (item.prod._is_offer)
 return posOfferSerialUnits(item).filter(function (u) { return u.serials.length; }).map(function (u) { return '<div style="font-size:10px;color:#475569">' + escH(u.prod.name) + '</div>' + posSerialLine({ prod: {}, serials: u.serials }); }).join('');
-var a = (item.serials || []).map(function (x) { return x.code; });
+var a = (item.serials || []).map(function (x) { return x.code + (x.rc ? ' (ريموت ' + x.rc + ')' : ''); });
 if (!a.length)
 return '';
 return '<div style="font-size:10px;color:#475569;direction:ltr;text-align:right">SN: ' + a.map(escH).join(' · ') + '</div>';
@@ -14209,7 +14209,7 @@ case 6: return [2, { ok: true }];
 }
 function posSerialAccept(pid, raw) {
 return __awaiter(this, void 0, void 0, function () {
-var it, req, r, c, t, p0, k, x, chk;
+var it, req, r, c, t, p0, k, x, chk, ent;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -14249,13 +14249,53 @@ case 5:
 chk = _b.sent();
 if (!chk.ok)
 return [2, chk];
-it.serials = (it.serials || []).concat([{ code: x.code, kind: x.kind }]);
+ent = { code: x.code, kind: x.kind };
+it.serials = (it.serials || []).concat([ent]);
+if (!(GMTSerial.hasRemote && GMTSerial.hasRemote(it.prod))) return [3, 7];
+return [4, posRemoteAsk(it, ent)];
+case 6:
+_b.sent();
+_b.label = 7;
+case 7:
 try {
 renderCart();
 liveUpdateInvoice();
 }
 catch (_) { }
 return [2, { ok: true, code: x.code }];
+}
+});
+});
+}
+function posRemoteAsk(it, ent) {
+return __awaiter(this, void 0, void 0, function () {
+var v, o;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+if (!window.GMTAsk)
+return [2];
+return [4, GMTAsk.form('هالدرون معها ريموت. امسح رقم الريموت أو اكتبه.', { title: 'رقم الريموت', okText: 'احفظ الرقم', cancelText: 'بلا رقم', fields: [{ k: 'rc', label: 'رقم الريموت (S/N)', value: ent.rc || '', attrs: { dir: 'ltr', autocomplete: 'off' } }],
+submit: function (x) {
+var r = GMTSerial.parse(x.rc), t = r.candidates.length === 1 ? r.candidates[0].code : GMTSerial.norm(x.rc);
+if (!t)
+return true;
+if (r.candidates.length > 1 || !/^[A-Z0-9]{5,40}$/.test(t))
+return { error: 'هالرقم مو واضح. اكتب رقم الريموت لحاله', field: 'rc' };
+if (t === ent.code)
+return { error: 'هاد رقم الدرون نفسها. امسح الرقم اللي على الريموت', field: 'rc' };
+if (t === GMTSerial.norm((it.prod || {}).barcode || ''))
+return { error: 'هاد باركود المنتج مو رقم الريموت', field: 'rc' };
+if (Object.values(cart).flatMap(posSerialUnits).some(function (u) { return (u.serials || []).some(function (z) { return z !== ent && (z.code === t || z.rc === t); }); }))
+return { error: 'هالرقم مسجّل على قطعة تانية بالفاتورة', field: 'rc' };
+return { result: { rc: t } };
+} })];
+case 1:
+v = _b.sent();
+o = v && (v.result || v);
+if (o && o.rc)
+ent.rc = GMTSerial.norm(o.rc);
+return [2];
 }
 });
 });
@@ -14283,7 +14323,7 @@ var count = done
 ? '<div style="font-size:12px;font-weight:900;margin-bottom:4px;color:#15803d">✅ اكتملت الأرقام</div>'
 : "<div style=\"font-size:12px;font-weight:900;margin-bottom:4px\">\u0627\u0644\u0645\u064F\u062F\u062E\u064E\u0644 ".concat(a.length, "/").concat(qty, " \u00B7 \u0627\u0644\u0645\u062A\u0628\u0642\u064A <b>").concat(Math.max(0, qty - a.length), "</b></div>");
 var undo = "<button type=\"button\" data-ps-undo title=\"\u062A\u0631\u0627\u062C\u0639 \u0639\u0646 \u0622\u062E\u0631 \u0642\u0631\u0627\u0621\u0629\" style=\"display:".concat(a.length ? 'inline-flex' : 'none', ";align-items:center;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:8px;padding:4px 9px;margin:0 0 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:800\">\u21A9\uFE0F \u062A\u0631\u0627\u062C\u0639 \u0622\u062E\u0631 \u0642\u0631\u0627\u0621\u0629</button>");
-document.getElementById('ps-list').innerHTML = undo + count + a.map(function (x, i) { return "<div style=\"display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0;font-size:13px\"><span style=\"flex:1;direction:ltr;text-align:right;font-weight:800\">".concat(escH(x.code), "</span><span style=\"font-size:10.5px;color:#64748b\">").concat(x.kind === 'imei' ? 'IMEI' : 'S/N', "</span><button data-ps-del=\"").concat(i, "\" style=\"border:0;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:2px 8px;cursor:pointer\">\u062D\u0630\u0641</button></div>"); }).join('');
+document.getElementById('ps-list').innerHTML = undo + count + a.map(function (x, i) { return "<div style=\"display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0;font-size:13px\"><span style=\"flex:1;direction:ltr;text-align:right;font-weight:800\">".concat(escH(x.code)).concat(x.rc ? "<br><small data-ps-rc>\u0631\u064A\u0645\u0648\u062A: ".concat(escH(x.rc), "</small>") : '', "</span><span style=\"font-size:10.5px;color:#64748b\">").concat(x.kind === 'imei' ? 'IMEI' : 'S/N', "</span><button data-ps-del=\"").concat(i, "\" style=\"border:0;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:2px 8px;cursor:pointer\">\u062D\u0630\u0641</button></div>"); }).join('');
 };
 var msg = function (t, okk, color) { var m = document.getElementById('ps-msg'); m.textContent = t; m.style.color = color || (okk ? '#15803d' : '#b91c1c'); };
 var inp = document.getElementById('ps-in');
@@ -14383,7 +14423,7 @@ setTimeout(function () { return inp.focus(); }, 50);
 }
 function posSerialRegister(items, inv) {
 return __awaiter(this, void 0, void 0, function () {
-var H, now, by, items_3, items_3_1, i, _b, _d, s, ev, g, ex, _f, row, r, _h, e_65_1, e_66_1;
+var H, now, by, items_3, items_3_1, i, _b, _d, s, ev, g, ex, _f, row, old, r, _h, e_65_1, e_66_1;
 var e_66, _j, e_65, _o;
 return __generator(this, function (_s) {
 switch (_s.label) {
@@ -14406,7 +14446,7 @@ case 4:
 if (!!_d.done) return [3, 14];
 s = _d.value;
 ev = { at: now, ev: 'sold', by: by, ref: inv.inv_number };
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials?code=eq.").concat(encodeURIComponent(s.code), "&status=neq.void&select=id,history&limit=1"), { headers: sbHeaders() }, 6000)];
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials?code=eq.").concat(encodeURIComponent(s.code), "&status=neq.void&select=id,history,notes&limit=1"), { headers: sbHeaders() }, 6000)];
 case 5:
 g = _s.sent();
 if (!g.ok) return [3, 7];
@@ -14420,6 +14460,10 @@ _s.label = 8;
 case 8:
 ex = _f;
 row = { status: 'sold', kind: s.kind, product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, sale_invoice_id: String(inv.invoice_id), sale_inv_number: inv.inv_number, customer_name: inv.customer_name || null, customer_phone: inv.customer_phone || null, sold_at: now };
+if (s.rc) {
+old = String((ex && ex.notes) || '');
+row.notes = old.includes(s.rc) ? old : (old ? old + ' · ' : '') + 'رقم الريموت: ' + s.rc;
+}
 if (!ex) return [3, 10];
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/gmt_serials?id=eq.").concat(ex.id), { method: 'PATCH', headers: __assign(__assign({}, H), { Prefer: 'return=minimal' }), body: JSON.stringify(__assign(__assign({}, row), { history: (Array.isArray(ex.history) ? ex.history : []).concat([ev]) })) }, 8000)];
 case 9:
@@ -15852,7 +15896,7 @@ _cl0_1 = commissionLines(items.map(function (i, k) { return ({ p: _effPrice_1(i)
 _itemRows = items.flatMap(function (i) {
 var comps = offerComponents(i);
 if (comps) {
-return comps.map(function (c) { return (__assign({ product_id: c.prod.id, product_name: c.prod.name + ' (ضمن «' + i.prod.name + '»)', branch_key: branch.key, qty: c.qty, unit_price: c.unit, actual_price: c.unit, sale_price: c.unit, wholesale_price: Number(c.prod.wholesale_price) || 0, purchase_price: Number(c.prod.cost_price) || 0, cost_price: Number(c.prod.cost_price) || 0, commission: 0, total: c.line, bundle_of: String(i.prod.name) }, (c.serials.length ? { serials: c.serials.map(function (x) { return ({ code: x.code, kind: x.kind }); }) } : {}))); });
+return comps.map(function (c) { return (__assign({ product_id: c.prod.id, product_name: c.prod.name + ' (ضمن «' + i.prod.name + '»)', branch_key: branch.key, qty: c.qty, unit_price: c.unit, actual_price: c.unit, sale_price: c.unit, wholesale_price: Number(c.prod.wholesale_price) || 0, purchase_price: Number(c.prod.cost_price) || 0, cost_price: Number(c.prod.cost_price) || 0, commission: 0, total: c.line, bundle_of: String(i.prod.name) }, (c.serials.length ? { serials: c.serials.map(function (x) { return (__assign({ code: x.code, kind: x.kind }, (x.rc ? { rc: x.rc } : {}))); }) } : {}))); });
 }
 if (i.prod._is_offer)
 _unknownOffers_1.push(i.prod.name);
@@ -15860,7 +15904,7 @@ return [(function () {
 var ws = _cw_1 ? _cw_1[items.indexOf(i)] : Number(i.prod.wholesale_price) || 0;
 var nc = Number(i.prod.net_cost) || 0;
 var commUnit = (ws > 0 && !_noCommItems_1 && !(currentUser && currentUser.acting_admin)) ? _cl0_1[items.indexOf(i)] / (Number(i.qty) || 1) : 0;
-return __assign({ product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, qty: i.qty, unit_price: i.price, actual_price: i.price, sale_price: i.price, wholesale_price: ws, purchase_price: Number(i.prod.cost_price) || null, cost_price: Number(i.prod.cost_price) || null, commission: parseFloat(commUnit.toFixed(4)), total: round2(i.price * i.qty) }, ((i.serials && i.serials.length) ? { serials: i.serials.map(function (x) { return ({ code: x.code, kind: x.kind }); }) } : {}));
+return __assign({ product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, qty: i.qty, unit_price: i.price, actual_price: i.price, sale_price: i.price, wholesale_price: ws, purchase_price: Number(i.prod.cost_price) || null, cost_price: Number(i.prod.cost_price) || null, commission: parseFloat(commUnit.toFixed(4)), total: round2(i.price * i.qty) }, ((i.serials && i.serials.length) ? { serials: i.serials.map(function (x) { return (__assign({ code: x.code, kind: x.kind }, (x.rc ? { rc: x.rc } : {}))); }) } : {}));
 })()];
 });
 _orderLinked0 = !!(_orderMode === 'existing' && _selectedOrder) || !!(_orderMode === 'new');
