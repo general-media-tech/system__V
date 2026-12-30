@@ -4585,7 +4585,7 @@ function _expUSD(e) { return e.currency === 'usd' ? Number(e.amount) || 0 : (Num
 function _expByMonthHtml(list) {
   const groups = {};
   list.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))).forEach(e => {
-    const k = String(e.created_at || '').slice(0, 7) || '—'; (groups[k] = groups[k] || []).push(e);
+    const k = __ymLocal(e.created_at) || '—'; (groups[k] = groups[k] || []).push(e);
   });
   return Object.keys(groups).sort().reverse().map(k => {
     const g = groups[k], tot = g.reduce((s, e) => s + _expUSD(e), 0);
@@ -7847,7 +7847,7 @@ function renderAccounting() {
   const _m = (n) => { const v = Number(n) || 0; return (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2) + '$'; };
   const _row = (label, v, sign, always) => (always || Math.abs(Number(v) || 0) > 0.004)
     ? `<div style="display:flex;justify-content:space-between;gap:10px;opacity:${Math.abs(Number(v) || 0) > 0.004 ? 1 : .55};"><span>${sign} ${label}</span><span dir="ltr">${_m(v)}</span></div>` : '';
-  const _lastInvDate = allInvoices.map(i => String(i.created_at || '').slice(0, 10)).filter(Boolean).sort().pop() || '';
+  const _lastInvDate = allInvoices.map(i => GMTLedger.localYMD(i.created_at)).filter(Boolean).sort().pop() || '';
 
   // ── قائمة الأشهر المتاحة للفلترة ──
   const allDates = [
