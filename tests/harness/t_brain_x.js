@@ -4,6 +4,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
 const SRC = fs.readFileSync(path.join(__dirname, '../../gmt-brain.js'), 'utf8');
 (async () => {
   await H.seed();
+  /* (BRAIN-F50) بذرة seed بتحطّ «كاميرا تجربة» بمجموعة «إضاءة» — وهلّق العقل بيقرا «إضاءة» صحّ (قبل كانت الهمزة تمنعها) ⇒ منردّها لمجموعتها حتى الفحص يضلّ على ضواين بس */
+  await H.call('/rest/v1/products?group_name=eq.' + encodeURIComponent('إضاءة'), { group_name: 'كاميرات' }, 'PATCH');
   await H.call('/rest/v1/products', [{ name: 'Canon EOS 250D Kit', barcode: 'C250', price: 600, group_name: 'كاميرات', haleb: 2 }, { name: 'كفر Canon 250D', barcode: 'C250C', price: 20, group_name: 'كفرات', haleb: 1 },
     { name: 'LED Panel 300', barcode: 'E1', price: 120, group_name: 'بانيل ليد', haleb: 1 }, { name: 'LED Panel 500', barcode: 'E2', price: 200, group_name: 'بانيل ليد', haleb: 0 }]);
   await H.call('/rest/v1/gmt_eu_parcels', [{ title: 'DJI Neo Test', carrier: 'dpd', tracking: '99999990001', status: 'pickup', bought_at: '2026-12-15', status_note: 'جاهز للاستلام', eur_price: 777 }]);

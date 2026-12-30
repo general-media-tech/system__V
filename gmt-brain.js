@@ -156,8 +156,8 @@
   }
   /* (TASK-B0546) ترشيح بالنوع + مجال السعر: أسماء منتجاتنا إنجليزية غالباً ومجموعاتها عربية («بانيل ليد» · «هيد لايت ورؤوس اضائة»)
      ⇒ البحث بكلمات السؤال بالاسم وحده («اضاءة مستمرة») ما بيلاقي شي، والسعر كان يُهمَل كلّياً. */
-  var CATS = [
-    [/اضا|إضا|اضائ|ضوء|اناره|إنارة|لايت|ليد|\bled\b|light/i, /اضا|اضائ|ليد|لايت|\bلد\b|تيوب|بانيل/],
+  var CATS = [   /* الفحص على needText (ة=ه · أإآ=ا) */
+    [/اضا|ضوء|(?:^|\s)(?:ال)?ضو(?:ي|ايه)?(?=\s|$)|اناره|لايت|ليد|كشاف|\bled\b|light/i, /اضا|اضائ|ليد|لايت|\bلد\b|تيوب|بانيل/],
     [/فلاش/, /فلاش/], [/مايك|ميكروفون|ميك\b|صوت/, /مايك/], [/ستاند|ترايبود|ترايبود|حامل/, /ستاند|ترايبود|حوامل/],
     [/عدس/, /عدس/], [/كامير|كمرا|كاميرا/, /كامير/], [/درون/, /درون/], [/سوفت|عاكس|عواكس/, /سوفت|عواكس/],
     [/فلتر/, /فلات/], [/حقيب|شنت/, /حقائب/], [/كرت|ذاكر|ميموري/, /كروت/], [/هولدر|موبايل|جوال/, /هولدر|هاتف/],
@@ -174,14 +174,24 @@
   function latinNum(s) { return normDigits(s); }
   function normAr(s) { return normDigits(s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[إأآا]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
   function stripAl(w) { w = String(w || '').replace(/[\u064B-\u065F\u0670\u0640]/g, ''); var m = /^(?:[بوفلك])?ال(?=[\u0600-\u06FF]{3,}$)/.exec(w); return m ? w.slice(m[0].length) : w; }
+  /* (BRAIN-F50 · س3172 «زبونه بدها اضاءه ب 20 دولار» جاوب بمايك) الجذر: النيّة كانت تتفحّص على النصّ الخام («إضاءة» بس، «بدو/بدي» بس) ⇒ راح للذكاء الخارجي.
+     هلّق كلّ فحص الطلب على نصّ موحَّد (ة=ه · أإآ=ا · ى=ي) · و«عشرين دولار» = 20. امتحانه: tests/harness/t_brain_patterns.js */
+  var NUMW = { 'عشره': 10, 'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, 'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'مايه': 100, 'ميتين': 200 };
+  function needText(s) {
+    var W = Object.keys(NUMW).join('|');
+    return normAr(s).replace(new RegExp('(^|\\s)((?:ب|بـ)\\s*|(?:بحدود|حوالي|تقريبا|ميزانيه|ميزانيتو|ميزانيتها|تحت|اقل من|لحد|بسعر)\\s+)(?:ال)?(' + W + ')(?=\\s|$)', 'g'), function (m, a, b, w) { return a + b + NUMW[w]; })
+      .replace(new RegExp('(^|\\s)(' + W + ')(?=\\s*(?:\\$|دولار|دولر))', 'g'), function (m, a, w) { return a + NUMW[w]; });
+  }
   function parseNeed(qs) {
-    var t = latinNum(qs), need = { budget: null, watt: null };
+    var t = needText(qs), need = { budget: null, watt: null };
     var NUM = '(\\d+(?:\\.\\d+)?)', CUR = '\\s*(?:\\$|دولار|دولر|usd)?';
     var m;
     if ((m = t.match(new RegExp('بين\\s*' + NUM + CUR + '\\s*(?:و|-|الى|إلى)\\s*' + NUM + CUR, 'i')))) need.budget = { min: +m[1], max: +m[2], mode: 'between' };
-    else if ((m = t.match(new RegExp('(?:اقل|أقل|تحت|ما\\s*بدو\\s*(?:يتجاوز|يدفع\\s*اكتر|يدفع\\s*أكثر)|حد(?:ه|ي)?\\s*(?:الاعلى|الأعلى|اقصى|أقصى)|لحد|max)\\s*(?:من\\s*)?' + NUM, 'i')))) need.budget = { max: +m[1], mode: 'max' };
+    else if ((m = t.match(new RegExp('(?:اقل|تحت|ما\\s*بد(?:و|ه|ها|هم)\\s*(?:تتجاوز|يتجاوز|(?:ت|ي)دفع[وا]*\\s*(?:اكتر|اكثر))|حد(?:ه|ي|ها)?\\s*(?:الاعلي|اقصي)|ما\\s*(?:ت|ي)تجاوز|لحد|max)\\s*(?:من\\s*)?(?:ال\\s*)?' + NUM, 'i')))) need.budget = { max: +m[1], mode: 'max' };
     else if ((m = t.match(new RegExp('(?:اكثر|أكثر|اكتر|أكتر|فوق|اعلى|أعلى|يزيد)\\s*(?:من\\s*)?' + NUM + '\\s*(?:\\$|دولار|دولر|usd)', 'i')))) need.budget = { min: +m[1], mode: 'min' };
     else if ((m = t.match(new RegExp('ميزاني\\S*\\s*' + NUM, 'i'))) || (m = t.match(new RegExp(NUM + '\\s*(?:\\$|دولار|دولر|usd)|\\$\\s*' + NUM, 'i')))) { var v = +(m[1] || m[2]); need.budget = { target: v, min: Math.floor(v * 0.7), max: Math.ceil(v * 1.3), mode: 'around' }; }
+    /* «إضاءة ب20» / «بحدود 30» بلا كلمة دولار — بس إذا الجملة فيها صنف */
+    if (!need.budget && CATS.some(function (c) { return c[0].test(t); }) && (m = t.match(/(?:^|\s)(?:ب|بحدود|حوالي|تقريبا|بسعر|سعرها|سعرو)\s*ـ?\s*(\d{1,5})(?!\s*(?:w|واط|وات|mm|ملم|انش|متر|سم|ميجا|gb|جيجا|mah|[a-z0-9]))(?=\s|$|[.،,؟?!])/i))) { var u = +m[1]; need.budget = { target: u, min: Math.floor(u * 0.7), max: Math.ceil(u * 1.3), mode: 'around' }; }
     if ((m = t.match(/(\d{1,4})\s*(?:w\b|واط|وات|watt)/i))) { var w = +m[1]; need.watt = { target: w, min: Math.floor(w * 0.6), max: Math.ceil(w * 1.4) }; }
     return need;
   }
@@ -195,7 +205,7 @@
   }
   /* ══ (TASK-B0553 · طابور Q2 · B1078 «درّبه على كلّ شي») الفهم بلا قاعدة: النوع (CATS) + الميزانية + الواط ══ */
   function understand(qs) {
-    var groups = []; CATS.forEach(function (c) { if (c[0].test(qs)) groups.push(String(c[1])); });
+    var groups = [], t = needText(qs); CATS.forEach(function (c) { if (c[0].test(t)) groups.push(String(c[1])); });
     if (groups.length > 1) groups = groups.filter(function (g) { return g !== String(/بطاريات|شواحن/); });
     return { groups: groups, need: parseNeed(qs) };
   }
@@ -221,7 +231,7 @@
   var MNY_P = null;
   function loadMoney() {
     if (global.GMTBrainMoney) return Promise.resolve(global.GMTBrainMoney);
-    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2478'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2537'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
     return MNY_P;
   }
   /* (BRAIN-Y02) أسئلة المصاري قبل أيّ جواب محفوظ أو بحث منتج: «مين عليه دين» كان يرجّع رابط بلا أرقام و«صناديق النقاط» يدوّر منتج */
@@ -254,7 +264,7 @@
   /* (BRAIN-Y07) «دفعت…/سحبت…/سجّل دين…» ⇐ بطاقات عمليات تنفتح معبّاية — بلا ذكاء خارجي وبلا أيّ كتابة */
   async function opsFirst(qn) {
     if (!/دفع|سحب|[اأ]خ[دذ]ت|[اأ]خ[دذ]نا|استلم|قبض|صرف|رج[ّ]?ع|سج[ّ]?ل|استلف|استدن|سل[ّ]?فت|عطي|دين|مصروف|مصاريف|مسحوبات|إله عندي|اله عندي|إلي عند|الي عند|سعر|داين|مديون|مني|صار عليه|حو[ّ]?ل|وصل|طلعت|حطيت|اشتريت|كلف|عند|[اإ]عار[ةه]|وديع|[اأ]مان[ةه]|تركت|سل[ّ]?مت|€/.test(qn)) return null;
-    var O = await lazy('gmt-brain-ops.js?v=20261215b2502', 'GMTBrainOps'); if (!O || !O.isCommand(qn)) return null;
+    var O = await lazy('gmt-brain-ops.js?v=20261215b2542', 'GMTBrainOps'); if (!O || !O.isCommand(qn)) return null;
     var since = encodeURIComponent(new Date(Date.now() - 864e5).toISOString());
     var T = { 'debt.new': ['gmt_manual_debts?voided=not.is.true&', 'في دين بنفس المبلغ انسجّل خلال آخر يوم'], 'debt.pay': ['gmt_debt_events?kind=eq.payment&', 'في دفعة بنفس المبلغ انسجّلت خلال آخر يوم'],
       'branch.withdraw': ['branch_transfers?kind=eq.withdraw&', 'في سحب بنفس المبلغ انسجّل خلال آخر يوم'], 'expense': ['gmt_expenses?voided=not.is.true&', 'في مصروف بنفس المبلغ انسجّل خلال آخر يوم'] };
@@ -344,10 +354,17 @@
     R.score = R.total ? Math.round(R.pass * 100 / R.total) : 0;
     return R;
   }
-  function isAdvise(qs) { if (/ضمان|كفال/.test(qs)) return false; return /رشح|رشّح|اقترح|زبون بدو|زبون بيدور|بدو|بدي|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|إنش|mm|ملم|ميجا|ma?h\b|بطارية|عدسة|اضاءة|إضاءة|اضائة|حامل|مايك|ترايبود/i.test(String(qs || '')); }
+  function isAdvise(qs) {
+    if (/ضمان|كفال/.test(qs)) return false;
+    var t = needText(String(qs || ''));
+    if (/رشح|اقترح|زبون(?:ه)? (?:عم )?(?:بيدور|يدور|عم|طالب|محتاج)|بدو|بدي|بدها|بدهم|(?:^|\s)بده(?=\s|$)|حابب|حابه|محتاج|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|mm|ملم|ميجا|ma?h\b|بطاريه|عدسه|اضاءه|اضائه|حامل|مايك|ترايبود/i.test(t)) return true;
+    /* صنف + سعر («ضو ب 20$») = طلب ترشيح حتى بلا فعل */
+    return CATS.some(function (c) { return c[0].test(t); }) && !!parseNeed(qs).budget;
+  }
   /* ── (TASK-B0552 · B1086 «ما فيها خيارات ولا شغل») جواب الترشيح الفوري: «فهمت: …» + بطاقات بسبب الاختيار + أزرار شغل ──
      📋 رسالة للزبون · 🧾 عرض سعر · 🔎 فتح المنتج · فلاتر «أرخص · أقوى · بس المتوفّر» · 🧠 العقل بالتفصيل — بلا رصيد */
   function adviseHTML(qs, adv) {
+    if (adv.readFail) return '<div>📡 ما قدرت أقرا الجرد هلّق — جرّب كمان مرّة.</div>';
     var need = adv.need || {}, B = need.budget, W = need.watt, rows = adv.rows || [];
     var und = [];
     if (adv.groups && adv.groups.length) und.push('النوع: ' + (/اضا|ليد|لايت/.test(adv.groups[0]) ? 'إضاءة' : adv.groups[0].replace(/[\/^$|()]/g, ' ').trim().split(/\s+/)[0]));
@@ -387,20 +404,23 @@
   function msgOne(r) { return 'أهلاً فيك 🌟\nعنا ' + r.name + (r.watt ? ' بقوّة ' + r.watt + ' واط' : '') + ' بسعر ' + r.price + '$' + (r.stock > 0 ? ' — متوفّر' : '') + '.\nبتحب نجهّزلك ياه؟'; }
   function msgAll(rows) { return 'أهلاً فيك 🌟 عنا كذا خيار مناسب لطلبك:\n' + rows.slice(0, 3).map(function (r, i) { return (i + 1) + ') ' + r.name + (r.watt ? ' — ' + r.watt + ' واط' : '') + ' — ' + r.price + '$'; }).join('\n') + '\nأيّ واحد بيناسبك؟'; }
   async function adviseCandidates(qs) {
-    var need = parseNeed(qs), groups = [], feats = [];
-    CATS.forEach(function (c) { if (c[0].test(qs)) groups.push(c[1]); });
+    var need = parseNeed(qs), groups = [], feats = [], nt = needText(qs);
+    CATS.forEach(function (c) { if (c[0].test(nt)) groups.push(c[1]); });
     if (groups.length > 1) groups = groups.filter(function (g) { return String(g) !== String(/بطاريات|شواحن/); });
     FEATS.forEach(function (f) { if (f[0].test(qs)) feats.push(f); });
     if (!groups.length && !need.budget && !need.watt) return null;
     var cols = await q('MAIN', 'inv_columns?select=key_name&include_in_total=eq.true') || [];
     try { if (global.GMTTransit && GMTTransit.filterOut) cols = GMTTransit.filterOut(cols, function (x) { return x.key_name; }); } catch (_) {}   /* اللي عالطريق مو «متوفّر» */
     var keys = (cols || []).map(function (c) { return c.key_name; });
-    var ALL = (await q('MAIN', 'products?select=*&price=gt.0&limit=3000')) || [];
+    var ALL = await q('MAIN', 'products?select=*&price=gt.0&limit=3000');
+    if (!ALL) return { readFail: true, rows: [], groups: groups.map(String), need: need };   /* (F50) فشل القراءة كان يطلع «ما عندنا أصلاً» */
     var continuous = /مستمر|continuous/i.test(qs), B = need.budget, W = need.watt;
     var SA = await loadSources(), dev = SA ? SA.kindOf(qs) : null, lit = dev === 'light'; if (dev !== 'lens' && dev !== 'camera' && dev !== 'drone') dev = null;
     var inGroup = ALL.filter(function (p) {
-      var gname = String(p.group_name || '') + ' ' + String(p.name || '');
+      var gname = normAr(String(p.group_name || '') + ' ' + String(p.name || ''));
       if (groups.length && !groups.some(function (g) { return g.test(gname); })) return false;
+      /* (F50) «بدها إضاءة» ⇒ ضو، مو ستاند ولا سوفت بوكس ولا بطارية ولا براكيت */
+      if (groups.length === 1 && /اضا/.test(String(groups[0])) && /ستاند|ترايبود|سوفت|عواكس|ملحقات|اكسسوار|بطاريات|شواحن|هولدر/.test(normAr(p.group_name || ''))) return false;
       if (lit && /^(battery|charger)$/.test(SA._productKind(p) || '')) return false;
       if (dev && SA._productKind(p) !== dev) return false;                    /* «عدسة بورتريه» كانت ترشّح أغطية عدسات و«كاميرا» عدّة تنظيف */
       if (continuous && /فلاش/.test(String(p.group_name || ''))) return false;
@@ -2729,7 +2749,7 @@ b.type = 'button';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _need: function (q) { var u = understand(q); return { advise: isAdvise(q), groups: u.groups, budget: u.need.budget }; }, _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask, learned: learned, learn: learn, _canLearn: canLearn,
     configure: configure,
@@ -2741,7 +2761,7 @@ b.type = 'button';
     telegramReady: function () { return !!tg(); }
   };
   /* (BRAIN-Y07) «افتح معبّاية» من بطاقة عملية — بصفحة الإدارة بس */
-  if (/[?&](?:bop|bprice)=/.test(String(global.location.search))) lazy('gmt-brain-ops.js?v=20261215b2502', 'GMTBrainOps').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] bop', e); });
+  if (/[?&](?:bop|bprice)=/.test(String(global.location.search))) lazy('gmt-brain-ops.js?v=20261215b2542', 'GMTBrainOps').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] bop', e); });
   /* (BRAIN-Y04) رابط «افتح فاتورة النقل معبّاية» — بصفحة الجرد بس */
   if (/[?&]trf=/.test(String(global.location.search))) lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep').then(function (P) { if (P && P.fill) return P.fill(); }).catch(function (e) { console.warn('[GMTBrain] trf', e); });
 })(window);
