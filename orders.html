@@ -6745,7 +6745,14 @@ window.openCarrierRemits = async (company0) => {
             de.textContent = d == null ? '—' : (d > 0 ? '+' : '') + f2(d); de.style.color = d ? '#b91c1c' : '#047857';
             w.querySelector('[data-rm-reason]').classList.toggle('hidden', !d);
             { const cc = w.querySelector('[data-rm-collect]'); if (cc) { cc.disabled = !!d; if (d) cc.checked = false; else if (amt !== '') cc.checked = true; } }
+            saveTxt();
         };
+        /* (ORD-Y02② · seq 3193 «بكبسة») ما بيدخل شي عالصندوق لحاله: الزرّ نفسه بيقول شو رح يدخل */
+        const saveTxt = () => {
+            const amt = w.querySelector('[data-rm-amt]').value, n = cand.filter(o => sel[o.id]).length, cc = w.querySelector('[data-rm-collect]');
+            w.querySelector('[data-rm-save]').textContent = n && amt !== '' && cc && cc.checked && !cc.disabled ? '💵 سجّل الحوالة ودخّل $' + f2(amt) + ' عالصندوق' : '💾 سجّل الحوالة بس (بلا ما تدخل عالصندوق)';
+        };
+        { const cc = w.querySelector('[data-rm-collect]'); if (cc) cc.onchange = saveTxt; }
         w.querySelector('[data-rm-amt]').oninput = upd; upd();
         w.querySelector('[data-rm-save]').onclick = async () => {
             const msg = w.querySelector('[data-rm-msg]'), picked = cand.filter(o => sel[o.id]);
