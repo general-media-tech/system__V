@@ -1498,7 +1498,7 @@ window.GMT_FEATURES = [
 <script src="gmt-scan.js?v=20261215b2468" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b2607" defer></script>
+  <script src="gmt-notify.js?v=20261215b2647" defer></script>
   <script src="gmt-push.js?v=20261215b2619" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
   <script src="gmt-inbox.js?v=20261215b2121" defer></script>
@@ -1525,7 +1525,7 @@ window.GMT_FEATURES = [
 <script src="gmt-basketrecv.js?v=20261215b2239" defer></script>
 <script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-custledger.js?v=20261215b2469"></script>
 <script src="gmt-quotes.js?v=20261215b1047"></script>
-<script src="gmt-serial.js?v=20261215b878"></script>
+<script src="gmt-serial.js?v=20261215b2647"></script>
 <script src="gmt-warranty-auto.js?v=20261215b785" defer></script>
 <script src="gmt-adminscan.js?v=20261222b1"></script><!-- (POS-D09q) نواة الماسح الموحد -->
 <script src="gmt-offline-ops.js?v=20261215b1996"></script><!-- (POS-F53) مصروف · تحويل · مرتجع بلا إنترنت -->
@@ -3738,7 +3738,7 @@ async function checkIncomingTransfer(id) {
   let items = null;
   try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
   if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
-  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b2607'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b2647'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
   const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
   const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
@@ -5239,7 +5239,7 @@ function _posInvRaise(box, inv, items) {
 function _posInvSearch(el, items) {
   const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
   if (window.GMTInvSearch) return go();
-  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b2607'; s.onload = go; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b2647'; s.onload = go; document.head.appendChild(s);
 }
 
 async function openInvoiceHistory() {
@@ -6150,7 +6150,7 @@ document.addEventListener('DOMContentLoaded', () => { const sel = document.getEl
 /* (INV-F36e) مدخل «📋 سجلّ الودائع» من قائمة الترويسة: تحميل كسول لـgmt-custody.js */
 window.posOpenCustody = function () {
   if (window.GMTCustody) return GMTCustody.openPanel();
-  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2607';
+  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2647';
   sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
   document.head.appendChild(sc);
 };
@@ -9883,7 +9883,7 @@ function posSerialChip1(item, key, label) {
 }
 function posSerialLine(item) {
   if (item.prod._is_offer) return posOfferSerialUnits(item).filter(u => u.serials.length).map(u => '<div style="font-size:10px;color:#475569">' + escH(u.prod.name) + '</div>' + posSerialLine({ prod: {}, serials: u.serials })).join('');
-  const a = (item.serials || []).map(x => x.code); if (!a.length) return '';
+  const a = (item.serials || []).map(x => x.code + (x.rc ? ' (ريموت ' + x.rc + ')' : '')); if (!a.length) return '';
   return '<div style="font-size:10px;color:#475569;direction:ltr;text-align:right">SN: ' + a.map(escH).join(' · ') + '</div>';
 }
 /* فحصٌ مركزي: الرقم بفاتورةٍ أخرى بالسلّة · أو مبيعٌ سابقاً بالنظام ⇒ يُرفض (إلّا «بالمخزون»/«مرتجع» فيُقبل ويصير مبيعاً عند الحفظ) */
@@ -9921,9 +9921,23 @@ async function posSerialAccept(pid, raw) {
   const x = c[0];
   if ((it.serials || []).length >= (Number(it.qty) || 0)) return { ok: false, why: 'اكتملت أرقام الكمية (' + it.qty + ') — زِد الكمية أوّلاً' };
   const chk = await posSerialCheck(x.code, pid); if (!chk.ok) return chk;
-  it.serials = (it.serials || []).concat([{ code: x.code, kind: x.kind }]);
+  const ent = { code: x.code, kind: x.kind };
+  it.serials = (it.serials || []).concat([ent]);
+  if (GMTSerial.hasRemote && GMTSerial.hasRemote(it.prod)) await posRemoteAsk(it, ent);
   try { renderCart(); liveUpdateInvoice(); } catch (_) {}
   return { ok: true, code: x.code };
+}
+/* (INV-F42 · المالك 3197) درون معها ريموت ⇒ رقم الريموت كمان. اختياري متل رقم الجسم، وما بينعدّ قطعة تانية */
+async function posRemoteAsk(it, ent) {
+  if (!window.GMTAsk) return;
+  const v = await GMTAsk.form('هالدرون معها ريموت. امسح رقم الريموت أو اكتبه.', { title: 'رقم الريموت', okText: 'احفظ الرقم', cancelText: 'بلا رقم', fields: [{ k: 'rc', label: 'رقم الريموت (S/N)', value: ent.rc || '', attrs: { dir: 'ltr', autocomplete: 'off' } }],
+    submit: x => { const r = GMTSerial.parse(x.rc), t = r.candidates.length === 1 ? r.candidates[0].code : GMTSerial.norm(x.rc);
+      if (!t) return true; if (r.candidates.length > 1 || !/^[A-Z0-9]{5,40}$/.test(t)) return { error: 'هالرقم مو واضح. اكتب رقم الريموت لحاله', field: 'rc' };
+      if (t === ent.code) return { error: 'هاد رقم الدرون نفسها. امسح الرقم اللي على الريموت', field: 'rc' };
+      if (t === GMTSerial.norm((it.prod || {}).barcode || '')) return { error: 'هاد باركود المنتج مو رقم الريموت', field: 'rc' };
+      if (Object.values(cart).flatMap(posSerialUnits).some(u => (u.serials || []).some(z => z !== ent && (z.code === t || z.rc === t)))) return { error: 'هالرقم مسجّل على قطعة تانية بالفاتورة', field: 'rc' };
+      return { result: { rc: t } }; } });
+  const o = v && (v.result || v); if (o && o.rc) ent.rc = GMTSerial.norm(o.rc);
 }
 function posSerialOpen(pid) {
   const it = posSerialUnit(pid); if (!it) return;
@@ -9950,7 +9964,7 @@ var _gmtM_SH_D04w_2 = GMTModal.open({ bare: true, dismissible: false, id: 'pos-s
       ? '<div style="font-size:12px;font-weight:900;margin-bottom:4px;color:#15803d">✅ اكتملت الأرقام</div>'
       : `<div style="font-size:12px;font-weight:900;margin-bottom:4px">المُدخَل ${a.length}/${qty} · المتبقي <b>${Math.max(0, qty - a.length)}</b></div>`;
     const undo = `<button type="button" data-ps-undo title="تراجع عن آخر قراءة" style="display:${a.length ? 'inline-flex' : 'none'};align-items:center;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:8px;padding:4px 9px;margin:0 0 6px;cursor:pointer;font:inherit;font-size:12px;font-weight:800">↩️ تراجع آخر قراءة</button>`;
-    document.getElementById('ps-list').innerHTML = undo + count + a.map((x, i) => `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0;font-size:13px"><span style="flex:1;direction:ltr;text-align:right;font-weight:800">${escH(x.code)}</span><span style="font-size:10.5px;color:#64748b">${x.kind === 'imei' ? 'IMEI' : 'S/N'}</span><button data-ps-del="${i}" style="border:0;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:2px 8px;cursor:pointer">حذف</button></div>`).join('');
+    document.getElementById('ps-list').innerHTML = undo + count + a.map((x, i) => `<div style="display:flex;align-items:center;gap:6px;border-top:1px solid #f1f5f9;padding:5px 0;font-size:13px"><span style="flex:1;direction:ltr;text-align:right;font-weight:800">${escH(x.code)}${x.rc ? `<br><small data-ps-rc>ريموت: ${escH(x.rc)}</small>` : ''}</span><span style="font-size:10.5px;color:#64748b">${x.kind === 'imei' ? 'IMEI' : 'S/N'}</span><button data-ps-del="${i}" style="border:0;background:#fef2f2;color:#b91c1c;border-radius:8px;padding:2px 8px;cursor:pointer">حذف</button></div>`).join('');
   };
   const msg = (t, okk, color) => { const m = document.getElementById('ps-msg'); m.textContent = t; m.style.color = color || (okk ? '#15803d' : '#b91c1c'); };
   const inp = document.getElementById('ps-in');
@@ -9995,9 +10009,10 @@ async function posSerialRegister(items, inv) {
   for (const i of items) {
     for (const s of (i.serials || [])) {
       const ev = { at: now, ev: 'sold', by, ref: inv.inv_number };
-      const g = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_serials?code=eq.${encodeURIComponent(s.code)}&status=neq.void&select=id,history&limit=1`, { headers: sbHeaders() }, 6000);
+      const g = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_serials?code=eq.${encodeURIComponent(s.code)}&status=neq.void&select=id,history,notes&limit=1`, { headers: sbHeaders() }, 6000);
       const ex = g.ok ? (await g.json())[0] : null;
       const row = { status: 'sold', kind: s.kind, product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, sale_invoice_id: String(inv.invoice_id), sale_inv_number: inv.inv_number, customer_name: inv.customer_name || null, customer_phone: inv.customer_phone || null, sold_at: now };
+      if (s.rc) { const old = String((ex && ex.notes) || ''); row.notes = old.includes(s.rc) ? old : (old ? old + ' · ' : '') + 'رقم الريموت: ' + s.rc; }
       const r = ex
         ? await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_serials?id=eq.${ex.id}`, { method: 'PATCH', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ ...row, history: (Array.isArray(ex.history) ? ex.history : []).concat([ev]) }) }, 8000)
         : await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/gmt_serials`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ ...row, code: s.code, created_by: by, history: [ev] }) }, 8000);
@@ -11149,7 +11164,7 @@ async function _saveAndFinishInner() {
           unit_price: c.unit, actual_price: c.unit, sale_price: c.unit,
           wholesale_price: Number(c.prod.wholesale_price) || 0, purchase_price: Number(c.prod.cost_price) || 0,
           cost_price: Number(c.prod.cost_price) || 0, commission: 0, total: c.line, bundle_of: String(i.prod.name),
-          ...(c.serials.length ? { serials: c.serials.map(x => ({ code: x.code, kind: x.kind })) } : {}),
+          ...(c.serials.length ? { serials: c.serials.map(x => ({ code: x.code, kind: x.kind, ...(x.rc ? { rc: x.rc } : {}) })) } : {}),
         }));
       }
       if (i.prod._is_offer) _unknownOffers.push(i.prod.name);
@@ -11174,7 +11189,7 @@ async function _saveAndFinishInner() {
         commission      : parseFloat(commUnit.toFixed(4)),
         total           : round2(i.price * i.qty),
         /* (TASK-B0537) أرقام القطع على البند نفسه ⇒ تظهر في الفاتورة وتمرّ للكفالة (sbPostAdaptive يُسقطها إن لم يوجد العمود) */
-        ...((i.serials && i.serials.length) ? { serials: i.serials.map(x => ({ code: x.code, kind: x.kind })) } : {}),
+        ...((i.serials && i.serials.length) ? { serials: i.serials.map(x => ({ code: x.code, kind: x.kind, ...(x.rc ? { rc: x.rc } : {}) })) } : {}),
       };
       })()];
     });
@@ -14166,14 +14181,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2622"></script>
+<script src="gmt-pwa.js?v=20261215b2652"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b2622"></script>
+<script src="gmt-brain-load.js?v=20261215b2652"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2622"></script>
+<script src="gmt-whatsnew.js?v=20261215b2652"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

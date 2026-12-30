@@ -84,6 +84,11 @@
     /* (PUR-F72 · seq 2537) والفلاشات نفسها — بلا إكسسواراتها اللي بنفس التصنيف */
     return /^\s*(الكاميرات|الدرونات\s*›\s*درونات)/.test(c) || (/فلاشات/.test(c) && !/سوفت|softbox|diffuser|دفيوزر|ستاند|stand|براكيت|bracket|تريغر|trigger|مُ?طلِ?ق|غطاء|LED/i.test(n));
   }
+  /* (INV-F42 · المالك 3197) الدرونات اللي معها ريموت بس إلها رقمين: الجسم والريموت. «الدرون فقط» وملحقات الدرون وباقي الأجهزة رقم واحد */
+  function hasRemote(p) {
+    var c = String((p && p.category) || ''), n = String((p && p.name) || '');
+    return /^\s*الدرونات\s*›\s*درونات/.test(c) && !/الدرون فقط|بدون ريموت|بلا ريموت/.test(n) && /ريموت|\bRC\b|\bRC[- ]?(N?\d|Pro|Motion)/i.test(n);
+  }
   /* هل يناسب الرقمُ ما يحتاجه المنتج؟ (IMEI لمنتجٍ يطلب IMEI · رقم تسلسلي لمنتجٍ يطلبه · «both» يقبل الاثنين) */
   function fits(c, req) { return !req || req === 'both' || c.kind === req; }
 
@@ -109,7 +114,7 @@
   /* أرقام بند فاتورة (invoice_items.serials — jsonb أو نصّ) */
   function codesOf(item) { var v = item && item.serials; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (_) { v = []; } } return (Array.isArray(v) ? v : []).map(function (x) { return x && (x.code || x); }).filter(Boolean); }
 
-  var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, isDevice: isDevice, fits: fits, markReturned: markReturned, codesOf: codesOf };
+  var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, isDevice: isDevice, hasRemote: hasRemote, fits: fits, markReturned: markReturned, codesOf: codesOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') global.GMTSerial = api;
 })(typeof window !== 'undefined' ? window : globalThis);
