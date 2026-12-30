@@ -64,6 +64,7 @@
     if (a === 'use') return useCoupon(b.getAttribute('data-code'));
     if (a === 'ref') { close(); if (global.GMTStoreRef) global.GMTStoreRef.open(); return; }
     if (a === 'story') return story();
+    if (a === 'card') { close(); return global.GMTStoreCard.open(); }
     if (a === 'back') return open();
     if (a === 'img') return shareImage(b);
     if (a === 'insta' || a === 'insta-cam') return instaCamera();
@@ -107,10 +108,11 @@
     return '<div class="ac-row" data-ac-story-row><i class="ph ph-instagram-logo"></i><div><b>شارك ستوري واحصل على كوبون قد يصل إلى ' + esc(r) + '</b><br>' + (st || '<small style="color:#6b7280">صوّر ما استلمته منّا، واكتب رأيك، واذكر حسابنا.</small>') + '</div>' +
       (can ? '<button type="button" class="ac-b" data-ac="story">ابدأ</button>' : '') + '</div>';
   }
+  function cardRow() { return global.GMTStoreCard ? global.GMTStoreCard.row() : ''; }   /* (ADMIN-Y15) */
   function open() {
     if (!regd()) {
       _after = 'account';
-      sheet('store-account', '<h3>حسابي</h3><p class="ac-sub">سجّل حسابك وفعّل الإشعارات لتُحفظ كوبوناتك وهداياك في حسابك وتصلك عروض المتجر.</p>' +
+      sheet('store-account', '<h3>حسابي</h3><p class="ac-sub">سجّل حسابك وفعّل الإشعارات لتُحفظ كوبوناتك وهداياك في حسابك وتصلك عروض المتجر.</p>' + cardRow() +
         '<button type="button" class="ac-b w" data-ac="reg"><i class="ph ph-user-plus"></i> تسجيل</button>');
       return Promise.resolve();
     }
@@ -124,7 +126,7 @@
         return;
       }
       var cps = (r.coupons || []);
-      sheet('store-account', '<h3>حسابي</h3><p class="ac-sub">مرحباً ' + esc(r.name || '') + '</p>' +
+      sheet('store-account', '<h3>حسابي</h3><p class="ac-sub">مرحباً ' + esc(r.name || '') + '</p>' + cardRow() +
         '<div class="ac-h"><i class="ph ph-ticket"></i> كوبوناتي (' + cps.length + ')</div>' +
         (cps.length ? cps.map(couponHTML).join('') : '<div class="ac-empty" data-ac-empty>لا توجد كوبونات في حسابك حالياً.</div>') +
         (r.used ? '<div class="ac-note">استعملت ' + r.used + (r.used === 1 ? ' كوبوناً' : ' كوبونات') + ' سابقاً.</div>' : '') +

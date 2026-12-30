@@ -32,8 +32,7 @@ create table if not exists public.gmt_card_push (      -- جهاز الزبون 
 );
 create table if not exists public.gmt_card_oks (       -- إذن خصم بالفرع: من موبايل الزبون، مرّة وحدة ولوقت قصير
   id bigint generated always as identity primary key,
-  th text not null unique, kind text not null check (kind in ('show', 'ask')),   -- show: الزبون بيعرض رمز · ask: الزبون بيمسح مبلغ الفاتورة وبيوافق
-  card_id bigint references public.gmt_cards(id), amount numeric check (amount > 0), label text,
+  th text not null unique, card_id bigint not null references public.gmt_cards(id),
   created_by text, created_at timestamptz not null default now(), exp timestamptz not null,
   approved_at timestamptz, used_at timestamptz, used_ref text, used_amount numeric
 );
@@ -199,12 +198,13 @@ end $$;
 -- الزبون بيسترجع دفعة أوردر ما وصل أصلاً (بعد وصوله الإلغاء للموظّف)
 create or replace function public.gmt_card_unpay(p_key text, p_order text) returns jsonb
 language plpgsql security definer set search_path to 'public' as $$
-declare c gmt_cards;
+declare c gmt_cards; x numeric;
 begin
   c := gmt_card_by_key(p_key); if c.id is null then return jsonb_build_object('ok', false, 'why', 'card'); end if;
   if not exists (select 1 from gmt_card_pays where order_ref = p_order and card_id = c.id) then return jsonb_build_object('ok', false, 'why', 'order'); end if;
   if exists (select 1 from gmt_orders where order_number = p_order) then return jsonb_build_object('ok', false, 'why', 'order'); end if;
-  return jsonb_build_object('ok', true, 'restored', gmt_card_reverse(p_order, 'customer'), 'balance', gmt_card_balance(c.phone_key));
+  x := gmt_card_reverse(p_order, 'customer');   -- جملة لحالها: الرصيد بنفس الجملة بيطلع قبل الإرجاع
+  return jsonb_build_object('ok', true, 'restored', x, 'balance', gmt_card_balance(c.phone_key));
 end $$;
 
 -- إيقاف البطاقة من صاحبها (ضاع الموبايل): كلّ الأجهزة بتطلع. رابط جديد من الموظّف بيرجّعها
@@ -250,6 +250,21 @@ begin
   return jsonb_build_object('ok', true, 'token', t, 'phone', c.phone, 'number', c.number);
 end $$;
 
+-- ضاع الموبايل: الموظّف بيطلّع كلّ الأجهزة (الرصيد ما بينلمس)، وبعدها رابط جديد
+create or replace function public.gmt_card_reset(p_code text) returns jsonb
+language plpgsql security definer set search_path to 'public' as $$
+declare s gmt_sessions; c gmt_cards; k int;
+begin
+  s := gmt_voucher_actor(); if s.th is null then return jsonb_build_object('ok', false, 'why', 'staff_only'); end if;
+  select x.* into c from gmt_cards x join gmt_vouchers v on v.phone_key = x.phone_key where v.code = upper(btrim(coalesce(p_code, ''))) for update of x;
+  if not found then return jsonb_build_object('ok', true, 'devices', 0); end if;
+  update gmt_card_keys set revoked_at = now() where card_id = c.id and revoked_at is null; get diagnostics k = row_count;
+  update gmt_card_tokens set exp = now() where card_id = c.id and used_at is null and exp > now();
+  update gmt_card_oks set exp = now() where card_id = c.id and used_at is null and exp > now();
+  update gmt_card_push set disabled_at = now() where card_id = c.id and disabled_at is null;
+  return jsonb_build_object('ok', true, 'devices', k);
+end $$;
+
 -- حقيقة دفعات الأوردرات (الملاحظة اللي بالأوردر ما بتكفي)
 create or replace function public.gmt_card_pays_of(p_orders text[]) returns jsonb
 language plpgsql security definer set search_path to 'public' as $$
@@ -269,17 +284,17 @@ begin
 end $$;
 
 -- ═══ الدفع بالفرع: الخصم بصير مع حفظ الفاتورة، وبإذن من موبايل صاحب البطاقة ═══
--- أ) الزبون بيعرض رمز (٣ دقايق) والموظّف بيمسحه
+-- الزبون بيفتح بطاقته (رمز بيتجدّد، ٣ دقايق) والموظّف بيمسحه
 create or replace function public.gmt_card_show(p_key text) returns jsonb
 language plpgsql security definer set search_path to 'public', 'extensions' as $$
 declare c gmt_cards; v text;
 begin
   c := gmt_card_by_key(p_key); if c.id is null then return jsonb_build_object('ok', false, 'why', 'card'); end if;
-  update gmt_card_oks set exp = now() where card_id = c.id and kind = 'show' and approved_at is null and exp > now();   -- الأحدث بس صالح
+  update gmt_card_oks set exp = now() where card_id = c.id and approved_at is null and exp > now();   -- الأحدث بس صالح
   loop
     v := lpad((('x' || encode(extensions.gen_random_bytes(5), 'hex'))::bit(40)::bigint % 100000000)::text, 8, '0');
     begin
-      insert into gmt_card_oks (th, kind, card_id, exp) values (gmt_card_h('show:' || v), 'show', c.id, now() + interval '3 minutes'); exit;
+      insert into gmt_card_oks (th, card_id, exp) values (gmt_card_h('show:' || v), c.id, now() + interval '3 minutes'); exit;
     exception when unique_violation then null; end;
   end loop;
   return jsonb_build_object('ok', true, 'code', v, 'secs', 180, 'balance', gmt_card_balance(c.phone_key));
@@ -290,7 +305,7 @@ language plpgsql security definer set search_path to 'public' as $$
 declare s gmt_sessions; o gmt_card_oks; c gmt_cards;
 begin
   s := gmt_voucher_actor(); if s.th is null then return jsonb_build_object('ok', false, 'why', 'staff_only'); end if;
-  select * into o from gmt_card_oks where th = gmt_card_h('show:' || coalesce(p_code, '')) and kind = 'show' for update;
+  select * into o from gmt_card_oks where th = gmt_card_h('show:' || coalesce(p_code, '')) for update;
   if not found then return jsonb_build_object('ok', false, 'why', 'code'); end if;
   if o.used_at is not null then return jsonb_build_object('ok', false, 'why', 'used'); end if;
   if o.exp <= now() then return jsonb_build_object('ok', false, 'why', 'expired'); end if;
@@ -298,47 +313,6 @@ begin
   if not found then return jsonb_build_object('ok', false, 'why', 'blocked'); end if;
   if o.approved_at is null then update gmt_card_oks set approved_at = now(), created_by = s.name, exp = now() + interval '30 minutes' where id = o.id; end if;
   return jsonb_build_object('ok', true, 'id', o.id, 'name', c.customer_name, 'phone', c.phone, 'number', c.number, 'balance', gmt_card_balance(c.phone_key));
-end $$;
-
--- ب) الشاشة بتعرض QR بمبلغ الفاتورة، والزبون بيمسحه وبيوافق من موبايله (١٠ دقايق)
-create or replace function public.gmt_card_ask(p_amount numeric, p_label text) returns jsonb
-language plpgsql security definer set search_path to 'public', 'extensions' as $$
-declare s gmt_sessions; t text; a numeric := round(p_amount, 2); i bigint;
-begin
-  s := gmt_voucher_actor(); if s.th is null then return jsonb_build_object('ok', false, 'why', 'staff_only'); end if;
-  if a is null or a <= 0 or a > 100000 then return jsonb_build_object('ok', false, 'why', 'amount'); end if;
-  t := translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', '-_');
-  insert into gmt_card_oks (th, kind, amount, label, created_by, exp) values (gmt_card_h('ask:' || t), 'ask', a, left(p_label, 80), s.name, now() + interval '10 minutes') returning id into i;
-  return jsonb_build_object('ok', true, 'id', i, 'token', t);
-end $$;
-
-create or replace function public.gmt_card_ask_see(p_key text, p_token text, p_ok boolean default false) returns jsonb   -- p_ok = الزبون كبس «ادفع»
-language plpgsql security definer set search_path to 'public' as $$
-declare c gmt_cards; o gmt_card_oks; b numeric;
-begin
-  c := gmt_card_by_key(p_key); if c.id is null then return jsonb_build_object('ok', false, 'why', 'card'); end if;
-  select * into o from gmt_card_oks where th = gmt_card_h('ask:' || coalesce(p_token, '')) and kind = 'ask' for update;
-  if not found then return jsonb_build_object('ok', false, 'why', 'code'); end if;
-  if o.approved_at is not null then
-    if o.card_id = c.id then return jsonb_build_object('ok', true, 'done', true, 'pay', o.amount); end if;
-    return jsonb_build_object('ok', false, 'why', 'used');
-  end if;
-  if o.exp <= now() then return jsonb_build_object('ok', false, 'why', 'expired'); end if;
-  b := gmt_card_balance(c.phone_key);
-  if b <= 0 then return jsonb_build_object('ok', false, 'why', 'balance', 'balance', b); end if;
-  if p_ok then update gmt_card_oks set card_id = c.id, amount = least(o.amount, b), approved_at = now(), exp = now() + interval '30 minutes' where id = o.id; end if;
-  return jsonb_build_object('ok', true, 'done', p_ok, 'total', o.amount, 'pay', least(o.amount, b), 'label', o.label, 'balance', b);   -- الرصيد أقلّ ⇒ الباقي كاش
-end $$;
-
-create or replace function public.gmt_card_ask_state(p_id bigint) returns jsonb   -- الشاشة بتسأل: وافق؟
-language plpgsql security definer set search_path to 'public' as $$
-declare s gmt_sessions; o gmt_card_oks; c gmt_cards;
-begin
-  s := gmt_voucher_actor(); if s.th is null then return jsonb_build_object('ok', false, 'why', 'staff_only'); end if;
-  select * into o from gmt_card_oks where id = p_id and kind = 'ask'; if not found then return jsonb_build_object('ok', false, 'why', 'code'); end if;
-  if o.approved_at is null then return jsonb_build_object('ok', true, 'wait', o.exp > now()); end if;
-  select * into c from gmt_cards where id = o.card_id;
-  return jsonb_build_object('ok', true, 'id', o.id, 'pay', o.amount, 'name', c.customer_name, 'phone', c.phone, 'number', c.number, 'balance', gmt_card_balance(c.phone_key));
 end $$;
 
 -- الخصم نفسه (مع حفظ الفاتورة). الإرجاع بعدين بـgmt_voucher_restore الموجودة على نفس ref
@@ -354,7 +328,6 @@ begin
     return jsonb_build_object('ok', false, 'why', 'used');
   end if;
   if o.approved_at is null or o.exp <= now() then return jsonb_build_object('ok', false, 'why', 'expired'); end if;
-  if o.amount is not null and a > o.amount then return jsonb_build_object('ok', false, 'why', 'over', 'max', o.amount); end if;
   select * into c from gmt_cards where id = o.card_id for update;
   if c.blocked_at is not null then return jsonb_build_object('ok', false, 'why', 'blocked'); end if;
   if not gmt_card_draw(c.id, p_ref, 'cardsale:' || o.id, a, coalesce(s.name, 'موظّف')) then return jsonb_build_object('ok', false, 'why', 'balance', 'balance', gmt_card_balance(c.phone_key)); end if;
@@ -387,17 +360,16 @@ begin
   end;
   return new;
 end $$;
-drop trigger if exists gmt_card_order on public.gmt_orders;
-create trigger gmt_card_order after insert or update on public.gmt_orders for each row execute function public.gmt_card_order_trg();
+create or replace trigger gmt_card_order after insert or update on public.gmt_orders for each row execute function public.gmt_card_order_trg();
 
--- إشعار بكلّ حركة على رصيد صاحب بطاقة (بينبعت بنفس صفّ إشعارات الزبائن)
+-- إشعار بكلّ حركة على رصيد صاحب بطاقة (بنفس صفّ إشعارات الزبائن: kind=msg لأنّ الجدول ما بيقبل نوع جديد، وorder_id=card:<رقم>)
 create or replace function public.gmt_card_event(p_phone_key text, p_title text, p_body text) returns void
 language plpgsql security definer set search_path to 'public' as $$
 declare c gmt_cards;
 begin
   select * into c from gmt_cards where phone_key = p_phone_key;
   if not found or not exists (select 1 from gmt_card_push where card_id = c.id and disabled_at is null) then return; end if;
-  insert into gmt_customer_events (order_id, kind, data) values ('card:' || c.id, 'card',
+  insert into gmt_customer_events (order_id, kind, data) values ('card:' || c.id, 'msg',
     jsonb_build_object('title', p_title, 'num', p_body));
 end $$;
 
@@ -418,10 +390,14 @@ begin
   return null;
 end $$;
 -- مؤجَّل لآخر العمليّة: الرصيد بالإشعار هو الرصيد بعد الحركة
-drop trigger if exists gmt_card_move on public.gmt_voucher_moves;
-create constraint trigger gmt_card_move after insert on public.gmt_voucher_moves deferrable initially deferred for each row execute function public.gmt_card_move_trg();
-drop trigger if exists gmt_card_add on public.gmt_vouchers;
-create constraint trigger gmt_card_add after insert on public.gmt_vouchers deferrable initially deferred for each row execute function public.gmt_card_move_trg();
+do $do$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'gmt_card_move') then
+    create constraint trigger gmt_card_move after insert on public.gmt_voucher_moves deferrable initially deferred for each row execute function public.gmt_card_move_trg();
+  end if;
+  if not exists (select 1 from pg_trigger where tgname = 'gmt_card_add') then
+    create constraint trigger gmt_card_add after insert on public.gmt_vouchers deferrable initially deferred for each row execute function public.gmt_card_move_trg();
+  end if;
+end $do$;
 
 -- ═══ الصلاحيات ═══
 revoke all on function public.gmt_card_h(text), public.gmt_card_number(text), public.gmt_card_balance(text), public.gmt_card_by_key(text),
@@ -429,7 +405,7 @@ revoke all on function public.gmt_card_h(text), public.gmt_card_number(text), pu
   public.gmt_card_order_trg(), public.gmt_card_move_trg() from public, anon, authenticated;
 revoke all on function public.gmt_card_activate(text, text), public.gmt_card_me(text), public.gmt_card_pay(text, text, numeric), public.gmt_card_unpay(text, text),
   public.gmt_card_stop(text), public.gmt_card_subscribe(text, text, text, text), public.gmt_card_link(text), public.gmt_card_pays_of(text[]), public.gmt_card_refund_order(text),
-  public.gmt_card_show(text), public.gmt_card_take(text), public.gmt_card_ask(numeric, text), public.gmt_card_ask_see(text, text, boolean), public.gmt_card_ask_state(bigint), public.gmt_card_sale(bigint, numeric, text) from public;
+  public.gmt_card_show(text), public.gmt_card_take(text), public.gmt_card_sale(bigint, numeric, text), public.gmt_card_reset(text) from public;
 grant execute on function public.gmt_card_activate(text, text), public.gmt_card_me(text), public.gmt_card_pay(text, text, numeric), public.gmt_card_unpay(text, text),
   public.gmt_card_stop(text), public.gmt_card_subscribe(text, text, text, text), public.gmt_card_link(text), public.gmt_card_pays_of(text[]), public.gmt_card_refund_order(text),
-  public.gmt_card_show(text), public.gmt_card_take(text), public.gmt_card_ask(numeric, text), public.gmt_card_ask_see(text, text, boolean), public.gmt_card_ask_state(bigint), public.gmt_card_sale(bigint, numeric, text) to anon, authenticated;
+  public.gmt_card_show(text), public.gmt_card_take(text), public.gmt_card_sale(bigint, numeric, text), public.gmt_card_reset(text) to anon, authenticated;

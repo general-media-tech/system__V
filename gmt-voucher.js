@@ -12,6 +12,7 @@
   var rnd = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
 
   var WHY = {
+    code: 'الرمز مو صحيح — خلّي الزبون يفتح بطاقته من جديد', used: 'هالرمز انستعمل — خلّي الزبون يفتح بطاقته من جديد', expired: 'خلصت مدّة الرمز — خلّي الزبون يفتح بطاقته وامسحها من جديد', blocked: 'البطاقة موقوفة من صاحبها — ابعتله رابط جديد من «قسائم الشراء»',
     staff_only: 'لازم تكون داخل بحسابك بكلمة السرّ — سجّل خروج وادخل من جديد', admin_only: 'هالعمليّة للإدارة بس',
     missing: 'ما في قسيمة بهالرقم', voided: 'القسيمة ملغاة', balance: 'رصيد القسيمة أقلّ من المبلغ', phone: 'رقم هاتف الزبون ناقص',
     amount: 'المبلغ مو صحيح', over: 'المبلغ أكبر من اللي بيحقّ للزبون عن هالمرتجع', 'return': 'فاتورة المرتجع مو موجودة', reason: 'اكتب السبب', op: 'العمليّة انبعتت قبل بمبلغ تاني'
@@ -59,8 +60,37 @@
     }
   }
 
-  var tmr = 0;
+  /* (ADMIN-Y15) الأوردر المدفوع من البطاقة: الملاحظة بتقول، والحقيقة من القاعدة */
+  var PAID = /💳 مدفوع من بطاقة الرصيد ••••(\d{4}): \$([\d.]+)/;
+  var cardPaid = function (o) { var m = PAID.exec(String(o && o.notes || '')); return m ? r2(m[2]) : 0; };
+  async function payChips() {
+    var els = [].slice.call(g.document.querySelectorAll('[data-card-order]:not([data-vch-done])')); if (!els.length) return;
+    els.forEach(function (e) { e.setAttribute('data-vch-done', '1'); });
+    var ids = els.map(function (e) { return e.getAttribute('data-card-order'); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    var r = null; try { r = await rpc('gmt_card_pays_of', { p_orders: ids.slice(0, 500) }); } catch (_) {}
+    if (!r || !r.ok) return;   /* ما قدرنا نتأكّد ⇒ بيضلّ «عم نتأكّد» */
+    els.forEach(function (e) {
+      var amt = Number(e.getAttribute('data-card-amt')), p = r.list.filter(function (x) { return x.order === e.getAttribute('data-card-order'); })[0];
+      var ok = p && p.status === 'paid' && Math.abs(Number(p.amount) - amt) < 0.005, back = p && p.status === 'reversed';
+      e.textContent = ok ? '💳 مدفوع من البطاقة ' + money(amt) + ' ✓' : back ? '↩️ ' + money(p.amount) + ' رجعوا لبطاقة الزبون' : '⚠️ مكتوب مدفوع من البطاقة وما انخصم شي — حصّل المبلغ كامل';
+      e.style.cssText += ok ? ';border-color:#86c79b;background:#f0fdf4;color:#166534' : back ? '' : ';border-color:#fca5a5;background:#fef2f2;color:#b91c1c';
+    });
+  }
+  /* قبل فاتورة أوردر مدفوع من البطاقة: الدفعة لازم تكون قائمة فعلاً بالقاعدة. ما في نت ⇒ الموظّف بيقرّر على الملاحظة */
+  async function orderReady(o) {
+    var r = null; try { r = await rpc('gmt_card_pays_of', { p_orders: [o.order_number] }); } catch (_) {}
+    if (!r || !r.ok) return g.GMTAsk.confirm('مكتوب إنو ' + money(cardPaid(o)) + ' اندفعوا من بطاقة الزبون، وما قدرنا نتأكّد هلّق (' + (r ? why(r) : 'ما في اتّصال') + '). تكمّل؟', { title: '💳 دفعة البطاقة', okText: 'كمّل' });
+    var p = (r.list || [])[0];
+    if (p && p.status === 'paid' && Math.abs(Number(p.amount) - cardPaid(o)) < 0.005) return true;
+    await g.GMTAsk.alert((p && p.status === 'reversed' ? 'مبلغ البطاقة رجع لصاحبه' : 'ما انخصم شي من البطاقة لهالأوردر') + '. صلّح «المدفوع مسبقاً» بالأوردر قبل الفاتورة، وحصّل المبلغ كامل.', { title: '⚠️ دفعة البطاقة' });
+    return false;
+  }
+  var tmr = 0, tmr2 = 0;
   function orderChip(o) {
+    if (cardPaid(o)) {
+      g.clearTimeout(tmr2); tmr2 = g.setTimeout(payChips, 300);
+      return '<span data-card-order="' + esc(o.order_number || '') + '" data-card-amt="' + cardPaid(o) + '" style="display:inline-block;margin-top:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:900">💳 من البطاقة ' + money(cardPaid(o)) + ' — عم نتأكّد</span>';
+    }
     if (!o || !ASK.test(String(o.notes || ''))) return '';
     g.clearTimeout(tmr); tmr = g.setTimeout(function () { chips(); }, 300);
     var last = (String(o.notes).match(/••••(\d{4})/) || [])[1] || '';
@@ -75,10 +105,11 @@
   }
   var saleNote = function (code, amount) { return 'دفع بقسيمة ' + code + ': $' + r2(amount).toFixed(2); };
   /* هويّة البيعة (client_ref) ثابتة حتى لو تغيّر رقم الفاتورة */
-  var refOf = function (inv) { return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
+  var CARDORD = /دفع بقسيمة CARD-\d{4}: \$[\d.]+ \(أوردر (ORD-\d+)\)/;   /* أوردر متجر اندفع من البطاقة ⇒ الصرف مسجّل على الأوردر */
+  var refOf = function (inv) { var m = CARDORD.exec(String(inv.notes || '')); if (m) return 'order:' + m[1]; return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
 
   /* ── البطاقة (gmt-voucher-card.js بتتحمّل عند الحاجة) ── */
-  var CARD_V = '20261229y18', cardP = null;
+  var CARD_V = '20261230y15', cardP = null;
   function card() {
     if (g.GMTCard) return g.GMTCard.ready().then(function () { return g.GMTCard; });
     return cardP || (cardP = new Promise(function (res) {
@@ -90,30 +121,43 @@
   var draw = function (v) { var d = new Date(); return g.GMTCard.draw({ code: v.code, name: v.name, balance: v.balance, asOf: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }); };
 
   /* ── نصّ الزبون (فصحى) ── */
-  function text(v) {
-    var num = g.GMTCard ? g.GMTCard.numberOf(v.code) : '';
+  function text(v, url) {   /* url = رابط التفعيل (مرّة وحدة) */
+    var num = url ? url.num : g.GMTCard ? g.GMTCard.numberOf(v.code) : '';
     return 'بطاقة رصيد الشراء من General Media Tech\n' +
       (num ? 'رقم البطاقة: ' + g.GMTCard.group(num) + '\n' : '') + 'المعرّف: ' + v.code + '\n' + (v.name ? 'باسم: ' + v.name + '\n' : '') +
       'الرصيد المتاح: ' + money(v.balance) + '\nبلا تاريخ انتهاء.\n\n' +
-      (num ? 'لإضافة البطاقة إلى متجرنا على جهازكم:\n' + g.GMTCard.link({ code: v.code }) + '\n\n' : '') +
+      (url ? 'لإضافة البطاقة إلى جهازكم والدفع منها في المتجر وفروعنا (الرابط لجهاز واحد وصالح ثلاثة أيّام، يُرجى عدم مشاركته):\n' + url.href + '\n\n' : '') +
       'يُخصم من الرصيد ما تستعملونه، ويبقى المتبقّي محفوظًا لكم.';
   }
-  function send(v) {
-    if (g.GMTWhatsApp) g.GMTWhatsApp.open(v.phone || '', text(v));
-    else g.open('https://wa.me/?text=' + encodeURIComponent(text(v)), '_blank');
+  /* رابط خاصّ لرقم الزبون المسجَّل بالقاعدة — مو للرقم اللي عالشاشة */
+  async function send(v) {
+    var r = null; try { r = await rpc('gmt_card_link', { p_code: v.code }); } catch (_) {}
+    if (!r || !r.ok) { await g.GMTAsk.alert('ما طلع رابط البطاقة: ' + (r ? why(r) : 'ما في اتّصال'), { title: '💳 البطاقة' }); return; }
+    var t = text(v, { num: r.number, href: 'https://general-media-tech.github.io/system__V/store.html#card=' + r.number + '&k=' + r.token });
+    /* كبسة جديدة ⇒ المتصفّح ما بيمنع فتح واتساب بعد الانتظار */
+    if (!await g.GMTAsk.confirm('الرابط جاهز لرقم ' + (r.phone || v.phone || '') + '. بيفتح البطاقة على موبايل الزبون، ومرّة وحدة بس.', { title: '💳 ابعت البطاقة', okText: 'افتح واتساب' })) return;
+    if (g.GMTWhatsApp) g.GMTWhatsApp.open(r.phone || v.phone || '', t);
+    else g.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+  }
+  async function lost(v) {
+    if (!await g.GMTAsk.confirm('منطلّع البطاقة من كلّ أجهزة الزبون، والرصيد بيضلّ. بعدها ابعتله رابط جديد.', { title: '📵 ضاع موبايل الزبون', okText: 'طلّعها من الأجهزة' })) return;
+    var r = null; try { r = await rpc('gmt_card_reset', { p_code: v.code }); } catch (_) {}
+    await g.GMTAsk.alert(r && r.ok ? (r.devices ? 'طلعت من ' + r.devices + ' جهاز. الرصيد محفوظ.' : 'البطاقة ما كانت على ولا جهاز.') : 'ما مشي الحال: ' + (r ? why(r) : 'ما في اتّصال'), { title: '📵 ضاع موبايل الزبون' });
   }
   async function show(v) {
     if (!(await card())) { await g.GMTAsk.alert('ما قدرنا نحمّل رسم البطاقة — تأكّد من النت وجرّب مرّة تانية.', { title: '🎫 البطاقة' }); return; }
     var c = draw(v), url = c.toDataURL('image/png');
     var m = g.GMTModal.open({ id: 'gmt-voucher-card', title: '🎫 بطاقة الزبون', size: 'md', body:
       '<img alt="بطاقة ' + esc(v.code) + '" src="' + url + '" style="width:100%;border-radius:14px;display:block">' +
-      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="share">📲 ابعت الصورة</button>' +
+      '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="text">💳 ابعتها لموبايل الزبون</button>' +
+      '<button type="button" class="btn btn-ghost btn-sm" data-vc="share">📲 الصورة</button>' +
       '<a class="btn btn-ghost btn-sm" data-vc="save" download="' + esc(v.code) + '.png" href="' + url + '">⬇️ احفظها</a>' +
-      '<button type="button" class="btn btn-ghost btn-sm" data-vc="text">💬 واتساب (نصّ ورابط)</button></div>' });
+      '<button type="button" class="btn btn-ghost btn-sm" data-vc="lost">📵 ضاع موبايله</button></div>' });
     m.body.addEventListener('click', function (e) {
       var t = e.target.closest('[data-vc]'); if (!t) return;
       var k = t.getAttribute('data-vc');
       if (k === 'text') { send(v); return; }
+      if (k === 'lost') { lost(v); return; }
       if (k !== 'share') return;
       c.toBlob(function (b) {
         var f = b && g.File ? new g.File([b], v.code + '.png', { type: 'image/png' }) : null;
@@ -139,6 +183,13 @@
     if (spentOf(inv.notes) > 0) {
       var back = await rpc('gmt_voucher_restore', { p: { ref: plan.ref, amount: cash, op: 'dry:' + rnd(), dry: true } });
       if (!back || !back.ok) throw new Error('هالفاتورة مدفوعة بقسيمة وما قدرنا نرجّعها: ' + why(back));
+      var co = CARDORD.exec(String(inv.notes || ''));
+      if (co) {   /* الأوردر انعمله مرتجع قبل ⇒ مبلغ البطاقة رجع إلها أصلاً، ما بينعطى كاش مرّة تانية */
+        var pr = await rpc('gmt_card_pays_of', { p_orders: [co[1]] });
+        if (!pr || !pr.ok) throw new Error('ما قدرنا نتأكّد من دفعة البطاقة: ' + why(pr));
+        var pd = (pr.list || [])[0];
+        if (pd && pd.status === 'reversed') { var had = r2(Math.min(cash, Number(pd.amount))); cash = plan.cashOut = r2(cash - had); back.restored = 0; await g.GMTAsk.alert(money(had) + ' رجعوا لبطاقة الزبون وقت رجع الأوردر ⇐ ما بينعطوا كاش.', { title: '💳 البطاقة' }); }
+      }
       plan.restore = r2(Math.min(cash, back.restored)); cash = r2(cash - plan.restore); plan.cashOut = cash;
       if (plan.restore > 0) await g.GMTAsk.alert(money(plan.restore) + ' من هالمرتجع كانت مدفوعة بقسيمة ⇐ بترجع لرصيد القسيمة، مو كاش.', { title: '🎫 قسيمة' });
     }
@@ -189,7 +240,7 @@
   function camRead() {
     return new Promise(function (res) {
       var done = false, seen = false, t = 0, end = function (v) { if (done) return; done = true; g.clearInterval(t); res(v); };
-      g.GMTScan.camera(function (code) { end(String(code || '')); }, { title: '📷 امسح رمز QR على البطاقة' });
+      g.GMTScan.camera(function (code) { end(String(code || '')); }, { title: '📷 امسح بطاقة الزبون' });
       t = g.setInterval(function () { var o = g.document.getElementById('gmt-scan-ui'); if (o) seen = true; else if (seen) g.setTimeout(function () { end(null); }, 300); }, 300);
     });
   }
@@ -215,11 +266,22 @@
     return k === 'cam' ? camRead() : k === 'nfc' ? nfcRead() : '';
   }
 
+  /* (ADMIN-Y15) رمز موبايل الزبون: GMTC:12345678 (أو الأرقام التمنية بالإيد) ⇒ إذن خصم من بطاقته */
+  var liveOf = function (q) { var m = /^\s*(?:GMTC:)?(\d{4})\s?(\d{4})\s*$/i.exec(String(q || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); })); return m ? m[1] + m[2] : ''; };
+  async function take(q) {
+    var r = null; try { r = await rpc('gmt_card_take', { p_code: liveOf(q) }); } catch (_) {}
+    if (!r || !r.ok) { await g.GMTAsk.alert(r ? why(r) : 'ما في اتّصال — البطاقة بدها نت', { title: '💳 البطاقة' }); return null; }
+    if (!(r.balance > 0)) { await g.GMTAsk.alert('بطاقة ' + (r.name || 'الزبون') + ' ما فيها رصيد.', { title: '💳 البطاقة' }); return null; }
+    var n = g.document.getElementById('custName'), p = g.document.getElementById('custPhone');   /* الفاتورة باسم صاحبها */
+    if (n && !n.value.trim() && r.name) n.value = r.name; if (p && !p.value.trim() && r.phone) p.value = r.phone;
+    return { ok: r.id, code: 'CARD-' + String(r.number).slice(-4), amount: 0, balance: r2(r.balance), name: r.name || '' };
+  }
   async function pick(due) {
     if (!(due > 0)) return null;
     await card();
     var list = [], scanned = await scanCard(), f;
     if (scanned === null) return null;
+    if (liveOf(scanned)) return take(scanned);
     if (scanned) {
       var sid = g.GMTCard ? g.GMTCard.idOf(scanned) : '';
       if (!sid) { await g.GMTAsk.alert('هالرمز مو بطاقة رصيد من عنّا.', { title: '🎫 البطاقة' }); return null; }
@@ -227,9 +289,10 @@
       if (!sr || !sr.ok || !(sr.list || []).length) { await g.GMTAsk.alert(sr && sr.ok ? 'البطاقة ما فيها رصيد.' : (sr ? why(sr) : 'ما في اتّصال — القسيمة بدها نت'), { title: '🎫 البطاقة' }); return null; }
       list = sr.list; f = true;
     }
-    if (!f) f = await g.GMTAsk.form('اكتب رقم البطاقة أو المعرّف أو رقم هاتف الزبون.', { title: '🎫 الدفع بقسيمة', okText: 'دوّر', fields: [{ k: 'q', label: 'البطاقة أو الهاتف', dir: 'ltr', value: (g.document.getElementById('custPhone') || {}).value || '' }],
+    if (!f) f = await g.GMTAsk.form('اكتب الأرقام التمنية من شاشة الزبون، أو رقم البطاقة، أو هاتفه.', { title: '🎫 الدفع بقسيمة', okText: 'دوّر', fields: [{ k: 'q', label: 'الرمز أو البطاقة أو الهاتف', dir: 'ltr', value: (g.document.getElementById('custPhone') || {}).value || '' }],
       submit: async function (x) {
         var q = String(x.q || '').trim(); if (q.length < 3) return { error: 'اكتب الرقم' };
+        if (liveOf(q)) { list = [{ live: q }]; return true; }
         var id = g.GMTCard ? g.GMTCard.idOf(q) : '';
         if (id === null) return { error: 'رقم البطاقة فيه غلطة — راجعه' };
         try { var r = await find(id || (/^[0-9٠-٩+ ]+$/.test(q) ? digits(q) : q.toUpperCase())); if (!r || !r.ok) return { error: why(r) }; list = r.list || []; }
@@ -237,6 +300,7 @@
         return list.length ? true : { error: 'ما في قسيمة برصيد لهالرقم' };
       } });
     if (!f) return null;
+    if (list[0].live) return take(list[0].live);
     var v = list[0];
     if (list.length > 1) {
       var k = await g.GMTAsk.choose('أيّ قسيمة؟', { title: '🎫 قسائم الزبون', choices: list.map(function (x) { return { k: x.code, t: x.code + ' · ' + money(x.balance) + (x.name ? ' · ' + x.name : '') }; }) });
@@ -251,10 +315,16 @@
   var cur = null;
   function paint() {
     var b = g.document && g.document.getElementById('voucherPayBtn'); if (!b) return;
-    b.textContent = cur ? '🎫 ' + cur.code + ' · رصيدها ' + money(cur.balance) + ' — اضغط لشيلها' : '🎫 الدفع بقسيمة';
+    b.textContent = cur ? (cur.ok ? '💳 بطاقة ' + (cur.name || cur.code) : '🎫 ' + cur.code) + ' · رصيدها ' + money(cur.balance) + ' — اضغط لشيلها' : '🎫 الدفع بقسيمة';
     b.classList.toggle('active', !!cur);
   }
   function saleClear() { cur = null; paint(); }
+  /* انمسحت بطاقة بماسح المنتجات ⇒ بتنربط بالفاتورة، قبل المنتجات أو بعدها. true = كانت بطاقة */
+  function catchScan(code) {
+    if (!/^\s*GMTC:\d{8}\s*$/i.test(String(code || ''))) return false;
+    take(code).then(function (c) { if (!c) return; cur = c; paint(); if (g.showToast) g.showToast('💳 بطاقة ' + (c.name || 'الزبون') + ' انربطت بالفاتورة — رصيدها ' + money(c.balance) + '. كمّل المنتجات واحفظ', 'ok'); });
+    return true;
+  }
   async function saleToggle(total) {
     if (cur) { saleClear(); return; }
     if (!(total > 0)) { await g.GMTAsk.alert('ضيف المنتجات أوّل.', { title: '🎫 قسيمة' }); return; }
@@ -265,14 +335,14 @@
     var amt = r2(Math.min(cur.balance, Math.max(0, total - (cashPart || 0))));
     if (!(amt > 0)) return null;
     var rest = r2(total - (cashPart || 0) - amt);
-    var ok = await g.GMTAsk.confirm('من القسيمة ' + cur.code + ': ' + money(amt) +
+    var ok = await g.GMTAsk.confirm((cur.ok ? 'من بطاقة ' + (cur.name || cur.code) : 'من القسيمة ' + cur.code) + ': ' + money(amt) +
       (credit ? '\nكاش هلّق: ' + money(cashPart) + '\nدين على الزبون: ' + money(rest) : '\nكاش من الزبون: ' + money(rest)), { title: '🎫 احفظ الفاتورة؟', okText: 'احفظ' });
-    return ok ? { code: cur.code, amount: amt } : null;
+    return ok ? { code: cur.code, amount: amt, ok: cur.ok } : null;
   }
   /* الصرف ⇒ { ok, amount, note, undo() } · ref = هويّة البيعة */
   async function saleSpend(plan, saleRef, by) {
     var ref = 'sale:' + saleRef, r = null;
-    try { r = await spend(plan.code, plan.amount, ref, 'spend:' + rnd(), by); } catch (_) {}
+    try { r = plan.ok ? await rpc('gmt_card_sale', { p_id: plan.ok, p_amount: plan.amount, p_ref: ref }) : await spend(plan.code, plan.amount, ref, 'spend:' + rnd(), by); } catch (_) {}
     if (!r || !r.ok) return { ok: false, msg: r ? why(r) : 'ما في اتّصال — القسيمة بدها نت' };
     return { ok: true, amount: plan.amount, note: saleNote(plan.code, plan.amount), undo: function () { return undo(plan.amount, ref, 'undo:' + rnd(), by); } };
   }
@@ -327,5 +397,6 @@
   }
 
   g.GMTVoucher = { spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
-    card: card, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
+    card: card, cardPaid: cardPaid, catchScan: catchScan, orderReady: orderReady,
+    orderNote: function (o, amt) { return cardPaid(o) ? 'دفع بقسيمة CARD-' + PAID.exec(String(o.notes))[1] + ': $' + r2(amt == null ? cardPaid(o) : amt).toFixed(2) + ' (أوردر ' + o.order_number + ')' : ''; }, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
 })(typeof window !== 'undefined' ? window : globalThis);
