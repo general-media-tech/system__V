@@ -570,6 +570,7 @@ return;
 window.__gmtPurGuard = true;
 var orig = window.fetch.bind(window);
 var PUR_RE = /\/rest\/v1\/import_log(\?|$)/;
+var LOCK_RE = /\/rest\/v1\/(invoices|invoice_items|gmt_expenses|gmt_receipts|gmt_manual_debts|gmt_po_payments|rpc\/\w+)(\?|$)/, asking = null;
 var actor = function () {
 try {
 if (sessionStorage.getItem('gmt_admin_mode') === '1') {
@@ -612,7 +613,7 @@ h['x-gmt-reason'] = encodeURIComponent(String(why).slice(0, 300));
 o.headers = h;
 return o;
 };
-var ask = function (body) {
+var ask = function (body, year) {
 var msg = '';
 try {
 msg = (JSON.parse(body) || {}).message || '';
@@ -622,7 +623,7 @@ msg = body || '';
 }
 msg = String(msg).replace(/^GMT_[A-Z_]+:\s*/, '');
 var p = (window.GMTAsk && GMTAsk.prompt) ? GMTAsk.prompt : function (m) { return Promise.resolve(window.prompt(m)); };
-return Promise.resolve(p('📝 ' + (msg || 'هذا التعديل على فاتورة الشراء يحتاج سبباً') + '\n\nاكتب سبب التعديل (إجباري — يُحفظ في سجلّ الفاتورة مع اسمك):')).then(function (r) {
+return Promise.resolve(p((year ? '' : '📝 ') + (msg || 'هذا التعديل على فاتورة الشراء يحتاج سبباً') + (year ? '' : '\n\nاكتب سبب التعديل (إجباري — يُحفظ في سجلّ الفاتورة مع اسمك):'), year ? { title: 'السنة مقفولة', icon: 'lock', must: true, suggest: ['تصحيح غلط بالإدخال', 'فاتورة قديمة انسجّلت متأخّر', 'مرتجع من زبون'] } : undefined)).then(function (r) {
 var t = r == null ? '' : String(r).trim();
 if (t)
 window.__gmtPurReason = { text: t, at: Date.now() };
@@ -636,8 +637,27 @@ url = typeof input === 'string' ? input : (input && input.url) || '';
 method = String((init && init.method) || (input && typeof input !== 'string' && input.method) || 'GET').toUpperCase();
 }
 catch (_) { }
-if (method === 'GET' || method === 'HEAD' || !PUR_RE.test(url))
+if (method === 'GET' || method === 'HEAD')
 return orig.apply(window, arguments);
+if (!PUR_RE.test(url)) {
+if (!LOCK_RE.test(url) || typeof input !== 'string')
+return orig.apply(window, arguments);
+return orig(input, init).then(function (res) {
+if (res.status !== 400 || actor() === 'غير معروف')
+return res;
+return res.clone().text().then(function (rb) {
+if (!/GMT_REASON_REQUIRED/.test(rb))
+return res;
+var got = reasonNow();
+if (!got && !asking) {
+asking = ask(rb, 1);
+var done = function () { asking = null; };
+asking.then(done, done);
+}
+return Promise.resolve(got || asking).then(function (why) { return why ? orig(input, withHdr(init, why)) : res; });
+}, function () { return res; });
+});
+}
 var i1 = withHdr(init);
 return orig(input, i1).then(function (res) {
 if (res.status < 400 || res.status >= 500 || (i1.headers && i1.headers['x-gmt-reason']))
