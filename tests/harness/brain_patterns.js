@@ -118,6 +118,11 @@ exports.ops = [
     (n) => ['رجع الزبون ' + n + ' سجل مرتجع', { op: 'return' }],
     (n) => ['سجل مرتجع ' + n, { op: 'return' }]
   ], [['كاميرا 700D', 'العدسة', 'فلاش كانون 430', 'ضو Pl26', 'مايك SE MS2', 'بطارية LP-E6'], ['45', '120', '250', '15', '900']]),
+  op('استلف مني', [
+    (p, a) => [p + ' استلف مني ' + a[0], { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['خلصنا اليوم هيك صار: ' + p + ' استلف مني ' + a[0], { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['استلف مني ' + a[0] + ' ' + p, { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }]
+  ], [WHO.concat(['بلال', 'عبيدة', 'هادي']), AMT]),
   op('custody', [
     (p, i) => [i + ' عند ' + p, { op: 'custody', person: p }],
     (p, i) => ['عطيت ' + p + ' ' + i + ' إعارة', { op: 'custody', person: p, kind: 'loan' }],
@@ -184,3 +189,11 @@ exports.personQ = (function () {
   return out;
 })();
 exports.personNot = ['قديش على درعا', 'شو عنده حلب من الكاميرات', 'أمانة عند بلال هولدر', 'كشف المركز', 'شو له سعر كانون 700', 'كم حساب عنا'];
+
+/* (BRAIN-Y11 «يومي بالحكي») قائمة مصاريف بجملة وحدة ⇒ بطاقة لكلّ سطر (≥١٠٠ صيغة) */
+exports.dayList = (function () {
+  const heads = ['مصاريف اليوم: ', 'يومي: ', 'سجل مصاريف اليوم: ', 'مصاريفي: ', 'يا عقل مصاريف: '], seps = ['، ', '\n', ' وبعدين '];
+  const a = ['مازوت', 'كهربا المحل', 'غدا', 'تكسي', 'ضيافة', 'انترنت', 'اجار'], b = ['قهوة', 'شحن', 'قرطاسية', 'نظافة', 'مي'], out = [];
+  for (const h of heads) for (const sp of seps) for (const x of a) for (const y of b.slice(0, 2)) out.push({ q: h + x + ' 20' + sp + y + ' 8', want: [20, 8] });
+  return out;
+})();
