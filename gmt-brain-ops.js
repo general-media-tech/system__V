@@ -17,6 +17,7 @@
     { op: 'branch.pay', t: 'مصاري لفرع', ready: 0, slots: { branch: 'مفتاح الفرع', amount: 'رقم $', type: 'commission | advance | return' } },
     { op: 'ask.paid', t: 'دفعت لحدا (شو هي؟)', ready: 1, slots: { as: 'debt.pay | debt.new | expense', person: 'نصّ', amount: 'رقم $' } },
     { op: 'custody', t: 'وديعة / إعارة عند حدا', ready: 1, slots: { kind: 'loan | consign', person: 'نصّ', items: 'نصّ (المنتج بيختاره الإنسان)' } },
+    { op: 'eu.parcel', t: 'رسالة شراء أوروبي ملصوقة', ready: 1, slots: { raw: 'نصّ الرسالة' } },
     { op: 'supplier.pay', t: 'دفعة لمورّد / شحن', ready: 0 }, { op: 'commission', t: 'عمولة موظّف', ready: 0 },
     { op: 'stock.move', t: 'نقل بضاعة', ready: 1, by: 'gmt-brain-prep' },
     { op: 'quote', t: 'عرض سعر', ready: 1, by: 'gmt-brain-prep' },
@@ -67,6 +68,7 @@
   /* فعل ماضي + (مبلغ أو «سجل … دين») ⇒ أمر تسجيل؛ السؤال مو أمر */
   function isCommand(text) {
     var t = norm(String(text).replace(TRY, '')).trim();
+    if (isEu(String(text))) return true;
     if (!QUESTION.test(t) && split(t).some(function (c) { return custody(c, []); })) return true;
     return !QUESTION.test(t) && ACT.test(t) && (!!amountOf(t) || /دفع[ةه](?:\s|$)|سدد\s+(?:كامل\s+)?(?:ال)?دين/.test(t) || /سجل/.test(t) && /دين|مصروف|سحب|دفع/.test(t));
   }
@@ -202,7 +204,14 @@
     return null;
   }
 
+  /* (BRAIN-Y10) رسالة Kleinanzeigen/eBay ملصوقة ⇒ «قطعة جديدة» بشحنات أوروبا. خانة العقل سطر واحد ⇒ منرجّع الأسطر لتقراها gmt-euparse */
+  function isEu(t) { return /€/.test(t) && /(?:Betrag|Artikelpreis|Käuferschutz|Versand|Aktionsrabatt)/i.test(t); }
+  function euLines(t) {
+    return String(t).replace(/\s*(?=(?:Betrag|Artikelpreis|Käuferschutz|Versand|Aktionsrabatt|Details|Heute|Gestern|Automatische|سجل|سجّل)(?![a-zA-Zäöü]))/g, '\n').replace(/\s*[·•]\s*/g, '\n')
+      .replace(/(Betrag|Artikelpreis|Käuferschutz|Versand|Aktionsrabatt)[ \t]+(?=-?\d)/g, '$1\n').replace(/→\s*/g, '→\n').replace(/(€)\s+(?=-?\d)/g, '$1\n').replace(/(\d{8,})\s+/g, '$1\n').replace(/\n{2,}/g, '\n').trim();
+  }
   function plan(text, brs) {
+    if (isEu(String(text))) return { ops: [{ op: 'eu.parcel', raw: euLines(text).slice(0, 1500), text: String(text).slice(0, 90) + '…' }], left: [] };
     var ops = [], left = [], prev = null;
     split(text).forEach(function (c) {
       var o = one(c, brs, prev);
@@ -218,6 +227,7 @@
     var bad = [], def = CATALOG.filter(function (c) { return c.op === (o && o.op); })[0];
     if (!def) return ['op'];
     if (!def.ready && o.op !== 'branch.pay') return ['later'];
+    if (o.op === 'eu.parcel') return String(o.raw || '').trim() ? [] : ['raw'];
     if (o.op === 'custody') return [!String(o.person || '').trim() && 'person', !/^(loan|consign)$/.test(o.kind) && 'kind'].filter(Boolean);
     var needAmount = o.op !== 'branch.withdraw';
     if (needAmount ? !(Number(o.amount) > 0) : o.amount != null && !(Number(o.amount) > 0)) bad.push('amount');
@@ -235,6 +245,7 @@
   var TAB = { 'debt.new': 'debts', 'debt.pay': 'debts', 'expense': 'expenses', 'branch.withdraw': 'transfers', 'branch.pay': 'transfers' };
   var KEYS = ['op', 'amount', 'person', 'direction', 'cash', 'kind', 'title', 'branch', 'currency'];
   function url(o) {
+    if (o.op === 'eu.parcel') return 'purchase.html?eu=1&bop=' + encodeURIComponent(JSON.stringify({ op: o.op, raw: o.raw }));
     if (o.op === 'custody') return 'inventory.html?bop=' + encodeURIComponent(JSON.stringify({ op: o.op, kind: o.kind, person: o.person, items: o.items || '' }));
     if (o.op === 'price') return 'inventory.html?pid=' + encodeURIComponent(o.pid) + '&view=edit&bprice=' + encodeURIComponent(o.amount);
     if (o.op === 'branch.pay') return o.type === 'commission' ? url({ op: 'branch.withdraw', branch: o.branch }) : 'admin_pos.html?tab=transfers';
@@ -252,6 +263,11 @@
   var WHY = { pid: 'المنتج', as: 'شو هي', amount: 'المبلغ', person: 'الاسم', direction: 'مين إلو عند مين', branch: 'الفرع', type: 'نوعها', kind: 'نوع المصروف', currency: 'المبلغ بالدولار (كتبت ليرة)' };
   function body(o) {
     var amount = inp('amount', o.amount, 'المبلغ', 1);
+    if (o.op === 'eu.parcel') {
+      var r = o.parsed || {}, n = function (v) { return Number(v || 0).toFixed(2) + '€'; };
+      return ['<input type="hidden" data-bk="raw" value="' + H(String(o.raw).replace(/\n/g, '\\n')) + '">',
+        '<div style="font-size:12.5px;font-weight:800">' + (r.eur_price ? 'السعر ' + n(r.eur_price) + ' · حماية ' + n(r.eur_protection) + ' · شحن ' + n(r.eur_shipping) + (r.eur_discount ? ' · خصم ' + n(r.eur_discount) : '') + (r.total ? ' · المجموع ' + n(r.total) : '') : 'بقرا الأرقام بشاشة القطعة') + (r.title ? '' : ' · اسم القطعة بتكتبه') + '</div>'];
+    }
     if (o.op === 'custody') return [sel('kind', o.kind, [['loan', 'إعارة (بترجع)'], ['consign', 'وديعة عنده']]), inp('person', o.person, 'عند مين'), inp('items', o.items, 'شو')];
     if (o.op === 'price') {
       var L = o.choices || [];
@@ -266,7 +282,7 @@
     if (o.op === 'branch.pay') return [sel('branch', o.branch, brOpts()), amount + ' $', sel('type', o.type, [['commission', 'عمولة'], ['advance', 'سلفة'], ['return', 'ردّ مصاري سحبتها']])];
     return [];
   }
-  var TITLE = { 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'price': '🏷️ تغيير سعر', 'custody': '🤝 بضاعة عند حدا', 'branch.pay': '🏪 مصاري لفرع' };
+  var TITLE = { 'debt.new': '💸 دين جديد', 'debt.pay': '💵 دفعة دين', 'expense': '🧾 مصروف', 'branch.withdraw': '🏪 سحب من صندوق فرع', 'ask.paid': '❓ دفعت لحدا — شو هي؟', 'price': '🏷️ تغيير سعر', 'custody': '🤝 بضاعة عند حدا', 'eu.parcel': '📦 قطعة من أوروبا', 'branch.pay': '🏪 مصاري لفرع' };
   /* (BRAIN-Y08) «بيتعلّم من تصحيحك»: غيّرت الاسم بالبطاقة وفتحتها ⇒ بيتذكّر على هالجهاز، ورجّعته متل ما كان ⇒ بينسى */
   var AKEY = 'gmt_bop_alias';
   function aliases() { try { return JSON.parse(g.localStorage.getItem(AKEY)) || {}; } catch (_) { return {}; } }
@@ -290,7 +306,7 @@
   }
   function read(c) {
     var o = { op: c.getAttribute('data-bop-card') }; if (c.getAttribute('data-cur')) o.currency = c.getAttribute('data-cur');
-    c.querySelectorAll('[data-bk]').forEach(function (e) { var v = e.value.trim(), k = e.getAttribute('data-bk'); o[k] = k === 'amount' ? (v === '' ? null : Number(v)) : k === 'cash' ? (v === 'admin' ? 'admin' : '') : v; });
+    c.querySelectorAll('[data-bk]').forEach(function (e) { var v = e.value.trim(), k = e.getAttribute('data-bk'); o[k] = k === 'amount' ? (v === '' ? null : Number(v)) : k === 'cash' ? (v === 'admin' ? 'admin' : '') : k === 'raw' ? v.replace(/\\n/g, '\n') : v; });
     return o;
   }
   /* بعد ما يختار «شو هي» بتصير عملية من الكتالوغ */
@@ -341,6 +357,7 @@
     for (var i = 0; i < p.ops.length; i++) {
       var o = p.ops[i], warn = '', real = o.person && A[norm(o.person).trim()];
       if (real) { o.heard = o.person; o.person = real; }
+      if (o.op === 'eu.parcel' && io.parse) try { o.parsed = await io.parse(o.raw) || null; } catch (_) {}
       if (o.op === 'price' && io.find && o.product) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
       if (!dry && io.recent && Number(o.amount) > 0) try { warn = await io.recent(o) || ''; } catch (_) {}
       cards.push(card(o, warn, dry));
@@ -378,6 +395,15 @@
     q.delete('bop'); g.history.replaceState(g.history.state, '', g.location.pathname + (String(q) ? '?' + q : '') + g.location.hash);   /* مرّة وحدة */
     var o; try { o = JSON.parse(raw); } catch (_) { return false; }
     var W = wait || 1200;
+    if (o.op === 'eu.parcel') {   /* (BRAIN-Y10) صفحة المشتريات فتحت شحنات أوروبا بـ?eu=1 ⇒ «قطعة جديدة» + لصق + قراءة */
+      if (check(o).length || !await until(function () { return g.GMTRole && g.GMTEuParse && g.document.querySelector('[data-eu-new]'); }, W)) return false;
+      if (!await g.GMTRole.requireAdmin('تسجيل قطعة من أوروبا من العقل')) return false;
+      g.document.querySelector('[data-eu-new]').click();
+      if (!await until(function () { return g.document.querySelector('[data-eu-paste]'); }, 40)) return false;
+      var ta = g.document.querySelector('[data-eu-paste]'); ta.value = o.raw; ta.dispatchEvent(new Event('input', { bubbles: true }));
+      var btn = g.document.querySelector('[data-eu-parse]'); if (btn) btn.click();
+      say('🧠 راجع الأرقام والاسم، ثمّ «حفظ»'); return true;
+    }
     if (o.op === 'custody') {   /* (BRAIN-Y10) بصفحة الجرد: نفس زرّ «➕ سلّم معدّات لحدا» */
       if (check(o).length || !await until(function () { return g.GMTRole && g.GMTCustody && g.document.querySelector('[data-out-new]'); }, W)) return false;
       if (!await g.GMTRole.requireAdmin('تسليم بضاعة من العقل')) return false;

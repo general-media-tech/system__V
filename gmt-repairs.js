@@ -5,7 +5,7 @@
 (function (g) {
   'use strict';
   if (g.GMTRepairs) return;
-  var doc = g.document, L = [], m = null, F = 'open';
+  var doc = g.document, L = [], m = null, F = 'open', BR = '';
   var ST = { new: 'ناطر يشحن', shipped: 'بالطريق إلنا', received: 'وصل لعنّا', checking: 'عم ينفحص', report: 'ناطر موافقة الزبون', repairing: 'عم يتصلّح', ready: 'جاهز للإرجاع', returned: 'رجع للزبون', cancelled: 'ملغى' };
   var NEXT = { new: 'received', shipped: 'received', received: 'checking', checking: 'report', report: 'repairing', repairing: 'ready', ready: 'returned' };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -70,15 +70,16 @@
     var n = NEXT[x.status], d = Math.floor((Date.now() - new Date(x.updated_at)) / 864e5), rule = (x.report || {}).need ? 'ناقص سعر القطع من الإدارة' : x.from_us || x.warranty || (x.report || {}).rule ? RULE[ruleOf(x)] : '';
     return '<div data-rp="' + x.id + '" style="border:1px solid #e2e8f0;border-radius:14px;padding:12px;margin-bottom:10px;background:#fff"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b dir="ltr">' + esc(x.code) + '</b><span style="background:#f1f5f9;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:800">' + ST[x.status] + '</span><small style="color:#5b6472;margin-inline-start:auto">' + (d < 1 ? 'اليوم' : d === 1 ? 'من مبارح' : 'من ' + d + (d <= 10 ? ' أيّام' : ' يوم')) + '</small></div>' +
       '<div style="font-weight:800;margin-top:6px;overflow-wrap:anywhere">' + esc(x.device) + (x.serial ? ' <small dir="ltr" style="color:#5b6472">' + esc(x.serial) + '</small>' : '') + '</div><div style="font-size:14px;color:#334155;overflow-wrap:anywhere">' + esc(x.problem) + '</div>' +
-      '<div style="font-size:13px;color:#5b6472;margin-top:4px">' + esc(x.name) + ' · <span dir="ltr">' + esc(x.phone) + '</span>' + (x.province ? ' · ' + esc(x.province) : '') + (x.extras ? ' · معه: ' + esc(x.extras) : '') + (x.tracking ? ' · المفتي <span dir="ltr">' + esc(x.tracking) + '</span>' : '') + (x.fee_syp ? ' · الفحص ' + Number(x.fee_syp).toLocaleString('en-US') + ' ل.س' : '') + '</div>' + (rule ? '<div style="font-size:13px;font-weight:800;color:#166534;margin-top:4px">' + rule + '</div>' : '') +
+      '<div style="font-size:13px;color:#5b6472;margin-top:4px">' + esc(x.name) + ' · <span dir="ltr">' + esc(x.phone) + '</span>' + (at(x) ? ' · استلمتها نقطة ' + esc(at(x)) : '') + (x.province ? ' · ' + esc(x.province) : '') + (x.extras ? ' · معه: ' + esc(x.extras) : '') + (x.tracking ? ' · المفتي <span dir="ltr">' + esc(x.tracking) + '</span>' : '') + (x.fee_syp ? ' · الفحص ' + Number(x.fee_syp).toLocaleString('en-US') + ' ل.س' : '') + '</div>' + (rule ? '<div style="font-size:13px;font-weight:800;color:#166534;margin-top:4px">' + rule + '</div>' : '') +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + (n ? '<button type="button" data-a="next" style="' + B1 + '">' + (n === 'report' ? 'اكتب تقرير الفحص' : n === 'repairing' ? 'الزبون وافق' : ST[n]) + '</button>' : '') + '<button type="button" data-a="wa" style="' + B2 + '">رسالة واتساب</button><button type="button" data-a="pr" style="' + B2 + '">اطبع ورقة</button>' + (x.has_receipt ? '<button type="button" data-a="rc" style="' + B2 + '">الإيصال</button>' : '') + (x.report ? '<button type="button" data-a="rep" style="' + B2 + '">التقرير</button>' : '') + '<button type="button" data-a="hs" style="' + B2 + '">تاريخ الجهاز</button>' + (open_(x) ? '<button type="button" data-a="no" style="' + B2 + '">إلغاء الطلب</button>' : '') + '</div></div>';
   }
   function draw() {
-    var A = L.filter(function (x) { return F === 'all' || open_(x); }), n = L.filter(open_).length;
-    m.setBody('<div style="display:flex;gap:8px;margin-bottom:12px">' + [['open', 'المفتوحة (' + n + ')'], ['all', 'الكلّ (' + L.length + ')']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (F === f[0]) + '" style="' + (F === f[0] ? BT + 'border:1.5px solid #111;background:#111;color:#fff' : B2) + '">' + f[1] + '</button>'; }).join('') + '<button type="button" data-link style="' + B2 + ';margin-inline-start:auto">انسخ رابط الزبون</button></div>' + (A.map(card).join('') || '<div style="padding:26px;text-align:center;color:#5b6472;font-weight:700">ما في طلبات صيانة هون</div>'));
+    var V = L.filter(function (x) { return !BR || at(x) === BR; }), A = V.filter(function (x) { return F === 'all' || open_(x); }), n = V.filter(open_).length;
+    m.setBody('<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' + [['open', 'المفتوحة (' + n + ')'], ['all', 'الكلّ (' + V.length + ')']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (F === f[0]) + '" style="' + (F === f[0] ? BT + 'border:1.5px solid #111;background:#111;color:#fff' : B2) + '">' + f[1] + '</button>'; }).join('') + '<button type="button" data-new style="' + B1 + ';margin-inline-start:auto">استلام جهاز</button><button type="button" data-link style="' + B2 + '">انسخ رابط الزبون</button></div>' + (A.map(card).join('') || '<div style="padding:26px;text-align:center;color:#5b6472;font-weight:700">ما في طلبات صيانة هون</div>'));
     m.body.onclick = async function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.f) { F = b.dataset.f; draw(); return; }
+      if (b.hasAttribute('data-new')) { intake({ branch: BR }); return; }
       if (b.hasAttribute('data-link')) { try { await g.navigator.clipboard.writeText('https://general-media-tech.github.io/system__V/repair.html'); say('انتسخ الرابط'); } catch (_) { say('ما انتسخ', 'warn'); } return; }
       var h = b.closest('[data-rp]'), x = h && L.find(function (y) { return String(y.id) === h.dataset.rp; }), a = b.dataset.a; if (!x || !a) return;
       if (a === 'wa' && x.status === 'report' && (x.report || {}).need) { say('التقرير ناقص سعر القطع. الإدارة بتفتحه وبتسعّره أوّل', 'warn'); return; }
@@ -100,7 +101,7 @@
     var o = { ref: x.code, bar: /^R-\d+$/.test(x.code || '') ? x.code : '', list: true, sum: [], items: [dev], info: [['الاسم', x.name], ['الهاتف', x.phone], ['التاريخ', day]] };
     if (kind === 'tag') return Object.assign(o, { title: 'جهاز صيانة', info: [['الزبون', x.name], ['الهاتف', x.phone], ['معه', x.extras], ['التاريخ', day]] });
     if (kind === 'rep') return Object.assign(o, { title: 'تقرير فحص', foot: (R.text || '') + (R.fixable !== false && R.total != null ? '\n\nالكلفة الإجمالية: $' + R.total : '') + (R.fixable !== false && R.days ? '\nالمدة المتوقعة: ' + R.days : '') });
-    dev.note = 'الشكوى: ' + x.problem; o.info.push(['المرفقات', x.extras]);
+    dev.note = 'الشكوى: ' + x.problem; o.info.push(['المرفقات', x.extras], ['نقطة الاستلام', at(x)]);
     return Object.assign(o, { title: inHand ? 'إيصال استلام جهاز' : 'طلب صيانة', foot: (x.fee_syp ? 'أجرة الفحص: ' + Number(x.fee_syp).toLocaleString('en-US') + ' ليرة سورية.\n' : '') + 'لا تُستحق أجرة الفحص عند إتمام الإصلاح لدينا.\nيرجى الاحتفاظ برقم الطلب لمتابعته أو استلام الجهاز.', sign: inHand ? ['المستلِم من المركز'] : [] });
   }
   /* (SH-Y01) تاريخ الجهاز من سجلّ القطع: كلّ خطوة ومين عملها، وإذا نفس السيريال انباع من عنّا بيطلع معه */
@@ -112,6 +113,9 @@
     var R = x.report || {}, C = [{ k: 'in', t: 'إيصال للزبون' }, { k: 'tag', t: 'ورقة تنحطّ مع الجهاز' }]; if (R.text) C.push({ k: 'rep', t: 'تقرير الفحص' });
     var k = await g.GMTAsk.choose('شو بدّك تطبع لـ' + x.code + '؟', { title: 'اطبع ورقة', cancelText: 'رجوع', choices: C }); if (!k) return;
     if (k === 'rep' && R.need) { say('التقرير ناقص سعر القطع. الإدارة بتفتحه وبتسعّره أوّل', 'warn'); return; }
+    await printSlip(x, k);
+  }
+  async function printSlip(x, k) {
     if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2478'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
     await g.GMTStockSlip.open(slip(x, k));
   }
@@ -163,11 +167,58 @@
       catch (er) { b.disabled = false; say(er.message, 'err'); }
     });
   }
-  async function open() {
+  /* (seq 3169 «حط تقرير استلام صيانه في نقاط البيع») الزبون جاب الجهاز بإيده: نفس طلب الصيانة (gmt_repair_new) وفوراً «وصل لعنّا»،
+     والنقطة بتنكتب بالملاحظة. بلا مال ولا مخزون. إذا انقطع النت بالنصّ: بيتأكّد من القائمة قبل ما يسجّل مرّة تانية */
+  var AT = 'استلام نقطة ';
+  function at(x) { var n = String((x && x.note) || ''); return n.indexOf(AT) === 0 ? n.slice(AT.length).split(' — ')[0] : ''; }
+  function dig(v) { return String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, ''); }
+  async function create(p) {
+    var D = g.GMT_DB.MAIN, r = await g.fetch(D.url + '/rest/v1/rpc/gmt_repair_new', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p }) }), j = null;
+    try { j = await r.json(); } catch (_) {}
+    if (!r.ok || !j || !j.code) { var e = new Error(String((j && j.message) || 'ما وصل الجواب. اكبس مرّة تانية').replace(/^GMT: /, '')); e.sure = r.status >= 400 && r.status < 500; throw e; }
+    return j.code;
+  }
+  function intake(o) {
+    o = o || {}; var br = String(o.branch || '').replace(/ — /g, ' '), by = String(o.by || ''), code = '', unsure = false, x = null;
+    var fld = function (k, t, a) { return '<label for="ri-' + k + '" style="display:block;font-weight:800;font-size:14px;margin:12px 0 4px">' + t + '</label>' + (k === 'problem' ? '<textarea id="ri-problem" rows="3" maxlength="2000" style="' + IN + '"></textarea>' : '<input id="ri-' + k + '" ' + (a || '') + ' autocomplete="off" style="' + IN + '">'); };
+    var w = g.GMTModal.open({ id: 'gmt-repair-in', title: 'استلام جهاز للصيانة', size: 'md' });
+    w.setBody('<div data-ri-form>' + fld('name', 'اسم الزبون', 'maxlength="80"') + fld('phone', 'رقم الجوال', 'type="tel" inputmode="tel" dir="ltr" maxlength="20"') + fld('device', 'نوع الجهاز', 'maxlength="120" placeholder="Canon 700D"') + fld('serial', 'الرقم التسلسلي (إذا موجود)', 'dir="ltr" maxlength="40"') + fld('problem', 'شو العطل؟') + fld('extras', 'شو استلمت معه؟', 'maxlength="300" placeholder="شاحن، بطارية، شنتة"') +
+      '<label style="display:flex;gap:9px;align-items:center;font-weight:800;margin-top:12px;min-height:44px"><input type="checkbox" id="ri-us" style="width:20px;height:20px;flex:0 0 20px">الجهاز مشترى من عنّا</label>' +
+      '<div data-ri-err role="alert" style="color:#b91c1c;font-weight:800;font-size:14px;min-height:20px;margin-top:6px"></div><button type="button" data-ri-save style="' + B1 + ';width:100%;font-size:15px">سجّل الاستلام</button>' + (o.list ? '<button type="button" data-ri-list style="' + B2 + ';width:100%;margin-top:8px">أجهزة استلمتها النقطة</button>' : '') + '</div>');
+    var q = function (s) { return w.body.querySelector(s); }, v = function (k) { return q('#ri-' + k).value.trim(); };
+    function same(y, p) { return dig(y.phone).slice(-9) === dig(p.phone).slice(-9) && y.device === p.device && y.problem === p.problem && Date.now() - new Date(y.created_at) < 36e5; }
+    function done() {
+      w.setBody('<div data-ri-done style="text-align:center;padding:6px 0 12px"><div style="font-weight:800">انسجّل الاستلام، رقم الطلب</div><div dir="ltr" style="font-size:28px;font-weight:900;margin:6px 0">' + esc(x.code) + '</div><div style="font-weight:700;color:#334155;overflow-wrap:anywhere">' + esc(x.device) + ' · ' + esc(x.name) + '</div></div>' +
+        '<div style="display:grid;gap:8px"><button type="button" data-ri-p="in" style="' + B1 + '">اطبع إيصال الاستلام للزبون</button><button type="button" data-ri-p="tag" style="' + B2 + '">اطبع ورقة للجهاز</button><button type="button" data-ri-wa style="' + B2 + '">ابعت رسالة واتساب للزبون</button><button type="button" data-ri-new style="' + B2 + '">جهاز تاني</button></div>');
+    }
+    w.body.addEventListener('click', async function (e) {
+      var b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.hasAttribute('data-ri-list')) { w.close(); open({ branch: br }); return; }
+      if (b.hasAttribute('data-ri-new')) { w.close(); intake(o); return; }
+      if (b.hasAttribute('data-ri-wa')) { g.open('https://wa.me/' + wa(x) + '?text=' + encodeURIComponent(msg(x)), '_blank', 'noopener'); return; }
+      if (b.dataset.riP) { b.disabled = true; try { await printSlip(x, b.dataset.riP); } catch (er) { say(er.message, 'err'); } b.disabled = false; return; }
+      if (!b.hasAttribute('data-ri-save')) return;
+      var E = q('[data-ri-err]'), p = { name: v('name'), phone: v('phone'), device: v('device'), serial: v('serial'), problem: v('problem'), extras: v('extras'), from_us: q('#ri-us').checked };
+      var miss = p.name.length < 2 ? ['name', 'اكتب اسم الزبون'] : dig(p.phone).length < 9 ? ['phone', 'رقم الجوال ناقص'] : p.device.length < 2 ? ['device', 'اكتب نوع الجهاز'] : p.problem.length < 5 ? ['problem', 'اكتب شو العطل بكلمتين عالأقلّ'] : null;
+      if (miss) { E.textContent = miss[1]; q('#ri-' + miss[0]).focus(); return; }
+      E.textContent = ''; b.disabled = true; b.textContent = 'لحظة…';
+      try {
+        if (!code && unsure) { var f = (await rpc('list')).filter(function (y) { return same(y, p); })[0]; if (f) code = f.code; unsure = false; }
+        if (!code) { try { code = await create(p); } catch (er) { unsure = !er.sure; throw er.sure || er.message.indexOf('ما وصل') === 0 ? er : new Error('انقطع النت. اكبس «سجّل الاستلام» مرّة تانية، وما رح يتسجّل مرّتين'); } }
+        w.body.querySelectorAll('[data-ri-form] input,[data-ri-form] textarea').forEach(function (n) { n.disabled = true; });   /* انسجّل ⇐ ما بيتعدّل من هون */
+        var all = await rpc('list'), y = all.filter(function (z) { return z.code === code; })[0]; if (!y) throw new Error('انسجّل الطلب ' + code + ' بس ما قدرت أفتحه. اكبس مرّة تانية');
+        if (y.status === 'new') y = Object.assign(y, await rpc('set', { id: y.id, status: 'received', note: AT + (br || 'الإدارة') + (by ? ' — ' + by : '') }));
+        x = y; done(); if (m) { L = all; draw(); }
+      } catch (er2) { E.textContent = (code ? 'الطلب ' + code + ' انسجّل، وباقي خطوة: ' : '') + er2.message; b.disabled = false; b.textContent = code ? 'كمّل' : 'سجّل الاستلام'; }
+    });
+    setTimeout(function () { try { q('#ri-name').focus(); } catch (_) {} }, 250);
+  }
+  async function open(o) {
+    BR = (o && o.branch) || '';
     m = g.GMTModal.open({ id: 'gmt-repairs', title: 'طلبات الصيانة', size: 'md', onClose: function () { m = null; } }); m.setBody('<div style="padding:26px;text-align:center;font-weight:700;color:#5b6472">لحظة…</div>');
     try { L = await rpc('list'); if (m) draw(); } catch (e) { if (m) m.setBody('<div role="alert" style="padding:20px;text-align:center;font-weight:800;color:#b91c1c">' + esc(e.message) + '</div>'); }
   }
-  g.GMTRepairs = { ruleOf: ruleOf, open: open, reportText: reportText, message: msg, wa: wa };
+  g.GMTRepairs = { ruleOf: ruleOf, open: open, intake: intake, reportText: reportText, message: msg, wa: wa };
   function boot() { if (/[?&]repairs=1/.test(g.location.search)) setTimeout(open, 1500); }
   if (doc.readyState === 'complete') boot(); else g.addEventListener('load', boot);
 })(window);
