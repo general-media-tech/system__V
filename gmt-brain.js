@@ -221,7 +221,7 @@
   var MNY_P = null;
   function loadMoney() {
     if (global.GMTBrainMoney) return Promise.resolve(global.GMTBrainMoney);
-    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2409'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2478'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
     return MNY_P;
   }
   /* (BRAIN-Y02) أسئلة المصاري قبل أيّ جواب محفوظ أو بحث منتج: «مين عليه دين» كان يرجّع رابط بلا أرقام و«صناديق النقاط» يدوّر منتج */
@@ -1077,7 +1077,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     [/(بدل|يبدل|تبديل|استبدال|استبدل|يغير القطعه)/, '🔁 <b>تبديل قطعة</b>: «الفواتير» ⇐ افتح فاتورة الزبون ⇐ «↩︎ مرتجع» ⇐ حدّد القطعة ⇐ «🔁 استبدال». قيمتها بتصير رصيد للفاتورة الجديدة، وبتقبض أو بترجّع الفرق بس.'],
     [/(برجع|رجع|ارجع|الغي|بلغي|احذف|بحذف).*فاتور|فاتور.*غلط/, '↩︎ <b>فاتورة غلط</b>: «الفواتير» ⇐ افتحها ⇐ «↩︎ مرتجع» كلّي ⇐ بترجع القطع للمخزون والعمولة بتنعكس ⇐ وبعدين اعمل الفاتورة الصح.'],
     [/(فواتير|فاتوره).*(قديم|سابق|مبارح)|(بلاقي|لاقي|شوف|بشوف|وين) (ال)?(فواتير|فاتوره)/, '📄 <b>الفواتير القديمة</b>: من نقطة البيع زرّ «الفواتير» ⇐ دوّر باسم الزبون أو رقم الفاتورة ⇐ منها بتطبع أو بترجّع أو بتعمل كفالة.'],
-    [/عمولتي/, '💜 <b>عمولتك</b>: ☰ ⇐ «صفحتي» بتشوف مجموعها · و☰ ⇐ «📜 كشفي» بتشوفها فاتورة فاتورة. وفيك تسألني: «كم عمولتي».'],
+    [/عمولتي/, '💜 <b>ربحك (عمولتك)</b>: ☰ ⇐ «صفحتي» بتشوف مجموعه · و☰ ⇐ «📜 كشفي» بتشوفه فاتورة فاتورة. وفيك تسألني: «كم ربحي».'],
     [/(زبون|عميل) جديد|(ضيف|بضيف|سجل|بسجل) (ال)?(زبون|عميل)/, '👤 <b>زبون جديد</b>: وقت البيع اكتب اسمه ورقمه بـ«بيانات العميل» ⇐ بينحفظ مع الفاتورة. وكلّ زبائن فرعك من ☰.'],
     [/(مسح|بمسح|امسح|اقرا|بقرا|سكان|اسكان).*(باركود|كاميرا)|باركود.*كاميرا/, '📷 <b>مسح بالكاميرا</b>: بنقطة البيع زرّ الباركود جنب خانة البحث ⇐ وجّه الكاميرا على الباركود ⇐ القطعة بتنزل بالسلّة.'],
     [/عرض سعر/, '📝 <b>عرض سعر</b>: ☰ ⇐ «عرض سعر» ⇐ ضيف القطع ⇐ اطبعه أو ابعته. ولمّا يوافق الزبون بتحوّله لفاتورة من «من عرض سعر».'],
@@ -1399,6 +1399,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
      نفس حسبة «كشفي» (GMTCash.invCash/effect) — t_brain_account بيقارنها بـstatementCore. الموظّف بيشوف فرعه وعمولته بس. ═══ */
   function acctIntent(qn, br) {
     var t = String(qn || ''); if (/^\s*(كيف|شلون|وين)(\s|$)/.test(t) || /(شو يعني|يعني شو|اشرح|زبون|مورد|مورّد|اوردر|أوردر)/.test(t)) return false;
+    if (!isAdm() && /(^|\s)(ربحي|[أا]رباحي)(\s|$|[؟?])/.test(t)) return true;   /* (CEN-Y06) «ربحي» عند الموظّف = عمولته */
     return /عمول|صناديق/.test(t) || (br && /(حساب|صندوق|كشف|بذم|(^|\s)(إله|اله|إلو|الو|إلي|الي|إلنا|النا|عليه|علي|معه|معو)(\s|$|[؟?])|مرح[ّ]?ل|يحو[ّ]?ل|حو[ّ]?ل)/.test(t));
   }
   function acctCalc(inv, comms, trans, me) {
@@ -1434,7 +1435,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
       var x = '🏪 <b>' + h(b.display_name) + '</b><br>' + (adm ? '• <b>إلك عنده</b> (بالصندوق، لسا ما حوّله): ' : '• معك بالصندوق (للإدارة): ') + $(Math.max(0, A.box)) + (A.box < -0.009 ? '<br>• <b>' + (adm ? 'حوّلك زيادة' : 'حوّلت زيادة') + '</b> (أكتر من اللي كان بالصندوق): ' + $(-A.box) : '') + '<br>• <b>' + (adm ? 'إله عندك' : 'إلك') + '</b> (عمولة ما انقبضت): ' + $(A.owed) +
         '<br>• <b>الصافي</b>: ' + (Math.abs(net) < 0.01 ? 'خالصين — ما حدا إله شي' : net > 0 ? (adm ? 'لازم يحوّلك ' : 'لازم تحوّل ') + $(net) : (adm ? 'إله عندك ' : 'إلك عند الإدارة ') + $(-net) + (A.box < -0.009 ? ' — بينخصموا من أوّل بيع أو تحصيل جاي' : ''));
       if (!one) return x;
-      x += '<br><br>💜 العمولات: استحقّ ' + $(A.earned) + ' · انقبض ' + $(A.paid) + ' · باقي ' + $(A.owed) + (Math.abs(A.owed) < 0.01 && A.earned > 0 ? ' <span style="color:#526077">(صفر لأنّها انقبضت كلّها)</span>' : '');
+      x += '<br><br>💜 ' + (adm ? 'العمولات' : 'ربحك (العمولة)') + ': استحقّ ' + $(A.earned) + ' · انقبض ' + $(A.paid) + ' · باقي ' + $(A.owed) + (Math.abs(A.owed) < 0.01 && A.earned > 0 ? ' <span style="color:#526077">(صفر لأنّها انقبضت كلّها)</span>' : '');
       if (A.wait) x += '<br>⏳ عمولة ناطرة تحصيل ثمن الفاتورة: ' + $(A.wait);
       if (A.rev.length) x += '<br>🟣 ' + A.rev.length + ' عمولة لسا ما توافق عليها' + (adm ? ' — وافق عليها من <a href="admin_pos.html">لوحة الإدارة</a>' : '');
       if (adm) { var N = { remit: '📤 تحويل للإدارة', drawing: '👤 مسحوبات شخصية', comm_box: '💜 عمولة قبضها من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', reversal: '↩️ تصحيح' };
@@ -1664,7 +1665,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     var n = kbNorm(latinNum(qn)), adm = isAdm(); if (n.length > 120 || /^(كيف|شلون|وين|ليش|اكتب)( |$)/.test(n)) return null;
     var profit = /(^| )(ال|ب|و)?(ربح|ربحنا|ربحت|ارباح|ارباحنا|مربح|خسرنا|خساره|خسائر)( |$)/.test(n);
     if (!adm && (profit || /سعر ال?جمله|بال?جمله|صندوق الاداره|راس المال|رواتب|مصاريف الشركه|ديون الشركه|دين المورد|ديون المورد/.test(n)))
-      return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وعمولتك.';
+      return '🔒 هاد السؤال للإدارة. بقدر أجاوبك عن سعر المبيع، والمتوفّر بالفروع، ومبيعات فرعك، وصندوقك وربحك.';
     if (adm) try { var IN = await loadIntel(); if (IN && IN.intent(qn)) { var iA = await IN.answer(qn, { get: qAll, h: h, period: periodOf, products: async function (nm) { var SS = await loadSources(); var sl = SS && SS.fromQuestion && SS.fromQuestion('كم عنا ' + nm); return sl && SS.searchProducts ? SS.searchProducts(sl, srcCtx()) : null; } }); if (iA) return iA; } } catch (e1) { try { console.warn('[GMTBrain] intel', e1); } catch (_) {} }
     if (/اوردر|طلبي/.test(n)) return ordersList(n);
     var LOG = '<a href="sales_log.html" style="font-weight:900">سجل المبيعات</a>';
@@ -1692,7 +1693,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
     try { var bz = await bizAnswer(qn); if (bz) return bz; } catch (_) {}
     /* (BRAIN-F21/F22) أسعار الشراء وحساب الفرع/العمولات ⇐ قبل «كم … بالمشتريات» (عدد) وقبل العقل الخارجي */
     if (buyPriceIntent(qn)) { try { var ba = await buyAnswer(qn); if (ba) return ba; } catch (e1) { try { console.warn('[GMTBrain] buy', e1); } catch (_) {} } }
-    if (qn.length <= 200) { try { var ac = /عمول|حساب|صندوق|كشف|بذم|إله|اله|إلي|الي|عليه|معه|مرح|حو[ّ]?ل/.test(qn) ? await acctAnswer(qn) : null; if (ac) return ac; } catch (_) {} }
+    if (qn.length <= 200) { try { var ac = /عمول|رباحي|ربحي|حساب|صندوق|كشف|بذم|إله|اله|إلي|الي|عليه|معه|مرح|حو[ّ]?ل/.test(qn) ? await acctAnswer(qn) : null; if (ac) return ac; } catch (_) {} }
     /* (19 ك1) سؤال عدد بالمشتريات/الشحنات ⇒ من الشحنات الأوروبية قبل المخزون */
     if (purchIntent(qn)) { try { var pa = await purchAnswer(qn); if (pa) return pa; } catch (_) {} }
     /* (B1977 · مراجعة سجلّ العقل 16 ك1) أغلاط اتكرّرت بالسجلّ ⇒ ردود محلّية صحيحة بدل ما يروح السؤال للعقل الخارجي يتخبّط: */
@@ -2324,7 +2325,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
 
   function openScreen(text) {
     if (global.GMTScreen) { GMTScreen.open({ text: text || '' }); return; }
-    var sc = document.createElement('script'); sc.src = 'gmt-screen.js?v=20261215b2467';
+    var sc = document.createElement('script'); sc.src = 'gmt-screen.js?v=20261215b2469';
     sc.onload = function () { if (global.GMTScreen) GMTScreen.open({ text: text || '' }); };
     sc.onerror = function () { try { GMTAsk.alert('تعذّر تحميل وحدة تحليل الشاشة — أعد المحاولة.', { title: 'تحليل الشاشة' }); } catch (_) {} };
     (document.head || document.documentElement).appendChild(sc);
@@ -2394,7 +2395,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
     var ctx = collectContext();
     var nErr = (ctx.errors || []).length;
     if (!preset) setTimeout(function () { if (document.body.contains(p)) dailyBrief(add); }, 600);   /* بعد الترحيب */
-    if (!isAdm()) add('bot', '<b>أهلاً 👋</b><br>اسألني وأنا بجاوبك من النظام:<br>• كم باقي من أيّ منتج وبأيّ فرع<br>• سعر المبيع، وشو بيركب على كاميرا الزبون<br>• وين وصل أوردر من فرعك<br>• كم معك بالصندوق وكم عمولتك<br>• كيف بتعمل أيّ شي بنقطة البيع');
+    if (!isAdm()) add('bot', '<b>أهلاً 👋</b><br>اسألني وأنا بجاوبك من النظام:<br>• كم باقي من أيّ منتج وبأيّ فرع<br>• سعر المبيع، وشو بيركب على كاميرا الزبون<br>• وين وصل أوردر من فرعك<br>• كم معك بالصندوق وكم ربحك<br>• كيف بتعمل أيّ شي بنقطة البيع');
     else add('bot', '<b>أهلاً 👋</b><br>أنا عقل النظام. بقدر:<br>' +
       '• أفسّرلك أي خطأ — شو يعني وهل هو خطير وشو تأثيره<br>' +
       '• أشرحلك أي خطوة بالنظام (مفيد للموظف الجديد)<br>' +
@@ -2439,7 +2440,7 @@ var _gmtM_SH_D04m_4 = GMTModal.open({ bare: true, id: 'gmt-brain-panel' });
     var _admChip = false; try { _admChip = !!(global.GMTRole && GMTRole.isAdmin()); } catch (_) {}
     chips = chips.filter(function (c) { return (c[1] !== '__AUTOTEST__' || (_admChip && global.GMTAutoTest && typeof GMTAutoTest.run === 'function')) && (c[1] !== '__SELFTEST__' || _admChip) && (c[1] !== '__BRAINLOG__' || _admChip) && (c[1] !== '__USAGE__' || _admChip) && (c[1] !== '__BRAINREP__' || _admChip); });
     /* (BRAIN-F23) الموظّف: أزرار شغله بس */
-    if (!isAdm()) chips = [['📦 كم باقي من منتج؟'], ['🚚 وين وصل أوردر؟'], ['🛍️ رشّحلي لزبون'], ['🧾 صندوقي وعمولتي', 'كم معي بالصندوق وكم عمولتي'], ['📈 مبيعات فرعي', 'مبيعات الشهر'], ['🖼️ تحليل الشاشة'], ['📘 كيف أستعمل هالصفحة؟'], ['📣 بوست عرض'], ['📚 ما تعلّمه العقل']]
+    if (!isAdm()) chips = [['📦 كم باقي من منتج؟'], ['🚚 وين وصل أوردر؟'], ['🛍️ رشّحلي لزبون'], ['🧾 صندوقي وربحي', 'كم معي بالصندوق وكم عمولتي'], ['📈 مبيعات فرعي', 'مبيعات الشهر'], ['🖼️ تحليل الشاشة'], ['📘 كيف أستعمل هالصفحة؟'], ['📣 بوست عرض'], ['📚 ما تعلّمه العقل']]
       .map(function (w) { return w[1] ? w : chips.filter(function (c) { return c[0] === w[0]; })[0]; }).filter(Boolean);
     chips.forEach(function (c) {
       var b = document.createElement('button');

@@ -67,7 +67,7 @@
   }
   /* (PRT-Y05 · seq 3129) نفس الكشف على طابعة الفواتير الصغيرة: اللي وصل وناطرين مصاريه أوّل، بعدين بالطريق. المقبوض والمرتجع بالمجموع بس */
   async function slip(c) {
-    if (!g.GMTStockSlip) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2409'; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    if (!g.GMTStockSlip) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2478'; s.onload = s.onerror = ok; document.head.appendChild(s); });
     if (!g.GMTStockSlip) { if (g.showToast) g.showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); return; }
     var m = function (v) { return '$' + r2(v).toFixed(2); }, L = [];
     [['awaiting', 'وصلت — بانتظار التحصيل'], ['transit', 'في الطريق']].forEach(function (k) { c.rows.filter(function (r) { return r.bucket === k[0]; }).forEach(function (r) { L.push({ name: r.name || '—', barcode: [r.serial, r.tracking].filter(Boolean).join(' · '), note: r.at, big: m(r.amount), group: k[1] }); }); });

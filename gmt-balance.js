@@ -93,7 +93,7 @@
       try {
         S.cus = (await rest('GET', 'gmt_custody?select=*&status=eq.open&limit=5000')) || []; S.cusCost = {};
         S.fz = null; if (!S.cus.length) return;
-        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2409'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
+        if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2478'; s.onload = ok; s.onerror = function () { no(new Error('custody')); }; document.head.appendChild(s); });
         var ids = {}; S.cus.forEach(function (r) { (r.items || []).forEach(function (x) { ids[String(x.pid)] = 1; }); });
         ((await rest('GET', 'products?select=id,cost_price&id=in.(' + Object.keys(ids).map(encodeURIComponent).join(',') + ')')) || []).forEach(function (p) { S.cusCost[String(p.id)] = n(p.cost_price); });
       } catch (_) { S.cus = null; }
@@ -480,7 +480,7 @@
     });
     $('[data-void]').onclick = guard(async function () {
       if (!S.snap) return;
-      var why = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ محفوظة ومعلَّمة ملغاة)', { title: '🚫 إلغاء اللقطة «' + S.snap.label + '»', okText: 'إلغاء اللقطة', suggest: ['انأخدت قبل ما تخلص التسويات', 'لقطة تجريبية', 'انأخدت بالغلط'] }) : global.prompt('سبب الإلغاء');
+      var why = global.GMTAsk && GMTAsk.prompt ? await GMTAsk.prompt('ليش بدّك تلغيها؟ (بتضلّ محفوظة ومعلَّمة ملغاة)', { title: '🚫 إلغاء اللقطة «' + S.snap.label + '»', okText: 'إلغاء اللقطة', must: true, suggest: ['انأخدت قبل ما تخلص التسويات', 'لقطة تجريبية', 'انأخدت بالغلط'] }) : global.prompt('سبب الإلغاء');
       if (why == null || !String(why).trim()) return;
       await rest('POST', 'rpc/gmt_stock_snapshot_void', { p_id: S.snap.id, p_reason: String(why).trim(), p_by: ctx.operator || 'الأدمن' });
       audit('stock_snapshot_void', S.snap.label + ' — ' + why);
