@@ -5871,7 +5871,7 @@ async function _posCashFeed() {
   const byDay = {};
   (Array.isArray(rc) ? rc : []).forEach(c => { const d = String(c.approved_at).slice(0, 10); (byDay[d] = byDay[d] || { at: String(c.approved_at), sum: 0, n: 0 }); byDay[d].sum += Number(c.amount) || 0; byDay[d].n++; if (String(c.approved_at) > byDay[d].at) byDay[d].at = String(c.approved_at); });
   Object.keys(byDay).forEach(d => ev.push({ key: 'c' + d + ':' + byDay[d].n, at: byDay[d].at, i: '✅', x: 'الإدارة وافقت على ربحك <b dir="ltr">' + byDay[d].sum.toFixed(2) + '$</b>' + (byDay[d].n > 1 ? ' (' + byDay[d].n + ' بند)' : ''), admin: true }));
-  if (commissionRate() === 0.65 && !isHeadquarters()) ev.push({ key: 'rate65', at: '2026-12-23T14:00:00', i: '🎉', x: '<b>مبروك! حصّتك صارت 65٪ من ربح البيعة بدل 50٪</b> — وربحك بكلّ فاتورة جديدة منجبره لفوق (<span dir="ltr">33.20$</span> بتصير <span dir="ltr">34$</span>)', admin: true });   /* (seq 2457) */
+  if (commissionRate() === 0.65 && !isHeadquarters() && !centerOn()) ev.push({ key: 'rate65', at: '2026-12-23T14:00:00', i: '🎉', x: '<b>مبروك! حصّتك صارت 65٪ من ربح البيعة بدل 50٪</b> — وربحك بكلّ فاتورة جديدة منجبره لفوق (<span dir="ltr">33.20$</span> بتصير <span dir="ltr">34$</span>)', admin: true });   /* (seq 2457) */
   ev.sort((a, b) => b.at.localeCompare(a.at));
   return ev;
 }
@@ -5883,7 +5883,8 @@ async function _posCashNotify() {
   let ev; try { ev = await _posCashFeed(); } catch (_) { return; }
   let seen = _cashSeen();
   if (!seen) { const nw = ev.filter(e => e.key !== 'rate65'); _cashMarkSeen(nw); seen = nw.map(e => e.key); if (nw.length === ev.length) return; }          /* أوّل مرّة: ما منغرّق الموظّف بالقديم */
-  const fresh = ev.filter(e => e.admin && seen.indexOf(e.key) < 0);
+  let fresh = ev.filter(e => e.admin && seen.indexOf(e.key) < 0);
+  if (window.GMTCenter && fresh.some(e => e.key === 'rate65')) { await Promise.race([GMTCenter.load(branch.key).catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (centerOn()) fresh = fresh.filter(e => e.key !== 'rate65'); }   /* (CEN-Y07) المركز نسبته كاملة ⇐ الخبر مو إله */
   if (!fresh.length) return;
   let c = document.getElementById('gmt-cash-news'); if (c) c.remove();
   c = document.createElement('div'); c.id = 'gmt-cash-news'; c.setAttribute('data-keep-fab', '1');
