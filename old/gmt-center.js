@@ -173,14 +173,30 @@ P[l.product_id] = Number(l.price); });
 return; if (p._ws0 === undefined)
 p._ws0 = p.wholesale_price == null ? null : p.wholesale_price; p.wholesale_price = P[p.id] || 0; });
 }
-function lines(items) { return (items || []).map(function (i) { return { product_id: i.prod.id, qty: Number(i.qty) || 0, serials: i.serials || [] }; }); }
+function lines(items) {
+var out = [], bad = null;
+(items || []).forEach(function (i, k) {
+if (!i.prod._is_offer) {
+out.push({ k: k, prod: i.prod, product_id: i.prod.id, qty: Number(i.qty) || 0, serials: i.serials || [] });
+return;
+}
+var c = global.offerComponents ? global.offerComponents(i) : null;
+if (!c || c.length !== (i.prod._offer_items || []).length) {
+bad = bad || i;
+return;
+}
+c.forEach(function (x) { out.push({ k: k, prod: x.prod, product_id: x.prod.id, qty: x.qty, serials: x.serials || [] }); });
+});
+out.bad = bad;
+return out;
+}
 function base(items) {
-var r = allocate(S.lots, lines(items));
-return (items || []).map(function (i, k) { return r.ok ? usesDue(r.lines[k].uses) / 100 / (Number(i.qty) || 1) : first(i.prod.id); });
+var L = lines(items), r = allocate(S.lots, L);
+return (items || []).map(function (i, k) { return L.reduce(function (s, x, n) { return x.k !== k ? s : s + (r.ok ? usesDue(r.lines[n].uses) / 100 : first(x.product_id) * x.qty); }, 0) / (Number(i.qty) || 1); });
 }
 function check(items) {
 return __awaiter(this, void 0, void 0, function () {
-var of, k;
+var L, k;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -196,13 +212,13 @@ if (!S)
 return [2, { ok: true }];
 if (S.active === false)
 return [2, err('off', 'حساب المركز موقّف. راجع الإدارة')];
-of = (items || []).filter(function (i) { return i.prod._is_offer; })[0];
-if (of)
-return [2, err('offer', '«' + of.prod.name + '» عرض، والعروض ما بتنباع من المركز. بيع القطع لحالها')];
-for (k = 0; k < (items || []).length; k++)
-if (!first(items[k].prod.id))
-return [2, err('nolot', '«' + items[k].prod.name + '» ما إله سعر من الإدارة، أو ما ضلّ منه شي')];
-return [2, allocate(S.lots, lines(items))];
+L = lines(items);
+if (L.bad)
+return [2, err('offer', 'ما انعرفت قطع العرض «' + L.bad.prod.name + '». حدّث الصفحة، أو بيع القطع لحالها')];
+for (k = 0; k < L.length; k++)
+if (!first(L[k].product_id))
+return [2, err('nolot', '«' + L[k].prod.name + '» ما إله سعر من الإدارة، أو ما ضلّ منه شي')];
+return [2, allocate(S.lots, L)];
 }
 });
 });
@@ -247,14 +263,14 @@ if (i.original_invoice_id)
 vch += cents(m[1]);
 });
 (trs || []).forEach(function (t) { by[t.id] = t; });
-var ours = { remit: 1, drawing: 1, kasr: 1 };
+var ours = { remit: 1, drawing: 1, kasr: 1 }, ship = /^مصروف: أجور أوردر مرتجع /;
 (trs || []).forEach(function (t) {
 if (t.status === 'cancelled')
 return;
 var k = C.kindOf(t), e = cents(C.effect(t, by)), o = k === 'reversal' ? by[t.reversed_of || String(t.kind || '').replace(/^reversal:/, '')] : null;
 if (k === 'collection' && ord[t.invoice_id])
 orders += e;
-if (ours[k] || (o && ours[C.kindOf(o)])) {
+if (ours[k] || (o && ours[C.kindOf(o)]) || (k === 'expense' && ship.test(String(t.note || '')))) {
 if (t.status === 'received')
 got -= e;
 else
@@ -304,7 +320,7 @@ case 0: return [4, rpc('account', { branch: b })];
 case 1:
 A = _a.sent(), q = '&created_at=gte.' + encodeURIComponent(A.since), e = encodeURIComponent(A.branch);
 return [4, Promise.all([pages('invoices?branch_key=eq.' + e + q + '&select=id,total,paid_amount,remaining_amount,paid_external,payment_status,sale_type,notes,customer_name,original_invoice_id,order_id,order_serial'),
-pages('branch_transfers?branch_key=eq.' + e + q + '&select=id,type,kind,status,amount,reversed_of,invoice_id')])];
+pages('branch_transfers?branch_key=eq.' + e + q + '&select=id,type,kind,status,amount,reversed_of,invoice_id,note')])];
 case 2:
 R = _a.sent();
 A.st = statement(A, R[0], R[1], Date.now());
@@ -361,6 +377,158 @@ global.closeHdrMoreMenu();
 catch (_) { } mine(); });
 after.parentNode.insertBefore(b, after);
 }
+var F = { list: null, acc: {}, sig: '' };
+function dest(to) {
+return __awaiter(this, void 0, void 0, function () {
+var p, L, _4;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+if (!to)
+return [2, null];
+if (!F.list) {
+p = F.list = rpc('list');
+p.catch(function () { if (F.list === p)
+F.list = null; });
+}
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, F.list];
+case 2:
+L = _a.sent();
+return [3, 4];
+case 3:
+_4 = _a.sent();
+return [2, null];
+case 4:
+if (!(L || []).some(function (c) { return c.branch_key === to; }))
+return [2, null];
+if (!F.acc[to])
+F.acc[to] = rpc('account', { branch: to }).catch(function () { return { lots: [] }; });
+return [4, F.acc[to]];
+case 5: return [2, (_a.sent()).lots || []];
+}
+});
+});
+}
+function form(el, st, changed) {
+return __awaiter(this, void 0, void 0, function () {
+var ids, to, sig, lots, _a;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+if (!el)
+return [2];
+ids = Object.keys(st.items || {}), to = st.toBranch, sig = to + '|' + (st.editingId || '') + '|' + ids.join();
+if (el.__sig === sig && el.__st === st)
+return [2];
+el.__sig = sig;
+el.__st = st;
+if (!ids.length) return [3, 2];
+return [4, dest(to)];
+case 1:
+_a = _b.sent();
+return [3, 3];
+case 2:
+_a = null;
+_b.label = 3;
+case 3:
+lots = _a;
+if (el.__sig !== sig || el.__st !== st)
+return [2];
+if (!lots) {
+el.innerHTML = '';
+return [2];
+}
+ids.forEach(function (id) { var i = st.items[id], old = st.editingId && lots.filter(function (l) { return l.transfer_id === st.editingId && String(l.product_id) === String(id); })[0]; if (old && i.cp === undefined) {
+i.cp = Number(old.price);
+i.cg = old.guide == null ? null : Number(old.guide);
+} });
+el.innerHTML = H('سعرنا عالمركز') + '<p style="font-size:13px;color:#5b6472;margin:0 0 8px">الوجهة مركز معتمد: هاد اللي بناخده منه لمّا يبيع القطعة، واللي فوقه ربحه.</p>' + ids.map(function (id) {
+var i = st.items[id], last = lots.filter(function (l) { return String(l.product_id) === String(id) && l.transfer_id !== st.editingId; })[0], v = function (x) { return x == null ? '' : x; };
+return '<div data-ci="' + esc(id) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere"><b>' + esc(i.name) + '</b><div style="font-size:13px;color:#5b6472">كلفتنا ' + usd(i.unit_cost) + (last ? ' · آخر مرّة سعّرناه عليه ' + usd(last.price) : '') + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><label style="font-size:13px;font-weight:800">سعرنا عليه $<input data-cp type="number" min="0.01" step="0.01" inputmode="decimal" value="' + v(i.cp) + '" style="' + IN + '"></label><label style="font-size:13px;font-weight:800">الاسترشادي $<input data-cg type="number" min="0" step="0.01" inputmode="decimal" value="' + v(i.cg) + '" style="' + IN + '"></label></div><div data-cl style="font-size:13px;color:#b91c1c;font-weight:700"></div></div>';
+}).join('');
+el.oninput = function (e) {
+var d = e.target.closest('[data-ci]'), i = d && st.items[d.dataset.ci];
+if (!i)
+return;
+var n = e.target.value === '' ? null : Number(e.target.value);
+if (e.target.hasAttribute('data-cp'))
+i.cp = n;
+else
+i.cg = n;
+d.querySelector('[data-cl]').textContent = i.cp > 0 && i.cp < Number(i.unit_cost) ? 'أقلّ من كلفتنا' : '';
+if (changed)
+changed();
+};
+return [2];
+}
+});
+});
+}
+function formCheck(st) {
+return __awaiter(this, void 0, void 0, function () {
+var I, k;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, dest(st.toBranch)];
+case 1:
+if (!(_a.sent()))
+return [2, ''];
+I = Object.values(st.items);
+for (k = 0; k < I.length; k++) {
+if (!(cents(I[k].cp) > 0))
+return [2, 'اكتب سعرنا عالمركز لـ«' + I[k].name + '»'];
+if (I[k].cg != null && I[k].cg < I[k].cp)
+return [2, '«' + I[k].name + '»: الاسترشادي أقلّ من سعرنا'];
+}
+return [2, ''];
+}
+});
+});
+}
+function formSave(id, st) {
+return __awaiter(this, void 0, void 0, function () {
+var lots, D, r, I, e_2;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, dest(st.toBranch)];
+case 1:
+lots = _a.sent();
+if (!lots)
+return [2];
+_a.label = 2;
+case 2:
+_a.trys.push([2, 7, , 9]);
+D = global.GMT_DB.MAIN;
+return [4, global.fetch(D.url + '/rest/v1/stock_transfer_items?transfer_id=eq.' + encodeURIComponent(id) + '&select=id,product_id', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } })];
+case 3:
+r = _a.sent();
+if (!r.ok)
+throw new Error('ما قدرت أقرا بنود الفاتورة');
+return [4, r.json()];
+case 4:
+I = (_a.sent()).map(function (x) { var i = st.items[x.product_id], o = lots.filter(function (l) { return l.transfer_id === id && String(l.product_id) === String(x.product_id); })[0]; return !i || (o && cents(o.price) === cents(i.cp) && (o.guide == null ? null : cents(o.guide)) === (i.cg == null ? null : cents(i.cg))) ? null : { item_id: x.id, price: i.cp, guide: i.cg == null ? null : i.cg }; }).filter(Boolean);
+if (!I.length) return [3, 6];
+return [4, rpc('price', { branch: st.toBranch, items: I })];
+case 5:
+_a.sent();
+_a.label = 6;
+case 6: return [3, 9];
+case 7:
+e_2 = _a.sent();
+return [4, global.GMTAsk.alert('الفاتورة انحفظت، بس أسعار المركز لأ: ' + e_2.message + '\n\nحطّها من «المراكز المعتمدة». قبلها ما بيقدر المركز يبيع هالبضاعة.', { title: 'أسعار المركز' })];
+case 8:
+_a.sent();
+return [3, 9];
+case 9:
+F.acc = {};
+return [2];
+}
+});
+});
+}
 var B1 = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:0;background:#D5001C;color:#fff', B2 = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a', IN = 'width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid #cbd5e1;border-radius:11px;padding:9px 12px;font:inherit;font-size:16px';
 function H(t) { return '<h3 style="font-size:15px;font-weight:900;margin:18px 0 8px">' + t + '</h3>'; }
 function box(t) { return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere">' + t + '</div>'; }
@@ -387,7 +555,7 @@ return __awaiter(this, void 0, void 0, function () {
 function bad(e) { m.setBody(warn(esc(e.message)) + '<button type="button" data-c-home style="' + B2 + '">رجوع</button>'); }
 function home() {
 return __awaiter(this, void 0, void 0, function () {
-var R, L, free, T, e_2;
+var R, L, free, T, e_3;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -409,8 +577,8 @@ m.setBody((L.map(function (c, k) { var z = T[k], due = !z ? 'ما انجاب ا�
 H('مركز جديد') + (free.length ? '<label for="cen-b" style="font-weight:800;font-size:14px">أيّ نقطة؟</label><select id="cen-b" style="' + IN + ';margin:4px 0 10px"><option value="">اختار</option>' + free.map(function (b) { return '<option value="' + esc(b.key_name) + '">' + esc(b.display_name) + '</option>'; }).join('') + '</select><button type="button" data-c-new style="' + B1 + '">خلّيها مركز معتمد</button>' : '') + '<p style="font-size:13px;color:#5b6472">إذا المركز مو بالقائمة، ضيفه أوّل كنقطة بيع جديدة.</p>');
 return [3, 5];
 case 4:
-e_2 = _a.sent();
-bad(e_2);
+e_3 = _a.sent();
+bad(e_3);
 return [3, 5];
 case 5: return [2];
 }
@@ -419,7 +587,7 @@ case 5: return [2];
 }
 function show(b) {
 return __awaiter(this, void 0, void 0, function () {
-var A, U, c, e_3;
+var A, U, c, e_4;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -439,8 +607,8 @@ stHtml(A.st) + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8
 lotsHtml(A) + salesHtml(A) + H('الاشتراك الشهري') + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:13px;font-weight:800">القيمة $<input data-f-usd type="number" min="0" step="0.5" inputmode="decimal" value="' + (A.fee_usd == null ? '' : A.fee_usd) + '" style="' + IN + '"></label><label style="font-size:13px;font-weight:800">يوم بالشهر (1 لـ28)<input data-f-day type="number" min="1" max="28" inputmode="numeric" value="' + (A.fee_day == null ? '' : A.fee_day) + '" style="' + IN + '"></label></div><div data-f-err role="alert" style="color:#b91c1c;font-weight:800;min-height:20px"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-c-fee style="' + B2 + '">احفظ الاشتراك</button><button type="button" data-c-act="' + (A.active ? '0' : '1') + '" style="' + B2 + '">' + (A.active ? 'وقّف بيع المركز' : 'رجّع بيع المركز') + '</button></div>');
 return [3, 4];
 case 3:
-e_3 = _a.sent();
-bad(e_3);
+e_4 = _a.sent();
+bad(e_4);
 return [3, 4];
 case 4: return [2];
 }
@@ -587,7 +755,7 @@ return [2];
 });
 });
 }
-global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, profit: profit, statement: statement, mine: mine, menu: menu, admin: admin };
+global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, profit: profit, statement: statement, mine: mine, menu: menu, form: form, formCheck: formCheck, formSave: formSave, admin: admin };
 if (typeof module !== 'undefined' && module.exports)
 module.exports = global.GMTCenter;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -90,11 +90,20 @@
     if (!S) return; var P = {}; S.lots.slice().sort(older).forEach(function (l) { if (l.left > 0 && !(l.product_id in P)) P[l.product_id] = Number(l.price); });
     (prods || []).forEach(function (p) { if (!p || p._is_offer) return; if (p._ws0 === undefined) p._ws0 = p.wholesale_price == null ? null : p.wholesale_price; p.wholesale_price = P[p.id] || 0; });
   }
-  function lines(items) { return (items || []).map(function (i) { return { product_id: i.prod.id, qty: Number(i.qty) || 0, serials: i.serials || [] }; }); }
+  /* العرض بينفكّ لقطعه (متل ما بتكتبه الفاتورة) ⇐ كلّ قطعة بسعر دفعتها. k = سطر السلّة · bad = عرض ما انعرفت قطعه */
+  function lines(items) {
+    var out = [], bad = null;
+    (items || []).forEach(function (i, k) {
+      if (!i.prod._is_offer) { out.push({ k: k, prod: i.prod, product_id: i.prod.id, qty: Number(i.qty) || 0, serials: i.serials || [] }); return; }
+      var c = global.offerComponents ? global.offerComponents(i) : null; if (!c || c.length !== (i.prod._offer_items || []).length) { bad = bad || i; return; }
+      c.forEach(function (x) { out.push({ k: k, prod: x.prod, product_id: x.prod.id, qty: x.qty, serials: x.serials || [] }); });
+    });
+    out.bad = bad; return out;
+  }
   /* سعرنا لكلّ سطر بالسلّة (متوسّط إذا أخد من دفعتين) */
   function base(items) {
-    var r = allocate(S.lots, lines(items));
-    return (items || []).map(function (i, k) { return r.ok ? usesDue(r.lines[k].uses) / 100 / (Number(i.qty) || 1) : first(i.prod.id); });
+    var L = lines(items), r = allocate(S.lots, L);
+    return (items || []).map(function (i, k) { return L.reduce(function (s, x, n) { return x.k !== k ? s : s + (r.ok ? usesDue(r.lines[n].uses) / 100 : first(x.product_id) * x.qty); }, 0) / (Number(i.qty) || 1); });
   }
   /* بوّابة الحفظ: كلّ قطعة لازم يكون إلها دفعة وسعر */
   async function check(items) {
@@ -102,9 +111,9 @@
     if (global.navigator.onLine !== false) await load(bk);
     if (!S) return { ok: true };
     if (S.active === false) return err('off', 'حساب المركز موقّف. راجع الإدارة');
-    var of = (items || []).filter(function (i) { return i.prod._is_offer; })[0]; if (of) return err('offer', '«' + of.prod.name + '» عرض، والعروض ما بتنباع من المركز. بيع القطع لحالها');
-    for (var k = 0; k < (items || []).length; k++) if (!first(items[k].prod.id)) return err('nolot', '«' + items[k].prod.name + '» ما إله سعر من الإدارة، أو ما ضلّ منه شي');
-    return allocate(S.lots, lines(items));
+    var L = lines(items); if (L.bad) return err('offer', 'ما انعرفت قطع العرض «' + L.bad.prod.name + '». حدّث الصفحة، أو بيع القطع لحالها');
+    for (var k = 0; k < L.length; k++) if (!first(L[k].product_id)) return err('nolot', '«' + L[k].prod.name + '» ما إله سعر من الإدارة، أو ما ضلّ منه شي');
+    return allocate(S.lots, L);
   }
   function sold(r) { if (!S || !r || !r.left) return; r.left.forEach(function (x) { S.lots.forEach(function (l) { if (l.id === x.id) l.left = x.left; }); }); keep(); }
 
@@ -123,11 +132,11 @@
       ext += e; while ((m = re.exec(String(i.notes || '')))) if (i.original_invoice_id) vch += cents(m[1]);
     });
     (trs || []).forEach(function (t) { by[t.id] = t; });
-    var ours = { remit: 1, drawing: 1, kasr: 1 };
+    var ours = { remit: 1, drawing: 1, kasr: 1 }, ship = /^مصروف: أجور أوردر مرتجع /;   /* أجور مرتجع أوردراتنا دفعها من صندوقه ⇐ علينا (المالك 2813) */
     (trs || []).forEach(function (t) {
       if (t.status === 'cancelled') return; var k = C.kindOf(t), e = cents(C.effect(t, by)), o = k === 'reversal' ? by[t.reversed_of || String(t.kind || '').replace(/^reversal:/, '')] : null;
       if (k === 'collection' && ord[t.invoice_id]) orders += e;
-      if (ours[k] || (o && ours[C.kindOf(o)])) { if (t.status === 'received') got -= e; else wait -= e; }
+      if (ours[k] || (o && ours[C.kindOf(o)]) || (k === 'expense' && ship.test(String(t.note || '')))) { if (t.status === 'received') got -= e; else wait -= e; }
     });
     var fees = (A.fees || []).reduce(function (s, f) { return s + cents(f.usd); }, 0), due = cents(A.due), bal = due + fees + orders + vch - got - ext;
     return { due: due / 100, fees: fees / 100, orders: orders / 100, vouchers: vch / 100, got: got / 100, ext: ext / 100, waiting: wait / 100, balance: bal / 100, late: Math.max(0, Math.min(bal, old + fees + orders + vch - got - ext)) / 100 };
@@ -143,7 +152,7 @@
   async function account(b) {
     var A = await rpc('account', { branch: b }), q = '&created_at=gte.' + encodeURIComponent(A.since), e = encodeURIComponent(A.branch);
     var R = await Promise.all([pages('invoices?branch_key=eq.' + e + q + '&select=id,total,paid_amount,remaining_amount,paid_external,payment_status,sale_type,notes,customer_name,original_invoice_id,order_id,order_serial'),
-      pages('branch_transfers?branch_key=eq.' + e + q + '&select=id,type,kind,status,amount,reversed_of,invoice_id')]);
+      pages('branch_transfers?branch_key=eq.' + e + q + '&select=id,type,kind,status,amount,reversed_of,invoice_id,note')]);
     A.st = statement(A, R[0], R[1], Date.now()); return A;
   }
   function stHtml(s) {
@@ -162,6 +171,48 @@
   function menu(after) {
     var d = global.document; if (!after || d.getElementById('pos-center-acc')) return; var b = after.cloneNode(false); b.id = 'pos-center-acc'; b.removeAttribute('onclick'); b.setAttribute('data-hint', 'شو باقي عليك للإدارة، وشو ضلّ عندك بضاعة، وربحك بكلّ فاتورة.'); b.textContent = 'حسابي مع الإدارة';
     b.addEventListener('click', function () { try { global.closeHdrMoreMenu(); } catch (_) {} mine(); }); after.parentNode.insertBefore(b, after);
+  }
+
+  /* ═══ السعر جوّا فاتورة النقل (الجرد): الوجهة مركز ⇐ خانة سعر لكلّ قطعة، ونقطة عاديّة ⇐ ولا شي ═══ */
+  var F = { list: null, acc: {}, sig: '' };
+  async function dest(to) {
+    if (!to) return null;
+    if (!F.list) { var p = F.list = rpc('list'); p.catch(function () { if (F.list === p) F.list = null; }); }
+    var L; try { L = await F.list; } catch (_) { return null; }   /* مو أدمن أو بلا نت ⇐ بيضلّوا «بضاعة بلا سعر» عند الإدارة، وما بتنباع بلا سعر */
+    if (!(L || []).some(function (c) { return c.branch_key === to; })) return null;
+    if (!F.acc[to]) F.acc[to] = rpc('account', { branch: to }).catch(function () { return { lots: [] }; });
+    return (await F.acc[to]).lots || [];
+  }
+  async function form(el, st, changed) {
+    if (!el) return; var ids = Object.keys(st.items || {}), to = st.toBranch, sig = to + '|' + (st.editingId || '') + '|' + ids.join();
+    if (el.__sig === sig && el.__st === st) return; el.__sig = sig; el.__st = st;
+    var lots = ids.length ? await dest(to) : null; if (el.__sig !== sig || el.__st !== st) return;
+    if (!lots) { el.innerHTML = ''; return; }
+    ids.forEach(function (id) { var i = st.items[id], old = st.editingId && lots.filter(function (l) { return l.transfer_id === st.editingId && String(l.product_id) === String(id); })[0]; if (old && i.cp === undefined) { i.cp = Number(old.price); i.cg = old.guide == null ? null : Number(old.guide); } });
+    el.innerHTML = H('سعرنا عالمركز') + '<p style="font-size:13px;color:#5b6472;margin:0 0 8px">الوجهة مركز معتمد: هاد اللي بناخده منه لمّا يبيع القطعة، واللي فوقه ربحه.</p>' + ids.map(function (id) {
+      var i = st.items[id], last = lots.filter(function (l) { return String(l.product_id) === String(id) && l.transfer_id !== st.editingId; })[0], v = function (x) { return x == null ? '' : x; };
+      return '<div data-ci="' + esc(id) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere"><b>' + esc(i.name) + '</b><div style="font-size:13px;color:#5b6472">كلفتنا ' + usd(i.unit_cost) + (last ? ' · آخر مرّة سعّرناه عليه ' + usd(last.price) : '') + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><label style="font-size:13px;font-weight:800">سعرنا عليه $<input data-cp type="number" min="0.01" step="0.01" inputmode="decimal" value="' + v(i.cp) + '" style="' + IN + '"></label><label style="font-size:13px;font-weight:800">الاسترشادي $<input data-cg type="number" min="0" step="0.01" inputmode="decimal" value="' + v(i.cg) + '" style="' + IN + '"></label></div><div data-cl style="font-size:13px;color:#b91c1c;font-weight:700"></div></div>';
+    }).join('');
+    el.oninput = function (e) {
+      var d = e.target.closest('[data-ci]'), i = d && st.items[d.dataset.ci]; if (!i) return; var n = e.target.value === '' ? null : Number(e.target.value);
+      if (e.target.hasAttribute('data-cp')) i.cp = n; else i.cg = n;
+      d.querySelector('[data-cl]').textContent = i.cp > 0 && i.cp < Number(i.unit_cost) ? 'أقلّ من كلفتنا' : ''; if (changed) changed();
+    };
+  }
+  /* '' ⇐ تمام. نصّ ⇐ شو ناقص */
+  async function formCheck(st) {
+    if (!await dest(st.toBranch)) return ''; var I = Object.values(st.items);
+    for (var k = 0; k < I.length; k++) { if (!(cents(I[k].cp) > 0)) return 'اكتب سعرنا عالمركز لـ«' + I[k].name + '»'; if (I[k].cg != null && I[k].cg < I[k].cp) return '«' + I[k].name + '»: الاسترشادي أقلّ من سعرنا'; }
+    return '';
+  }
+  async function formSave(id, st) {
+    var lots = await dest(st.toBranch); if (!lots) return;
+    try {
+      var D = global.GMT_DB.MAIN, r = await global.fetch(D.url + '/rest/v1/stock_transfer_items?transfer_id=eq.' + encodeURIComponent(id) + '&select=id,product_id', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('ما قدرت أقرا بنود الفاتورة');
+      var I = (await r.json()).map(function (x) { var i = st.items[x.product_id], o = lots.filter(function (l) { return l.transfer_id === id && String(l.product_id) === String(x.product_id); })[0]; return !i || (o && cents(o.price) === cents(i.cp) && (o.guide == null ? null : cents(o.guide)) === (i.cg == null ? null : cents(i.cg))) ? null : { item_id: x.id, price: i.cp, guide: i.cg == null ? null : i.cg }; }).filter(Boolean);
+      if (I.length) await rpc('price', { branch: st.toBranch, items: I });
+    } catch (e) { await global.GMTAsk.alert('الفاتورة انحفظت، بس أسعار المركز لأ: ' + e.message + '\n\nحطّها من «المراكز المعتمدة». قبلها ما بيقدر المركز يبيع هالبضاعة.', { title: 'أسعار المركز' }); }
+    F.acc = {};
   }
 
   /* ═══ شاشة الإدارة ═══ */
@@ -228,6 +279,6 @@
     await home();
   }
 
-  global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, profit: profit, statement: statement, mine: mine, menu: menu, admin: admin };
+  global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, profit: profit, statement: statement, mine: mine, menu: menu, form: form, formCheck: formCheck, formSave: formSave, admin: admin };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.GMTCenter;
 })(typeof window !== 'undefined' ? window : globalThis);
