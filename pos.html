@@ -1469,13 +1469,13 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b2549"></script><script src="gmt-voucher.js?v=20261215b2533" defer></script><script src="gmt-core.js?v=20261215b2413"></script><script src="gmt-custfile.js?v=20261215b2533"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
   <script src="gmt-prodmoves.js?v=20261215b1874" defer></script>
 <script src="gmt-custpick.js?v=20261215b2249" defer></script><!-- (TASK-A0531 · seq 874) اقتراح أسماء العملاء من السجلّ -->
-  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-names-en.js?v=20261215b2227"></script><script src="gmt-invoice-tpl.js?v=20261215b2104"></script><script src="gmt-poscmd.js?v=20261215b1292"></script>
+  <script src="gmt-code128.js?v=20261215b1248"></script><script src="gmt-names-en.js?v=20261215b2227"></script><script src="gmt-invoice-tpl.js?v=20261215b2549"></script><script src="gmt-poscmd.js?v=20261215b1292"></script>
 <script src="gmt-invoice-profile.js?v=20261215b785"></script><!-- (POS-D09k) تنقية ملف الفاتورة -->
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
@@ -2979,7 +2979,10 @@ function sbHeaders() {
 // من gmt_settings (المفتاح commission_rate، قيمة بين 0 و1). الافتراضي 0.65 (seq 2457).
 // الأساس يبقى «الهامش فوق سعر الجملة» (قرار المالك).
 let COMMISSION_RATE = 0.65;   /* (seq 2457 · المالك) 65٪ لنقطة البيع · 35٪ للشركة */
+function centerOn() { return !!(window.GMTCenter && GMTCenter.on()); }   /* (CEN-Y01) مركز معتمد ⇐ الفرق كلّه إله فوق سعرنا، وبلا جبر · النقطة العاديّة ما بيتغيّر عليها شي */
+function posWs(i) { return centerOn() ? GMTCenter.base([i])[0] : Number(i.prod.wholesale_price) || 0; }
 function commissionRate() {
+  if (centerOn()) return 1;
   return (typeof COMMISSION_RATE === 'number' && COMMISSION_RATE >= 0 && COMMISSION_RATE <= 1) ? COMMISSION_RATE : 0.65;
 }
 (async function _loadCommissionRate() {
@@ -3010,13 +3013,13 @@ function commissionLine(effPrice, wholesale, qty) {
    بترجّع مبلغ كلّ سطر [{p: السعر الفعلي, ws, q}]؛ فرق الجبر على أكبر سطر، فالمجموع المعروض = المحفوظ. مجموع صفر أو سالب ما بينجبر. */
 function commissionLines(rows) {
   var a = rows.map(function (x) { return commissionLine(x.p, x.ws, x.q); });
-  var t = round2(a.reduce(function (s, x) { return s + x; }, 0)); if (!(t > 0)) return a;
+  var t = round2(a.reduce(function (s, x) { return s + x; }, 0)); if (!(t > 0) || centerOn()) return a;
   var d = round2(Math.ceil(t - 0.001) - t), k = a.indexOf(Math.max.apply(null, a));
   if (d > 0) a[k] = round2(a[k] + d);
   return a;
 }
 function commissionSum(rows) { return round2(Math.max(0, commissionLines(rows).reduce(function (s, x) { return s + x; }, 0))); }
-function cartCommRows(ct) { return Object.values(cart).map(function (i) { return { p: (Number(i.price) || 0) * (ct ? itemNetRatio(ct, i) : 1), ws: Number(i.prod && i.prod.wholesale_price) || 0, q: Number(i.qty) || 1 }; }); }
+function cartCommRows(ct) { var cw = centerOn() ? GMTCenter.base(Object.values(cart)) : null; return Object.values(cart).map(function (i, k) { return { p: (Number(i.price) || 0) * (ct ? itemNetRatio(ct, i) : 1), ws: cw ? cw[k] : Number(i.prod && i.prod.wholesale_price) || 0, q: Number(i.qty) || 1 }; }); }
 /* نسبة الخصم الموزَّع على بنود الفاتورة: السعر الفعلي للبند = سعره × (الصافي ÷ قبل الخصم).
    (قرار م١ الموصى به: العمولة وعلامة «تحت الجملة» على ما دفعه الزبون فعلاً لا على السعر قبل الخصم.) */
 function netRatio(rawTotal, finalTotal) {
@@ -6153,7 +6156,7 @@ window.posOpenCustody = function () {
 window.posRepairIn = function () {
   const go = () => GMTRepairs.intake({ branch: (branch && branch.name) || '', by: (currentUser && (currentUser.acting_admin_name || currentUser.display_name || currentUser.username)) || '', list: true });
   if (window.GMTRepairs) return go();
-  const sc = document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2537';
+  const sc = document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2549';
   sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err');
   document.head.appendChild(sc);
 };
@@ -8847,6 +8850,7 @@ document.addEventListener('gmt:pos-ready', () => setTimeout(posWarmSearch, 1500)
 function posSearchTyping() { clearTimeout(_srchT); if (allProducts.length < 150) { renderProds(); return; } _srchT = setTimeout(renderProds, 120); }
 window.posSearchTyping = posSearchTyping; window.posWarmSearch = posWarmSearch;
 function renderProds() {
+  if (centerOn()) { GMTCenter.apply(allProducts); GMTCenter.apply(Object.values(cart).map(i => i.prod)); }
   const q = (document.getElementById('searchInput').value || '').toLowerCase();
   let list = allProducts.filter(p => {
     const qty      = Number(p[branch.key]) || 0;
@@ -9378,8 +9382,8 @@ function renderCart() {
   }
 
   rows.innerHTML = items.map(item => {
-    const wholesale        = Number(item.prod.wholesale_price) || 0;
-    const netCost          = Number(item.prod.net_cost)        || 0;
+    const wholesale        = posWs(item) ;
+    const netCost          = centerOn() ? 0 : Number(item.prod.net_cost)        || 0;
     const price            = item.price;
     // حلب: لا قيود ولا تحذيرات سعرية — صلاحية كاملة
     /* (2026-09-26) تحصيل أوردر شحن = بلا عمولة وبلا مراجعة، تماماً كمركز حلب */
@@ -9417,8 +9421,8 @@ function renderCart() {
           oninput="updPriceCart('${item.prod.id}',this.value)">
           <button type="button" class="pt-sb" aria-label="رفع السعر" onclick="stepPriceCart('${item.prod.id}',1)">+</button>
         </div>
-        <span class="pt-mini ws">جملة ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}</span>
-        <span class="pt-mini cost">الأدنى ${netCost > 0 ? '$'+netCost.toFixed(2) : '—'}</span>
+        <span class="pt-mini ws">${centerOn() ? 'سعرنا عليك' : 'جملة'} ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}</span>
+        ${centerOn() ? '' : `<span class="pt-mini cost">الأدنى ${netCost > 0 ? '$'+netCost.toFixed(2) : '—'}</span>`}
       </div>
       <div class="pt-total pt-ws" style="font-size:11px;color:${wholesale>0?'#1D4ED8':'var(--text3)'};">
         ${wholesale > 0 ? '$'+wholesale.toFixed(2) : '—'}
@@ -9485,8 +9489,8 @@ function updPriceCart(id, v) {
   // تحديث التحذيرات مباشرة
   const hintEl = document.getElementById('cart-hint-' + id);
   if (hintEl) {
-    const wholesale = Number(cart[id].prod.wholesale_price) || 0;
-    const netCost   = Number(cart[id].prod.net_cost) || 0;
+    const wholesale = posWs(cart[id]);
+    const netCost   = centerOn() ? 0 : Number(cart[id].prod.net_cost) || 0;
     // حلب: لا تحذيرات سعرية إطلاقاً — صلاحية كاملة بدون قيود
     const atNet     = !noCommissionMode() && netCost > 0 && raw <= netCost;
     const atWS      = !noCommissionMode() && wholesale > 0 && raw <= wholesale;
@@ -9524,7 +9528,7 @@ function updQtyCart(id, v) {
   if (el) el.innerHTML = _cartSum(cart[id]);
   { const cq = document.querySelector('[data-card-qty="' + CSS.escape(String(id)) + '"]'); if (cq) cq.textContent = '×' + cart[id].qty; }   /* شارة العدد على بطاقة المنتج */
   /* 🐞 (POS-F30b) العمولة تحت القطعة كانت تضلّ على العدد القديم لمّا تتغيّر الكمية */
-  { const hp = document.querySelector('#cart-hint-' + CSS.escape(String(id)) + ' .profit-good, #cart-hint-' + CSS.escape(String(id)) + ' .profit-weak'), ws = Number(cart[id].prod.wholesale_price) || 0;
+  { const hp = document.querySelector('#cart-hint-' + CSS.escape(String(id)) + ' .profit-good, #cart-hint-' + CSS.escape(String(id)) + ' .profit-weak'), ws = posWs(cart[id]);
     if (hp && ws > 0) hp.textContent = 'ربحك: $' + (Math.max(0, cart[id].price - ws) * commissionRate() * cart[id].qty).toFixed(2); }
   syncCartTotal();
   updateFab();
@@ -9838,7 +9842,7 @@ function paintLiveCommission(ct) {
       return;
     }
     pc.textContent = round2(tc).toFixed(2);
-    if (pd) pd.textContent = linked ? 'أوردر شحن — لا عمولة' : 'نسبة العمولة ' + Math.round(commissionRate() * 100) + '٪ من هامش الربح فوق سعر الجملة (بعد الخصم) · مجبورة لفوق';
+    if (pd) pd.textContent = linked ? 'أوردر شحن — لا عمولة' : centerOn() ? 'ربحك = الفرق فوق سعرنا عليك (بعد الخصم)' : 'نسبة العمولة ' + Math.round(commissionRate() * 100) + '٪ من هامش الربح فوق سعر الجملة (بعد الخصم) · مجبورة لفوق';
   } catch (_) {}
 }
 /* ══ (TASK-B0537 · المالك seq B1038–B1039 «نظام GMT الذكي لإدارة IMEI و Serial Numbers») — المرحلة ١ ══
@@ -10241,6 +10245,7 @@ function gmtPriceGuard(prod, newPrice) {
   const belowCost = nc > 0 && np <= nc;
   const belowWholesale = ws > 0 && np <= ws;
   const priv = gmtCanSellBelowCost();
+  if (centerOn() && np > 0) return { allowed: true, reason: belowWholesale ? '⚠️ أقلّ من سعرنا عليك، والفرق عليك' : '', belowCost: false, belowWholesale };   /* المالك 2811 */
   if (!priv && !isOffer) {
     if (np <= 0) return { allowed: false, reason: '🚫 السعر يجب أن يكون أكبر من صفر', belowCost: true, belowWholesale: true };
     // تحت التكلفة: ممنوع إلا لصاحب الصلاحية (حلب/أدمن) أو عرض مُسعّر مسبقاً
@@ -10943,6 +10948,13 @@ async function _saveAndFinishInner() {
     }
   }
 
+  /* (CEN-Y01) المركز: كلّ قطعة لازم يكون إلها سعر منّا، قبل أيّ كتابة */
+  let _cenUse = null;
+  if (centerOn() && !(document.getElementById('custName')?.value || '').startsWith('[تدريب]')) {
+    _cenUse = await GMTCenter.check(items);
+    if (!_cenUse.ok) { showToast('⛔ ' + _cenUse.error, 'err'); return; }
+  }
+
   // تعطيل الأزرار
   const saveBtn    = document.getElementById('btn-save-invoice');
   const confirmBtn = document.getElementById('btn-confirm-save');
@@ -11121,7 +11133,8 @@ async function _saveAndFinishInner() {
        كانت تُحسب للبند فتعرضها «مراجعة العمولات» وتُعبّأ منها. «مع عمولة» التي يحدّدها الأدمن (أدناه) تبقى كما هي. */
     const _noCommItems = _isTrainingInvoice || isHeadquarters() || !!(_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new';
     const _unknownOffers = [];
-    const _cl0 = commissionLines(items.map(i => ({ p: _effPrice(i), ws: Number(i.prod.wholesale_price) || 0, q: i.qty })));   /* (seq 2457) مجبورة على مستوى الفاتورة */
+    const _cw = centerOn() ? GMTCenter.base(items) : null;   /* (CEN-Y01) سعرنا على المركز لكلّ سطر */
+    const _cl0 = commissionLines(items.map((i, k) => ({ p: _effPrice(i), ws: _cw ? _cw[k] : Number(i.prod.wholesale_price) || 0, q: i.qty })));   /* (seq 2457) مجبورة على مستوى الفاتورة */
     const _itemRows = items.flatMap(i => {
       const comps = offerComponents(i);
       if (comps) {
@@ -11135,7 +11148,7 @@ async function _saveAndFinishInner() {
       }
       if (i.prod._is_offer) _unknownOffers.push(i.prod.name);
       return [(function () {
-      const ws   = Number(i.prod.wholesale_price) || 0;
+      const ws   = _cw ? _cw[items.indexOf(i)] : Number(i.prod.wholesale_price) || 0;
       const nc   = Number(i.prod.net_cost)         || 0;
       /* (TASK-0011) الأدمن داخل النقطة: «أكيد العمولة صفر» — والبند أيضاً (منه تُعبّأ شاشة العمولات في الإدارة) */
       const commUnit = (ws > 0 && !_noCommItems && !(currentUser && currentUser.acting_admin)) ? _cl0[items.indexOf(i)] / (Number(i.qty) || 1) : 0;
@@ -11164,7 +11177,7 @@ async function _saveAndFinishInner() {
     const _commRows0 = [];
     if (!_isTrainingInvoice && !isHeadquarters() && !_orderLinked0 && !(currentUser && currentUser.acting_admin)) {
       for (const item of items) {
-        const wholesale = Number(item.prod.wholesale_price) || 0;
+        const wholesale = _cw ? _cw[items.indexOf(item)] : Number(item.prod.wholesale_price) || 0;
         if (wholesale > 0) {
           const eff    = _effPrice(item);
           const margin = eff - wholesale;
@@ -11387,6 +11400,7 @@ async function _saveAndFinishInner() {
       try { GMTAsk.alert('الفاتورة #' + realInvNum + ' حُفظت وبها ما يحتاج مراجعة:\n\n• ' + _issues.join('\n• ') + '\n\nوُسمت «قيد المراجعة» وستظهر للإدارة.', { title: 'تنبيه بعد الحفظ' }); } catch (_) {}
     }
 
+    if (_cenUse) GMTCenter.sold(_cenUse);
     _stagesDone = true;                          // (TASK-0010) كل مراحل الكتابة انتهت — ما بعدها عرضٌ وإشعارات فقط
     // ─── ٦. إشعارات (fire-and-forget) ───
     notifyNewInvoice(invoice, grandTotal, itemsCount).catch(() => {});
@@ -13158,6 +13172,8 @@ async function bootApp() {
   if (userLbl && currentUser) userLbl.textContent = currentUser.display_name;
 
   document.title = `GMT — فرع ${branch.name}`;
+  /* (CEN-Y01) مركز معتمد؟ الجواب من الخادم، والنقطة العاديّة بتضلّ متل ما هي */
+  if (window.GMTCenter) { GMTCenter.load(branch.key).then(() => { if (centerOn()) { renderProds(); syncCartTotal(); } }).catch(() => {}); }
 
   // نبدأ تحميل المنتجات والصور بالخلفية، ونعرض شاشات الترحيب/التعليم فوقها مباشرة
   // بدل انتظار اكتمال التحميل بالكامل — الشاشتان (التعليم القصير وشرائح الترحيب) نصوص
@@ -14144,14 +14160,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2542"></script>
+<script src="gmt-pwa.js?v=20261215b2549"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain-load.js?v=20261215b2542"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2542"></script>
+<script src="gmt-whatsnew.js?v=20261215b2549"></script>
 <script src="gmt-refresh.js?v=20261215b2468"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

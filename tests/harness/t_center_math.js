@@ -1,4 +1,4 @@
-// (CEN-Y01) حساب المركز المعتمد: الدفعات · ربحه وحقّنا · المرتجع · الحساب والتأخير — بلا متصفّح وبلا قاعدة
+// (CEN-Y01) حساب المركز المعتمد: الدفعات · ربحه وحقّنا · المرتجع — بلا متصفّح وبلا قاعدة
 const C = require('../../gmt-center.js');
 let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '✔ ' : '✘ ') + m); if (!c) bad++; };
 const J = JSON.stringify, lots = () => [{ id: 'b', product_id: 1, left: 5, price: 110, at: '2027-02-01', serials: ['SN9'] }, { id: 'a', product_id: 1, left: 2, price: 100, at: '2027-01-01' }, { id: 'c', product_id: 2, left: 1, price: 33.33, at: '2027-01-05' }];
@@ -19,8 +19,6 @@ ok(C.split(133.2, [{ price: 100, qty: 1 }]).profit === 33.2, 'بلا جبر: 33.
 const u = [{ lot_id: 'a', product_id: 1, qty: 2, price: 100 }, { lot_id: 'b', product_id: 1, qty: 1, price: 110 }];
 let b1 = C.giveBack(u, 1), b2 = C.giveBack(u, 2, b1.back);
 ok(b1.due === 110 && b1.back[0].lot_id === 'b' && b2.due === 200 && C.giveBack(u, 1, b1.back.concat(b2.back)).code === 'over', 'مرتجع على مرّتين: كلّ قطعة لدفعتها بسعر البيع، والرابعة مرفوضة');
-let A = C.account({ now: '2027-03-20', sales: [{ no: 2, at: '2027-03-15', due: 50 }, { no: 1, at: '2027-03-01', due: 100 }], paid: [{ amount: 60 }], fees: [{ amount: 3 }] });
-ok(A.balance === 93 && J(A.overdue) === '[{"no":1,"at":"2027-03-01","rest":40}]', 'باقي 93، والمتأخّر القديمة بس: ' + J(A));
 /* آلاف العمليّات العشوائية: ولا قطعة ولا سنت بيضيع */
 let seed = 7; const R = k => (seed = (seed * 1103515245 + 12345) % 2147483648) % k; let leak = 0;
 for (let t = 0; t < 3000; t++) {

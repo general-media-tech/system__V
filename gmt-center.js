@@ -1,8 +1,7 @@
-/* ═══ gmt-center.js — حساب «المركز المعتمد» (CEN-Y01 · الدراسة docs/studies/CEN-Y01.md) ═══
-   حساب بس: لا شبكة ولا كتابة ولا واجهة، ولسّا مو مربوط بأيّ صفحة (ناطر القاعدة).
-   دفعة  lot  = { id, product_id, left, price, guide, at, serials:[…] }   price = سعرنا عالمركز بهالفاتورة
-   استعمال use = { lot_id, product_id, qty, price }                        بينحفظ مع البيع وما بيتغيّر بعدين
-   كلّ المبالغ بتنحسب بالسنت الصحيح ⇐ ما في كسور ضايعة، وما في جبر لفوق (الجبر كان بينقص من حقّنا). */
+/* ═══ gmt-center.js — «المركز المعتمد» (CEN-Y01 · الدراسة docs/studies/CEN-Y01.md) ═══
+   ① حساب الدفعات · ② نقطة البيع (بيشتغل للمركز بس) · ③ شاشة الإدارة GMTCenter.admin()
+   المصدر الوحيد للي إلنا = القاعدة (gmt_center): بتحسبه من الفواتير وفواتير النقل نفسها، فالحساب هون للعرض والتنبيه قبل الحفظ بس.
+   المبالغ بالسنت الصحيح ⇐ ما في كسور ضايعة، وما في جبر لفوق (الجبر كان بينقص من حقّنا). */
 (function (global) {
   'use strict';
   function cents(v) { var n = Number(v); if (!isFinite(n)) return NaN; return Math.round(n * 100 + (n >= 0 ? 1e-7 : -1e-7)); }
@@ -61,16 +60,109 @@
     return q > 0 ? err('over', 'المرتجع أكتر من اللي انباع') : { ok: true, back: back, due: usesDue(back) / 100 };
   }
 
-  /* حساب المركز: كلّ اللي إلنا − اللي وصل + الاشتراك. overdue = فواتير فات عليها أسبوع وما اندفع حقّنا منها (الدفعات بتسكّر الأقدم أوّل) */
-  function account(o) {
-    var day = 864e5, now = new Date(o.now || Date.now()).getTime(), back = 0, fees = 0, paid = 0, due = 0;
-    (o.paid || []).forEach(function (p) { paid += cents(p.amount); }); (o.backs || []).forEach(function (b) { back += cents(b.due); }); (o.fees || []).forEach(function (f) { fees += cents(f.amount); });
-    var S = (o.sales || []).map(function (x) { due += cents(x.due); return { no: x.no, at: x.at, c: cents(x.due) }; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
-    var pool = paid + back, late = [];
-    S.forEach(function (x) { var c = Math.min(pool, x.c); pool -= c; var rest = x.c - c; if (rest > 0 && now - new Date(x.at).getTime() > (o.days || 7) * day) late.push({ no: x.no, at: x.at, rest: rest / 100 }); });
-    return { due: due / 100, back: back / 100, fees: fees / 100, paid: paid / 100, balance: (due + fees - back - paid) / 100, overdue: late };
+  /* ═══ نقطة البيع: S فاضية ⇐ نقطة عاديّة وما بيتغيّر عليها شي ═══ */
+  var S = null, bk = '';
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function usd(n) { return '$' + (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  async function rpc(op, p) {
+    var D = global.GMT_DB.MAIN, r = await global.fetch(D.url + '/rest/v1/rpc/gmt_center', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_op: op, p: p || {} }) }), j = null;
+    try { j = await r.json(); } catch (_) {}
+    if (!r.ok) { var t = String((j && j.message) || 'HTTP ' + r.status), e = new Error(/GMT_LOGIN/.test(t) ? 'ادخل على حسابك من جديد' : t.replace(/^GMT: /, '')); e.status = r.status; throw e; }
+    return j;
+  }
+  function key() { return 'gmt_center_' + bk; }
+  function keep() { try { global.localStorage.setItem(key(), JSON.stringify(S)); } catch (_) {} }
+  /* النقطة مركز؟ بترجع true إذا إي. بلا نت أو الخادم ما ردّ ⇐ آخر جواب محفوظ عالجهاز */
+  async function load(branch) {
+    if (!branch) return false;
+    if (branch !== bk) { bk = branch; S = null; try { S = JSON.parse(global.localStorage.getItem(key()) || 'null'); } catch (_) {} }
+    var mine = bk;
+    try {
+      var r = await rpc('me', { branch: branch }); if (mine !== bk) return !!S;
+      if (r && r.center === true) { S = r; keep(); } else if (r && r.center === false) { S = null; try { global.localStorage.removeItem(key()); } catch (_) {} }
+    } catch (_) {}
+    return !!S;
+  }
+  function on() { return !!S; }
+  function first(pid) { var a = S.lots.filter(function (l) { return String(l.product_id) === String(pid) && l.left > 0; }).sort(older)[0]; return a ? Number(a.price) : 0; }
+  /* سعرنا عليه بيوقف مكان سعر الجملة بكلّ الشاشات. الأصل محفوظ بـ_ws0 */
+  function apply(prods) {
+    if (!S) return; var P = {}; S.lots.slice().sort(older).forEach(function (l) { if (l.left > 0 && !(l.product_id in P)) P[l.product_id] = Number(l.price); });
+    (prods || []).forEach(function (p) { if (!p || p._is_offer) return; if (p._ws0 === undefined) p._ws0 = p.wholesale_price == null ? null : p.wholesale_price; p.wholesale_price = P[p.id] || 0; });
+  }
+  function lines(items) { return (items || []).map(function (i) { return { product_id: i.prod.id, qty: Number(i.qty) || 0, serials: i.serials || [] }; }); }
+  /* سعرنا لكلّ سطر بالسلّة (متوسّط إذا أخد من دفعتين) */
+  function base(items) {
+    var r = allocate(S.lots, lines(items));
+    return (items || []).map(function (i, k) { return r.ok ? usesDue(r.lines[k].uses) / 100 / (Number(i.qty) || 1) : first(i.prod.id); });
+  }
+  /* بوّابة الحفظ: كلّ قطعة لازم يكون إلها دفعة وسعر */
+  async function check(items) {
+    if (!S) return { ok: true };
+    if (global.navigator.onLine !== false) await load(bk);
+    if (!S) return { ok: true };
+    if (S.active === false) return err('off', 'حساب المركز موقّف. راجع الإدارة');
+    var of = (items || []).filter(function (i) { return i.prod._is_offer; })[0]; if (of) return err('offer', '«' + of.prod.name + '» عرض، والعروض ما بتنباع من المركز. بيع القطع لحالها');
+    for (var k = 0; k < (items || []).length; k++) if (!first(items[k].prod.id)) return err('nolot', '«' + items[k].prod.name + '» ما إله سعر من الإدارة، أو ما ضلّ منه شي');
+    return allocate(S.lots, lines(items));
+  }
+  function sold(r) { if (!S || !r || !r.left) return; r.left.forEach(function (x) { S.lots.forEach(function (l) { if (l.id === x.id) l.left = x.left; }); }); keep(); }
+
+  /* ═══ شاشة الإدارة ═══ */
+  var B1 = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:0;background:#D5001C;color:#fff', B2 = 'min-height:44px;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a',
+    IN = 'width:100%;box-sizing:border-box;min-height:46px;border:1.5px solid #cbd5e1;border-radius:11px;padding:9px 12px;font:inherit;font-size:16px';
+  function H(t) { return '<h3 style="font-size:15px;font-weight:900;margin:18px 0 8px">' + t + '</h3>'; }
+  function box(t) { return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere">' + t + '</div>'; }
+  function warn(t) { return '<div role="alert" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-weight:700;font-size:14px">' + t + '</div>'; }
+  async function branches() {
+    var D = global.GMT_DB.MAIN, r = await global.fetch(D.url + '/rest/v1/inv_columns?is_branch=eq.true&select=key_name,display_name', { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } });
+    if (!r.ok) throw new Error('ما قدرت أجيب النقاط'); return r.json();
+  }
+  async function admin() {
+    var m = global.GMTModal.open({ id: 'gmt-centers', title: 'المراكز المعتمدة', size: 'md' }), N = {}, now = '';
+    function bad(e) { m.setBody(warn(esc(e.message)) + '<button type="button" data-c-home style="' + B2 + '">رجوع</button>'); }
+    async function home() {
+      now = ''; m.setBody('<div style="padding:26px;text-align:center;font-weight:700">لحظة…</div>');
+      try {
+        var R = await Promise.all([rpc('list'), branches()]), L = R[0] || []; N = {}; R[1].forEach(function (b) { N[b.key_name] = b.display_name; });
+        var free = R[1].filter(function (b) { return !L.some(function (c) { return c.branch_key === b.key_name; }) && ['haleb', 'germany', 'china'].indexOf(b.key_name) < 0; });
+        m.setBody((L.map(function (c) { return '<button type="button" data-c-open="' + esc(c.branch_key) + '" style="' + B2 + ';width:100%;text-align:start;margin-bottom:8px">' + esc(N[c.branch_key] || c.branch_key) + (c.active ? '' : ' (موقّف)') + '</button>'; }).join('') || '<p style="text-align:center;color:#5b6472;font-weight:700">ما في مراكز معتمدة لسّا</p>') +
+          H('مركز جديد') + (free.length ? '<label for="cen-b" style="font-weight:800;font-size:14px">أيّ نقطة؟</label><select id="cen-b" style="' + IN + ';margin:4px 0 10px"><option value="">اختار</option>' + free.map(function (b) { return '<option value="' + esc(b.key_name) + '">' + esc(b.display_name) + '</option>'; }).join('') + '</select><button type="button" data-c-new style="' + B1 + '">خلّيها مركز معتمد</button>' : '') + '<p style="font-size:13px;color:#5b6472">إذا المركز مو بالقائمة، ضيفه أوّل كنقطة بيع جديدة.</p>');
+      } catch (e) { bad(e); }
+    }
+    async function show(b) {
+      now = b; m.setBody('<div style="padding:26px;text-align:center;font-weight:700">لحظة…</div>');
+      try {
+        var A = await rpc('account', { branch: b }), U = A.unpriced || [], c = function (t, v) { return '<div style="background:#f8fafc;border-radius:12px;padding:10px;text-align:center"><div style="font-size:12.5px;font-weight:700;color:#5b6472">' + t + '</div><b dir="ltr" style="font-size:18px">' + v + '</b></div>'; };
+        m.setBody('<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><button type="button" data-c-home style="' + B2 + '">رجوع</button><b style="font-size:17px">' + esc(N[b] || b) + '</b></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + c('إلنا من مبيعاته', usd(A.due)) + c('ربحه', usd(A.profit)) + c('مبيعاته', usd(A.net)) + c('بضاعتنا عنده', usd(A.goods)) + '</div><p style="font-size:13px;color:#5b6472;margin:8px 0">هاد من المبيعات بس. اللي سلّمك ياه بيبيّن بالصندوق والتسويات.</p>' +
+          (A.nolot || []).map(function (x) { return warn('في ' + Math.abs(x.qty) + ' قطعة انباعت بلا دفعة مسعّرة' + (x.priced ? ' (انحسبت على آخر سعر)' : ' (مو محسوبة)')); }).join('') +
+          (A.diff || []).map(function (x) { return warn('«' + esc(x.name) + '»: بمخزونه ' + x.stock + '، وبحسابه ' + x.lots); }).join('') +
+          (U.length ? H('بضاعة بلا سعر (' + U.length + ')') + U.map(function (x) { return '<div data-i="' + esc(x.item_id) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>' + esc(x.name) + '</b> ×' + x.qty + '<div style="font-size:13px;color:#5b6472">' + esc(x.transfer) + (x.received ? '' : ' · لسّا ما استلمها') + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><label style="font-size:13px;font-weight:800">سعرنا عليه $<input data-p type="number" min="0.01" step="0.01" inputmode="decimal" style="' + IN + '"></label><label style="font-size:13px;font-weight:800">الاسترشادي $<input data-g type="number" min="0" step="0.01" inputmode="decimal" style="' + IN + '"></label></div></div>'; }).join('') + '<div data-c-err role="alert" style="color:#b91c1c;font-weight:800;min-height:20px"></div><button type="button" data-c-save style="' + B1 + ';width:100%">احفظ الأسعار</button>' : '') +
+          H('البضاعة عنده') + ((A.lots || []).map(function (l) { return box('<b>' + esc(l.product_name) + '</b><div style="font-size:13px">ضلّ ' + l.left_qty + ' من ' + l.got + ' · سعرنا ' + usd(l.price) + (l.guide ? ' · الاسترشادي ' + usd(l.guide) : '') + '</div>'); }).join('') || '<p style="color:#5b6472;font-weight:700">ما في بضاعة مسعّرة</p>') +
+          H('المبيعات') + ((A.sales || []).map(function (s) { return box('<b dir="ltr">' + esc(s.no || '—') + '</b> · ' + esc(String(s.at || '').slice(0, 10)) + (s.ord ? ' · أوردر إلنا' : '<div style="font-size:13px">باع ' + usd(s.net) + ' · إلنا ' + usd(s.due) + ' · ربحه ' + usd(s.profit) + (Number(s.remaining) > 0 ? ' · باقي عالزبون ' + usd(s.remaining) : '') + '</div>')); }).join('') || '<p style="color:#5b6472;font-weight:700">ما باع شي لسّا</p>'));
+      } catch (e) { bad(e); }
+    }
+    m.body.addEventListener('click', async function (e) {
+      var t = e.target.closest('button'); if (!t || t.disabled) return;
+      if (t.hasAttribute('data-c-home')) return home();
+      if (t.dataset.cOpen) return show(t.dataset.cOpen);
+      if (t.hasAttribute('data-c-new')) {
+        var b = m.body.querySelector('#cen-b').value; if (!b) { m.body.querySelector('#cen-b').focus(); return; }
+        if (!await global.GMTAsk.confirm('من هلّق «' + N[b] + '» بتبيع بسعرنا المكتوب بكلّ فاتورة، والباقي ربحها. البضاعة اللي عندها من قبل ما بتنباع إلّا إذا وصلتها بفاتورة نقل جديدة ومسعّرة.', { title: 'مركز معتمد', okText: 'خلّيها مركز', cancelText: 'رجوع' })) return;
+        t.disabled = true; try { await rpc('save', { branch: b }); await show(b); } catch (er) { bad(er); } return;
+      }
+      if (t.hasAttribute('data-c-save')) {
+        var E = m.body.querySelector('[data-c-err]'), I = []; E.textContent = '';
+        m.body.querySelectorAll('[data-i]').forEach(function (d) { var p = d.querySelector('[data-p]').value, g = d.querySelector('[data-g]').value; if (p !== '' || g !== '') I.push({ item_id: d.dataset.i, price: Number(p), guide: g === '' ? null : Number(g), n: d.querySelector('b').textContent }); });
+        if (!I.length) { E.textContent = 'اكتب سعر قطعة وحدة عالأقلّ'; return; }
+        for (var k = 0; k < I.length; k++) { if (!(I[k].price > 0)) { E.textContent = 'اكتب سعرنا على «' + I[k].n + '»'; return; } if (I[k].guide != null && I[k].guide < I[k].price) { E.textContent = '«' + I[k].n + '»: الاسترشادي أقلّ من سعرنا'; return; } }
+        t.disabled = true; try { await rpc('price', { branch: now, items: I.map(function (x) { return { item_id: x.item_id, price: x.price, guide: x.guide }; }) }); await show(now); } catch (er2) { E.textContent = er2.message; t.disabled = false; }
+      }
+    });
+    await home();
   }
 
-  global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, account: account };
+  global.GMTCenter = { allocate: allocate, split: split, giveBack: giveBack, load: load, on: on, apply: apply, base: base, check: check, sold: sold, admin: admin };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.GMTCenter;
 })(typeof window !== 'undefined' ? window : globalThis);
