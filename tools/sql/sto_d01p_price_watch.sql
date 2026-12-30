@@ -1,4 +1,4 @@
--- STO-D01e «راقب السعر» (المالك وافق على الزرّ سجلّ 3167 · الجدول الجديد بدّه موافقته قبل التركيب)
+-- STO-D01e «راقب السعر» (المالك وافق: الزرّ سجلّ 3167 · الجدول 3175 — انركب 30 ك1 2026)
 -- بيضيف: جدول واحد gmt_price_watch + 3 دوالّ + موعد كلّ ساعة. ما بيغيّر أيّ جدول أو دالّة موجودة. نفس هويّة «أعلمني عند التوفّر» (جهاز مسجّل بالإشعارات، بلا رقم هاتف).
 create table if not exists public.gmt_price_watch (
   id bigint generated always as identity primary key,
@@ -50,4 +50,4 @@ begin
 end $f$;
 revoke all on function public.gmt__watch_price(uuid[]), public.gmt_price_watch_set(text, text, uuid[], boolean), public.gmt_price_watch_tick() from public, anon, authenticated;
 grant execute on function public.gmt_price_watch_set(text, text, uuid[], boolean) to anon, authenticated;
--- الموعد: select cron.schedule('gmt_price_watch', '27 * * * *', 'select public.gmt_price_watch_tick()');
+-- الموعد (شغّال): select cron.schedule('gmt_price_watch', '27 * * * *', 'select public.gmt_price_watch_tick()');

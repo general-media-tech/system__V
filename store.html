@@ -1741,8 +1741,8 @@ function pmPaintStock(){
 }
 /* (STO-D01e · seq 685) «أعلمني عند التوفّر» — شغّال (وافق المالك seq 2926 · الجدول gmt_store_watch) */
 window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON !== false;
-/* «راقب السعر» (سجلّ 745 · 3167): مطفي لحدّ ما ينضاف جدوله gmt_price_watch، وبنسخة التجربة ظاهر */
-window.GMT_PRICE_WATCH_ON = window.GMT_PRICE_WATCH_ON === true || !!window.GMT_TRY;
+/* «راقب السعر» (سجلّ 745 · 3167 · 3175): شغّال، جدوله gmt_price_watch */
+window.GMT_PRICE_WATCH_ON = window.GMT_PRICE_WATCH_ON !== false;
 function _pmWatchPaint(p, s){ const b = document.getElementById('pm-watch'); if (!b) return; b.hidden = true; const w = document.getElementById('pm-pwatch'); w.hidden = true; const stock = window.GMT_STORE_WATCH_ON && s === 'order', price = window.GMT_PRICE_WATCH_ON && parseFloat(p.price) > 0; if (!stock && !price) return; b.dataset.pid = w.dataset.pid = p.id;
     _lazyJs('gmt-store-watch.js?v=20261215b1358', () => !!window.GMTStoreWatch).then(() => { if (String(_pmId) === String(p.id)) { if (stock) GMTStoreWatch.paint(b, p, s); if (price) GMTStoreWatch.price.paint(w, p, s); } }).catch(() => {}); }
 function pmWatch(k){ const p = (store.products || []).find(x => String(x.id) === String(_pmId)); if (!p || !window.GMTStoreWatch) return;
