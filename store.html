@@ -103,7 +103,7 @@ window.GMT_PUBLIC = 1;</script>
         #product-modal-description.clamp { max-height: 7.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); margin-bottom: 4px; }
         #pm-desc-more { background: none; border: 0; color: #D5001C; font: 700 13px Cairo, sans-serif; padding: 2px 0 12px; cursor: pointer; }
         #pm-pwatch { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 0 12px; padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; } #pm-pwatch[hidden] { display: none; } #pm-pwatch[aria-pressed=true] { background: #f0fdf4; border-color: #15803d; } #pm-pwatch i { font-size: 20px; color: #D5001C; } #pm-pwatch b { display: block; font-size: 14px; line-height: 1.4; } #pm-pwatch small { display: block; font-size: 12px; color: #4b5563; }
-        #pm-watch { width: 100%; display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; padding: 10px 14px; min-height: 56px; border: 1.5px solid #111; border-radius: 14px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; } #pm-watch[hidden] { display: none; } #pm-watch[aria-pressed=true] { background: #f0fdf4; border-color: #15803d; } #pm-watch i { font-size: 22px; } #pm-watch b { display: block; font-size: 14px; font-weight: 800; } #pm-watch small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-watch:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
+        #pm-watch, #pm-resv { width: 100%; display: flex; align-items: center; gap: 12px; margin: 8px 0 12px; padding: 10px 14px; min-height: 56px; border: 1.5px solid #111; border-radius: 14px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; } #pm-watch[hidden], #pm-resv[hidden] { display: none; } #pm-resv { border-color: #D5001C; background: #fff7f7; } #pm-watch[aria-pressed=true], #pm-resv[aria-pressed=true] { background: #f0fdf4; border-color: #15803d; } #pm-watch i, #pm-resv i { font-size: 22px; } #pm-watch b, #pm-resv b { display: block; font-size: 14px; font-weight: 800; } #pm-watch small, #pm-resv small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-watch:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
         #pm-relnet { width: 100%; display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px; min-height: 56px; border: 1px solid #e5e7eb; border-radius: 16px; background: #fff; font: inherit; text-align: start; color: #111; cursor: pointer; }
         #pm-relnet.hidden { display: none; } #pm-relnet i { font-size: 24px; color: var(--primary, #D5001C); } #pm-relnet b { display: block; font-size: 14px; font-weight: 800; } #pm-relnet small { font-size: 12px; color: #5b6472; font-weight: 600; } #pm-relnet:focus-visible { outline: 3px solid #D5001C; outline-offset: 2px; }
         #pm-complete { margin: 6px 0 16px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 16px; padding: 12px; }
@@ -1754,7 +1754,14 @@ function pmPaintStock(){
     const s = gmtStockState(p, _collectVariants()); el.dataset.s = s;
     el.textContent = s === 'in' ? 'متوفّر' : s === 'order' ? 'متوفّر بالطلب — نؤمّنه لك ونشحنه إليك' : '';
     const t = document.querySelector('#product-modal-add-btn span'); if (t && !_isInCart(_pmId)) t.textContent = s === 'order' ? 'اطلبه' : 'إضافة للسلة';
-    _pmWatchPaint(p, s);
+    _pmWatchPaint(p, s); _pmResvPaint(p, s);
+}
+/* (STO-Y14 · سجلّ 745 · 3194) الحجز المسبق: مو موجود بالمحلّات وجاي بالطريق ⇒ زرّ «احجزه الآن بعربون ٢٠٪» · خيار واحد محدّد بس */
+function _pmResvPaint(p, s){
+    const b = document.getElementById('pm-resv'); if (!b) return; b.hidden = true; if (s !== 'order' || p.package_items || !(parseFloat(p.price) > 0)) return;
+    const sel = _optValue({ id: p.id, options: p.options || [], selectedVariants: _collectVariants() || [] }).map(x => x && x.v && x.v.inv_id).filter(Boolean);
+    const all = (p.options || []).flatMap(o => (o && o.values) || []).map(v => v && v.inv_id).filter(Boolean), inv = sel.length === 1 ? sel[0] : !sel.length && !all.length ? p.inv_id : null; if (!inv) return;
+    _lazyJs('gmt-resv.js?v=20261215b2663', () => !!window.GMTResv).then(() => { if (String(_pmId) === String(p.id)) GMTResv.paint(b, p, inv); }).catch(() => {});
 }
 /* (STO-D01e · seq 685) «أعلمني عند التوفّر» — شغّال (وافق المالك seq 2926 · الجدول gmt_store_watch) */
 window.GMT_STORE_WATCH_ON = window.GMT_STORE_WATCH_ON !== false;
@@ -2881,6 +2888,7 @@ function createModals(into){
                     <span id="product-modal-price" class="text-primary font-bold" dir="ltr"></span>
                 </div>
                 <div id="pm-stock" aria-live="polite"></div>
+                <button type="button" id="pm-resv" hidden aria-pressed="false" onclick="GMTResv.open()"><i class="ph ph-bookmark-simple" aria-hidden="true"></i><span><b></b><small></small></span></button>   <!-- (STO-Y14 · سجلّ 745 · 3194) الحجز المسبق بعربون ٢٠٪ -->
                 <button type="button" id="pm-watch" hidden aria-pressed="false" onclick="pmWatch()"><i class="ph ph-bell" aria-hidden="true"></i><span><b></b><small></small></span></button>   <!-- (STO-D01e) -->
                 <div id="product-modal-variants" onclick="setTimeout(pmPaintStock,0)"></div>
                 <button type="button" id="pm-pwatch" hidden aria-pressed="false" onclick="pmWatch('price')"><i class="ph ph-trend-down" aria-hidden="true"></i><span><b></b><small></small></span></button>   <!-- (STO-D01e · سجلّ 745) راقب السعر -->
@@ -5134,7 +5142,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2652"></script>
+<script src="gmt-pwa.js?v=20261215b2663"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

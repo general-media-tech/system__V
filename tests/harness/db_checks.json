@@ -210,7 +210,7 @@
   "gmt_reservations": {
    "status": [
     "reserved",
-    "arrived"
+    "requested", "arrived", "completed", "cancelled"
    ]
   },
   "gmt_shipments": {
