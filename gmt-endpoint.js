@@ -30,7 +30,8 @@
   'use strict';
   if (global.GMTEndpoint) return;
 
-  var CACHE = 'gmt_endpoints_cache_v1';
+  var CACHE = 'gmt_endpoints_cache_v2';
+  try { localStorage.removeItem('gmt_endpoints_cache_v1'); } catch (_) {}   /* القديم كان فيه كلّ الإعدادات (≈140 كيلو) */
   var TTL   = 10 * 60 * 1000;
   var KINDS = {
     brain: { db: 'brain_endpoint', local: 'gmt_brain_endpoint', label: 'وسيط عقل النظام' },
@@ -84,7 +85,7 @@
     var d = db();
     if (!d) return mem || {};
     try {
-      var r = await fetch(d.url + '/rest/v1/gmt_settings?select=key,value&key=not.like.cc_claim*', {
+      var r = await fetch(d.url + '/rest/v1/gmt_settings?select=key,value&key=in.(' + Object.keys(KINDS).map(function (k) { return KINDS[k].db; }).join(',') + ')', {
         headers: { apikey: d.key, Authorization: 'Bearer ' + d.key }
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -177,8 +178,25 @@
   /* ══ (١١ ت١ ٢٠٢٦ — ملاحظات) مفاتيح تشغيلٍ عامّة في gmt_settings — غير الروابط ══
      الجدول نفسه الذي تُحفَظ فيه الروابط وكلمات السرّ، فلا جدول جديد ولا SQL. أوّل مستعمِلٍ: «قفل الأوردرات» (orders_lock).
      القراءة الطازجة تتجاوز كاش الدقائق العشر — لأنّ مفتاحاً يَحكم عملية مالية لا يجوز أن يتأخّر سريانُه عشر دقائق. */
-  function setting(key) { var c = readCache() || mem || {}; return c[key]; }
-  async function settingFresh(key) { var c = await load(true); return (c || {})[key]; }
+  /* (HOME-F · نت ضعيف) كلّ قراءة كانت تنزّل جدول الإعدادات كلّه (≈140 كيلو، ٤ مرّات بفتحة الرئيسية) كرمال قيمة وحدة ⇐ هلّق بتطلب مفتاحها بس */
+  var one = {}, oneF = {};   /* آخر قيمة وصلت لكلّ مفتاح · والطلب الماشي */
+  function setting(key) { var o = one[key]; if (o && (Date.now() - o.at) < TTL) return o.v; return (readCache() || mem || {})[key]; }
+  function settingFresh(key) {
+    var F = oneF[key]; if (F && F.gen === gen) return F.p;
+    var f = { gen: gen }; oneF[key] = f;
+    f.p = (async function () {
+      var d = db(), old = function () { return one[key] ? one[key].v : (mem || {})[key]; };
+      if (!d) return old();
+      try {
+        var r = await fetch(d.url + '/rest/v1/gmt_settings?select=value&key=eq.' + encodeURIComponent(key), { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        var v = ((await r.json()) || [])[0]; v = v ? v.value : undefined;
+        if (f.gen === gen) one[key] = { v: v, at: Date.now() };   /* انحفظ شي وقت القراءة ⇐ ما منخزّن القديم */
+        return v;
+      } catch (_) { return old(); }   /* بلا شبكة ⇒ آخر قيمة منعرفها */
+    })().finally(function () { if (oneF[key] === f) delete oneF[key]; });
+    return f.p;
+  }
   async function setSetting(key, value) {
     var d = db();
     if (!d) return { system: false, why: 'إعدادات القاعدة غير متاحة' };
@@ -194,7 +212,7 @@
         var rows = await r2.json().catch(function () { return []; });
         if (!Array.isArray(rows) || !rows.length) return { system: false, why: 'لا سطر لهذا المفتاح — شغّل SQL الإعدادات' };
       }
-      mem = null; at = 0; gen++;
+      mem = null; at = 0; gen++; delete one[key];
       var back = await settingFresh(key);                 /* لا نصدّق الكتابة قبل أن نقرأها */
       return String(back == null ? '' : back) === v ? { system: true } : { system: false, why: 'لم يثبت في القاعدة (قرأتُ «' + back + '»)' };
     } catch (e) { return { system: false, why: e && e.message }; }
@@ -204,7 +222,7 @@
   async function migrateLocal() {
     if (!ls('gmt_session') && !isAdmin()) return;   /* (CRIT-F20 · seq 3101) صفحات الزبائن بتقرا بس */
     var c = await load();
-    if (!c || !Object.keys(c).length) return;   /* القراءة ما وصلت (نت ضعيف) مو يعني «ما في إعداد» ⇐ ما منكتب */
+    if (!c || !at) return;   /* القراءة ما وصلت (نت ضعيف) مو يعني «ما في إعداد» ⇐ ما منكتب */
     for (var kind in KINDS) {
       var k = KINDS[kind];
       var local = ls(k.local);
