@@ -70,6 +70,8 @@ const cashOf = p => { const x = p.filter(s => /cash_live/.test(s)).pop(); const 
   const dup = Object.keys(SRCS).filter(k => boot.filter(x => SRCS[k].test(x.u)).length > 1);
   ok(!dup.length, 'ولا مصدر انطلب مرّتين' + (dup.length ? ' ✗ ' + dup.join() : ''));
   ok(!boot.some(x => /branch_transfers\?or=/.test(x.u)), 'الآجلة بتستنّى الحركات المحمّلة، مو طلب تاني');
+  /* الكلفة بتنطلب سوا مع الباقي؛ ردّها ممكن يوصل بعد أوّل رسم بجزء من الثانية (وبينعاد الرسم لحاله) ⇐ مهلة ثانية بلا ما ننطر طلب تاني (LAT) */
+  await o.pg.waitForFunction(() => _costReady, null, { timeout: LAT }).catch(() => 0);
   ok(await o.pg.evaluate(() => _costReady && !!_itemsByInv && Object.keys(_itemsByInv).length === 3 && branches.length > 0), 'أوّل رسم ومعه الكلفة والفروع');
   await o.pg.waitForTimeout(400);
   ok(!o.errs.filter(e => !/Failed to load|favicon|net::ERR/.test(e)).length, 'بلا أخطاء ' + o.errs[0]);

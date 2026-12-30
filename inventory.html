@@ -7279,7 +7279,7 @@ function fillProductForm(p) {
   // Branch columns
   columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => {
     const el = document.getElementById('bf-' + col.key);
-    if (el) el.value = Number(p[col.key]) || 0;
+    if (el) { el.value = Number(p[col.key]) || 0; el.dataset.q0 = el.value; }   /* الرقم اللي انعرض ⇐ المقارنة عليه وقت الحفظ */
   });
 
   // Other dynamic
@@ -7321,6 +7321,30 @@ async function invQtyReason(what) {
   const why = String(r || '').trim();
   if (!why) showToast('ما تعدّلت الكمّية — السبب إلزامي', 'warning');
   return why;
+}
+/* (INV-F86) الكمّية بتنكتب **بس إذا لسّا متل ما شافها اللي عم يعدّل**. كانت تنكتب رقم جاهز ⇒ بيعة أو ترحيل صار بهالأثناء بينمحي من المخزون بصمت.
+   ch = { عمود: { from, to } } ⇒ { ok } أو { error } أو { now } (تغيّرت من مكان تاني، وما انكتب شي) */
+async function invQtyWrite(pid, ch, extra) {
+  const ks = Object.keys(ch), n = v => Number(v) || 0; if (!ks.length) return { ok: true };
+  const url = `/rest/v1/products?id=eq.${encodeURIComponent(pid)}`, body = Object.assign({}, extra || {}); ks.forEach(k => { body[k] = ch[k].to; });
+  const put = row => sbFetch('PATCH', url + ks.map(k => '&' + encodeURIComponent(k) + (row && row[k] == null ? '=is.null' : '=eq.' + n(ch[k].from))).join('') + '&select=id', body, { Prefer: 'return=representation' });
+  let r = await put();
+  if (!r.error && Array.isArray(r.data) && r.data.length) return { ok: true };
+  const g = await sbFetch('GET', url + '&select=id,' + ks.map(encodeURIComponent).join(','));
+  if (g.error) return { error: r.error || g.error };
+  const row = (g.data || [])[0]; if (!row) return { error: 'المنتج مو موجود' };
+  if (ks.every(k => n(row[k]) === n(ch[k].to))) return { ok: true };   /* انكتبت وضاع الردّ */
+  if (r.error) return { error: r.error };
+  if (ks.every(k => n(row[k]) === n(ch[k].from))) { r = await put(row); if (!r.error && Array.isArray(r.data) && r.data.length) return { ok: true }; if (r.error) return { error: r.error }; }
+  return { now: row };
+}
+/* تغيّرت من مكان تاني ⇒ الشاشة بتاخد الرقم الصحيح، والرسالة بتقول شو صار */
+function invQtyClash(pid, ch, now) {
+  const p = allProducts.find(x => String(x.id) === String(pid)), L = [];
+  Object.keys(ch).forEach(k => { const v = Number(now[k]) || 0; if (p) p[k] = v; if (v !== (Number(ch[k].from) || 0)) L.push(((columns.find(c => c.key === k) || {}).displayName || k) + ': كانت ' + (Number(ch[k].from) || 0) + ' وصارت ' + v); });
+  if (p && window.GMTCache) GMTCache.bulkPut('inv_products', [p]).catch(() => {});
+  try { renderAll(); } catch (_) {}
+  GMTAsk.alert('«' + ((p && p.name) || '') + '» تغيّرت كمّيته وإنت عم تعدّل (بيعة أو نقل):\n' + L.join('\n') + '\n\nرقمك ما انحفظ حتى ما تضيع قطعة. شوف الرقم الجديد وعدّل من جديد إذا لازم.', { title: '📦 الكمّية تغيّرت' });
 }
 function invQtyStamp(why) { return { qty_manual_reason: why, qty_manual_at: new Date().toISOString() }; }
 /* (INV-F79 · seq 2963) بلا إنترنت: تعديل الكمّية بينحفظ **فرقاً** (مو رقم نهائي) ⇒ ما بيدوس على بيع صار بالأثناء */
@@ -7444,15 +7468,14 @@ async function saveProduct() {
   /* تغيّرت كمّية من النافذة (بعد فكّ القفل) ⇒ سبب إلزامي لهالتعديل */
   let _qtyWhy = '';
   if (editingProductId && invQtyUnlocked()) {
-    const exQ = allProducts.find(p => String(p.id) === String(editingProductId)) || {};
-    const changed = columns.filter(c => !c.fixed && c.includeInTotal).some(c => { const el = document.getElementById('bf-' + c.key); return el && (Number(el.value) || 0) !== (Number(exQ[c.key]) || 0); });
+    const changed = columns.filter(c => !c.fixed && c.includeInTotal).some(c => { const el = document.getElementById('bf-' + c.key); return el && (Number(el.value) || 0) !== (Number(el.dataset.q0) || 0); });
     if (changed && !(_qtyWhy = await invQtyReason('«' + name + '»'))) return;
   }
   if (_qtyWhy) {   /* (INV-F79) */
     const exO = allProducts.find(p => String(p.id) === String(editingProductId));
     if (exO && await invOfflineNow(editingProductId)) {
       const deltas = {};
-      columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => { const el = document.getElementById('bf-' + col.key); if (!el) return; const d = (Number(el.value) || 0) - (Number(exO[col.key]) || 0); if (d) deltas[col.key] = d; });
+      columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => { const el = document.getElementById('bf-' + col.key); if (!el) return; const d = (Number(el.value) || 0) - (Number(el.dataset.q0) || 0); if (d) deltas[col.key] = d; });
       const other = [['f-name', 'name'], ['f-price', 'price'], ['f-wholesale-price', 'wholesale_price'], ['f-barcode', 'barcode']].some(([id, k]) => { const el = document.getElementById(id); return el && (el.type === 'number' ? (Number(el.value) || 0) !== (Number(exO[k]) || 0) : el.value.trim() !== String(exO[k] || '').trim()); });
       Object.keys(deltas).forEach(k => { exO[k] = (Number(exO[k]) || 0) + deltas[k]; });
       await invQtyQueue(editingProductId, deltas, _qtyWhy, name);
@@ -7505,14 +7528,14 @@ async function saveProduct() {
   /* أعمدة الفروع — INV-5:
      منتج جديد ⇒ كل الكميات صفر (لا خلق من العدم).
      تعديل    ⇒ لا تُلمَس الكميات إطلاقاً إلا بفكّ القفل السيادي. */
-  const _qtyUnlocked = invQtyUnlocked();
+  const _qtyUnlocked = invQtyUnlocked(), _qtyCh = {};
   columns.filter(c => !c.fixed && c.includeInTotal).forEach(col => {
     const el = document.getElementById('bf-' + col.key);
     if (!editingProductId) {
       product[col.key] = 0;                                   // منتج جديد = صفر دائماً
     } else if (_qtyUnlocked && el) {   /* بلا خانة بالنافذة ⇒ ما منكتب صفر فوق الرقم المسجّل */
-      product[col.key] = Number(el.value) || 0;      // استثناء موثَّق
-      if (_qtyWhy) Object.assign(product, invQtyStamp(_qtyWhy));
+      const q0 = Number(el.dataset.q0) || 0, q1 = Number(el.value) || 0;      // استثناء موثَّق — المتغيّر بس، وبينكتب لحاله بعد الحفظ (INV-F86)
+      if (q1 !== q0) _qtyCh[col.key] = { from: q0, to: q1 };
     }
     // غير ذلك: لا نُرسل العمود أصلاً ⇒ القاعدة تحتفظ بقيمتها الحقيقية
   });
@@ -7573,6 +7596,14 @@ async function saveProduct() {
       ['category', 'brand', 'alt_names', 'search_terms'].forEach(k => delete product[k]);
       result = await sbFetch('PATCH', `/rest/v1/products?id=eq.${editingProductId}`, product);
       if (!result.error) showToast('ℹ️ حُفظ المنتج — التصنيف والماركة والأسماء البديلة تحتاج SQL ٢٤ و٢٧', 'warning');
+    }
+
+    /* (INV-F86) الكمّية لحالها وبشرط: تغيّرت من مكان تاني ⇒ باقي التعديل محفوظ، والكمّية بترجع للرقم الصحيح */
+    if (!result.error && Object.keys(_qtyCh).length) {
+      const qr = await invQtyWrite(editingProductId, _qtyCh, invQtyStamp(_qtyWhy)), pid = editingProductId;
+      if (qr.ok) { Object.keys(_qtyCh).forEach(k => { product[k] = _qtyCh[k].to; }); Object.assign(product, invQtyStamp(_qtyWhy)); }
+      else if (qr.now) { Object.keys(_qtyCh).forEach(k => { product[k] = Number(qr.now[k]) || 0; }); setTimeout(() => invQtyClash(pid, _qtyCh, qr.now), 0); }
+      else showToast('❌ انحفظ المنتج بس الكمّية ما انحفظت: ' + qr.error, 'error');
     }
 
     // ── تحديث فوري في الذاكرة + الكاش المحلي بعد نجاح الـ PATCH ──
@@ -8317,7 +8348,9 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
         if (await invOfflineNow(productId)) { await invQtyQueue(productId, { [colKey]: newVal - (Number(currentVal) || 0) }, _why, (p && p.name) || ''); return; }
         if (await invPendingQty(productId)) { if (p) p[colKey] = currentVal; el.textContent = currentVal; updateStats(); return; }
       }
-      const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, Object.assign({ [colKey]: newVal }, _why ? invQtyStamp(_why) : {}));
+      const _ch = { [colKey]: { from: currentVal, to: newVal } }, _qr = _isBranchQty ? await invQtyWrite(productId, _ch, invQtyStamp(_why)) : null;   /* (INV-F86) */
+      if (_qr && _qr.now) { invQtyClash(productId, _ch, _qr.now); return; }
+      const { error } = _qr || await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, { [colKey]: newVal });
       if (error) {
         showToast('❌ فشل الحفظ: ' + error, 'error');
         // استعادة القيمة القديمة في الذاكرة وبالشاشة (INV-F17-٢: ما بيضلّ رقم «محفوظ» ما انحفظ)
@@ -8364,7 +8397,7 @@ async function startInlineEdit(el, productId, colKey, currentVal) {
 // EDIT MODE — وضع التعديل السريع بـ Enter
 // ============================================
 function toggleEditMode() {
-  editModeActive = !editModeActive;
+  editModeActive = !editModeActive; if (editModeActive) _emWhy = '';
   const bar = document.getElementById('edit-mode-bar');
   const btn = document.getElementById('edit-mode-btn');
   const tableWrap = document.getElementById('table-wrap');
@@ -8479,10 +8512,11 @@ function jumpToCell(idx) {
     tr?.classList.remove('edit-mode-cursor');
 
     // تحديث الذاكرة + حفظ تلقائي
-    if (p[colKey] !== newVal) {
+    if ((Number(p[colKey]) || 0) !== newVal) {
+      const from = Number(p[colKey]) || 0;
       p[colKey] = newVal;
       updateStats();
-      triggerAutoSave(productId, isPrice);
+      triggerAutoSave(productId, colKey, from, newVal);
     }
     if (next) jumpToCell(idx + 1);
   };
@@ -8516,30 +8550,35 @@ function jumpToCell(idx) {
   input.select();
 }
 
-function triggerAutoSave(productId, isPriceField = false) {
+/* (INV-F86) كلّ تعديل بيتجمّع لمنتجه وبينحفظ هو بس. كان بيكتب **كلّ** الفروع من نسخة الشاشة (بيدوس على بيع صار)،
+   وتعديل السعر بعد الكمّية بأقلّ من ثانية كان بيلغي حفظ الكمّية */
+const _emCh = {};
+let _emWhy = '', _emAsk = null;
+function triggerAutoSave(productId, colKey, from, to) {
+  const c = _emCh[productId] = _emCh[productId] || {};
+  c[colKey] = { from: c[colKey] ? c[colKey].from : from, to };
   if (autoSaveTimers[productId]) clearTimeout(autoSaveTimers[productId]);
   setAutosaveDot('saving');
-
-  autoSaveTimers[productId] = setTimeout(async () => {
-    const p = allProducts.find(x => String(x.id) === String(productId));
-    if (!p || isDemo) { setAutosaveDot('saved'); return; }
-
-    let payload = {};
-    if (isPriceField) {
-      // حفظ السعر فقط
-      payload = { price: Number(p.price) || 0 };
-    } else {
-      // حفظ جميع أعمدة الفروع
-      columns.filter(c => c.includeInTotal).forEach(col => {
-        payload[col.key] = Number(p[col.key]) || 0;
-      });
-    }
-
-    const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, payload);
-    setAutosaveDot(error ? 'saving' : 'saved');
-    if (error) showToast('⚠ خطأ في الحفظ التلقائي', 'warning');
-    delete autoSaveTimers[productId];
-  }, autoSaveDelay);
+  autoSaveTimers[productId] = setTimeout(() => _emSave(productId), autoSaveDelay);
+}
+async function _emSave(productId) {
+  delete autoSaveTimers[productId];
+  const all = _emCh[productId]; delete _emCh[productId];
+  if (!all || isDemo) { setAutosaveDot('saved'); return; }
+  const p = allProducts.find(x => String(x.id) === String(productId)), price = all.price; delete all.price;
+  Object.keys(all).forEach(k => { if (all[k].from === all[k].to) delete all[k]; });
+  const back = ch => { if (p) Object.keys(ch).forEach(k => { if ((Number(p[k]) || 0) === ch[k].to) p[k] = ch[k].from; }); try { updateStats(); renderAll(); } catch (_) {} };
+  let bad = '';
+  if (price) { const { error } = await sbFetch('PATCH', `/rest/v1/products?id=eq.${productId}`, { price: price.to }); if (error) { bad = error; back({ price }); } }
+  if (Object.keys(all).length) {
+    /* السبب إلزامي لكلّ تعديل كمّية: بينسأل مرّة وحدة لكلّ فتحة «وضع التعديل» */
+    if (!_emWhy) { _emAsk = _emAsk || invQtyReason('تعديل الكمّيات بوضع التعديل السريع').finally(() => { _emAsk = null; }); const w = await _emAsk; if (w) _emWhy = w; }
+    if (!_emWhy) { back(all); setAutosaveDot(bad ? 'saving' : 'saved'); return; }
+    const r = await invQtyWrite(productId, all, invQtyStamp(_emWhy));
+    if (r.now) invQtyClash(productId, all, r.now); else if (r.error) { bad = r.error; back(all); }
+  }
+  setAutosaveDot(bad ? 'saving' : 'saved');
+  if (bad) showToast('❌ ما انحفظ «' + ((p && p.name) || '') + '»، رجع رقمه القديم: ' + bad, 'error');
 }
 
 function setAutosaveDot(state) {
