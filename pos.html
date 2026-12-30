@@ -3102,7 +3102,11 @@ async function sbPost(path, body) {
       headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=representation' },
       body: JSON.stringify(body),
     });
-    const data = await r.json();
+    /* 🐞 (CRIT-F17) 502/503/504… بترجع صفحة HTML ⇒ r.json كان يرمي «Unexpected token <» ⇒ البيعة توقف بدل ما تنحفظ عالجهاز.
+       الواقع: السيرفر واقف = انقطاع. الإعادة ما بتكرّر الفاتورة (client_ref فريد) */
+    if ([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 530, 544].indexOf(r.status) >= 0) return { error: 'Failed to fetch (HTTP ' + r.status + ')', data: null };
+    const _tx = await r.text(); let data = null;
+    try { data = _tx ? JSON.parse(_tx) : null; } catch (_) { return { error: r.ok ? 'Failed to fetch (ردّ ناقص)' : `HTTP ${r.status}`, data: null }; }
     if (!r.ok) return { error: data?.message || data?.error || `HTTP ${r.status}`, data: null };
     return { data: Array.isArray(data) ? data : [data], error: null };
   } catch(e) {

@@ -1,7 +1,9 @@
 // (seq 2788 «لما توقف الأساسية عم يسكّر كلّ التطبيق») النت شغّال والقاعدة واقفة (402 تقييد · 503 · انقطاع):
 // نقطة البيع بتفتح من جديد وبتبيع، والفاتورة بتنحفظ عالجهاز وبتتسجّل **مرّة وحدة** لمّا ترجع القاعدة، والمخزون بينقص مرّة وحدة
 const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
-const MODES = { 402: r => r.fulfill({ status: 402, contentType: 'application/json', body: '{"message":"Service for this project is restricted due to the following violations: exceed_egress_quota."}' }), 503: r => r.fulfill({ status: 503, contentType: 'text/html', body: '<html>upstream</html>' }), 'انقطاع': r => r.abort() };
+const MODES = { 402: r => r.fulfill({ status: 402, contentType: 'application/json', body: '{"message":"Service for this project is restricted due to the following violations: exceed_egress_quota."}' }), 503: r => r.fulfill({ status: 503, contentType: 'text/html', body: '<html>upstream</html>' }), 'انقطاع': r => r.abort(),
+  /* (CRIT-F17) أخطر حالة: الفاتورة انكتبت بالقاعدة والردّ وصل 503 ⇒ عالجهاز، ولمّا ترجع بتنتبنّى نفسها مو فاتورة تانية */
+  'انكتبت والردّ ضاع': async r => { const q = r.request(); if (q.method() === 'POST' && /\/rest\/v1\/invoices(\?|$)/.test(q.url())) await H.call('/rest/v1/invoices', JSON.parse(q.postData())); return r.fulfill({ status: 503, contentType: 'text/html', body: '<html>upstream</html>' }); } };
 (async () => {
   for (const mode of Object.keys(MODES).sort().filter(m => !process.env.MODE || m === process.env.MODE)) {
     await H.seed(); const [P] = await H.call('/rest/v1/products', [{ name: 'بطارية LP-E17', barcode: 'LPE17', price: 30, wholesale_price: 20, net_cost: 18, cost_price: 15, daraa: 10 }]);
