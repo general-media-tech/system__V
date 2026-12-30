@@ -27,9 +27,11 @@
   /* ── الصنف والمفتاح ── الترتيب مقصود: «شاحن بطارية» شاحن · «قبضة بطارية» قبضة · «تريغر فلاش» تريغر */
   /* (STO-F115 · سجلّ الأخطاء «تجمّدت الواجهة ٥٫٧ث») نفس النصّ بينسأل عنه عشرات المرّات (كلّ منتج × كلّ كاميرا) ⇐ الجواب بينحفظ. الدوال نفسها ما بتتأثّر بشي غير النصّ */
   function once(f) { var M = new Map(); return function (t) { var k = String(t == null ? '' : t), r = M.get(k); if (r === undefined) { if (M.size > 6000) M.clear(); r = f(k); M.set(k, r); } return r; }; }
-  var fixCodes = once(fixCodes_), codesOfM = once(codesOf_);
+  var fixCodesM = once(fixCodes_), codesOfM = once(codesOf_);
+  function fixCodes(t) { return fixCodesM(t); }
+  function kindOf(t) { return kindOfM(t); }
   function codesOf(t) { return codesOfM(t).slice(); }   /* نسخة: يلي بيغيّر بالقائمة ما بيخرّب المحفوظ */
-  var kindOf = once(function (t) {
+  var kindOfM = once(function (t) {
     t = fixCodes(t);
     if (/تريغر|تريجر|ترغر|trigger|transmitter/i.test(t)) return 'trigger';
     if (/قبض[ةه]|\bgrip\b|\bBG-?[A-Z]?\d/i.test(t)) return 'grip';

@@ -39,7 +39,8 @@
   /* ── مطابقة كود بالمساواة: «r8» يطابق «EOS R8» ولا يطابق «R80»، و«s600» لا يطابق «EOS 600D» ── */
   /* (STO-F115 · سجلّ الأخطاء «تجمّدت الواجهة ٥٫٧ث») نفس النصّ بينسأل عنه عشرات المرّات (كلّ منتج × كلّ كاميرا) ⇐ الجواب بينحفظ. الدوال نفسها ما بتتأثّر بشي غير النصّ */
   function once(f) { var M = new Map(); return function (t) { var k = String(t == null ? '' : t), r = M.get(k); if (r === undefined) { if (M.size > 6000) M.clear(); r = f(k); M.set(k, r); } return r; }; }
-  var codeTokens = once(function (t) {
+  function codeTokens(t) { return codeTokensM(t); }
+  var codeTokensM = once(function (t) {
     var w = AR(t).replace(/[^a-z0-9ء-ي]+/g, ' ').trim().split(' ').filter(Boolean), out = {};
     for (var i = 0; i < w.length; i++) { out[w[i]] = 1; if (i + 1 < w.length) out[w[i] + w[i + 1]] = 1; if (i + 2 < w.length) out[w[i] + w[i + 1] + w[i + 2]] = 1; }
     return out;
