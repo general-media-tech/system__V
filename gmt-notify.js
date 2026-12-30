@@ -410,7 +410,7 @@
           if (!r.ok) return { err: 'HTTP ' + r.status };
           var row = (await r.json())[0], doc = null; try { doc = row && JSON.parse(row.value); } catch (_) { return { err: 'قائمة الاشتراكات ما عم تنقرا' }; }
           if (!doc || !(doc.items || []).length) return { n: 0 };
-          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2469'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
+          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2659'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
           return { n: await global.GMTSubs.dueNow() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
