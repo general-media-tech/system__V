@@ -1,0 +1,40 @@
+/* (BRAIN-F50) امتحان الصيغ: كلّ طلب زبون وكلّ عملية بيحكيها المالك ⇒ 100 صيغة على الأقلّ لازم تنفهم كلّها (brain_patterns.js). */
+const { H, mkRunner, resetBase } = require('./_inv_adv_lib.js');
+const P = require('./brain_patterns.js');
+global.window = globalThis; require('../../gmt-brain-ops.js'); const O = globalThis.GMTBrainOps; delete globalThis.window;
+const BRS = [{ key_name: 'daraa', display_name: 'درعا' }, { key_name: 'fakhouri', display_name: 'الفاخوري' }, { key_name: 'haleb', display_name: 'حلب' }];
+const T = mkRunner('t_brain_patterns'), ok = T.ok;
+const loose = s => String(s || '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const report = (name, fails, n) => ok(n >= 100 && !fails.length, name + ': ' + (n - fails.length) + '/' + n + (fails.length ? ' · مثلاً: ' + fails.slice(0, 4).join(' ¦ ') : ''));
+for (const g of P.ops) {
+  const fails = [];
+  for (const c of g.list) {
+    const o = O.plan(c.q, BRS).ops;
+    const hit = O.isCommand(c.q) && o.length === 1 && Object.keys(c.want).every(k => loose(o[0][k]) === loose(c.want[k]));
+    if (!hit) fails.push(c.q + ' ⇒ ' + (o[0] ? Object.keys(c.want).filter(k => loose(o[0][k]) !== loose(c.want[k])).map(k => k + '=' + o[0][k]).join(' ') || 'أكتر من عملية' : (O.isCommand(c.q) ? 'ولا عملية' : 'ما انحسبت أمر')));
+  }
+  report('عملية ' + g.op, fails, g.list.length);
+}
+const bad = P.notOps.filter(q => O.isCommand(q));
+ok(!bad.length, 'ولا سؤال أو طلب زبون طلع عملية (' + P.notOps.length + ')' + (bad.length ? ': ' + bad.slice(0, 4).join(' ¦ ') : ''));
+(async () => {
+  await resetBase({ cols: [['haleb', 'حلب'], ['daraa', 'درعا']] });
+  const { browser, pg } = await H.open('admin_pos.html', { init: H.ADMIN_INIT, wait: 5000 });
+  pg.on('pageerror', e => console.log('pageerror', String(e).slice(0, 200)));
+  await pg.waitForFunction(() => window.GMTBrain && GMTBrain._need, null, { timeout: 30000 });
+  for (const g of P.needs) {
+    const got = await pg.evaluate(l => l.map(c => GMTBrain._need(c.q)), g.list);
+    const fails = [];
+    g.list.forEach((c, i) => {
+      const r = got[i], b = r.budget || {};
+      const why = !r.advise ? 'ما انفهم طلب' : !r.groups.some(x => new RegExp(g.re).test(x)) ? 'الصنف غلط' : b.mode !== c.mode || (c.v && (b.mode === 'max' ? b.max : b.target) !== c.v) ? 'السعر: ' + (b.mode || 'ما فهمه') + ' ' + (b.target || b.max || '') : '';
+      if (why) fails.push(c.q + ' ⇒ ' + why);
+    });
+    report('طلب زبون ' + g.cat, fails, g.list.length);
+  }
+  /* وعيّنة كاملة: الجواب من الجرد مو من الذكاء الخارجي */
+  let llm = 0; pg.on('request', r => { if (/functions\/v1\/gmt-brain/.test(r.url())) llm++; });
+  const ans = await pg.evaluate(async l => { const out = []; for (const q of l) { try { out.push(/فهمت:|ما قدرت أقرا الجرد/.test(String(await GMTBrain.ask(q)))); } catch (_) { out.push(false); } } return out; }, ['زبونه بدها اضاءه ب 20 دولار', 'بدها ضو ب20', 'زبونة بدها مايك بعشرين دولار', 'بدو ترايبود تحت ال 20 دولار', 'زبون بدو بطاريه بحدود 20']);
+  ok(ans.every(Boolean) && !llm, 'الجواب الكامل من الجرد (مو من الذكاء الخارجي): ' + ans.join() + ' · خارجي=' + llm);
+  await browser.close(); T.done();
+})();

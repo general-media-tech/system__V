@@ -1,0 +1,83 @@
+/* مولّد صيغ العقل (BRAIN-F50 · س3172 «يتدرب على 100 نمط مشابه») — كلّ عملية أو طلب بيتعلّمه العقل بينضاف هون قوالبه،
+   و t_brain_patterns بيمتحنه بـ100 صيغة على الأقلّ لكلّ واحد. بلا عشوائية: نفس الصيغ كلّ مرّة. */
+'use strict';
+const pick = (all, n) => { const out = [], seen = new Set(); for (let i = 0, k = 0; out.length < n && i < all.length * 3; i++, k = (k + 7919) % all.length) { const x = all[seen.has(k) ? i % all.length : k]; seen.add(k); if (!out.some(y => y.q === x.q)) out.push(x); } return out; };
+const cross = (...ls) => ls.reduce((a, l) => a.flatMap(x => l.map(y => x.concat([y]))), [[]]);
+const join = (...p) => p.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+
+/* ── طلبات الزبائن ── */
+const CATS = {
+  'إضاءة': [/اضا/, ['اضاءه', 'إضاءة', 'اضاءة', 'ضو', 'ليد', 'لايت', 'إنارة', 'كشاف']],
+  'مايك': [/مايك/, ['مايك', 'ميكروفون', 'مايكات']],
+  'ستاند': [/ستاند/, ['ترايبود', 'ستاند', 'حامل']],
+  'بطارية': [/بطاري/, ['بطارية', 'بطاريه', 'شاحن']],
+  'كاميرا': [/كامير/, ['كاميرا', 'كاميره', 'كمرا']],
+  'عدسة': [/عدس/, ['عدسة', 'عدسه', 'عدسات']]
+};
+const OPEN = ['زبون بدو', 'زبونه بدها', 'الزبونة بدها', 'بدها', 'بدو', 'وحده بدها', 'شب بدو', 'في زبون حابب', 'زبون عم يدور على', 'زبونة طالبة', 'رشحلي', 'اقترحلي', 'بدي لزبون', 'عندي زبون بده', 'شو عنا', 'زبائن بدهم', 'زبونة محتاجة', 'يا عقل زبونة بدها'];
+const PRICE = [['ب 20 دولار', 20, 'around'], ['بـ20$', 20, 'around'], ['ب20', 20, 'around'], ['بحدود 20', 20, 'around'], ['حوالي ٢٠ دولار', 20, 'around'], ['بعشرين دولار', 20, 'around'], ['ميزانيتها 20', 20, 'around'], ['ما بدها تدفع اكتر من 20$', 20, 'max'], ['تحت ال 20 دولار', 20, 'max'], ['اقل من 20 دولار', 20, 'max'], ['بسعر 20 دولار', 20, 'around'], ['بين 15 و 25 دولار', null, 'between']];
+exports.needs = Object.keys(CATS).map(cat => ({ cat, re: CATS[cat][0].source, list: pick(cross(OPEN, CATS[cat][1], PRICE).map(([o, it, p]) => ({ q: join(o, it, p[0]), v: p[1], mode: p[2] })), 120) }));
+
+/* ── العمليات اللي بيحكيها المالك ── */
+const WHO = ['سامر', 'محمود', 'خالد', 'ابو علي', 'رامي'];
+const AMT = [['40', 40], ['40 دولار', 40], ['40$', 40], ['٤٠', 40], ['اربعين', 40]];
+const BR = [['درعا', 'daraa'], ['الفاخوري', 'fakhouri'], ['حلب', 'haleb']];
+const PRE = ['', 'سجل', 'سجل انه', 'هلق', 'يا عقل سجل', 'لو سمحت سجل'];
+const POST = ['', 'اليوم', 'هلق', 'من شوي'];
+const op = (key, frames, slots) => ({ op: key, list: pick(cross(PRE, frames, ...slots, POST).map(row => {
+  const pre = row[0], f = row[1], post = row[row.length - 1], vals = row.slice(2, -1), r = f(...vals);
+  return { q: join(pre, r[0], post), want: r[1] };
+}), 120) });
+exports.ops = [
+  op('debt.new (إلي)', [
+    (p, a) => ['دين على ' + p + ' ' + a[0], { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['سلفت ' + p + ' ' + a[0], { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['عطيت ' + p + ' ' + a[0] + ' دين', { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['داينت ' + p + ' ' + a[0], { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => [p + ' صار عليه ' + a[0], { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['اخد مني ' + p + ' ' + a[0] + ' دين', { op: 'debt.new', direction: 'owed_to_me', person: p, amount: a[1] }]
+  ], [WHO, AMT]),
+  op('debt.new (عليي)', [
+    (p, a) => ['استلفت من ' + p + ' ' + a[0], { op: 'debt.new', direction: 'i_owe', person: p, amount: a[1] }],
+    (p, a) => ['اخدت من ' + p + ' ' + a[0] + ' دين', { op: 'debt.new', direction: 'i_owe', person: p, amount: a[1] }],
+    (p, a) => ['عطاني ' + p + ' ' + a[0] + ' دين', { op: 'debt.new', direction: 'i_owe', person: p, amount: a[1] }],
+    (p, a) => ['انا مديون ل' + p + ' ' + a[0], { op: 'debt.new', direction: 'i_owe', person: p, amount: a[1] }],
+    (p, a) => [p + ' بدو مني ' + a[0], { op: 'debt.new', direction: 'i_owe', person: p, amount: a[1] }],
+    (p, a) => ['تداينت من ' + p + ' ' + a[0], { op: 'debt.new', direction: 'i_owe', person: p, amount: a[1] }]
+  ], [WHO, AMT]),
+  op('debt.pay (إلي)', [
+    (p, a) => [p + ' دفعلي ' + a[0], { op: 'debt.pay', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => [p + ' رجعلي ' + a[0], { op: 'debt.pay', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['استلمت ' + a[0] + ' من دين ' + p, { op: 'debt.pay', direction: 'owed_to_me', person: p, amount: a[1] }],
+    (p, a) => ['قبضت من ' + p + ' ' + a[0] + ' من حسابو', { op: 'debt.pay', direction: 'owed_to_me', person: p, amount: a[1] }]
+  ], [WHO, AMT]),
+  op('expense', [
+    (t, a) => ['دفعت ' + a[0] + ' ' + t, { op: 'expense', amount: a[1] }],
+    (t, a) => ['مصروف ' + a[0] + ' ' + t, { op: 'expense', amount: a[1] }],
+    (t, a) => ['صرفت ' + a[0] + ' على ' + t, { op: 'expense', amount: a[1] }],
+    (t, a) => ['دفعنا ' + a[0] + ' ' + t, { op: 'expense', amount: a[1] }],
+    (t, a) => ['كلفني ' + t + ' ' + a[0], { op: 'expense', amount: a[1] }]
+  ], [['بنزين', 'كهربا', 'انترنت', 'قهوة', 'اجار توصيل'], AMT]),
+  op('branch.withdraw', [
+    (b, a) => ['سحبت من ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
+    (b, a) => ['استلمت من ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
+    (b, a) => ['وصلني من ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
+    (b, a) => [b[0] + ' حولت لي ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }],
+    (b, a) => ['اخدت من صندوق ' + b[0] + ' ' + a[0], { op: 'branch.withdraw', branch: b[1], amount: a[1] }]
+  ], [BR, AMT]),
+  op('custody', [
+    (p, i) => [i + ' عند ' + p, { op: 'custody', person: p }],
+    (p, i) => ['عطيت ' + p + ' ' + i + ' إعارة', { op: 'custody', person: p, kind: 'loan' }],
+    (p, i) => ['تركت ' + i + ' عند ' + p + ' امانة', { op: 'custody', person: p, kind: 'consign' }],
+    (p, i) => ['سلمت ' + p + ' ' + i + ' وديعة', { op: 'custody', person: p, kind: 'consign' }]
+  ], [WHO, ['الكاميرا', 'العدسة', 'هولدر تلسن', '2 بطارية', 'الترايبود', 'المايك']]),
+  op('price', [
+    (n, v) => ['غير سعر ' + n + ' ل ' + v, { op: 'price', amount: +v }],
+    (n, v) => ['خلي سعر ' + n + ' ' + v, { op: 'price', amount: +v }],
+    (n, v) => ['سعر ' + n + ' صار ' + v + ' دولار', { op: 'price', amount: +v }],
+    (n, v) => ['عدل سعر ' + n + ' = ' + v, { op: 'price', amount: +v }],
+    (n, v) => ['نزل سعر ' + n + ' ' + v + '$', { op: 'price', amount: +v }]
+  ], [['بطارية LP-E17', 'كانون 250D', 'كاميرا R50', 'ضو Pl26', 'مايك SE MS2', 'ترايبود 3888'], ['25', '90', '430']])
+];
+/* أسئلة وكلام عادي — ممنوع تطلع منها عملية */
+exports.notOps = ['كم دين سامر؟', 'شو عليي مصاري؟', 'كم صار سعر R50؟', 'سعر الصرف صار 15000', 'وين الهولدر؟ عند مين', 'محمود بدو مني 90؟', 'اعرض البطاريات عند بلال'].concat(exports.needs.flatMap(n => n.list.slice(0, 25).map(x => x.q)));
