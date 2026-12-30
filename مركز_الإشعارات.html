@@ -18,11 +18,11 @@
 <script src="gmt-account.js?v=20261215b2469"></script>
 <script src="gmt-ask.js?v=20261215b2469"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
-<script src="gmt-push.js?v=20261215b2439" defer></script>
+<script src="gmt-push.js?v=20261215b2619" defer></script>
 <script src="gmt-inbox.js?v=20261215b2121"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2613"></script>
-<script src="gmt-whatsnew.js?v=20261215b2613"></script>
+<script src="gmt-pwa.js?v=20261215b2622"></script>
+<script src="gmt-whatsnew.js?v=20261215b2622"></script>
 <script src="gmt-refresh.js?v=20261215b2468" defer></script>
 <!-- (TASK-B0424 · المالك seq 803 «مركز الإشعارات: سجلٌّ كامل · بحث · تصفية · أرشفة · تحديد الكل كمقروء») — صندوق كل مستخدم وحده. -->
 <style>
@@ -125,7 +125,7 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
     settlement: 'تسوية', review: 'تقييم', job: 'توظيف', warranty_on: 'كفالة', version: 'تحديث',
     stock_low: 'مخزون منخفض', stock_out: 'نفد منتج', order_late: 'أوردرات متأخّرة', sales_low: 'مبيعات منخفضة', escalate: 'تنبيه لم يُعالَج',
     carrier_arrived: 'وصلت لشركة الشحن', carrier_got: 'استلمتها شركة الشحن', carrier_returned: 'مرتجع شركة الشحن', po_arrived: 'شحنة مشتريات', sales_weekly: 'تقرير المبيعات الأسبوعي',
-    error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
+    error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة', center_late: 'مركز متأخّر بالدفع' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
   var $ = function (id) { return document.getElementById(id); };
   var box = 'inbox', items = [], more = null, busy = false, qT = null, pmin = 0;
   /* (NOTIF-X01) اليوم بتوقيت دمشق */

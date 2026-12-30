@@ -123,6 +123,7 @@
   /* ═══ الكشف: شو إلنا، شو وصل، شو باقي ═══
      عليه: سعرنا على اللي انباع + الاشتراك + قبض أوردراتنا + قسايم طلّعناها لزبونه بدل ما يرجّعله كاش
      وصلنا: حوالات مؤكّدة + اللي دفعه الزبون إلنا مباشرة (حوالة/بطاقة/قسيمة). سحب ربحه من الصندوق مو إلنا، ومصاريفه عليه */
+  /* نفس الحساب بالقاعدة لإشعار الصبح: gmt__center_late ⇐ أيّ تعديل هون بيتعدّل هونيك */
   function statement(A, invs, trs, now) {
     var ord = {}, C = global.GMTCash, by = {}, orders = 0, ext = 0, vch = 0, got = 0, wait = 0, old = 0;
     (A.sales || []).forEach(function (s) { if (s.ord) ord[s.pool] = 1; else if (now - new Date(s.at).getTime() > 7 * 864e5) old += cents(s.due); });

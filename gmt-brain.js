@@ -275,7 +275,7 @@
     var mine = /حساب(?:ي|نا)\s+(?:مع|عند)\s+(?:ال)?ادار[ةه]|(?:باقي|ضل)\s+(?:علي|علينا)\s+(?:لل|ل)(?:ال)?ادار[ةه]/.test(t);
     var cen = /(?:مركز|مراكز)\s+(?:ال)?معتمد|(?:^|\s)(?:ب)?(?:ال)?مراكز(?=\s|$|؟)|(?:^|\s)(?:عند|علي|على|ربح|حساب|كشف|بضاع[ةه])\s+(?:ال)?مركز(?=\s|$|؟)|(?:^|\s)(?:عند|علي|على)\s+(?:ال)?مراكز/.test(t) && !/(?:مركز|مراكز)\s+(?:ال)?(?:قياد|صيان|نشر|شحن|تسليم|مدين)/.test(t);
     if (!mine && !cen) return null;
-    var C = await lazy('gmt-center.js?v=20261215b2613', 'GMTCenter'); if (!C) return 'ما قدرت أحمّل «المركز المعتمد» — جرّب كمان شوي.';
+    var C = await lazy('gmt-center.js?v=20261215b2619', 'GMTCenter'); if (!C) return 'ما قدرت أحمّل «المركز المعتمد» — جرّب كمان شوي.';
     var btn = function (k, label) { return '<br><button type="button" data-bcen="' + k + '" style="margin-top:8px;min-height:44px;border:0;border-radius:11px;padding:8px 14px;font:inherit;font-size:14px;font-weight:800;background:#1f348f;color:#fff;cursor:pointer">' + label + '</button>'; };
     if (mine || !isAdm()) {
       if (C.on && C.on()) return 'حسابك مع الإدارة (الباقي وبضاعتك ومبيعاتك) بهالشاشة:' + btn('mine', 'افتح «حسابي مع الإدارة»');
@@ -292,6 +292,50 @@
     var b = e.target && e.target.closest && e.target.closest('[data-bcen]'); if (!b || !global.GMTCenter) return;
     e.preventDefault(); global.GMTCenter[b.getAttribute('data-bcen') === 'mine' ? 'mine' : 'admin']();
   }, true);
+  /* (BRAIN-Y12 · س3172) «افتح <شاشة>» ⇒ زرّ للشاشة (ما بينقلك لحاله — ممكن يكون بإيدك شي ما انحفظ). أطول اسم أوّلاً */
+  var SCREENS = [
+    ['inventory.html', 'الجرد', 0, 'الجرد|المخزون|المخزن|شاشه الجرد'],
+    ['purchase.html', 'المشتريات', 1, 'المشتريات|فواتير الشرا|فواتير الشراء|الشحنات'],
+    ['orders.html', 'الأوردرات', 0, 'الاوردرات|الطلبات|الاوردر'],
+    ['pos.html', 'نقطة البيع', 0, 'نقطه البيع|الكاشير|البيع|نقاط البيع'],
+    ['admin_pos.html', 'إدارة نقطة البيع', 1, 'اداره نقطه البيع|اداره نقاط البيع|ادمن نقطه البيع'],
+    ['الإدارة.html', 'الإدارة', 1, 'الاداره|لوحه الاداره'],
+    ['sales_log.html', 'سجلّ المبيعات', 1, 'سجل المبيعات|المبيعات'],
+    ['أداة_التسويات.html', 'التسويات', 1, 'التسويات|اداه التسويات'],
+    ['المنتجات.html', 'المنتجات', 0, 'المنتجات'],
+    ['العروض_والتسعير.html', 'العروض والتسعير', 0, 'العروض والتسعير|عروض السعر|العروض|التسعير'],
+    ['admin_pos.html?tab=debts', 'الديون', 1, 'الديون|الدين|دفتر الديون'],
+    ['admin_pos.html?tab=expenses', 'المصاريف', 1, 'المصاريف|المصروفات'],
+    ['admin_pos.html?tab=customers', 'الزبائن', 1, 'الزبائن|الزباين'],
+    ['admin_pos.html?tab=accounting', 'المحاسبة', 1, 'المحاسبه|الصناديق|الحسابات'],
+    ['guarantee_admin.html', 'إدارة الكفالة', 1, 'الكفاله|الكفالات|اداره الكفاله'],
+    ['repair.html', 'الصيانة', 0, 'الصيانه|التصليح'],
+    ['admin_store.html', 'إدارة المتجر', 1, 'اداره المتجر'],
+    ['store.html', 'المتجر', 0, 'المتجر'],
+    ['labels.html', 'الملصقات', 0, 'الملصقات|اللصقات|طابعه الملصقات'],
+    ['مركز_الإشعارات.html', 'الإشعارات', 0, 'الاشعارات|مركز الاشعارات'],
+    ['مركز_القيادة.html', 'مركز القيادة', 1, 'مركز القياده|القياده'],
+    ['الأمان_والمستخدمون.html', 'الأمان والمستخدمين', 1, 'المستخدمين|المستخدمون|الامان|الامان والمستخدمين|الموظفين'],
+    ['سجل_الأجهزة.html', 'سجلّ الأجهزة', 1, 'سجل الاجهزه|السيريالات|الارقام التسلسليه'],
+    ['فحص_السعر.html', 'فحص السعر', 0, 'فحص السعر'],
+    ['ما_يجب_شراؤه.html', 'ما يجب شراؤه', 1, 'ما يجب شراوه|ما يجب شراؤه|النواقص'],
+    ['سلة_المحذوفات.html', 'سلّة المحذوفات', 1, 'المحذوفات|سله المحذوفات|السله'],
+    ['مستودع.html', 'المستودع', 0, 'المستودع'],
+    ['شو_الجديد.html', 'شو الجديد', 0, 'شو الجديد']
+  ];
+  function openQ(text) {
+    var t = String(text || '').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652ـ]/g, '').replace(/ة/g, 'ه').replace(/[؟?!.،]/g, ' ').replace(/\s+/g, ' ').trim();
+    var m = /^(?:(?:يا عقل|عقل|يا|لو سمحت|هلق|ممكن|بدي|رجاء)\s+)*(?:و)?(?:افتحلي|افتح لي|افتح|فتحلي|فتح لي|فوتني|فوت|دخلني|ادخلني|ادخل|خدني|خذني|وديني|ودني|روحني|روح|انقلني)\s+(?:(?:لعند|على|علي|ع|الي)\s+)?(?:(?:ال)?(?:شاشه|صفحه|قسم|تبويب|اداه)\s+)?(.+?)(?:\s+(?:لو سمحت|هلق|بسرعه))?$/.exec(t);
+    if (!m) return null;
+    var name = m[1].replace(/^(?:ل|عال|ع ال)(?=\S{3})/, 'ال'), hit = null;
+    for (var i = 0; i < SCREENS.length && !hit; i++) {
+      var al = SCREENS[i][3].split('|');
+      for (var j = 0; j < al.length; j++) if (name === al[j] || name === al[j].replace(/^ال/, '')) { hit = SCREENS[i]; break; }
+    }
+    if (!hit) return null;
+    if (hit[2] && !isAdm()) return '🔒 شاشة «' + hit[1] + '» للإدارة.';
+    return '<a href="' + hit[0] + '" style="display:inline-block;margin-top:4px;min-height:44px;line-height:28px;border-radius:11px;padding:8px 16px;font-size:14px;font-weight:800;background:#1f348f;color:#fff;text-decoration:none">افتح «' + hit[1] + '»</a>';
+  }
   async function prepFirst(qn) {
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
@@ -2301,6 +2345,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
     }
     if (!/^__LLM__/.test(question)) {
       try { var vq = await voucherQ(question); if (vq) { LAST_SRC = 'local'; return asHtml(vq); } } catch (_) {}   /* بلا ذاكرة محادثة: فيه اسم الزبون */
+      try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
       try { var bz = await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
