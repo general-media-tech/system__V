@@ -30,6 +30,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   /* قارئ لاسلكي برّا الخانة + كتابة */
   await pg.evaluate(() => document.activeElement && document.activeElement.blur());
   await pg.keyboard.type('53338169400004', { delay: 30 }); await pg.keyboard.press('Enter'); await sleep(150);
+  { const n0 = await pg.locator('[data-sc-row]').count(); await pg.fill('[data-sc-in]', '  '); await pg.click('[data-sc-add]'); await sleep(200);
+    ok(await pg.evaluate(() => /اكتب رقم الطرد/.test(document.body.innerText) && document.activeElement.hasAttribute('data-sc-in')) && await pg.locator('[data-sc-row]').count() === n0, 'خانة فاضية + «أضف» ⇒ بيحكي شو ناقص وبيفتح الخانة (كان يسكت)'); }
   await pg.fill('[data-sc-in]', '53338169400003'); await pg.click('[data-sc-add]'); await sleep(150);
   ok(await pg.evaluate(() => /مستلمة من قبل/.test(document.querySelector('[data-sc-row="53338169400004"]').innerText) && /3/.test(document.querySelector('[data-sc-ok]').innerText)), 'القارئ اللاسلكي والكتابة · المستلمة من قبل ما بتنعدّ');
   let d = await H.call('/__dump', undefined, 'GET'); const st = () => d.gmt_eu_parcels.reduce((o, x) => (o[x.id] = x, o), {});

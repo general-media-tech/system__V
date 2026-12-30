@@ -53,7 +53,7 @@ input[type=file]{width:100%;background:#f8fafc;border:1px dashed var(--line);bor
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
 <script src="gmt-tools.js?v=20261215b2528"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2469"></script>
+<script src="gmt-account.js?v=20261215b2789"></script>
 </head>
 <body>
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -76,7 +76,7 @@ input[type=file]{width:100%;background:#f8fafc;border:1px dashed var(--line);bor
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2598"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-core.js?v=20261215b2828"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
@@ -152,7 +152,14 @@ const DBS = {
     tables:['products','inv_columns','inventory','invoices','invoice_items','invoice_commissions','gmt_settlements','shipments','stock_receipts','stock_moves','stock_counts','branch_transfers','branch_stock_transfers','stock_transfer_items','gmt_orders','gmt_offers','gmt_coupons','gmt_users','gmt_customers','gmt_expenses','gmt_manual_debts','gmt_settings','import_log','period_locks','agents','gmt_audit','gmt_trash','gmt_daily_closes',
       /* (P0-أ · seq A1371–A1372) الجداول الماليّة اللي كانت ناقصة من النسخ */
       'gmt_po_payments','gmt_fin_moves','gmt_debt_events','gmt_assets','gmt_po_docs','gmt_po_shipments','gmt_fiscal_years','gmt_suppliers','import_log_history','branch_cash_transfers','gmt_serials','gmt_quotes','gmt_shipments',
-      'gmt_deposits','gmt_deposit_events'],   /* (ACC-D03) بانتظار موافقة المالك: 404 = لسّا ما انعملوا ⇐ فاضي بلا خطأ */
+      'gmt_deposits','gmt_deposit_events',
+      /* (CRIT-F18 · 30 ك1) جداول انضافت بعد القائمة وما كانت تنحفظ من هون (النسخة اليومية الآلية كانت تاخدهم) */
+      'gmt_receipts','gmt_custody','gmt_reservations','gmt_buy_plans','gmt_buy_plan_items','gmt_carrier_remits','gmt_eu_parcels','gmt_product_basis','gmt_price_changes','gmt_campaign_codes','gmt_combo_templates','gmt_statement_signs','gmt_job_applications','gmt_merge_review','gmt_packing_memory','gmt_import_profiles','gmt_brain_answers','gmt_notify_rules','gmt_notify_groups','gmt_comments','warranty_claims','product_offers','purchase_log','transfer_items',
+      'gmt_campaign_uses','gmt_fx_log','gmt_fx_rates','gmt_playbook','gmt_product_syp','gmt_referrals','gmt_stock_closings','gmt_stock_loss_reasons','gmt_stock_snapshots','gmt_stock_snapshot_lines','gmt_stocktake_entries'],
+    /* بتنحفظ بالنسخة، بس القاعدة ما بتقبل كتابتها من الصفحة ⇒ «استعادة الكلّ» بتقول هالشي بدل ما تفشل */
+    saveOnly:['import_log_history','gmt_campaign_uses','gmt_fx_log','gmt_fx_rates','gmt_playbook','gmt_product_syp','gmt_referrals','gmt_stock_closings','gmt_stock_loss_reasons','gmt_stock_snapshots','gmt_stock_snapshot_lines','gmt_stocktake_entries'],
+    /* ترتيب ثابت بين الصفحات (بلاه سطر ممكن ينعاد أو يضيع) — المفتاح غير id */
+    pk:{ gmt_settings:'key', import_log_history:'hid', gmt_fiscal_years:'year', gmt_campaign_codes:'code', gmt_combo_templates:'key', gmt_import_profiles:'sig', gmt_notify_groups:'key', gmt_notify_rules:'kind', gmt_playbook:'key', gmt_product_syp:'product_id', gmt_stock_snapshot_lines:'snapshot_id,branch_key,product_id' },
     optional:['gmt_deposits','gmt_deposit_events'] },
   store:{ name:'المتجر', url:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.url) || 'https://tupldwylzrkjzqtaiscv.supabase.co',
     key:(window.GMT_DB && GMT_DB.STORE && GMT_DB.STORE.key) || '',
@@ -173,13 +180,16 @@ const prog = p => { $('bar').classList.add('on'); $('bari').style.width = p + '%
 
 async function fetchTable(db, table) {
   const opt = (db.optional || []).indexOf(table) >= 0;
-  const out = []; let from = 0; const step = 1000;
+  /* (CRIT-F18) جدول تقيل (سجلّ تعديلات الفواتير ١٣ ميغا): القاعدة بتقطع القراءة بعد ٣ ثواني ⇒ كان ينتخطّى والنسخة تطلع بلاه. هلّق منصغّر الدفعة ومنكمّل من نفس السطر */
+  const out = [], ord = (db.pk && db.pk[table]) || (table === 'site_settings' ? 'key' : 'id'); let from = 0, step = 1000, tries = 0;
   for (;;) {
-    const r = await fetch(`${db.url}/rest/v1/${table}?select=*&limit=${step}&offset=${from}`, {
+    const r = await fetch(`${db.url}/rest/v1/${table}?select=*&order=${ord}&limit=${step}&offset=${from}`, {
       headers: { apikey: db.key, Authorization: 'Bearer ' + db.key }, gmtMaybeMissing: opt,
     });
     if (opt && r.status === 404) return [];
+    if (r.status >= 500 && (step > 25 || tries < 3)) { tries++; step = Math.max(25, Math.floor(step / 4)); await new Promise(z => setTimeout(z, 400)); continue; }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    tries = 0;
     const rows = await r.json();
     if (!Array.isArray(rows)) throw new Error('استجابة غير متوقعة');
     out.push(...rows);
@@ -334,6 +344,7 @@ const RESTORE_KEYS = {
   gmt_settings : 'key',
   gmt_customers: 'phone',   // نفس ما يعتمده نظام نقاط البيع
   gmt_coupons  : 'code',
+  gmt_fiscal_years: 'year', gmt_notify_rules: 'kind', gmt_import_profiles: 'sig', gmt_notify_groups: 'key', gmt_combo_templates: 'key', gmt_campaign_codes: 'code',
 };
 function pickConflictKey(table, rows) {
   if (RESTORE_KEYS[table]) return RESTORE_KEYS[table];
@@ -446,6 +457,7 @@ async function doRestoreAll(dbKey, fname) {
   const rep = [], bad = [];
   for (let i = 0; i < order.length; i++) {
     const t = order[i], rows = bag[t], ckey = pickConflictKey(t, rows);
+    if ((db.saveOnly || []).includes(t)) { log(`   ⏭ ${t}: ${rows.length} سجل محفوظين بالنسخة. بيرجعوا من النسخة الكاملة بس`, 'inf'); continue; }
     prog(Math.round((i / order.length) * 100));
     try {
       const R = await restoreTable(db, t, rows, ckey);
@@ -472,16 +484,16 @@ async function doRestoreAll(dbKey, fname) {
 }
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
   <script src="gmt-guide-backup.js?v=20261003"></script>
-<script src="gmt-pwa.js?v=20261215b2723"></script>
+<script src="gmt-pwa.js?v=20261215b2828"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2722"></script>
+<script src="gmt-brain.js?v=20261215b2782"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2723"></script>
-<script src="gmt-refresh.js?v=20261215b2468"></script>
+<script src="gmt-whatsnew.js?v=20261215b2828"></script>
+<script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.

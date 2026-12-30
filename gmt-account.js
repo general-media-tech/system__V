@@ -795,8 +795,15 @@
     if (!isAdmin()) throw new Error('الموافقة للإدارة وحدها');
     try { await rest('PATCH', '/rest/v1/gmt_users?id=eq.' + encodeURIComponent(id), { approved: true }, 'return=minimal'); } catch (e) { if (!/approved/i.test(String(e && e.message))) throw e; }
     try { await rest('DELETE', '/rest/v1/gmt_settings?key=eq.user_pending_' + encodeURIComponent(id), null, 'return=minimal'); } catch (_) {}
+    _pendF = null;
   }
-  async function pendingUsers() {
+  /* الرئيسية بتسأل مرّتين بنفس اللحظة ⇐ طلب واحد مشترك وقت الشغل بس. الموافقة بتلغيه ⇐ بعدها القراءة جديدة */
+  var _pendF = null;
+  function pendingUsers() {
+    if (_pendF) return _pendF;
+    var p = pendingNow(); _pendF = p; var z = function () { if (_pendF === p) _pendF = null; }; p.then(z, z); return p;
+  }
+  async function pendingNow() {
     var out = [];
     /* (٨ ج) غياب العمود (SQL 25 لم يُشغَّل) لا يُعاد سؤاله في كل فتحٍ — كان يملأ تقرير الحارس بـ42703 */
     var _noCol = false; try { _noCol = sessionStorage.getItem('gmt_no_users_approved') === '1'; } catch (_) {}

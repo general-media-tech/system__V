@@ -6379,38 +6379,49 @@ return p;
 var dir = /\.desc(\.|$)/.test(m[2].split(',').pop()) ? 'desc' : 'asc';
 return p.replace(m[0], m[1] + 'order=' + m[2] + ',id.' + dir);
 }
+function srv(e) { return !!e && (e.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014|Failed to fetch|Load failed|NetworkError/i.test(String(e.message || e))); }
 function raw(get, p, page, max) {
 return __awaiter(this, void 0, void 0, function () {
-var out, off, rows, i;
+var out, off, rows, t0, small, e_17, i;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-out = [];
-off = 0;
+out = [], off = 0, small = 0;
 _b.label = 1;
 case 1:
-if (!(off < max)) return [3, 4];
-return [4, get(paged(p, page, off))];
+if (!(off < max)) return [3, 6];
+t0 = Date.now();
+_b.label = 2;
 case 2:
+_b.trys.push([2, 4, , 5]);
+return [4, get(paged(p, page, off))];
+case 3:
 rows = _b.sent();
+return [3, 5];
+case 4:
+e_17 = _b.sent();
+if (small || page < 500 || Date.now() - t0 < 2800 || !srv(e_17))
+throw e_17;
+small = 1;
+page = Math.floor(page / 4);
+return [3, 1];
+case 5:
 if (!Array.isArray(rows))
-return [3, 4];
+return [3, 6];
 for (i = 0; i < rows.length; i++)
 out.push(rows[i]);
-if (rows.length < page)
-return [3, 4];
-_b.label = 3;
-case 3:
 off += page;
+if (rows.length < page)
+return [3, 6];
 return [3, 1];
-case 4: return [2, out];
+case 6: return [2, out];
 }
 });
 });
 }
 function fetchAll(get, path, opts) {
 return __awaiter(this, void 0, void 0, function () {
-var page, max, p, s, e_17;
+var page, max, p, s, e_18;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -6426,13 +6437,16 @@ _b.trys.push([1, 3, , 4]);
 return [4, raw(get, s, page, max)];
 case 2: return [2, _b.sent()];
 case 3:
-e_17 = _b.sent();
+e_18 = _b.sent();
+if (srv(e_18))
+throw e_18;
 return [2, raw(get, p, page, max)];
 case 4: return [2];
 }
 });
 });
 }
+fetchAll.srv = srv;
 fetchAll.rest = function (base, headers) {
 return function (p) {
 return __awaiter(this, void 0, void 0, function () {

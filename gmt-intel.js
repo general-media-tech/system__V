@@ -180,7 +180,7 @@
   var CACHE = null;
   async function load(get) {
     if (CACHE && Date.now() - CACHE.at < 60000) return CACHE.D;
-    if (G.document) for (var F = [['GMTKit', 'gmt-kit.js?v=20261215b1900'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b2457']], i = 0; i < F.length; i++) if (!G[F[i][0]]) await new Promise(function (ok) { var x = document.createElement('script'); x.src = F[i][1]; x.onload = x.onerror = ok; document.head.appendChild(x); });   /* لمعرفة شو بيركب على شو */
+    if (G.document) for (var F = [['GMTKit', 'gmt-kit.js?v=20261215b2747'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b2747']], i = 0; i < F.length; i++) if (!G[F[i][0]]) await new Promise(function (ok) { var x = document.createElement('script'); x.src = F[i][1]; x.onload = x.onerror = ok; document.head.appendChild(x); });   /* لمعرفة شو بيركب على شو */
     var cols = await get('inv_columns?select=key_name,display_name,is_branch&order=sort_order.asc'); if (!Array.isArray(cols)) return null;
     var old = cols.filter(function (c) { return !c.is_branch; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; }), B = cols.filter(function (c) { return c.is_branch; }).map(function (c) { return { key: c.key_name, name: c.display_name || c.key_name }; });
     var AL = await get('gmt_settings?key=eq.order_alias&select=value&order=key.asc').catch(function () { return []; }), al = {}; try { al = JSON.parse((AL && AL[0] && AL[0].value) || '{}') || {}; } catch (_) {}
@@ -196,7 +196,7 @@
   function foot(t) { return '<br><span style="font-size:11px;color:#526077">⚡ ' + t + ' — بلا استهلاك رصيد</span>'; }
   function gap(s) { return s.unknown > 0.5 ? '<br>⚠️ ' + money(s.unknown) + ' من المبيعات قطعها مكتوبة باليد أو بلا كلفة ⇐ ما انحسب ربحها. <a href="مراجعة_الأسعار_والمشتريات.html?tab=nm" style="font-weight:900">اربطها بمنتجاتها</a>' : ''; }
   /* (SH-F69) «قصّة …» بملفّها gmt-story.js — بينحمّل بس لمّا ينسأل عنها */
-  function story() { return G.GMTStory ? Promise.resolve(G.GMTStory) : new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-story.js?v=20261215b1317'; s.onload = function () { res(G.GMTStory || null); }; s.onerror = function () { res(null); }; document.head.appendChild(s); }); }
+  function story() { return G.GMTStory ? Promise.resolve(G.GMTStory) : new Promise(function (res) { var s = document.createElement('script'); s.src = 'gmt-story.js?v=20261215b2782'; s.onload = function () { res(G.GMTStory || null); }; s.onerror = function () { res(null); }; document.head.appendChild(s); }); }
   async function answer(q, o) {
     var I = intent(q); if (!I) return null; if (I.t === 'story') { var ST = await story(); return ST ? ST.tell(q, o) : null; } var D = await load(o.get); if (!D) return null;
     var h = o.h || function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, n = norm(q), P = o.period ? o.period(n) : null, d = new Date(), M = P || { t: 'هالشهر', a: new Date(d.getFullYear(), d.getMonth(), 1), b: null };

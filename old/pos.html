@@ -1456,7 +1456,7 @@ body.pos-side-open{overflow:hidden}
 <!-- (2026-10-05 ع) الحساب المعلّق: تصفّحٌ فقط حتى موافقة الإدارة (gmt-account.js) -->
 <script src="old/gmt-tools.js?v=20261215b2528"></script>
 <script src="old/gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="old/gmt-account.js?v=20261215b2469"></script>
+<script src="old/gmt-account.js?v=20261215b2789"></script>
 <style id="gmt-cv-grid">
 
 
@@ -1486,7 +1486,7 @@ setTimeout(function () { var s = document.getElementById('gmt-first-splash-sub')
 s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت بطيء) — لا تغلق الصفحة. المرّات التالية فوريّة.'; }, 15000);
 })();
 </script>
-      <script src="old/gmt-center.js?v=20261215b2619"></script><script src="old/gmt-voucher.js?v=20261215b2613" defer></script><script src="old/gmt-resv-pos.js?v=20261215b2713" defer></script><script src="old/gmt-core.js?v=20261215b2598"></script><script src="old/gmt-custfile.js?v=20261215b2613"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
+      <script src="old/gmt-center.js?v=20261215b2619"></script><script src="old/gmt-voucher.js?v=20261215b2613" defer></script><script src="old/gmt-resv-pos.js?v=20261215b2713" defer></script><script src="old/gmt-core.js?v=20261215b2828"></script><script defer src="old/gmt-freeze.js?v=20261215b2687"></script><script src="old/gmt-custfile.js?v=20261215b2613"></script><script src="old/gmt-dbmove.js?v=20261215b2258"></script>
   <script src="old/gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="old/gmt-apierr.js?v=20261214a122"></script>
   <script src="old/gmt-prodmoves.js?v=20261215b1874" defer></script>
@@ -1511,7 +1511,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-stock.js?v=20261215b785" defer></script>
 <script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="old/gmt-scan.js?v=20261215b2468" defer></script>
+<script src="old/gmt-scan.js?v=20261215b2747" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
   <script src="old/gmt-notify.js?v=20261215b2679" defer></script>
@@ -1522,8 +1522,8 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
        الذي تستعمله صفحة الأوردرات — فما يُطابَق هناك يُطابَق هنا. -->
   <script src="old/gmt-suggest.js?v=20261215b2054"></script>
 <script src="old/gmt-invphoto.js?v=20261215b2417"></script>
-  <script src="old/gmt-compat-kb.js?v=20261215b2005"></script>
-  <script src="old/gmt-kit.js?v=20261215b1900"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
+  <script src="old/gmt-compat-kb.js?v=20261215b2747"></script>
+  <script src="old/gmt-kit.js?v=20261215b2747"></script><!-- (TASK-B0570 · 3.1) نفس منطق «كمّل طقمك» تبع المتجر -->
   <script src="old/gmt-poskit.js?v=20261125b43"></script>
   <script src="old/gmt-cat.js?v=20261019a"></script>
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
@@ -1532,7 +1532,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2613"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="old/gmt-scanbasket.js?v=20261215b2468" defer></script>
+<script src="old/gmt-scanbasket.js?v=20261215b2747" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261215b2239" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b2469"></script>
@@ -4288,7 +4288,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2647"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2747"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6726,7 +6726,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2647";
+s.src = "old/gmt-invsearch.js?v=20261215b2747";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -16777,7 +16777,7 @@ var go = function () { return GMTRelNet.openById(id).catch(function (e) { consol
 if (window.GMTRelNet)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-relnet.js?v=20261215b2457';
+s.src = 'gmt-relnet.js?v=20261215b2747';
 s.onload = go;
 s.onerror = function () { s.remove(); no(); };
 document.head.appendChild(s);
@@ -17184,7 +17184,7 @@ function posBtnGuide() {
 if (window.GMTBtnGuide)
 return GMTBtnGuide.open();
 var s = document.createElement('script');
-s.src = "old/gmt-btnguide.js?v=20261215b2024";
+s.src = "old/gmt-btnguide.js?v=20261215b2728";
 s.onload = function () { return GMTBtnGuide.open(); };
 s.onerror = function () { return showToast('ما انفتح الدليل. تأكّد من النت وجرّب من جديد', 'err'); };
 document.head.appendChild(s);
@@ -20518,7 +20518,7 @@ return [2];
 <script src="old/gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b2468"></script>
+<script src="old/gmt-refresh.js?v=20261215b2747"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {

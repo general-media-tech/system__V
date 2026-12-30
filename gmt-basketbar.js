@@ -36,13 +36,17 @@
     prodsP = (async function () {
       if (!db()) return []; var out = [], off = 0;
       for (var n = 0; n < 8; n++) {
-        var rows; try { rows = await get('products?select=id,name,barcode,image_url&order=id&limit=1000&offset=' + off); } catch (_) { break; }
-        if (!Array.isArray(rows)) break; out = out.concat(rows); if (rows.length < 1000) break; off += 1000;
+        var rows = await get('products?select=id,name,barcode,image_url&order=id&limit=1000&offset=' + off);
+        if (!Array.isArray(rows)) throw new Error('ردّ غير مفهوم'); out = out.concat(rows); if (rows.length < 1000) break; off += 1000;
       }
       return out;
-    })().catch(function () { prodsP = null; return []; });
+    })().catch(function () { prodsP = null; return []; });   /* ما وصلت ⇐ المحاولة الجاية بتطلبها من جديد */
     return prodsP;
   }
+  /* (LNS-F65 · نت ضعيف) القائمة (≈170 كيلو) كانت تنزل بكلّ فتحة للرئيسية ⇐ هلّق أوّل ما تنفتح السلّة بس. مسحة إجت قبل ما توصل: بتنطر وبتنضاف، ما بتضيع */
+  var known = false;
+  function catalog() { return known ? loadProducts() : loadProducts().then(function (L) { if (L.length && !known) { g.GMTBasket.setProducts(L); known = true; } return L; }); }
+  function later(fn) { say('⏳ أسماء المنتجات عم توصل — كمّل مسح، ما بيضيع شي', 'warn'); catalog().then(function () { say(''); fn(); }); return null; }
 
   var btn = null, ov = null, view = 'list';
   var CB = 'border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;min-width:30px;height:30px;font-weight:900;cursor:pointer;font-family:inherit';
@@ -80,8 +84,9 @@
   function askQty() { try { return localStorage.getItem('gmt_bb_askqty') === '1'; } catch (_) { return false; } }
   /* (seq 2298) مسح رقم فاتورة وديعة (CUS-0001) ⇐ بتنفتح الفاتورة، مو بضاعة */
   function custodyCode(code) { if (!/^CUS-\d{1,8}$/i.test(String(code || '').trim())) return false; need('GMTCustody').then(function () { return g.GMTCustody.openDoc(String(code)); }).catch(function (e) { toast('تعذّر: ' + e.message, 'warn'); }); return true; }
-  function addCode(code, src) {
+  function addCode(code, src, late) {
     code = String(code || '').trim(); if (!code) return null; if (custodyCode(code)) return null; var B = g.GMTBasket, r = B.add(code, 1, src);
+    if (!(r && r.ok) && !known && !late) return later(function () { addCode(code, src, true); });
     if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); }
     else { r = B.addUnknown(code, 1); sound('warn'); toast('🧺 باركود غير معروف — انحفظ للمراجعة: ' + code, 'warn'); }
     paintBtn(); paintLast(r); paintList();
@@ -116,7 +121,7 @@
   /* 📷 الكاميرا: ما بتشتغل إلا لما تنكبس (تحميل gmt-scan.js عند أوّل كبسة) */
   async function camera() {
     try { await need('GMTScan'); } catch (e) { toast(e.message, 'error'); return; }
-    var list = await loadProducts();
+    var list = await catalog();
     var one = askQty();
     camOn = g.GMTScan.camera(function (code) { addCode(code, 'camera'); }, { continuous: !one, multi: true, title: one ? '📷 امسح القطعة — بعدها اكتب العدد' : '📷 سلّة المسح — امسح قطعة قطعة', known: list });
   }
@@ -202,7 +207,7 @@
   }
   async function doImport(file) {
     try { await need('GMTLazyLib'); await need('GMTBasketFile'); if (g.GMTLazyLib.need) await g.GMTLazyLib.need('xlsx'); } catch (e) { say(e.message, 'bad'); return; }
-    await loadProducts();
+    await catalog();
     var B = g.GMTBasket, P = g.GMTBasketFile.parse(await file.arrayBuffer());
     if (!P.ok) { say('الملف مرفوض: ' + ((P.errors[0] || {}).why || ''), 'bad'); return; }
     await need('GMTUndoCore').catch(function () {}); var had = B.count(), U = had && B.canUndo();   /* (SH-F08) */
@@ -293,7 +298,7 @@
       '<button type="button" data-bb-wa style="' + WB + '">💬 واتساب</button>' +
       '<button type="button" data-bb-clear style="' + WB + ';color:#b91c1c">🗑️ فرّغ</button></div>' +
       '<div style="height:10px"></div></div>';
-    doc.body.appendChild(ov); syncMeta(); paintList();
+    doc.body.appendChild(ov); syncMeta(); paintList(); catalog();
     var inp = ov.querySelector('[data-bb-code]');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); addCode(inp.value, 'manual'); inp.value = ''; } });
     ov.querySelector('[data-bb-name]').addEventListener('change', function (e) { B.setMeta({ name: e.target.value }); });
@@ -341,16 +346,17 @@
     });
   }
 
-  async function init() {
+  function init() {
     if (!g.GMTBasket || !isAdmin()) return;
     btn = doc.createElement('button'); btn.type = 'button'; btn.id = 'gmt-basket-btn'; btn.setAttribute('data-gmt-basket', '1');
     btn.title = 'سلّة المسح — افتحها وامسح: كلّ مسحة بتنضاف هون · 📷 كاميرا من جوّا'; btn.setAttribute('data-keep-fab', '1');
     btn.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9000;display:none;align-items:center;gap:4px;border:0;border-radius:999px;background:#0f1219;color:#fff;padding:9px 14px;font-weight:900;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;font-family:inherit';
     btn.addEventListener('click', open); doc.body.appendChild(btn);
-    var list = await loadProducts(); g.GMTBasket.setProducts(list); ready = true;
+    ready = true;
     /* السكانر (لوحة مفاتيح): المجهول ما بينضاف — ممكن يكون كتابة عادية */
-    g.GMTBasket.listen({ when: function () { return !!ov; }, onScan: function (r, code) {   /* (LNS-F46) السلّة مسكّرة ⇒ بطاقة المسحة: السعر ووين موجود، ومنها عالسلّة */
+    g.GMTBasket.listen({ when: function () { return !!ov; }, onScan: function heard(r, code, late) {   /* (LNS-F46) السلّة مسكّرة ⇒ بطاقة المسحة: السعر ووين موجود، ومنها عالسلّة */
       if (custodyCode(code)) return;
+      if (!(r && r.ok) && !known && late !== true) { later(function () { heard(g.GMTBasket.add(code, 1, 'scan'), code, true); }); return; }
       if (r && r.ok) { sound('scan'); toast('🧺 ' + (r.name || code) + ' × ' + r.qty); } else { sound('warn'); toast('🧺 باركود مجهول: ' + code + ' — ضيفه من الخانة اليدوية إذا بدّك تحفظه'); }
       paintBtn(); paintLast(r); paintList();
       if (r && r.ok && r.pid && askQty() && ov) showQty(r.pid, 'scanner');

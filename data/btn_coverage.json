@@ -1,14 +1,14 @@
 {
  "summary": {
-  "buttons": 1544,
-  "covered": 861,
-  "uncovered": 683,
-  "pct": 55.8
+  "buttons": 1557,
+  "covered": 867,
+  "uncovered": 690,
+  "pct": 55.7
  },
  "pages": {
   "admin_pos.html": {
-   "buttons": 156,
-   "covered": 68
+   "buttons": 158,
+   "covered": 69
   },
   "admin_site.html": {
    "buttons": 25,
@@ -68,7 +68,7 @@
   },
   "home.html": {
    "buttons": 50,
-   "covered": 31
+   "covered": 30
   },
   "inventory.html": {
    "buttons": 267,
@@ -83,8 +83,8 @@
    "covered": 3
   },
   "orders.html": {
-   "buttons": 193,
-   "covered": 110
+   "buttons": 199,
+   "covered": 112
   },
   "passwords.html": {
    "buttons": 6,
@@ -95,8 +95,8 @@
    "covered": 0
   },
   "pos.html": {
-   "buttons": 213,
-   "covered": 159
+   "buttons": 216,
+   "covered": 162
   },
   "preview_ui2.html": {
    "buttons": 4,
@@ -155,8 +155,8 @@
    "covered": 21
   },
   "الأمان_والمستخدمون.html": {
-   "buttons": 18,
-   "covered": 12
+   "buttons": 19,
+   "covered": 13
   },
   "العروض_والتسعير.html": {
    "buttons": 7,
@@ -187,7 +187,7 @@
    "covered": 9
   },
   "سجل_الأجهزة.html": {
-   "buttons": 6,
+   "buttons": 7,
    "covered": 5
   },
   "سجل_العمليات.html": {

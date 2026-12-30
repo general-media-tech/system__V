@@ -101,6 +101,8 @@
       if (busy || closed || !String(raw || '').trim()) return;
       busy = true; paint();
       try {
+        /* o.pre(raw) ⇒ نصّ = القراءة مو لهالشاشة أصلاً (مثلاً رقم باكيت) */
+        var pw = typeof o.pre === 'function' ? o.pre(raw) : ''; if (pw) { msg('⚠️ ' + pw, '#b45309'); return; }
         var r = S.parse(raw), candidates = (r.candidates || []).filter(function (x) {
           if (need && !S.fits(x, need)) return false;
           /* IMEI لا يُقبل إلا بعد Luhn صحيح، حتى لو اقترح parser مرشحاً غير موثوقاً. */

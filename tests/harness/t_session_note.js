@@ -17,7 +17,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT });
     await o.pg.fill('#gmt-sess-ask [data-pw]', 'ghalat'); await o.pg.click('#gmt-sess-ask [data-ok]'); await o.pg.waitForTimeout(500);
     ok(await o.pg.evaluate(() => /غلط/.test((document.querySelector('#gmt-sess-ask [data-er]') || {}).textContent) && GMTAccount.needsServerSession()), 'غلط ⇒ رسالة وبلا رمز');
-    if (p === 'pos.html') { await o.pg.fill('#gmt-sess-ask [data-pw]', 'sah'); await o.pg.click('#gmt-sess-ask [data-ok]'); await o.pg.waitForTimeout(500);
+    if (p === 'pos.html') { await o.pg.fill('#gmt-sess-ask [data-pw]', 'sah'); await o.pg.click('#gmt-sess-ask [data-ok]'); await o.pg.waitForFunction(() => !document.getElementById('gmt-sess-ask'), null, { timeout: 9000 }).catch(() => {});
       ok(await o.pg.evaluate(() => !document.getElementById('gmt-sess-ask') && !GMTAccount.needsServerSession() && !!localStorage.getItem('gmt_session')), 'صح ⇒ أخد الدخول وضلّ بحسابه'); }
     else { await o.pg.click('#gmt-sess-ask [data-later]'); ok(await o.pg.evaluate(() => !document.getElementById('gmt-sess-ask') && +localStorage.getItem('gmt_sess_later_v1') > 0), '«بعدين» ⇒ بتسكّر وبيكمّل شغله'); }
     await o.browser.close();

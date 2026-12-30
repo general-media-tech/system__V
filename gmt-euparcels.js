@@ -494,7 +494,9 @@
         var c = LIVE.cache[num]; d.textContent = c.t + ' · ' + c.at; d.title = c.raw; d.style.background = c.k === 'done' ? '#dcfce7' : c.k === 'none' ? '#fef3c7' : '#eff6ff'; d.style.color = c.k === 'done' ? '#166534' : c.k === 'none' ? '#92400e' : '#1d4ed8';
       });
     }
-    function setLiveBtn() { var b = box.querySelector('[data-eu-live-go]'), x = box.querySelector('[data-eu-ext]'); if (b) b.style.opacity = LIVE.ready ? '1' : '.55'; if (x) x.style.display = LIVE.ready ? 'none' : ''; }
+    /* (PUR-F101 · سجلّ 3221) إضافات كروم ما بتشتغل على الموبايل أصلاً ⇒ الزرّين بيختفوا هناك (التتبّع التلقائيّ من السيرفر شغّال بالجهتين) */
+    var ON_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
+    function setLiveBtn() { var b = box.querySelector('[data-eu-live-go]'), x = box.querySelector('[data-eu-ext]'); if (ON_PHONE) { if (b) b.style.display = 'none'; if (x) x.style.display = 'none'; return; } if (b) b.style.opacity = LIVE.ready ? '1' : '.55'; if (x) x.style.display = LIVE.ready ? 'none' : ''; }
     g.addEventListener('message', function (e) {
       if (e.source !== g || e.origin !== g.location.origin || !e.data) return;
       if (e.data.gmtTrackReady) { LIVE.ready = String(e.data.gmtTrackReady); try { setLiveBtn(); } catch (_) {} }
@@ -554,7 +556,7 @@
     function paint() {
       var cur = st.edit && st.edit !== 'new' ? LIST.find(function (s) { return String(s.id) === String(st.edit); }) : null;
       box.innerHTML = '<div class="u-head" style="align-items:center"><span class="u-head__name">📦 شحناتي بأوروبا</span><span class="u-head__sep"></span><span class="u-head__sub">المشتريات الأوروبية</span>' +
-        '<span style="margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:100%"><button data-eu-scan class="u-btn u-btn--dark u-btn--sm">📷 امسح واستلم</button><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-live-go class="u-btn u-btn--primary u-btn--sm" title="بيفتح 4tracking بتبويب خلفيّ بمتصفّحك ويرجّع الحالة هون (بحاجة إضافة كروم)">🔄 تحديث حيّ</button><a data-eu-ext href="gmt-track-ext.zip" download class="u-btn u-btn--second u-btn--sm" style="text-decoration:none" title="إضافة كروم على الكمبيوتر — فكّ الضغط ثمّ chrome://extensions ⇐ وضع المطوّر ⇐ تحميل إضافة غير مضغوطة">🧩 تثبيت الإضافة</a><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
+        '<span style="margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center;max-width:100%"><button data-eu-scan class="u-btn u-btn--dark u-btn--sm">📷 امسح واستلم</button><button data-eu-new class="u-btn u-btn--primary u-btn--sm">＋ قطعة جديدة</button><button data-eu-track4all title="بينسخ الأرقام المفتوحة (حتى ١٠) ويفتح موقع 4tracking — بتلصقهم هناك رقم بكلّ سطر" class="u-btn u-btn--second u-btn--sm">🔎 تتبّع الكل</button><button data-eu-live-go class="u-btn u-btn--primary u-btn--sm" title="بيفتح 4tracking بتبويب خلفيّ بمتصفّحك ويرجّع الحالة هون (بحاجة إضافة كروم)">🔄 تحديث حيّ</button><a data-eu-ext href="gmt-track-ext.zip" download class="u-btn u-btn--second u-btn--sm" style="text-decoration:none" title="اختيارية: النظام بيتتبّع الطرود لحاله بدونها. إضافة كروم على الكمبيوتر بس — فكّ الضغط ثمّ chrome://extensions ⇐ وضع المطوّر ⇐ تحميل إضافة غير مضغوطة">🧩 إضافة للكمبيوتر (اختيارية)</a><button data-eu-copyall title="انسخ أرقام كلّ الطرود اللي لسّا ما وصلت — الصقها بموقع الشركة مرّة وحدة" class="u-btn u-btn--second u-btn--sm">📋 الأرقام</button><button data-eu-x class="u-btn u-btn--ghost u-btn--sm" aria-label="إغلاق">✕</button></span></div>' +
         '<details data-eu-where style="margin-bottom:8px;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px 10px;background:#f8fafc"><summary style="cursor:pointer;font-size:12.5px;font-weight:900;color:#0f172a">✏️ وين بعدّل أو بضيف منتجات مع الشحنة؟</summary>' +
           '<div style="font-size:12px;font-weight:700;line-height:1.9;color:#334155;margin-top:4px">' +
           '① <b>قطعة وحدة فيها كذا شي</b> (كاميرا + بطارية…) ⇐ عالقطعة ⇐ <b>🧩 فكّك</b> ⇐ كلّ قطعة باسمها ونسبتها ⇐ «تطبيق عالفاتورة»<br>' +
@@ -843,7 +845,9 @@
       var E = g.GMTSerialEntry.open({
         product: p, name: (p && p.name) || h.line.name || s.title, qty: h.qty, existing: h.mine, z: 99500, auto: !h.mine.length, title: '🔢 سيريال القطعة', okText: '💾 سجّل الرقم',
         note: 'امسح S/N أو IMEI عن العلبة أو القطعة — بينحفظ لحاله. ما في رقم؟ سكّرها، الاستلام مسجَّل.',
+        pre: parcelNo,
         check: async function (code) {
+          var pw = parcelNo(code); if (pw) return { ok: false, why: pw };
           try {
             var r = ((await req('GET', 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&status=neq.void&select=product_name,status&limit=1')) || [])[0];
             if (r) return { ok: false, why: 'مسجَّل من قبل: ' + (r.product_name || '') + (r.status === 'sold' ? ' (مبيع)' : '') };
@@ -888,6 +892,13 @@
       return E;
     }
     var serDone = null;
+    /* رقم باكيت انمسح بشاشة السيريال ⇒ رسالة واضحة بدل «ما انقرا» */
+    function parcelNo(raw) {
+      var t = String(raw == null ? '' : raw).replace(/\s+/g, ''), m = /^\d{11,}$/.test(t) || /5\d{13}/.test(t) ? matchTrack(t, LIST)[0] : null;
+      return m || /^5\d{13}$/.test(t) ? 'هاد رقم باكيت' + (m ? ' «' + String(m.title || '').slice(0, 40) + '»' : '') + ' مو رقم الجهاز. سكّر هالشاشة وامسحه من «📷 امسح واستلم»' : '';
+    }
+    /* في باكيتات تانية بنقطة الاستلام أو طالعة اليوم؟ */
+    function othersNow() { return LIST.some(function (x) { return isOpen(x) && (x.status === 'pickup' || x.status === 'delivered' || x.auto_code === 'OutForDelivery'); }); }
     /* ═══ (PUR-F60 · seq 2483) «بمسح رقم التتبّع عن الإشعار وبأكّد الاستلام» — كذا إشعار ورا بعض (كاميرا · قارئ لاسلكي · كتابة) ⇐ كلّ رقم قطعته ⇐ تأكيد واحد.
        ما بتنكتب ولا حالة قبل كبسة التأكيد، والكتابة من patchStatus نفسها. */
     function scanReceive(c0) {   /* c0: رقم جاي من شبكة المسح (gmt-scancard.js) */
@@ -920,7 +931,10 @@
         }).join('') + (P.length ? '<button type="button" data-sc-ok class="u-btn u-btn--primary" style="width:100%;position:sticky;bottom:8px"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ عم أكّد…' : '✅ أكّد استلام ' + (P.length === 1 ? 'القطعة' : 'الـ' + P.length + ' قطع')) + '</button>' : '');
         var seen = {}; S.forEach(function (x) { x.ids.forEach(function (id) { seen[String(id)] = 1; }); });
         var left = LIST.filter(function (s) { return (s.status === 'pickup' || s.status === 'delivered') && !seen[String(s.id)]; });
+        /* (المالك 3211 «واصلني ٣ والتراكينج بيقول ٢») المحلّ بيسلّم الباكيت قبل ما موقع الشركة يحدّث بنصّ ساعة ⇐ الطالعين للتوصيل اليوم بيبيّنوا هون كمان */
+        var soon = LIST.filter(function (s) { return isOpen(s) && s.status !== 'pickup' && s.status !== 'delivered' && s.auto_code === 'OutForDelivery' && !seen[String(s.id)]; });
         v.querySelector('[data-sc-left]').innerHTML = left.length ? '<div style="margin-top:12px;font-size:12.5px;font-weight:800;color:#92400e;background:#fffbeb;border-radius:12px;padding:8px 12px">📍 لسّا ناطرين استلام وما انمسحوا (' + left.length + '):' + left.map(function (s) { return '<div>• ' + esc(s.title) + '</div>'; }).join('') + '</div>' : '';
+        if (soon.length) v.querySelector('[data-sc-left]').innerHTML += '<div data-sc-soon style="margin-top:8px;font-size:12.5px;font-weight:800;color:#1e40af;background:#eff6ff;border-radius:12px;padding:8px 12px">🚚 طالعين للتوصيل اليوم، وممكن المحلّ يعطيك ياهن قبل ما يتحدّث موقع الشركة (' + soon.length + '):' + soon.map(function (s) { return '<div>• ' + esc(s.title) + '</div>'; }).join('') + '<div style="font-weight:700">إذا صاروا بإيدك امسحهم عادي.</div></div>';
       }
       function take(code) {
         code = String(code == null ? '' : code).trim(); if (!code) return '';
@@ -931,7 +945,8 @@
         return !M.length ? '⚠️ ما في قطعة بهالرقم: ' + code : M.length > 1 ? '⚠️ الرقم على كذا قطعة' : M[0].title + (isOpen(M[0]) ? '' : ' — مستلمة من قبل');
       }
       var inp = v.querySelector('[data-sc-in]'), buf = '', last = 0;
-      function fromInput() { var c = inp.value; inp.value = ''; var m = take(c); if (/^(⚠️|ممسوح)/.test(m)) toast(m, 'err'); }
+      function fromInput() { var c = inp.value; if (!c.trim()) { inp.focus(); toast('اكتب رقم الطرد بالخانة أوّل، أو افتح الكاميرا', 'err'); return; }   /* (سجلّ الأخطاء 30 ك1) كان بيسكت */
+        inp.value = ''; var m = take(c); if (/^(⚠️|ممسوح)/.test(m)) toast(m, 'err'); }
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); fromInput(); } });
       /* القارئ اللاسلكي والتركيز برّا الخانة */
       function keys(e) {
@@ -985,7 +1000,9 @@
           }
           try { await loadAll(); } catch (_) {}
           busy = false; paintScan(); paintList();
-          if (ok === 1 && P.length === 1) openSer(row(P[0].ids[0]), true);
+          /* (PUR-F100 · المالك 3211 «الأوّل انمسح والتاني صار يتصوّر وما ينمسح») كانت كاميرا «سيريال القطعة» تنفتح لحالها بعد التأكيد، والباكيت التاني ينمسح فيها وهي بتدوّر على S/N. هلّق إذا في غيره ناطر: السيريال بكبسة من سطر القطعة، والكاميرا للباكيت اللي بعده */
+          if (ok === 1 && P.length === 1 && !othersNow()) openSer(row(P[0].ids[0]), true);
+          else if (ok && v.isConnected) { var nx = v.querySelector('[data-sc-cam]'); if (nx) { nx.textContent = '📷 امسح الباكيت اللي بعده'; nx.className = 'u-btn u-btn--primary'; } v.scrollTop = 0; }
           if (ok) toast('✅ تأكّد استلام ' + ok + (ok < P.length ? ' من ' + P.length + ' — الباقي لسّا بالقائمة' : ''), ok < P.length ? 'err' : 'ok');
         }
       });
@@ -1036,7 +1053,7 @@
       var gt = t.closest('[data-eu-got]'); if (gt) { var gs = parcelById(gt.getAttribute('data-eu-got')); if (!gs) return; var d3 = dupTrack(gs.tracking, gs.id); if (d3) { toast('⛔ ما بنأكّد الوصول: رقم هالقطعة نفسه على «' + String(d3.title || '').slice(0, 40) + '» — صحّح الرقم أولاً (ممكن تختلط الشحنتين)', 'err'); return; } gt.disabled = true;
         try { var gr = await patchStatus(gs, 'arrived'); if (gr) { await loadAll(); toast('✅ تمام — صارت «وصلتني». صوّرها بـ«📷 صوّرها»', 'ok'); } paintList(); if (gr) openSer(parcelById(gs.id), true); } catch (err) { toast('تعذّر: ' + emsg(err), 'err'); paintList(); } return; }
       if (t.closest('[data-eu-live-go]')) {
-        if (!LIVE.ready) { toast('الإضافة غير مثبّتة — اضغط «🧩 تثبيت الإضافة» (كمبيوتر كروم/إيدج)', 'err'); return; }
+        if (!LIVE.ready) { toast('الإضافة غير مثبّتة — وهي اختيارية: النظام بيتتبّع الطرود لحاله', 'err'); return; }
         var nl = LIST.filter(function (x) { return isOpen(x) && x.tracking; }).map(function (x) { return String(x.tracking).replace(/\s+/g, ''); }); nl = nl.filter(function (x, i) { return nl.indexOf(x) === i; }).slice(0, 10);
         if (!nl.length) { toast('ما في أرقام تتبّع مفتوحة', 'err'); return; }
         g.postMessage({ gmtTrackAsk: { nums: nl } }, g.location.origin); toast('🔄 عم يتحدّث ' + nl.length + ' رقم… (تبويب خلفيّ بيفتح ويسكّر لحاله)', 'ok'); return;
