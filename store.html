@@ -3743,7 +3743,7 @@ function _pmInvImages(prod){
     ors.push('store_url.like.'+q('*#product='+prod.id));
     const bc=String(prod.barcode||'').trim(); if(bc)ors.push('barcode.eq.'+q(bc));
     const url=M.url+'/rest/v1/products?select=id,image_url,images,store_url,barcode&or=('+encodeURIComponent(ors.join(','))+')&limit=5';
-    return (_pmInvCache[key]=fetch(url,{headers:GMT_DB.headers(M)}).then(r=>r.ok?r.json():[]).then(rows=>{
+    return (_pmInvCache[key]=fetch(url,{headers:GMT_DB.headers(M)}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(rows=>{
         rows=Array.isArray(rows)?rows:[];
         const pick=rows.find(r=>prod.inv_id!=null&&String(r.id)===String(prod.inv_id))||
                    rows.find(r=>new RegExp('#product='+String(prod.id).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(&|$)').test(String(r.store_url||'')))||
@@ -3752,7 +3752,7 @@ function _pmInvImages(prod){
         /* (TASK-0259) كل صور الجرد بترتيب الجرد — تُعرض بعد صور المتجر */
         const all=(Array.isArray(pick.images)&&pick.images.length?pick.images:[]).concat(pick.image_url||[]).map(String).filter(Boolean);
         return all.filter((u,i)=>all.indexOf(u)===i);
-    }).catch(()=>[]));
+    }).catch(()=>{ delete _pmInvCache[key]; return []; }));   // الفشل ما بينحفظ ⇐ الفتحة الجاية بتجرّب من جديد
 }
 function _pmUpgrade(){ const sl=document.querySelectorAll('#product-modal-slides > div'); [0,1,-1].forEach(d=>{ const im=sl[_pmIdx+d]&&sl[_pmIdx+d].querySelector('img[data-full]'); if(!im)return; const u=im.dataset.full; delete im.dataset.full; const pre=new Image(); pre.decoding='async'; pre.onload=()=>{ im.src=u; }; pre.src=u; }); }
 function _updatePMSlider(){ const sc=document.getElementById('product-modal-slides'),dc=document.getElementById('product-modal-dots'); if(!sc)return; sc.querySelectorAll('video').forEach((v,i)=>{ if(!v.paused&&v.closest('#product-modal-slides > div')!==sc.children[_pmIdx]) v.pause(); }); sc.style.transform=`translateX(${_pmIdx*100}%)`; _pmUpgrade(); const dots=dc?.children; if(dots)Array.from(dots).forEach((d,i)=>{d.style.background=i===_pmIdx?'#D5001C':'#d1d5db';d.style.width=i===_pmIdx?'18px':'6px';}); _pmSync(); }
@@ -5112,7 +5112,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-specs.js?v=20261215b2081"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-cine.js?v=20261215b1594"></script>
-<script src="gmt-pwa.js?v=20261215b2552"></script>
+<script src="gmt-pwa.js?v=20261215b2558"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){
