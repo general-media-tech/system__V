@@ -367,10 +367,16 @@
     if (g.navigator.share) g.navigator.share(d).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
   }
   /* (المالك) «اختار درونك»: موديلات الدرون اللي إلها ملحقات ⇒ كبسة بتفتح شبكتها */
+  /* (STO-F115) كم ملحق لكلّ جهاز: بينحسب مرّة لكلّ قائمة منتجات. prep(all) بتحسبهم على دفعات قصيرة قبل ما تنفتح الصفحة ⇐ الشاشة ما بتعلّق */
+  var AN = new WeakMap(), PAUSE = {}, till = 0, did = 0;
+  function accN(p, all) { var M = AN.get(all); if (!M) AN.set(all, M = new Map()); var k = String(p.id), n = M.get(k); if (n === undefined) { if (till && did && performance.now() > till) throw PAUSE; did++; n = relate(p, all).acc.length; M.set(k, n); } return n; }
+  async function prep(all) {
+    for (var i = 0; i < 2000; i++) { till = performance.now() + 100; did = 0; try { devices(all); till = 0; return; } catch (e) { till = 0; if (e !== PAUSE) throw e; } await new Promise(function (r) { setTimeout(r, 0); }); }
+  }
   function drones_(all) {
     MEMO = MEMO || new WeakMap(); var M = {};
-    all.forEach(function (p) { var e = ent(p); if (e.t !== 'drone' || !e.key) return; var R = relate(p, all), n = R.acc.length; if (!n) return; var c = M[e.key]; if (!c || n > c.n || n === c.n && !c.p.image_url && p.image_url) M[e.key] = { p: p, n: n, key: e.key, name: DNAME[e.key] || p.name.split(/\s*[—–|(]\s*/)[0].trim() }; });
-    all.forEach(function (p) { var e = ent(p); if (e.t !== 'dacc') return; e.on.forEach(function (k) { if (M[k] || !DNAME[k]) return; var v = { id: 'drone:' + k, name: DNAME[k], cat_main: 'الدرونات', cat_sub: 'درونات', virtual: true, price: 0 }; M[k] = { p: v, n: relate(v, all).acc.length, key: k, name: DNAME[k], virtual: true }; }); });
+    all.forEach(function (p) { var e = ent(p); if (e.t !== 'drone' || !e.key) return; var n = accN(p, all); if (!n) return; var c = M[e.key]; if (!c || n > c.n || n === c.n && !c.p.image_url && p.image_url) M[e.key] = { p: p, n: n, key: e.key, name: DNAME[e.key] || p.name.split(/\s*[—–|(]\s*/)[0].trim() }; });
+    all.forEach(function (p) { var e = ent(p); if (e.t !== 'dacc') return; e.on.forEach(function (k) { if (M[k] || !DNAME[k]) return; var v = { id: 'drone:' + k, name: DNAME[k], cat_main: 'الدرونات', cat_sub: 'درونات', virtual: true, price: 0 }; M[k] = { p: v, n: accN(v, all), key: k, name: DNAME[k], virtual: true }; }); });
     return Object.keys(M).map(function (k) { return M[k]; }).filter(function (d) { return d.n; }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { numeric: true }); });
   }
   /* (المالك «في عنّا قطع لدرونات ما منبيعها») موديل مذكور بتوافق قطعة وما عنّا درونه ⇒ بيبيّن كمان، بعنصر وهمي للشبكة */
@@ -381,8 +387,8 @@
     var out = drones_(all).map(function (d) { return { key: d.key, kind: 'drone', name: d.name, p: d.p, n: d.n }; }), cam = {}, rc = [];
     all.forEach(function (p) { var e = ent(p); if (e.t === 'cam' && e.key && (!cam[e.key] || !cam[e.key].image_url && p.image_url)) cam[e.key] = p; if (e.t === 'dacc' && kindD(e.n) === 'rc') rc.push(p); });
     all.forEach(function (p) { var e = ent(p); if (!/^(lens|bat|charger|grip|skin)$/.test(e.t)) return; (e.on || []).forEach(function (k) { if (!cam[k]) cam[k] = { id: 'cam:' + k, name: camName(k), cat_main: 'الكاميرات', cat_sub: 'كاميرات كانون', virtual: true, price: 0 }; }); });
-    Object.keys(cam).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }).forEach(function (k) { var n = relate(cam[k], all).acc.length; if (n) out.push({ key: k, kind: 'cam', name: camName(k), p: cam[k], n: n }); });
-    rc.forEach(function (p) { var n = relate(p, all).acc.length; if (n) out.push({ key: 'rc:' + p.id, kind: 'rc', name: p.name, p: p, n: n }); });
+    Object.keys(cam).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }).forEach(function (k) { var n = accN(cam[k], all); if (n) out.push({ key: k, kind: 'cam', name: camName(k), p: cam[k], n: n }); });
+    rc.forEach(function (p) { var n = accN(p, all); if (n) out.push({ key: 'rc:' + p.id, kind: 'rc', name: p.name, p: p, n: n }); });
     return out;
   }
   function deviceKey(p) { MEMO = MEMO || new WeakMap(); var e = ent(p); return (e.t === 'drone' || e.t === 'cam') && e.key ? e.key : ''; }
@@ -433,7 +439,7 @@
      o.all = قائمة الصفحة إذا عندها كلّ المنتجات بمواصفاتها · o.stock(p) = عدّ المخزون تبعها */
   var LIB = null, SETP = null;
   function lib(n, u) { return g[n] ? Promise.resolve() : new Promise(function (ok, bad) { var x = g.document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { bad(new Error(n)); }; g.document.head.appendChild(x); }); }
-  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2005'), lib('GMTKit', 'gmt-kit.js?v=20261215b1900'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
+  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'), lib('GMTKit', 'gmt-kit.js?v=20261215b2747'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
   async function api(q) { var D = g.GMT_DB.MAIN, r = await fetch(D.url + '/rest/v1/' + q, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   function setp() {
     if (SETP && Date.now() - SETP.at < 3e5) return SETP.p;
@@ -457,6 +463,6 @@
     return open(p, S.all, { stock: S.stock, onClose: o.onClose, link: storeLink });
   }
 
-  g.GMTRelNet = { share: share, shareText: shareText, storeLink: storeLink, chooseDrone: chooseDrone, drones: drones_, compatBox: compatBox, devices: devices, deviceKey: deviceKey, view: function (p, all, o) { css(); MEMO = MEMO || new WeakMap(); return view(p, all, o || {}); }, openById: openById, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
+  g.GMTRelNet = { prep: prep, share: share, shareText: shareText, storeLink: storeLink, chooseDrone: chooseDrone, drones: drones_, compatBox: compatBox, devices: devices, deviceKey: deviceKey, view: function (p, all, o) { css(); MEMO = MEMO || new WeakMap(); return view(p, all, o || {}); }, openById: openById, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);

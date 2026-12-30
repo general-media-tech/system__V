@@ -32,7 +32,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await pg.evaluate(() => { const b = document.querySelector('[data-eu-showdone]'); if (b) b.click(); }); await sleep(200);
   ok(await pg.evaluate(() => /UA123456/.test((document.querySelector('[data-eu-ser="p1"]') || {}).innerText || '')), 'الرقم ظاهر على بطاقة الشحنة');
   /* من «امسح واستلم» — وبلا رقم: الاستلام بيضلّ */
-  await pg.click('[data-eu-scan]'); await pg.waitForSelector('[data-eu-scanbox]'); await pg.fill('[data-sc-in]', '53338169400002'); await pg.click('[data-sc-add]'); await pg.click('[data-sc-ok]'); await pg.waitForSelector('#gmt-serial-entry', { timeout: 6000 });
+  await pg.click('[data-eu-scan]'); await pg.waitForSelector('[data-eu-scanbox]'); await pg.fill('[data-sc-in]', '53338169400002'); await pg.click('[data-sc-add]'); await pg.click('[data-sc-ok]'); await sleep(1800); ok(!await box(), '(3211) لسّا في باكيت ناطر ⇐ السيريال ما بيقطع المسح');
+  await pg.click('[data-eu-scanbox] [data-eu-ser="p2"]'); await pg.waitForSelector('#gmt-serial-entry', { timeout: 6000 });
   await pg.click('[data-se-x]'); await sleep(500); let d = await H.call('/__dump', undefined, 'GET');
   ok(!await box() && d.gmt_eu_parcels.find(x => x.id === 'p2').status === 'arrived' && (await L(0)).serials.length === 2 && await pg.evaluate(() => !!document.querySelector('[data-eu-scanbox] [data-eu-ser="p2"]')), 'تسكير بلا رقم ⇐ الاستلام محفوظ والزرّ باقي');
   await pg.click('[data-eu-scanbox] [data-eu-ser="p2"]'); await pg.waitForSelector('#gmt-serial-entry'); await type('1234567'); await pg.click('.gmtask-ov button:has-text("نعم"), .gmtask-ov [data-k="1"], .gmtask-ov .pri').catch(() => {}); await sleep(200);

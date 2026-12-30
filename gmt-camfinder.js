@@ -28,7 +28,13 @@
   }
   function store() { try { return (g.__gmtStore && g.__gmtStore()) || g.store || {}; } catch (_) { return {}; } }   /* store.html يعرّف store بـlet ⇒ يُمرَّر بـ__gmtStore */
   function catPath(id) { try { return g._catPath ? g._catPath(id) : ['', '']; } catch (_) { return ['', '']; } }
-  function cats(p) { return (p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id]).map(catPath); }
+  /* مسار القسم بينحفظ للمنتج لحدّ ما تتبدّل أقسام المتجر */
+  var CM = null, CL = null;
+  function cats(p) {
+    var L = store().categories || CM; if (!CM || CL !== L) { CM = new WeakMap(); CL = L; }
+    var ids = p.category_ids && p.category_ids.length ? p.category_ids : [p.category_id], k = ids.join('|'), c = CM.get(p); if (c && c.k === k) return c.v;
+    var v = ids.map(catPath); CM.set(p, { k: k, v: v }); return v;
+  }
   function inTop(p, re) { return cats(p).some(function (c) { return re.test(c[0] || ''); }); }
   function inSub(p, re) { return cats(p).some(function (c) { return re.test(c[1] || ''); }); }
   function shape(p) { return { name: p.name || '', short_name: p.short_name || '', alt_names: p.alt_names || '', compat: p.compat || '', group_name: cats(p).map(function (c) { return c[1] || c[0]; }).join(' ') }; }
@@ -97,17 +103,24 @@
     return out;
   }
   function specific(cam) { return match(cam, 'all'); }
+  /* (STO-F115) «إلها شي؟» بتوقف عند أوّل قطعة — كانت القائمة الكاملة تنحسب لكلّ كاميرا بس لنعرف إذا فاضية */
+  function any(cam) { return ['lens', 'battery', 'adapter', 'cover', 'charger', 'grip'].some(function (k) { return match(cam, k).length > 0; }) || specific(cam).length > 0; }
 
-  var _list = null;
+  var _list = null, AC = null, AP = null, KC = null, PAUSE = {}, till = 0, did = 0;
+  function anyC(c) { var P = store().products; if (!AC || AP !== P) { AC = {}; AP = P; KC = null; } if (AC[c.key] === undefined) { if (till && did && performance.now() > till) throw PAUSE; did++; AC[c.key] = any(c); } return AC[c.key]; }
+  /* تحضير القائمة على دفعات قصيرة (بلا تعليق الشاشة) قبل cameras() */
+  async function prep() {
+    for (var i = 0; i < 1000 && !_list; i++) { till = performance.now() + 100; did = 0; try { cameras(); } catch (e) { if (e !== PAUSE) { till = 0; throw e; } } till = 0; if (!_list) await new Promise(function (r) { setTimeout(r, 0); }); }
+  }
   function cameras() {
     if (_list) return _list;
-    var all = knownCameras(), arr = [];
-    Object.keys(all).forEach(function (k) { var c = all[k]; if (specific(c).length) arr.push(c); });   /* لا كاميرا بنتيجة فارغة */
+    if (AP !== store().products) KC = null; var all = KC || (KC = knownCameras()), arr = [];
+    Object.keys(all).forEach(function (k) { var c = all[k]; if (anyC(c)) arr.push(c); });   /* لا كاميرا بنتيجة فارغة */
     var ord = function (c) { return c.mount === 'RF' ? 0 : c.mount === 'EF' ? 1 : c.mount === 'EF-M' ? 2 : 3; };   /* كاميرات R أوّلاً (الأحدث والأكثر طلباً) */
     arr.sort(function (a, b) { return (ord(a) - ord(b)) || a.name.localeCompare(b.name, 'en', { numeric: true }); });
     return (_list = arr);
   }
-  function reset() { _list = null; }
+  function reset() { _list = null; KC = AC = null; }
 
   /* ── الواجهة ── */
   var S = { cam: null, kind: 'all', q: '', pick: false };
@@ -192,5 +205,5 @@
   function badge(p) { var m = mine(); if (!m || !p || !m.ids[p.id]) return ''; return '<span class="gmt-camfit" data-camfit="1" style="display:inline-block;align-self:flex-start;background:#ecfdf5;color:#047857;border-radius:8px;padding:2px 7px;font-size:10.5px;font-weight:800;line-height:1.6">✓ يناسب ' + esc(m.cam.name.replace(/^EOS\s*/, '')) + '</span>'; }
   function forget() { try { localStorage.removeItem(LS); } catch (_) {} _mine = { key: '', n: -1, ids: null, cam: null }; }
 
-  g.GMTCamFinder = { open: open, close: close, cameras: cameras, match: match, reset: reset, keyOf: keyOf, mountOf: mountOf, mine: mine, fitsMine: fitsMine, badge: badge, forget: forget };
+  g.GMTCamFinder = { prep: prep, open: open, close: close, cameras: cameras, match: match, reset: reset, keyOf: keyOf, mountOf: mountOf, mine: mine, fitsMine: fitsMine, badge: badge, forget: forget };
 })(typeof window !== 'undefined' ? window : globalThis);

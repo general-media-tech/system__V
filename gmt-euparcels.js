@@ -843,7 +843,9 @@
       var E = g.GMTSerialEntry.open({
         product: p, name: (p && p.name) || h.line.name || s.title, qty: h.qty, existing: h.mine, z: 99500, auto: !h.mine.length, title: '🔢 سيريال القطعة', okText: '💾 سجّل الرقم',
         note: 'امسح S/N أو IMEI عن العلبة أو القطعة — بينحفظ لحاله. ما في رقم؟ سكّرها، الاستلام مسجَّل.',
+        pre: parcelNo,
         check: async function (code) {
+          var pw = parcelNo(code); if (pw) return { ok: false, why: pw };
           try {
             var r = ((await req('GET', 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&status=neq.void&select=product_name,status&limit=1')) || [])[0];
             if (r) return { ok: false, why: 'مسجَّل من قبل: ' + (r.product_name || '') + (r.status === 'sold' ? ' (مبيع)' : '') };
@@ -888,6 +890,13 @@
       return E;
     }
     var serDone = null;
+    /* رقم باكيت انمسح بشاشة السيريال ⇒ رسالة واضحة بدل «ما انقرا» */
+    function parcelNo(raw) {
+      var t = String(raw == null ? '' : raw).replace(/\s+/g, ''), m = /^\d{11,}$/.test(t) || /5\d{13}/.test(t) ? matchTrack(t, LIST)[0] : null;
+      return m || /^5\d{13}$/.test(t) ? 'هاد رقم باكيت' + (m ? ' «' + String(m.title || '').slice(0, 40) + '»' : '') + ' مو رقم الجهاز. سكّر هالشاشة وامسحه من «📷 امسح واستلم»' : '';
+    }
+    /* في باكيتات تانية بنقطة الاستلام أو طالعة اليوم؟ */
+    function othersNow() { return LIST.some(function (x) { return isOpen(x) && (x.status === 'pickup' || x.status === 'delivered' || x.auto_code === 'OutForDelivery'); }); }
     /* ═══ (PUR-F60 · seq 2483) «بمسح رقم التتبّع عن الإشعار وبأكّد الاستلام» — كذا إشعار ورا بعض (كاميرا · قارئ لاسلكي · كتابة) ⇐ كلّ رقم قطعته ⇐ تأكيد واحد.
        ما بتنكتب ولا حالة قبل كبسة التأكيد، والكتابة من patchStatus نفسها. */
     function scanReceive(c0) {   /* c0: رقم جاي من شبكة المسح (gmt-scancard.js) */
@@ -920,7 +929,10 @@
         }).join('') + (P.length ? '<button type="button" data-sc-ok class="u-btn u-btn--primary" style="width:100%;position:sticky;bottom:8px"' + (busy ? ' disabled' : '') + '>' + (busy ? '⏳ عم أكّد…' : '✅ أكّد استلام ' + (P.length === 1 ? 'القطعة' : 'الـ' + P.length + ' قطع')) + '</button>' : '');
         var seen = {}; S.forEach(function (x) { x.ids.forEach(function (id) { seen[String(id)] = 1; }); });
         var left = LIST.filter(function (s) { return (s.status === 'pickup' || s.status === 'delivered') && !seen[String(s.id)]; });
+        /* (المالك 3211 «واصلني ٣ والتراكينج بيقول ٢») المحلّ بيسلّم الباكيت قبل ما موقع الشركة يحدّث بنصّ ساعة ⇐ الطالعين للتوصيل اليوم بيبيّنوا هون كمان */
+        var soon = LIST.filter(function (s) { return isOpen(s) && s.status !== 'pickup' && s.status !== 'delivered' && s.auto_code === 'OutForDelivery' && !seen[String(s.id)]; });
         v.querySelector('[data-sc-left]').innerHTML = left.length ? '<div style="margin-top:12px;font-size:12.5px;font-weight:800;color:#92400e;background:#fffbeb;border-radius:12px;padding:8px 12px">📍 لسّا ناطرين استلام وما انمسحوا (' + left.length + '):' + left.map(function (s) { return '<div>• ' + esc(s.title) + '</div>'; }).join('') + '</div>' : '';
+        if (soon.length) v.querySelector('[data-sc-left]').innerHTML += '<div data-sc-soon style="margin-top:8px;font-size:12.5px;font-weight:800;color:#1e40af;background:#eff6ff;border-radius:12px;padding:8px 12px">🚚 طالعين للتوصيل اليوم، وممكن المحلّ يعطيك ياهن قبل ما يتحدّث موقع الشركة (' + soon.length + '):' + soon.map(function (s) { return '<div>• ' + esc(s.title) + '</div>'; }).join('') + '<div style="font-weight:700">إذا صاروا بإيدك امسحهم عادي.</div></div>';
       }
       function take(code) {
         code = String(code == null ? '' : code).trim(); if (!code) return '';
@@ -986,7 +998,9 @@
           }
           try { await loadAll(); } catch (_) {}
           busy = false; paintScan(); paintList();
-          if (ok === 1 && P.length === 1) openSer(row(P[0].ids[0]), true);
+          /* (PUR-F100 · المالك 3211 «الأوّل انمسح والتاني صار يتصوّر وما ينمسح») كانت كاميرا «سيريال القطعة» تنفتح لحالها بعد التأكيد، والباكيت التاني ينمسح فيها وهي بتدوّر على S/N. هلّق إذا في غيره ناطر: السيريال بكبسة من سطر القطعة، والكاميرا للباكيت اللي بعده */
+          if (ok === 1 && P.length === 1 && !othersNow()) openSer(row(P[0].ids[0]), true);
+          else if (ok && v.isConnected) { var nx = v.querySelector('[data-sc-cam]'); if (nx) { nx.textContent = '📷 امسح الباكيت اللي بعده'; nx.className = 'u-btn u-btn--primary'; } v.scrollTop = 0; }
           if (ok) toast('✅ تأكّد استلام ' + ok + (ok < P.length ? ' من ' + P.length + ' — الباقي لسّا بالقائمة' : ''), ok < P.length ? 'err' : 'ok');
         }
       });
