@@ -6,6 +6,7 @@ var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, f
 var digits = function (s) { return String(s || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, ''); };
 var rnd = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
 var WHY = {
+code: 'الرمز مو صحيح — خلّي الزبون يفتح بطاقته من جديد', used: 'هالرمز انستعمل — خلّي الزبون يفتح بطاقته من جديد', expired: 'خلصت مدّة الرمز — خلّي الزبون يفتح بطاقته وامسحها من جديد', blocked: 'البطاقة موقوفة من صاحبها — ابعتله رابط جديد من «قسائم الشراء»',
 staff_only: 'لازم تكون داخل بحسابك بكلمة السرّ — سجّل خروج وادخل من جديد', admin_only: 'هالعمليّة للإدارة بس',
 missing: 'ما في قسيمة بهالرقم', voided: 'القسيمة ملغاة', balance: 'رصيد القسيمة أقلّ من المبلغ', phone: 'رقم هاتف الزبون ناقص',
 amount: 'المبلغ مو صحيح', over: 'المبلغ أكبر من اللي بيحقّ للزبون عن هالمرتجع', 'return': 'فاتورة المرتجع مو موجودة', reason: 'اكتب السبب', op: 'العمليّة انبعتت قبل بمبلغ تاني'
@@ -128,8 +129,82 @@ case 8: return [2];
 });
 });
 }
-var tmr = 0;
+var PAID = /💳 مدفوع من بطاقة الرصيد ••••(\d{4}): \$([\d.]+)/;
+var cardPaid = function (o) { var m = PAID.exec(String(o && o.notes || '')); return m ? r2(m[2]) : 0; };
+function payChips() {
+return __awaiter(this, void 0, void 0, function () {
+var els, ids, r, _3;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+els = [].slice.call(g.document.querySelectorAll('[data-card-order]:not([data-vch-done])'));
+if (!els.length)
+return [2];
+els.forEach(function (e) { e.setAttribute('data-vch-done', '1'); });
+ids = els.map(function (e) { return e.getAttribute('data-card-order'); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+r = null;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, rpc('gmt_card_pays_of', { p_orders: ids.slice(0, 500) })];
+case 2:
+r = _a.sent();
+return [3, 4];
+case 3:
+_3 = _a.sent();
+return [3, 4];
+case 4:
+if (!r || !r.ok)
+return [2];
+els.forEach(function (e) {
+var amt = Number(e.getAttribute('data-card-amt')), p = r.list.filter(function (x) { return x.order === e.getAttribute('data-card-order'); })[0];
+var ok = p && p.status === 'paid' && Math.abs(Number(p.amount) - amt) < 0.005, back = p && p.status === 'reversed';
+e.textContent = ok ? '💳 مدفوع من البطاقة ' + money(amt) + ' ✓' : back ? '↩️ ' + money(p.amount) + ' رجعوا لبطاقة الزبون' : '⚠️ مكتوب مدفوع من البطاقة وما انخصم شي — حصّل المبلغ كامل';
+e.style.cssText += ok ? ';border-color:#86c79b;background:#f0fdf4;color:#166534' : back ? '' : ';border-color:#fca5a5;background:#fef2f2;color:#b91c1c';
+});
+return [2];
+}
+});
+});
+}
+function orderReady(o) {
+return __awaiter(this, void 0, void 0, function () {
+var r, _4, p;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+r = null;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, rpc('gmt_card_pays_of', { p_orders: [o.order_number] })];
+case 2:
+r = _a.sent();
+return [3, 4];
+case 3:
+_4 = _a.sent();
+return [3, 4];
+case 4:
+if (!r || !r.ok)
+return [2, g.GMTAsk.confirm('مكتوب إنو ' + money(cardPaid(o)) + ' اندفعوا من بطاقة الزبون، وما قدرنا نتأكّد هلّق (' + (r ? why(r) : 'ما في اتّصال') + '). تكمّل؟', { title: '💳 دفعة البطاقة', okText: 'كمّل' })];
+p = (r.list || [])[0];
+if (p && p.status === 'paid' && Math.abs(Number(p.amount) - cardPaid(o)) < 0.005)
+return [2, true];
+return [4, g.GMTAsk.alert((p && p.status === 'reversed' ? 'مبلغ البطاقة رجع لصاحبه' : 'ما انخصم شي من البطاقة لهالأوردر') + '. صلّح «المدفوع مسبقاً» بالأوردر قبل الفاتورة، وحصّل المبلغ كامل.', { title: '⚠️ دفعة البطاقة' })];
+case 5:
+_a.sent();
+return [2, false];
+}
+});
+});
+}
+var tmr = 0, tmr2 = 0;
 function orderChip(o) {
+if (cardPaid(o)) {
+g.clearTimeout(tmr2);
+tmr2 = g.setTimeout(payChips, 300);
+return '<span data-card-order="' + esc(o.order_number || '') + '" data-card-amt="' + cardPaid(o) + '" style="display:inline-block;margin-top:4px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:900">💳 من البطاقة ' + money(cardPaid(o)) + ' — عم نتأكّد</span>';
+}
 if (!o || !ASK.test(String(o.notes || '')))
 return '';
 g.clearTimeout(tmr);
@@ -144,8 +219,10 @@ s += Number(m[1]);
 return r2(s);
 }
 var saleNote = function (code, amount) { return 'دفع بقسيمة ' + code + ': $' + r2(amount).toFixed(2); };
-var refOf = function (inv) { return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
-var CARD_V = '20261229y18', cardP = null;
+var CARDORD = /دفع بقسيمة CARD-\d{4}: \$[\d.]+ \(أوردر (ORD-\d+)\)/;
+var refOf = function (inv) { var m = CARDORD.exec(String(inv.notes || '')); if (m)
+return 'order:' + m[1]; return inv.client_ref ? 'sale:' + inv.client_ref : String(inv.branch_key || '') + '#' + String(inv.inv_number || ''); };
+var CARD_V = '20261230y15', cardP = null;
 function card() {
 if (g.GMTCard)
 return g.GMTCard.ready().then(function () { return g.GMTCard; });
@@ -158,19 +235,79 @@ g.document.head.appendChild(s);
 }));
 }
 var draw = function (v) { var d = new Date(); return g.GMTCard.draw({ code: v.code, name: v.name, balance: v.balance, asOf: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) }); };
-function text(v) {
-var num = g.GMTCard ? g.GMTCard.numberOf(v.code) : '';
+function text(v, url) {
+var num = url ? url.num : g.GMTCard ? g.GMTCard.numberOf(v.code) : '';
 return 'بطاقة رصيد الشراء من General Media Tech\n' +
 (num ? 'رقم البطاقة: ' + g.GMTCard.group(num) + '\n' : '') + 'المعرّف: ' + v.code + '\n' + (v.name ? 'باسم: ' + v.name + '\n' : '') +
 'الرصيد المتاح: ' + money(v.balance) + '\nبلا تاريخ انتهاء.\n\n' +
-(num ? 'لإضافة البطاقة إلى متجرنا على جهازكم:\n' + g.GMTCard.link({ code: v.code }) + '\n\n' : '') +
+(url ? 'لإضافة البطاقة إلى جهازكم والدفع منها في المتجر وفروعنا (الرابط لجهاز واحد وصالح ثلاثة أيّام، يُرجى عدم مشاركته):\n' + url.href + '\n\n' : '') +
 'يُخصم من الرصيد ما تستعملونه، ويبقى المتبقّي محفوظًا لكم.';
 }
 function send(v) {
+return __awaiter(this, void 0, void 0, function () {
+var r, _5, t;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+r = null;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, rpc('gmt_card_link', { p_code: v.code })];
+case 2:
+r = _a.sent();
+return [3, 4];
+case 3:
+_5 = _a.sent();
+return [3, 4];
+case 4:
+if (!(!r || !r.ok)) return [3, 6];
+return [4, g.GMTAsk.alert('ما طلع رابط البطاقة: ' + (r ? why(r) : 'ما في اتّصال'), { title: '💳 البطاقة' })];
+case 5:
+_a.sent();
+return [2];
+case 6:
+t = text(v, { num: r.number, href: 'https://general-media-tech.github.io/system__V/store.html#card=' + r.number + '&k=' + r.token });
+return [4, g.GMTAsk.confirm('الرابط جاهز لرقم ' + (r.phone || v.phone || '') + '. بيفتح البطاقة على موبايل الزبون، ومرّة وحدة بس.', { title: '💳 ابعت البطاقة', okText: 'افتح واتساب' })];
+case 7:
+if (!(_a.sent()))
+return [2];
 if (g.GMTWhatsApp)
-g.GMTWhatsApp.open(v.phone || '', text(v));
+g.GMTWhatsApp.open(r.phone || v.phone || '', t);
 else
-g.open('https://wa.me/?text=' + encodeURIComponent(text(v)), '_blank');
+g.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
+return [2];
+}
+});
+});
+}
+function lost(v) {
+return __awaiter(this, void 0, void 0, function () {
+var r, _6;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, g.GMTAsk.confirm('منطلّع البطاقة من كلّ أجهزة الزبون، والرصيد بيضلّ. بعدها ابعتله رابط جديد.', { title: '📵 ضاع موبايل الزبون', okText: 'طلّعها من الأجهزة' })];
+case 1:
+if (!(_a.sent()))
+return [2];
+r = null;
+_a.label = 2;
+case 2:
+_a.trys.push([2, 4, , 5]);
+return [4, rpc('gmt_card_reset', { p_code: v.code })];
+case 3:
+r = _a.sent();
+return [3, 5];
+case 4:
+_6 = _a.sent();
+return [3, 5];
+case 5: return [4, g.GMTAsk.alert(r && r.ok ? (r.devices ? 'طلعت من ' + r.devices + ' جهاز. الرصيد محفوظ.' : 'البطاقة ما كانت على ولا جهاز.') : 'ما مشي الحال: ' + (r ? why(r) : 'ما في اتّصال'), { title: '📵 ضاع موبايل الزبون' })];
+case 6:
+_a.sent();
+return [2];
+}
+});
+});
 }
 function show(v) {
 return __awaiter(this, void 0, void 0, function () {
@@ -187,9 +324,10 @@ return [2];
 case 3:
 c = draw(v), url = c.toDataURL('image/png');
 m = g.GMTModal.open({ id: 'gmt-voucher-card', title: '🎫 بطاقة الزبون', size: 'md', body: '<img alt="بطاقة ' + esc(v.code) + '" src="' + url + '" style="width:100%;border-radius:14px;display:block">' +
-'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="share">📲 ابعت الصورة</button>' +
+'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn-red btn-sm" data-vc="text">💳 ابعتها لموبايل الزبون</button>' +
+'<button type="button" class="btn btn-ghost btn-sm" data-vc="share">📲 الصورة</button>' +
 '<a class="btn btn-ghost btn-sm" data-vc="save" download="' + esc(v.code) + '.png" href="' + url + '">⬇️ احفظها</a>' +
-'<button type="button" class="btn btn-ghost btn-sm" data-vc="text">💬 واتساب (نصّ ورابط)</button></div>' });
+'<button type="button" class="btn btn-ghost btn-sm" data-vc="lost">📵 ضاع موبايله</button></div>' });
 m.body.addEventListener('click', function (e) {
 var t = e.target.closest('[data-vc]');
 if (!t)
@@ -197,6 +335,10 @@ return;
 var k = t.getAttribute('data-vc');
 if (k === 'text') {
 send(v);
+return;
+}
+if (k === 'lost') {
+lost(v);
 return;
 }
 if (k !== 'share')
@@ -218,7 +360,7 @@ return [2];
 }
 function refundPlan(o) {
 return __awaiter(this, void 0, void 0, function () {
-var cash, plan, inv, fr, back, ok, _3, pct, val, k, f, z;
+var cash, plan, inv, fr, back, co, pr, pd, had, ok, _7, pct, val, k, f, z;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -235,63 +377,80 @@ inv = Object.assign({}, inv, fr[0]);
 _a.label = 2;
 case 2:
 plan.ref = refOf(inv);
-if (!(spentOf(inv.notes) > 0)) return [3, 5];
+if (!(spentOf(inv.notes) > 0)) return [3, 8];
 return [4, rpc('gmt_voucher_restore', { p: { ref: plan.ref, amount: cash, op: 'dry:' + rnd(), dry: true } })];
 case 3:
 back = _a.sent();
 if (!back || !back.ok)
 throw new Error('هالفاتورة مدفوعة بقسيمة وما قدرنا نرجّعها: ' + why(back));
+co = CARDORD.exec(String(inv.notes || ''));
+if (!co) return [3, 6];
+return [4, rpc('gmt_card_pays_of', { p_orders: [co[1]] })];
+case 4:
+pr = _a.sent();
+if (!pr || !pr.ok)
+throw new Error('ما قدرنا نتأكّد من دفعة البطاقة: ' + why(pr));
+pd = (pr.list || [])[0];
+if (!(pd && pd.status === 'reversed')) return [3, 6];
+had = r2(Math.min(cash, Number(pd.amount)));
+cash = plan.cashOut = r2(cash - had);
+back.restored = 0;
+return [4, g.GMTAsk.alert(money(had) + ' رجعوا لبطاقة الزبون وقت رجع الأوردر ⇐ ما بينعطوا كاش.', { title: '💳 البطاقة' })];
+case 5:
+_a.sent();
+_a.label = 6;
+case 6:
 plan.restore = r2(Math.min(cash, back.restored));
 cash = r2(cash - plan.restore);
 plan.cashOut = cash;
-if (!(plan.restore > 0)) return [3, 5];
+if (!(plan.restore > 0)) return [3, 8];
 return [4, g.GMTAsk.alert(money(plan.restore) + ' من هالمرتجع كانت مدفوعة بقسيمة ⇐ بترجع لرصيد القسيمة، مو كاش.', { title: '🎫 قسيمة' })];
-case 4:
-_a.sent();
-_a.label = 5;
-case 5:
-if (!(cash > 0.004 && o.offer !== false && g.GMTAsk && (g.navigator && g.navigator.onLine !== false))) return [3, 14];
-ok = null;
-_a.label = 6;
-case 6:
-_a.trys.push([6, 8, , 9]);
-return [4, find('')];
 case 7:
-ok = _a.sent();
-return [3, 9];
+_a.sent();
+_a.label = 8;
 case 8:
-_3 = _a.sent();
-return [3, 9];
+if (!(cash > 0.004 && o.offer !== false && g.GMTAsk && (g.navigator && g.navigator.onLine !== false))) return [3, 17];
+ok = null;
+_a.label = 9;
 case 9:
-if (!(ok && ok.ok)) return [3, 14];
-return [4, bonusPct()];
+_a.trys.push([9, 11, , 12]);
+return [4, find('')];
 case 10:
+ok = _a.sent();
+return [3, 12];
+case 11:
+_7 = _a.sent();
+return [3, 12];
+case 12:
+if (!(ok && ok.ok)) return [3, 17];
+return [4, bonusPct()];
+case 13:
 pct = _a.sent(), val = r2(cash * (1 + pct / 100));
 return [4, g.GMTAsk.choose('بيحقّ للزبون ' + money(cash) + '. كيف بدّك ترجّعها؟', { title: '↩️ ردّ المبلغ', choices: [
 { k: 'voucher', t: '🎫 قسيمة شراء ' + money(val) + (pct ? ' (+' + pct + '%)' : ''), pri: 1 }, { k: 'cash', t: '💵 كاش ' + money(cash) }
 ] })];
-case 11:
+case 14:
 k = _a.sent();
 if (!k)
 return [2, null];
-if (!(k === 'voucher')) return [3, 14];
-if (!(digits(plan.phone).length < 9)) return [3, 13];
+if (!(k === 'voucher')) return [3, 17];
+if (!(digits(plan.phone).length < 9)) return [3, 16];
 return [4, g.GMTAsk.form('القسيمة بتنربط برقم الزبون.', { title: '🎫 بيانات الزبون', fields: [
 { k: 'name', label: 'اسم الزبون', value: plan.name }, { k: 'phone', label: 'رقم الهاتف', value: plan.phone, dir: 'ltr', type: 'tel' }
 ],
 submit: function (x) { return digits(x.phone).length >= 9 ? true : { error: 'رقم الهاتف ناقص' }; } })];
-case 12:
+case 15:
 f = _a.sent();
 if (!f)
 return [2, null];
 plan.name = f.name || plan.name;
 plan.phone = f.phone;
-_a.label = 13;
-case 13:
+_a.label = 16;
+case 16:
 plan.base = cash;
 plan.cashOut = 0;
-_a.label = 14;
-case 14:
+_a.label = 17;
+case 17:
 z = r2(plan.restore + plan.base);
 if (z > 0)
 plan.note = 'قسيمة شراء: $' + z.toFixed(2);
@@ -303,7 +462,7 @@ return [2, plan];
 function refundDone(plan, o) {
 return __awaiter(this, void 0, void 0, function () {
 function retry(fn) {
-return __awaiter(this, void 0, void 0, function () { var r, i, _4; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var r, i, _8; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 r = null;
@@ -323,7 +482,7 @@ if (r)
 return [2, r];
 return [3, 5];
 case 4:
-_4 = _a.sent();
+_8 = _a.sent();
 return [3, 5];
 case 5:
 i++;
@@ -365,7 +524,7 @@ function camRead() {
 return new Promise(function (res) {
 var done = false, seen = false, t = 0, end = function (v) { if (done)
 return; done = true; g.clearInterval(t); res(v); };
-g.GMTScan.camera(function (code) { end(String(code || '')); }, { title: '📷 امسح رمز QR على البطاقة' });
+g.GMTScan.camera(function (code) { end(String(code || '')); }, { title: '📷 امسح بطاقة الزبون' });
 t = g.setInterval(function () { var o = g.document.getElementById('gmt-scan-ui'); if (o)
 seen = true;
 else if (seen)
@@ -417,6 +576,47 @@ return [2, k === 'cam' ? camRead() : k === 'nfc' ? nfcRead() : ''];
 });
 });
 }
+var liveOf = function (q) { var m = /^\s*(?:GMTC:)?(\d{4})\s?(\d{4})\s*$/i.exec(String(q || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); })); return m ? m[1] + m[2] : ''; };
+function take(q) {
+return __awaiter(this, void 0, void 0, function () {
+var r, _9, n, p;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+r = null;
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, rpc('gmt_card_take', { p_code: liveOf(q) })];
+case 2:
+r = _a.sent();
+return [3, 4];
+case 3:
+_9 = _a.sent();
+return [3, 4];
+case 4:
+if (!(!r || !r.ok)) return [3, 6];
+return [4, g.GMTAsk.alert(r ? why(r) : 'ما في اتّصال — البطاقة بدها نت', { title: '💳 البطاقة' })];
+case 5:
+_a.sent();
+return [2, null];
+case 6:
+if (!!(r.balance > 0)) return [3, 8];
+return [4, g.GMTAsk.alert('بطاقة ' + (r.name || 'الزبون') + ' ما فيها رصيد.', { title: '💳 البطاقة' })];
+case 7:
+_a.sent();
+return [2, null];
+case 8:
+n = g.document.getElementById('custName'), p = g.document.getElementById('custPhone');
+if (n && !n.value.trim() && r.name)
+n.value = r.name;
+if (p && !p.value.trim() && r.phone)
+p.value = r.phone;
+return [2, { ok: r.id, code: 'CARD-' + String(r.number).slice(-4), amount: 0, balance: r2(r.balance), name: r.name || '' }];
+}
+});
+});
+}
 function pick(due) {
 return __awaiter(this, void 0, void 0, function () {
 var list, scanned, f, sid, sr, v, k;
@@ -434,6 +634,8 @@ case 2:
 scanned = _a.sent();
 if (scanned === null)
 return [2, null];
+if (liveOf(scanned))
+return [2, take(scanned)];
 if (!scanned) return [3, 8];
 sid = g.GMTCard ? g.GMTCard.idOf(scanned) : '';
 if (!!sid) return [3, 4];
@@ -455,7 +657,7 @@ f = true;
 _a.label = 8;
 case 8:
 if (!!f) return [3, 10];
-return [4, g.GMTAsk.form('اكتب رقم البطاقة أو المعرّف أو رقم هاتف الزبون.', { title: '🎫 الدفع بقسيمة', okText: 'دوّر', fields: [{ k: 'q', label: 'البطاقة أو الهاتف', dir: 'ltr', value: (g.document.getElementById('custPhone') || {}).value || '' }],
+return [4, g.GMTAsk.form('اكتب الأرقام التمنية من شاشة الزبون، أو رقم البطاقة، أو هاتفه.', { title: '🎫 الدفع بقسيمة', okText: 'دوّر', fields: [{ k: 'q', label: 'الرمز أو البطاقة أو الهاتف', dir: 'ltr', value: (g.document.getElementById('custPhone') || {}).value || '' }],
 submit: function (x) {
 return __awaiter(this, void 0, void 0, function () {
 var q, id, r, e_1;
@@ -465,6 +667,10 @@ case 0:
 q = String(x.q || '').trim();
 if (q.length < 3)
 return [2, { error: 'اكتب الرقم' }];
+if (liveOf(q)) {
+list = [{ live: q }];
+return [2, true];
+}
 id = g.GMTCard ? g.GMTCard.idOf(q) : '';
 if (id === null)
 return [2, { error: 'رقم البطاقة فيه غلطة — راجعه' }];
@@ -492,6 +698,8 @@ _a.label = 10;
 case 10:
 if (!f)
 return [2, null];
+if (list[0].live)
+return [2, take(list[0].live)];
 v = list[0];
 if (!(list.length > 1)) return [3, 12];
 return [4, g.GMTAsk.choose('أيّ قسيمة؟', { title: '🎫 قسائم الزبون', choices: list.map(function (x) { return { k: x.code, t: x.code + ' · ' + money(x.balance) + (x.name ? ' · ' + x.name : '') }; }) })];
@@ -513,10 +721,18 @@ function paint() {
 var b = g.document && g.document.getElementById('voucherPayBtn');
 if (!b)
 return;
-b.textContent = cur ? '🎫 ' + cur.code + ' · رصيدها ' + money(cur.balance) + ' — اضغط لشيلها' : '🎫 الدفع بقسيمة';
+b.textContent = cur ? (cur.ok ? '💳 بطاقة ' + (cur.name || cur.code) : '🎫 ' + cur.code) + ' · رصيدها ' + money(cur.balance) + ' — اضغط لشيلها' : '🎫 الدفع بقسيمة';
 b.classList.toggle('active', !!cur);
 }
 function saleClear() { cur = null; paint(); }
+function catchScan(code) {
+if (!/^\s*GMTC:\d{8}\s*$/i.test(String(code || '')))
+return false;
+take(code).then(function (c) { if (!c)
+return; cur = c; paint(); if (g.showToast)
+g.showToast('💳 بطاقة ' + (c.name || 'الزبون') + ' انربطت بالفاتورة — رصيدها ' + money(c.balance) + '. كمّل المنتجات واحفظ', 'ok'); });
+return true;
+}
 function saleToggle(total) {
 return __awaiter(this, void 0, void 0, function () {
 return __generator(this, function (_a) {
@@ -550,33 +766,41 @@ amt = r2(Math.min(cur.balance, Math.max(0, total - (cashPart || 0))));
 if (!(amt > 0))
 return [2, null];
 rest = r2(total - (cashPart || 0) - amt);
-return [4, g.GMTAsk.confirm('من القسيمة ' + cur.code + ': ' + money(amt) +
+return [4, g.GMTAsk.confirm((cur.ok ? 'من بطاقة ' + (cur.name || cur.code) : 'من القسيمة ' + cur.code) + ': ' + money(amt) +
 (credit ? '\nكاش هلّق: ' + money(cashPart) + '\nدين على الزبون: ' + money(rest) : '\nكاش من الزبون: ' + money(rest)), { title: '🎫 احفظ الفاتورة؟', okText: 'احفظ' })];
 case 1:
 ok = _a.sent();
-return [2, ok ? { code: cur.code, amount: amt } : null];
+return [2, ok ? { code: cur.code, amount: amt, ok: cur.ok } : null];
 }
 });
 });
 }
 function saleSpend(plan, saleRef, by) {
 return __awaiter(this, void 0, void 0, function () {
-var ref, r, _5;
-return __generator(this, function (_a) {
-switch (_a.label) {
+var ref, r, _a, _10;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
 ref = 'sale:' + saleRef, r = null;
-_a.label = 1;
+_b.label = 1;
 case 1:
-_a.trys.push([1, 3, , 4]);
-return [4, spend(plan.code, plan.amount, ref, 'spend:' + rnd(), by)];
+_b.trys.push([1, 6, , 7]);
+if (!plan.ok) return [3, 3];
+return [4, rpc('gmt_card_sale', { p_id: plan.ok, p_amount: plan.amount, p_ref: ref })];
 case 2:
-r = _a.sent();
-return [3, 4];
-case 3:
-_5 = _a.sent();
-return [3, 4];
+_a = _b.sent();
+return [3, 5];
+case 3: return [4, spend(plan.code, plan.amount, ref, 'spend:' + rnd(), by)];
 case 4:
+_a = _b.sent();
+_b.label = 5;
+case 5:
+r = _a;
+return [3, 7];
+case 6:
+_10 = _b.sent();
+return [3, 7];
+case 7:
 if (!r || !r.ok)
 return [2, { ok: false, msg: r ? why(r) : 'ما في اتّصال — القسيمة بدها نت' }];
 return [2, { ok: true, amount: plan.amount, note: saleNote(plan.code, plan.amount), undo: function () { return undo(plan.amount, ref, 'undo:' + rnd(), by); } }];
@@ -717,5 +941,6 @@ return [2];
 });
 }
 g.GMTVoucher = { spentOf: spentOf, saleNote: saleNote, refOf: refOf, find: find, bonusPct: bonusPct, refundPlan: refundPlan, refundDone: refundDone,
-card: card, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
+card: card, cardPaid: cardPaid, catchScan: catchScan, orderReady: orderReady,
+orderNote: function (o, amt) { return cardPaid(o) ? 'دفع بقسيمة CARD-' + PAID.exec(String(o.notes))[1] + ': $' + r2(amt == null ? cardPaid(o) : amt).toFixed(2) + ' (أوردر ' + o.order_number + ')' : ''; }, balanceOf: balanceOf, chips: chips, orderChip: orderChip, ASK: ASK, pick: pick, spend: spend, undo: undo, sale: function () { return cur; }, saleToggle: saleToggle, salePlan: salePlan, saleSpend: saleSpend, saleClear: saleClear, paint: paint, show: show, send: send, text: text, open: open, why: why };
 })(typeof window !== 'undefined' ? window : globalThis);
