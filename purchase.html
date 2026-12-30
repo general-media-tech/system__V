@@ -258,7 +258,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gmt-red)!important;bo
   <script src="gmt-suggest.js?v=20261215b2054"></script><!-- (CAT-F02) البحث المشترك -->
   <script src="gmt-poextra.js?v=20261215b391"></script><!-- (PUR-R14 · B1676/B1680) ➕ استلمت زيادة بالفاتورة -->
   <script src="gmt-podocs.js?v=20261215b2469"></script>
-  <script src="gmt-poreceive.js?v=20261215b2607"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
+  <script src="gmt-poreceive.js?v=20261215b2959"></script><!-- (ORD-F21) «📦 استلمت» نسخة وحدة مع الأوردرات -->
   <script src="gmt-xlmap.js?v=20261215b126"></script><!-- (TASK-B0564 · A989–A991) النظام يتعلّم شكل ملف كلّ مورّد --><!-- (TASK-B0560 · A1004 P6) أرشيف المستندات الخاصّ -->
   <script src="gmt-porecords.js?v=20261215b1874"></script><!-- (TASK-B0547 · A1004 P2) سجلّات موحّدة -->
   <script src="gmt-popay.js?v=20261215b2693"></script><!-- (TASK-B0545 · A1004 P1) دفعات متعدّدة لفاتورة الشراء -->
@@ -2180,6 +2180,44 @@ function _rcptFail(where,names,err){
   try{ toast('⚠ الكمّية دخلت المخزون بس سطر «دفتر الاستلام» ما انكتب ('+where+'): '+n.slice(0,3).join('، ')+(n.length>3?' +'+(n.length-3):'')+' — خبّر الإدارة','err'); }catch(_){}
   try{ window.GMTAudit&&GMTAudit.log({action:'stock_receipt_failed',entity:'stock_receipts',entityName:where,newValue:n.join(' · ')+' — '+msg.slice(0,200)}); }catch(_){}
 }
+/* ═══ (PUR-F109) الشراء الفوري والنت المقطوع ═══ */
+const _INS_PEND='gmt_ins_stock_pend', _INS_TRY='gmt_ins_try';
+const _insSig=c=>(c||[]).map(x=>[x.product&&x.product.barcode||x.product&&x.product.name,Number(x.qty)||0,Number(x.unitPrice)||0].join('~')).join('|');
+function _insTryMark(num,cart){ try{ if(num) localStorage.setItem(_INS_TRY,JSON.stringify({num,sig:_insSig(cart),t:Date.now()})); else localStorage.removeItem(_INS_TRY); }catch(_){} }
+function _insTryGet(){ try{ return JSON.parse(localStorage.getItem(_INS_TRY)||'null'); }catch(_){ return null; } }
+/* آخر محاولة حفظ لنفس السلّة ضاع ردّها: موجودة بالقاعدة بنفس الرقم والبنود؟ ⇐ هي نفسها. القراءة فشلت ⇐ بيرمي (ما منخمّن) */
+async function _insTryFind(cart){
+  const t=_insTryGet(); if(!t||t.sig!==_insSig(cart)||Date.now()-t.t>72e5) return null;
+  const r=await sb('GET','/rest/v1/import_log?inv_type=eq.instant&inv_number=eq.'+encodeURIComponent(t.num)+'&select=*');
+  return (Array.isArray(r)?r:[]).find(x=>{ const it=Array.isArray(x.items_snapshot)?x.items_snapshot:[]; return _insSig(it.map(i=>({product:i,qty:i.qty,unitPrice:i.unit_price})))===t.sig; })||null;
+}
+async function _insStockIn(row,branch,num){
+  try{
+    if(window.GMTStock&&GMTStock.move){ const m=await GMTStock.move('add',row.pid,branch,row.qty,{op:row.op,src:'purchase',ref:num}); if(!m.ok) console.warn('[فوري] كمّية',row.name,m.error); return !!m.ok; }
+    await sb('POST','/rest/v1/rpc/add_branch_stock',{p_product_id:row.pid,p_branch_key:branch,p_qty:row.qty},{'x-gmt-op':encodeURIComponent(row.op)}); return true;
+  }catch(e){ console.warn('[فوري] كمّية',row.name,e&&e.message); return /GMT_DUP_OP/.test(String(e&&e.message)); }
+}
+function _insPendAll(){ try{ const a=JSON.parse(localStorage.getItem(_INS_PEND)||'[]'); return Array.isArray(a)?a:[]; }catch(_){ return []; } }
+function _insPendPut(a){ try{ if(a.length) localStorage.setItem(_INS_PEND,JSON.stringify(a)); else localStorage.removeItem(_INS_PEND); }catch(_){} }
+function _insPendSave(x){ _insPendPut(_insPendAll().filter(y=>String(y.id)!==String(x.id)).concat([x])); setTimeout(_insPendRun,20000); }
+let _insPendBusy=false;
+async function _insPendRun(){
+  if(_insPendBusy||_saveLock||!_insPendAll().length||navigator.onLine===false) return; _insPendBusy=true;
+  try{
+    for(const x of _insPendAll()){
+      let inv; try{ inv=await sb('GET','/rest/v1/import_log?id=eq.'+encodeURIComponent(x.id)+'&select=id,status'); }catch(_){ return; }
+      if(!Array.isArray(inv)) return;
+      if(!inv.length||inv[0].status!=='arrived'){ _insPendPut(_insPendAll().filter(y=>String(y.id)!==String(x.id))); continue; }   /* الفاتورة انحذفت أو تغيّرت ⇐ ما مندخّل شي */
+      const ok=[], left=[]; for(const row of x.rows) (await _insStockIn(row,x.branch,x.num)?ok:left).push(row);
+      const rest=_insPendAll().filter(y=>String(y.id)!==String(x.id)); _insPendPut(left.length?rest.concat([{...x,rows:left}]):rest);
+      if(ok.length){
+        try{ await sb('POST','/rest/v1/stock_receipts',ok.map(o=>({product_id:o.pid,branch_key:x.branch,qty:o.qty,import_id:x.id,kind:'instant',note:'شراء فوري '+x.num+' ← '+x.sup+' (دخلت بعد رجوع النت)',created_by:'purchases'})),{Prefer:'return=minimal'}); }catch(e){ _rcptFail('فوري '+x.num,ok.map(o=>o.name),e); }
+        toast('✅ كمّيات الفاتورة '+x.num+' دخلت المخزون ('+ok.length+' منتج)','ok');
+      }
+    }
+  }finally{ _insPendBusy=false; }
+}
+window.addEventListener('online',()=>setTimeout(_insPendRun,2500)); window.addEventListener('load',()=>setTimeout(_insPendRun,7000));
 async function saveInstantPurchase(){
   /* (PUR-F09) لا فاتورة فاضية */
   if(purNoItems(insCart))return;
@@ -2226,10 +2264,13 @@ async function saveInstantPurchase(){
       try{
         const np={name:item.product.name,barcode:item.product.barcode,price:item.product.price||0,wholesale_price:Number(item.wholePrice)||Number(item.product.wholesale_price)||0,net_cost:item.product.net_cost||0,image_url:item.product.image_url||null};if(item.product.group_name)np.group_name=item.product.group_name;_npAlt(np,item.product);
         getAllBranchKeys().forEach(k=>{if(np[k]===undefined)np[k]=0;});
-        const res=await sb('POST','/rest/v1/products',np);
+        let res=null; try{ res=await sb('POST','/rest/v1/products',np); }
+        catch(e0){ /* (PUR-F109) انحفظ المنتج وضاع الردّ (أو من محاولة قبلها) ⇐ منلاقيه بباركوده بدل ما ينعمل مرّتين */
+          const _bc=String(np.barcode||'').trim(); res=_bc?(await sb('GET','/rest/v1/products?barcode=eq.'+encodeURIComponent(_bc)+'&name=eq.'+encodeURIComponent(np.name)+'&select=*&limit=1').catch(()=>null)):null;
+          if(!(Array.isArray(res)&&res.length)) throw e0; }
         const saved=Array.isArray(res)?res[0]:res;
         if(saved?.id){const oldId=item.product.id;item.product.id=saved.id;item.product._pending=false;const pi=prods.findIndex(p=>String(p.id) === String(oldId));if(pi>=0)prods[pi]=item.product;(window.__gmtNewProds=window.__gmtNewProds||[]).push({id:saved.id,name:np.name});}
-      }catch(e){console.warn('خطأ حفظ منتج:',e);}
+      }catch(e){ throw new Error('المنتج الجديد «'+(item.product.name||'')+'» ما انحفظ ('+(e&&e.message||e)+') — الفاتورة ما انحفظت، جرّب من جديد'); }
     }
     /* (2026-10-06) البند ٥٥: «المتوافقات يكتبها العقل تلقائياً عند الإضافة من المشتريات» — في الخلفيّة */
     if(window.__gmtNewProds&&window.__gmtNewProds.length){const _np=window.__gmtNewProds.splice(0);setTimeout(()=>gmtAutoCompat(_np),800);}
@@ -2243,6 +2284,7 @@ async function saveInstantPurchase(){
       try{
         const fresh=await sb('GET',`/rest/v1/products?id=eq.${item.product.id}&select=id,${branch},price,net_cost,wholesale_price,cost_price`);
         const p=Array.isArray(fresh)?fresh[0]:fresh;
+        if(!p||!p.id) throw new Error('مو موجود بالجرد (انحذف؟)');
         const payload={[branch]:(Number(p?.[branch])||0)+item.qty};
         /* (seq A1189 «التسوية هي فقط تسوية مخزون وكميات — المفروض ما إلها تأثير على السعر») فاتورة «تسوية» ما بتكتب سعر ولا كلفة */
         const _settleI=/تسوية/.test(String((document.getElementById('ins-supplier')||{}).value||''));
@@ -2263,12 +2305,12 @@ async function saveInstantPurchase(){
             inv:{...payload,id:item.product.id,name:item.product.name,barcode:item.product.barcode,image_url:item.product.image_url}
           });
         }
-      }catch(e){console.warn(e);}
+      }catch(e){ throw new Error('ما قدرنا نقرا «'+(item.product.name||'')+'» ('+(e&&e.message||e)+') — ما انحفظ شي، جرّب من جديد'); }   /* (PUR-F109) كان يتخطّاه بصمت ⇒ بالفاتورة وما دخل المخزون */
     }
 
     /* pricesOnly: بعد قرار الأسعار — الكمّيات دخلت بأوّل مرّة، وتكرارها كان يزيد المخزون مرّتين (PUR-F57) */
     const doInstantInventory=async(resolvedConflicts,pricesOnly)=>{
-      const _instSent=new Set();
+      const _instSent=new Set(), _instPriceBad=[];
       for(const {item,p,payload,branch} of instPayloads){
         try{
           const resolved=resolvedConflicts?.find(c=>c.db?.id===item.product.id);
@@ -2286,45 +2328,40 @@ async function saveInstantPurchase(){
           delete finalPayload[branch];
           /* (A1195 · A1199) «لسّا ما استلمت» أو «ضمّها للتسوية الجارية» ⇒ الأسعار بتتحدّث بس الكمّية لأ */
           if(pricesOnly||_insRecv!=='now'){ if(Object.keys(finalPayload).length){ await sb('PATCH',`/rest/v1/products?id=eq.${item.product.id}`,finalPayload,{Prefer:'return=minimal'}); const idx=prods.findIndex(x=>String(x.id)===String(item.product.id));if(idx>=0)Object.assign(prods[idx],finalPayload);} continue; }
-          const _rq = await sb('POST','/rest/v1/rpc/add_branch_stock',
-            { p_product_id:item.product.id, p_branch_key:branch, p_qty:item.qty }).then(()=>true).catch(e=>{
-              console.warn('[GMT] فشل إضافة الكمية ذرّياً:',item.product.id,e&&e.message); return false;
-            });
+          /* (PUR-F109) رقم العمليّة ثابت من الفاتورة والسطر ⇐ القاعدة بترفض تنحسب مرّتين مهما انعادت */
+          const _row={pid:String(item.product.id),name:item.product.name||'',qty:Number(item.qty)||0,op:'PI:'+_savedId+':'+insCart.indexOf(item)};
+          const _rq=await _insStockIn(_row,branch,num);
           /* (TASK-A0530) المنتج نفسه في بندين ⇒ لا يُرسل التحديث نفسه مرّتين (الكمية أعلاه ذرّية لكلّ بند كما يجب) */
           const _sig=String(item.product.id)+'|'+JSON.stringify(finalPayload);
           if(Object.keys(finalPayload).length && !_instSent.has(_sig)){
             _instSent.add(_sig);
-            await sb('PATCH',`/rest/v1/products?id=eq.${item.product.id}`,finalPayload,{Prefer:'return=minimal'});
+            try{ await sb('PATCH',`/rest/v1/products?id=eq.${item.product.id}`,finalPayload,{Prefer:'return=minimal'}); }
+            catch(eP){ _instPriceBad.push(_row.name); }   /* (PUR-F109) السعر فشل ⇐ ما بيضيّع تسجيل الكمّية */
           }
           if(_rq){
-            item.product[branch]=(Number(p?.[branch])||0)+item.qty;
+            item.product[branch]=(Number(item.product[branch])||0)+item.qty;
             instantRcpt.push({product_id:String(item.product.id),branch_key:branch,qty:Number(item.qty)||0});
           }else{
-            instantQtyFails.push(item.product.name||item.product.id);
+            instantQtyFails.push(_row);
           }
           const idx=prods.findIndex(x=>String(x.id) === String(item.product.id));if(idx>=0)Object.assign(prods[idx],finalPayload);
         }catch(e){console.warn(e);}
       }
+      if(_instPriceBad.length) toast('⚠️ أسعار هالمنتجات ما تحدّثت (النت): '+_instPriceBad.join('، ')+' — عدّلها من المنتج','err');
       if(instantQtyFails.length){
-        // لا رسالة نجاح مع إخفاق: الكمية لم تدخل المخزون فعلياً
-        alert('⚠️ تعذّرت إضافة كمية '+instantQtyFails.length+' منتج إلى مخزون الفرع:\n• '+
-              instantQtyFails.join('\n• ')+
-              '\n\nالسبب الأرجح: الدالة add_branch_stock غير موجودة بالقاعدة (شغّل _SQL_2️⃣7️⃣) أو صلاحيات RLS.');
+        // لا رسالة نجاح مع إخفاق — (PUR-F109) بتنحفظ عالجهاز وبتنعاد لحالها بنفس رقم العمليّة
+        _insPendSave({id:_savedId,num,branch,sup:entry.supplier||'مورّد',rows:instantQtyFails.slice()});
+        alert('⚠️ الفاتورة '+num+' انحفظت، بس كمّية '+instantQtyFails.length+' منتج لسّا ما تأكّد دخولها للمخزون:\n• '+instantQtyFails.map(x=>x.name+' ×'+x.qty).join('\n• ')+'\n\nلا تعمل فاتورة جديدة — النظام بيعيد إدخالها لحاله من هالجهاز لمّا يرجع النت، وما بتنحسب مرّتين.');
         instantQtyFails.length=0;
       }
     };
 
-    if(instConflicts.length>0){
-      // أوقف مؤقتاً وأعرض التعارضات
-      showPriceConflict(instConflicts,async(resolvedConflicts)=>{
-        await doInstantInventory(resolvedConflicts,true);
-      });
-      await doInstantInventory([]); // طبّق الكميات فوراً حتى لا تتأخر العملية
-    }else{
-      await doInstantInventory([]);
-    }
+    let _savedId=null;   /* (PUR-F109) الفاتورة أوّل والمخزون بعدها: انقطع النت قبلها ⇐ ما تغيّر شي */
     // Get next invoice number
-    const num=await nextInvNum('PO');
+    const _was=await _insTryFind(insCart);   /* محاولة قبلها انكتبت وضاع ردّها؟ */
+    if(_was&&String(_was.dest_branch||'')!==String(branch)) throw new Error('هالفاتورة انحفظت من محاولة قبلها برقم '+_was.inv_number+' على فرع تاني — حدّث الصفحة وشوفها بالقائمة');
+    if(_was) toast('هالفاتورة كانت انحفظت من أوّل محاولة ('+_was.inv_number+') — عم نكمّلها، بلا تكرار','ok');
+    const num=_was?_was.inv_number:await nextInvNum('PO');
     const branchName=allBranches.find(b=>b.key_name===branch)?.display_name||branch;
     const entry={
       inv_number:num,
@@ -2363,13 +2400,27 @@ async function saveInstantPurchase(){
       })),
       updated_at:new Date().toISOString(),
     };
-    const res=await sb('POST','/rest/v1/import_log',entry).catch(async e=>{
+    if(!_was) _insTryMark(num,insCart);
+    const res=_was||await sb('POST','/rest/v1/import_log',entry).catch(async e=>{
+      /* (PUR-F109) النت انقطع ⇐ منسأل إذا انكتبت، وما منبعت نسخة تانية */
+      if(e instanceof TypeError||/HTTP 5\d\d|abort|network|fetch/i.test(String(e&&(e.name+' '+e.message)))){ const w=await _insTryFind(insCart); if(w) return w; throw new Error('انقطع النت والفاتورة ما انحفظت — خلّي النافذة مفتوحة واكبس حفظ لمّا يرجع (ما رح تتكرّر)'); }
       // fallback without extended cols
       const core={inv_number:num,inv_type:'instant',source_branch:branch,supplier:entry.supplier,inv_date:entry.inv_date,dest_branch:branch,status:entry.status,arrived_at:entry.arrived_at,total_amount:entry.total_amount,cost_local:entry.cost_local,cost_status:entry.cost_status,items_count:entry.items_count,total_qty:entry.total_qty,items_snapshot:entry.items_snapshot};
       return sb('POST','/rest/v1/import_log',core);
     });
     const saved=Array.isArray(res)?res[0]:res;
-    if(saved)ships.unshift(saved);
+    if(!saved||saved.id==null) throw new Error('الفاتورة ما انحفظت');
+    if(!ships.some(x=>String(x.id)===String(saved.id))) ships.unshift(saved);
+    _savedId=saved.id;
+    if(instConflicts.length>0){
+      // أوقف مؤقتاً وأعرض التعارضات
+      showPriceConflict(instConflicts,async(resolvedConflicts)=>{
+        await doInstantInventory(resolvedConflicts,true);
+      });
+      await doInstantInventory([]); // طبّق الكميات فوراً حتى لا تتأخر العملية
+    }else{
+      await doInstantInventory([]);
+    }
     /* (seq B1043) الشراء الفوريّ مصدرُ مخزونٍ كالترحيل ⇒ يُسجَّل في دفتر الاستلام (stock_receipts) وإلّا يراه الفحص «مخزوناً من عدم» */
     /* (A1199) «ضمّها للتسوية الجارية» ⇒ سطور بالتسوية المعلّقة (بتنطبع باركوداتها وبتدخل المخزون لمّا تنستلم) */
     if(_insRecv==='settle'&&_insSettle){
@@ -2379,6 +2430,7 @@ async function saveInstantPurchase(){
         toast('📋 السطور انضافت لفاتورة التسوية '+_insSettle.transfer_number+' — اطبع باركوداتها منها','ok');
       }catch(eS){alert('⚠️ الفاتورة انحفظت بس السطور ما انضافت للتسوية '+_insSettle.transfer_number+': '+eS.message+'\nضيفها يدوياً أو بلّغ.');}
     }
+    if(_was&&instantRcpt.length){ try{ const h=await sb('GET','/rest/v1/stock_receipts?import_id=eq.'+encodeURIComponent(saved.id)+'&kind=eq.instant&select=product_id'); if(Array.isArray(h)&&h.length) instantRcpt.length=0; }catch(_){} }
     if(instantRcpt.length){
       try{ await sb('POST','/rest/v1/stock_receipts',instantRcpt.map(r=>({...r,import_id:saved&&saved.id!=null?saved.id:null,kind:'instant',note:'شراء فوري '+num+' ← '+(entry.supplier||'مورّد'),created_by:'purchases'})),{Prefer:'return=minimal'}); }
       catch(re){ _rcptFail('فوري '+num, instantRcpt.map(r=>{const c=insCart.find(x=>String(x.product&&x.product.id)===r.product_id);return (c&&c.product&&c.product.name)||r.product_id;}), re); }
@@ -2390,6 +2442,7 @@ async function saveInstantPurchase(){
     toast('✅ تم الإنزال الفوري على '+branchName,'ok');
     // Show invoice preview then close modal
     _currentInstantInvData={...entry,items_snapshot:insCart.map(c=>({...c,..._serialsField(c),id:c.product.id,name:c.product.name,barcode:c.product.barcode,image_url:c.product.image_url,unit_price:c.unitPrice,orig_unit_price:(c.origUnitPrice!=null?c.origUnitPrice:c.unitPrice),min_price:c.minPrice,whole_price:c.wholePrice,sale_price:c.salePrice,total:c.qty*c.unitPrice}))};
+    _insTryMark(null);   /* خلصت كاملة ⇐ نفس السلّة بعدها فاتورة جديدة */
     window.GMTPurOffline&&GMTPurOffline.done();
     closeInstantModal();
     render();
@@ -5894,10 +5947,11 @@ async function _arrSerCheck(plan,items,moved){
 }
 /* (PUR-F106) إضافة الواصل للفرع مشروطة على الكمّية اللي قريناها: انباعت قطعة بالأثناء ⇐ منقرا من جديد ومنعيد (كان الرقم القديم يمحي البيعة).
    انقطع النت بعد الإرسال ⇐ منقرا: صارت الكمّية الجديدة = انكتبت، ضلّت القديمة = منعيد (الشرط بيمنع مرّتين)، غير هيك = منوقف ومنحكي. */
-async function _arrAdd(pid,dest,mv,p){
+async function _arrAdd(pid,dest,mv,p,ref){
   const url=`/rest/v1/products?id=eq.${pid}`;
   for(let i=0;i<5;i++){
     const raw=p[dest], cur=Number(raw)||0, next=cur+mv; let rows=null, net=null;
+    try{ window.GMTStockCtx&&GMTStockCtx('purchase',ref||''); }catch(_){}   /* بسجلّ المخزون «شراء» مو «تعديل يدوي» */
     try{ rows=await sb('PATCH',url+`&${dest}=`+(raw==null?'is.null':'eq.'+encodeURIComponent(raw)),{[dest]:next},{Prefer:'return=representation'}); }
     catch(e){ if(!(e instanceof TypeError)&&!/HTTP 5\d\d|abort|network|fetch/i.test(String(e&&(e.name+' '+e.message)))) throw e; net=e; await new Promise(y=>setTimeout(y,900)); }
     if(Array.isArray(rows)&&rows.length){ if((Number(rows[0][dest])||0)!==next) throw new Error('لم تُحفظ القيمة فعلياً بالقاعدة'); return Object.assign({},p,rows[0]); }
@@ -5981,7 +6035,7 @@ async function _arrRun(s, src, plan, shown){
       const newSrcQty=availSrc-deducted;
       /* (TASK-A0595 · seq A1168 · د١) عمود العبور (الصين/ألمانيا) صار **مشتقّاً من الفواتير بالقاعدة** (trg_products_transit_guard):
          لا نكتبه — ينقص وحده لمّا تُحفظ `transfer_moved` أدناه. نكتب الوجهة فقط ونتحقّق منها. */
-      const vp=await _arrAdd(row.pid,row.dest,row.mv,p);
+      const vp=await _arrAdd(row.pid,row.dest,row.mv,p,s.inv_number);
       cache.set(String(row.pid), vp);   // حدِّث الذاكرة المؤقّتة
       moved[row.pid]=Number(moved[row.pid]||0)+row.mv;
       okList.push({name:it.name,qty:row.mv,dest:row.dest}); row._ok=true; _arrPend(s.id,moved);
@@ -8430,13 +8484,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2952"></script>
+<script src="gmt-pwa.js?v=20261215b2959"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
 <script src="gmt-brain.js?v=20261215b2942"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2952"></script>
+<script src="gmt-whatsnew.js?v=20261215b2959"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
