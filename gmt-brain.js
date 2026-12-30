@@ -235,7 +235,7 @@
     return MNY_P;
   }
   /* (BRAIN-Y02) أسئلة المصاري قبل أيّ جواب محفوظ أو بحث منتج: «مين عليه دين» كان يرجّع رابط بلا أرقام و«صناديق النقاط» يدوّر منتج */
-  function moneyIO() { return { get: function (p) { return q('MAIN', p); }, all: qAll, sales: function (P) { return periodSales(P, null); } }; }
+  function moneyIO() { return { get: function (p) { return q('MAIN', p); }, all: qAll, sales: function (P) { return periodSales(P, null); }, notes: function () { return noteRpc('list').then(function (r) { return r && r.ok ? (r.list || []).length : 0; }); } }; }
   /* (BRAIN-Y06) ملخّص اليوم بيطلع لحاله أوّل فتحة للعقل باليوم (للإدارة) · بينطفى بزرّ · ما بينبعت لحدا وما بيستهلك رصيد */
   var BRIEF_KEY = 'gmt_brain_brief';
   async function dailyBrief(add) {
