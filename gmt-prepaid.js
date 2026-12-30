@@ -16,12 +16,14 @@
   function n(v) { return Number(v) || 0; }
   function r2(v) { return Math.round(v * 100) / 100; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function amount(o) { if (!o) return 0; var p = n(o.price), c = o.collect_amount; return c == null || c === '' ? 0 : Math.max(0, r2(p - n(c))); }
+  /* (ADMIN-Y15) اللي اندفع من بطاقة الرصيد مو مصاري جديدة ⇒ ما بيدخل ولا صندوق */
+  function card(o) { var m = /💳 مدفوع من بطاقة الرصيد ••••\d{4}: \$([\d.]+)/.exec(String(o && o.notes || '')); return m ? n(m[1]) : 0; }
+  function amount(o) { if (!o) return 0; var p = n(o.price), c = o.collect_amount; return c == null || c === '' ? 0 : Math.max(0, r2(p - n(c) - card(o))); }
   function tag(o) { var m = RE.exec(String(o && o.notes || '')); return m ? { amt: n(m[1]), how: m[2] } : null; }
   function real(o) {   /* فرق حقيقي = دفع، مو كمالة أوردر ولا دين على الزبون ولا تقريب */
     var a = amount(o), nt = String(o && o.notes || ''); if (!(a > 0)) return 0;
     if (o.doc_type === 'debt' || /السبب: (كمالة أوردر|دين على الزبون)/.test(nt)) return 0;
-    return a >= MIN || n(o.collect_amount) === 0 ? a : 0;
+    return a >= MIN || (n(o.collect_amount) === 0 && !card(o)) ? a : 0;
   }
   function mine(o) { return !!(o && o.id != null && !o.is_deleted && o.status !== 'returned' && (!o.created_at || String(o.created_at) >= g.GMTPrepaid.START) && !(o.invoice_id || o.invoice_number || o.linked_invoice_id) && !(g.isBranchTransferOrder && g.isBranchTransferOrder(o))); }
   function say(t, k) { try { (g.showToast || function () {})(t, k || 'ok'); } catch (_) {} }

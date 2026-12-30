@@ -1189,9 +1189,11 @@ async function insertOrderToSupabase(orderData) {
             price:           parseFloat(orderData.price) || 0,
             status:          'pending',
             branch:          orderData.branch || 'المتجر الإلكتروني',
+            ...(orderData.card ? { collect_amount: orderData.collect } : {}),   // (ADMIN-Y15) اللي اندفع من البطاقة ما بينتحصّل عند الاستلام
             shipping_company:orderData.shipping_company || '',
             notes:           (orderData.notes || '') + (orderData.coupon ? ((orderData.notes ? '\n' : '') + (/^W-/.test(orderData.coupon.code || '') ? '🎁 هديّة الترحيب ' : '🎟️ كوبون ') + orderData.coupon.code + ' − ' + orderData.coupon.discount + '$') : '')
                              + (orderData.tier ? (((orderData.notes || orderData.coupon) ? '\n' : '') + '🪜 خصم الدرجات (فوق ' + orderData.tier.min + '$) − ' + orderData.tier.off + '$') : '')
+                             + (orderData.card ? '\n💳 مدفوع من بطاقة الرصيد ••••' + orderData.card.last + ': $' + orderData.card.amt.toFixed(2) : '')
                              + (orderData.useVoucher ? '\n🎫 طلب استعمال رصيد القسيمة — يراجعه الموظّف' : ''),   // (seq B1298 · B1325) الكوبون/الدرجة بيبيّنوا للموظّف بالأوردر
             items_json:      JSON.stringify(itemsForJson),
         };
@@ -2019,6 +2021,7 @@ function renderCartItems() {
     const couponDisc = _od.disc;
     DELIVERY_FEE = storeOrderFee(Math.max(0, total - couponDisc));
     const totalWithDelivery = Math.max(0, total - couponDisc) + DELIVERY_FEE;
+    try { window.GMTStoreCard && GMTStoreCard.paint(totalWithDelivery - DELIVERY_FEE); } catch (_) {}   // (ADMIN-Y15)
     try { const _dv = document.querySelector('#cart-delivery-display .font-medium'); if (_dv) _dv.textContent = sm(DELIVERY_FEE); } catch (_) {}
     try { _storeTierBar(); } catch (_) {}
     const summaryWrap = document.getElementById('cart-summary-wrap');
@@ -2119,7 +2122,7 @@ function _orderPending(phone) {
     try { const x = JSON.parse(localStorage.getItem(_OP_LS) || 'null'); if (x && x.sig === sig && Date.now() - x.at < 2 * 36e5) return x; } catch (_) {}
     const n = { sig, id: 'ORD-' + Date.now(), at: Date.now(), cp: '' }; _orderPendingSave(n); return n;
 }
-function _orderPendingSave(x) { try { x ? localStorage.setItem(_OP_LS, JSON.stringify(x)) : localStorage.removeItem(_OP_LS); } catch (_) {} }
+function _orderPendingSave(x) { if (!x && window.GMTStoreCard) GMTStoreCard.done(); try { x ? localStorage.setItem(_OP_LS, JSON.stringify(x)) : localStorage.removeItem(_OP_LS); } catch (_) {} }
 /* الزبون حدّث الصفحة أو سكّرها والطلب عم ينبعت: الإرسال بينقطع ⇒ نسخة بصندوق الصادر، والسلّة بتضلّ — إذا أكّد مرّة تانية بيروح نفس الرقم */
 let _pageLeaving = false; ['pagehide', 'beforeunload'].forEach(e => window.addEventListener(e, () => { _pageLeaving = true; setTimeout(() => { _pageLeaving = false; }, 3000); })); window.addEventListener('pageshow', () => { _pageLeaving = false; });
 let _orderSubmitting = false;   // 🔒 (2026-08-26) قفل إعادة الدخول — يمنع الطلب المزدوج من الضغط المكرّر
@@ -2177,7 +2180,12 @@ async function submitOrder(name, phone, address, notes, payment) {
         if (item.selectedVariants?.length) { const vs=item.selectedVariants.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', '); if(vs) line+=` (${vs})`; }
         return line;
     }).join(' + ');
-    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',shipping_company:_shipCo(address),notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo,useVoucher:!!document.getElementById('store-use-voucher')?.checked};
+    /* (ADMIN-Y15 · seq 3156) البطاقة على هالجهاز ⇒ بتنخصم هلّق من ثمن البضاعة (بلا التوصيل)، قبل ما ينبعت الطلب · ما مشي الخصم ⇒ ولا طلب */
+    if (_btnLabel && window.GMTStoreCard && GMTStoreCard.saved()) _btnLabel.textContent = 'جارٍ الدفع من البطاقة…';
+    const _card = window.GMTStoreCard ? await GMTStoreCard.charge(orderId, total - DELIVERY_FEE) : null;
+    if (_card && _card.stop) { renderCartItems(); showToast(_card.stop, 'error'); return; }
+    const _due = _card ? Math.round((total - _card.amt) * 100) / 100 : total;   // الباقي على الزبون
+    const orderData = {id:orderId,name,phone,address,product:productLines,price:total.toFixed(2),subtotal:subtotal.toFixed(2),delivery:DELIVERY_FEE.toFixed(2),branch:'المتجر الإلكتروني',shipping_company:_shipCo(address),notes:notes||'',status:'pending',payment,items:[...store.cart],coupon:couponInfo,tier:tierInfo,useVoucher:!!document.getElementById('store-use-voucher')?.checked && !(window.GMTStoreCard && GMTStoreCard.saved()),card:_card,collect:_due};
     /* (17 ت1) ما يكتبه الزبون يُهرَّب قبل وضعه في رسالة HTML — كان يستطيع حقن رابطٍ في قناة الطلبات */
     const _e = (window.GMTUtil && GMTUtil.esc) ? GMTUtil.esc : (x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     let msg = `🛍️ <b>طلب جديد! ${_e(orderId)}</b>\n👤 ${_e(name)}\n📱 ${_e(phone)}\n📍 ${_e(address)}\n━━━━━━━━\n`;
@@ -2185,14 +2193,17 @@ async function submitOrder(name, phone, address, notes, payment) {
     store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';msg+=`• ${_e(i.name + _pkgText(i))}${vs?` [${_e(vs)}]`:''}${_cartState(i)==='order'?' (بالطلب)':''} x${i.qty} — ${parseFloat(i.price).toFixed(2)} ${CONFIG.CURRENCY}\n`;});
     if(couponInfo) msg+=`━━━━━━━━\n🎟️ كوبون: ${_e(couponInfo.code)} — خصم ${couponInfo.discount} ${CONFIG.CURRENCY}\n`;
     if(tierInfo) msg+=`━━━━━━━━\n🪜 خصم الدرجات (فوق ${tierInfo.min} ${CONFIG.CURRENCY}) — ${tierInfo.off} ${CONFIG.CURRENCY}\n`;
-    msg += `━━━━━━━━\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 <b>الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}</b>\n💳 ${payment==='cod'?'عند الاستلام':payment==='whatsapp'?'واتساب':'شام كاش'}`;
+    msg += `━━━━━━━━\n🚚 التوصيل: ${DELIVERY_FEE.toFixed(2)} ${CONFIG.CURRENCY}\n💰 <b>الإجمالي: ${total.toFixed(2)} ${CONFIG.CURRENCY}</b>${_card ? `\n💳 من بطاقة الرصيد ••••${_card.last}: ${_card.amt.toFixed(2)} ${CONFIG.CURRENCY}\n🧾 <b>الباقي للتحصيل: ${_due.toFixed(2)} ${CONFIG.CURRENCY}</b>` : ''}\n💳 ${payment==='cod'?'عند الاستلام':payment==='whatsapp'?'واتساب':'شام كاش'}`;
     if(notes) msg+=`\n📝 ${_e(notes)}`;
     const _syp = sypOrder(couponDisc, DELIVERY_FEE), _mt = v => v.toLocaleString('en-US') + ' S.P';
     const _feeT = _syp ? _mt(_syp.delivery) : DELIVERY_FEE.toFixed(2) + ' ' + CONFIG.CURRENCY, _totT = _syp ? _mt(_syp.total) : total.toFixed(2) + ' ' + CONFIG.CURRENCY;
+    const _dueT = _syp ? _mt(Math.round(_syp.total * (total > 0 ? _due / total : 0))) : _due.toFixed(2) + ' ' + CONFIG.CURRENCY;
+    const _cardT = _card ? `💳 دُفع من بطاقة الرصيد: ${_card.amt.toFixed(2)} ${CONFIG.CURRENCY}\n🧾 الباقي: ${_dueT}` : '';
+    const _invNotes = [_cardT.replace('\n', ' — ').replace(/[💳🧾] /gu, ''), notes].filter(Boolean).join('\n');
     const _waText = (how) => {
         let t=`مرحباً، ${how} للطلب التالي:\n\nرقم الطلب: ${orderId}\nالاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${address}\n\nالمنتجات:\n`;
         store.cart.forEach(i=>{const vs=i.selectedVariants?.map(v=>(v.name||v.value||'')+(v.barcode?' ‹'+v.barcode+'›':'')).filter(Boolean).join(', ')||'';t+=`- ${i.name}${_pkgText(i)}${vs?` (${vs})`:''}${_cartState(i)==='order'?' (بالطلب)':''} (الكمية: ${i.qty}) — ${_syp ? _mt(sypBase(parseFloat(i.price), i.inv_id || i.id) * i.qty) : (parseFloat(i.price)*i.qty).toFixed(2) + ' ' + CONFIG.CURRENCY}\n`;});
-        t+=`\n🚚 التوصيل: ${_feeT}\n💰 الإجمالي: ${_totT}\n\nملاحظات: ${notes||'لا يوجد'}`;
+        t+=`\n🚚 التوصيل: ${_feeT}\n💰 الإجمالي: ${_totT}${_card ? '\n' + _cardT : ''}\n\nملاحظات: ${notes||'لا يوجد'}`;
         return t;
     };
     if(payment==='cod') {
@@ -2214,7 +2225,7 @@ async function submitOrder(name, phone, address, notes, payment) {
             store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
             showToast('تمّ حفظ طلبك ✓ — أكّده برسالة واتساب','success');
             setTimeout(()=>GMTOpenExt(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`),900);
-            setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total,syp:_syp}),1400);
+            setTimeout(()=>showInvoice({orderId,name,phone,address,notes:_invNotes,payment,items:cartSnapshot,subtotal,total,syp:_syp}),1400);
             return;
         }
         if (supaRes === 'fail') _orderOutboxPush(orderData, msg, tgOk);   /* وصل الاحتياط بس ⇐ لازم يدخل النظام كمان لمّا ترجع القاعدة */
@@ -2224,8 +2235,8 @@ async function submitOrder(name, phone, address, notes, payment) {
         store.cart=[]; _orderPendingSave(null); _storeUsedSaved(); _storeCoupon=null; updateCartBadge(); closeModal('cart-modal');
         showToast((supaRes==='ok'||supaRes==='dup') ? 'تم إرسال طلبك بنجاح! ✓' : 'تم استلام طلبك ✓','success');
         // Show invoice for COD
-        const waConfirm='مرحباً، أؤكّد طلبي رقم '+orderId+' باسم '+name+'، والإجمالي '+_totT+'.';
-        setTimeout(()=>showInvoice({orderId,name,phone,address,notes,payment,items:cartSnapshot,subtotal,total,syp:_syp,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
+        const waConfirm='مرحباً، أؤكّد طلبي رقم '+orderId+' باسم '+name+'، والإجمالي '+_totT+(_card?'، دُفع منه '+_card.amt.toFixed(2)+' '+CONFIG.CURRENCY+' من بطاقة الرصيد، والباقي '+_dueT:'')+'.';
+        setTimeout(()=>showInvoice({orderId,name,phone,address,notes:_invNotes,payment,items:cartSnapshot,subtotal,total,syp:_syp,waConfirm:/لا يتوفّر واتساب على رقم/.test(notes||'')?'':waConfirm}),600);
     } else {
         // واتساب/شام كاش: رسالة واتساب هي القناة الفعلية للتاجر، فلا يضيع الطلب حتى لو تعذّر حفظه بالقاعدة.
         const [tgOk, supaRes] = await Promise.all([_within(sendTG(msg), 3000, false), _within(insertOrderToSupabase(orderData), window.__ORDER_MS, 'fail')]);
@@ -5127,6 +5138,7 @@ window.gmtNoResultHelp=function(box,q){
 </script>
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
 <script>window.GMT_STORE_VERIFY_ON=false;/* (STO-F31e) «تحقّق من رقمك عبر تيليغرام» — المكان الوحيد للتشغيل؛ يبقى false لحدّ ما ينضبط البوت على الخادم */</script>
+<script src="gmt-store-card.js?v=20261229y15"></script>   <!-- (seq 3156 · ADMIN-Y15) «بطاقتي»: الرصيد والدفع من البطاقة -->
 <script src="gmt-store-onboard.js?v=20261215b2457"></script>   <!-- (seq B1298 · TASK-B0613) «أهلاً فيك»: إشعارات + تثبيت بكبسة + هديّة الترحيب -->
 <script src="gmt-store-info.js?v=20261215b2074"></script>   <!-- (seq A1727 · STO-F61) «التوصيل والكفالة والتواصل» -->
 <script src="gmt-store-ref.js?v=20261220a1"></script>   <!-- (seq B1326 · STO-D04/D06) «رشّح لصديق» -->
