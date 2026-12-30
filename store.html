@@ -23,10 +23,10 @@ window.GMT_PUBLIC = 1;</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- (STO-F113) الوصل مع القاعدتين بيبلّش مع أوّل سطر، مو بعد تنزيل السكربتات --><link rel="preconnect" href="https://ysawzwtmodkqqbqoiojj.supabase.co" crossorigin><link rel="preconnect" href="https://tupldwylzrkjzqtaiscv.supabase.co" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261003"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261003"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261003">
+    <!-- (STO-F114) الخطّ والأيقونات بينزلوا بلا ما يوقّفوا ظهور الصفحة (media=print لحدّ ما يوصلوا) -->
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261003" media="print" onload="this.media='all'"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261003" media="print" onload="this.media='all'"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261003" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="lib/tailwind.css?v=20261007z5">
-    <script src="lib/supabase.min.js?v=20261003"></script>
     <!-- (2026-08-26) أُزيل tailwind.config: كان بقيّة من CDN المحذوف ويرمي ReferenceError يوقف كل السكربتات بعده. الألوان صارت مبنيّة داخل lib/tailwind.css -->
     <style>
         .hide-scrollbar::-webkit-scrollbar { display: none; }
@@ -817,7 +817,27 @@ function _renderPartCode(name, specs){
 }
 function escHtml(s){ /* (٨ ث) نسخةٌ واحدة: GMTUtil.esc في gmt-core.js */ return GMTUtil.esc(s); }
 
-const _sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+/* (STO-F114) المتجر بيستعمل ٥ طلبات بسيطة من القاعدة ⇐ هالقطعة الصغيرة بدل مكتبة ٥٥ ك.ب كانت توقّف أوّل ظهور للصفحة. نفس العناوين ونفس شكل الجواب { data, error } */
+const _sb = (function (base, key) {
+    const run = async (t, S) => {
+        const H = { apikey: key, Authorization: 'Bearer ' + key }; if (S.one) H.Accept = 'application/vnd.pgrst.object+json';
+        if (S.body) { H['Content-Type'] = 'application/json'; H.Prefer = 'return=minimal'; }
+        try {
+            const r = await fetch(base + '/rest/v1/' + t + (S.q.length ? '?' + S.q.join('&') : ''), { method: S.body ? 'POST' : 'GET', headers: H, body: S.body, signal: S.sg });
+            const x = await r.text(); let d = null; try { d = x ? JSON.parse(x) : null; } catch (_) { if (r.ok) return { data: null, error: { message: 'جواب مو مفهوم من القاعدة', code: '' }, status: r.status }; }
+            return r.ok ? { data: d, error: null, status: r.status } : { data: null, error: Object.assign({ message: 'HTTP ' + r.status, code: '' }, d && typeof d === 'object' ? d : {}), status: r.status };
+        } catch (e) { return { data: null, error: { message: (e && e.name ? e.name + ': ' : '') + ((e && e.message) || e), code: '' }, status: 0 }; }
+    };
+    return { from(t) {
+        const S = { q: [] }, Q = {
+            select(c) { S.q.push('select=' + encodeURIComponent(String(c || '*').replace(/\s/g, '')).replace(/%2C/g, ',').replace(/%2A|\*/g, '*')); return Q; },
+            eq(k, v) { S.q.push(k + '=eq.' + encodeURIComponent(v)); return Q; },
+            order(k, o) { S.q.push('order=' + k + (o && o.ascending === false ? '.desc' : '.asc')); return Q; },
+            single() { S.one = 1; return Q; }, abortSignal(g) { S.sg = g; return Q; }, insert(rows) { S.body = JSON.stringify(rows); return Q; },
+            then(ok, no) { return run(t, S).then(ok, no); }
+        }; return Q;
+    } };
+})(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 
 // ═══ الكوبونات بالمتجر (2026-07-17) ═══
 // الزبون يطبّق كوبونه فوراً؛ عند تحويل الأوردر لفاتورة كاشير ينتقل الكوبون معه ويُختم هناك.
