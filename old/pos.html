@@ -1696,6 +1696,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
           </div>
           <button class="hdr-more-item pos-home-go" id="pos-home-btn" onclick="closeHdrMoreMenu();openBranchPage('home')" data-hint="صفحتك: كم معك بالصندوق · كم سلّمت · كم ربحك · أوردراتك المعلّقة · كلّ أدواتك."><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg> صفحتي</button>
 <div class="hdr-more-sec">البيع</div>
+          <button class="hdr-more-item" id="pos-repair-in" onclick="closeHdrMoreMenu();posRepairIn()" data-hint="زبون جاب جهاز للصيانة: سجّله، واطبع له إيصال استلام، وورقة تنحطّ عالجهاز."><i data-icon="wrench" data-icon-size="16"></i> استلام صيانة</button>
           <button class="hdr-more-item" onclick="closeHdrMoreMenu();openGuaranteeSystem()" title="إنشاء كفالة" >
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>إنشاء كفالة</span>
@@ -8562,6 +8563,16 @@ return GMTCustody.openPanel();
 var sc = document.createElement('script');
 sc.src = "old/gmt-custody.js?v=20261215b2478";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
+document.head.appendChild(sc);
+};
+window.posRepairIn = function () {
+var go = function () { return GMTRepairs.intake({ branch: (branch && branch.name) || '', by: (currentUser && (currentUser.acting_admin_name || currentUser.display_name || currentUser.username)) || '', list: true }); };
+if (window.GMTRepairs)
+return go();
+var sc = document.createElement('script');
+sc.src = 'gmt-repairs.js?v=20261215b2509';
+sc.onload = go;
+sc.onerror = function () { return showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
 };
 window.posFillCustodySale = function () {
