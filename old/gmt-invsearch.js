@@ -38,7 +38,7 @@ function prodCard(id) {
 if (g.GMTProdCard)
 return g.GMTProdCard.open(id);
 var s = doc.createElement('script');
-s.src = 'gmt-prodcard.js?v=20261215b2537';
+s.src = 'gmt-prodcard.js?v=20261215b2607';
 s.onload = function () { if (g.GMTProdCard)
 g.GMTProdCard.open(id); };
 doc.head.appendChild(s);
