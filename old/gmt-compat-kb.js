@@ -26,9 +26,11 @@ M.clear();
 r = f(k);
 M.set(k, r);
 } return r; }; }
-var fixCodes = once(fixCodes_), codesOfM = once(codesOf_);
+var fixCodesM = once(fixCodes_), codesOfM = once(codesOf_);
+function fixCodes(t) { return fixCodesM(t); }
+function kindOf(t) { return kindOfM(t); }
 function codesOf(t) { return codesOfM(t).slice(); }
-var kindOf = once(function (t) {
+var kindOfM = once(function (t) {
 t = fixCodes(t);
 if (/تريغر|تريجر|ترغر|trigger|transmitter/i.test(t))
 return 'trigger';

@@ -42,7 +42,8 @@ M.clear();
 r = f(k);
 M.set(k, r);
 } return r; }; }
-var codeTokens = once(function (t) {
+function codeTokens(t) { return codeTokensM(t); }
+var codeTokensM = once(function (t) {
 var w = AR(t).replace(/[^a-z0-9ء-ي]+/g, ' ').trim().split(' ').filter(Boolean), out = {};
 for (var i = 0; i < w.length; i++) {
 out[w[i]] = 1;

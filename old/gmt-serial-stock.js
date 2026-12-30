@@ -4,7 +4,7 @@ if (g.GMTSerialStock)
 return;
 var doc = g.document, TRANSIT = { germany: 1, china: 1 };
 var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];
-var DEPS = [['GMTSerial', "old/gmt-serial.js?v=20261215b2647"], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b2737'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', "old/gmt-ask.js?v=20261215b2469"]];
+var DEPS = [['GMTSerial', "old/gmt-serial.js?v=20261215b2647"], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b2747'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', "old/gmt-ask.js?v=20261215b2469"]];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function say(t, k) { var f = g.toast || g.showToast; if (f)
 return f(t, k || 'ok'); try {
