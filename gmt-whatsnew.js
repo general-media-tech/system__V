@@ -34,6 +34,10 @@
      v (رقم الدفعة) · t (العنوان) · d (شو صار) · w (ليش — العطل الذي أُصلح)
      pages (الصفحات المعنيّة · فارغة = الكلّ) · tag (نوع البند) */
   var NEWS = [
+    /* دفعة gmt-v20261215b2497 (الجلسة G) */
+    { v: 1496, tag: 'إصلاح', at: '2026-12-30T00:10:28Z', t: 'شاشة الإدارة ما عادت تتحرّك يمين وشمال', pages: ['admin_pos.html'],
+      d: '• على الكمبيوتر كانت الصفحة أعرض من الشاشة بشوي بسبب نقطة «جديد» الحمرا، وانحلّت بكلّ الصفحات',
+      w: 'seq 3160 · 3162' },
     /* دفعة gmt-v20261215b2492 (الجلسة B) */
     { v: 1495, tag: 'جديد', at: '2026-12-30T00:05:07Z', t: 'قل للعقل «عند مين»', pages: ['home.html'],
       d: '• اكتب «هولدر عند فلان» أو «عطيت فلان الكاميرا إعارة»\n• بتفتح فاتورة التسليم بالاسم والنوع معبّايين، بتختار المنتج وبتكبس سلّم\n• ما بيتحرّك شي قبل ما تسلّم (للإدارة)',
@@ -3026,10 +3030,11 @@
       '.gwn-dot{position:absolute;top:5px;inset-inline-end:5px;width:10px;height:10px;border-radius:50%;background:#D5001C;' +
         'box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:3}' +
       '.gwn-dot.gwn-inl{position:relative;top:auto;inset-inline-end:auto;display:inline-block;flex:0 0 auto}' +
-      '.gwn-dot.gwn-pulse:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #D5001C;animation:gwnP 1.4s ease-out infinite}' +
+      /* (seq 3160) الحلقة ظلّ مو تكبير: التكبير على حافّة الشاشة كان يوسّع الصفحة كم بكسل وتصير تتحرّك يمين وشمال */
+      '.gwn-dot.gwn-pulse:after{content:"";position:absolute;inset:0;border-radius:50%;animation:gwnP 1.4s ease-out infinite}' +
       '.gwn-target{outline:2px solid #D5001C!important;outline-offset:2px;border-radius:10px}' +
       '.gwn-flash{animation:gwnF 1s ease-in-out 3}' +
-      '@keyframes gwnP{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}' +
+      '@keyframes gwnP{0%{box-shadow:0 0 0 1px rgba(213,0,28,.9)}100%{box-shadow:0 0 0 10px rgba(213,0,28,0)}}' +
       '@keyframes gwnF{50%{box-shadow:0 0 0 6px rgba(213,0,28,.35)}}' +
       '@media (prefers-reduced-motion:reduce){.gwn-dot.gwn-pulse:after,.gwn-flash{animation:none}}' +
       '.gwn-btn{border:0;border-radius:10px;padding:6px 12px;min-height:34px;font-family:inherit;font-weight:900;font-size:12px;cursor:pointer;line-height:1.3}' +
