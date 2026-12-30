@@ -3,11 +3,11 @@ const H = require('./h.js');
 let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
 (async () => {
   await H.seed();
-  await H.call('/rest/v1/products', ['R-1', 'R-2', 'R-3', 'R-4', 'R-5', 'R-6', 'R-7'].map((b, i) => ({ name: 'قطعة ' + b, barcode: b, price: 50, haleb: i === 3 ? null : 10, china: 5 })));
+  await H.call('/rest/v1/products', ['R-1', 'R-2', 'R-3', 'R-4', 'R-5', 'R-6', 'R-7', 'R-8'].map((b, i) => ({ name: 'قطعة ' + b, barcode: b, price: 50, haleb: i === 3 ? null : 10, china: 5 })));
   const all = async () => (await H.call('/__dump', undefined, 'GET')); const D = await all(); const P = b => D.products.find(x => x.barcode === b);
-  await H.call('/rest/v1/import_log', ['R-1', 'R-2', 'R-3', 'R-4', 'R-5', 'R-6', 'R-7'].map(b => ({ inv_number: 'CN-' + b, inv_type: 'china', status: 'transit', source_branch: 'china', dest_branch: 'haleb', transfer_moved: {}, items_snapshot: [{ id: P(b).id, name: 'قطعة ' + b, barcode: b, qty: 3, unit_price: 10 }], created_at: '2026-12-20T00:00:00Z' })));
+  await H.call('/rest/v1/import_log', ['R-1', 'R-2', 'R-3', 'R-4', 'R-5', 'R-6', 'R-7', 'R-8'].map(b => ({ inv_number: 'CN-' + b, inv_type: 'china', status: 'transit', source_branch: 'china', dest_branch: 'haleb', transfer_moved: {}, items_snapshot: [{ id: P(b).id, name: 'قطعة ' + b, barcode: b, qty: 3, unit_price: 10 }], created_at: '2026-12-20T00:00:00Z' })));
   const { browser, pg } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1200, mobile: false, wait: 5000 });
-  await pg.waitForFunction(() => typeof executeArrival === 'function' && Array.isArray(ships) && ships.length >= 7, null, { timeout: 15000 });
+  await pg.waitForFunction(() => typeof executeArrival === 'function' && Array.isArray(ships) && ships.length >= 8, null, { timeout: 15000 });
   const run = (b, mode) => pg.evaluate(async ([pid, inv, mode]) => {
     const F = window.fetch; let n = 0; window.__msg = []; const T = window.toast; window.toast = (m, k) => { window.__msg.push(String(m)); return T && T(m, k); };
     window.fetch = async function (u, o) { const mine = o && o.method === 'PATCH' && /\/products\?id=eq\./.test(String(u)) && /haleb/.test(String(o.body || ''));
@@ -41,5 +41,14 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
   await H.call('/rest/v1/products?id=eq.' + P('R-6').id, { barcode: 'R-6-NEW' }, 'PATCH'); g = await go('R-6', 'open'); const n2 = (await all()).products.length;
   ok(n2 === n0 && g.ov, 'باركود المنتج تغيّر بعد الفاتورة ⇒ نفس المنتج، بلا نسخة مكرّرة (' + n0 + '→' + n2 + ') ' + g.al.slice(0, 80));
   ok(await pg.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('gmt_arr_pend_'))), 'ما ضلّ شي معلّق بالجهاز');
+  // (PUR-F108) جهازين كبسوا بنفس اللحظة
+  await H.call('/__opts', { unique_cols: { gmt_settings: ['key'] } });   // كالقاعدة: gmt_settings_pkey
+  const two = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 1200, mobile: false, wait: 5000 });
+  await two.pg.waitForFunction(() => typeof executeArrival === 'function' && Array.isArray(ships) && ships.length >= 8, null, { timeout: 15000 });
+  const hit = p => p.evaluate(async pid => { window.__al = []; window.alert = m => window.__al.push(String(m)); await executeArrival(ships.find(x => x.inv_number === 'CN-R-8'), 'china', [{ pid: String(pid), mv: 3, dest: 'haleb' }], {}); return window.__al.join('|'); }, P('R-8').id);
+  const both = await Promise.all([hit(pg), hit(two.pg)]); r = await q('R-8');
+  ok(r.q === 13 && r.rc === 3 && both.filter(x => /جهاز تاني/.test(x)).length === 1, 'جهازين بنفس اللحظة ⇒ 13 مو 16، وواحد بس مرّ ' + JSON.stringify(r) + ' ' + both.map(x => x.slice(0, 40)));
+  const lk = (await all()).gmt_settings.filter(x => /^arr_lock:/.test(x.key)); ok(lk.length && lk.every(x => x.value === '|0'), 'القفل انفكّ بعد كلّ ترحيل');
+  await two.browser.close(); await H.call('/__opts', { unique_cols: {} });
   await browser.close(); console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -179,7 +179,7 @@
   var NUMW = { 'عشره': 10, 'عشرين': 20, 'تلاتين': 30, 'ثلاثين': 30, 'اربعين': 40, 'خمسين': 50, 'ستين': 60, 'سبعين': 70, 'تمانين': 80, 'ثمانين': 80, 'تسعين': 90, 'ميه': 100, 'مايه': 100, 'ميتين': 200 };
   function needText(s) {
     var W = Object.keys(NUMW).join('|');
-    return normAr(s).replace(new RegExp('(^|\\s)((?:ب|بـ)\\s*|(?:بحدود|حوالي|تقريبا|ميزانيه|ميزانيتو|ميزانيتها|تحت|اقل من|لحد|بسعر)\\s+)(?:ال)?(' + W + ')(?=\\s|$)', 'g'), function (m, a, b, w) { return a + b + NUMW[w]; })
+    return normAr(s).replace(/(^|\s)((?:ال)?)(?:ترايبوت|تريبود|ترايبوط|ترابيود)(?=\s|$|[؟?،,])/g, '$1$2ترايبود').replace(new RegExp('(^|\\s)((?:ب|بـ)\\s*|(?:بحدود|حوالي|تقريبا|ميزانيه|ميزانيتو|ميزانيتها|تحت|اقل من|لحد|بسعر)\\s+)(?:ال)?(' + W + ')(?=\\s|$)', 'g'), function (m, a, b, w) { return a + b + NUMW[w]; })
       .replace(new RegExp('(^|\\s)(' + W + ')(?=\\s*(?:\\$|دولار|دولر))', 'g'), function (m, a, w) { return a + NUMW[w]; });
   }
   function parseNeed(qs) {
@@ -507,6 +507,38 @@
     try { var MN = await loadMoney(), want = MN && MN.intent(normAr(qn)); return want ? await MN.answer(want, qn, moneyIO(), h, normAr) : null; }
     catch (e1) { try { console.warn('[GMTBrain] money', e1); } catch (_) {} return /صندوق|دين|ديون/.test(qn) ? '⚠️ ما قدرت أحسبها من المحاسبة هلّق — افتح <a href="admin_pos.html">لوحة الإدارة</a>.' : null; }
   }
+  /* (6ت · سجلّ العقل 67) «اعطيني ربطه من المتجر» · «رابط 3160 tripod بالمتجر» ⇒ رابط المنتج المنشور، من الجرد بلا ذكاء */
+  var LINKW = /^(?:و|ب|لل?)?(?:ال)?(?:اعطيني|عطيني|اعطني|ابعتلي|ابعت|ابعتيلي|ارسل|ارسلي|بدي|بدنا|هات|هاتلي|شو|وين|في|رابط|رابطه|رابطها|رابطو|ربطه|ربطها|ربطو|لينك|لينكه|لينكها|من|متجر|المتجر|موقع|الموقع|ستور|تبع|تبعه|تبعها|تبعو|الخاص|على|علي|ع|لو|سمحت|رجاء|للزبون|زبون|لزبون|منتج|عقل|يا|طيب|هلق|كمان|ياه|الي|لي)$/;
+  function linkIntent(qn) {
+    var n = normAr(String(qn || '')).replace(/[؟?.،,!]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (n.length > 120) return null;
+    var noun = /(?:^|\s)(?:ال)?(?:رابط|لينك)(?:ه|ها|و)?(?=\s|$)/.test(n), pron = /(?:^|\s)(?:رابط|ربط|لينك)(?:ه|ها|و)(?=\s|$)/.test(n);
+    if (!noun && !pron) return null;
+    if (!/متجر|موقع|ستور/.test(n) && !pron) return null;
+    if (/اربط|ربطت|يربط|تربط|مشارك|صفح|اداره|ادمن|قناه|قناة|تيلي|واتس|كروب|مجموعه|تتبع|استبيان|دفع/.test(n)) return null;
+    return { term: n.split(' ').filter(function (w) { return !LINKW.test(w); }).join(' ') };
+  }
+  async function linkFirst(qn) {
+    var w = linkIntent(qn); if (!w) return null;
+    var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest');
+    var L = await q('MAIN', 'products?select=id,name,price,store_url,group_name,category,brand,alt_names&limit=3000');
+    if (!S || !Array.isArray(L)) return null;
+    var find = function (t) { return t && t.length > 1 ? S.search(t, L, 3) || [] : []; };
+    var found = find(w.term);
+    if (!w.term) for (var i = HIST.length - 1; i >= 0 && !found.length && i >= HIST.length - 4; i--) {
+      var x = HIST[i]; if (linkIntent(x.q)) continue;
+      found = find((x.slots && x.slots.product) || '') ; if (!found.length) found = find(normQ(x.q));
+    }
+    if (!found.length) {
+      if (w.term) return '🔗 ما لقيت منتج باسم «' + h(w.term) + '» — اكتب اسمه أوضح.';
+      return '🔗 المتجر: <a href="store.html" style="font-weight:900">افتحه</a> · لرابط منتج معيّن اكتب اسمه.';
+    }
+    return found.slice(0, 3).map(function (p) {
+      var u = String(p.store_url || '').trim();
+      return '🔗 <b>' + h(p.name) + '</b>' + (Number(p.price) > 0 ? ' — ' + Number(p.price) + '$' : '') + '<br>' +
+        (/^https?:\/\//.test(u) ? '<a href="' + h(u) + '" target="_blank" rel="noopener" dir="ltr" style="word-break:break-all">' + h(u) + '</a>' : 'مو منشور بالمتجر.');
+    }).join('<br>');
+  }
   function noCost(x) {
     if (Array.isArray(x)) return x.map(noCost);
     if (!x || typeof x !== 'object') return x;
@@ -584,7 +616,7 @@
   function isAdvise(qs) {
     if (/ضمان|كفال/.test(qs)) return false;
     var t = needText(String(qs || ''));
-    if (/رشح|اقترح|زبون(?:ه)? (?:عم )?(?:بيدور|يدور|عم|طالب|محتاج)|بدو|بدي|بدها|بدهم|(?:^|\s)بده(?=\s|$)|حابب|حابه|محتاج|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|mm|ملم|ميجا|ma?h\b|بطاريه|عدسه|اضاءه|اضائه|حامل|مايك|ترايبود/i.test(t)) return true;
+    if (/رشح|اقترح|زبون(?:ه)? (?:عم )?(?:بيدور|يدور|عم|طالب|محتاج|سالتني|سالني|سالتنا|سالنا|بيسال|عم تسال)|(?:^|\s)(?:سالتني|سالني) (?:ال)?زبون|بدو|بدي|بدها|بدهم|(?:^|\s)بده(?=\s|$)|حابب|حابه|محتاج|شو عندنا|شو في عندي|شو الخيارات|بديل|مناسب|ميزاني|وات|واط|w\b|انش|mm|ملم|ميجا|ma?h\b|بطاريه|عدسه|اضاءه|اضائه|حامل|مايك|ترايبود/i.test(t)) return true;
     /* صنف + سعر («ضو ب 20$») = طلب ترشيح حتى بلا فعل */
     return CATS.some(function (c) { return c[0].test(t); }) && !!parseNeed(qs).budget;
   }
@@ -1305,7 +1337,7 @@ var _gmtM_SH_D04m_1 = GMTModal.open({ bare: true, dismissible: false });
   ];
   function todayIso() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); }
   /* نيّة «سؤال مخزون» — دالّة نقيّة (تُختبَر ببنك الأسئلة t:'intent') */
-  function normQ(question) { return String(question || '').replace(/^\s*(طيب|طيّب|طب|يعني|هلق|هلأ|اوكي|أوكي|ok|okay|يا)\s*[.،,:!؟?\-]*\s*(?=\S)/i, ''); }
+  function normQ(question) { return String(question || '').replace(/(^|\s)(ال)?(?:ترايبوت|تريبود|ترايبوط|ترابيود)(?=\s|$|[؟?،,])/g, '$1$2ترايبود').replace(/^\s*(طيب|طيّب|طب|يعني|هلق|هلأ|اوكي|أوكي|ok|okay|يا)\s*[.،,:!؟?\-]*\s*(?=\S)/i, ''); }
   function stockIntent(qn) { qn = normQ(qn); return /^\s*(كم|قدي?ش)\s+(قطعة|قطعه|حبة|حبه|وحدة|وحده|عدد)\s.+(عنا|عندنا|عندي|عندك|موجود|متوفر)/.test(qn) || /(كم|قدي?ش|شو)\s*(باقي|بقي|في|موجود|عندي|عنا|عندنا|عندك|عندكن|عندكم|متوفر|متوفّر|ضايل|ضل|ضلّ)/.test(qn) || /^\s*مخزون\s+\S/.test(qn) || /(في عنا|في عندنا|عنا منه|عندنا منه)/.test(qn) || /^\s*(كم|قدي?ش)\s.+\s(عنا|عندنا|عندي|عندك|عندكم|باقي|موجود|متوفر|متوفّر)\s*[؟?]?\s*$/.test(qn); }
   /* (BRAIN-D01 · «توافقيات» · A: «ابدا») أسئلة التوافق: «شو بيركب على 250d؟» · «شو الهود المناسب لعدسة 85» · «هل بطارية LP-E17 بتركب على R100؟»
      ⇐ من عمود products.compat (٦٧٦ من ٦٩٢ منتج عندهم توافق) بلا ذكاء ولا رصيد */
@@ -2497,7 +2529,7 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
       try { var pq = await personQ(question); if (pq) { LAST_SRC = 'private'; return asHtml(pq); } } catch (_) {}
-      try { var bz = await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
+      try { var bz = await linkFirst(question) || await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
       if (sh && sh.strong) { LAST_SRC = 'shared'; return asHtml(sh.html); }
@@ -2988,7 +3020,7 @@ b.type = 'button';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _need: function (q) { var u = understand(q); return { advise: isAdvise(q), groups: u.groups, budget: u.need.budget }; }, _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _link: linkIntent, _need: function (q) { var u = understand(q); return { advise: isAdvise(q), groups: u.groups, budget: u.need.budget }; }, _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask, learned: learned, learn: learn, _canLearn: canLearn,
     configure: configure,

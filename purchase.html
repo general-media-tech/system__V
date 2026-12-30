@@ -5911,7 +5911,30 @@ async function _arrAdd(pid,dest,mv,p){
   }
   throw new Error('الكمّية عم تتغيّر من جهاز تاني — جرّب بعد شوي');
 }
+/* (PUR-F108) قفل لحظي للفاتورة: مفتاح واحد بالقاعدة، والقاعدة ما بتقبله مرّتين ⇐ جهازين بنفس الثانية واحد بس بيمرّ.
+   بيتجدّد كلّ دقيقتين والترحيل شغّال، وبينفكّ بالآخر؛ إذا انسكّرت الصفحة بالنصّ: نفس التبويب بيكمّل فوراً، وغيره بعد 6 دقايق. */
+async function _arrLock(id){
+  const key='arr_lock:'+id, url='/rest/v1/gmt_settings?key=eq.'+encodeURIComponent(key); let me=''; try{ me=sessionStorage.getItem('gmt_arr_me')||''; }catch(_){}
+  if(!me){ me=Date.now().toString(36)+Math.random().toString(36).slice(2,8); try{ sessionStorage.setItem('gmt_arr_me',me); }catch(_){} }
+  let cur=me+'|'+(Date.now()+360000);
+  const swap=async(old,nw)=>{ const r=await sb('PATCH',url+'&value=eq.'+encodeURIComponent(old),{value:nw,updated_at:new Date().toISOString()},{Prefer:'return=representation'}); return Array.isArray(r)&&r.length>0; };
+  const row=(await sb('GET',url+'&select=value'))[0];
+  if(!row){ try{ await sb('POST','/rest/v1/gmt_settings',{key,value:cur},{Prefer:'return=representation'}); }catch(e){ if(/duplicate|23505/i.test(e&&e.message)) return null; throw e; } }
+  else { const v=String(row.value||'').split('|'); if(v[0]!==me&&Number(v[1])>Date.now()) return null; if(!(await swap(row.value,cur))) return null; }
+  const iv=setInterval(()=>{ const n=me+'|'+(Date.now()+360000); swap(cur,n).then(ok=>{ if(ok) cur=n; }).catch(()=>{}); },120000);
+  return async()=>{ clearInterval(iv); try{ await swap(cur,'|0'); }catch(_){} };
+}
+let _arrBusy=false;
 async function executeArrival(s, src, plan, shown){
+  if(_arrBusy){ toast('⏳ في ترحيل شغّال هلّق — استنّى يخلص','err'); return; }
+  _arrBusy=true; let free=null;
+  try{
+    try{ free=await _arrLock(s.id); }catch(e){ alert(_arrNoRead(e)); return; }
+    if(!free){ alert('⛔ جهاز تاني عم يستلم هالفاتورة هلّق — ما انضاف شي من عندك. استنّى يخلص وافتح «وصلت» من جديد.'); return; }
+    return await _arrRun(s, src, plan, shown);
+  }finally{ _arrBusy=false; if(free) await free(); }
+}
+async function _arrRun(s, src, plan, shown){
   const _lines=(s.items_snapshot||[]).filter(it=>!_purNonStock(it)), items=_arrMerge(_lines);
   /* (PUR-F107) منعيد القراءة قبل الكتابة: جهاز تاني استلم من نفس الفاتورة والنافذة مفتوحة ⇐ منوقف قبل ما تنضاف مرّتين */
   let _f; try{ _f=await _arrFresh(s); }catch(e){ alert(_arrNoRead(e)); return; }
@@ -8407,13 +8430,13 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2933"></script>
+<script src="gmt-pwa.js?v=20261215b2942"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2933"></script>
+<script src="gmt-brain.js?v=20261215b2942"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2933"></script>
+<script src="gmt-whatsnew.js?v=20261215b2942"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
