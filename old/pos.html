@@ -1514,7 +1514,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-scan.js?v=20261215b2468" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b2537" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b2607" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b2121" defer></script>
   <script src="old/gmt-auth.js?v=20261215b2091"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1528,7 +1528,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
   <script src="old/gmt-cat.js?v=20261019a"></script>
   <script src="old/gmt-dist.js?v=20261215b391" defer></script>
   <script src="old/gmt-order-to-invoice.js?v=20261127b45"></script>
-      <script src="old/gmt-labels.js?v=20261215b2469"></script>
+      <script src="old/gmt-labels.js?v=20261215b2607"></script>
 <script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2479"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
@@ -4278,7 +4278,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2537"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2607"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6336,7 +6336,7 @@ var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ ma
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-receipt-print.js?v=20261215b2469';
+sc.src = 'gmt-receipt-print.js?v=20261215b2607';
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -6716,7 +6716,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2537";
+s.src = "old/gmt-invsearch.js?v=20261215b2607";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8565,7 +8565,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b2537";
+sc.src = "old/gmt-custody.js?v=20261215b2607";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -8574,7 +8574,7 @@ var go = function () { return GMTRepairs.intake({ branch: (branch && branch.name
 if (window.GMTRepairs)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-repairs.js?v=20261215b2549';
+sc.src = 'gmt-repairs.js?v=20261215b2607';
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -9115,7 +9115,7 @@ var go = function () { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
 if (window.GMTPhomemo)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-phomemo.js?v=20261215b2469';
+s.src = 'gmt-phomemo.js?v=20261215b2607';
 s.onload = go;
 s.onerror = function () { return showToast('تعذّر تحميل الطابعة', 'err'); };
 document.head.appendChild(s);
