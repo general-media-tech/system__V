@@ -49,6 +49,18 @@ const H = require('./h.js'); let bad = 0, n = 0; const ok = (c, m) => { n++; con
   ok(/لسّا ما اشتغل بالقاعدة/.test(await pg.innerText('#pane')), 'القاعدة مو مفعّلة ⇒ رسالة واضحة'); await pg.evaluate(() => GMTDeviceLookup.search('ABC12345')); await pg.waitForTimeout(900);
   ok((await pg.innerHTML('#units')) === '', 'والبحث العادي متل ما كان'); await o.browser.close();
 
+  // الأمانة والشحن: «برّا» لحدّ ما ترجع · والبيع بيبيّن شحن الأوردر المربوط بفاتورته
+  o = await open(P, H.ADMIN_INIT, 390, {}, true); pg = o.pg; let ref = '', shipQ = 0;
+  const J2 = v => ({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(v) });
+  await pg.context().route(/\/rest\/v1\/invoices\?select=inv_number,order_id/, x => { ref = decodeURIComponent(x.request().url()); shipQ++; return x.fulfill(J2([{ inv_number: 'S-9', order_id: 77 }])); });
+  await pg.context().route(/\/rest\/v1\/gmt_orders\?select=id,serial_code/, x => x.fulfill(J2([{ id: 77, serial_code: 'A<b>77', status: 'returned', shipping_company: 'القدموس', tracking_number: 'TRK5', shipped_at: '2026-12-05T12:00:00Z', returned_at: '2026-12-09T12:00:00Z' }])));
+  const E2 = [{ id: 1, ev: 'registered', to: 'in_stock', at: '2026-12-01T10:00:00Z' }, { id: 2, ev: 'custody_out', at: '2026-12-02T10:00:00Z', ref: 'CUS-0009' }]; let evs = E2;
+  await pg.context().route(/\/rpc\/gmt_unit$/, x => x.fulfill(J2({ admin: true, total: 1, units: [{ id: 9, code: 'U-000009', kind: 'stock', title: 'فلاش', serial: 'FL9', state: evs.length === 3 ? 'sold' : 'in_stock', place: 'haleb', events: evs }] })));
+  const hist = () => pg.evaluate(async () => { document.querySelectorAll('.zz').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'zz'; document.body.appendChild(d); await GMTUnits.mountHistory(d, 'U-000009'); return d.innerText; });
+  t = await hist(); ok(/برّا: CUS-0009/.test(t) && /طلع أمانة أو إعارة/.test(t) && !/بالمخزون/.test(t) && !shipQ, 'قطعة عند حدا ⇒ «برّا» مع رقم فاتورتها، وبلا طلبات شحن زايدة');
+  evs = E2.concat([{ id: 3, ev: 'sold', to: 'sold', at: '2026-12-05T10:00:00Z', ref: 'S-9' }]); t = await hist();
+  ok(!/برّا/.test(t) && /مبيع/.test(t) && /الشحن: رجع من الشحن/.test(t) && /القدموس/.test(t) && /TRK5/.test(t) && /A<b>77/.test(t) && /"S-9"/.test(ref), 'المبيوع: وضع شحنه من الأوردر المربوط'); await o.browser.close();
+
   o = await open('orders.html', H.STAFF_INIT, 390, {}, false); pg = o.pg; const R = [{ id: 3, code: 'R-00003', status: 'new', name: 'زبون', phone: '0944000001', device: 'Canon 70D', problem: 'ما بتشتغل', updated_at: new Date().toISOString(), hist: [] }];
   await pg.context().route(/\/rpc\/gmt_repair_staff/, x => x.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(R) }));
   await pg.waitForFunction(() => window.GMTRepairs); await pg.evaluate(() => { GMTRepairs.open(); }); await pg.waitForSelector('[data-a="hs"]'); await pg.click('[data-a="hs"]'); await pg.waitForSelector('[data-hs] [data-unit]');
