@@ -608,7 +608,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 <div id="login-screen" style="display:none;">
   <div class="login-card">
     <div class="login-logo">
-      <img src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=GMT_BRAND.logo">
+      <img src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=(window.GMT_BRAND&&GMT_BRAND.logo)||'logo.jpg'">
     </div>
     <div class="login-title">لوحة الإدارة</div>
     <div class="login-sub">General Media Tech — Admin</div>
@@ -626,7 +626,7 @@ body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-h
 
 <!-- TOPBAR -->
 <div id="topbar" style="display:none;">
-  <div class="tb-logo" data-gmt-brand="1"><img src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=GMT_BRAND.logo"></div>
+  <div class="tb-logo" data-gmt-brand="1"><img src="logo.jpg" alt="General Media Tech" onerror="this.onerror=null;this.src=(window.GMT_BRAND&&GMT_BRAND.logo)||'logo.jpg'"></div>
   <div class="tb-title">لوحة الإدارة</div>
   <button type="button" class="tb-help" id="fin-back" style="display:none" onclick="switchTab('overview')" title="رجوع لأدمن نقاط البيع" aria-label="رجوع لأدمن نقاط البيع">→ <b>رجوع</b></button>
   <div class="tb-badge">أدمن</div>
