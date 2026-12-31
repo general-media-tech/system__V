@@ -11256,7 +11256,7 @@ async function _saveAndFinishInner() {
             awaiting_collection: _awaiting,
             amount     : _cl0[items.indexOf(item)],
             note       : eff <= wholesale + 1e-9
-              ? `${item.prod.name} · بيع دون سعر الجملة · قيد المراجعة`
+              ? `${item.prod.name} · ` + (centerOn() ? 'بيع بسعر الإدارة أو أقلّ · بلا ربح' : 'بيع دون سعر الجملة · قيد المراجعة')
               : `${item.prod.name} · هامش: $${margin.toFixed(2)}/وحدة · تلقائي`,
             paid       : false,
             approved   : false,

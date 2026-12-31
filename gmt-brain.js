@@ -269,6 +269,20 @@
     return '🎫 <b>الرصيد المتاح: ' + usd(sum) + '</b>' + L.map(function (v) { return '<br>• ' + esc(v.code) + (v.name ? ' — ' + esc(v.name) : '') + ': ' + usd(v.balance); }).join('');
   }
   /* (6ت · طلب I) «المركز المعتمد»: قراءة بس — العقل بيفتح شاشته والأرقام بتنحسب هنيك (GMTCenter.statement). لا تسعير ولا حفظ */
+  /* (BRAIN-F56) «بكم الجملة كاميرا كذا» · «كم الحدّ الأدنى» من غير الأدمن: المركز ⇐ سعر الإدارة عليه · الموظّف ⇐ سعر المبيع ووين بيلاقي الحدّ */
+  function floorTerm(text) {
+    var t = normAr(String(text || '')).replace(/[؟?.،,!]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || t.length > 120) return null;
+    if (!/(?:^|\s)(?:ب|لل|ع)?(?:ال)?جمله(?=\s|$)|(?:^|\s)(?:ال)?حد(?:ه|ها|و)?\s+(?:ال)?ادني|(?:^|\s)(?:اقل|ادني)\s+(?:سعر|شي|حق)|(?:^|\s)(?:انزل|بنزل|نزل|انزلو|انزله|انزلها|بنزله)(?=\s|$)/.test(t)) return null;
+    if (/(?:^|\s)(?:تحت|(?:ال|لل)?مخزون|(?:ال|لل)?كميه|(?:ال|لل)?زبون|(?:ال|لل)?زباين|(?:ال)?فاتوره|كل|اكتب\S*|صيغ\S*|ترجم\S*)(?=\s|$)/.test(t) || /(?:^|\s)نزل\s+(?:سعر|من|ال)/.test(t)) return null;
+    var w = t.split(' ').filter(function (x) { return !/^(?:و|ب|ل|لل|ع)?(?:ال)?(?:جمله|حد|حده|حدها|حدو|ادني|اقل|سعر|سعره|سعرو|سعرها|شي|حق|انزل|بنزل|نزل|انزلو|انزله|انزلها|بنزله|شو|كم|بكم|قديش|بقديش|هو|هي|في|فيني|بقدر|اقدر|ممكن|لازم|ما|من|عن|على|ل|ب|لحد|هاد|هاي|هالمنتج|هالقطعه|يا|عقل|طيب|هلق|بيع|ابيع|بيعو|ابيعو|بيعه|ابيعه|ابيعها|لو|سمحت|عندنا|عنا|دون|تبع|تبعه|تبعها|اعطيني|عطيني|مسموح|المسموح|مبيع|بيطلع|بدي|اعرف|لوين)$/.test(x); }).join(' ');
+    return { w: w };
+  }
+  async function floorQ(text) {
+    if (isAdm()) return null; var f = floorTerm(text); if (!f) return null;
+    if (global.GMTCenter && global.GMTCenter.on && global.GMTCenter.on()) { var B = await lazy('gmt-brain-center.js?v=20261215b2933', 'GMTBrainCenter'); return (f.w && B && await B.answer('بكم محسوب علي ' + f.w, { adm: false, esc: esc, center: function () { return lazy('gmt-center.js?v=20261215b2933', 'GMTCenter'); } })) || 'بمركزك ما في سعر جملة ولا حدّ أدنى مكتوب: السعر الاسترشادي للبيع، و«سعر الإدارة عليك» تحته. اكتبلي اسم القطعة وبعطيك ياه.'; }
+    var p = f.w ? await localAnswer('سعر ' + f.w) : '';
+    return (p ? p + '<br>' : '') + '🔒 سعر الجملة للإدارة، فما بكتبه هون. إذا بدّك تعرف لوين فيك تنزل: افتح المنتج بنقطة البيع واكبس «أظهر الحدّ الأدنى والجملة».' + (f.w ? '' : ' وإذا بدّك سعر المبيع اكتبلي اسم القطعة.');
+  }
   async function centerQ(text) {   /* الفهم والأجوبة كلّها بـgmt-brain-center.js (BRAIN-F54) — هون بس إيمتى بيتحمّل */
     var t = String(text || ''), on = !!(global.GMTCenter && global.GMTCenter.on && global.GMTCenter.on());
     if (!on && !/مركز|مراكز|[إا]دار[ةه]/.test(t)) return null;
@@ -487,13 +501,13 @@
       search: function (t, list, n) { return S.search(t, list, n); }, branches: function () { return q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'); } }, h);
   }
   /* (BRAIN-Y07) «دفعت…/سحبت…/سجّل دين…» ⇐ بطاقات عمليات تنفتح معبّاية — بلا ذكاء خارجي وبلا أيّ كتابة */
-  async function opsFirst(qn) {
-    if (!/تالف|تلف|انكسر|ابعت|ابعث|جهز|اكتب|خبر|بلغ|تسوي[ةه]|وين (صار )?(جهاز|صيان)|شو صار بصيان|يبدل|تبدل|تبديل|مرتجع|دفع|سحب|[اأ]خ[دذ]ت|[اأ]خ[دذ]نا|استلم|قبض|صرف|رج[ّ]?ع|سج[ّ]?ل|استلف|استدن|سل[ّ]?فت|عطي|دين|مصروف|مصاريف|مسحوبات|إله عندي|اله عندي|إلي عند|الي عند|سعر|داين|مديون|مني|صار عليه|حو[ّ]?ل|وصل|طلعت|حطيت|اشتريت|كلف|عند|[اإ]عار[ةه]|وديع|[اأ]مان[ةه]|تركت|سل[ّ]?مت|€|بعت|صيان|تصليح|يتصلح|تتصلح|عطلان|خربان|قسيم|باركود|سيريال|سريال|[اإ]يمي|imei|عمول|[اأ]جار|سدد|مصاريف|مصروفات|يومي|استلف|تسلف|(?:عدل|صحح|ظبط|زبط|حدث)(?:لي)?\s+(?:ال)?(?:مخزون|كمي[ةه]|عدد|رصيد|جرد)|صار\s+(?:في\s+)?(?:عنا|عندنا|عندي)\s+\d+/i.test(qn)) return null;
-    var O = await lazy('gmt-brain-ops.js?v=20261215b2922', 'GMTBrainOps'); if (!O || !O.isCommand(qn)) return null;
+  async function opsFirst(qn, sug) {
+    if (sug ? !/\d|مي[ةه]|عشر|خمس|تلات|سجل|قيد|دون/.test(latinNum(qn)) : !/تالف|تلف|انكسر|ابعت|ابعث|جهز|اكتب|خبر|بلغ|تسوي[ةه]|وين (صار )?(جهاز|صيان)|شو صار بصيان|يبدل|تبدل|تبديل|مرتجع|دفع|سحب|[اأ]خ[دذ]ت|[اأ]خ[دذ]نا|استلم|قبض|صرف|رج[ّ]?ع|سج[ّ]?ل|استلف|استدن|سل[ّ]?فت|عطي|دين|مصروف|مصاريف|مسحوبات|إله عندي|اله عندي|إلي عند|الي عند|سعر|داين|مديون|مني|صار عليه|حو[ّ]?ل|وصل|طلعت|حطيت|اشتريت|كلف|عند|[اإ]عار[ةه]|وديع|[اأ]مان[ةه]|تركت|سل[ّ]?مت|€|بعت|صيان|تصليح|يتصلح|تتصلح|عطلان|خربان|قسيم|باركود|سيريال|سريال|[اإ]يمي|imei|عمول|[اأ]جار|سدد|مصاريف|مصروفات|يومي|استلف|تسلف|(?:عدل|صحح|ظبط|زبط|حدث)(?:لي)?\s+(?:ال)?(?:مخزون|كمي[ةه]|عدد|رصيد|جرد)|صار\s+(?:في\s+)?(?:عنا|عندنا|عندي)\s+\d+/i.test(qn)) return null;
+    var O = await lazy('gmt-brain-ops.js?v=20261215b2922', 'GMTBrainOps'); if (!O || (sug ? !O.wants(qn) : !O.isCommand(qn))) return null;
     var since = encodeURIComponent(new Date(Date.now() - 864e5).toISOString());
     var T = { 'debt.new': ['gmt_manual_debts?voided=not.is.true&', 'في دين بنفس المبلغ انسجّل خلال آخر يوم'], 'debt.pay': ['gmt_debt_events?kind=eq.payment&', 'في دفعة بنفس المبلغ انسجّلت خلال آخر يوم'],
       'branch.withdraw': ['branch_transfers?kind=eq.withdraw&', 'في سحب بنفس المبلغ انسجّل خلال آخر يوم'], 'expense': ['gmt_expenses?voided=not.is.true&', 'في مصروف بنفس المبلغ انسجّل خلال آخر يوم'] };
-    return await O.answer(qn, { admin: isAdm(), branches: function () { return q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'); },
+    var io = { admin: isAdm(), branches: function () { return q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'); },
       recent: async function (o) { var t = T[o.op]; if (!t) return ''; var r = await q('MAIN', t[0] + 'select=id&amount=eq.' + Number(o.amount) + '&created_at=gte.' + since + '&limit=1'); return r && r.length ? t[1] + ' — تأكّد إنها مو نفسها.' : ''; },
       report: function (text, got) { brainLog(text, 'nf', got); },
       parse: async function (raw) { var P = await lazy('gmt-euparse.js?v=20261215b2492', 'GMTEuParse'); return P && P.parse(raw); },
@@ -510,7 +524,9 @@
         return ids.length ? q('MAIN', base + '&id=in.(' + ids.slice(0, 8).map(encodeURIComponent).join(',') + ')') : [];
       },
       items: function (ids) { return q('MAIN', 'invoice_items?select=invoice_id,product_id,product_name,qty&invoice_id=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=id&limit=60'); },
-      find: async function (name) { var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); var L = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return S && Array.isArray(L) ? S.search(name, L, 6) : []; } }, h);
+      find: async function (name) { var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); var L = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return S && Array.isArray(L) ? S.search(name, L, 6) : []; } };
+    if (sug) { io.ai = function (t, sys) { return askJSON('الجملة: ' + t + '\n\nارجع JSON بس.', sys, { mode: 'understand' }).catch(function () { return null; }); }; return await O.suggest(qn, io, h); }
+    return await O.answer(qn, io, h);
   }
   async function moneyFirst(qn) {
     if (/صناديق/.test(qn) && !/(كيف|شلون|وين|ليش)/.test(qn)) return await acctAnswer(qn);
@@ -2539,8 +2555,10 @@ var _gmtM_SH_D04m_3 = GMTModal.open({ bare: true, dismissible: false, id: 'gb-bl
       try { var xq = await parcelQ(question); if (xq) { LAST_SRC = 'private'; return asHtml(xq); } } catch (_) {}
       try { var oq = openQ(question); if (oq) { LAST_SRC = 'local'; return asHtml(oq); } } catch (_) {}
       try { var cq = await centerQ(question); if (cq) { LAST_SRC = 'local'; return asHtml(cq); } } catch (_) {}
+      try { var fq = await floorQ(question); if (fq) { LAST_SRC = 'local'; return asHtml(fq); } } catch (_) {}
       try { var pq = await personQ(question); if (pq) { LAST_SRC = 'private'; return asHtml(pq); } } catch (_) {}
       try { var bz = await linkFirst(question) || await prepFirst(question) || await opsFirst(question) || await moneyFirst(question) || smallAnswer(question) || await bizAnswer(question); if (bz) { LAST_SRC = 'local'; histAdd(question, bz, null); return asHtml(bz); } } catch (_) {}
+      try { var sg = isAdm() && await opsFirst(question, true); if (sg) { LAST_SRC = 'route_ai'; return asHtml(sg); } } catch (_) {}   /* (BRAIN-Y12) جملة تسجيل ما فهمتها القواعد */
       /* اللي علّمه الأدمن أو مطابق حرفياً بدليل العمليات ⇐ قبل الأجوبة العامّة (الأحدث والأدقّ بيغلب) */
       var sh = null; try { sh = sharedFind(question, await sharedLoad()); } catch (_) {}
       if (sh && sh.strong) { LAST_SRC = 'shared'; return asHtml(sh.html); }
@@ -3031,7 +3049,7 @@ b.type = 'button';
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  global.GMTBrain = { _link: linkIntent, _need: function (q) { var u = understand(q); return { advise: isAdvise(q), groups: u.groups, budget: u.need.budget }; }, _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
+  global.GMTBrain = { _floor: floorTerm, _link: linkIntent, _need: function (q) { var u = understand(q); return { advise: isAdvise(q), groups: u.groups, budget: u.need.budget }; }, _postBrain: postBrain, _blType: blType, _ccFind: function (q) { return ccLoad().then(function (C) { return ccFind(q, C); }); }, _qKind: qKind, _composeHint: composeHint, _noElectric: noElectric, _dropElectric: dropElectric, _dropUnsure: dropUnsure, _normSpecs: normSpecs, _mergeComplete: mergeComplete, _completeSys: COMPLETE_SYS, _compatSys: COMPAT_SYS, _isAccessory: isAccessory, _mergeCompat: mergeCompat, _skey: skey, _srcCtx: srcCtx, _localAnswer: function (q) { return localAnswer(q); }, _advise: function (q) { return adviseCandidates(q); }, selfTest: selfTest, understand: understand, _live: function (q) { return collectLiveData(q); }, _context: function () { return collectContext(); }, _searchTerm: function (q) { return searchTerm(q); }, _slim: slimCtx, importProduct: importProduct, searchCandidates: searchCandidates, productImportDialog: productImportDialog,
     open: openPanel,
     askJSON: askJSON, ask: ask, learned: learned, learn: learn, _canLearn: canLearn,
     configure: configure,
