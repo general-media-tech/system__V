@@ -1,4 +1,4 @@
-// (BRAIN-F56 · Y10 · 6ت) «رجع سامر الكاميرا 250d» ⇐ العقل بيلاقي الفاتورة وبنودها ⇐ شاشة المرتجع معبّاية بالقطعة والعدد ⇐ التأكيد بإيد الموظّف · الموظّف بيشوف فواتير فرعه بس
+// (BRAIN-F57 · Y10 · 6ت) «رجع سامر الكاميرا 250d» ⇐ العقل بيلاقي الفاتورة وبنودها ⇐ شاشة المرتجع معبّاية بالقطعة والعدد ⇐ التأكيد بإيد الموظّف · الموظّف بيشوف فواتير فرعه بس
 const H = require('./h.js'), P = require('./brain_patterns.js'), SHOT = process.env.SHOT; let bad = 0, n = 0; const ok = (c, m) => { n++; console.log((c ? '✔ ' : '✘ ') + m); if (!c) bad++; };
 globalThis.window = globalThis.window || {}; require('../../gmt-brain-ops.js'); const O = globalThis.window.GMTBrainOps || globalThis.GMTBrainOps; const nz = s => String(s || '').replace(/ة/g, 'ه').toLowerCase();
 { const f = P.returnQ.filter(([q, nm, it, k, ph]) => { const r = O.isCommand(q) ? O.plan(q, []).ops[0] || {} : {}; return r.op !== 'return' || (r.name || '') !== nm || nz(r.product) !== nz(it) || (r.qty || 1) !== k || (r.phone || '') !== ph; });

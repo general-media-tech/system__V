@@ -5664,7 +5664,7 @@ function toggleInvHistDetail(id) {
   let P = null;
   try { const q = new URLSearchParams(location.search);
         /* (٨ ث) ?view=<id> — من بطاقة الفاتورة المرتبطة في الأوردرات: تُفتح تفاصيلها (طباعة · كفالة · مرتجع) */
-        if (q.get('view')) P = { id: q.get('view'), no: q.get('inv'), order: q.get('order') || '', then: 'view', ret: q.get('ret') || '' };   /* (BRAIN-F56) ret=رقم_المنتج*العدد,… أو all ⇐ شاشة المرتجع معبّاية، والتأكيد بإيد الموظّف */
+        if (q.get('view')) P = { id: q.get('view'), no: q.get('inv'), order: q.get('order') || '', then: 'view', ret: q.get('ret') || '' };   /* (BRAIN-F57) ret=رقم_المنتج*العدد,… أو all ⇐ شاشة المرتجع معبّاية، والتأكيد بإيد الموظّف */
         else if (q.get('order') && (q.get('refund') || q.get('inv'))) P = { id: q.get('refund'), no: q.get('inv'), order: q.get('order'), then: q.get('then') || 'none' }; } catch (_) {}
   if (!P) return;
   async function findInvoice() {

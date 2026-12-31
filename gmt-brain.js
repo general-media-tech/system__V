@@ -269,7 +269,7 @@
     return '🎫 <b>الرصيد المتاح: ' + usd(sum) + '</b>' + L.map(function (v) { return '<br>• ' + esc(v.code) + (v.name ? ' — ' + esc(v.name) : '') + ': ' + usd(v.balance); }).join('');
   }
   /* (6ت · طلب I) «المركز المعتمد»: قراءة بس — العقل بيفتح شاشته والأرقام بتنحسب هنيك (GMTCenter.statement). لا تسعير ولا حفظ */
-  /* (BRAIN-F56) «بكم الجملة كاميرا كذا» · «كم الحدّ الأدنى» من غير الأدمن: المركز ⇐ سعر الإدارة عليه · الموظّف ⇐ سعر المبيع ووين بيلاقي الحدّ */
+  /* (BRAIN-F57) «بكم الجملة كاميرا كذا» · «كم الحدّ الأدنى» من غير الأدمن: المركز ⇐ سعر الإدارة عليه · الموظّف ⇐ سعر المبيع ووين بيلاقي الحدّ */
   function floorTerm(text) {
     var t = normAr(String(text || '')).replace(/[؟?.،,!]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!t || t.length > 120) return null;
     if (!/(?:^|\s)(?:ب|لل|ع)?(?:ال)?جمله(?=\s|$)|(?:^|\s)(?:ال)?حد(?:ه|ها|و)?\s+(?:ال)?ادني|(?:^|\s)(?:اقل|ادني)\s+(?:سعر|شي|حق)|(?:^|\s)(?:انزل|بنزل|نزل|انزلو|انزله|انزلها|بنزله)(?=\s|$)/.test(t)) return null;
@@ -512,7 +512,7 @@
       report: function (text, got) { brainLog(text, 'nf', got); },
       parse: async function (raw) { var P = await lazy('gmt-euparse.js?v=20261215b2492', 'GMTEuParse'); return P && P.parse(raw); },
       orders: function (name) { var w = String(name).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); return q('MAIN', 'gmt_orders?select=id,name,status,created_at&name=ilike.*' + w + '*&is_deleted=not.is.true&order=created_at.desc&limit=4'); },
-      /* (BRAIN-F56) بالاسم أو الهاتف أو القطعة. الموظّف بيشوف فواتير فرعه بس (متل سجلّ الفواتير عنده) */
+      /* (BRAIN-F57) بالاسم أو الهاتف أو القطعة. الموظّف بيشوف فواتير فرعه بس (متل سجلّ الفواتير عنده) */
       invoices: async function (name, o) {
         o = o || {}; var br = '', like = function (t) { return String(t).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); };
         if (!isAdm()) { var me = await myBranch(); if (!me) return []; br = '&branch_key=eq.' + encodeURIComponent(me.key); }
