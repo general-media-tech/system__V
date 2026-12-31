@@ -225,13 +225,20 @@
       if (!X) {
         box.innerHTML = '<div style="padding:30px;text-align:center;font-weight:800;color:#64748b">' + (loading ? '⏳ عم يجمع السجلّ المالي…' : '<div style="color:#b91c1c;margin-bottom:10px">تعذّر تحميل بعض مصادر المحاسبة؛ ما رح نعرضها كأرصدة صفرية.</div><div style="font-size:12px;font-weight:600;margin-bottom:12px">' + esc(loadError) + '</div><button data-bk-retry style="' + BTN + '">إعادة المحاولة</button>') + '</div>'; return;
       }
-      var C = ctx(), R = yearRange(st.year), S = summary(C, R), P = position(C), J = journal(C, R), cr = closedRow(st.year), prev = closedRow(st.year - 1);
+      /* (ACC-F34) أوّل السنة الجديدة ما فيها حركات ⇒ كان يفتح على أصفار كأنّو الأرقام ضاعت. بيفتح على آخر سنة فيها حركات، والسنة الجديدة بالقائمة */
+      var C = ctx(), note = '';
+      if (!o.year && !st.picked) {
+        var cy = +today().slice(0, 4), has = {}; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000 && y <= cy) has[y] = 1; });
+        var ly = Math.max.apply(null, Object.keys(has).map(Number).concat(0)); st.year = has[cy] || !ly ? cy : ly;
+        if (st.year < cy) note = '<div data-bk-newyear style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">📅 سنة ' + cy + ' لسّا ما فيها حركات، فهاي أرقام ' + st.year + '. أوّل ما تنكتب فاتورة أو مصروف بتفتح على ' + cy + '.</div>';
+      }
+      var R = yearRange(st.year), S = summary(C, R), P = position(C), J = journal(C, R), cr = closedRow(st.year), prev = closedRow(st.year - 1);
       var years = {}; years[+today().slice(0, 4)] = 1; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000) years[y] = 1; });
       var tabs = [['sum', '📊 السنة'], ['pos', '⚖️ ما لنا وما علينا'], ['jr', '📒 كلّ الحركات (' + J.length + ')'], ['close', cr ? '🔒 مقفولة' : '🔒 إقفال السنة']];
       var body = '';
       if (st.tab === 'sum') {
         var pr = S.profit || {};
-        body = (prev ? '<div data-bk-carry style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">↪️ <b>مدوّر من ' + prev.year + '</b>: الصندوق ' + fmt(prev.snapshot.position.cash) + '$ · لنا ' + fmt(prev.snapshot.position.receivables.total) + '$ · علينا ' + fmt(prev.snapshot.position.payables.total) + '$ · البضاعة ' + fmt(prev.snapshot.position.stock.value) + '$</div>' : '') +
+        body = note + (prev ? '<div data-bk-carry style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">↪️ <b>مدوّر من ' + prev.year + '</b>: الصندوق ' + fmt(prev.snapshot.position.cash) + '$ · لنا ' + fmt(prev.snapshot.position.receivables.total) + '$ · علينا ' + fmt(prev.snapshot.position.payables.total) + '$ · البضاعة ' + fmt(prev.snapshot.position.stock.value) + '$</div>' : '') +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' + tile('المبيعات', fmt(S.sales) + '$', 'منها آجل ' + fmt(S.credit) + '$' + (S.returns ? ' · مرتجع ' + fmt(S.returns) + '$' : '')) + tile('الربح', pr.profit != null ? fmt(pr.profit) + '$' : '—', pr.unknownCount ? pr.unknownCount + ' فاتورة بلا كلفة معروفة ما انحسبت' : 'على الفواتير معروفة الكلفة', pr.profit < 0 ? '#b91c1c' : '#15803d') +
           tile('المصاريف', fmt(S.expenses) + '$', 'تشغيلية') + tile('المشتريات', fmt(S.purchases.due) + '$', S.purchases.count + ' فاتورة · واصل ' + fmt(S.purchases.arrived) + ' · بالطريق ' + fmt(S.purchases.transit)) + '</div>' +
           '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-top:10px"><div style="font-weight:900;margin-bottom:4px">💰 المال اللي دخل وطلع بالسنة</div>' +
@@ -291,7 +298,7 @@
       if (t === w || t.closest('[data-bk-x]')) { MOD.close(); return; }
       if (t.closest('[data-bk-retry]')) { loadExtras(); return; }
       var tb = t.closest('[data-bk-tab]'); if (tb) { st.tab = tb.getAttribute('data-bk-tab'); paint(); return; }
-      var gy = t.closest('[data-bk-goyear]'); if (gy) { st.year = +gy.getAttribute('data-bk-goyear'); paint(); return; }
+      var gy = t.closest('[data-bk-goyear]'); if (gy) { st.year = +gy.getAttribute('data-bk-goyear'); st.picked = 1; paint(); return; }
       if (t.closest('[data-bk-redo]')) {
         var cr0 = closedRow(st.year); if (!cr0 || !canRedo(st.year) || !X.stockReady || position(ctx()).financingError) { if (typeof g.toast === 'function') g.toast('ما بقدر حدّث اللقطة هلّق — حدّث الصفحة وجرّب', 'err'); return; }
         if (!(await GMTAsk.confirm('تحدّث لقطة إقفال ' + st.year + ' بأرقام هلّق؟ اللقطة الأولى بتضلّ محفوظة.', { title: 'تحديث لقطة الإقفال' }))) return;
@@ -321,7 +328,7 @@
       }
     });
     w.addEventListener('change', function (e) {
-      if (e.target.closest('[data-bk-year]')) { st.year = +e.target.value; paint(); }
+      if (e.target.closest('[data-bk-year]')) { st.year = +e.target.value; st.picked = 1; paint(); }
       if (e.target.closest('[data-bk-kind]')) { st.kind = e.target.value; paint(); }
     });
     w.addEventListener('input', function (e) { var q = e.target.closest('[data-bk-q]'); if (q) { st.q = q.value; var pos = q.selectionStart; paint(); var n = box.querySelector('[data-bk-q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } } });
