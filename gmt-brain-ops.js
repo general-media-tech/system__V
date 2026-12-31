@@ -129,6 +129,13 @@
       .replace(/(?:^|\s)(?:بال\S+|بدرعا|بحلب|بالفاخوري|من\s+(?:ال)?(?:محل|فرع|مستودع))(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     return name.length > 1 ? { op: 'damaged', text: c, product: name } : null;
   }
+  /* «بطاريتين» ⇒ «بطارية» ×2 · «3 قطع» ⇒ ×3 */
+  var DUAL = { 'كاميرتين': 'كاميرا', 'عدستين': 'عدسة', 'بطاريتين': 'بطارية', 'فلاشين': 'فلاش', 'مايكين': 'مايك', 'ستاندين': 'ستاند', 'شاحنين': 'شاحن', 'درونين': 'درون', 'جهازين': 'جهاز' };
+  function countOf(c) {
+    var q = 1; c = c.replace(/(^|\s)(\d{1,2})\s+قطع(?=\s|$)/, function (_, a, d) { q = Number(d) || 1; return a; }).replace(/(^|\s)(?:قطعتين|تنتين|تنين)(?=\s|$)/, function (_, a) { q = 2; return a + 'قطعة'; })
+      .replace(new RegExp('(^|\\s)(ال)?(' + Object.keys(DUAL).join('|') + ')(?=\\s|$)'), function (_, a, al, w) { q = 2; return a + DUAL[w]; });
+    return { t: c.replace(/\s+/g, ' ').trim(), qty: q };
+  }
   function goIn(c) {
     if (/دولار|\$|مصاري|دين|اعار[ةه]|امان[ةه]|وديع[ةه]/.test(c)) return null;
     if (/(?:^|\s)(?:وين(?:\s+صارت?)?|شو\s+صار\s+ب)\s*(?:جهاز|صيان[ةه](?:\s+جهاز)?)\s+(?!ال)\S/.test(c) && !/مستودع|قارئ|باركود|طابع|كاشير/.test(c)) {
@@ -139,8 +146,31 @@
     if (/تسوي[ةه]\s*(?:ال)?جرد/.test(c) && /(?:^|\s)(?:سجل|اعمل|سوي|ابدا|بدي|بدنا)(?=\s|$)/.test(c)) return { op: 'adjust', text: c };
     if (/تقرير|قائم[ةه]|لائح[ةه]|اعرض|فرجيني|ورجيني|جدول|احصا|(?:^|\s)كم\s/.test(c)) return null;
     if (!/(?:^|\s)(?:رجع|رجعت|يرجع|ترجع|بدل|بدلت|يبدل|تبدل|تبديل|مرتجع)(?=\s|$)/.test(c)) return null;
+    var raw = c, cnt = countOf(c); c = cnt.t;
     if (!new RegExp('(?:^|\\s)(?:ال)?' + THING + '(?=\\s|$)').test(c) && !/(?:^|\s)(?:مرتجع|تبديل)(?=\s|$)/.test(c)) return null;
-    var n = goName(c); return n ? { op: 'return', text: c, name: n } : null;
+    var ph = (/(?:^|\s)((?:\+?963|0)?9\d{8})(?=\s|$)/.exec(c) || [])[1] || '', n = goName((ph ? c.replace(ph, ' ') : c).replace(/[a-z][a-z0-9.\-_]*/gi, ' ').replace(/(^|\s)(?:مم|ملم|متر|واط|سم|قطع)(?=\s|$)/g, '$1')), it = retItem(c, n); it.qty = cnt.qty;
+    return n || ph || it.name ? Object.assign({ op: 'return', text: raw, name: n }, ph ? { phone: ph } : {}, it.name ? { product: it.name } : {}, it.qty > 1 ? { qty: it.qty } : {}) : null;
+  }
+  /* (BRAIN-F56) شو رجع وقدّيش: «رجع سامر عدسة 50 مم» ⇒ «عدسة 50 مم» · «رجع خالد بطاريتين» ⇒ بطارية ×2. كلمة عامّة لحالها («الكاميرا») ⇒ الإنسان بيختار البند */
+  var RETW = /^(?:و|ب|ف)?(?:ال)?(?:سجل|سجلي|سجلت|انه|انو|هلق|هلا|ايضا|كمان|اليوم|مبارح|من|شوي|يا|عقل|لو|سمحت|طيب|رجع|رجعت|رجعلي|رجعوا|رجعو|يرجع|ترجع|رجعنا|مرتجع|تبديل|بدل|بدلت|يبدل|تبدل|بدو|بده|بدها|بدي|اعمل|عمل|في|ل|لل|تبع|عند|عن|مع|علي|على|زبون|زبونه|الزبون|زبونة|فاتوره|فاتورة|محل|انا|هو|هي|كل|هاد|هي|هديك|اله|الها|لانها|لانه|ما)$/;
+  function retItem(c, name) {
+    var own = {}; norm(name || '').split(/\s+/).forEach(function (w) { if (w) { own[w] = 1; own['ل' + w] = 1; } });
+    var t = c.replace(/[؟?.،,!]/g, ' ').replace(/(?:^|\s)(?:\+?963|0)?9\d{8}(?=\s|$)/, ' ').replace(/(^|\s)قطع[ةه]?(?=\s|$)/g, '$1');
+    var w = t.split(/\s+/).filter(function (x) { return x && !RETW.test(x) && !own[x]; }).map(function (x) { return x.replace(/^(?:بال|لل|ال)(?=\S{2})/, ''); }).slice(0, 7);
+    return { name: w.join(' ') };
+  }
+  var GENERIC = new RegExp('^' + THING + '$');
+  /* بنود الفاتورة اللي بتطابق الكلام · كلمة عامّة لحالها ما بتكفي إلا إذا الفاتورة بند واحد */
+  function retPick(items, product) {
+    var w = norm(product || '').toLowerCase().split(/\s+/).filter(function (x) { return x && !GENERIC.test(x); }); if (!w.length) return items.length === 1 ? items : [];
+    var R = items.map(function (x) { var n = norm(x.product_name).toLowerCase().replace(/[-_]/g, ''); return { x: x, s: w.filter(function (k) { return n.indexOf(k.replace(/[-_]/g, '')) > -1; }).length }; }).sort(function (a, b) { return b.s - a.s; });
+    return R.length && R[0].s && R[0].s * 2 >= w.length ? R.filter(function (r) { return r.s === R[0].s; }).map(function (r) { return r.x; }) : [];
+  }
+  function retUrl(x, ret) { return 'pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '&ret=' + encodeURIComponent(ret); }
+  function retBtns(o, x) {
+    var I = (x.items || []).filter(function (i) { return i.product_id && Number(i.qty) > 0; }), hit = retPick(I, o.product), L = (hit.length ? hit : I).slice(0, 5);
+    var b = function (href, t, on) { return '<a data-bop-ret href="' + H(href) + '" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;margin:5px 0 0 6px;padding:8px 12px;border-radius:11px;font-size:13px;font-weight:800;text-decoration:none;' + (on ? 'background:#1f348f;color:#fff' : 'border:1.5px solid #cbd5e1;background:#fff;color:#0f172a') + '">' + t + '</a>'; };
+    return I.length ? '<div>' + L.map(function (i) { var q = Math.min(Number(o.qty) || 1, Number(i.qty)); return b(retUrl(x, i.product_id + '*' + q), 'رجّع ' + H(i.product_name || 'القطعة') + (q > 1 ? ' ×' + q : ''), hit.length > 0); }).join('') + (I.length > 1 || Number(I[0].qty) > 1 ? b(retUrl(x, 'all'), 'رجّع الفاتورة كلّها') : '') + '</div>' : '';
   }
   function goCard(o) {
     var def = CATALOG.filter(function (c) { return c.op === o.op; })[0], to = GO[o.op];
@@ -154,11 +184,11 @@
       }).join('') + (o.op === 'damaged' ? '<div style="font-size:12px;color:#526077;margin-top:4px">بتعديل الكمية اختار السبب «قطعة تالفة».</div>' : '') +
       (o.invoices || []).map(function (x) {
       return '<div style="margin-top:6px;font-size:13px">🧾 ' + H(x.inv_number || x.id) + ' · <b>' + H(x.customer_name || '') + '</b> · ' + Number(x.total || 0) + '$ · ' + H(String(x.created_at || '').slice(0, 10)) +
-        ' <a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '" style="font-weight:900;color:#1f348f">افتح الفاتورة</a></div>';
+        ' <a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '" style="font-weight:900;color:#1f348f">افتح الفاتورة</a>' + (o.op === 'return' ? retBtns(o, x) : '') + '</div>';
     }).join('');
-    return '<div data-bop-go="' + H(o.op) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b>' + (o.name ? ' — ' + H(o.name) : '') +
-      (found || (o.invoices ? '<div style="color:#b45309;font-size:12.5px;margin-top:4px">ما لقيت فاتورة بهالاسم — دوّر برقم الفاتورة أو الهاتف.</div>' : '')) +
-      '<br><a href="' + to[0] + '" style="' + BTN + '">' + to[1] + '</a><div style="font-size:11px;color:#64748b;margin-top:4px">ما بيتسجّل شي من هون · «' + H(o.text) + '»</div></div>';
+    return '<div data-bop-go="' + H(o.op) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b>' + (o.name ? ' — ' + H(o.name) : '') + (o.op === 'return' && o.product ? ' · ' + H(o.product) + (o.qty > 1 ? ' ×' + o.qty : '') : '') +
+      (found || (o.invoices ? '<div style="color:#b45309;font-size:12.5px;margin-top:4px">' + (o.name || o.phone ? 'ما لقيت فاتورة بهالاسم. جرّب رقم الهاتف: «مرتجع 09…»، أو دوّر بسجلّ الفواتير.' : 'ما لقيت فاتورة فيها هالقطعة. اكتب اسم الزبون كمان.') + '</div>' : '')) +
+      (/data-bop-ret/.test(found) ? '<div' : '<br><a href="' + to[0] + '" style="' + BTN + '">' + to[1] + '</a><div') + ' style="font-size:11px;color:#64748b;margin-top:4px">ما بيتسجّل شي من هون · «' + H(o.text) + '»</div></div>';
   }
   function isCommand(text) {
     var t = clean(String(text).replace(TRY, ''));
@@ -568,7 +598,7 @@
       if (real) { o.heard = o.person; o.person = real; }
       if (o.op === 'custmsg' && o.name && io.admin && io.orders) try { o.orders = await io.orders(o.name) || []; } catch (_) {}
       if (o.op === 'damaged' && io.admin && io.find) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
-      if (o.op === 'return' && o.name && io.admin && io.invoices) try { o.invoices = await io.invoices(o.name) || []; } catch (_) {}
+      if (o.op === 'return' && io.invoices) try { o.invoices = await io.invoices(o.name, o) || []; if (o.invoices.length && io.items) { var I = await io.items(o.invoices.map(function (x) { return x.id; })) || []; o.invoices.forEach(function (x) { x.items = I.filter(function (i) { return String(i.invoice_id) === String(x.id); }); }); } } catch (_) {}
       if (o.op === 'eu.parcel' && io.parse) try { o.parsed = await io.parse(o.raw) || null; } catch (_) {}
       if (/^(price|barcode|serial|stock)$/.test(o.op) && io.find && o.product) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
       if (!dry && io.recent && Number(o.amount) > 0) try { warn = await io.recent(o) || ''; } catch (_) {}

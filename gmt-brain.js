@@ -498,7 +498,18 @@
       report: function (text, got) { brainLog(text, 'nf', got); },
       parse: async function (raw) { var P = await lazy('gmt-euparse.js?v=20261215b2492', 'GMTEuParse'); return P && P.parse(raw); },
       orders: function (name) { var w = String(name).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); return q('MAIN', 'gmt_orders?select=id,name,status,created_at&name=ilike.*' + w + '*&is_deleted=not.is.true&order=created_at.desc&limit=4'); },
-      invoices: function (name) { var w = String(name).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); return q('MAIN', 'invoices?select=id,inv_number,customer_name,total,created_at&customer_name=ilike.*' + w + '*&is_refund=not.is.true&order=created_at.desc&limit=4'); },
+      /* (BRAIN-F56) بالاسم أو الهاتف أو القطعة. الموظّف بيشوف فواتير فرعه بس (متل سجلّ الفواتير عنده) */
+      invoices: async function (name, o) {
+        o = o || {}; var br = '', like = function (t) { return String(t).replace(/[%_*(),."\\]/g, ' ').trim().split(/\s+/).map(function (x) { return encodeURIComponent(x.replace(/[اأإآهةيى]/g, '_')); }).join('*'); };
+        if (!isAdm()) { var me = await myBranch(); if (!me) return []; br = '&branch_key=eq.' + encodeURIComponent(me.key); }
+        var base = 'invoices?select=id,inv_number,customer_name,total,created_at' + br + '&is_refund=not.is.true&original_invoice_id=is.null&order=created_at.desc&limit=4';
+        if (o.phone) return q('MAIN', base + '&customer_phone=ilike.*' + String(o.phone).replace(/\D/g, '').slice(-9) + '*');
+        if (name) return q('MAIN', base + '&customer_name=ilike.*' + like(name) + '*');
+        var key = String(o.product || '').split(/\s+/).filter(function (x) { return /[a-z]/i.test(x) || /\d{2}/.test(x); }).slice(0, 3).join(' '); if (!key) return [];   /* «كاميرا 250d» ⇒ 250d: اسم المنتج غالباً إنكليزي */
+        var I = await q('MAIN', 'invoice_items?select=invoice_id&product_name=ilike.*' + like(key) + '*&qty=gt.0' + br + '&order=created_at.desc&limit=12'), ids = []; (I || []).forEach(function (x) { if (x.invoice_id != null && ids.indexOf(x.invoice_id) < 0) ids.push(x.invoice_id); });
+        return ids.length ? q('MAIN', base + '&id=in.(' + ids.slice(0, 8).map(encodeURIComponent).join(',') + ')') : [];
+      },
+      items: function (ids) { return q('MAIN', 'invoice_items?select=invoice_id,product_id,product_name,qty&invoice_id=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=id&limit=60'); },
       find: async function (name) { var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); var L = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return S && Array.isArray(L) ? S.search(name, L, 6) : []; } }, h);
   }
   async function moneyFirst(qn) {
