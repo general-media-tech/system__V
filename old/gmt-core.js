@@ -4948,7 +4948,7 @@ sniff(url, init);
 if (isWrite && !/gmt_telemetry/.test(url)) {
 sig_1 = method + ' ' + url.replace(/([?&])updated_at=[^&]*/g, '$1') + ' ' + (init && typeof init.body === 'string' ? init.body : '').replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?/g, '');
 prev = recentWrites.get(sig_1);
-if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url))
+if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/(\w+_(list|status|usage|info|health)|gmt_customer_coupons|gmt_track_order)(\?|$)|[?&]on_conflict=/.test(url))
 add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
 recentWrites.set(sig_1, started);
 setTimeout(function () { return recentWrites.delete(sig_1); }, 4000);
