@@ -1,6 +1,6 @@
 const H = require('./h.js');
 const OUT = __dirname + '/';
-const ok = (c, m) => console.log((c ? '✔ ' : '✘ ') + m);
+let fails = 0; const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) fails++; };
 const audit = async () => ((await H.call('/__dump', undefined, 'GET')).gmt_audit || []);
 (async () => {
   await H.seed();
@@ -91,11 +91,11 @@ const audit = async () => ((await H.call('/__dump', undefined, 'GET')).gmt_audit
   ok(rows[0].startsWith('3|') && /حامل/.test(rows[0]), 'الأكثر طلباً أولاً: حامل ×٣');
   await pg.screenshot({ path: OUT + 'unmet_page.png' });
   await pg.click('.it [data-done]'); await pg.waitForTimeout(1200);   /* (b2114) بلا «متأكّد؟»: مكانها زرّ تراجع */
-  ok(!(await pg.evaluate(() => document.body.innerText)).includes('حامل ثلاثي'), 'بعد «تمّ توفيره» يختفي من المفتوح');
+  ok(!(await pg.innerText('#list')).includes('حامل ثلاثي')   /* شريط «تراجع» بيذكر الاسم */, 'بعد «تمّ توفيره» يختفي من المفتوح');
   await pg.click('[data-c="rs"]'); ok((await pg.evaluate(() => document.querySelector('.it .tm') && document.querySelector('.it .tm').textContent)) && true, 'يظهر في «المعالَجة»');
   await pg.click('[data-c="rs"]');
-  await pg.fill('#add-t', 'ميكروفون لاسلكي'); await pg.click('#add-b'); await pg.waitForTimeout(1500);
-  ok((await pg.evaluate(() => document.body.innerText)).includes('ميكروفون لاسلكي'), 'إضافة يدوية');
+  await pg.fill('#add-t', 'ميكروفون لاسلكي'); await pg.click('#add-b'); await pg.waitForSelector('#um-t'); await pg.evaluate(() => [...document.querySelectorAll('button')].find(b => /سجّل الطلب/.test(b.textContent) && b.offsetParent).click()); await pg.waitForTimeout(1800);
+  ok((await pg.innerText('#list')).includes('ميكروفون لاسلكي'), 'إضافة يدوية');
   console.log('errors:', errs.filter(e => !/404|400|Failed|favicon/.test(e)).slice(0, 4));
-  await browser.close();
+  await browser.close(); process.exit(fails ? 1 : 0);
 })();

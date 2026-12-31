@@ -1,6 +1,6 @@
 # NOW-C (29 ك1 · بلّشنا 2027)
 
-**31 ك1:** سجلّ 3262 «كمل» — BRAIN-F57 (مرتجع معبّى: `retItem/retPick/retBtns` بـgmt-brain-ops · `pos.html?view=&inv=&ret=`) + BRAIN-Y12 (اقتراح الذكاء: `wants/mask/accept/suggest`، المبالغ مخفيّة `#1` والموافقة محفوظة بالجهاز) + `floorQ` + كبستين بالتقييم · اختبارات `t_brain_return` `t_brain_suggest`. تفتيش نقطة بيع المركز: ولا تسريب. تجمّد المتجر: محلول من b2747 (قياس حيّ ×6: أطول مهمّة 0٫47ث).
+**31 ك1 (منشور b2973):** سجلّ 3262 · 3266 «كمل» — BRAIN-F57 (مرتجع معبّى: `retItem/retPick/retBtns` بـgmt-brain-ops · `pos.html?view=&inv=&ret=`) + BRAIN-Y12 (اقتراح الذكاء: `wants/mask/accept/suggest`، المبالغ مخفيّة `#1` والموافقة محفوظة بالجهاز) + `floorQ` + كبستين بالتقييم · اختبارات `t_brain_return` `t_brain_suggest`. تفتيش نقطة بيع المركز: ولا تسريب. تجمّد المتجر: محلول من b2747 (قياس حيّ ×6: أطول مهمّة 0٫47ث).
 
 **30 ك1 (23:xx):** سجلّ 3259 «توسع في مركز المعتمد وفي العقل» — CEN-Y07 + CEN-F01 + BRAIN-F54: `gmt-center-plus.js` · `gmt-brain-center.js` · `t_center_plus`/`t_center_pos2`/`t_brain_center2` خضر. ✅ منشور b2933. ناطر المالك: CEN-Y08 · CEN-Y09 (بالخطّة). 3 أسئلة عقل فاشلة انبعتت لـB (رابط المنتج · «ترايبوت» · مقارنة فرعين).
 
