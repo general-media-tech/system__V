@@ -5664,7 +5664,7 @@ function toggleInvHistDetail(id) {
   let P = null;
   try { const q = new URLSearchParams(location.search);
         /* (٨ ث) ?view=<id> — من بطاقة الفاتورة المرتبطة في الأوردرات: تُفتح تفاصيلها (طباعة · كفالة · مرتجع) */
-        if (q.get('view')) P = { id: q.get('view'), no: q.get('inv'), order: q.get('order') || '', then: 'view' };
+        if (q.get('view')) P = { id: q.get('view'), no: q.get('inv'), order: q.get('order') || '', then: 'view', ret: q.get('ret') || '' };   /* (BRAIN-F57) ret=رقم_المنتج*العدد,… أو all ⇐ شاشة المرتجع معبّاية، والتأكيد بإيد الموظّف */
         else if (q.get('order') && (q.get('refund') || q.get('inv'))) P = { id: q.get('refund'), no: q.get('inv'), order: q.get('order'), then: q.get('then') || 'none' }; } catch (_) {}
   if (!P) return;
   async function findInvoice() {
@@ -5719,6 +5719,12 @@ function toggleInvHistDetail(id) {
       const inv = await findInvoice();
       if (typeof allHistoryInvoices !== 'undefined' && Array.isArray(allHistoryInvoices) && !allHistoryInvoices.some(x => String(x.id) === String(inv.id))) allHistoryInvoices.push(inv);
       hideLoad();
+      if (P.ret) {
+        const w = {}; P.ret.split(',').slice(0, 20).forEach(x => { const m = /^([\w-]{1,64})\*(\d{1,3})$/.exec(x); if (m) w[m[1]] = (w[m[1]] || 0) + Number(m[2]); }); const ret = P.ret; P.ret = '';
+        try { const u = new URL(location.href); u.searchParams.delete('ret'); history.replaceState(history.state, '', u); } catch (_) {}   /* تحديث الصفحة ما بيفتح المرتجع مرّة تانية */
+        if (ret === 'all') { await startRefundFromHistory(inv.id); return; }
+        if (Object.keys(w).length && await posStartBasketReturn(inv.id, w, 'العقل')) return;
+      }
       if (P.then === 'view') { await openInvDetailModal(inv.id); return; }
       await startRefundFromHistory(inv.id);
     } catch (e) { hideLoad(); showToast('تعذّر فتح المرتجع: ' + (window.GMTApiErr ? GMTApiErr.say(e) : e.message), 'err'); }
@@ -6183,7 +6189,7 @@ window.posFillCustodySale = function () {
   showToast('🤝 أمانة ' + S.no + ' انباعت: ' + n + ' صنف بالسلّة باسم ' + (S.holder || '') + ' — كمّل الفاتورة', 'ok');
   return true;
 };
-window.posStartBasketReturn = async function (invId, want) {
+window.posStartBasketReturn = async function (invId, want, from) {
   try {
     if (!allHistoryInvoices.find(i => String(i.id) === String(invId))) {
       const r = await sbFetchTimeout(CONFIG.SUPABASE_URL + '/rest/v1/invoices?id=eq.' + encodeURIComponent(invId) + '&select=*', { headers: sbHeaders() }, 8000);
@@ -6196,7 +6202,7 @@ window.posStartBasketReturn = async function (invId, want) {
     refundItems.forEach(it => { const iid = it.id || it.product_id, pid = String(it.product_id || ''); const q = Math.max(0, Math.min(Number(it.qty) || 0, Number(left[pid]) || 0)); refundSelections[iid] = q; if (pid) left[pid] = (Number(left[pid]) || 0) - q; });
     renderRefundItemsList(); updateRefundSummary();
     const miss = Object.keys(left).filter(k => Number(left[k]) > 0).length;
-    showToast('↩️ المرتجع معبّى من السلّة — راجعه وأكّد' + (miss ? ' · ' + miss + ' صنف مو بهالفاتورة' : ''), 'ok');
+    showToast('↩️ المرتجع معبّى من ' + (from || 'السلّة') + ' — راجعه وأكّد' + (miss ? ' · ' + miss + ' صنف مو بهالفاتورة' : ''), 'ok');
     return true;
   } catch (e) { showToast('تعذّر فتح المرتجع: ' + e.message, 'err'); return false; }
 };
@@ -11250,7 +11256,7 @@ async function _saveAndFinishInner() {
             awaiting_collection: _awaiting,
             amount     : _cl0[items.indexOf(item)],
             note       : eff <= wholesale + 1e-9
-              ? `${item.prod.name} · بيع دون سعر الجملة · قيد المراجعة`
+              ? `${item.prod.name} · ` + (centerOn() ? 'بيع بسعر الإدارة أو أقلّ · بلا ربح' : 'بيع دون سعر الجملة · قيد المراجعة')
               : `${item.prod.name} · هامش: $${margin.toFixed(2)}/وحدة · تلقائي`,
             paid       : false,
             approved   : false,
@@ -14234,14 +14240,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2968"></script>
+<script src="gmt-pwa.js?v=20261215b2973"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b2968"></script>
+<script src="gmt-brain-load.js?v=20261215b2973"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2968"></script>
+<script src="gmt-whatsnew.js?v=20261215b2973"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
