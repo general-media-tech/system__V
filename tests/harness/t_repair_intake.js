@@ -28,7 +28,7 @@ const H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0; const ok = (c
   ok(n1 === 'wa,pr,hs' && await pg.locator('[data-rp-cen]').count() === 1, 'المركز: رسالة وطباعة وتاريخ بس، ومكتوب إنّ الباقي عند الإدارة: ' + n1); if (SHOT) await pg.screenshot({ path: SHOT + '/ri5.png' });
   await pg.evaluate(() => { GMTCenter.on = window.__on; });
   /* زرّ «خدني» ببطاقات الجديد: زرّ القائمة اللي بيفتحها لازم يكون موجود فعلاً بنقطة البيع (كان '#menu' وما بيفتح شي) */
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../../gmt-whatsnew.js'), 'utf8'), go = src.split('\n').find(l => l.includes("sel: '#pos-repair-in'")) || '', op = (go.match(/ o: '([^']*)'/) || [])[1];
+  const src = ['gmt-whatsnew.js', 'gmt-whatsnew-old.js'].map(f => require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8')).join('\n'),   /* البطاقات القديمة بتنتقل لملفّ الأرشيف */ go = src.split('\n').find(l => l.includes("sel: '#pos-repair-in'")) || '', op = (go.match(/ o: '([^']*)'/) || [])[1];
   ok(op && await pg.locator(op).count() === 1, 'البطاقة بتفتح القائمة الصحّ: ' + op);
   const E = o.errs.filter(x => !/Failed to load|status of|ERR_|vibrate|404/.test(x)); ok(!E.length, 'بلا أخطاء ' + E.slice(0, 2)); await o.browser.close(); console.log(bad ? '❌ ' + bad : '✅ الكلّ'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('✘', e); process.exit(1); });

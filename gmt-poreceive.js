@@ -23,6 +23,13 @@
   async function countModeOn() { try { var r = await req('GET', 'gmt_settings?key=eq.count_mode&select=value'); var row = (r || [])[0]; return !row || String(row.value) !== 'off'; } catch (_) { return true; } }
   async function pendingSettlementFor(branch) { try { var r = await req('GET', 'branch_stock_transfers?to_branch=eq.' + encodeURIComponent(branch) + '&from_branch=eq.rebuild&status=eq.pending&order=created_at.desc&limit=1&select=id,transfer_number,title'); return (r || [])[0] || null; } catch (_) { return null; } }
   function items(s) { var it = s.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } } return (Array.isArray(it) ? it : []).filter(function (i) { return i && i.id && Number(i.qty) > 0; }); }
+  async function addStock(row, br, num) {
+    try {
+      if (g.GMTStock && GMTStock.move) return !!(await GMTStock.move('add', row.pid, br, row.qty, { op: row.op, src: 'purchase', ref: num })).ok;
+      var M = db(), r = await fetch(M.url + '/rest/v1/rpc/add_branch_stock', { method: 'POST', headers: { apikey: M.key, Authorization: 'Bearer ' + M.key, 'Content-Type': 'application/json', 'x-gmt-op': encodeURIComponent(row.op) }, body: JSON.stringify({ p_product_id: row.pid, p_branch_key: br, p_qty: row.qty }) });
+      return r.ok || /GMT_DUP_OP/.test(await r.text());
+    } catch (_) { return false; }
+  }
   var r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
   function raw(s) { var it = s && s.items_snapshot; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (_) { it = []; } } return Array.isArray(it) ? it : []; }
   function origOf(i) { return Number(i.orig_unit_price != null ? i.orig_unit_price : i.unit_price) || 0; }
@@ -115,7 +122,17 @@
       added = L.length;
     } else {
       var rc = [];
-      for (var k = 0; k < L.length; k++) { var i = L[k]; var ok = await req('POST', 'rpc/add_branch_stock', { p_product_id: i.id, p_branch_key: br, p_qty: Number(i.qty) }).then(function () { return true; }).catch(function () { return false; }); if (ok) rc.push({ product_id: String(i.id), branch_key: br, qty: Number(i.qty) }); }
+      /* (PUR-F109) رقم عمليّة ثابت لكلّ سطر ⇐ الإعادة ما بتنحسب مرّتين · اللي ما تأكّد دخوله بينحفظ عالجهاز (صفحة المشتريات بتعيده لحالها) وبينحكى عنه — كان يتخطّاه بصمت */
+      var miss = [];
+      for (var k = 0; k < L.length; k++) {
+        var i = L[k], row = { pid: String(i.id), name: i.name || '', qty: Number(i.qty), op: 'PR:' + s.id + ':' + k };
+        if (await addStock(row, br, s.inv_number)) rc.push({ product_id: row.pid, branch_key: br, qty: row.qty }); else miss.push(row);
+      }
+      if (miss.length) {
+        try { var P = JSON.parse(localStorage.getItem('gmt_ins_stock_pend') || '[]'); if (!Array.isArray(P)) P = []; localStorage.setItem('gmt_ins_stock_pend', JSON.stringify(P.filter(function (x) { return String(x.id) !== String(s.id); }).concat([{ id: s.id, num: s.inv_number, branch: br, sup: s.supplier || 'مورّد', rows: miss }]))); } catch (_) {}
+        var mm = 'انستلمت الفاتورة، بس كمّية ' + miss.length + ' منتج لسّا ما تأكّد دخولها للمخزون:\n' + miss.map(function (x) { return '• ' + x.name + ' ×' + x.qty; }).join('\n') + '\n\nلمّا يرجع النت افتح المشتريات من هالجهاز — بتدخل لحالها، وما بتنحسب مرّتين.';
+        if (g.GMTAsk && GMTAsk.alert) await GMTAsk.alert(mm, { title: '⚠️ النت انقطع' }); else (g.toast || g.showToast || function () {})(mm, 'err');
+      }
       /* سجلّ الاستلام كان بـcatch فاضية: النت يقطع ⇒ الكمّية بتنزل وتاريخ المنتج بيضيع بلا خبر. قبل كلّ إعادة منسأل إذا وصل (الردّ ممكن ضاع بس السطور انكتبت) حتى ما يتكرّر */
       if (rc.length) {
         var rcRows = rc.map(function (r) { return Object.assign({}, r, { import_id: s.id, kind: 'instant', note: 'استلام ' + s.inv_number + ' (كان «بالشحن»)' + (opt.from ? ' · من ' + opt.from : '') }); }), tried = false;
