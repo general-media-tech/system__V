@@ -27,7 +27,7 @@
     var A = g.GMTPoPay && GMTPoPay.aging ? GMTPoPay.aging(ships).rows.filter(function (x) { return x.s.overdue && String(x.p.status || '') !== 'transit'; }) : [];
     /* تكاليف الشحن والجمارك مو للمورّد ⇐ سطر لحالها (نفس شرط «جهات التكاليف» بنافذة الموردين) */
     var cost = g.GMTPoPay && GMTPoPay.summary ? live.reduce(function (s, p) { var c = GMTPoPay.summary(p, GMTPoPay.of(p.id)); return s + (c.costStates || []).reduce(function (a, x) { return a + (x.state === 'paid' || (c.costsPaid && !x.info) ? 0 : x.amount); }, 0); }, 0) : 0;
-    return { costs: r2(cost), way: way.length, wayNow: tr.length - way.length,   /* الفورية الناطرة لحالها ⇐ العدد نفسه اللي بتبويب «في الطريق» */
+    return { china: way.filter(function (p) { return p.inv_type === 'china'; }).length, europe: way.filter(function (p) { return p.inv_type !== 'china'; }).length, instant: live.filter(function (p) { return p.inv_type === 'instant'; }).length, costs: r2(cost), way: way.length, wayNow: tr.length - way.length,   /* الفورية الناطرة لحالها ⇐ العدد نفسه اللي بتبويب «في الطريق» */
       wayUsd: r2(way.reduce(function (s, p) { return s + (Number(p.total_amount) || 0); }, 0)),
       debt: r2(G.reduce(function (s, x) { return s + x.remaining; }, 0)), debtSup: G.filter(function (x) { return x.remaining > 0.005; }).length,
       coming: r2(G.reduce(function (s, x) { return s + (x.coming || 0); }, 0)), overdue: A.length,
@@ -41,27 +41,30 @@
 
   function css() {
     if (document.getElementById('ps-css')) return; var s = document.createElement('style'); s.id = 'ps-css';
-    s.textContent = '#pur-secs{display:flex;gap:6px;margin-bottom:12px}#pur-secs button{flex:1 1 0;min-width:0;min-height:46px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#334155;font:inherit;font-size:15px;font-weight:900;cursor:pointer}' +
+    s.textContent = '#pur-secs{display:flex;gap:6px;margin-bottom:12px}#pur-secs button{flex:1 1 0;min-width:0;min-height:46px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#334155;font:inherit;font-size:14px;font-weight:900;cursor:pointer;padding:0 4px}' +
+      '#pur-tools,#pur-sum{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}#pur-tools::-webkit-scrollbar,#pur-sum::-webkit-scrollbar{display:none}#pur-tools{margin-bottom:12px;padding:2px}' +
+      '#pur-tools>*{flex:0 0 auto;scroll-snap-align:start;min-height:46px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:0 14px;color:#0f172a;font:inherit;font-size:14px;font-weight:800;cursor:pointer}#pur-tools>.pt-q{color:#475569;border-color:#e2e8f0}#pur-tools>:focus-visible{outline:2px solid #D5001C;outline-offset:-2px}' +
       '#pur-secs button[aria-selected=true]{background:#D5001C;border-color:#D5001C;color:#fff}#pur-secs button:focus-visible,.ps button:focus-visible,.ps-k:focus-visible{outline:2px solid #D5001C;outline-offset:2px}' +
-      '#pur-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#pur-sum:empty{display:none}.ps-k{width:100%;text-align:right;background:#fff;border:1px solid #eef0f3;box-shadow:inset 0 4px 0 var(--c,#94a3b8);border-radius:14px;padding:15px 14px 11px;display:flex;flex-direction:column;justify-content:flex-start;font:inherit;cursor:pointer;min-width:0}.ps-k b{display:block;font-size:22px;font-weight:900;color:#0f172a;line-height:1.3;overflow-wrap:anywhere}.ps-k i{display:block;font-style:normal;font-size:13px;font-weight:800;color:var(--t,#475569)}.ps-k small{display:block;font-size:12px;font-weight:700;color:#5b6472;line-height:1.6}' +
+      '#pur-sum:empty{display:none}.ps-k{flex:1 0 190px;scroll-snap-align:start;text-align:right;background:var(--c,#334155);border:0;border-radius:16px;padding:14px;color:#fff;display:flex;flex-direction:column;justify-content:flex-start;font:inherit;cursor:pointer}.ps-k b{display:block;font-size:22px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}.ps-k i{display:block;font-style:normal;font-size:13.5px;font-weight:800}.ps-k small{display:block;font-size:12px;font-weight:700;line-height:1.6}' +
       '.ps-tl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ps-tl button{min-height:44px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:12px;padding:0 14px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}' +
       '.ps-r{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:#fff;border:1px solid #eef0f3;border-radius:14px;padding:10px 14px;margin-bottom:8px;font:inherit;cursor:pointer;min-height:60px}.ps-r:hover{border-color:#cbd5e1}.ps-n{flex:1 1 auto;min-width:0}.ps-n b{display:block;font-size:14.5px;font-weight:900;color:#0f172a;overflow-wrap:anywhere;line-height:1.5}.ps-n small,.ps-e small{display:block;font-size:12px;font-weight:700;color:#5b6472}.ps-e{flex:0 0 auto;text-align:left;font-weight:900;font-size:15px;color:#0f172a}' +
       '.ps-e span{display:block;font-size:12.5px}.ps-ow{color:#b45309}.ps-bl{color:#1f348f}.ps-ok,.ps-dn{color:#15803d}.ps-up{color:#b91c1c}.ps-im{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#f8fafc;flex:0 0 44px}' +
       '.ps-h{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:-2px 0 8px}.ps-h button{flex:0 0 158px;text-align:right;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font:inherit;font-size:12px;font-weight:700;color:#475569;cursor:pointer;line-height:1.7}.ps-h b{display:block;font-size:17px;font-weight:900;color:#0f172a}.ps-h button:first-child{border-color:#1f348f;background:#fff}' +
       '.ps-0{text-align:center;color:#5b6472;font-size:13px;font-weight:700;padding:26px 10px}.ps-nt{font-size:12px;font-weight:700;color:#5b6472;margin:0 2px 10px}' +
-      '@media(max-width:640px){#pur-sum{grid-template-columns:1fr 1fr;gap:8px}#pur-sum>:nth-child(3){grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}.ps-k{padding:12px 11px 9px}.ps-k b{font-size:18px}.ps-e{max-width:46%}}';
+      '@media(min-width:641px){#pur-tools{flex-wrap:wrap}.ps-k{flex:1 0 150px;padding:14px 12px}.ps-k b{font-size:20px}}@media(max-width:640px){.ps-k{flex:0 0 58%}.ps-k b{font-size:20px}.ps-e{max-width:46%}#pur-tools,#pur-sum{margin-inline:-12px;padding-inline:12px;scroll-padding-inline:12px}}';
     document.head.appendChild(s);
   }
-  function card(k, c, t, title, big, small) { return '<button type="button" class="ps-k" data-ps-go="' + k + '" style="--c:' + c + ';--t:' + t + '"><i>' + title + '</i><b dir="auto">' + big + '</b><small>' + small + '</small></button>'; }
+  function card(k, c, title, big, small) { return '<button type="button" class="ps-k" data-ps-go="' + k + '" style="--c:' + c + '"><i>' + title + '</i><b dir="auto">' + big + '</b><small>' + small + '</small></button>'; }
   function paintSum() {
     var el = document.getElementById('pur-sum'); if (!el) return; var ships = H.ships(), s;
     if (!g._shipsLoaded || !g.GMTSuppliers || !g.GMTPoReports || (g._shipsFail && !(ships && ships.length))) { el.innerHTML = ''; return; }   /* الفواتير ما انقرت ⇐ بلا «ولا فاتورة» و«$0» كاذبين */
     s = summary(ships);
     var py = !g.GMTPoPay || (GMTPoPay.ready && !GMTPoPay.ready()) ? null : s;   /* الدفعات لسّا ما انقرت ⇐ بلا رقم، أحسن من رقم غلط */
-    el.innerHTML = card('way', '#1f348f', '#1f348f', 'بالطريق لعنا', s.way ? invN(s.way) : 'ولا فاتورة', (s.way ? 'بضاعة بـ<bdi>' + usd(s.wayUsd) + '</bdi>' : 'ما في شي جاي هلّق') + (s.wayNow ? '<br>و' + invN(s.wayNow) + ' فورية ناطرة الاستلام' : '')) +
-      card('debt', !py ? '#94a3b8' : py.overdue ? '#b91c1c' : py.debt > 0.005 ? '#d97706' : '#15803d', !py ? '#475569' : py.overdue ? '#b91c1c' : py.debt > 0.005 ? '#b45309' : '#15803d', 'علينا للموردين', !py ? '…' : py.debt > 0.005 ? usd(py.debt) : 'ولا شي',
+    el.innerHTML = card('way', '#1f348f', 'بالطريق لعنا', s.way ? invN(s.way) : 'ولا فاتورة', (s.way ? 'بضاعة بـ<bdi>' + usd(s.wayUsd) + '</bdi>' : 'ما في شي جاي هلّق') + (s.wayNow ? '<br>و' + invN(s.wayNow) + ' فورية ناطرة الاستلام' : '')) +
+      card('debt', !py ? '#475569' : py.overdue ? '#b91c1c' : py.debt > 0.005 ? '#b45309' : '#15803d', 'علينا للموردين', !py ? '…' : py.debt > 0.005 ? usd(py.debt) : 'ولا شي',
         !py ? 'عم نقرا الدفعات' : (py.overdue ? 'منهم ' + invN(py.overdue) + ' مستحقّة · ' : '') + (py.debt > 0.005 ? 'لـ' + (py.debtSup === 1 ? 'مورّد واحد' : py.debtSup + ' موردين') : 'البضاعة اللي استلمناها مدفوعة') + (py.coming > 0.005 ? '<br>وباقي <bdi>' + usd(py.coming) + '</bdi> على اللي ما وصل' : '') + (py.costs > 0.005 ? '<br>وشحن وجمارك ما اندفعوا <bdi>' + usd(py.costs) + '</bdi>' : '')) +
-      card('month', '#94a3b8', '#475569', 'اشترينا هالشهر', usd(s.month), s.monthN ? invN(s.monthN) + ' · سعر البضاعة' : 'ولا فاتورة لسّا');
+      card('month', '#334155', 'اشترينا هالشهر', usd(s.month), s.monthN ? invN(s.monthN) + ' · سعر البضاعة' : 'ولا فاتورة لسّا') +
+      card('way', '#334155', '🇨🇳 واردات الصين', s.china ? invN(s.china) : 'ولا فاتورة', 'بالطريق') + card('way', '#334155', '🇪🇺 واردات أوروبا', s.europe ? invN(s.europe) : 'ولا فاتورة', 'بالطريق') + card('instant', '#334155', '⚡ مشتريات فورية', invN(s.instant), 'اكبس لتشوفهم');
   }
   function q() { var i = document.getElementById('searchInput'); return i ? i.value : ''; }
   function more(k, n) { return n > lim[k] ? '<div class="ps-tl" style="justify-content:center"><button type="button" data-ps-more="' + k + '">كمان ' + Math.min(40, n - lim[k]) + ' من ' + (n - lim[k]) + '</button></div>' : ''; }
@@ -101,7 +104,7 @@
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-ps-sec],[data-ps-go],[data-ps-more],[data-ps-sup],[data-ps-prod],[data-ps-inv]'); if (!t) return; var a = function (n) { return t.getAttribute('data-ps-' + n); };
       if (a('sec')) { lim = { sup: 40, prod: 40 }; return open(a('sec')); }
-      if (a('go') === 'way') { open('inv'); H.go('transit'); } else if (a('go') === 'debt') open('sup'); else if (a('go') === 'month') H.reports();
+      if (a('go') === 'way') { open('inv'); H.go('transit'); } else if (a('go') === 'instant') { open('inv'); H.go('instant'); } else if (a('go') === 'debt') open('sup'); else if (a('go') === 'month') H.reports();
       if (a('go') && a('go') !== 'month') { var s = document.getElementById('pur-secs'); if (s && s.getBoundingClientRect().top > g.innerHeight * 0.6) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
       if (a('more')) { lim[a('more')] += 40; paint(); }
       if (a('sup')) H.openSupplier(a('sup'));
