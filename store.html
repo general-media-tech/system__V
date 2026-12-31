@@ -2673,12 +2673,15 @@ async function submitNewComment(){
 
     /* (STO-F117) رقم الزبون ما بينحفظ بجدول التقييمات (ما فيه عمود، ونصّ التعليق علنيّ) — بيوصل للإدارة
        بسجلّ العملاء وبالإشعار تحت. النجوم أساسيّة بالجدول؛ لو العمود ناقص بقاعدة قديمة بتنكتب بالنصّ. */
+    if (submitNewComment._busy) return; submitNewComment._busy = true;   /* كبستين ورا بعض = تقييم واحد */
+    setTimeout(() => { submitNewComment._busy = false; }, 25000);
     let ok = await insertComment({ name, text, rating: _commRating });
     if (!ok) {
         const stars = '★'.repeat(_commRating) + '☆'.repeat(5 - _commRating);
         ok = await insertComment({ name, text: text + '\n(التقييم: ' + stars + ' ' + _commRating + '/5)' });
     }
 
+    submitNewComment._busy = false;
     /* ما منمسح اللي كتبه الزبون إلا إذا انحفظ */
     if (ok) { nameEl.value=''; textEl.value=''; if(phoneEl) phoneEl.value=''; setCommRating(0); renderCommentsList(); }
 
@@ -5173,7 +5176,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
 <script>/* (STO-Y20) المنتجات بترسم هون: كلّ شي بيلزمها صار محمّل، والباقي (defer) بينزل بعدها */ initStore();</script>
 <script type="text/gmt-late" src="lite/gmt-hints.js?v=20261215b2194"></script>
-<script defer src="lite/gmt-pwa.js?v=20261215b2968"></script>
+<script defer src="lite/gmt-pwa.js?v=20261215b2973"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

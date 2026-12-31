@@ -129,6 +129,13 @@
       .replace(/(?:^|\s)(?:بال\S+|بدرعا|بحلب|بالفاخوري|من\s+(?:ال)?(?:محل|فرع|مستودع))(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     return name.length > 1 ? { op: 'damaged', text: c, product: name } : null;
   }
+  /* «بطاريتين» ⇒ «بطارية» ×2 · «3 قطع» ⇒ ×3 */
+  var DUAL = { 'كاميرتين': 'كاميرا', 'عدستين': 'عدسة', 'بطاريتين': 'بطارية', 'فلاشين': 'فلاش', 'مايكين': 'مايك', 'ستاندين': 'ستاند', 'شاحنين': 'شاحن', 'درونين': 'درون', 'جهازين': 'جهاز' };
+  function countOf(c) {
+    var q = 1; c = c.replace(/(^|\s)(\d{1,2})\s+قطع(?=\s|$)/, function (_, a, d) { q = Number(d) || 1; return a; }).replace(/(^|\s)(?:قطعتين|تنتين|تنين)(?=\s|$)/, function (_, a) { q = 2; return a + 'قطعة'; })
+      .replace(new RegExp('(^|\\s)(ال)?(' + Object.keys(DUAL).join('|') + ')(?=\\s|$)'), function (_, a, al, w) { q = 2; return a + DUAL[w]; });
+    return { t: c.replace(/\s+/g, ' ').trim(), qty: q };
+  }
   function goIn(c) {
     if (/دولار|\$|مصاري|دين|اعار[ةه]|امان[ةه]|وديع[ةه]/.test(c)) return null;
     if (/(?:^|\s)(?:وين(?:\s+صارت?)?|شو\s+صار\s+ب)\s*(?:جهاز|صيان[ةه](?:\s+جهاز)?)\s+(?!ال)\S/.test(c) && !/مستودع|قارئ|باركود|طابع|كاشير/.test(c)) {
@@ -139,8 +146,31 @@
     if (/تسوي[ةه]\s*(?:ال)?جرد/.test(c) && /(?:^|\s)(?:سجل|اعمل|سوي|ابدا|بدي|بدنا)(?=\s|$)/.test(c)) return { op: 'adjust', text: c };
     if (/تقرير|قائم[ةه]|لائح[ةه]|اعرض|فرجيني|ورجيني|جدول|احصا|(?:^|\s)كم\s/.test(c)) return null;
     if (!/(?:^|\s)(?:رجع|رجعت|يرجع|ترجع|بدل|بدلت|يبدل|تبدل|تبديل|مرتجع)(?=\s|$)/.test(c)) return null;
+    var raw = c, cnt = countOf(c); c = cnt.t;
     if (!new RegExp('(?:^|\\s)(?:ال)?' + THING + '(?=\\s|$)').test(c) && !/(?:^|\s)(?:مرتجع|تبديل)(?=\s|$)/.test(c)) return null;
-    var n = goName(c); return n ? { op: 'return', text: c, name: n } : null;
+    var ph = (/(?:^|\s)((?:\+?963|0)?9\d{8})(?=\s|$)/.exec(c) || [])[1] || '', n = goName((ph ? c.replace(ph, ' ') : c).replace(/[a-z][a-z0-9.\-_]*/gi, ' ').replace(/(^|\s)(?:مم|ملم|متر|واط|سم|قطع)(?=\s|$)/g, '$1')), it = retItem(c, n); it.qty = cnt.qty;
+    return n || ph || it.name ? Object.assign({ op: 'return', text: raw, name: n }, ph ? { phone: ph } : {}, it.name ? { product: it.name } : {}, it.qty > 1 ? { qty: it.qty } : {}) : null;
+  }
+  /* (BRAIN-F57) شو رجع وقدّيش: «رجع سامر عدسة 50 مم» ⇒ «عدسة 50 مم» · «رجع خالد بطاريتين» ⇒ بطارية ×2. كلمة عامّة لحالها («الكاميرا») ⇒ الإنسان بيختار البند */
+  var RETW = /^(?:و|ب|ف)?(?:ال)?(?:سجل|سجلي|سجلت|انه|انو|هلق|هلا|ايضا|كمان|اليوم|مبارح|من|شوي|يا|عقل|لو|سمحت|طيب|رجع|رجعت|رجعلي|رجعوا|رجعو|يرجع|ترجع|رجعنا|مرتجع|تبديل|بدل|بدلت|يبدل|تبدل|بدو|بده|بدها|بدي|اعمل|عمل|في|ل|لل|تبع|عند|عن|مع|علي|على|زبون|زبونه|الزبون|زبونة|فاتوره|فاتورة|محل|انا|هو|هي|كل|هاد|هي|هديك|اله|الها|لانها|لانه|ما)$/;
+  function retItem(c, name) {
+    var own = {}; norm(name || '').split(/\s+/).forEach(function (w) { if (w) { own[w] = 1; own['ل' + w] = 1; } });
+    var t = c.replace(/[؟?.،,!]/g, ' ').replace(/(?:^|\s)(?:\+?963|0)?9\d{8}(?=\s|$)/, ' ').replace(/(^|\s)قطع[ةه]?(?=\s|$)/g, '$1');
+    var w = t.split(/\s+/).filter(function (x) { return x && !RETW.test(x) && !own[x]; }).map(function (x) { return x.replace(/^(?:بال|لل|ال)(?=\S{2})/, ''); }).slice(0, 7);
+    return { name: w.join(' ') };
+  }
+  var GENERIC = new RegExp('^' + THING + '$');
+  /* بنود الفاتورة اللي بتطابق الكلام · كلمة عامّة لحالها ما بتكفي إلا إذا الفاتورة بند واحد */
+  function retPick(items, product) {
+    var w = norm(product || '').toLowerCase().split(/\s+/).filter(function (x) { return x && !GENERIC.test(x); }); if (!w.length) return items.length === 1 ? items : [];
+    var R = items.map(function (x) { var n = norm(x.product_name).toLowerCase().replace(/[-_]/g, ''); return { x: x, s: w.filter(function (k) { return n.indexOf(k.replace(/[-_]/g, '')) > -1; }).length }; }).sort(function (a, b) { return b.s - a.s; });
+    return R.length && R[0].s && R[0].s * 2 >= w.length ? R.filter(function (r) { return r.s === R[0].s; }).map(function (r) { return r.x; }) : [];
+  }
+  function retUrl(x, ret) { return 'pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '&ret=' + encodeURIComponent(ret); }
+  function retBtns(o, x) {
+    var I = (x.items || []).filter(function (i) { return i.product_id && Number(i.qty) > 0; }), hit = retPick(I, o.product), L = (hit.length ? hit : I).slice(0, 5);
+    var b = function (href, t, on) { return '<a data-bop-ret href="' + H(href) + '" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;margin:5px 0 0 6px;padding:8px 12px;border-radius:11px;font-size:13px;font-weight:800;text-decoration:none;' + (on ? 'background:#1f348f;color:#fff' : 'border:1.5px solid #cbd5e1;background:#fff;color:#0f172a') + '">' + t + '</a>'; };
+    return I.length ? '<div>' + L.map(function (i) { var q = Math.min(Number(o.qty) || 1, Number(i.qty)); return b(retUrl(x, i.product_id + '*' + q), 'رجّع ' + H(i.product_name || 'القطعة') + (q > 1 ? ' ×' + q : ''), hit.length > 0); }).join('') + (I.length > 1 || Number(I[0].qty) > 1 ? b(retUrl(x, 'all'), 'رجّع الفاتورة كلّها') : '') + '</div>' : '';
   }
   function goCard(o) {
     var def = CATALOG.filter(function (c) { return c.op === o.op; })[0], to = GO[o.op];
@@ -154,11 +184,11 @@
       }).join('') + (o.op === 'damaged' ? '<div style="font-size:12px;color:#526077;margin-top:4px">بتعديل الكمية اختار السبب «قطعة تالفة».</div>' : '') +
       (o.invoices || []).map(function (x) {
       return '<div style="margin-top:6px;font-size:13px">🧾 ' + H(x.inv_number || x.id) + ' · <b>' + H(x.customer_name || '') + '</b> · ' + Number(x.total || 0) + '$ · ' + H(String(x.created_at || '').slice(0, 10)) +
-        ' <a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '" style="font-weight:900;color:#1f348f">افتح الفاتورة</a></div>';
+        ' <a href="pos.html?view=' + encodeURIComponent(x.id) + '&inv=' + encodeURIComponent(x.inv_number || '') + '" style="font-weight:900;color:#1f348f">افتح الفاتورة</a>' + (o.op === 'return' ? retBtns(o, x) : '') + '</div>';
     }).join('');
-    return '<div data-bop-go="' + H(o.op) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b>' + (o.name ? ' — ' + H(o.name) : '') +
-      (found || (o.invoices ? '<div style="color:#b45309;font-size:12.5px;margin-top:4px">ما لقيت فاتورة بهالاسم — دوّر برقم الفاتورة أو الهاتف.</div>' : '')) +
-      '<br><a href="' + to[0] + '" style="' + BTN + '">' + to[1] + '</a><div style="font-size:11px;color:#64748b;margin-top:4px">ما بيتسجّل شي من هون · «' + H(o.text) + '»</div></div>';
+    return '<div data-bop-go="' + H(o.op) + '" style="border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-top:8px"><b>' + H(def.t) + '</b>' + (o.name ? ' — ' + H(o.name) : '') + (o.op === 'return' && o.product ? ' · ' + H(o.product) + (o.qty > 1 ? ' ×' + o.qty : '') : '') +
+      (found || (o.invoices ? '<div style="color:#b45309;font-size:12.5px;margin-top:4px">' + (o.name || o.phone ? 'ما لقيت فاتورة بهالاسم. جرّب رقم الهاتف: «مرتجع 09…»، أو دوّر بسجلّ الفواتير.' : 'ما لقيت فاتورة فيها هالقطعة. اكتب اسم الزبون كمان.') + '</div>' : '')) +
+      (/data-bop-ret/.test(found) ? '<div' : '<br><a href="' + to[0] + '" style="' + BTN + '">' + to[1] + '</a><div') + ' style="font-size:11px;color:#64748b;margin-top:4px">ما بيتسجّل شي من هون · «' + H(o.text) + '»</div></div>';
   }
   function isCommand(text) {
     var t = clean(String(text).replace(TRY, ''));
@@ -542,7 +572,8 @@
     if (t.closest('[data-bop-repair]')) { e.preventDefault(); startRepair(read(c)); return; }
     if (t.closest('[data-bop-serial]')) { e.preventDefault(); startSerial(read(c)); return; }
     var go = t.closest('[data-bop-go]');
-    if (go) { var h0 = c.getAttribute('data-heard'), p = c.querySelector('[data-bk="person"]'); if (go.hasAttribute('href') && h0 && p) learn(h0, p.value); return; }
+    if (go) { var ai = c.closest('[data-bop-ai]'); if (ai && go.hasAttribute('href')) try { sugMem(ai.getAttribute('data-bop-ai'), JSON.parse(ai.getAttribute('data-bop-j'))); } catch (_) {}   /* الإنسان وافق ⇒ المرّة الجاية بلا رصيد (على هالجهاز بس) */
+      var h0 = c.getAttribute('data-heard'), p = c.querySelector('[data-bk="person"]'); if (go.hasAttribute('href') && h0 && p) learn(h0, p.value); return; }
     var ok = t.closest('[data-bop-ok]'), bad = t.closest('[data-bop-bad]'); if (!ok && !bad) return;
     e.preventDefault();
     if (bad && REPORT) { var q = c.querySelector('[data-bop-text]').textContent; REPORT(q, 'فهمها غلط: ' + JSON.stringify(read(c))); }
@@ -555,6 +586,11 @@
     g.document.addEventListener('input', on, true); g.document.addEventListener('change', on, true); g.document.addEventListener('click', clicked, true);
   }
 
+  async function bills(o, io) {   /* فواتير المرتجع مع بنودها */
+    try { o.invoices = await io.invoices(o.name, o) || []; if (!o.invoices.length || !io.items) return; var I = await io.items(o.invoices.map(function (x) { return x.id; })) || []; o.invoices.forEach(function (x) { x.items = I.filter(function (i) { return String(i.invoice_id) === String(x.id); }); }); } catch (_) {}
+  }
+  /* الأزرار بتتفعّل أوّل ما تنرسم البطاقات باللوحة */
+  function arm() { var n = 0, t = setInterval(function () { var L = g.document.querySelectorAll('[data-bop-card]:not([data-ready])'); L.forEach(function (c) { c.setAttribute('data-ready', '1'); sync(c); }); if (L.length || ++n > 40) clearInterval(t); }, 60); }
   /* io = { branches(): Promise<[]>, admin: bool, recent(op): Promise<نصّ تنبيه | ''>, report(q, a) } */
   async function answer(text, io, h) {
     H = h; REPORT = io.report || null;
@@ -568,7 +604,7 @@
       if (real) { o.heard = o.person; o.person = real; }
       if (o.op === 'custmsg' && o.name && io.admin && io.orders) try { o.orders = await io.orders(o.name) || []; } catch (_) {}
       if (o.op === 'damaged' && io.admin && io.find) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
-      if (o.op === 'return' && o.name && io.admin && io.invoices) try { o.invoices = await io.invoices(o.name) || []; } catch (_) {}
+      if (o.op === 'return' && io.invoices) await bills(o, io);
       if (o.op === 'eu.parcel' && io.parse) try { o.parsed = await io.parse(o.raw) || null; } catch (_) {}
       if (/^(price|barcode|serial|stock)$/.test(o.op) && io.find && o.product) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
       if (!dry && io.recent && Number(o.amount) > 0) try { warn = await io.recent(o) || ''; } catch (_) {}
@@ -579,8 +615,7 @@
     var html = '<div data-bops>' + (dry ? '🧪 <b>وضع التجربة</b> — ما رح يفتح شي ولا ينسجّل. ' : '🗂️ ') + '<b>فهمت ' + p.ops.length + (p.ops.length === 1 ? ' عملية' : ' عمليات') + '</b>' + (dry ? ':' : ' — راجعها وافتحها وحدة وحدة:') + cards.join('') +
       (p.left.length ? '<div style="color:#b91c1c;font-size:12.5px;margin-top:8px">ما فهمت: ' + p.left.map(h).join(' · ') + '</div>' : '') +
       (dry ? '' : '<div style="font-size:11px;color:#64748b;margin-top:6px">ما بينحفظ شي لحدّ ما تكبس حفظ بالشاشة.</div>') + '</div>';
-    /* الأزرار بتتفعّل أوّل ما تنرسم البطاقات باللوحة */
-    var n = 0, t = setInterval(function () { var L = g.document.querySelectorAll('[data-bop-card]:not([data-ready])'); L.forEach(function (c) { c.setAttribute('data-ready', '1'); sync(c); }); if (L.length || ++n > 40) clearInterval(t); }, 60);
+    arm();
     return html;
   }
 
@@ -677,5 +712,47 @@
     return false;
   }
 
-  g.GMTBrainOps = { CATALOG: CATALOG, plan: plan, check: check, isCommand: isCommand, url: url, answer: answer, fill: fill, TRY: TRY };
+  /* ── (BRAIN-Y12) جملة تسجيل ما فهمتها القواعد ⇒ الذكاء بيقترح العملية، والإنسان بيراجع ويفتح ──
+     بيروح للذكاء: الجملة لحالها وأسماء الفروع. المبالغ والأرقام بتنشال قبل الإرسال (#1 · #2) وبترجع من الجملة ⇒ ما بيقدر يخترع مبلغ. ولا رقم من النظام بينبعت */
+  var RECORD = /(?:^|\s)و?(?:سجل(?:لي|ي)?|سجلت|قيد(?:لي|ي)?|دون(?:لي)?|ضيف(?:لي|ي)?|حاسبت|حاسبنا|سلمت|سلمنا|استلمت|صرفت|صرفنا|عطيت|عطينا|حولت|حولنا|بعتت|بعتنا|شريت|شرينا|جبت|جبنا|قبضت|قبضنا|خصمت|ناولت|مررت|زتيت|كبيت|نقدت|سكرت|كفيت|غطيت|لميت|لمينا|حصلت|حصلنا|طلعنا|نزلت|فكيت|رديت|ردينا|دفعت|دفعنا|سحبت|سحبنا|اخدت|اخذت|اخدنا|كلفني|كلفنا|تدينت|اشتريت|اشترينا|رجع|رجعت|رجعنا)(?=\s)/;
+  var SUG = { 'debt.new': 1, 'debt.pay': 1, expense: 1, 'branch.withdraw': 1, 'branch.pay': 1, 'supplier.pay': 1, commission: 1, 'return': 1, price: 1, damaged: 1 }, SKEY = 'gmt_bop_ai';
+  function wants(text) { var t = clean(text); return t.length > 5 && t.length < 260 && !/\n.*\n/.test(text) && !QUESTION.test(t) && !/(?:^|\s)(?:كم|قديش|شو|وين|ليش|كيف|شلون|مين|ملاحظ[ةه]|ذكرني|اكتب|بوست|افتح)(?=\s|:|$)/.test(t) && RECORD.test(t) && (!!amountOf(t) || /(?:^|\s)و?(?:سجل|قيد|دون)/.test(t)); }
+  function mask(text) { var nums = [], t = clean(text).replace(/(^|[\s$ـ(])(\+?\d[\d,.]*)(?=[\s$)،,.]|دولار|ليره|ليرة|$)/g, function (_, a, n) { nums.push(n.replace(/,/g, '').replace(/\.$/, '')); return a + '#' + nums.length; }); return { t: t, nums: nums }; }
+  function sugPrompt(brs) {
+    return 'أنت مترجم جمل تسجيل لمحلّ كاميرات بسوريا (عامّية). حوّل الجملة لعمليات JSON، وارجع JSON بس: {"ops":[{"op":"","amount":"#1","person":"","direction":"","kind":"","title":"","branch":"","type":"","product":""}]}.\n' +
+      'الأرقام مخفيّة برموز (#1 #2): حطّ الرمز نفسه بـamount وما تكتب أيّ رقم. person وproduct وtitle كلمات من الجملة نفسها. خانة ما بتعرفها اتركها فاضية. مو متأكّد أو الجملة مو تسجيل: {"ops":[]}.\n' +
+      'op: debt.new دين جديد (direction: owed_to_me إلنا عنده · i_owe علينا إله) · debt.pay دفعة من دين قديم (نفس direction) · expense مصروف (kind: general للمحلّ · drawing شخصي · branch لفرع؛ title شو هو) · branch.withdraw سحبنا من صندوق فرع · branch.pay أعطينا فرع مصاري (type: commission · advance · return) · supplier.pay دفعنا لمورّد أو شحن · commission عمولة موظّف · return زبون رجّع قطعة (person الزبون · product القطعة) · price تغيير سعر منتج (product) · damaged قطعة تالفة (product).\n' +
+      'الفروع: ' + (brs || []).map(function (b) { return b.key_name + '=' + b.display_name; }).join(' · ').slice(0, 900);
+  }
+  /* ردّ الذكاء ما بينوثق فيه: عمليات معروفة بس · كلّ مبلغ من أرقام الجملة · كلّ اسم من كلماتها */
+  function accept(j, m, brs) {
+    var t = ' ' + norm(m.t) + ' ', out = [];
+    var word = function (v, n) { v = norm(typeof v === 'string' ? v : '').replace(/[#<>"{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 40); if (!v) return ''; return v.split(' ').every(function (w) { return t.indexOf(w.replace(/^(?:ال|لل|ل|ب|و)(?=\S{3})/, '')) > -1; }) ? v : ''; };
+    (j && Array.isArray(j.ops) ? j.ops : []).slice(0, 5).forEach(function (x) {
+      if (!x || !SUG[x.op]) return; var o = { op: x.op, text: m.raw }, am = /^#(\d{1,2})$/.exec(String(x.amount || '').trim()), v = am && Number(m.nums[am[1] - 1]);
+      if (v > 0 && v < 1e9 && !/^\+?0?\d{9,}$|^0\d/.test(m.nums[am[1] - 1])) o.amount = v; /* رقم الهاتف مو مبلغ */ var p = word(x.person); if (p) o.person = p;
+      if (/^(owed_to_me|i_owe)$/.test(x.direction)) o.direction = x.direction; if (/^(general|drawing|branch)$/.test(x.kind)) o.kind = x.kind; if (/^(commission|advance|return)$/.test(x.type)) o.type = x.type;
+      if (x.op === 'expense') { o.title = word(x.title, 60); o.kind = o.kind || 'general'; } var b = (brs || []).filter(function (r) { return r.key_name === x.branch || r.display_name === x.branch; })[0]; if (b) o.branch = b.key_name;
+      var pr = word(x.product, 60); if (pr) o.product = pr; if (x.op === 'return') { o.name = p; if (!p && !pr) return; } if (SYP.test(m.t)) o.currency = 'syp';
+      if (/^(?:price|damaged)$/.test(x.op) && !pr) return; if (/^(?:debt|branch|expense)/.test(x.op) && o.amount == null && !o.person && !o.branch && !o.title) return;
+      out.push(o);
+    });
+    return out;
+  }
+  function sugMem(k, v) { var M = {}; try { M = JSON.parse(g.localStorage.getItem(SKEY)) || {}; } catch (_) {} if (!v) return M[k]; delete M[k]; M[k] = v; var K = Object.keys(M); K.slice(0, Math.max(0, K.length - 60)).forEach(function (x) { delete M[x]; }); try { g.localStorage.setItem(SKEY, JSON.stringify(M)); } catch (_) {} }
+  /* io.ai(question, system) ⇒ JSON أو null. رجع null ⇒ العقل بيكمّل بطريقه العادي */
+  async function suggest(text, io, h) {
+    if (!io.admin || !io.ai || !wants(text)) return null;
+    H = h; REPORT = io.report || null; BRS = await io.branches() || [];
+    var m = mask(text), j = sugMem(m.t), mem = !!j; m.raw = text; if (!j) j = await io.ai(m.t, sugPrompt(BRS)); if (!j) return null;
+    var ops = accept(j, m, BRS), left = '<div style="font-size:12px;color:#64748b;margin-top:6px">ما بينحفظ شي لحدّ ما تكبس حفظ بالشاشة.</div></div>';
+    if (!ops.length) return '<div data-bops>ما قدرت أعرف شو العملية. اكتبها أوضح، متل: «دفعت لأحمد 50 من دينه» أو «مصروف مازوت 20» أو «سحبت 100 من درعا».</div>';
+    for (var i = 0; i < ops.length; i++) { var o = ops[i];
+      if (/^(?:price|damaged)$/.test(o.op) && io.find) try { o.choices = await io.find(o.product) || []; } catch (_) { o.choices = []; }
+      if (o.op === 'return' && io.invoices) await bills(o, io); if (Number(o.amount) > 0 && io.recent) try { o.warn = await io.recent(o) || ''; } catch (_) {} }
+    wire(); arm();
+    return '<div data-bops data-bop-ai="' + H(m.t) + '" data-bop-j="' + H(JSON.stringify(j).slice(0, 1500)) + '"><b>' + (mem ? 'هيك فهمتها المرّة الماضية' : 'اقتراح من الذكاء') + '</b> — راجع كلّ خانة قبل ما تفتحها:' + ops.map(function (o) { return card(o, o.warn, false); }).join('') + left;
+  }
+
+  g.GMTBrainOps = { suggest: suggest, wants: wants, mask: mask, accept: accept, CATALOG: CATALOG, plan: plan, check: check, isCommand: isCommand, url: url, answer: answer, fill: fill, TRY: TRY };
 })(window);
