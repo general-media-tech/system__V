@@ -4345,7 +4345,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
 
 
 
-      if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url)) add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
+      if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/(\w+_(list|status|usage|info|health)|gmt_customer_coupons|gmt_track_order)(\?|$)|[?&]on_conflict=/.test(url)  ) add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
       recentWrites.set(sig, started);
       setTimeout(() => recentWrites.delete(sig), 4000);
 

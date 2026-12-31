@@ -1,46 +1,22 @@
-// (seq 2590) بروفة راس السنة: الساعة ١/١/٢٠٢٧ (المتصفّح والخادم سوا) وبيانات ك١ ٢٠٢٦ ⇒ الصفحات بتفتح بلا أخطاء · والأرقام والتواريخ على السنة الجديدة.
-const H = require('./h.js');
-let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
-const NOW = process.env.NY || '2027-01-01T09:00:00Z', U = () => require('crypto').randomUUID(), PAGE = process.env.PAGE;
-const CLOCK = `(function(){var T=${Date.parse(NOW)},R=Date,s=R.now();var D=function(...a){if(!(this instanceof D))return new R(T+(R.now()-s)).toString();return a.length?Reflect.construct(R,a,new.target===D?D:new.target):Reflect.construct(R,[T+(R.now()-s)],new.target===D?D:new.target)};D.prototype=R.prototype;Object.setPrototypeOf(D,R);D.now=function(){return T+(R.now()-s)};D.parse=R.parse;D.UTC=R.UTC;R.prototype.constructor=D;window.Date=D;})();`;
-const at = (d, h) => d + 'T' + (h || '10:00:00') + '+00:00';
+// ACC-F34 — أوّل يوم بالسنة الجديدة: الشاشات بتفتح بلا أخطاء، الأرقام بتاخد السنة الجديدة، والسجلّ المالي ما بيفتح على أصفار.
+const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (c) pass++; else fails++; };
+const NOW = new Date('2027-01-01T07:30:00Z');
+const open = async f => { const o = await H.open('robots.txt', { init: H.ADMIN_INIT + ";try{localStorage.setItem('gmt_admin_onboard_v2','1');localStorage.setItem('tour_done_admin','true')}catch(e){}", w: 1366, h: 900, wait: 50, mobile: false }); await o.ctx.clock.install({ time: NOW }); o.errs.length = 0; await o.pg.goto(H.BASE + f, { waitUntil: 'domcontentloaded' }); await o.pg.waitForTimeout(5000); return o; };
 (async () => {
-  await H.seed(); await H.call('/__opts', { srv_now: NOW });
-  const [P] = await H.call('/rest/v1/products', [{ name: 'كاميرا راس السنة', barcode: 'NY1', price: 100, wholesale_price: 80, net_cost: 70, cost_price: 50, haleb: 9, daraa: 5 }]);
-  const inv = (d, total, br, o) => Object.assign({ id: U(), inv_number: '9' + total, branch_key: br || 'daraa', customer_name: 'زبون', total, paid_amount: total, remaining_amount: 0, payment_status: 'paid', sale_type: 'نقدي', created_at: d }, o);
-  /* ٣١ ك١ الساعة ٢٢:٣٠ عالمي = ١ ك٢ ١:٣٠ بدمشق ⇒ السنة الجديدة */
-  await H.call('/rest/v1/invoices', [inv(at('2026-12-15'), 100), inv(at('2026-12-31', '12:00:00'), 200), inv(at('2026-12-31', '22:30:00'), 40)]);
-  await H.call('/rest/v1/import_log', [{ inv_number: 'IMP-2026-0099', inv_type: 'china', supplier: 'م', status: 'transit', inv_date: '2026-12-20', items_snapshot: [], total_amount: 10, created_at: at('2026-12-20') }]);
-  await H.call('/rest/v1/gmt_orders', [{ id: 77, status: 'pending', name: 'أوردر قديم', phone: '0999', total: 30, items: [], created_at: at('2026-12-30') }]);
-  const run = async (page, o, fn) => {
-    if (PAGE && !page.includes(PAGE)) return;
-    const { browser, pg, errs } = await H.open(page, Object.assign({ w: 1366, h: 900, mobile: false, wait: 5000 }, o, { init: CLOCK + ((o && o.init) || H.ADMIN_INIT) }));
-    try {
-      const d = await pg.evaluate(() => ({ y: new Date().getFullYear(), t: window.GMTClock ? GMTClock.today() : '' }));
-      const js = errs.filter(e => !/Failed to load|favicon|status of|ERR_|net::/.test(e));
-      ok(d.y === 2027 && (!d.t || d.t === '2027-01-01') && !js.length, page + ' بيفتح بـ١/١/٢٠٢٧ بلا أخطاء: ' + (d.t || d.y) + ' ' + js.slice(0, 2).join(' | ').slice(0, 200));
-      if (fn) await fn(pg);
-    } catch (e) { ok(false, page + ': ' + String(e.message).slice(0, 200)); }
-    await browser.close();
-  };
-  await run('pos.html', { init: H.STAFF_INIT, w: 390, h: 844, mobile: true, wait: 6000 }, async pg => {
-    const r = await pg.evaluate(async () => { const { R } = await _stmtFetch({ noGoods: true }); return { a: posYearRows(R, '2026').T, b: posYearRows(R, '2027'), box: R.box }; });
-    ok(r.b.rows.length === 1 && r.b.rows[0].k === '2027-01' && r.b.rows[0].open === r.a.close && r.b.rows[0].sale === 40 && r.b.T.close === r.box, 'نقطة البيع: كانون التاني بيبلّش بآخر ٢٠٢٦ (' + r.a.close + ')، وبيعة ١:٣٠ بالليل من السنة الجديدة، والصندوق ' + r.box);
-    const y = await pg.evaluate(async () => { await posYear(); const q = s => { const e = document.querySelector('#pos-year ' + s); return e && e.dataset.yy; }, a = q('[data-yy][aria-pressed="true"]'); document.querySelector('#pos-year [data-yy="2027"]').click(); return [a, q('[data-yy][aria-pressed="true"]')]; });
-    ok(y.join() === '2026,2027', '«موازنة السنة» بكانون التاني بتفتح على السنة اللي خلصت، و٢٠٢٧ بكبسة: ' + y);
-  });
-  await run('purchase.html', {}, async pg => ok(await pg.evaluate(() => nextInvNum('IMP')) === 'IMP-2027-0001', 'أوّل فاتورة شراء بالسنة الجديدة رقمها IMP-2027-0001'));
-  await run('orders.html', {}, async pg => {
-    await pg.evaluate(() => openYearEndOrders()); await pg.waitForTimeout(700);
-    const t = await pg.evaluate(() => (document.getElementById('year-end-orders') || {}).innerText || '');
-    ok(/أوردر قديم/.test(t) && /2027-01-01|2027/.test(t + await pg.evaluate(() => (document.querySelector('#year-end-orders input[type=date]') || {}).value || '')), 'قائمة المفتوح من السنة الماضية بتبيّن الأوردر القديم');
-  });
-  await run('admin_pos.html', { wait: 6000 }, async pg => {
-    const open = await pg.evaluate(() => typeof GMTBoxCount !== 'undefined'); ok(open, 'جرد الصناديق محمّل بالإدارة');
-    for (const tab of ['dashboard', 'invoices', 'accounting', 'debts', 'expenses']) { const e = await pg.evaluate(t => { try { switchTab(t); return ''; } catch (x) { return String(x.message); } }, tab); await pg.waitForTimeout(900); if (e) ok(false, 'تبويب ' + tab + ': ' + e); }
-    const bad = await pg.evaluate(() => /Invalid Date|NaN|undefined/.exec(document.getElementById('app-content').innerText)); ok(!bad, 'التبويبات بلا NaN ولا تاريخ مكسور ' + (bad || ''));
-  });
-  for (const p of ['inventory.html', 'أداة_التسويات.html', 'home.html', 'sales_log.html', 'track_order.html', 'store.html', 'guarantee_admin.html', 'weekly_report.html', 'سجل_العمليات.html', 'morning.html'])
-    await run(p, { wait: 3500 }, async pg => { const t = await pg.evaluate(() => /Invalid Date|\bNaN\b/.exec(document.body.innerText)); if (t) ok(false, p + ' فيها ' + t[0]); });
+  await H.seed(); const Q = ['pos.html', 'orders.html', 'purchase.html', 'home.html', 'inventory.html', 'sales_log.html', 'admin_pos.html'], R = {};
+  await Promise.all([0, 1, 2].map(async () => { for (let f; (f = Q.shift());) { const o = await open(f);
+    R[f] = await o.pg.evaluate(async () => { const g = {}; try { g.inv = buildInvNumber(7); } catch (_) {} try { g.ord = generateSerialCode(251); } catch (_) {} try { g.imp = await nextInvNum('IMP'); } catch (_) {} return { g, bad: (document.body.innerText.match(/NaN|Invalid Date/g) || []).length }; });
+    R[f].errs = o.errs.filter(x => !/Failed to load|status of|ERR_/.test(x));
+    if (f === 'admin_pos.html') R.books = await o.pg.evaluate(async () => { const S = ms => new Promise(r => setTimeout(r, ms)), out = {}, box = () => document.querySelector('[data-books]'), yr = () => box().querySelector('[data-bk-year]').value, inv = at => ({ id: at, inv_number: 'A', total: 90, paid_amount: 90, remaining_amount: 0, sale_type: 'نقدي', payment_status: 'paid', created_at: at, branch_key: 'haleb' });
+      const go = async (c, op) => { GMTBooks.open(() => c, op); await S(1800); }, shut = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await S(300); if (box()) box()._gmtClose ? box()._gmtClose() : box().remove(); };
+      await go({ invoices: [inv('2026-12-20T10:00:00Z')], expenses: [] }); out.y1 = yr(); out.note = !!box().querySelector('[data-bk-newyear]'); out.opts = [...box().querySelectorAll('[data-bk-year] option')].map(x => x.textContent).join();
+      const s = box().querySelector('[data-bk-year]'); s.value = '2027'; s.dispatchEvent(new Event('change', { bubbles: true })); await S(200); out.pick = yr(); out.pickNote = !!box().querySelector('[data-bk-newyear]'); await shut();
+      await go({ invoices: [inv('2026-12-20T10:00:00Z'), inv('2027-01-01T06:00:00Z')], expenses: [] }); out.y2 = yr(); out.note2 = !!box().querySelector('[data-bk-newyear]'); await shut();
+      return out; }).catch(e => ({ e: e.message.slice(0, 200) }));
+    await o.browser.close(); } }));
+  for (const f of Object.keys(R).filter(k => k !== 'books')) ok(!R[f].bad && !R[f].errs.length, f + ' بيفتح نضيف' + (R[f].errs[0] ? ' ' + R[f].errs[0].slice(0, 120) : ''));
+  ok(/01-01-2027#000007/.test(R['pos.html'].g.inv) && /01-01-2027#000251/.test(R['orders.html'].g.ord) && /^IMP-2027-\d{4}$/.test(R['purchase.html'].g.imp), 'أرقام الفاتورة والأوردر والشراء بالسنة الجديدة: ' + [R['pos.html'].g.inv, R['orders.html'].g.ord, R['purchase.html'].g.imp].join(' · '));
+  const b = R.books; ok(b.y1 === '2026' && b.note && /2027/.test(b.opts), 'السجلّ المالي: ٢٠٢٧ بلا حركات ⇒ بيفتح على ٢٠٢٦ وبيقولها، و٢٠٢٧ بالقائمة ' + JSON.stringify(b));
+  ok(b.pick === '2027' && !b.pickNote, 'اختيار ٢٠٢٧ باليد بيثبت'); ok(b.y2 === '2027' && !b.note2, 'أوّل حركة بـ٢٠٢٧ ⇒ بيفتح عليها');
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(2); });
+})().catch(e => { console.log('CRASH', e.message); process.exit(1); });

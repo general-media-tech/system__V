@@ -9,6 +9,8 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     const count = () => { try { return GMTBug.list().filter(x => /خطر ازدواج|تكرّرت/.test(JSON.stringify(x))).length; } catch (e) { return -1; } };
     const b0 = count();
     for (const n of ['gmt_cc_deliveries_status', 'gmt_cc_accounts_list', 'gmt_usage', 'gmt_tracking_health']) { await call(n); await call(n); }
+    for (const n of ['gmt_customer_coupons', 'gmt_track_order']) { await call(n); await call(n); }
+    const up = () => fetch(M.url + '/rest/v1/gmt_settings?on_conflict=key', { method: 'POST', headers: { apikey: M.key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: '{"key":"t_dup","value":"1"}' }).catch(() => 0); await up(); await up();   /* نفس المفتاح ⇒ نفس السطر */
     const a1 = count();
     await call('some_write_rpc'); await call('some_write_rpc');
     const a2 = count();
