@@ -1,5 +1,7 @@
 # تعليمات Claude Code لهذا المشروع (نسخة مختصرة)
 
+> 🔴 **تسليم 31 ك1 (سجلّ 3269):** موديل جديد أو جلسة جديدة ⇐ اقرا أوّلاً [`handoffs/HANDOVER-2026-12-31.md`](handoffs/HANDOVER-2026-12-31.md).
+
 > **النصّ الحرفي الكامل لكلّ قاعدة (بأرقام seq المالك):** [`docs/context/CLAUDE_FULL.md`](docs/context/CLAUDE_FULL.md) — `grep -n "6ك\|6ك" docs/context/CLAUDE_FULL.md` يفتح القاعدة المطلوبة فقط.
 > فهرس الذاكرة: [`docs/context/README.md`](docs/context/README.md) · الخريطة: [`PROJECT_MAP.md`](docs/context/PROJECT_MAP.md) · القرارات: [`DECISIONS.md`](docs/context/DECISIONS.md) · التنفيذ والاختبار: [`RULES.md`](docs/context/RULES.md).
 
