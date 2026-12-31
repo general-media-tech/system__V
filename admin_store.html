@@ -1562,7 +1562,7 @@ async function renderReviewsAdmin(){
             '<div class="flex items-center gap-2 flex-wrap mb-0.5">'+
               '<p class="font-medium text-sm">'+escAdm(r.name||'مجهول')+'</p>'+ stars +
             '</div>'+
-            '<p class="text-xs text-gray-600" style="line-height:1.8;white-space:pre-wrap;">'+escAdm(r.text||'')+'</p>'+
+            '<p class="text-xs text-gray-600" style="line-height:1.8;white-space:pre-wrap;">'+escAdm(r.comment||r.text||'')+'</p>'+
             '<p class="text-[10px] text-gray-400 mt-1">'+escAdm(when)+(r.phone?' · '+escAdm(r.phone):'')+'</p>'+
           '</div>'+
           '<button onclick="deleteReview(\''+escAdm(String(r.id))+'\')" class="w-7 h-7 bg-red-50 text-red-500 rounded-[8px] flex items-center justify-center hover:bg-red-100 flex-shrink-0" title="حذف التقييم">'+
@@ -1587,8 +1587,9 @@ async function deleteReview(id){
         : await GMTAsk.confirm('حذف هذا التقييم؟ (نسخته بتضلّ بسلّة المحذوفات)');
     if(!okAsk) return;
     try{
-        const {error} = await _sb.from(CONFIG.TABLE_COMMENTS).delete().eq('id', id);
+        const {data:gone,error} = await _sb.from(CONFIG.TABLE_COMMENTS).delete().eq('id', id).select('id');
         if(error) throw error;
+        if(Array.isArray(gone) && !gone.length) throw new Error('ما انحذف شي — حدّث الصفحة وجرّب مرّة تانية');   /* (STO-F118) ما منقول «انحذف» إذا القاعدة ما حذفت */
         /* كاشُ المتجر على نفس الأصل ⇒ نمسحه كي يختفي التقييم فوراً للزبون */
         try{ localStorage.removeItem('sbc_comments'); }catch(_){}
         renderReviewsAdmin();
@@ -3783,15 +3784,15 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b2968"></script>
+<script src="gmt-pwa.js?v=20261215b2973"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2968"></script>
+<script src="gmt-brain.js?v=20261215b2973"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2968"></script>
+<script src="gmt-whatsnew.js?v=20261215b2973"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
