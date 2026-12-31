@@ -126,7 +126,8 @@
     try {
       if (!global.GMTReceipt) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-receipt.js?v=20261215b2467'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
       if (!global.GMTReceipt) return [];
-      var r = await GMTReceipt.readTracking(file, { maxSide: 1400 });
+      /* (BRAIN-F54) باركود بس وبأربع ثواني: الميزانية الافتراضية (٢٢ ث) وقراءة النصّ لإيصالات الشحن، وكانوا يأخّروا الجواب ~٢٥ ثانية — والعقل بيقرا نصّ الصورة لحاله */
+      var r = await GMTReceipt.readTracking(file, { maxSide: 1400, ocr: false, budgetMs: 4000 });
       return (r && r.all) || [];
     } catch (_) { return []; }
   }

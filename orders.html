@@ -5563,7 +5563,8 @@ async function sendReceiptArchive(o, file) {
         return (res.ok && d && d.result && d.result.message_id) || null;
     } catch (_) { return null; }
 }
-function shipBusy(on) { _shipSaving = on; const b = document.getElementById('ship-confirm-btn'); if (b) b.disabled = !!on; }
+/* (ORD-F73) الإيصال الجاي ممكن يكون انفتح قبل ما يخلص الحفظ اللي قبله ⇒ إذا صاحبه لسّا ما انعرف بيضلّ الزرّ مطفي */
+function shipBusy(on) { _shipSaving = on; const b = document.getElementById('ship-confirm-btn'); if (b) b.disabled = !!on || (typeof _rb !== 'undefined' && !!_rb.cur && !_rb.cur.order && shipModalIsBatch()); }
 
 /* حفظ إيصالٍ لأوردرٍ موجود (لا يغيّر حالته) */
 async function confirmReceiptAttach() {
@@ -13687,14 +13688,14 @@ try {
 <!-- (٧ ط) الدروس خطوة بخطوة -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b2959"></script>
+<script src="gmt-pwa.js?v=20261215b2968"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2942"></script>
+<script src="gmt-brain.js?v=20261215b2968"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2959"></script>
+<script src="gmt-whatsnew.js?v=20261215b2968"></script>
 <script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

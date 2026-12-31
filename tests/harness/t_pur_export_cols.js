@@ -14,7 +14,7 @@ const dir = path.join(__dirname, '../../img/p'); const pics = fs.readdirSync(dir
     { id: P[1].id, name: P[1].name, barcode: 'PXC-B', image_url: P[1].image_url, qty: 1, unit_price: 43.21, min_price: 61.5, whole_price: 71.5, sale_price: 91.5, notes: 'ملاحظة سطر' },
     { name: 'رفّ محلّ', qty: 1, unit_price: 30, asset: true }, { name: 'بند صفري', qty: 0, unit_price: 5 } ] });
   const { browser, pg, errs } = await H.open('purchase.html', { init: H.ADMIN_INIT, w: 390, h: 844, mobile: true, wait: 6500 });
-  const n0 = errs.length, bad = []; pg.on('response', x => { if (x.status() >= 400) bad.push(x.status() + ' ' + x.url().slice(-120)); });
+  const n0 = errs.length, bad = []; let probe = 0;   /* فحص وجود الدالّة (__probe__) بينرفض عن قصد */ pg.on('response', x => { if (x.status() >= 400 && /__probe__/.test(x.request().postData() || '')) probe++; else if (x.status() >= 400) bad.push(x.status() + ' ' + x.url().slice(-120)); });
   try {
     await pg.evaluate(() => { window.print = () => {}; window.GMTPrintWhenReady = () => {};
       window.__f = []; const o = URL.createObjectURL.bind(URL); URL.createObjectURL = b => { window.__f.push(b); return o(b); }; HTMLAnchorElement.prototype.click = function () {}; });
@@ -58,7 +58,7 @@ const plh = await pg.evaluate(async () => { let t = ''; window.open = () => ({ c
       const ws = wb.worksheets[0]; const all = []; wb.eachSheet(s => s.eachRow(q => all.push(...[].concat(q.values).map(String)))); return { n: wb.worksheets.length, hd: [].concat(ws.getRow(3).values).filter(Boolean), all: all.join('|'), im: ws.getImages().length }; });
     ok(r && r.n === 1 && r.hd.join() === 'اسم المنتج,صورة,الكمية,المبيع $,ملاحظات', 'Excel: الأعمدة ' + (r && r.hd.join()));
     ok(r && !/43\.21|777\.25|61\.5|71\.5/.test(r.all) && /\b92\b/.test(r.all) && r.im === 2, 'Excel: بلا قيم مخفية والصور موجودة ' + (r && r.im));
-    ok(errs.length === n0, 'التصدير بلا أخطاء جديدة ' + errs.slice(n0, n0 + 2).join('|') + bad.join('|'));
+    ok(errs.length - n0 <= probe && !bad.length, 'التصدير بلا أخطاء جديدة ' + errs.slice(n0, n0 + 2).join('|') + bad.join('|'));
   } catch (e) { ok(false, 'توقّف: ' + e.message.slice(0, 300)); }
   await browser.close(); console.log(fails ? `FAIL ${fails}` : 'ALL PASS'); process.exit(fails ? 1 : 0);
 })();
