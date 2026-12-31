@@ -4345,7 +4345,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       /* (TASK-A0544) قراءاتٌ تُرسَل POST (عدّ/قائمة الإشعارات) ليست كتابة — لا «خطر ازدواج» */
       /* (B1988) + rpc/gmt_cc_deliveries_status (مركز القيادة «شو وصل للجلسات») قراءة بـPOST مو كتابة — كانت ١٥ «تكرار» كاذبة بسجلّ الأخطاء */
       /* (TASK-A0558) + فحص الفاحص الذاتي «__probe__» (كمية 0 لمنتجٍ وهميّ) ليس كتابة مخزون — كان «تكرار add_branch_stock» في الرئيسية */
-      if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url)) add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
+      if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/(\w+_(list|status|usage|info|health)|gmt_customer_coupons|gmt_track_order)(\?|$)|[?&]on_conflict=/.test(url) /* نفس المفتاح ونفس المحتوى ⇒ نفس السطر، ما في ازدواج */) add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
       recentWrites.set(sig, started);
       setTimeout(() => recentWrites.delete(sig), 4000);
 
