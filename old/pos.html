@@ -7434,7 +7434,7 @@ var P = null;
 try {
 var q = new URLSearchParams(location.search);
 if (q.get('view'))
-P = { id: q.get('view'), no: q.get('inv'), order: q.get('order') || '', then: 'view' };
+P = { id: q.get('view'), no: q.get('inv'), order: q.get('order') || '', then: 'view', ret: q.get('ret') || '' };
 else if (q.get('order') && (q.get('refund') || q.get('inv')))
 P = { id: q.get('refund'), no: q.get('inv'), order: q.get('order'), then: q.get('then') || 'none' };
 }
@@ -7578,9 +7578,9 @@ case 13: return [2];
 };
 var tries = 0;
 var t = setInterval(function () { return __awaiter(_this, void 0, void 0, function () {
-var ready, inv_1, e_34;
-return __generator(this, function (_b) {
-switch (_b.label) {
+var ready, inv_1, w_2, ret, u, _b, e_34;
+return __generator(this, function (_d) {
+switch (_d.label) {
 case 0:
 tries++;
 ready = typeof currentUser !== 'undefined' && currentUser && typeof branch !== 'undefined' && branch && typeof startRefundFromHistory === 'function';
@@ -7590,31 +7590,60 @@ clearInterval(t);
 return [2];
 }
 clearInterval(t);
-_b.label = 1;
+_d.label = 1;
 case 1:
-_b.trys.push([1, 6, , 7]);
+_d.trys.push([1, 11, , 12]);
 showLoad(P.then === 'view' ? 'جارٍ فتح الفاتورة…' : 'جارٍ فتح فاتورة المرتجع…');
 return [4, findInvoice()];
 case 2:
-inv_1 = _b.sent();
+inv_1 = _d.sent();
 if (typeof allHistoryInvoices !== 'undefined' && Array.isArray(allHistoryInvoices) && !allHistoryInvoices.some(function (x) { return String(x.id) === String(inv_1.id); }))
 allHistoryInvoices.push(inv_1);
 hideLoad();
-if (!(P.then === 'view')) return [3, 4];
-return [4, openInvDetailModal(inv_1.id)];
+if (!P.ret) return [3, 7];
+w_2 = {};
+P.ret.split(',').slice(0, 20).forEach(function (x) { var m = /^([\w-]{1,64})\*(\d{1,3})$/.exec(x); if (m)
+w_2[m[1]] = (w_2[m[1]] || 0) + Number(m[2]); });
+ret = P.ret;
+P.ret = '';
+try {
+u = new URL(location.href);
+u.searchParams.delete('ret');
+history.replaceState(history.state, '', u);
+}
+catch (_) { }
+if (!(ret === 'all')) return [3, 4];
+return [4, startRefundFromHistory(inv_1.id)];
 case 3:
-_b.sent();
+_d.sent();
 return [2];
-case 4: return [4, startRefundFromHistory(inv_1.id)];
+case 4:
+_b = Object.keys(w_2).length;
+if (!_b) return [3, 6];
+return [4, posStartBasketReturn(inv_1.id, w_2, 'العقل')];
 case 5:
-_b.sent();
-return [3, 7];
+_b = (_d.sent());
+_d.label = 6;
 case 6:
-e_34 = _b.sent();
+if (_b)
+return [2];
+_d.label = 7;
+case 7:
+if (!(P.then === 'view')) return [3, 9];
+return [4, openInvDetailModal(inv_1.id)];
+case 8:
+_d.sent();
+return [2];
+case 9: return [4, startRefundFromHistory(inv_1.id)];
+case 10:
+_d.sent();
+return [3, 12];
+case 11:
+e_34 = _d.sent();
 hideLoad();
 showToast('تعذّر فتح المرتجع: ' + (window.GMTApiErr ? GMTApiErr.say(e_34) : e_34.message), 'err');
-return [3, 7];
-case 7: return [2];
+return [3, 12];
+case 12: return [2];
 }
 });
 }); }, 500);
@@ -8643,7 +8672,7 @@ catch (_) { }
 showToast('🤝 أمانة ' + S.no + ' انباعت: ' + n + ' صنف بالسلّة باسم ' + (S.holder || '') + ' — كمّل الفاتورة', 'ok');
 return true;
 };
-window.posStartBasketReturn = function (invId, want) {
+window.posStartBasketReturn = function (invId, want, from) {
 return __awaiter(this, void 0, void 0, function () {
 var r, d, _b, left_1, miss, e_40;
 return __generator(this, function (_d) {
@@ -8679,7 +8708,7 @@ left_1[pid] = (Number(left_1[pid]) || 0) - q; });
 renderRefundItemsList();
 updateRefundSummary();
 miss = Object.keys(left_1).filter(function (k) { return Number(left_1[k]) > 0; }).length;
-showToast('↩️ المرتجع معبّى من السلّة — راجعه وأكّد' + (miss ? ' · ' + miss + ' صنف مو بهالفاتورة' : ''), 'ok');
+showToast('↩️ المرتجع معبّى من ' + (from || 'السلّة') + ' — راجعه وأكّد' + (miss ? ' · ' + miss + ' صنف مو بهالفاتورة' : ''), 'ok');
 return [2, true];
 case 7:
 e_40 = _d.sent();
@@ -16062,7 +16091,7 @@ cashier_name: (window.currentUser && (window.currentUser.display_name || window.
 awaiting_collection: _awaiting,
 amount: _cl0_1[items.indexOf(item)],
 note: eff <= wholesale + 1e-9
-? "".concat(item.prod.name, " \u00B7 \u0628\u064A\u0639 \u062F\u0648\u0646 \u0633\u0639\u0631 \u0627\u0644\u062C\u0645\u0644\u0629 \u00B7 \u0642\u064A\u062F \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629")
+? "".concat(item.prod.name, " \u00B7 ") + (centerOn() ? 'بيع بسعر الإدارة أو أقلّ · بلا ربح' : 'بيع دون سعر الجملة · قيد المراجعة')
 : "".concat(item.prod.name, " \u00B7 \u0647\u0627\u0645\u0634: $").concat(margin.toFixed(2), "/\u0648\u062D\u062F\u0629 \u00B7 \u062A\u0644\u0642\u0627\u0626\u064A"),
 paid: false,
 approved: false,
