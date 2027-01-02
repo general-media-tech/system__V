@@ -13,6 +13,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     { branch_key: 'haleb', item_id: P[0], delta: 5, qty_after: 7, reason: 'purchase', created_at: '2026-11-30T10:00:00+00:00' }]);
   const { browser, pg, errs } = await H.open('pos.html', { init: H.STAFF_INIT, w: 390, mobile: true, wait: 7000 });
   await pg.evaluate(() => { try { Object.keys(localStorage).filter(k => /^gmt_stockcount/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {} openStockCount(); });
+  /* من ١/١/٢٠٢٧ جرد الموظّف أعمى افتراضياً (gmt-blind) — هون منفحص الوضع العادي */
+  await pg.waitForFunction(() => _scBlind === true, null, { timeout: 8000 }); await pg.evaluate(() => { _scBlind = false; document.getElementById('stockcount-modal').classList.remove('sc-blind'); });
   await sleep(1500);
   await pg.fill('#sc-search', 'كاميرا تجربة 0'); await pg.dispatchEvent('#sc-search', 'input'); await sleep(300);
   ok(await pg.locator('[data-sc-where]').count() >= 1, 'كلّ منتج بالجرد إله زرّ 🔎 «وين أعداده؟»');

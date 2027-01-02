@@ -21,9 +21,9 @@
   if (!('isConnected' in N)) Object.defineProperty(N, 'isConnected', { get: function () { return d.documentElement.contains(this); }, configurable: true });
   def(E, 'animate', function () { var a = { playState: 'finished', onfinish: null, cancel: function () {}, finish: function () {}, pause: function () {}, play: function () {}, addEventListener: function (n, f) { if (n === 'finish') setTimeout(f, 0); } }; a.finished = Promise.resolve(a); setTimeout(function () { if (a.onfinish) a.onfinish(); }, 0); return a; }); def(E, 'getAnimations', function () { return []; });
   /* scrollTo({top}) · scrollIntoView({…}) بالشكل الجديد */
+  def(E, 'scrollTo', function (a, b) { if (a && typeof a === 'object') { if (a.left !== undefined) this.scrollLeft = a.left; if (a.top !== undefined) this.scrollTop = a.top; } else { this.scrollLeft = a; this.scrollTop = b; } }); def(E, 'scrollBy', function (a, b) { var o = a && typeof a === 'object'; this.scrollLeft += (o ? a.left : a) || 0; this.scrollTop += (o ? a.top : b) || 0; });
   if (!('scrollBehavior' in d.documentElement.style)) {
     ['scrollTo', 'scrollBy'].forEach(function (k) { var o = g[k]; g[k] = function (a, b) { if (a && typeof a === 'object') return o.call(g, a.left || 0, a.top !== undefined ? a.top : k === 'scrollTo' ? g.pageYOffset : 0); return o.call(g, a, b); }; });
-    def(E, 'scrollTo', function (a, b) { if (a && typeof a === 'object') { if (a.left !== undefined) this.scrollLeft = a.left; if (a.top !== undefined) this.scrollTop = a.top; } else { this.scrollLeft = a; this.scrollTop = b; } }); def(E, 'scrollBy', function (a, b) { var o = a && typeof a === 'object'; this.scrollLeft += (o ? a.left : a) || 0; this.scrollTop += (o ? a.top : b) || 0; });
     var siv = E.scrollIntoView; E.scrollIntoView = function (a) { return siv.call(this, a && typeof a === 'object' ? a.block !== 'end' : a); };
   }
   /* ── الأحداث ── */
