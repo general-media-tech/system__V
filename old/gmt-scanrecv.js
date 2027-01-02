@@ -294,7 +294,7 @@ return g.gmtLensOpen(opts);
 var l = host.querySelector('[data-sr-last]');
 l.textContent = '⏳ عم تتحمّل العدسة…';
 var sc = document.createElement('script');
-sc.src = 'gmt-lens.js?v=20261215b3034';
+sc.src = 'gmt-lens.js?v=20261215b3040';
 sc.onload = function () { l.textContent = ''; GMTLens.open(opts); };
 sc.onerror = function () { l.textContent = 'ما انحمّلت العدسة — تأكّد من النت وجرّب مرّة تانية'; };
 document.head.appendChild(sc);

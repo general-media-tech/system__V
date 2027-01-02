@@ -285,7 +285,7 @@
     return { admin: isAdm(), branch: myBranch, all: qAll, period: periodOf, relnet: relnet,
       stmt: async function () { var S = await lazy('gmt-carrierstmt.js?v=20261215b3034', 'GMTCarrierStmt'); if (!S || !S.amountOf) throw new Error('carrierstmt'); return S; },
       errors: async function (d) { await ensureSysErr(); return global.GMTSysErr ? GMTSysErr.load(d) : null; },
-      suggest: function () { return lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); },
+      suggest: function () { return lazy('gmt-suggest.js?v=20261215b3040', 'GMTSuggest'); },
       branches: async function () { return (await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order')) || []; },
       products: async function () { var B = await this.branches(); return qAll('products?select=id,name,price,group_name,category,brand,alt_names,compat' + B.map(function (b) { return ',' + encodeURIComponent(b.key_name); }).join('') + '&order=id'); },
       last: function () { var x = HIST[HIST.length - 1]; return x && x.slots && x.slots.product || ''; } };
@@ -505,7 +505,7 @@
     var P = await lazy('gmt-brain-parcel.js?v=20261215b2922', 'GMTBrainParcel'); if (!P) return null;
     var want = P.intent(text); if (!want) return null;
     return await P.answer(want, text, { admin: isAdm(), esc: esc, q: function (p) { return q('MAIN', p); }, search: async function (name) {
-      var S = global.GMTSuggest || await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); if (!S) return [];
+      var S = global.GMTSuggest || await lazy('gmt-suggest.js?v=20261215b3040', 'GMTSuggest'); if (!S) return [];
       var L = await q('MAIN', 'products?select=id,name,group_name,category,brand,alt_names&limit=5000');
       return Array.isArray(L) ? S.search(name, L, 12).map(function (x) { return x.item || x; }) : []; } });
   }
@@ -513,7 +513,7 @@
     if (!/^\s*(?:(?:رجاء|لو سمحت|ممكن|بدي|بدنا)\s+)*(?:جهّز|جهز|حضّر|حضر|اعمل|سوّي|سوي|افتح|انقل|إنقل|حوّل|حول|ودّي|ودي)/.test(qn) || !/عرض\s*(?:ال)?(?:سعر|أسعار|اسعار)|مصروف|مصاريف|سحب|نقل|^\s*(?:\S+\s+){0,2}(?:حوّل|حول|ودّي|ودي)/.test(qn)) return null;
     var P = await lazy('gmt-brain-prep.js?v=20261215b2382', 'GMTBrainPrep'); if (!P) return null;
     var want = P.intent(qn); if (!want) return null;
-    var S = want.kind === 'move' || want.kind === 'quote' && want.items.length ? await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest') : global.GMTSuggest;
+    var S = want.kind === 'move' || want.kind === 'quote' && want.items.length ? await lazy('gmt-suggest.js?v=20261215b3040', 'GMTSuggest') : global.GMTSuggest;
     return await P.answer(want, { admin: isAdm(), products: async function (cols) { var r = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names' + (cols ? ',' + cols : '') + '&limit=3000'); return Array.isArray(r) ? r : await q('MAIN', 'products?select=*&limit=3000'); },
       search: function (t, list, n) { return S.search(t, list, n); }, branches: function () { return q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true'); } }, h);
   }
@@ -541,7 +541,7 @@
         return ids.length ? q('MAIN', base + '&id=in.(' + ids.slice(0, 8).map(encodeURIComponent).join(',') + ')') : [];
       },
       items: function (ids) { return q('MAIN', 'invoice_items?select=invoice_id,product_id,product_name,qty&invoice_id=in.(' + ids.map(encodeURIComponent).join(',') + ')&order=id&limit=60'); },
-      find: async function (name) { var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); var L = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return S && Array.isArray(L) ? S.search(name, L, 6) : []; } };
+      find: async function (name) { var S = await lazy('gmt-suggest.js?v=20261215b3040', 'GMTSuggest'); var L = await q('MAIN', 'products?select=id,name,price,group_name,category,brand,alt_names&limit=3000'); return S && Array.isArray(L) ? S.search(name, L, 6) : []; } };
     if (sug) { io.ai = function (t, sys) { return askJSON('الجملة: ' + t + '\n\nارجع JSON بس.', sys, { mode: 'understand' }).catch(function () { return null; }); }; return await O.suggest(qn, io, h); }
     return await O.answer(qn, io, h);
   }
@@ -564,7 +564,7 @@
   }
   async function linkFirst(qn) {
     var w = linkIntent(qn); if (!w) return null;
-    var S = await lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest');
+    var S = await lazy('gmt-suggest.js?v=20261215b3040', 'GMTSuggest');
     var L = await q('MAIN', 'products?select=id,name,price,store_url,group_name,category,brand,alt_names&limit=3000');
     if (!S || !Array.isArray(L)) return null;
     var find = function (t) { return t && t.length > 1 ? S.search(t, L, 3) || [] : []; };
