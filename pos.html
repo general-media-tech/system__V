@@ -1492,7 +1492,7 @@ window.GMT_FEATURES = [
 <script src="gmt-custsync.js?v=20261215b2249"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
 <script src="gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
-  <script src="gmt-stock.js?v=20261215b785" defer></script>
+  <script src="gmt-stock.js?v=20261215b3014" defer></script>
 <script src="gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
 <script src="gmt-scan.js?v=20261215b2747" defer></script>
@@ -1520,7 +1520,7 @@ window.GMT_FEATURES = [
 <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2928"></script>
 <script src="gmt-commbox.js?v=20261215b2239"></script>
 <script src="gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="gmt-scanbasket.js?v=20261215b2747" defer></script>
+<script src="gmt-scanbasket.js?v=20261215b3014" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261215b2239" defer></script>
 <script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-custledger.js?v=20261215b2469"></script>
@@ -11882,7 +11882,7 @@ function posRelNet(id) {
   const no = () => showToast('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.', 'err');
   const go = () => GMTRelNet.openById(id).catch(e => { console.warn('[relnet]', e && e.message); no(); });
   if (window.GMTRelNet) return go();
-  const s = document.createElement('script'); s.src = 'gmt-relnet.js?v=20261215b2747'; s.onload = go; s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-relnet.js?v=20261215b3014'; s.onload = go; s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s);
 }
 /* (TASK-0236 · المالك seq 164) «جدول المواصفات ماعم يظهر ايضا في نقاط البيع»: لم يكن لنقطة البيع جدولٌ أصلاً. يُجلب عند فتح المنتج وحده
    (لا مع كل المنتجات — كي يبقى التحميل خفيفاً) ويُعرض بنفس جدول الجرد (gmt-specs.js) مع «≈» للبند التقديريّ. */

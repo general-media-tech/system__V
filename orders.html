@@ -165,7 +165,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
   <script src="gmt-orderpick.js?v=20261215b2747" defer></script> <!-- (ORD-F51 · seq 2624) تجهيز بالمسح -->
   <script src="gmt-modal.js?v=20261215b1565" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
-  <script src="gmt-stock.js?v=20261215b785" defer></script>
+  <script src="gmt-stock.js?v=20261215b3014" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
   <script src="gmt-render.js?v=20261025t" defer></script><!-- (TASK-0105) المُصيِّر الداخلي لصورة/PDF الأوردر (بلا خدمة خارجية) -->
   <script src="gmt-orders-lock.js?v=20261024e" defer></script><!-- (TASK-0105) شارة «قفل الأوردرات» في الترويسة + أزرار رسالة الحجب -->
@@ -9250,7 +9250,7 @@ function raiseRowFor(box, on) {
 let _exLib = null, _exAll = null;
 function _exLoad() {
     return _exLib || (_exLib = (async () => {
-        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'], ['GMTKit', 'gmt-kit.js?v=20261215b2747'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b2747']])
+        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'], ['GMTKit', 'gmt-kit.js?v=20261215b2747'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b3014']])
             if (!window[g]) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
         _exAll = await ordersFetchAll('/rest/v1/products?select=id,name,barcode,price,image_url,cat_main,cat_sub,compat,specs,alt_names,haleb', 5000);
     })().catch(e => { _exLib = null; throw e; }));

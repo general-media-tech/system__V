@@ -84,9 +84,10 @@
     if ('purpose' in patch) { if (PURPOSE_KEYS.indexOf(patch.purpose) >= 0) b.purpose = patch.purpose; else delete b.purpose; }
     if ('branch' in patch) b.branch = String(patch.branch || '');
     if ('by' in patch) b.by = String(patch.by || '');
+    if (patch.from) { b.from = (b.from || []).filter(function (x) { return x !== patch.from; }).concat(String(patch.from)).slice(-20); }   /* (INV-F91) ملفّات السلال اللي انفتحت جوّاها ⇐ ما بتنزل مرّتين */
     save(b); return meta();
   }
-  function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0 }; }
+  function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0, from: b.from || [] }; }
   /* باركود غير معروف: يُحفظ بالسلّة (pid = u:<باركود>) كي لا يضيع بالملف ويُراجَع عند الإدارة (PB-23: لا منتج بلا قرار) */
   function addUnknown(code, qty) {
     code = String(code == null ? '' : code).trim(); if (!code) return { ok: false };
