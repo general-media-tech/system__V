@@ -217,7 +217,7 @@
   var INT_P = null;
   function loadIntel() {
     if (global.GMTIntel) return Promise.resolve(global.GMTIntel);
-    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b2782'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b3014'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
     return INT_P;
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
@@ -231,7 +231,7 @@
   var MNY_P = null;
   function loadMoney() {
     if (global.GMTBrainMoney) return Promise.resolve(global.GMTBrainMoney);
-    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b2917'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!MNY_P) MNY_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-brain-money.js?v=20261215b3014'; sc.onload = function () { res(global.GMTBrainMoney); }; sc.onerror = function () { MNY_P = null; res(null); }; document.head.appendChild(sc); });
     return MNY_P;
   }
   /* (BRAIN-Y02) أسئلة المصاري قبل أيّ جواب محفوظ أو بحث منتج: «مين عليه دين» كان يرجّع رابط بلا أرقام و«صناديق النقاط» يدوّر منتج */

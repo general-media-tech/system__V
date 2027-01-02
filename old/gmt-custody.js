@@ -74,7 +74,7 @@ return '';
 function need() {
 if (g.GMTStock)
 return Promise.resolve();
-return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = "old/gmt-stock.js?v=20261215b785"; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('تعذّر تحميل مكوّن المخزون')); }; doc.head.appendChild(s); });
+return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = "old/gmt-stock.js?v=20261215b3014"; s.onload = function () { res(); }; s.onerror = function () { rej(new Error('تعذّر تحميل مكوّن المخزون')); }; doc.head.appendChild(s); });
 }
 function mv(dir, pid, br, q, ref) {
 return __awaiter(this, void 0, void 0, function () {

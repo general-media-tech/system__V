@@ -4,7 +4,7 @@ if (g.GMTBasket)
 return;
 if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b2747';
+_w.src = 'gmt-wedge.js?v=20261215b3014';
 document.head.appendChild(_w);
 }
 var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
@@ -194,10 +194,13 @@ if ('branch' in patch)
 b.branch = String(patch.branch || '');
 if ('by' in patch)
 b.by = String(patch.by || '');
+if (patch.from) {
+b.from = (b.from || []).filter(function (x) { return x !== patch.from; }).concat(String(patch.from)).slice(-20);
+}
 save(b);
 return meta();
 }
-function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0 }; }
+function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0, from: b.from || [] }; }
 function addUnknown(code, qty) {
 code = String(code == null ? '' : code).trim();
 if (!code)
