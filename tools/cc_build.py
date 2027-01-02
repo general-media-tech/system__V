@@ -697,6 +697,8 @@ def log27(tools):
     vers.append((datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), '', now))
     opened, base = vers[0][0], vers[0][2]
     first, ev = {}, []
+    def add(k, prev, v, at, h):
+        ev.append({'at': at, 'c': h, 'tool': items[k][0], 'id': k, 'from': prev or '', 'to': v, 'ver': (re.search(r'\bb\d{3,5}\b', items[k][1].get('status_txt') or '') or [''])[0] if v == 'done' else ''})
     for at, h, m in vers:
         for k, v in m.items():
             if k in items and v not in first.setdefault(k, collections.OrderedDict()):
@@ -708,8 +710,16 @@ def log27(tools):
                 prev = v; continue          # حالته يوم الفتح
             if v in ('done', 'partial') and now[k] not in (('done',) if v == 'done' else ('done', 'partial')):
                 continue                    # رجع انفتح ⇐ ما بينحسب إنجاز
-            ev.append({'at': at, 'c': h, 'tool': items[k][0], 'id': k, 'from': prev or '', 'to': v, 'ver': (re.search(r'\bb\d{3,5}\b', items[k][1].get('status_txt') or '') or [''])[0] if v == 'done' else ''})
+            if v == 'partial' and prev == 'done':
+                continue                    # خلص ⇐ صار جزئي ⇐ خلص: بيضلّ خالص من أوّل مرّة
+            add(k, prev, v, at, h)
             prev = v
+        if prev != now[k]:                  # رجع لحالة كان فيها قبل ⇐ من أوّل نسخة بآخر مرّة رجع فيها
+            z = vers[-1]
+            for x in reversed(vers):
+                if x[2].get(k) != now[k]: break
+                z = x
+            add(k, prev, now[k], z[0], z[1])
     ev.sort(key=lambda e: (e['at'], e['tool'], e['id']))
     cur = {k: base[k] for k in items if k in base}
     # بند عنده مراحل من 2026: نسبة مراحله الخالصة محسوبة من يوم الفتح، متل حساب الخطّة نفسها
