@@ -22,7 +22,7 @@ catch (_) { } };
 var mobile = function () { return /Android|iPhone|iPad/i.test(navigator.userAgent || ''); };
 function ld(src, has) { if (has())
 return Promise.resolve(); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = BASE + src; s.onload = function () { ok(); }; s.onerror = function () { bad(new Error('ما تحمّلت أدوات الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); }); }
-var libs = function () { return ld("old/gmt-print.js?v=20261215b3041", function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld("old/gmt-phomemo.js?v=20261215b3041", function () { return !!g.GMTPhomemo; }), ld("old/gmt-render.js?v=20261215b1457", function () { return !!g.GMTRender; })]); }); };
+var libs = function () { return ld("old/gmt-print.js?v=20261215b3051", function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld("old/gmt-phomemo.js?v=20261215b3051", function () { return !!g.GMTPhomemo; }), ld("old/gmt-render.js?v=20261215b1457", function () { return !!g.GMTRender; })]); }); };
 var direct = function () { return g.GMTPrint.printers().filter(function (p) { var m = g.GMTPrint.MODELS[p.model]; return p.enabled !== false && m && (m.protocol === 'phomemo' || m.protocol === 'transport'); }); };
 var widthOf = function (p) { if (p && g.GMTPrint.profileOf)
 return g.GMTPrint.profileOf(p).receiptW || 48; var m = p && g.GMTPrint.MODELS[p.model]; return m && !m.printW && (p.maxW || m.maxW) >= 72 ? 72 : 48; };

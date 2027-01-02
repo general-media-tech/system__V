@@ -175,7 +175,7 @@
   sel.onchange = function () { try { localStorage.setItem('gmt_labels_layout', sel.value); } catch (e) {} draw(); }; grp.onchange = draw;
   /* (PRT-F98 · seq 3285/3305) طابعة لصقات من نافذة طباعة الكمبيوتر: صفحة بمقاس اللصقة لكلّ باركود */
   (function () {
-    var b = document.getElementById('rollbtn'), z = document.getElementById('rsz'), run = function (f) { if (window.GMTLabels) return f(); var s = document.createElement('script'); s.src = '${base}gmt-labels.js?v=20261215b3041'; s.onload = f; s.onerror = function () { b.hidden = z.hidden = true; }; document.head.appendChild(s); };
+    var b = document.getElementById('rollbtn'), z = document.getElementById('rsz'), run = function (f) { if (window.GMTLabels) return f(); var s = document.createElement('script'); s.src = '${base}gmt-labels.js?v=20261215b3051'; s.onload = f; s.onerror = function () { b.hidden = z.hidden = true; }; document.head.appendChild(s); };
     run(function () { var cur = GMTLabels.rollSize(), me = cur.w + 'x' + cur.h, all = GMTLabels.ROLLS.slice(); if (all.indexOf(me) < 0) all.unshift(me);
       all.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k.replace('x', '×') + ' مم'; z.appendChild(o); }); z.value = me; z.onchange = function () { GMTLabels.rollSize(z.value); }; });
     b.onclick = function () { b.disabled = true; GMTLabels.roll(L, { base: '${base}', size: z.value }).catch(function (e) { alert(e && e.message || e); }).then(function () { b.disabled = false; }); };
@@ -188,7 +188,7 @@
     if (window.GMTPhomemo && window.GMTModal) return go();
     /* (PRT-F07 · عطل قديم) نافذة الورقة منفصلة ⇒ GMTModal غير محمَّل فيها (منذ ترحيل SH-D04j) فكان الزرّ يفشل بصمت */
     var ld = function (src, cb) { var s = document.createElement('script'); s.src = src; s.onload = cb; document.head.appendChild(s); };
-    ld('${base}gmt-modal.js?v=20261215b1565', function () { ld('${base}gmt-phomemo.js?v=20261215b3041', go); });
+    ld('${base}gmt-modal.js?v=20261215b1565', function () { ld('${base}gmt-phomemo.js?v=20261215b3051', go); });
   };
   function fitZ() { var w = document.documentElement.clientWidth || innerWidth, pw = 793.7 + 16; document.documentElement.style.setProperty('--z', w < pw ? (w / pw).toFixed(3) : '1'); }
   fitZ(); window.addEventListener('resize', fitZ);
@@ -236,7 +236,7 @@
     if (!small()) return sheet(); if (!L.length) return false;
     var go = function () { global.GMTPhomemo.open(L, { onSheet: sheet }); };
     if (global.GMTPhomemo) { go(); return true; }
-    var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b3041'; s.onload = go; s.onerror = function () { sheet(); }; document.head.appendChild(s); return true;
+    var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b3051'; s.onload = go; s.onerror = function () { sheet(); }; document.head.appendChild(s); return true;
   }
 
   /* (PRT-F98 · المالك «طبعت من الكمبيوتر وطلع وراهم لصقات فاضية» seq 3285) نافذة طباعة الكمبيوتر كانت تاخد ورقة A4 (٢٩٧مم) أو هامش ٦مم ⇒ على رول اللصقات
@@ -256,7 +256,7 @@
   async function rollHtml(items, o) {
     o = o || {}; const base = o.base || '', all = expand(items), L = all.filter(x => x.barcode);
     if (!L.length) throw new Error('ما في باركود نطبعه');
-    await loadJs(base + 'lib/JsBarcode.all.min.js?v=20261003', () => !!global.JsBarcode); await loadJs(base + 'gmt-phomemo.js?v=20261215b3041', () => !!global.GMTPhomemo);
+    await loadJs(base + 'lib/JsBarcode.all.min.js?v=20261003', () => !!global.JsBarcode); await loadJs(base + 'gmt-phomemo.js?v=20261215b3051', () => !!global.GMTPhomemo);
     const S = o.size && /x/.test(o.size) ? { w: +o.size.split('x')[0], h: +o.size.split('x')[1] } : rollSize(), seen = {};
     const pages = L.map(x => { const k = x.barcode + '|' + x.name; if (!seen[k]) { const r = global.GMTPhomemo.render(x, { w: S.w, h: S.h, name: true, code: true }); if (!r.ok) throw new Error(r.error); seen[k] = r.canvas.toDataURL('image/png'); } return '<div><img alt="" src="' + seen[k] + '"></div>'; });
     /* أقصر من الصفحة بشعرة ⇒ التقريب ما بيفتح صفحة فاضية · والفاصل قبل اللصقة (مو بعدها) ⇒ ما في صفحة زايدة بالآخر */
