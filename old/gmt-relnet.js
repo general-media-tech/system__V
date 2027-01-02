@@ -884,7 +884,7 @@ return [2, open(p, S.all, { stock: S.stock, onClose: o.onClose, link: storeLink 
 });
 });
 }
-g.GMTRelNet = { prep: prep, share: share, askCur: askCur, shareText: shareText, storeLink: storeLink, chooseDrone: chooseDrone, drones: drones_, compatBox: compatBox, devices: devices, deviceKey: deviceKey, view: function (p, all, o) { css(); MEMO = MEMO || new WeakMap(); return view(p, all, o || {}); }, openById: openById, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
+g.GMTRelNet = { prep: prep, share: share, askCur: askCur, shareText: shareText, storeLink: storeLink, chooseDrone: chooseDrone, drones: drones_, compatBox: compatBox, devices: devices, deviceKey: deviceKey, view: function (p, all, o) { css(); MEMO = MEMO || new WeakMap(); return view(p, all, o || {}); }, openById: openById, list: function () { return libs().then(setp); }, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
 if (typeof module !== 'undefined' && module.exports)
 module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);

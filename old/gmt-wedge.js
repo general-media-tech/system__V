@@ -128,7 +128,7 @@ function card(code) {
 if (g.GMTScanCard)
 return g.GMTScanCard.show(code);
 var s = doc.createElement('script');
-s.src = "old/gmt-scancard.js?v=20261215b3014";
+s.src = "old/gmt-scancard.js?v=20261215b3034";
 s.onload = function () { if (g.GMTScanCard)
 g.GMTScanCard.show(code); };
 s.onerror = function () { toast('انقرأ ' + code + '، بس ما قدرت جيب معلوماته. تأكّد من النت.', 'warn'); };

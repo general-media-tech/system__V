@@ -217,7 +217,7 @@
   var INT_P = null;
   function loadIntel() {
     if (global.GMTIntel) return Promise.resolve(global.GMTIntel);
-    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b3014'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
+    if (!INT_P) INT_P = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'gmt-intel.js?v=20261215b3034'; sc.onload = function () { res(global.GMTIntel || null); }; sc.onerror = function () { INT_P = null; res(null); }; document.head.appendChild(sc); });
     return INT_P;
   }
   /* (BRAIN-D06) مصادر الجواب من البيانات الحيّة: مخزون · عالطريق · سعر · أوردر · مبيعات · نواقص · أفريج — تحميل كسول لأوّل سؤال */
@@ -280,10 +280,10 @@
   /* (BRAIN-F58 · سجلّ 3287) «مكتب المدير»: مجموع الأوردرات · شركات الشحن · الأخطاء بشرحها · شبكة العلاقات · القطعة على العدسة — gmt-brain-desk.js */
   var DESK_V = '20261215b3024';
   function desk() { return lazy('gmt-brain-desk.js?v=' + DESK_V, 'GMTBrainDesk'); }
-  function relnet() { return lazy('gmt-relnet.js?v=20261215b3024', 'GMTRelNet'); }
+  function relnet() { return lazy('gmt-relnet.js?v=20261215b3034', 'GMTRelNet'); }
   function deskIO() {
     return { admin: isAdm(), branch: myBranch, all: qAll, period: periodOf, relnet: relnet,
-      stmt: async function () { var S = await lazy('gmt-carrierstmt.js?v=20261215b3024', 'GMTCarrierStmt'); if (!S || !S.amountOf) throw new Error('carrierstmt'); return S; },
+      stmt: async function () { var S = await lazy('gmt-carrierstmt.js?v=20261215b3034', 'GMTCarrierStmt'); if (!S || !S.amountOf) throw new Error('carrierstmt'); return S; },
       errors: async function (d) { await ensureSysErr(); return global.GMTSysErr ? GMTSysErr.load(d) : null; },
       suggest: function () { return lazy('gmt-suggest.js?v=20261215b2054', 'GMTSuggest'); },
       branches: async function () { return (await q('MAIN', 'inv_columns?select=key_name,display_name&is_branch=eq.true&order=sort_order')) || []; },
