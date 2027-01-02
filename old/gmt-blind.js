@@ -1340,7 +1340,7 @@ _a.sent();
 return [4, lib('GMTAsk', "old/gmt-ask.js")];
 case 3:
 _a.sent();
-return [4, lib('GMTWedge', 'gmt-wedge.js')];
+return [4, lib('GMTWedge', "old/gmt-wedge.js")];
 case 4:
 _a.sent();
 return [4, lib('GMTSerial', "old/gmt-serial.js").catch(function () { })];

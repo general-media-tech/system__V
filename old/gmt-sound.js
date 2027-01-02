@@ -689,7 +689,7 @@ var mv = cs && /[?&]v=([\w]+)/.exec(cs.src || '');
 if (mv)
 v = '?v=' + mv[1];
 var el = document.createElement('script');
-el.src = 'gmt-sound-lib.js' + v;
+el.src = "old/gmt-sound-lib.js" + v;
 el.async = true;
 el.onload = function () { try {
 libWarm(global.GMTSoundLib);
@@ -1322,6 +1322,44 @@ return false;
 }
 function gallery() {
 try {
+var paint_1 = function paint() {
+var lb = ov.querySelector('[data-snd-lib]');
+if (lb) {
+var lo = libOn();
+lb.textContent = lo ? '📚 مكتبة الأصوات: تعمل' : '📚 مكتبة الأصوات: موقوفة';
+lb.style.color = lo ? '' : '#D5001C';
+}
+var t = ov.querySelector('[data-snd-toggle]');
+if (!t)
+return;
+var on = isOn();
+t.textContent = on ? 'الأصوات تعمل — كتم' : 'الأصوات مكتومة — تشغيل';
+t.style.color = on ? '' : '#D5001C';
+};
+var filterCat_1 = function filterCat(cat) {
+[].forEach.call(ov.querySelectorAll('[data-snd-cat]'), function (c) { c.classList.toggle('on', c.getAttribute('data-snd-cat') === cat); });
+[].forEach.call(ov.querySelectorAll('.g-card'), function (c) { c.style.display = (!cat || c.getAttribute('data-cat') === cat) ? '' : 'none'; });
+[].forEach.call(ov.querySelectorAll('[data-cat-h]'), function (h) { h.style.display = (!cat || h.getAttribute('data-cat-h') === cat) ? '' : 'none'; });
+};
+var playAll_1 = function playAll() {
+var cards = [].filter.call(ov.querySelectorAll('.g-card'), function (c) { return c.style.display !== 'none'; }), i = 0, my = ++allRun;
+var btn = ov.querySelector('[data-snd-all]');
+btn.textContent = '■ إيقاف';
+(function next() {
+if (my !== allRun || i >= cards.length || !document.body.contains(ov)) {
+btn.textContent = '▶▶ تشغيل الكل';
+return;
+}
+var c = cards[i++], k = c.getAttribute('data-key');
+try {
+c.scrollIntoView({ block: 'center' });
+}
+catch (_) { }
+c.classList.add('hl');
+play(k, { force: true });
+setTimeout(function () { c.classList.remove('hl'); next(); }, Math.max(350, duration(k) * 1000 + 250));
+})();
+};
 if (document.getElementById('gmt-snd-gal'))
 return;
 var ov = document.createElement('div');
@@ -1383,44 +1421,9 @@ ov.innerHTML = '<style>' + css + '</style><div class="g-win">' +
 var vslider = ov.querySelector('[data-snd-vol]');
 vslider.value = vol;
 var allRun = 0;
-function paint() {
-var lb = ov.querySelector('[data-snd-lib]');
-if (lb) {
-var lo = libOn();
-lb.textContent = lo ? '📚 مكتبة الأصوات: تعمل' : '📚 مكتبة الأصوات: موقوفة';
-lb.style.color = lo ? '' : '#D5001C';
-}
-var t = ov.querySelector('[data-snd-toggle]');
-if (!t)
-return;
-var on = isOn();
-t.textContent = on ? 'الأصوات تعمل — كتم' : 'الأصوات مكتومة — تشغيل';
-t.style.color = on ? '' : '#D5001C';
-}
-function filterCat(cat) {
-[].forEach.call(ov.querySelectorAll('[data-snd-cat]'), function (c) { c.classList.toggle('on', c.getAttribute('data-snd-cat') === cat); });
-[].forEach.call(ov.querySelectorAll('.g-card'), function (c) { c.style.display = (!cat || c.getAttribute('data-cat') === cat) ? '' : 'none'; });
-[].forEach.call(ov.querySelectorAll('[data-cat-h]'), function (h) { h.style.display = (!cat || h.getAttribute('data-cat-h') === cat) ? '' : 'none'; });
-}
-function playAll() {
-var cards = [].filter.call(ov.querySelectorAll('.g-card'), function (c) { return c.style.display !== 'none'; }), i = 0, my = ++allRun;
-var btn = ov.querySelector('[data-snd-all]');
-btn.textContent = '■ إيقاف';
-(function next() {
-if (my !== allRun || i >= cards.length || !document.body.contains(ov)) {
-btn.textContent = '▶▶ تشغيل الكل';
-return;
-}
-var c = cards[i++], k = c.getAttribute('data-key');
-try {
-c.scrollIntoView({ block: 'center' });
-}
-catch (_) { }
-c.classList.add('hl');
-play(k, { force: true });
-setTimeout(function () { c.classList.remove('hl'); next(); }, Math.max(350, duration(k) * 1000 + 250));
-})();
-}
+;
+;
+;
 ov.addEventListener('input', function (e) { if (e.target.closest('[data-snd-vol]'))
 setVolume(e.target.value); });
 ov.addEventListener('click', function (e) {
@@ -1428,7 +1431,7 @@ var b = e.target.closest('[data-snd]');
 if (b) {
 unlock();
 if (!isOn()) {
-paint();
+paint_1();
 return;
 }
 play(b.getAttribute('data-snd'), { force: true, boost: 1.5 });
@@ -1438,7 +1441,7 @@ var fb = e.target.closest('[data-snd-fx]');
 if (fb) {
 unlock();
 if (!isOn()) {
-paint();
+paint_1();
 return;
 }
 fire(fb.getAttribute('data-snd-fx'), { target: fb.closest('.g-card'), force: true });
@@ -1446,7 +1449,7 @@ return;
 }
 var ch = e.target.closest('[data-snd-cat]');
 if (ch) {
-filterCat(ch.getAttribute('data-snd-cat'));
+filterCat_1(ch.getAttribute('data-snd-cat'));
 return;
 }
 if (e.target.closest('[data-snd-all]')) {
@@ -1456,7 +1459,7 @@ allRun++;
 ov.querySelector('[data-snd-all]').textContent = '▶▶ تشغيل الكل';
 }
 else if (isOn())
-playAll();
+playAll_1();
 return;
 }
 if (e.target.closest('[data-snd-export]')) {
@@ -1469,13 +1472,13 @@ localStorage.setItem('gmt_snd_lib', libOn() ? 'off' : 'on');
 }
 catch (_) { }
 libEnsure();
-paint();
+paint_1();
 return;
 }
 if (e.target.closest('[data-snd-toggle]')) {
 unlock();
 setOn(!isOn());
-paint();
+paint_1();
 return;
 }
 if (e.target === ov || e.target.closest('[data-snd-x]')) {
@@ -1489,7 +1492,7 @@ ov.remove();
 document.removeEventListener('keydown', esc);
 } });
 document.body.appendChild(ov);
-paint();
+paint_1();
 }
 catch (_) { }
 }

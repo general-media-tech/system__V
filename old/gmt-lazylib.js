@@ -8,14 +8,14 @@ xlsx: { src: 'lib/xlsx.full.min.js', probe: function () { return !!global.XLSX; 
 exceljs: { src: 'lib/exceljs.min.js', probe: function () { return !!global.ExcelJS; }, label: 'مُصدِّر Excel المنسَّق' },
 pdfjs: { src: 'lib/pdf.min.js', probe: function () { return !!global.pdfjsLib; }, label: 'قارئ PDF' },
 html2canvas: { src: 'lib/html2canvas.min.js', probe: function () { return !!global.html2canvas; }, label: 'محوّل الورقة إلى صورة' },
-docscan: { src: 'gmt-docscan.js', probe: function () { return !!global.GMTDocScan; }, label: 'الماسح الضوئي' },
-receipt: { src: 'gmt-receipt.js', probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' },
+docscan: { src: "old/gmt-docscan.js", probe: function () { return !!global.GMTDocScan; }, label: 'الماسح الضوئي' },
+receipt: { src: "old/gmt-receipt.js", probe: function () { return !!global.GMTReceipt; }, label: 'قارئ رقم الإيصال' },
 posscantools: { src: "old/pos-scantools.js", probe: function () { return !!global.GMTPosScanTools; }, label: 'نوافذ المسح والمرتجع بنقطة البيع' },
 blind: { src: "old/gmt-blind.js", probe: function () { return !!global.GMTBlind; }, label: 'الجرد الأعمى' },
 serialstock: { src: "old/gmt-serial-stock.js", probe: function () { return !!global.GMTSerialStock; }, label: 'أداة أرقام الأجهزة' },
-invbulkimg: { src: 'inv-bulkimg.js', probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
-invaddcol: { src: 'inv-addcol.js', probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' },
-invcombinedlabel: { src: 'inv-combinedlabel.js', probe: function () { return !!global.GMTInvCombinedLabel; }, label: 'الملصق المدمج' }
+invbulkimg: { src: "old/inv-bulkimg.js", probe: function () { return !!global.GMTInvBulkImg; }, label: 'رفع صور عدّة منتجات' },
+invaddcol: { src: "old/inv-addcol.js", probe: function () { return !!global.GMTInvAddCol; }, label: 'إضافة/تعديل عمود' },
+invcombinedlabel: { src: "old/inv-combinedlabel.js", probe: function () { return !!global.GMTInvCombinedLabel; }, label: 'الملصق المدمج' }
 };
 var inflight = {};
 function inject(src) {

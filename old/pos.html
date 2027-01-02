@@ -6347,7 +6347,7 @@ var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ ma
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-receipt-print.js?v=20261215b2607';
+sc.src = "old/gmt-receipt-print.js?v=20261215b2607";
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -6693,7 +6693,7 @@ GMTInvNote.mount(box, inv, { url: CONFIG.SUPABASE_URL, headers: sbHeaders, who: 
 if (window.GMTInvNote)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-invnote.js?v=20261215b1342';
+s.src = "old/gmt-invnote.js?v=20261215b1342";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8627,7 +8627,7 @@ var go = function () { return GMTRepairs.intake({ branch: (branch && branch.name
 if (window.GMTRepairs)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-repairs.js?v=20261215b2689';
+sc.src = "old/gmt-repairs.js?v=20261215b2689";
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -9168,7 +9168,7 @@ var go = function () { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
 if (window.GMTPhomemo)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-phomemo.js?v=20261215b2607';
+s.src = "old/gmt-phomemo.js?v=20261215b2607";
 s.onload = go;
 s.onerror = function () { return showToast('تعذّر تحميل الطابعة', 'err'); };
 document.head.appendChild(s);
@@ -10338,7 +10338,7 @@ _b.label = 1;
 case 1:
 _b.trys.push([1, 6, 7, 8]);
 if (!!window.GMTSpareBoxes) return [3, 3];
-return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b2114'; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = "old/gmt-spare-boxes.js?v=20261215b2114"; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
 case 2:
 _b.sent();
 _b.label = 3;
@@ -16932,7 +16932,7 @@ var go = function () { return GMTRelNet.openById(id).catch(function (e) { consol
 if (window.GMTRelNet)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-relnet.js?v=20261215b2747';
+s.src = "old/gmt-relnet.js?v=20261215b2747";
 s.onload = go;
 s.onerror = function () { s.remove(); no(); };
 document.head.appendChild(s);

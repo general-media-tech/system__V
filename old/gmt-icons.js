@@ -177,7 +177,7 @@ else if (!(k in NORM))
 NORM[k] = EXTRA[k]; });
 NORM['ℹ'] = 'info';
 var EMO_SRC = '[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{2604}\\u{2607}-\\u{262F}\\u{2638}-\\u{27BF}\\u{2B50}\\u{2B55}\\u{2B06}\\u{2B07}\\u{23F0}\\u{23F3}\\u{231A}\\u{231B}\\u{2139}][\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}]*';
-var EMO = new RegExp(EMO_SRC, 'gu'), HAS = new RegExp(EMO_SRC, 'u');
+var EMO = /(?:[\u2139\u231A\u231B\u23F0\u23F3\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B06\u2B07\u2B50\u2B55]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDEFF])(?:[\u200D\uFE0F]|\uD83C[\uDFFB-\uDFFF])*/g, HAS = /(?:[\u2139\u231A\u231B\u23F0\u23F3\u2600-\u2604\u2607-\u262F\u2638-\u27BF\u2B06\u2B07\u2B50\u2B55]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDEFF])(?:[\u200D\uFE0F]|\uD83C[\uDFFB-\uDFFF])*/;
 var SKIP_TAG = /^(SCRIPT|STYLE|TEXTAREA|TITLE|NOSCRIPT|CODE|PRE|SVG)$/;
 function iconifyEnabled() {
 try {

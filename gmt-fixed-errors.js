@@ -55,4 +55,5 @@ window.GMT_FIXED_ERRORS = [
   { re: 'products-images/lens/', type: 'HTTP 400', page: 'المتجر', at: '2026-12-30T01:10:00Z', task: 'STO-F109 · seq 3170', what: 'سؤال «الصورة مبنيّة؟» جواب عادي مو خطأ' },
   { re: 'p/index\\.json', type: 'شبكة', page: 'المتجر', at: '2026-12-30T01:10:00Z', task: 'STO-F109 · seq 3170', what: 'قائمة روابط المشاركة بتنزل بعد الكتالوج وما بتنكتب خطأ' },
   { re: "'phone' column of 'gmt_comments'|column \\\\?\"rating\\\\?\" of relation|عمود «phone» غير موجود", page: 'المتجر', at: '2026-12-30T23:59:00Z', task: 'STO-F117 · seq B-errors', what: 'تقييم الزبون بينحفظ بالنجوم، والرقم ما بينبعت لجدول التقييمات' },
+  { re: "Unexpected keyword 'function'|Strict mode does not allow function declarations|Invalid flags supplied to RegExp", page: 'نقطة البيع', at: '2027-01-02T12:30:00Z', task: 'POS-F64 · seq 3281', what: 'الآيباد القديم: الملفّات الناقصة صارت محوّلة للغته' },
 ];
