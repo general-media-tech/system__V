@@ -15,6 +15,7 @@
     var D = g.GMT_DB.MAIN, r = await g.fetch(D.url + '/rest/v1/rpc/gmt_repair_staff', { method: 'POST', headers: { apikey: D.key, Authorization: 'Bearer ' + D.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_op: op, p: p || {} }) }), j = null;
     try { j = await r.json(); } catch (_) {}
     if (!r.ok) { var t = String((j && j.message) || 'HTTP ' + r.status); throw new Error(/GMT_LOGIN/.test(t) ? 'ادخل على حسابك من جديد، وبعدها افتح الصيانة' : t.replace(/^GMT: /, '')); }
+    if (op === 'list' && !Array.isArray(j)) throw new Error('ما وصل الجواب كامل. تأكّد من النت وافتحها مرّة تانية');   /* (CRIT-F60) ردّ مقطوع كان يطلّع «Cannot read properties of null» بوجه الموظّف */
     return j;
   }
   function dot(s) { s = String(s || '').trim(); return s ? s.replace(/[.،\s]+$/, '') + '.' : ''; }

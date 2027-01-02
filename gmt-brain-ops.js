@@ -564,7 +564,7 @@
       }, 100);
     };
     if (g.GMTRepairs) return go();
-    var sc = g.document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2689'; sc.onload = go; g.document.head.appendChild(sc);
+    var sc = g.document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b3035'; sc.onload = go; g.document.head.appendChild(sc);
   }
   var REPORT = null;   /* (BRAIN-Y08) «ما فهمت» والـ✗ ⇒ سجلّ «أسئلة ما عرف يجاوبها» */
   function clicked(e) {

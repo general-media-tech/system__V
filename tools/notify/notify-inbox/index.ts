@@ -38,6 +38,8 @@ async function me(token: unknown) {
   return data;
 }
 
+const FRESH = () => 'priority.gte.2,created_at.gte.' + new Date(Date.now() - 3 * 86400000).toISOString();
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (req.method !== 'POST') return fail('method', 'طريقة غير مدعومة', 405);
@@ -80,16 +82,17 @@ Deno.serve(async (req) => {
   const R = dev.recipient, now = new Date().toISOString();
 
   if (act === 'count') {
-    const base = () => sb.from('gmt_notifications').select('*', { count: 'exact', head: true }).eq('recipient', R).is('read_at', null).is('archived_at', null).or('snoozed_until.is.null,snoozed_until.lt.' + now);
-    const { count } = await base();
-    const { data: pop } = await sb.from('gmt_notifications').select('id').eq('recipient', R).eq('popup', true).is('acted_at', null).is('archived_at', null).order('id', { ascending: false }).limit(1);
+    /* (NOTIF-F90) الجرس بيعدّ: المهمّ كلّه + العادي (سعر · تحديث…) تبع آخر ٣ أيّام بس — كان واقف على «99+» دايماً. القديم بيضلّ بالقائمة. المؤجَّل ما بينبثق قبل وقته */
+    const [{ count }, { data: pop }] = await Promise.all([
+      sb.from('gmt_notifications').select('*', { count: 'exact', head: true }).eq('recipient', R).is('read_at', null).is('archived_at', null).or('snoozed_until.is.null,snoozed_until.lt.' + now).or(FRESH()),
+      sb.from('gmt_notifications').select('id').eq('recipient', R).eq('popup', true).is('acted_at', null).is('archived_at', null).or('snoozed_until.is.null,snoozed_until.lt.' + now).order('id', { ascending: false }).limit(1)]);
     return j({ ok: true, unread: count || 0, popup: pop && pop[0] ? pop[0].id : null, name: dev.name, recipient: R });
   }
   if (act === 'list') {
     const box = String(b.box || 'inbox'), lim = Math.min(Math.max(Number(b.limit) || 50, 1), 100);
     let q = sb.from('gmt_notifications').select('id,event_id,kind,priority,popup,branch_key,ref_id,created_at,read_at,archived_at,snoozed_until,acted_at').eq('recipient', R).order('id', { ascending: false }).limit(lim);
     if (box === 'archive') q = q.not('archived_at', 'is', null); else q = q.is('archived_at', null);
-    if (box === 'unread') q = q.is('read_at', null);
+    if (box === 'unread') q = q.is('read_at', null).or(FRESH());
     if (box === 'snoozed') q = q.gt('snoozed_until', now); else if (box !== 'archive') q = q.or('snoozed_until.is.null,snoozed_until.lt.' + now);
     if (b.kind) q = q.eq('kind', String(b.kind));
     if (b.before) q = q.lt('id', Number(b.before));
