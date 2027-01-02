@@ -1377,7 +1377,7 @@ var auth = function () { add("old/gmt-auth.js?v=20261215b2091", function () { re
 if (global.GMT_DB && global.GMT_DB.MAIN)
 auth();
 else
-add('gmt-config.js?v=20261209b106', auth);
+add("old/gmt-config.js?v=20261209b106", auth);
 });
 }
 function adminUnlock(msg) {
@@ -2010,10 +2010,10 @@ if (global.GMTOpLog || publicPage() || global.GMT_NO_OPLOG)
 return;
 if (/^(check|checks|central_inspector|guard_bots|guard_bots_19|test_board|system_tools)\.html$/.test(currentFile()))
 return;
-if (document.querySelector('script[src^="gmt-oplog.js"]'))
+if (document.querySelector("script[src^=\"old/gmt-oplog.js\"]"))
 return;
 var s = document.createElement('script');
-s.src = 'gmt-oplog.js?v=20261215b2469';
+s.src = "old/gmt-oplog.js?v=20261215b2469";
 s.defer = true;
 (document.head || document.documentElement).appendChild(s);
 }

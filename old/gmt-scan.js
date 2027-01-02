@@ -1,9 +1,9 @@
 (function (global) {
 'use strict';
 var ZX_SRC = 'lib/zxing.min.js';
-if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) {
+if (typeof document !== 'undefined' && !global.GMTWedge && document.querySelector && document.head && !document.querySelector("script[src*=\"old/gmt-wedge.js\"]")) {
 var _w = document.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b2747';
+_w.src = "old/gmt-wedge.js?v=20261215b3034";
 document.head.appendChild(_w);
 }
 var _listening = false;
@@ -2403,7 +2403,7 @@ return '';
 function loadDocScan() {
 if (global.GMTDocScan)
 return Promise.resolve(global.GMTDocScan);
-return new Promise(function (ok) { var s = document.createElement('script'); s.src = BASE + 'gmt-docscan.js?v=20261128a2'; s.onload = function () { ok(global.GMTDocScan || null); }; s.onerror = function () { ok(null); }; document.head.appendChild(s); });
+return new Promise(function (ok) { var s = document.createElement('script'); s.src = BASE + "old/gmt-docscan.js?v=20261128a2"; s.onload = function () { ok(global.GMTDocScan || null); }; s.onerror = function () { ok(null); }; document.head.appendChild(s); });
 }
 function serialAI(source) {
 return __awaiter(this, void 0, void 0, function () {

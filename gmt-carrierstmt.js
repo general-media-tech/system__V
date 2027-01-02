@@ -137,6 +137,6 @@ var _gmtM_SH_D04i_6 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     });
     R.net = r2(R.extra - R.losses); return R;
   }
-  g.GMTCarrierStmt = { recvOf: recvOf, dueOf: dueOf, reserve: reserve, build: build, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
+  g.GMTCarrierStmt = { recvOf: recvOf, dueOf: dueOf, reserve: reserve, build: build, amountOf: amountOf, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTCarrierStmt;
 })(typeof window !== 'undefined' ? window : globalThis);

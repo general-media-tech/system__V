@@ -63,23 +63,63 @@ function shadow(name, code) {
   E.sort((a, b) => b[0] - a[0]).forEach(e => { code = code.slice(0, e[0]) + e[2] + code.slice(e[1]); }); if (E.length) SHADOW.push(name + ':' + E.length); return code;
 }
 const SHADOW = [];
+/* (seq 3281) سفاري ٩ بالوضع الصارم ما بيقبل `function x(){}` جوّا if/for/try (كان gmt-sound.js كلّه بيوقع) ⇒ منرفعها لأوّل الكتلة: let x = function x(){} */
+const strictBody = L => !!L && L.some(s => ts.isExpressionStatement(s) && ts.isStringLiteral(s.expression) && s.expression.text === 'use strict');
+function blockFns(code) {
+  const K = ts.SyntaxKind; let guard = 0;
+  for (;;) {   /* وحدة ورا وحدة من برّا لجوّا — الدالّة المرفوعة ممكن يكون جوّاتها غيرها */
+    const sf = ts.createSourceFile('x.js', code, 99, true, 1); let hit = null;
+    (function w(n, st) {
+      if (hit) return;
+      if (n === sf) st = strictBody(sf.statements); else if (ts.isFunctionLike(n) && n.body && n.body.statements) st = st || strictBody(n.body.statements);
+      const own = (n.kind === K.Block && !ts.isFunctionLike(n.parent)) || n.kind === K.CaseClause || n.kind === K.DefaultClause;
+      if (st && own) { const F = n.statements.filter(s => s.kind === K.FunctionDeclaration && s.name); if (F.length) { hit = [n, F]; return; } }
+      ts.forEachChild(n, c => w(c, st));
+    })(sf, false);
+    if (!hit) return code; if (++guard > 400) throw new Error('blockFns ما خلصت');
+    const at = hit[0].statements[0].getStart(sf), top = hit[1].map(f => 'let ' + f.name.text + ' = ' + code.slice(f.getStart(sf), f.getEnd()) + ';').join('\n');
+    hit[1].slice().reverse().forEach(f => { code = code.slice(0, f.getStart(sf)) + ';' + code.slice(f.getEnd()); });
+    code = code.slice(0, at) + top + '\n' + code.slice(at);
+  }
+}
+/* new RegExp(NAME, 'gu') واسمها نصّ ثابت بنفس الملفّ (الأيقونات) ⇒ /…/gu ⇒ وبعدها regexes() بتشيل الـu */
+function rxCtor(code) {
+  return code.replace(/new RegExp\((\w+),\s*'([a-z]*u[a-z]*)'\)/g, (m, v, fl) => { const d = new RegExp('(?:var|let|const) ' + v + " = ('(?:[^'\\\\\\n]|\\\\.)*');").exec(code); return d ? '/' + new Function('return ' + d[1])().replace(/\//g, '\\/') + '/' + fl : m; });
+}
+/* x.style.display = … 'grid' … ⇒ __gmtDisp(x, …) — الجهاز القديم ما بيقبل grid بالإسناد وبيضلّ العنصر مخفي */
+function gridSet(code) {
+  const sf = ts.createSourceFile('x.js', code, 99, true, 1), E = [], K = ts.SyntaxKind;
+  (function w(n) {
+    if (n.kind === K.BinaryExpression && n.operatorToken.kind === K.EqualsToken && /\.style\.display$/.test(n.left.getText(sf)) && /['"`](inline-)?grid['"`]/.test(n.right.getText(sf))) { E.push([n.getStart(sf), n.getEnd(), '__gmtDisp(' + n.left.expression.expression.getText(sf) + ', ' + n.right.getText(sf) + ')']); return; }
+    ts.forEachChild(n, w); })(sf);
+  E.reverse().forEach(e => { code = code.slice(0, e[0]) + e[2] + code.slice(e[1]); }); return code;
+}
+function strictCheck(name, r) {
+  if (/\.display\s*=(?!=)[^;\n]{0,160}["'](inline-)?grid["']|setProperty\(["']display["'],\s*["'](inline-)?grid|display:\s*["'](inline-)?grid["']/.test(r)) throw new Error('✘ ' + name + ': display=grid بالإسناد — الجهاز القديم بيخلّيه مخفي');   /* حارس: أيّ شي بيوقّع سفاري ٩ ⇒ ما بيتولّد */
+  if (/new RegExp\([^;\n]{0,120}?,\s*["'][a-z]*[uysdv][a-z]*["']\)/.test(r)) throw new Error('✘ ' + name + ': RegExp بعلم ما بيعرفه الجهاز القديم');
+  if (blockFns(r) !== r) throw new Error('✘ ' + name + ': دالّة جوّا كتلة بالوضع الصارم');
+}
 function js(name, code) {
   /* (seq 2752) الصفحة بـold/ و<base href="../">: الروابط النسبية بتنحسب من الأصل ⇒ روابط المتجر والكفالة اللي بيبعتها الآيباد القديم للزبون كانت /old/store.html (404) */
   code = code.replace(/(new URL\((?:(?!new URL)[^;\n]){1,80}?,\s*)(?:g\.|global\.|window\.)?location\.href\)/g, '$1document.baseURI)');
-  code = shadow(name, regexes(code)); let r = ts.transpileModule(code, OPT).outputText;
+  code = blockFns(shadow(name, regexes(rxCtor(gridSet(code))))); let r = ts.transpileModule(code, OPT).outputText;
   const tree = acorn.parse(r, { ecmaVersion: 6, allowHashBang: true }), E = [];   /* النصوص: أسماء الملفّات ⇒ old/ · الستايل المكتوب جوّا الكود */
   (function w(n) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(w); if (n.type === 'Literal' && typeof n.value === 'string') { let v = n.value, o = v; v = v.replace(/(^|["'^=(])((?:gmt-|pos-|inv-)[a-z0-9-]+\.js)(?=$|[?"'])/g, (m, a, f) => LAZYSET.has(f) ? a + SRC(f) : m); if (/[;{"'\s](inset|gap|grid|m\w+-inline|p\w+-inline|width|height|padding)/.test(' ' + v)) v = /\{[^{}]*:[^{}]*\}/.test(v) && !/<[a-z]/i.test(v) ? css(v) : decls(v); if (v !== o) E.push([n.start, n.end, JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/<\/script/g, '<\\/script')]); }
     for (const k in n) if (k !== 'type' && k !== 'start' && k !== 'end') w(n[k]); })(tree.body);
   E.sort((a, b) => b[0] - a[0]).forEach(e => { r = r.slice(0, e[0]) + e[2] + r.slice(e[1]); });
   /* (seq 2755 · بلاغ 404 old/p/index.json) الصفحة بـold/ وعليها <base href="../"> ⇒ الروابط النسبية تنحسب من القاعدة مو من عنوان الصفحة */
   r = r.replace(/new URL\(([^,()]+), (?:[A-Za-z]+\.)?location\.href\)/g, 'new URL($1, document.baseURI)');
-  r = r.replace(/^[ \t]+/gm, ''); acornES5(name, r); return r;   /* ES5 ما فيها نصّ متعدّد الأسطر ⇒ المسافات بأوّل السطر زيادة بس */
+  r = r.replace(/^[ \t]+/gm, ''); acornES5(name, r); strictCheck(name, r); return r;   /* ES5 ما فيها نصّ متعدّد الأسطر ⇒ المسافات بأوّل السطر زيادة بس */
 }
 function acornES5(name, r) { try { acorn.parse(r, { ecmaVersion: 5, allowHashBang: true }); } catch (e) { if (!/Redefinition/.test(e.message)) throw new Error('✘ ' + name + ' ما صار ES5: ' + e.message + ' | ' + r.slice(Math.max(0, e.pos - 60), e.pos + 60)); } }
 
 let page = fs.readFileSync(path.join(ROOT, 'pos.html'), 'utf8');
 const tags = [...page.matchAll(/<script[^>]*src="([^"?]+)/g)].map(m => m[1]).filter(isMine);
 const LAZYSET = new Set(tags.concat(LAZY.filter(isMine)));
+/* (seq 3281) ملفّ بينطلب وقت الكبسة (s.src = 'gmt-….js') كان ينزل بلا تحويل ⇒ الجهاز القديم بيوقع وما بيصير شي. هلّق كلّ اللي بينطلب من ملفّ منزّل بيتحوّل لحاله */
+const asks = t => [...t.matchAll(/["']((?:gmt-|pos-|inv-)[a-z0-9-]+\.js)(?=["'?])/g)].map(m => m[1]).filter(isMine);
+asks(page).forEach(f => LAZYSET.add(f));
+for (const f of LAZYSET) asks(fs.readFileSync(path.join(ROOT, f), 'utf8')).forEach(x => LAZYSET.add(x));   /* الـSet بيكمّل على اللي بينضاف وهو ماشي */
 const OUT = {};
 for (const f of LAZYSET) OUT[SRC(f)] = js(f, fs.readFileSync(path.join(ROOT, f), 'utf8'));
 const helpers = fs.readFileSync(path.join(__dirname, 'helpers.js'), 'utf8'), shim = fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8');
@@ -98,6 +138,10 @@ page = page.split(/(<script\b[^>]*>[\s\S]*?<\/script>\n?)/).map(x => {
   return x.replace(/^(<script[^>]*>)([\s\S]*?)(<\/script>\n?)$/, (m, a, c, b) => a + js('pos.html#' + (++nIn), c).replace(/<\/script/g, '<\\/script') + b);
 }).join('').replace(/(<html[^>]*>)/, '$1<!-- مولّد من pos.html (tools/old/build.js) — لا تعدّله بالإيد -->')
   .replace('<head>', '<head>\n<base href="../">\n<script>window.GMT_OLD=1;try{localStorage.setItem("gmt_old_pos","1")}catch(e){}</script>\n<script src="old/base.js"></script>');
+/* (CRIT-F61 · seq 3292) البياض ~١٠ ثواني: شاشة «جارٍ التجهيز» كانت بعد ~٥٦٠ك سكربتات وخطّ من الإنترنت ⇒ الجهاز القديم ما بيرسم شي قبلهن. هون منقدّمها لأوّل الصفحة (مع سطور المقاس) فبتطلع فوراً */
+{ const sp = /<div id="gmt-first-splash"[\s\S]*?<\/style>\s*<\/div>/.exec(page), mt = (page.match(/<meta (?:charset|name="(?:viewport|apple-mobile-web-app[^"]*)")[^>]*>/g) || []).filter((x, i, a) => a.indexOf(x) === i);
+  if (!sp) throw new Error('✘ شاشة التجهيز (gmt-first-splash) مو بـpos.html');
+  page = page.replace(sp[0], '').replace('<script src="old/base.js"></script>', () => mt.join('\n') + '\n' + sp[0].replace('opacity:0;', '').replace(/animation:gmtFsIn[^;"]*/, '') + '\n<script src="old/base.js"></script>'); }
 OUT['old/pos.html'] = page;
 let ch = 0, sz = 0; for (const f in OUT) { const p = path.join(OUTDIR || ROOT, f), old = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; sz += Buffer.byteLength(OUT[f]); if (old === OUT[f]) continue; ch++; if (!CHECK) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, OUT[f]); } }
 console.log((CHECK ? 'فرق: ' : 'انكتب: ') + ch + ' من ' + Object.keys(OUT).length + ' ملفّ · ' + Math.round(sz / 1024) + ' ك'); if (CHECK && ch) process.exit(1);

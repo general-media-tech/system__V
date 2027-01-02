@@ -271,21 +271,13 @@ global.GMTInvNet.openCustomer(name, { get: rest, z: 100050 }); };
 if (global.GMTInvNet)
 return go();
 var sc = doc.createElement('script');
-sc.src = 'gmt-invnet.js?v=20261215b1565';
+sc.src = "old/gmt-invnet.js?v=20261215b1565";
 sc.onload = go;
 doc.head.appendChild(sc);
 }
 function openDoc(d) {
 return __awaiter(this, void 0, void 0, function () {
-function serialCodesOf(x) { var v = x && x.serials; if (typeof v === 'string') {
-try {
-v = JSON.parse(v);
-}
-catch (_) {
-v = [];
-}
-} return (Array.isArray(v) ? v : []).map(function (z) { return z && (z.code || z); }).filter(Boolean); }
-var b, v, c, h, it, st, iv, ii, _1, lg, sn, e_1;
+var b, v, c, h, it, st, serialCodesOf_1, iv, ii, _1, lg, sn, e_1;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -313,6 +305,14 @@ c.innerHTML = '<div class="pm-dh"><b>' + (st ? 'فاتورة تسوية' : 'فا
 return [3, 13];
 case 4:
 if (!(d.t === 'invoice')) return [3, 11];
+serialCodesOf_1 = function serialCodesOf(x) { var v = x && x.serials; if (typeof v === 'string') {
+try {
+v = JSON.parse(v);
+}
+catch (_) {
+v = [];
+}
+} return (Array.isArray(v) ? v : []).map(function (z) { return z && (z.code || z); }).filter(Boolean); };
 return [4, rest('invoices?id=eq.' + encodeURIComponent(d.id) + '&select=id,inv_number,branch_name,customer_name,total,sale_type,cashier_name,created_at&limit=1')];
 case 5:
 iv = (_a.sent())[0];
@@ -332,8 +332,9 @@ case 9:
 ii = (_a.sent()) || [];
 return [3, 10];
 case 10:
+;
 c.innerHTML = '<div class="pm-dh"><b>فاتورة بيع ' + esc(iv.inv_number || iv.id) + '</b><div class="pm-s">' + esc(iv.branch_name || '') + ' · ' + esc(iv.sale_type || '') + ' · ' + esc(dt(iv.created_at)) + (iv.cashier_name ? ' · ' + esc(iv.cashier_name) : '') + (iv.customer_name ? ' · الزبون ' + esc(iv.customer_name) : '') + '</div></div>' +
-'<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th><th>السعر</th></tr>' + ii.map(function (x) { var sn = serialCodesOf(x); return '<tr' + (String(x.product_id) === S.id ? ' class="me"' : '') + '><td>' + esc(x.product_name || '') + (sn.length ? '<div dir="ltr" style="font-size:10.5px;color:#475569;word-break:break-all;text-align:right">SN: ' + sn.map(esc).join(' · ') + '</div>' : '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td><td dir="ltr">' + fmt(x.unit_price) + '$</td></tr>'; }).join('') + '</table><div class="pm-s" style="margin-top:6px">الإجمالي <b dir="ltr">' + fmt(iv.total) + '$</b></div>' +
+'<table class="pm-t"><tr><th>المنتج</th><th>الكمّية</th><th>السعر</th></tr>' + ii.map(function (x) { var sn = serialCodesOf_1(x); return '<tr' + (String(x.product_id) === S.id ? ' class="me"' : '') + '><td>' + esc(x.product_name || '') + (sn.length ? '<div dir="ltr" style="font-size:10.5px;color:#475569;word-break:break-all;text-align:right">SN: ' + sn.map(esc).join(' · ') + '</div>' : '') + '</td><td dir="ltr">' + fmt(x.qty) + '</td><td dir="ltr">' + fmt(x.unit_price) + '$</td></tr>'; }).join('') + '</table><div class="pm-s" style="margin-top:6px">الإجمالي <b dir="ltr">' + fmt(iv.total) + '$</b></div>' +
 '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="pm-doc" data-pm-view target="_blank" rel="noopener" style="text-decoration:none" href="pos.html?view=' + encodeURIComponent(iv.id) + (iv.inv_number ? '&inv=' + encodeURIComponent(iv.inv_number) : '') + '">عرض الفاتورة ←</a>' +
 (iv.customer_name ? '<button type="button" class="pm-doc" data-pm-cust="' + esc(iv.customer_name) + '">👤 كلّ فواتير الزبون</button>' : '') + '</div>';
 return [3, 13];

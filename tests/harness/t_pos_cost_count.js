@@ -17,6 +17,10 @@ const closeDialogs = async pg => { for (let i = 0; i < 5 && await pg.evaluate(()
   const st = () => pg.evaluate(() => { const L = [...document.querySelectorAll('#sc-list input[data-sc-id]')]; return { ids: L.map(i => i.dataset.scId), kept: [...document.querySelectorAll('#sc-list [data-sc-rows]>div')].filter(x => x.__keep).length, n: L.length, foot: document.querySelector('[data-sc-foot]').innerText }; });
   await pg.evaluate(id => scSetCount(id, '3'), P[2].id); await pg.waitForTimeout(300); let s = await st();
   ok(first.length > 3 && s.n === first.length && new Set(s.ids).size === s.n && s.kept === s.n - 1, 'عدد واحد ⇒ سطر واحد تبدّل، والباقي نفسه: ' + s.kept + ' من ' + s.n);
+  /* جرد الموظّف أعمى: المسجّل والفرق ما بيبيّنوا وهو عم يعدّ */
+  const hid = await pg.evaluate(id => { const c = document.querySelector('#sc-list input[data-sc-id="' + id + '"]').closest('[data-sc-rows]>div'); return { blind: document.getElementById('stockcount-modal').classList.contains('sc-blind'), vis: [...c.querySelectorAll('.sc-k')].filter(x => x.offsetParent).length, n: c.querySelectorAll('.sc-k').length }; }, P[2].id);
+  ok(hid.blind && hid.n === 2 && hid.vis === 0, 'الجرد الأعمى: المسجّل والفرق مخبّايين ' + JSON.stringify(hid));
+  await pg.evaluate(() => { _scBlind = false; document.getElementById('stockcount-modal').classList.remove('sc-blind'); });
   const row = await pg.evaluate(id => { const i = document.querySelector('#sc-list input[data-sc-id="' + id + '"]'); return [i.value, i.closest('[data-sc-rows]>div').innerText.replace(/\s+/g, ' ')]; }, P[2].id); ok(row[0] === '3' && /\+2 زيادة/.test(row[1]), 'السطر فيه العدد والفرق: ' + row[1]);
   await pg.fill('#sc-list input[data-sc-id="' + P[1].id + '"]', '-3'); await pg.evaluate(id => { const i = document.querySelector('#sc-list input[data-sc-id="' + id + '"]'); i.dispatchEvent(new Event('change', { bubbles: true })); }, P[1].id); await pg.waitForTimeout(200);
   ok(await pg.evaluate(id => document.querySelector('#sc-list input[data-sc-id="' + id + '"]').value === '' && _scCounts[id] === undefined, P[1].id), 'رقم مرفوض (-3) ⇒ الخانة بترجع فاضية');

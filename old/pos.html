@@ -3,6 +3,19 @@
 <head>
 <base href="../">
 <script>window.GMT_OLD=1;try{localStorage.setItem("gmt_old_pos","1")}catch(e){}</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta charset=\"UTF-8\">
+<meta charset="utf-8">
+<div id="gmt-first-splash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;">
+  <div style="font-weight:900;font-size:22px;letter-spacing:.3px"><span style="color:#D5001C">General</span> Media Tech</div>
+  <div style="width:38px;height:38px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#D5001C;animation:gmtFsSpin .8s linear infinite"></div>
+  <div style="font-weight:800;font-size:15px">جارٍ تجهيز نقطة البيع…</div>
+  <div id="gmt-first-splash-sub" style="font-size:12.5px;color:#64748b;max-width:320px;line-height:1.8">أوّل فتح على هذا الجهاز يُنزّل ملفّات النظام — قد يأخذ دقيقة على الإنترنت البطيء. المرّات التالية فوريّة.</div>
+  <style>@keyframes gmtFsSpin{to{transform:rotate(360deg)}}@keyframes gmtFsIn{to{opacity:1}}</style>
+</div>
 <script src="old/base.js"></script>
 <script>window.GMT_INTERNAL = 1;
 </script>
@@ -1469,13 +1482,7 @@ body.pos-side-open{overflow:hidden}
      الجذر: ~٢٥ سكربتاً متزامناً (gmt-core ٣٨٠ك.ب · gmt-staff ٤٣٠ك.ب …) قبل أيّ عنصر في الصفحة ⇒ لا رسم حتى تنزل كلّها.
      بعد أوّل مرّة تُخدَم من ذاكرة الجهاز (سريعة)، لكن الجهاز الجديد على إنترنتٍ بطيء: شاشةٌ بيضاء ١٠ث+ (قياس ١م.ب/ث: ١٠٫٤ث).
      ⇒ شاشة تجهيزٍ خفيفة تُرسم فوراً (بلا ملفّات) وتختفي حين تجهز الصفحة. -->
-<div id="gmt-first-splash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards">
-  <div style="font-weight:900;font-size:22px;letter-spacing:.3px"><span style="color:#D5001C">General</span> Media Tech</div>
-  <div style="width:38px;height:38px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#D5001C;animation:gmtFsSpin .8s linear infinite"></div>
-  <div style="font-weight:800;font-size:15px">جارٍ تجهيز نقطة البيع…</div>
-  <div id="gmt-first-splash-sub" style="font-size:12.5px;color:#64748b;max-width:320px;line-height:1.8">أوّل فتح على هذا الجهاز يُنزّل ملفّات النظام — قد يأخذ دقيقة على الإنترنت البطيء. المرّات التالية فوريّة.</div>
-  <style>@keyframes gmtFsSpin{to{transform:rotate(360deg)}}@keyframes gmtFsIn{to{opacity:1}}</style>
-</div>
+
 <script>(function () {
 var t0 = Date.now();
 function gone() { var s = document.getElementById('gmt-first-splash'); if (s)
@@ -1508,13 +1515,13 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-custsync.js?v=20261215b2249"></script><!-- (TASK-B0511) سجلّ الزبون الواحد -->
 <script src="old/gmt-vcf.js?v=20261213a111"></script><!-- (POS-D09e) جهات الاتصال المشتركة -->
 <script src="old/gmt-mycust.js?v=20261213a111"></script><!-- (POS-D09f) زبائني -->
-  <script src="old/gmt-stock.js?v=20261215b785" defer></script>
+  <script src="old/gmt-stock.js?v=20261215b3014" defer></script>
 <script src="old/gmt-transfer-print.js?v=20261215b1544" defer></script>
 <script src="old/gmt-signpad.js?v=20261124b1" defer></script><!-- (TASK-0237) تأكيد وتوقيع فواتير النقل والتسوية والجرد -->
-<script src="old/gmt-scan.js?v=20261215b2747" defer></script>
+<script src="old/gmt-scan.js?v=20261215b3034" defer></script>
 <script src="old/gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="old/gmt-share.js?v=20261206a49" defer></script>
-  <script src="old/gmt-notify.js?v=20261215b2679" defer></script>
+  <script src="old/gmt-notify.js?v=20261215b3014" defer></script>
     <script src="old/gmt-inbox.js?v=20261215b2121" defer></script>
   <script src="old/gmt-auth.js?v=20261215b2091"></script>
   <!-- 📦 ترحيل منتجات الأوردر إلى الفاتورة (2026-09-27 · طلب المالك).
@@ -1532,7 +1539,7 @@ s.textContent = 'ما زال التنزيل مستمرّاً (الإنترنت �
 <script src="old/gmt-promo.js?v=20261215b1950"></script><script src="old/gmt-staff.js?v=20261215b2928"></script>
 <script src="old/gmt-commbox.js?v=20261215b2239"></script>
 <script src="old/gmt-lazylib.js?v=20261215b1292" defer></script>
-<script src="old/gmt-scanbasket.js?v=20261215b2747" defer></script>
+<script src="old/gmt-scanbasket.js?v=20261215b3034" defer></script>
 <script src="old/gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="old/gmt-basketrecv.js?v=20261215b2239" defer></script>
 <script src="old/gmt-print-open.js?v=20261215b337"></script><script src="old/gmt-custledger.js?v=20261215b2469"></script>
@@ -3448,7 +3455,7 @@ document.getElementById('picker-screen').style.display = 'none';
 try {
 bar = document.getElementById('acting-side');
 if (bar)
-bar.style.display = 'grid';
+__gmtDisp(bar, 'grid');
 document.documentElement.setAttribute('data-acting', '1');
 }
 catch (_) { }
@@ -3614,7 +3621,7 @@ var _isAdm = !!(window.GMTRole && GMTRole.isAdmin());
 document.getElementById('picker-sub').textContent = _isAdm
 ? '🛡 أنت أدمن — اختر نقطة البيع وادخل مباشرةً بلا تسجيل دخول'
 : (isOffline ? '⚡ وضع أوفلاين — فروع محفوظة مسبقاً' : 'اختر فرعك — مرة وحدة بس 👇');
-grid.style.display = 'grid';
+__gmtDisp(grid, 'grid');
 var saved = _isAdm ? null : localStorage.getItem('gmt_branch');
 if (saved) {
 var b = branchList.find(function (x) { return x.key === saved; });
@@ -4289,7 +4296,7 @@ return [2];
 case 8:
 _b.trys.push([8, 11, , 13]);
 if (!!window.GMTScanRecv) return [3, 10];
-return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b2882"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = "old/gmt-scanrecv.js?v=20261215b3034"; s.onload = ok; s.onerror = bad; document.head.appendChild(s); })];
 case 9:
 _b.sent();
 _b.label = 10;
@@ -6347,7 +6354,7 @@ var go = function () { return window.GMTReceiptPrint ? GMTReceiptPrint.open({ ma
 if (window.GMTReceiptPrint)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-receipt-print.js?v=20261215b2607';
+sc.src = "old/gmt-receipt-print.js?v=20261215b2607";
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -6693,7 +6700,7 @@ GMTInvNote.mount(box, inv, { url: CONFIG.SUPABASE_URL, headers: sbHeaders, who: 
 if (window.GMTInvNote)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-invnote.js?v=20261215b1342';
+s.src = "old/gmt-invnote.js?v=20261215b1342";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -6727,7 +6734,7 @@ catch (_) { } };
 if (window.GMTInvSearch)
 return go();
 var s = document.createElement('script');
-s.src = "old/gmt-invsearch.js?v=20261215b2882";
+s.src = "old/gmt-invsearch.js?v=20261215b3034";
 s.onload = go;
 document.head.appendChild(s);
 }
@@ -8618,7 +8625,7 @@ window.posOpenCustody = function () {
 if (window.GMTCustody)
 return GMTCustody.openPanel();
 var sc = document.createElement('script');
-sc.src = "old/gmt-custody.js?v=20261215b2647";
+sc.src = "old/gmt-custody.js?v=20261215b3014";
 sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
 document.head.appendChild(sc);
 };
@@ -8627,7 +8634,7 @@ var go = function () { return GMTRepairs.intake({ branch: (branch && branch.name
 if (window.GMTRepairs)
 return go();
 var sc = document.createElement('script');
-sc.src = 'gmt-repairs.js?v=20261215b2689';
+sc.src = "old/gmt-repairs.js?v=20261215b2689";
 sc.onload = go;
 sc.onerror = function () { return showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err'); };
 document.head.appendChild(sc);
@@ -9168,7 +9175,7 @@ var go = function () { closeBarcodeModal(); window.GMTPhomemo.open(withBc); };
 if (window.GMTPhomemo)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-phomemo.js?v=20261215b2607';
+s.src = "old/gmt-phomemo.js?v=20261215b2607";
 s.onload = go;
 s.onerror = function () { return showToast('تعذّر تحميل الطابعة', 'err'); };
 document.head.appendChild(s);
@@ -10338,7 +10345,7 @@ _b.label = 1;
 case 1:
 _b.trys.push([1, 6, 7, 8]);
 if (!!window.GMTSpareBoxes) return [3, 3];
-return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-spare-boxes.js?v=20261215b2114'; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = "old/gmt-spare-boxes.js?v=20261215b2114"; s.onload = res; s.onerror = function () { return rej(new Error('ما انحمّلت شاشة الكراتين — تأكّد من النت')); }; document.head.appendChild(s); })];
 case 2:
 _b.sent();
 _b.label = 3;
@@ -16932,7 +16939,7 @@ var go = function () { return GMTRelNet.openById(id).catch(function (e) { consol
 if (window.GMTRelNet)
 return go();
 var s = document.createElement('script');
-s.src = 'gmt-relnet.js?v=20261215b2747';
+s.src = "old/gmt-relnet.js?v=20261215b3034";
 s.onload = go;
 s.onerror = function () { s.remove(); no(); };
 document.head.appendChild(s);
@@ -20687,7 +20694,7 @@ return [2];
 <script src="old/gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="old/gmt-refresh.js?v=20261215b2747"></script>
+<script src="old/gmt-refresh.js?v=20261215b3034"></script>
 <script src="old/gmt-fitrow.js?v=20261215b1348"></script>
 <script>window.withSerialStock = function (fn) {
 return __awaiter(this, void 0, void 0, function () {
