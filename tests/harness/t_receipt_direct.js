@@ -12,7 +12,7 @@ const BT = `const _st=window.setTimeout;window.setTimeout=function(f,t){return _
   const P = await H.call('/rest/v1/products', [{ name: 'بطارية', barcode: 'A1', price: 25, daraa: 50 }]);
   const run = async (name, extra, fn) => { const o = await H.open('pos.html', { init: H.STAFF_INIT + extra, w: 390, mobile: true, wait: 6000 }); await o.pg.evaluate(p => { cart = {}; cart[p.id] = { prod: p, qty: 2, price: 25, _seq: 1 }; }, P[0]); try { await fn(o.pg, o); } catch (e) { ok(false, name + ': ' + e.message.slice(0, 200)); } await o.browser.close(); };
   const ready = pg => pg.waitForFunction(() => { const b = document.querySelector('#gmt-receipt [data-r-go]'); return b && !b.disabled; }, null, { timeout: 20000 }), st = pg => pg.evaluate(() => document.querySelector('#gmt-receipt [data-r-st]').textContent);
-  const said = (pg, re) => pg.waitForFunction(s => new RegExp(s).test(document.querySelector('#gmt-receipt [data-r-st]').textContent), re.source, { timeout: 30000 });
+  const said = (pg, re) => pg.waitForFunction(s => new RegExp(s).test(document.querySelector('#gmt-receipt [data-r-st]').textContent), re.source.replace(/^✅ /, '').replace(/^⚠️$/, '⚠️|انقطع'), { timeout: 30000 });   /* gmt-icons بيبدّل الإيموجي بأيقونة ⇒ منطابق الكلام مو الرمز */
   await Promise.all([
     run('بلوتوث', BT, async (pg, o) => {
       await pg.evaluate(() => openPrintThermal()); await ready(pg);

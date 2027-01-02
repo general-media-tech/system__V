@@ -510,3 +510,6 @@
 - القياس: باركود واحد من الجرد كان ٣ صفحات على ٤٠×٣٠، وورقة الملصقات A4 (٢٩٧مم). والسجلّ: ولا مهمّة بلوتوث من كمبيوتر من ٢٦ ك١ ⇒ الأرجح إنّ الطباعة كانت من نافذة الكمبيوتر (مو مثبت ١٠٠٪).
 - `GMTLabels.roll/rollHtml/rollSize` (gmt-labels.js) · زرّ «لصقات (من الكمبيوتر)» بـlabels.html وورقة الملصقات · الجرد `printBarcodeBox` · سجلّ كلّ مهمّة فيه `link` (كمبيوتر/موبايل). فحص: `t_labels_roll`.
 - إذا ضلّت فاضية: شوف `gmt_audit` action=print_job ⇐ meta.link قبل أيّ تعديل.
+
+## PRT-F99 (٢ ك٢، seq 3306)
+- `GMTPrintOpen.fit` (body data-paper ⇒ @page بطول الورقة) · `GMTStockSlip` من طباعة الجهاز 80مم · `printHTMLDoc` بـorders.html بينادي `GMTInvoiceTpl.fitPaper`. فحص: `t_roll_length` (بيفشل 4 على القديم).

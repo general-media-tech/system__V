@@ -10456,7 +10456,7 @@ function printHTMLDoc(html) {
     fr.onload = function () {
         fr.onload = null;
         GMTPrintWhenReady(fr.contentWindow, function () {
-            try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) {}
+            try { if (window.GMTInvoiceTpl && GMTInvoiceTpl.fitPaper) GMTInvoiceTpl.fitPaper(fr.contentWindow); fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) {}   /* (PRT-F99) الحراري بطوله، مو A4 · ورقة A4 ما بتتأثّر */
         });
     };   /* (PRT-F01) */
     fr.srcdoc = html;
