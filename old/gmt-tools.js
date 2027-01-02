@@ -407,7 +407,22 @@ document.body.appendChild(b);
 setTimeout(function () { b.remove(); }, 7000);
 }
 function pageName(f) { var x = global.GMTTools.find(f); return x ? x.t : f.replace('.html', '').replace(/_/g, ' '); }
+var _mdlWait = null;
+function needModal() {
+return _mdlWait = _mdlWait || new Promise(function (res, rej) {
+var s = document.createElement('script');
+s.src = "old/gmt-modal.js?v=20261217b212";
+s.onload = function () { global.GMTModal ? res() : rej(new Error('modal')); };
+s.onerror = function () { s.remove(); rej(new Error('net')); };
+document.head.appendChild(s);
+}).then(function () { _mdlWait = null; }, function (e) { _mdlWait = null; throw e; });
+}
 function openSearch(initial) {
+if (!global.GMTModal) {
+needModal().then(function () { openSearch(initial); }, function () { if (global.GMTAsk && GMTAsk.alert)
+GMTAsk.alert('ما فتح البحث. تأكّد من النت وجرّب مرّة تانية.'); });
+return;
+}
 var old = document.getElementById('gmt-tsearch');
 if (old) {
 if (old._gmtClose)

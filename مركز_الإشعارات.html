@@ -12,17 +12,17 @@
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01c) إعداد قنوات تيليغرام -->
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261215b2091"></script>
-<script src="gmt-tools.js?v=20261215b2528"></script>
+<script src="gmt-auth.js?v=20261215b3044"></script>
+<script src="gmt-tools.js?v=20261215b3044"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2789"></script>
+<script src="gmt-account.js?v=20261215b3044"></script>
 <script src="gmt-ask.js?v=20261215b2469"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <script src="gmt-push.js?v=20261215b2659" defer></script>
 <script src="gmt-inbox.js?v=20261215b2121"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b3041"></script>
-<script src="gmt-whatsnew.js?v=20261215b3041"></script>
+<script src="gmt-pwa.js?v=20261215b3044"></script>
+<script src="gmt-whatsnew.js?v=20261215b3044"></script>
 <script src="gmt-refresh.js?v=20261215b3041" defer></script>
 <!-- (TASK-B0424 · المالك seq 803 «مركز الإشعارات: سجلٌّ كامل · بحث · تصفية · أرشفة · تحديد الكل كمقروء») — صندوق كل مستخدم وحده. -->
 <style>
@@ -46,6 +46,7 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 #cnt{margin:0 4px 6px;font-size:12.5px}
 .it.unread{background:#fff7f8}
+.gr{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px 12px}.gr .btn{font-size:13px;padding:7px 12px}
 .dot{width:9px;height:9px;border-radius:50%;margin-top:9px;flex:none;background:transparent}
 .it.unread .dot{background:var(--red)}
 .bd{flex:1;min-width:0;cursor:pointer}
@@ -125,6 +126,7 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
     settlement: 'تسوية', review: 'تقييم', job: 'توظيف', warranty_on: 'كفالة', version: 'تحديث',
     stock_low: 'مخزون منخفض', stock_out: 'نفد منتج', order_late: 'أوردرات متأخّرة', sales_low: 'مبيعات منخفضة', escalate: 'تنبيه لم يُعالَج',
     carrier_arrived: 'وصلت لشركة الشحن', carrier_got: 'استلمتها شركة الشحن', carrier_returned: 'مرتجع شركة الشحن', po_arrived: 'شحنة مشتريات', sales_weekly: 'تقرير المبيعات الأسبوعي',
+    fx: 'سعر الصرف', inv_raise: 'فاتورة مرفوعة', talk_admin: 'رسالة للإدارة', talk_branch: 'رسالة للفرع',
     error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة', center_late: 'مركز متأخّر بالدفع' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
   var $ = function (id) { return document.getElementById(id); };
   var box = 'inbox', items = [], more = null, busy = false, qT = null, pmin = 0;
@@ -281,11 +283,31 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
       '<div class="meta">' + pr + '<span>' + esc(KINDS[x.k] || x.k) + '</span><span>·</span><span>' + ago(x.at) + '</span>' + (x.br ? '<span>· ' + esc(x.br) + '</span>' : '') + (x.done ? '<span>· تمّ الإجراء</span>' : '') + '</div></div>' +
       '<div class="acts">' + a + '</div></div>';
   }
+  /* (NOTIF-F90 · المالك 3303 «شوف شو عم يصير بمركز الإشعارات») تغيير ١٣ سعر = ١٣ سطر، و«تحديث جديد» كلّ نشرة سطر ⇒ المهمّ كان يضيع بينهم.
+     نفس النوع: التكرار اليومي (تحديث · صرف · متأخّر) بينضمّ كلّه تحت الأحدث، والأسعار ومتلها حسب اليوم من ٣ وفوق. كبسة بتفتحهم، ولا سطر بيضيع. */
+  var REPEAT = { version: 1, fx: 1, order_late: 1, order_stuck: 1, center_late: 1, escalate: 1, error_reopened: 1, transfer_aging: 1, sales_low: 1 }, opened = {};
+  var NOISY = { price: 1, product_new: 1, po_arrived: 1, error_new: 1, offer: 1, stock_in: 1, stock_low: 1, stock_out: 1 };   /* أوردر · نقل · مصروف · فاتورة ⇒ كلّ واحد لحاله دايماً */
+  function groups(list) {
+    if ($('q').value.trim() || $('kind').value) return list.map(function (x) { return { x: x, more: [] }; });
+    var by = {}, out = [], n = {}, key = function (x) { return x.k + '|' + (x.br || '') + '|' + (REPEAT[x.k] ? '' : dayKey(x.at)); };
+    list.forEach(function (x) { var k = key(x); n[k] = (n[k] || 0) + 1; });
+    list.forEach(function (x) {
+      var k = key(x);
+      if (!(REPEAT[x.k] || NOISY[x.k]) || n[k] < (REPEAT[x.k] ? 2 : 3)) { out.push({ x: x, more: [] }); return; }
+      if (by[k]) by[k].more.push(x); else out.push(by[k] = { x: x, more: [], key: k });
+    });
+    return out;
+  }
+  function groupBar(g) {
+    var on = !!opened[g.key], ids = [g.x].concat(g.more), un = ids.filter(function (y) { return !y.read; }).length;
+    return '<div class="gr" data-g="' + esc(g.key) + '"><button class="btn" type="button" data-gopen aria-expanded="' + on + '">' + (on ? '▴ ضمّهم' : '▾ و' + g.more.length + ' متله (' + esc(KINDS[g.x.k] || g.x.k) + ')') + '</button>' +
+      (un > 1 ? '<button class="btn" type="button" data-gread>✓ علّمهم مقروءين (' + un + ')</button>' : '') + '</div>';
+  }
   function render() {
     var shown = pmin ? items.filter(function (x) { return (Number(x.p) || 1) >= pmin; }) : items, last = '';
     $('cnt').textContent = items.length ? (pmin ? shown.length + ' من ' + items.length + ' إشعار (حسب الأهمّية)' : items.length + ' إشعار') + (more ? ' — وفي أقدم' : '') : '';
     if (items.length && !shown.length) { $('list').innerHTML = '<div class="empty">ما في إشعارات بهالأهمّية ضمن المحمَّل' + (more ? ' — اضغط «المزيد»' : '') + '</div>'; $('b-more').hidden = !more; return; }
-    $('list').innerHTML = shown.length ? shown.map(function (x) { var k = dayKey(x.at), h = k !== last ? '<div class="dh" role="heading" aria-level="3" data-day="' + esc(k) + '">' + esc(dayName(k)) + '</div>' : ''; last = k; return h + row(x); }).join('') : '<div class="empty">' + (box === 'archive' ? 'الأرشيف فارغ' : box === 'snoozed' ? 'لا إشعارات مؤجّلة' : 'لا إشعارات هنا — كلّ شيء تحت السيطرة ✓') + '</div>';
+    $('list').innerHTML = shown.length ? groups(shown).map(function (g) { var x = g.x, k = dayKey(x.at), h = k !== last ? '<div class="dh" role="heading" aria-level="3" data-day="' + esc(k) + '">' + esc(dayName(k)) + '</div>' : ''; last = k; return h + row(x) + (g.more.length ? groupBar(g) + (opened[g.key] ? g.more.map(row).join('') : '') : ''); }).join('') : '<div class="empty">' + (box === 'archive' ? 'الأرشيف فارغ' : box === 'snoozed' ? 'لا إشعارات مؤجّلة' : 'لا إشعارات هنا — كلّ شيء تحت السيطرة ✓') + '</div>';
     $('b-more').hidden = !more;
   }
   async function load(append) {
@@ -307,6 +329,16 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
     [].forEach.call($('prs').children, function (x) { x.classList.toggle('on', x === t); x.setAttribute('aria-pressed', String(x === t)); }); render();
   });
   $('list').addEventListener('click', async function (e) {
+    var gb = e.target.closest('.gr');
+    if (gb) {
+      var gk = gb.getAttribute('data-g');
+      if (e.target.closest('[data-gopen]')) { opened[gk] = !opened[gk]; return render(); }
+      var rb = e.target.closest('[data-gread]'), gg = rb && groups(pmin ? items.filter(function (y) { return (Number(y.p) || 1) >= pmin; }) : items).filter(function (z) { return z.key === gk; })[0]; if (!gg) return;
+      rb.disabled = true;
+      var gr = await GMTInbox.act('read', [gg.x].concat(gg.more).filter(function (y) { return !y.read; }).map(function (y) { return y.id; }));
+      if (!gr || !gr.ok) { rb.disabled = false; if (window.GMTAsk) GMTAsk.alert((gr && gr.msg) || 'ما تعلّموا مقروءين. تأكّد من النت وجرّب مرّة تانية.'); return; }
+      return load();
+    }
     var it = e.target.closest('.it'); if (!it) return; var id = Number(it.getAttribute('data-id')), x = items.filter(function (y) { return y.id === id; })[0]; if (!x) return;
     var b = e.target.closest('[data-a]');
     if (b) { var a = b.getAttribute('data-a'); await GMTInbox.act(a, id, a === 'snooze' ? { minutes: 120 } : null); return load(); }
@@ -341,6 +373,6 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
   })();
 })();
 </script>
-<script src="gmt-brain-load.js?v=20261215b3041" defer></script>
+<script src="gmt-brain-load.js?v=20261215b3044" defer></script>
 </body>
 </html>

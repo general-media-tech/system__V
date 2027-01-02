@@ -32,7 +32,7 @@ export const GROUP = { order: 'orders', order_new: 'orders', order_confirmed: 'o
 export function scrub(kind, data) {
   /* (TASK-B0424 · المرحلة ٥) نوعٌ جديد لم يُعرَّف هنا بعد يحمل نصّه بنفسه (t · b · u) — بلا إعادة نشر الدوال */
   const ok = SAFE_FIELDS[kind] || ['t', 'b', 'u'], out = {};
-  Object.keys(data || {}).forEach((k) => { if (ok.indexOf(k) !== -1) out[k] = data[k]; });
+  Object.keys(data || {}).forEach((k) => { if (ok.indexOf(k) !== -1 || ((k === 't' || k === 'b' || k === 'u') && data.t)) out[k] = data[k]; });
   return out;
 }
 
@@ -58,7 +58,9 @@ export function topicOf(kind, branch) { return (kind + '-' + (branch || 'all')).
 export function buildMessage(kind, items, opts) {
   opts = opts || {}; const n = (items || []).length, d = (items && items[0] && (items[0].data || items[0])) || {};
   let t = '', b = '', u = './home.html';
-  if (kind === 'order') {
+  if (n === 1 && d.t) {   /* (NOTIF-F90) رسالة مكتوبة بنصّها (مثلاً «وصلت للإدارة 200$ منك») كانت تطلع بالصندوق «تحويل نقدي من فرع» وبس */
+    t = String(d.t); b = String(d.b || ''); u = String(d.u || 'home.html');
+  } else if (kind === 'order') {
     t = '🛒 أوردر جديد من المتجر';
     b = n > 1 ? n + ' أوردرات جديدة بانتظار التجهيز' : 'طلب رقم ' + (d.num || '') + (d.qty ? ' · ' + d.qty + ' قطعة' : '') + ' — اضغط لفتحه';
     u = n === 1 && opts.ref_id ? 'orders.html?order=' + opts.ref_id : 'orders.html';
