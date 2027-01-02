@@ -3448,7 +3448,7 @@ document.getElementById('picker-screen').style.display = 'none';
 try {
 bar = document.getElementById('acting-side');
 if (bar)
-bar.style.display = 'grid';
+__gmtDisp(bar, 'grid');
 document.documentElement.setAttribute('data-acting', '1');
 }
 catch (_) { }
@@ -3614,7 +3614,7 @@ var _isAdm = !!(window.GMTRole && GMTRole.isAdmin());
 document.getElementById('picker-sub').textContent = _isAdm
 ? '🛡 أنت أدمن — اختر نقطة البيع وادخل مباشرةً بلا تسجيل دخول'
 : (isOffline ? '⚡ وضع أوفلاين — فروع محفوظة مسبقاً' : 'اختر فرعك — مرة وحدة بس 👇');
-grid.style.display = 'grid';
+__gmtDisp(grid, 'grid');
 var saved = _isAdm ? null : localStorage.getItem('gmt_branch');
 if (saved) {
 var b = branchList.find(function (x) { return x.key === saved; });

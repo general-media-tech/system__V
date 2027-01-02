@@ -86,14 +86,23 @@ function blockFns(code) {
 function rxCtor(code) {
   return code.replace(/new RegExp\((\w+),\s*'([a-z]*u[a-z]*)'\)/g, (m, v, fl) => { const d = new RegExp('(?:var|let|const) ' + v + " = ('(?:[^'\\\\\\n]|\\\\.)*');").exec(code); return d ? '/' + new Function('return ' + d[1])().replace(/\//g, '\\/') + '/' + fl : m; });
 }
-function strictCheck(name, r) {   /* حارس: أيّ شي بيوقّع سفاري ٩ ⇒ ما بيتولّد */
+/* x.style.display = … 'grid' … ⇒ __gmtDisp(x, …) — الجهاز القديم ما بيقبل grid بالإسناد وبيضلّ العنصر مخفي */
+function gridSet(code) {
+  const sf = ts.createSourceFile('x.js', code, 99, true, 1), E = [], K = ts.SyntaxKind;
+  (function w(n) {
+    if (n.kind === K.BinaryExpression && n.operatorToken.kind === K.EqualsToken && /\.style\.display$/.test(n.left.getText(sf)) && /['"`](inline-)?grid['"`]/.test(n.right.getText(sf))) { E.push([n.getStart(sf), n.getEnd(), '__gmtDisp(' + n.left.expression.expression.getText(sf) + ', ' + n.right.getText(sf) + ')']); return; }
+    ts.forEachChild(n, w); })(sf);
+  E.reverse().forEach(e => { code = code.slice(0, e[0]) + e[2] + code.slice(e[1]); }); return code;
+}
+function strictCheck(name, r) {
+  if (/\.display\s*=(?!=)[^;\n]{0,160}["'](inline-)?grid["']|setProperty\(["']display["'],\s*["'](inline-)?grid|display:\s*["'](inline-)?grid["']/.test(r)) throw new Error('✘ ' + name + ': display=grid بالإسناد — الجهاز القديم بيخلّيه مخفي');   /* حارس: أيّ شي بيوقّع سفاري ٩ ⇒ ما بيتولّد */
   if (/new RegExp\([^;\n]{0,120}?,\s*["'][a-z]*[uysdv][a-z]*["']\)/.test(r)) throw new Error('✘ ' + name + ': RegExp بعلم ما بيعرفه الجهاز القديم');
   if (blockFns(r) !== r) throw new Error('✘ ' + name + ': دالّة جوّا كتلة بالوضع الصارم');
 }
 function js(name, code) {
   /* (seq 2752) الصفحة بـold/ و<base href="../">: الروابط النسبية بتنحسب من الأصل ⇒ روابط المتجر والكفالة اللي بيبعتها الآيباد القديم للزبون كانت /old/store.html (404) */
   code = code.replace(/(new URL\((?:(?!new URL)[^;\n]){1,80}?,\s*)(?:g\.|global\.|window\.)?location\.href\)/g, '$1document.baseURI)');
-  code = blockFns(shadow(name, regexes(rxCtor(code)))); let r = ts.transpileModule(code, OPT).outputText;
+  code = blockFns(shadow(name, regexes(rxCtor(gridSet(code))))); let r = ts.transpileModule(code, OPT).outputText;
   const tree = acorn.parse(r, { ecmaVersion: 6, allowHashBang: true }), E = [];   /* النصوص: أسماء الملفّات ⇒ old/ · الستايل المكتوب جوّا الكود */
   (function w(n) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(w); if (n.type === 'Literal' && typeof n.value === 'string') { let v = n.value, o = v; v = v.replace(/(^|["'^=(])((?:gmt-|pos-|inv-)[a-z0-9-]+\.js)(?=$|[?"'])/g, (m, a, f) => LAZYSET.has(f) ? a + SRC(f) : m); if (/[;{"'\s](inset|gap|grid|m\w+-inline|p\w+-inline|width|height|padding)/.test(' ' + v)) v = /\{[^{}]*:[^{}]*\}/.test(v) && !/<[a-z]/i.test(v) ? css(v) : decls(v); if (v !== o) E.push([n.start, n.end, JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/<\/script/g, '<\\/script')]); }
     for (const k in n) if (k !== 'type' && k !== 'start' && k !== 'end') w(n[k]); })(tree.body);
