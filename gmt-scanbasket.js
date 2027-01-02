@@ -11,7 +11,7 @@
   'use strict';
   if (g.GMTBasket) return;
   /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-  if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2747'; document.head.appendChild(_w); }
+  if (!g.GMTWedge && g.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b3014'; document.head.appendChild(_w); }
   var K = 'gmt_basket_v1', IDX = null, BYID = {}, HIST = [];
   function load() { try { var j = JSON.parse(localStorage.getItem(K) || 'null'); if (j && Array.isArray(j.items)) return j; } catch (_) {} return { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), branch: '', by: '', at: Date.now(), items: [] }; }
   function save(b) { b.at = Date.now(); try { localStorage.setItem(K, JSON.stringify(b)); } catch (_) {} try { document.dispatchEvent(new CustomEvent('gmt-basket-change', { detail: { count: count() } })); } catch (_) {} return b; }
@@ -84,9 +84,10 @@
     if ('purpose' in patch) { if (PURPOSE_KEYS.indexOf(patch.purpose) >= 0) b.purpose = patch.purpose; else delete b.purpose; }
     if ('branch' in patch) b.branch = String(patch.branch || '');
     if ('by' in patch) b.by = String(patch.by || '');
+    if (patch.from) { b.from = (b.from || []).filter(function (x) { return x !== patch.from; }).concat(String(patch.from)).slice(-20); }   /* (INV-F91) ملفّات السلال اللي انفتحت جوّاها ⇐ ما بتنزل مرّتين */
     save(b); return meta();
   }
-  function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0 }; }
+  function meta() { var b = load(); return { id: b.id, name: b.name || '', purpose: b.purpose || '', branch: b.branch || '', by: b.by || '', at: b.at || 0, from: b.from || [] }; }
   /* باركود غير معروف: يُحفظ بالسلّة (pid = u:<باركود>) كي لا يضيع بالملف ويُراجَع عند الإدارة (PB-23: لا منتج بلا قرار) */
   function addUnknown(code, qty) {
     code = String(code == null ? '' : code).trim(); if (!code) return { ok: false };

@@ -1074,7 +1074,7 @@ var REBUILD_PSEUDO = { key: 'rebuild', name: 'تعديل سيادي (إعادة 
 function isRebuild(t) { return !!t && String(t.title || '').indexOf(REBUILD_TITLE) === 0; }
 function rebuild(opts) {
 return __awaiter(this, void 0, void 0, function () {
-var br, other, out, lines, fresh, ids, k, part, rr, work, src, how, groups, by, rcv, gi, g, _a, hd, gj, it, gk, byPid, all, n, i, x, qty, why, opk, cs, r1, av, _10, nowU, _11, a1, _b, _c, a2, nowB, _12, b1, b2, gm, G, bad, mate;
+var br, other, out, lines, fresh, ids, k, part, rr, work, src, how, groups, by, rcv, gi, g, _a, hd, gj, it, gk, byPid, all, n, i, x, qty, why, unk, opk, cs, r1, av, _10, nowU, _11, a1, _b, _c, a2, nowB, _12, b1, b2, gm, G, bad, mate;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -1090,7 +1090,7 @@ out.error = 'اختر الفرع الآخر';
 return [2, out];
 }
 FLOW = { src: 'rebuild', ref: '' };
-lines = (opts.lines || []).filter(function (l) { return l && l.product_id && isFinite(Number(l.after)) && Number(l.after) >= 0; });
+lines = (opts.lines || []).filter(function (l) { return l && l.product_id && (Number(l.add) > 0 || (isFinite(Number(l.after)) && Number(l.after) >= 0)); });
 if (!lines.length) {
 out.error = 'لا بنود';
 return [2, out];
@@ -1121,7 +1121,7 @@ if (!(pid in fresh)) {
 out.failed.push({ name: l.name || pid, why: 'المنتج غير موجود' });
 return;
 }
-var before = fresh[pid], after = Math.round(Number(l.after)), d = after - before;
+var before = fresh[pid], after = Number(l.add) > 0 ? before + Math.round(Number(l.add)) : Math.round(Number(l.after)), d = after - before;
 if (!d) {
 out.skipped++;
 return;
@@ -1209,7 +1209,7 @@ i = 0;
 _d.label = 21;
 case 21:
 if (!(i < n)) return [3, 63];
-x = all[i], qty = Math.abs(x.d), why = '';
+x = all[i], qty = Math.abs(x.d), why = '', unk = false;
 FLOW = { src: 'rebuild', ref: (x.g && x.g.num) || '' };
 try {
 if (typeof opts.onProgress === 'function')
@@ -1223,6 +1223,7 @@ case 22:
 cs = _d.sent();
 if (!cs.unknown) return [3, 23];
 why = cs.error;
+unk = true;
 return [3, 26];
 case 23:
 if (!cs.conflict) return [3, 24];
@@ -1333,7 +1334,7 @@ why = 'لم يُعَد إلى «' + (other.name || other.key) + '»: ' + (b2.err
 _d.label = 57;
 case 57:
 if (!why) return [3, 60];
-out.failed.push({ name: x.l.name || x.pid, why: friendly(why) });
+out.failed.push({ pid: x.pid, unknown: unk, name: x.l.name || x.pid, why: friendly(why) });
 if (!x.itemId) return [3, 59];
 return [4, rest('PATCH', 'stock_transfer_items?id=eq.' + encodeURIComponent(x.itemId), { failed_reason: 'لم يُطبَّق: ' + String(friendly(why)).slice(0, 200) }, 'return=minimal')];
 case 58:
