@@ -32,6 +32,30 @@ pw.launch = async a => { const b = await L0(a), nc = b.newContext.bind(b); b.new
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/old_' + w + '.png' });
     const e = o.errs.filter(x => !/Failed to load|favicon|status of/.test(x)); ok(!e.length, w + ': بلا أخطاء ' + e.slice(0, 2)); await o.browser.close();
   }
+  /* (CRIT-F61 · seq 3292 · 3300 «ما عم تفتح نقاط بيع، عم تخفيهم») أوّل فتحة على جهاز جديد بلا دخول: الأزرار ظاهرة فعلاً (قياس) ⇐ كبسة ⇐ الدخول ⇐ المنتجات */
+  for (const w of [768, 1024]) await H.call('/rest/v1/gmt_users', { username: 'ipadtest' + w, display_name: 'موظّف الآيباد ' + w, branch_key: 'daraa', role: 'cashier', status: 'active', active: true, is_active: true, approved: true, password_hash: Buffer.from('pw123456').toString('base64') });
+  for (const [w, hh] of [[768, 1024], [1024, 768]]) {
+    const o = await H.open('old/pos.html', { init: N.INIT, w, h: hh, mobile: false, wait: 4500 }), pg = o.pg;
+    const q = () => pg.evaluate(() => [...document.querySelectorAll('.branch-btn')].map(x => { const b = x.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { l: Math.round(b.left), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), hit: !!t && x.contains(t) }; }));
+    const B = await q(); ok(B.length > 1 && B.every(b => b.w > 100 && b.h > 60 && b.hit) && B[0].t === B[1].t, w + ': أوّل فتحة ⇐ أزرار الفروع ظاهرة وبتنكبس، عمودين ' + JSON.stringify(B));
+    await pg.locator('.branch-btn', { hasText: 'درعا' }).click({ timeout: 5000 }); await pg.waitForTimeout(700);
+    await pg.fill('#login-username', 'ipadtest' + w, { timeout: 4000 }); await pg.fill('#login-password', 'pw123456'); await pg.click('#login-btn'); await pg.waitForTimeout(6500);
+    const r = await pg.evaluate(() => ({ err: document.getElementById('login-error').textContent, n: [...document.querySelectorAll('#prodsGrid>*')].filter(x => x.getBoundingClientRect().height > 20).length, login: getComputedStyle(document.getElementById('login-screen')).display }));
+    ok(r.n > 3 && r.login === 'none', w + ': اختيار الفرع ⇐ الدخول ⇐ المنتجات ' + JSON.stringify(r));
+    if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/old_first_' + w + '.png' });
+    const e = o.errs.filter(x => !/Failed to load|favicon|status of/.test(x)); ok(!e.length, w + ': أوّل فتحة بلا أخطاء ' + e.slice(0, 2)); await o.browser.close();
+  }
+  /* البياض: أوّل ملفّ كبير لسّا عم ينزل ⇐ شاشة «جارٍ التجهيز» ظاهرة، وبتختفي لمّا تجهز */
+  { const o = await H.open('old/pos.html', { init: N.INIT, w: 768, h: 1024, mobile: false, wait: 300 }); let free; const gate = new Promise(z => { free = z; });
+    await o.ctx.route(/\/old\/base\.js/, async x => { await gate; await x.continue(); }); o.pg.reload().catch(() => {}); await new Promise(z => setTimeout(z, 1500));
+    /* المحاكي شال Map/Proxy والبدائل لسّا ما نزلت ⇒ الجواب نصّ بعنوان الصفحة، مو كائن */
+    await o.pg.evaluate("(function(){var s=document.getElementById('gmt-first-splash'),b=s&&s.getBoundingClientRect();document.title=JSON.stringify({h:b?Math.round(b.height):0,op:s?getComputedStyle(s).opacity:'',one:document.querySelectorAll('#gmt-first-splash').length,core:!!window.GMTCore});return 1})()").catch(() => {});
+    const shot = JSON.parse((await o.pg.title()).replace(/^[^{]*/, '') || '{}'); if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '/old_splash.png' });
+    ok(shot.h > 900 && shot.op === '1' && shot.one === 1 && !shot.core, 'قبل ما ينزل الكود: شاشة التجهيز ظاهرة مو بياض ' + JSON.stringify(shot)); free(); await o.pg.waitForTimeout(6000);
+    const end = await o.pg.evaluate(() => [!!document.getElementById('gmt-first-splash'), document.querySelectorAll('.branch-btn').length]); ok(!end[0] && end[1] > 1, 'وبتختفي والفروع بتطلع ' + end); await o.browser.close(); }
+  /* ملفّ واقع ما بيخفي الفروع */
+  { const o = await H.open('old/pos.html', { init: N.INIT, w: 768, h: 1024, mobile: false, wait: 800 }); await o.ctx.route(/\/old\/gmt-(sound|oplog|icons|share|notify|center|brand|scan|voucher)\.js/, x => x.fulfill({ status: 200, contentType: 'text/javascript', body: 'throw new Error("t")' }));
+    await o.pg.reload(); await o.pg.waitForTimeout(4500); const n = await o.pg.evaluate(() => [...document.querySelectorAll('.branch-btn')].filter(x => x.getBoundingClientRect().height > 60).length); ok(n > 1, '٩ ملفّات واقعة ⇐ الفروع بتضلّ تطلع: ' + n); await o.browser.close(); }
   CSS = false;
   { const o = await H.open('old/pos.html', { init: H.STAFF_INIT + N.INIT, w: 768, h: 1024, mobile: false, wait: 7000 });
     const r = await o.pg.evaluate(() => ({ log: !!window.GMTOpLog, src: [...document.querySelectorAll('script[src*="oplog"]')].map(x => x.getAttribute('src').split('?')[0]), snd: !!window.GMTSound }));
