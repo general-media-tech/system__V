@@ -36,6 +36,8 @@ if (!r.ok) {
 t = String((j && j.message) || 'HTTP ' + r.status);
 throw new Error(/GMT_LOGIN/.test(t) ? 'ادخل على حسابك من جديد، وبعدها افتح الصيانة' : t.replace(/^GMT: /, ''));
 }
+if (op === 'list' && !Array.isArray(j))
+throw new Error('ما وصل الجواب كامل. تأكّد من النت وافتحها مرّة تانية');
 return [2, j];
 }
 });
