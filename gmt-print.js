@@ -490,15 +490,15 @@
     if (!v.ok) { log(Object.assign(base, { ok: false, reason: v.errors.join(' · '), result: 'مُنعت قبل الإرسال' })); return { ok: false, errors: v.errors, id: id }; }
     var p = v.printer, m = v.media, drv = driverOf(p), st = Object.assign(settingsFor(p.id, m.id), job.settings || {});
     base.count = job.count || Math.max(1, job.copies || st.copies || 1);
-    var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : paperOf(m.type);
+    var paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : paperOf(m.type), lk = function () { try { return MODELS[p.model].protocol === 'phomemo' && global.GMTPhomemo && GMTPhomemo.linkInfo ? GMTPhomemo.linkInfo() : p.conn || ''; } catch (_) { return ''; } };   /* (PRT-F98) من كمبيوتر ولّا موبايل وكيف الوصل — بالسجلّ */
     busy[id] = 1;
     /* (PRT-F28) كلّ مهمّة صورة (ملصق أوردر · قالب · اختبار) بتدخل سجلّ الطباعة الموحّد */
     var rec = function (res) { try { if (global.GMTPrint.queue) global.GMTPrint.queue.record(cv, job, res, { printer: p, media: m }); } catch (_) {} };
     try {
       for (var c = 0; c < Math.max(1, job.copies || st.copies || 1); c++) await drv.print(cv, Object.assign({}, st, { printerId: p.id, paper: paper, model: p.model, language: p.language || MODELS[p.model].language || 'TSPL', widthMm: m.w, heightMm: m.h, gapMm: (MEDIA_TYPES[m.type] || {}).continuous ? 0 : m.gap, labelW: job.labelW, labelH: job.labelH }), onChunk);
-      markDone(id); rec({ ok: true, id: id }); log(Object.assign(base, { ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
+      markDone(id); rec({ ok: true, id: id }); log(Object.assign(base, { link: lk(), ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
       return { ok: true, id: id, warnings: v.warnings };
-    } catch (e) { rec({ ok: false, id: id, error: e && e.message || String(e) }); log(Object.assign(base, { ok: false, reason: e && e.message || String(e), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' })); return { ok: false, error: e && e.message || String(e), id: id }; }
+    } catch (e) { rec({ ok: false, id: id, error: e && e.message || String(e) }); log(Object.assign(base, { link: lk(), ok: false, reason: e && e.message || String(e), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' })); return { ok: false, error: e && e.message || String(e), id: id }; }
     finally { delete busy[id]; }
   }
   async function runTest(kind, printerId, mediaId) {

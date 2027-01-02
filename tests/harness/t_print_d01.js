@@ -59,7 +59,7 @@ const js = errs => errs.filter(e => !/Failed to load resource|favicon|vibrate/.t
   /* ④ المواقع المنقولة حيّة: محتواها نفسه وطباعة وحدة */
   s = await H.open('inventory.html', { init: REAL, w: 1366, h: 900, mobile: false, wait: 6000 });
   await reset(s.pg); await s.pg.evaluate(async () => { await openBarcodeFor(allProducts[0].id); printBarcodeBox(); });
-  let p = await printed(s.pg); ok(p.length === 1 && p[0].title === 'باركود' && /BC0/.test(p[0].text) && p[0].bars > 10 && !/غير محمَّلة/.test(p[0].text), '④ الجرد: باركود منتج مرسوم شريطه: ' + JSON.stringify(p).slice(0, 120));
+  let p = await printed(s.pg); ok(p.length === 1 && /^لصقات \d/.test(p[0].title) && p[0].imgs === 1 && p[0].pending === 0 /* (PRT-F98) صورة وحدة بمقاس اللصقة — حبرها وعدد صفحاتها بـt_labels_roll */, '④ الجرد: باركود منتج مرسوم شريطه: ' + JSON.stringify(p).slice(0, 120));
   await reset(s.pg); await s.pg.evaluate(() => { document.getElementById('price-cards-content').innerHTML = '<b>بطاقة تجربة</b>'; printPriceCards(); });
   p = await printed(s.pg); ok(p.length === 1 && /بطاقة تجربة/.test(p[0].text), '④ الجرد: بطاقات السعر');
   const qr = await s.pg.evaluate(() => { const b = document.getElementById('price-cards-content'); b.innerHTML = '<canvas class="pc-qr" width="80" height="80"></canvas>'; const x = b.firstChild.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 40, 80); const want = b.firstChild.toDataURL('image/png'), k = GMTPrintOpen; let h = ''; window.GMTPrintOpen = z => { h = z; }; printPriceCards(); window.GMTPrintOpen = k; const im = new DOMParser().parseFromString(h, 'text/html').querySelector('img.pc-qr'); return !!im && im.src === want && im.width === 80 && !/<canvas/.test(h) && b.querySelectorAll('canvas').length === 1; });

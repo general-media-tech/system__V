@@ -7780,6 +7780,7 @@ var _gmtM_SH_D04t_1 = GMTModal.open({ bare: true, id: 'bc-overlay' });
       '</div>' +
     '</div>';
   var host = document.getElementById('bc-host');
+  document.getElementById('bc-box')._p = { name: p.name || '', barcode: code, qty: 1 };
   try {
     /* (PRT-D01) «jsbarcode» مو مسجّلة بـGMTLazyLib ⇒ كانت النافذة تقول «مكتبة الباركود غير محمَّلة» وما ترسم شي */
     try { await loadLibAsync('JsBarcode', 'lib/JsBarcode.all.min.js?v=20261003', () => typeof JsBarcode !== 'undefined'); } catch (_) { /* الرسالة تحت */ }
@@ -7800,6 +7801,8 @@ window.openBarcodeFor = openBarcodeFor;
 function printBarcodeBox() {
   var box = document.getElementById('bc-box');
   if (!box) return;
+  /* (PRT-F98) صفحة بمقاس اللصقة ⇒ الباركود الواحد لصقة وحدة (كان بيتوزّع على ٣ لصقات) */
+  if (box._p && window.GMTLabels && GMTLabels.roll) { GMTLabels.roll([box._p]).catch(function (e) { showToast(e && e.message || 'تعذّرت الطباعة', 'error'); }); return; }
   GMTPrintOpen('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">' +
     '<title>باركود</title><style>body{font-family:Cairo,sans-serif;margin:0;padding:14px;text-align:center}' +
     'button{display:none}@page{margin:6mm}</style></head><body>' + box.innerHTML +

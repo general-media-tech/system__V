@@ -149,7 +149,8 @@ window.GMT_INTERNAL = 1;</script>
       <label class="muted"><input type="checkbox" id="showBc" checked onchange="render()"> الباركود</label>
       <label class="muted"><input type="checkbox" id="showQr" onchange="render()"> QR (رابط المتجر أو الباركود)</label>
       <button class="btn-s" onclick="render()">🔄 تحديث المعاينة</button>
-      <button class="btn-p" onclick="printNow()">🖨️ طباعة</button>
+      <button class="btn-p" onclick="printNow()" title="لطابعة الورق العادي فقط — على رول اللصقات بتطلّع لصقات فاضية">🖨️ ورقة A4</button>
+      <button class="btn-p" id="lb-roll" type="button" onclick="lbRoll()" title="طابعة لصقات معرّفة على الكمبيوتر: كلّ باركود على لصقة وحدة">🏷️ لصقات (من الكمبيوتر)</button>
       <!-- (PRT-F18 · PRT-F28) نفس المحدَّد وأعداده على طابعة الملصقات + مهامّها وسجلّها -->
       <button class="btn-p" id="lb-thermal" type="button" onclick="lbThermal()" title="طابعة الملصقات Phomemo بالبلوتوث">🏷️ طابعة الملصقات</button>
       <button class="btn-g" id="lb-jobs" type="button" onclick="lbJobs()" title="الطابعات · الرولات · المهامّ والسجلّ">📋 مهامّ الطباعة</button>
@@ -265,6 +266,10 @@ function lbThermal(){
   const items = _thinItems(); if (!items.length) { alertBox('اختر منتجات أولاً'); return; }
   const bc = items.filter(i => String(i.barcode || '').trim()); if (!bc.length) { alertBox('المنتجات المختارة بلا باركود'); return; }
   _lbLoad(_LB_PRINT).then(() => GMTPhomemo.open(bc)).catch(e => alertBox(e.message));
+}
+function lbRoll(){   /* (PRT-F98) صفحة بمقاس اللصقة لكلّ باركود — بلا لصقات فاضية */
+  const items = _thinItems(); if (!items.length) { alertBox('اختر منتجات أولاً'); return; }
+  GMTLabels.roll(items, document.getElementById('size').value === '50x30' ? { size: '50x30' } : {}).then(r => { if (r.skipped) alertBox(r.skipped + ' لصقة ما انطبعت: منتجها بلا باركود'); }).catch(e => alertBox(e.message));
 }
 function lbJobs(){ _lbLoad(_LB_PRINT).then(() => GMTPrint.openSettings('tasks')).catch(e => alertBox(e.message)); }
 function printNow(){

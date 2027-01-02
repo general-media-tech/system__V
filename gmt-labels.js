@@ -90,7 +90,9 @@
   <select id="lay"></select>
   <select id="grp" hidden><option value="flow">الكراتين متتالية بفاصل</option><option value="page">كلّ كرتونة بورقة جديدة</option></select>
   <button id="selbtn" title="اختيار أيّ باركود تطبعه وعدد نسخه">☑️ اختيار الباركودات</button>
-  <button onclick="window.print()">🖨️ طباعة</button>
+  <button id="a4btn" onclick="window.print()" title="لطابعة الورق العادي فقط — على رول اللصقات بتطلّع لصقات فاضية">🖨️ ورقة A4</button>
+  <button id="rollbtn" title="طابعة لصقات معرّفة على الكمبيوتر: كلّ باركود على لصقة وحدة، بلا لصقات فاضية">🏷️ لصقات (من الكمبيوتر)</button>
+  <select id="rsz" title="مقاس اللصقة اللي بالطابعة"></select>
   <button id="pm" title="طباعة مباشرة على طابعة الملصقات الحراريّة (Phomemo M110 · بلوتوث) — الباركود وسط الملصق بلا خطوط قصّ">📶 طابعة الملصقات</button>
 </div>
 <div class="sel" id="sel"></div>
@@ -171,6 +173,13 @@
   buildPanel();
   document.getElementById('selbtn').onclick = function () { panel.classList.toggle('on'); };
   sel.onchange = function () { try { localStorage.setItem('gmt_labels_layout', sel.value); } catch (e) {} draw(); }; grp.onchange = draw;
+  /* (PRT-F98 · seq 3285/3305) طابعة لصقات من نافذة طباعة الكمبيوتر: صفحة بمقاس اللصقة لكلّ باركود */
+  (function () {
+    var b = document.getElementById('rollbtn'), z = document.getElementById('rsz'), run = function (f) { if (window.GMTLabels) return f(); var s = document.createElement('script'); s.src = '${base}gmt-labels.js?v=20261215b3041'; s.onload = f; s.onerror = function () { b.hidden = z.hidden = true; }; document.head.appendChild(s); };
+    run(function () { var cur = GMTLabels.rollSize(), me = cur.w + 'x' + cur.h, all = GMTLabels.ROLLS.slice(); if (all.indexOf(me) < 0) all.unshift(me);
+      all.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k.replace('x', '×') + ' مم'; z.appendChild(o); }); z.value = me; z.onchange = function () { GMTLabels.rollSize(z.value); }; });
+    b.onclick = function () { b.disabled = true; GMTLabels.roll(L, { base: '${base}', size: z.value }).catch(function (e) { alert(e && e.message || e); }).then(function () { b.disabled = false; }); };
+  })();
   /* (TASK-A0586 · المالك seq A1023) الملصقات نفسها مباشرةً على الطابعة الحراريّة (كلّ منتج بعدد نسخه) */
   document.getElementById('pm').onclick = function () {
     /* (PRT-F20 · seq 2209) كرتونة كرتونة: الباركودات بتنحمل مع رقم كرتونتها (grp) ⇒ نافذة Phomemo بتطبع «كلّ كرتونة بفاصل/كرتونة كرتونة/الكلّ» */
@@ -230,5 +239,38 @@
     var s = document.createElement('script'); s.src = 'gmt-phomemo.js?v=20261215b3041'; s.onload = go; s.onerror = function () { sheet(); }; document.head.appendChild(s); return true;
   }
 
-  global.GMTLabels = { openSheet, print, small, sheetHtml, expand, LAYOUTS };
+  /* (PRT-F98 · المالك «طبعت من الكمبيوتر وطلع وراهم لصقات فاضية» seq 3285) نافذة طباعة الكمبيوتر كانت تاخد ورقة A4 (٢٩٧مم) أو هامش ٦مم ⇒ على رول اللصقات
+     كلّ باركود بيتوزّع على كم لصقة والباقي فاضي. هون كلّ باركود صفحة وحدة بمقاس اللصقة تماماً (نفس رسم طابعة البلوتوث) وبلا صفحة زايدة بالآخر. */
+  const ROLLS = ['40x30', '50x30', '40x20', '30x20', '50x25', '30x15', '50x80'], RLS = 'gmt_roll_win';
+  function rollSize(v) {
+    const ok = s => { const m = /^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(String(s || '')); return m && +m[1] >= 15 && +m[1] <= 110 && +m[2] >= 10 && +m[2] <= 200 ? { w: +m[1], h: +m[2] } : null; };
+    try {
+      if (v && ok(v)) { localStorage.setItem(RLS, v); return ok(v); }
+      const saved = ok(localStorage.getItem(RLS)); if (saved) return saved;
+      const c = JSON.parse(localStorage.getItem('gmt_print_v1') || '{}') || {}, m = (c.media || []).filter(x => c.def && x.id === c.def.media)[0];
+      if (m && m.type === 'die-cut' && ok(m.w + 'x' + m.h)) return ok(m.w + 'x' + m.h);
+    } catch (_) {}
+    return { w: 40, h: 30 };
+  }
+  const loadJs = (src, has) => has() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.charset = 'utf-8'; s.src = src; s.onload = res; s.onerror = () => rej(new Error('تعذّر تحميل الطابعة — تأكّد من الإنترنت')); document.head.appendChild(s); });
+  async function rollHtml(items, o) {
+    o = o || {}; const base = o.base || '', all = expand(items), L = all.filter(x => x.barcode);
+    if (!L.length) throw new Error('ما في باركود نطبعه');
+    await loadJs(base + 'lib/JsBarcode.all.min.js?v=20261003', () => !!global.JsBarcode); await loadJs(base + 'gmt-phomemo.js?v=20261215b3041', () => !!global.GMTPhomemo);
+    const S = o.size && /x/.test(o.size) ? { w: +o.size.split('x')[0], h: +o.size.split('x')[1] } : rollSize(), seen = {};
+    const pages = L.map(x => { const k = x.barcode + '|' + x.name; if (!seen[k]) { const r = global.GMTPhomemo.render(x, { w: S.w, h: S.h, name: true, code: true }); if (!r.ok) throw new Error(r.error); seen[k] = r.canvas.toDataURL('image/png'); } return '<div><img alt="" src="' + seen[k] + '"></div>'; });
+    /* أقصر من الصفحة بشعرة ⇒ التقريب ما بيفتح صفحة فاضية · والفاصل قبل اللصقة (مو بعدها) ⇒ ما في صفحة زايدة بالآخر */
+    return { n: L.length, skipped: all.length - L.length, size: S, html: '<!DOCTYPE html><html><head><meta charset="utf-8"><title>لصقات ' + S.w + '×' + S.h + '</title><style>@page{size:' + S.w + 'mm ' + S.h + 'mm;margin:0}html,body{margin:0;padding:0}div{width:' + S.w + 'mm;height:' + (S.h - 0.3) + 'mm;overflow:hidden;break-inside:avoid}div+div{break-before:page;page-break-before:always}img{display:block;width:100%;height:100%;image-rendering:pixelated}</style></head><body>' + pages.join('') + '</body></html>' };
+  }
+  async function roll(items, o) {
+    const r = await rollHtml(items, o), f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0;visibility:hidden'; document.body.appendChild(f);
+    const d = f.contentDocument; d.open(); d.write(r.html); d.close();
+    await Promise.all([].map.call(d.images, im => im.decode ? im.decode().catch(() => {}) : null));
+    await new Promise(ok => { const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) {} setTimeout(() => f.remove(), 60000); ok(); }; if (global.GMTPrintWhenReady) global.GMTPrintWhenReady(f.contentWindow, go, { thumbs: false }); else go(); });
+    try { if (global.GMTPrint && GMTPrint.log) GMTPrint.log({ op: 'print-labels', kind: 'barcode', printer: 'نافذة طباعة الجهاز', media: r.size.w + '×' + r.size.h, count: r.n, link: 'نافذة الطباعة', ok: true }); } catch (_) {}
+    return r;
+  }
+
+  global.GMTLabels = { roll, rollHtml, rollSize, ROLLS, openSheet, print, small, sheetHtml, expand, LAYOUTS };
 })(typeof window !== 'undefined' ? window : globalThis);
