@@ -90,33 +90,38 @@ return [2, tx ? JSON.parse(tx) : null];
 }
 function load(c) {
 return __awaiter(this, void 0, void 0, function () {
-var k, pat, invoices, _a, receipts, _b;
-return __generator(this, function (_c) {
-switch (_c.label) {
+var keys, invoices, seen, n, pat, part, receipts, _a;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
-k = norm(c && c.phone);
-pat = '*' + k.split('').join('*');
-if (!(k.length >= 6)) return [3, 2];
-return [4, rest('GET', 'invoices?customer_phone=ilike.' + encodeURIComponent(pat) + '&select=id,inv_number,invoice_number,created_at,total,paid_amount,remaining_amount,payment_status,sale_type,is_refund,original_invoice_id,branch_key,branch_name,items_json,customer_name,customer_phone&order=created_at.asc&limit=2000')];
+keys = [c && c.phone, c && c.phone2].map(function (p) { return p ? norm(p) : ''; }).filter(function (k, i, a) { return k.length >= 6 && a.indexOf(k) === i; });
+invoices = [], seen = {};
+n = 0;
+_b.label = 1;
 case 1:
-_a = ((_c.sent()) || []);
-return [3, 3];
+if (!(n < keys.length)) return [3, 4];
+pat = '*' + keys[n].split('').join('*');
+return [4, rest('GET', 'invoices?customer_phone=ilike.' + encodeURIComponent(pat) + '&select=id,inv_number,invoice_number,created_at,total,paid_amount,remaining_amount,payment_status,sale_type,is_refund,original_invoice_id,branch_key,branch_name,items_json,customer_name,customer_phone&order=created_at.asc&limit=2000')];
 case 2:
-_a = [];
-_c.label = 3;
+part = ((_b.sent()) || []);
+part.filter(function (i) { return norm(i.customer_phone) === keys[n] && !seen[i.id]; }).forEach(function (i) { seen[i.id] = 1; invoices.push(i); });
+_b.label = 3;
 case 3:
-invoices = _a;
-invoices = invoices.filter(function (i) { return norm(i.customer_phone) === k; });
-if (!(c && c.id)) return [3, 5];
-return [4, rest('GET', 'gmt_receipts?customer_id=eq.' + encodeURIComponent(c.id) + '&order=created_at.asc&limit=2000')];
+n++;
+return [3, 1];
 case 4:
-_b = ((_c.sent()) || []);
-return [3, 6];
+if (keys.length > 1)
+invoices.sort(function (a, b) { return new Date(a.created_at || 0) - new Date(b.created_at || 0); });
+if (!(c && c.id)) return [3, 6];
+return [4, rest('GET', 'gmt_receipts?customer_id=eq.' + encodeURIComponent(c.id) + '&order=created_at.asc&limit=2000')];
 case 5:
-_b = [];
-_c.label = 6;
+_a = ((_b.sent()) || []);
+return [3, 7];
 case 6:
-receipts = _b;
+_a = [];
+_b.label = 7;
+case 7:
+receipts = _a;
 return [2, { invoices: invoices, receipts: receipts, st: statement(invoices, receipts) }];
 }
 });
@@ -366,7 +371,7 @@ switch (_a.label) {
 case 0:
 if (!global.GMTAsk)
 return [2, false];
-return [4, GMTAsk.prompt('سبب إلغاء السند (يبقى مسجَّلاً للتدقيق ولا يُحذف):', { title: 'إلغاء سند قبض' })];
+return [4, GMTAsk.prompt('سبب إلغاء السند (يبقى مسجَّلاً للتدقيق ولا يُحذف):', { title: 'إلغاء سند قبض', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'رجّعنا المصاري للزبون'] })];
 case 1:
 why = _a.sent();
 if (!why || !String(why).trim())

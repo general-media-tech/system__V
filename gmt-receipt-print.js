@@ -11,10 +11,10 @@
   var get = function () { try { return JSON.parse(g.localStorage.getItem(LS) || '{}') || {}; } catch (_) { return {}; } }, set = function (o) { try { g.localStorage.setItem(LS, JSON.stringify(Object.assign(get(), o))); } catch (_) {} };
   var mobile = function () { return /Android|iPhone|iPad/i.test(navigator.userAgent || ''); };
   function ld(src, has) { if (has()) return Promise.resolve(); return new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = BASE + src; s.onload = function () { ok(); }; s.onerror = function () { bad(new Error('ما تحمّلت أدوات الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); }); }
-  var libs = function () { return ld('gmt-print.js?v=20261215b2114', function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld('gmt-phomemo.js?v=20261215b2114', function () { return !!g.GMTPhomemo; }), ld('gmt-render.js?v=20261215b1457', function () { return !!g.GMTRender; })]); }); };
+  var libs = function () { return ld('gmt-print.js?v=20261215b2607', function () { return !!g.GMTPrint; }).then(function () { return Promise.all([ld('gmt-phomemo.js?v=20261215b2607', function () { return !!g.GMTPhomemo; }), ld('gmt-render.js?v=20261215b1457', function () { return !!g.GMTRender; })]); }); };
   /* الطابعات اللي النظام بيقدر يبعتلها دغري */
   var direct = function () { return g.GMTPrint.printers().filter(function (p) { var m = g.GMTPrint.MODELS[p.model]; return p.enabled !== false && m && (m.protocol === 'phomemo' || m.protocol === 'transport'); }); };
-  var widthOf = function (p) { var m = p && g.GMTPrint.MODELS[p.model]; return m && !m.printW && (p.maxW || m.maxW) >= 72 ? 72 : 48; };
+  var widthOf = function (p) { if (p && g.GMTPrint.profileOf) return g.GMTPrint.profileOf(p).receiptW || 48; var m = p && g.GMTPrint.MODELS[p.model]; return m && !m.printW && (p.maxW || m.maxW) >= 72 ? 72 : 48; };
   /* رول متّصل بعرض الطابعة — بينضاف لحاله وما بيغيّر رول الباركودات المركّب */
   function roll(w) { var P = g.GMTPrint, W = w === 72 ? 80 : 50; return P.media().filter(function (m) { return (P.MEDIA_TYPES[m.type] || {}).continuous && Math.abs(m.w - W) < .01; })[0] || P.addMedia({ name: 'رول فواتير متّصل ' + W + ' مم', type: 'continuous', w: W, h: 100 }); }
   /* الباركود والمربّعات لمّا الورقة بتنصغر بتصير خطوطها أنصاف نقاط وما بتنقرا ⇒ منعيد رسمهم بنفس محلّهم بنقاط كاملة. ما بينلمس شي تاني من التصميم */
@@ -79,7 +79,7 @@
     /* قائمة الطابعات بتتزامن من القاعدة بأيّ لحظة ⇒ الرقم اللي معنا ممكن يتبدّل ⇒ منرجع نلاقي نفسها قبل كلّ إرسال */
     function resolve() {
       var P = g.GMTPrint, was = printer; if (was && P.getPrinter(was.id) && !(g.GMTPhomemo && g.GMTPhomemo.isCat && g.GMTPhomemo.isCat() && P.MODELS[was.model].protocol !== 'phomemo')) return printer = P.getPrinter(was.id);
-      P.ensureDefaults(); var D = direct(), pm = g.GMTPhomemo; if (pm && pm.isCat && pm.isCat()) D = D.filter(function (p) { return P.MODELS[p.model].protocol === 'phomemo'; }); var A = P.active().printer;
+      P.ensureDefaults(); var D = direct(), pm = g.GMTPhomemo; if (pm && pm.isCat && pm.isCat()) D = D.filter(function (p) { return P.MODELS[p.model].protocol === 'phomemo'; }); var A = P.active().printer, best = !was && P.pick && P.pick('receipt', { among: D }).printer; if (best) return printer = best;
       return printer = (was && D.filter(function (p) { return p.model === was.model; })[0]) || D.filter(function (p) { return A && p.id === A.id; })[0] || D[0] || P.addPrinter({ model: 'phomemo-m110', name: 'طابعة بلوتوث' });
     }
     async function preview() {
@@ -91,6 +91,8 @@
     function who() {
       var i = {}; try { i = g.GMTPhomemo.deviceInfo(); } catch (_) {}
       q('[data-r-who]').textContent = i.connected ? '🟢 موصول: ' + (i.name || (printer && printer.name)) : (bt ? '🔵 ' + (printer ? printer.name : 'طابعة بلوتوث') + ' — أوّل كبسة بتطلع قائمة، اختار طابعتك' : '⚪ هالمتصفّح ما بيقدر يوصل لطابعة البلوتوث. افتح النظام من كروم على أندرويد أو كمبيوتر.');
+      /* (PRT-Y02) موصولة طابعة اللصقات وعنّا طابعة فواتير ⇒ منقلّه قبل ما يضيع رول اللصقات */
+      var P = g.GMTPrint, b = i.connected && !i.cat && P.pick ? P.pick('receipt', { idle: true }) : null; if (b && b.ok && b.profile.only === 'receipt') q('[data-r-who]').textContent += ' — الأنسب للفاتورة «' + b.printer.name + '»: كبوس «غيّر الطابعة»';
     }
     /* ما طلعت الطابعة بالقائمة أو ما فتحت قناتها ⇒ بديل القطّة: البلوتوث العادي */
     function alt() { var bx = q('[data-r-alt]'); if (!bx || bx.firstChild) return; g.GMTPhomemo.altBtn(bx, 'width:100%;min-height:42px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:inherit;font-weight:800;cursor:pointer', function (n) { bx.innerHTML = ''; st('✅ انوصلت: ' + n); who(); }, function (t) { st(t, true); }); }

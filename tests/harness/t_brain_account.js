@@ -46,6 +46,9 @@ const txt = s => String(s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   /* الموظّف */
   a = await pg.evaluate(async () => { GMTRole.isAdmin = () => false; localStorage.setItem('gmt_session', JSON.stringify({ branch_key: 'haleb', display_name: 'سامر' })); return [await GMTBrain._localAnswer('شو اعلى سعر دفعناه بفلاش 430'), await GMTBrain._localAnswer('شو عمولة درعا')].map(String); });
   ok(/للأدمن بس/.test(a[0]) && !/76/.test(a[0]), 'الموظّف ما بيشوف سعر الشراء'); ok(/فرعك بس/.test(a[1]) && !/90/.test(a[1]), 'والموظّف ما بيشوف حساب فرع غيره');
+  /* (CEN-Y06) «كم ربحي» عند الموظّف = نفس جواب «كم عمولتي»، وربح الشركة بيضلّ للإدارة */
+  a = await pg.evaluate(async () => [await GMTBrain._localAnswer('كم ربحي'), await GMTBrain._localAnswer('كم عمولتي'), await GMTBrain._localAnswer('كم ربحنا هالشهر')].map(String));
+  ok(a[0] === a[1] && /ربحك \(العمولة\)/.test(a[0]), '«كم ربحي» = «كم عمولتي» ⇐ ' + txt(a[0]).slice(0, 160)); ok(/للإدارة/.test(a[2]) && !/\$\d/.test(a[2]), '«كم ربحنا» مقفولة عالموظّف ⇐ ' + txt(a[2]).slice(0, 80));
   const E = errs.filter(e => !/Failed to load|status of|favicon/.test(e)); ok(!E.length, 'لا أخطاء JS ' + E.slice(0, 2).join('|'));
   await browser.close();
   console.log(fails ? `FAIL ${fails} / ${pass + fails}` : `ALL PASS (${pass})`); process.exit(fails ? 1 : 0);

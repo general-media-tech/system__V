@@ -398,7 +398,46 @@ admin: true,
 title: 'عمولاتٌ بانتظار مراجعتك',
 why: 'فواتير بيعٍ عمولتها لم تُعتمد بعد.',
 go: { label: 'أدمن نقاط البيع', href: 'admin_pos.html' },
-run: function () { return countOf('invoice_commissions', 'approved=is.false&paid=is.false'); },
+run: function () {
+return __awaiter(this, void 0, void 0, function () {
+var q, c, d, r, x, _a, _1;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+q = 'approved=is.false&paid=is.false';
+return [4, countOf('invoice_commissions', q)];
+case 1:
+c = _b.sent();
+if (c.err || !(c.n > 0))
+return [2, c];
+_b.label = 2;
+case 2:
+_b.trys.push([2, 7, , 8]);
+d = db();
+return [4, fetch(d.url + '/rest/v1/invoice_commissions?select=invoice_id&invoice_id=not.is.null&order=created_at.desc&limit=1&' + q, { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } })];
+case 3:
+r = _b.sent();
+if (!r.ok) return [3, 5];
+return [4, r.json()];
+case 4:
+_a = (_b.sent())[0];
+return [3, 6];
+case 5:
+_a = null;
+_b.label = 6;
+case 6:
+x = _a;
+if (x && x.invoice_id)
+c.href = 'admin_pos.html?invoice=' + encodeURIComponent(x.invoice_id);
+return [3, 8];
+case 7:
+_1 = _b.sent();
+return [3, 8];
+case 8: return [2, c];
+}
+});
+});
+},
 tone: 'info'
 }, {
 id: 'transfers_received_today',
@@ -516,7 +555,7 @@ case 3:
 if (!(_a.sent()).length)
 return [2, { n: 0 }];
 if (!!global.GMTDeposits) return [3, 5];
-return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b395'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b2239'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); })];
 case 4:
 _a.sent();
 _a.label = 5;
@@ -567,7 +606,7 @@ return [2, { err: 'قائمة الاشتراكات ما عم تنقرا' }];
 if (!doc || !(doc.items || []).length)
 return [2, { n: 0 }];
 if (!!global.GMTSubs) return [3, 5];
-return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2659'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); })];
 case 4:
 _b.sent();
 _b.label = 5;
@@ -613,7 +652,7 @@ case 3:
 if (!(_b.sent()).length)
 return [2, { n: 0 }];
 if (!!global.GMTCustody) return [3, 5];
-return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = "old/gmt-custody.js?v=20261215b2114"; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = document.createElement('script'); s.src = "old/gmt-custody.js?v=20261215b2647"; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); })];
 case 4:
 _b.sent();
 _b.label = 5;
@@ -698,13 +737,13 @@ r = { err: (e_10 && e_10.message) || 'خطأ' };
 return [3, 4];
 case 4:
 r = r || {};
-out[k] = { item: list[k], n: r.n, err: r.err };
+out[k] = { item: list[k], n: r.n, err: r.err, href: r.href };
 return [3, 0];
 case 5: return [2];
 }
 }); });
 }
-_collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+_collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; saveBadge(out); return out; }, function (e) { _collecting = null; throw e; });
 return _collecting;
 }
 function style() {
@@ -803,7 +842,7 @@ html += '<div class="gn-row ' + cls + '">' +
 '<div style="flex:1;min-width:0">' +
 '<div class="gn-t">' + esc(r.item.title) + '</div>' +
 '<div class="gn-w">' + esc(r.err ? ('تعذّرت القراءة: ' + r.err + ' — لا أكتب «صفر» لأنّي لا أعرف.') : r.item.why) + '</div>' +
-((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
+((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.href || r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
 '</div></div>';
 });
 if (!anyAction) {
@@ -931,23 +970,46 @@ b.style.cssText += "position:fixed;top:8px;right:8px;z-index:" + (Z - 50) + ';';
 document.body.appendChild(b);
 })();
 }
+var CACHE_KEY = 'gmt_notify_badge', CACHE_MS = 120000;
+function whoKey() { var u = {}; try {
+u = JSON.parse(localStorage.getItem('gmt_session') || '{}') || {};
+}
+catch (_) { } return [isAdmin() ? 'A' : 'S', u.id || u.username || u.name || '', u.branch_key || '', visibleItems().map(function (i) { return i.id; }).join(',')].join('|'); }
+function countUp(rows) { return rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0); }
+function saveBadge(rows) { try {
+if (rows.some(function (r) { return r.err; }))
+localStorage.removeItem(CACHE_KEY);
+else
+localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), who: whoKey(), n: countUp(rows) }));
+}
+catch (_) { } }
+function cachedN() { try {
+var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'), age = c ? Date.now() - c.at : -1;
+return c && age >= 0 && age < CACHE_MS && c.who === whoKey() && c.n >= 0 ? c.n : null;
+}
+catch (_) {
+return null;
+} }
 function quietCount() {
 return __awaiter(this, void 0, void 0, function () {
-var rows, _a, n, e_11;
-return __generator(this, function (_b) {
-switch (_b.label) {
+var rows, n, _a, _b, e_11;
+return __generator(this, function (_c) {
+switch (_c.label) {
 case 0:
-_b.trys.push([0, 4, , 5]);
-if (!(_lastResults && Date.now() - _lastAt < 20000)) return [3, 1];
-_a = _lastResults;
-return [3, 3];
-case 1: return [4, collect()];
+_c.trys.push([0, 4, , 5]);
+rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : null, n = rows ? null : cachedN();
+if (!(n == null)) return [3, 3];
+_a = countUp;
+_b = rows;
+if (_b) return [3, 2];
+return [4, collect()];
+case 1:
+_b = (_c.sent());
+_c.label = 2;
 case 2:
-_a = _b.sent();
-_b.label = 3;
+n = _a.apply(void 0, [_b]);
+_c.label = 3;
 case 3:
-rows = _a;
-n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
 paintBadge(n);
 try {
 global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } }));
@@ -955,7 +1017,7 @@ global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } }));
 catch (_) { }
 return [3, 5];
 case 4:
-e_11 = _b.sent();
+e_11 = _c.sent();
 return [3, 5];
 case 5: return [2];
 }

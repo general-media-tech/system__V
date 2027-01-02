@@ -106,6 +106,10 @@ function isDevice(p) {
 var c = String((p && p.category) || ''), n = String((p && p.name) || '');
 return /^\s*(الكاميرات|الدرونات\s*›\s*درونات)/.test(c) || (/فلاشات/.test(c) && !/سوفت|softbox|diffuser|دفيوزر|ستاند|stand|براكيت|bracket|تريغر|trigger|مُ?طلِ?ق|غطاء|LED/i.test(n));
 }
+function hasRemote(p) {
+var c = String((p && p.category) || ''), n = String((p && p.name) || '');
+return /^\s*الدرونات\s*›\s*درونات/.test(c) && !/الدرون فقط|بدون ريموت|بلا ريموت/.test(n) && /ريموت|\bRC\b|\bRC[- ]?(N?\d|Pro|Motion)/i.test(n);
+}
 function fits(c, req) { return !req || req === 'both' || c.kind === req; }
 function markReturned(o, codes, info) {
 return __awaiter(this, void 0, void 0, function () {
@@ -169,7 +173,7 @@ catch (_) {
 v = [];
 }
 } return (Array.isArray(v) ? v : []).map(function (x) { return x && (x.code || x); }).filter(Boolean); }
-var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, isDevice: isDevice, fits: fits, markReturned: markReturned, codesOf: codesOf };
+var api = { eanOk: eanOk, parse: parse, luhn: luhn, norm: norm, need: need, isDevice: isDevice, hasRemote: hasRemote, fits: fits, markReturned: markReturned, codesOf: codesOf };
 if (typeof module !== 'undefined' && module.exports)
 module.exports = api;
 if (typeof window !== 'undefined')

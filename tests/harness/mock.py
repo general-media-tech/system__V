@@ -195,6 +195,8 @@ class H(BaseHTTPRequestHandler):
             if expired(k): return 'expired'
             if int(k.get('max_uses') or 0) > 0 and int(k.get('used_count') or 0) >= int(k['max_uses']): return 'full'
             return None
+        if fn.startswith('gmt_voucher_'):   # (ADMIN-Y12) بلا جلسة حقيقية بالوهميّة · منطقها بـtests/sql/admin_y12
+            return {'ok': False, 'why': 'staff_only'}
         if fn == 'gmt_store_tiers':   # (seq B1325) كـtools/sql/B1325_store_tiers.sql
             rows = [r for r in tbl('gmt_settings') if r.get('key') == 'store_tiers']
             try: j = _j.loads(rows[0].get('value') or '{}') if rows else {}
@@ -538,6 +540,17 @@ class H(BaseHTTPRequestHandler):
         if m:
             fn = m.group(1)
             if fn == 'gmt_usage': return self.reply(200, [])
+            if fn == 'gmt_center': return self.reply(200, {'center': False} if (body or {}).get('p_op') == 'me' else [])   # (CEN-Y01) ولا فرع مركز معتمد
+            if fn in ('gmt_preorder_info', 'gmt_preorder_request') and OPTS.get('preorder'):   # (STO-Y14) كـtools/sql/sto_y14_preorder.sql — المنطق الكامل مفحوص بـtests/sql/run_sto_y14.sh
+                q = (body or {}).get('p') or {}; inv = str(q.get('inv') or (body or {}).get('p_inv') or ''); I = OPTS['preorder'].get(inv); R = tbl('gmt_reservations')
+                if not I: return self.reply(200, {'ok': False, 'why': 'product'})
+                if fn == 'gmt_preorder_info': return self.reply(200, {'ok': True, **I})
+                old = next((r for r in R if r.get('product_id') == inv and r.get('phone') == q.get('phone') and r['status'] == 'requested'), None)
+                if old: return self.reply(200, {'ok': True, 'again': True, 'id': old['id'], 'qty': old['qty'], 'full': old['full_price'], 'deposit': round(old['full_price'] * .2)})
+                if float(q.get('seen') or 0) != I['price']: return self.reply(200, {'ok': False, 'why': 'price', 'price': I['price']})
+                n = int(q.get('qty') or 0); f = I['price'] * n; i = max([int(r['id']) for r in R] + [0]) + 1
+                R.append({'id': i, 'name': q.get('name'), 'phone': q.get('phone'), 'address': q.get('address'), 'item': I.get('name', 'منتج'), 'qty': n, 'items_json': json.dumps([{'name': I.get('name', 'منتج'), 'qty': n, 'price': I['price'], 'product_id': inv}]), 'full_price': f, 'deposit': 0, 'remaining': f, 'status': 'requested', 'product_id': inv, 'created_by': 'store', 'notes': 'حجز من المتجر الإلكتروني', 'created_at': __import__('datetime').datetime.utcnow().isoformat() + '+00:00'})
+                return self.reply(200, {'ok': True, 'id': i, 'qty': n, 'full': f, 'deposit': round(f * .2)})
             if fn == 'gmt_invoice_raise':   # (LNS-F55 م٢) كـtools/sql/lns_f55b_invoice_raise.sql — المنطق الكامل مفحوص بـtests/sql/run_b2727.sh
                 p = (body or {}).get('p') or {}; OPS = tbl('_raise_ops')
                 er = lambda t: self.reply(400, {'code': 'P0001', 'message': t})
@@ -741,11 +754,18 @@ class H(BaseHTTPRequestHandler):
                 return self.reply(200, 'TRF-%05d' % ((max(nums) if nums else 0) + 1))
             if fn in ('gmt_pw_check','gmt_pw_change','gmt_pw_set') and not OPTS.get('no_pw_fn'):
                 return self.reply(200, self.pw_rpc(fn, body or {}))
-            if fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant','gmt_story_grant_v','gmt_story_approve_v','gmt_story_registered','gmt_story_public') and not OPTS.get('no_coupon_fn'):
+            if fn.startswith('gmt_voucher_') or fn in ('gmt_coupon_check','gmt_coupon_redeem','gmt_welcome_info','gmt_welcome_claim','gmt_store_register','gmt_store_track','gmt_store_stats_sum','gmt_store_tiers','gmt_ref_mine','gmt_ref_claim','gmt_ref_rewards','gmt_cart_ping','gmt_cart_reminders','gmt_store_me','gmt_coupon_attach','gmt_customer_coupons','gmt_story_claim','gmt_story_decide','gmt_story_grant','gmt_story_grant_v','gmt_story_approve_v','gmt_story_registered','gmt_story_public') and not OPTS.get('no_coupon_fn'):
                 return self.reply(200, self.coupon_rpc(fn, body or {}))
             if fn in ('gmt_stock_snapshot','gmt_stock_snapshot_void','gmt_stock_balance','gmt_stock_moves_list','gmt_stock_loss_classify','gmt_stock_pending_transfers','gmt_stock_close','gmt_stocktake_post') and not OPTS.get('no_bal_fn'):
                 try: return self.reply(200, self.bal_rpc(fn, body or {}))
                 except ValueError as e: return self.reply(400, {'code': 'P0001', 'message': str(e)})
+            if fn == 'gmt_store_patch' and OPTS.get('store_patch'):   # (INV-F43) مختصر tools/sql/inv_f43_store_patch.sql
+                b = body or {}; st = [r for r in tbl('gmt_store') if str(r.get('id')) == '1']; it = b.get('p_items') or []; CALLS.append({'fn': fn, 'n': len(it)})
+                if not st: return self.reply(200, {'ok': False, 'why': 'none'})
+                if st[0].get('updated_at') != b.get('p_prev'): return self.reply(200, {'ok': False, 'why': 'conflict'})
+                by = {x['id']: x for x in it}; pr = st[0].get('products') or []
+                if len([1 for x in pr if x.get('id') in by]) != len(it): return self.reply(200, {'ok': False, 'why': 'ids'})
+                st[0]['products'] = [by.get(x.get('id'), x) for x in pr]; st[0]['updated_at'] = '2026-12-30T10:00:%02d.%06d+00:00' % (next(SEQ) % 60, next(SEQ)); return self.reply(200, {'ok': True, 'n': len(it), 'updated_at': st[0]['updated_at']})
             if fn == 'gmt_box_commit' and OPTS.get('box_fn'):   # (CRIT-F04) مختصر tools/sql/CRIT_F04_box_commit.sql — المنطق الكامل مفحوص بـt_box_commit_sql.py
                 p = (body or {}).get('p') or {}; bk = p.get('branch_key'); CALLS.append(p)
                 old = [r for r in tbl('gmt_settlements') if (r.get('snapshot') or {}).get('op') == p.get('op')]

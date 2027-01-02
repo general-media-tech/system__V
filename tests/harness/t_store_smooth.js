@@ -11,7 +11,7 @@ const H = require('./h.js'); let fails = 0, pass = 0; const ok = (c, m) => { con
       const g=window._patchCards;window.__p=[];window._patchCards=function(b){const q=i=>[...document.querySelectorAll('[data-category-section=c'+i+'] .pc')];window.__was=[q(6)[0],q(6)[1],q(6)[0]&&q(6)[0].querySelector('img')];const x=g.apply(this,arguments);__p.push(x);return x}},{capture:true});`;
   const o = await H.open('store.html', { w: 390, h: 844, mobile: true, wait: 7000, init }), p = o.pg;
   const r = await p.evaluate(() => { const q = [...document.querySelectorAll('[data-category-section=c6] .pc')], w = window.__was || []; return { r: __r, p: __p, all: document.querySelectorAll('[data-category-section] .pc').length, per: [...document.querySelectorAll('section[data-category-section]')].map(s => s.querySelectorAll('.pc').length).join(), price: q[0].textContent, img: q[0].querySelector('img') === w[2], other: q[1] === w[1], had: !!w[2], q: _slQ.length, on: _slOn }; });
-  ok(r.r[0] === 18 && r.all === 48 && /^6(,6){7}$/.test(r.per), 'أوّل ٣ صفوف فوراً والباقي بعدهم بلحظة، وكلّ الأقسام كاملة: ' + r.r + ' ⇐ ' + r.per);
+  ok(r.r[r.r.length - 1] === 12 /* (STO-F113) ممكن تسبقها رسمة النسخة الخفيفة */ && r.all === 48 && /^6(,6){7}$/.test(r.per), 'أوّل ٣ صفوف: ٤ بطاقات بكلّ صفّ فوراً (STO-F108) والباقي بعدهم بلحظة، وكلّ الأقسام كاملة: ' + r.r + ' ⇐ ' + r.per);
   ok(r.p.length === 1 && r.p[0] === true, 'تحديث الجرد بلا إعادة رسم الرئيسية: ' + JSON.stringify(r.p) + ' · رسم ' + r.r.length);
   ok(/98\.99|99/.test(r.price) && r.img && r.other, 'البطاقة أخدت السعر الجديد بنفس الصورة (بلا رمشة)، وجارتها ما انلمست ' + JSON.stringify([r.price.replace(/\s+/g, ' '), r.img, r.other, r.had]));
   ok(!r.q && !r.on, 'الدفعات خلصت');

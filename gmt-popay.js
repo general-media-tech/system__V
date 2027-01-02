@@ -104,10 +104,10 @@
     }
   }
   var INFLIGHT = {};
-  var CACHE = {};
+  var CACHE = {}, READY = false, LAST = false;   /* LAST = آخر قراءة نجحت (READY = في نسخة ولو قديمة) */
   async function loadAll() {
     var rows = await req('GET', 'gmt_po_payments?select=*&order=created_at.asc&limit=5000').catch(function () { return null; });
-    if (!rows) return CACHE; CACHE = {}; rows.forEach(function (x) { (CACHE[String(x.purchase_id)] = CACHE[String(x.purchase_id)] || []).push(x); }); return CACHE;
+    LAST = !!rows; if (!rows) return CACHE; READY = true; CACHE = {}; rows.forEach(function (x) { (CACHE[String(x.purchase_id)] = CACHE[String(x.purchase_id)] || []).push(x); }); return CACHE;
   }
   function of(id) { return CACHE[String(id)] || []; }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || ''; } catch (_) { return ''; } }
@@ -331,7 +331,7 @@
           if (!_sr) return; v.src = _sr.src; v.lender = _sr.lender;
           await add(p, v); var _act = { kind: 'add' };
         } else {
-          var why = await GMTAsk.prompt('سبب إلغاء الدفعة (بتضلّ مسجّلة للتدقيق ولا بتنحذف):', { title: 'إلغاء دفعة' });
+          var why = await GMTAsk.prompt('سبب إلغاء الدفعة (بتضلّ مسجّلة للتدقيق ولا بتنحذف):', { title: 'إلغاء دفعة', must: true, suggest: ['انسجّلت بالغلط', 'مكرّرة', 'المبلغ غلط', 'المورّد رجّعها'] });
           if (!why || !String(why).trim()) return;
           await voidPay(p, b.getAttribute('data-popay-void'), String(why).trim());
           _act = { kind: 'void', reason: String(why).trim() };   /* (PUR-F16 · A1202) الدفتر بينزل بس بإلغاء دفعة حقيقي */
@@ -402,6 +402,6 @@
     return { changed: true, p: Object.assign({}, p, { cost_status: st, costs_paid: allPaid }),
              change: wasPaid && to !== 'paid' ? { kind: 'void', reason: 'إلغاء دفع ' + lbl } : { kind: to === 'paid' ? 'add' : 'none', payer: who() || 'الإدارة' } };
   }
-  g.GMTPoPay = { setCostState: setCostState, setCostPayee: setCostPayee, DEFAULT_CN_PAYEE: DEFAULT_CN_PAYEE, aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, askSrcIfShort: askSrcIfShort, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
+  g.GMTPoPay = { ready: function () { return READY; }, lastOk: function () { return LAST; }, setCostState: setCostState, setCostPayee: setCostPayee, DEFAULT_CN_PAYEE: DEFAULT_CN_PAYEE, aging: aging, openAging: openAging, summary: summary, chip: chip, usdOf: usdOf, loadAll: loadAll, of: of, open: open, add: add, voidPay: voidPay, loanIn: loanIn, boxNow: boxNow, SRC_OPTS: SRC_OPTS, srcFields: srcFields, srcCheck: srcCheck, askSrcIfShort: askSrcIfShort, srcSelectHTML: srcSelectHTML, srcApply: srcApply, srcVoid: srcVoid, dueList: dueList, ST: ST, _cache: function () { return CACHE; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTPoPay;
 })(typeof window !== 'undefined' ? window : globalThis);

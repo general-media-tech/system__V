@@ -1,0 +1,27 @@
+// (NOTIF-Y01 · seq 3031) روابط قنوات تيليغرام للموظّف: بعد الموافقة وبزرّ لحاله وللأدمن · المعلّق بلا زرّ · قناة بلا صلاحية مقفولة · الجلسة المنتهية
+const H = require('./h.js'), SHOT = process.env.SHOT; let bad = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) bad++; };
+(async () => {
+  await H.seed(); await H.call('/rest/v1/gmt_users', [{ username: 'chn1', display_name: 'أحمد <i>', branch_key: 'haleb', is_active: true, approved: true, password_hash: 'x' }, { username: 'chn2', display_name: 'خالد', branch_key: 'daraa', is_active: true, approved: false, password_hash: 'x' }]);
+  const U = (await H.call('/__dump', undefined, 'GET')).gmt_users, a = U.find(u => u.username === 'chn1').id, k = U.find(u => u.username === 'chn2').id;
+  const { browser, pg, errs } = await H.open('الأمان_والمستخدمون.html', { init: H.ADMIN_INIT, w: 390, h: 844, wait: 3500, mobile: true }), calls = []; let mode = '';
+  await pg.context().route(/functions\/v1\/gmt-staff-channels/, x => { const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, q = x.request(); if (q.method() === 'OPTIONS') return x.fulfill({ status: 200, headers: h }); const b = q.postDataJSON(); calls.push([b, q.headers()['x-gmt-session']]);
+    const J = (v, s = 200) => x.fulfill({ status: s, headers: h, contentType: 'application/json', body: JSON.stringify(v) }); if (mode) return J({ ok: false, error: mode }, 401);
+    if (b.a === 'list') return J({ ok: true, list: [{ k: 'orders', t: 'الأوردرات', can: true }, { k: 'store', t: 'طلبات المتجر', can: true }, { k: 'admin', t: 'الإدارة', can: false }] });
+    return J({ ok: true, days: 3, links: b.ks.map(z => ({ k: z, t: z === 'orders' ? 'الأوردرات' : 'طلبات المتجر', url: z === 'orders' ? 'https://t.me/+abc' : '' })) }); });
+  /* gmt-admin الوهمي ما بيعرف جلستنا فبيمسحها بأيّ لحظة ⇐ منمنع المسح، ومنفحص الجلسة المنتهية بردّ السيرفر */
+  await pg.evaluate(() => { const o = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (k !== 'gmt_adm_sess') return o.apply(this, arguments); }; });
+  await pg.fill('#gate-pw', '2003'); await pg.evaluate(() => unlock()); await pg.waitForSelector(`[data-u-chan="${a}"]`, { timeout: 9000 }); const sess = () => pg.evaluate(() => sessionStorage.setItem('gmt_adm_sess', 'f'.repeat(64))); await sess();   /* الجلسة الوهمية بيمسحها النظام لمّا gmt-admin يرفضها ⇐ منحطّها قبل كلّ فتحة */
+  ok(!await pg.$(`[data-u-chan="${k}"]`) && await pg.$(`[data-u-appr="${k}"]`), 'الحساب المعلّق ما إله زرّ قنوات');
+  await sess(); await pg.click(`[data-u-chan="${a}"]`); await pg.waitForSelector('[data-ch="orders"]'); if (SHOT) await pg.screenshot({ path: SHOT + '/ch1.png' });
+  ok(await pg.$eval('[data-ch="admin"]', x => x.disabled) && await pg.$$eval('[data-ch]:checked', x => !x.length), 'ولا قناة معلّمة لحالها، واللي البوت ما بيدعي فيها مقفولة');
+  await pg.click('[data-mk]'); await pg.waitForSelector('.gmtask-ov'); ok(calls.length === 1, 'بلا اختيار ⇒ ما بينبعت طلب'); await pg.click('.gmtask-ov .gmtask-b'); await pg.waitForFunction(() => !document.querySelector('.gmtask-ov'));
+  await pg.check('[data-ch="orders"]'); await pg.check('[data-ch="store"]'); await pg.click('[data-mk]'); await pg.waitForSelector('[data-wa]'); if (SHOT) await pg.screenshot({ path: SHOT + '/ch2.png' });
+  const t = await pg.$eval('#gmt-staff-ch textarea, [data-wa]', () => document.querySelector('textarea[readonly]').value), c = calls[1];
+  ok(c[0].a === 'links' && c[0].user === a && c[0].ks.join() === 'orders,store' && c[1] === 'f'.repeat(64), 'الطلب فيه الحساب والقنوات وجلسة الأدمن'); ok(t.includes('https://t.me/+abc') && t.includes('أحمد <i>') && !t.includes('طلبات المتجر') && /ما طلع رابط لـ: طلبات المتجر/.test(await pg.innerText('body')), 'الرسالة فيها الرابط بس، والفاشل مكتوب لحاله');
+  await pg.evaluate(() => { window.__u = ''; window.open = u => { window.__u = u; }; }); await pg.click('[data-wa]'); ok(/^https:\/\/wa\.me\/\?text=/.test(await pg.evaluate(() => window.__u)), 'واتساب');
+  const close = () => pg.evaluate(() => { const m = document.getElementById('gmt-staff-ch'); m && m._gmtClose && m._gmtClose(); }); await close(); await pg.waitForTimeout(400);
+  await sess(); await pg.click(`[data-u-appr="${k}"]`); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri'); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForSelector('[data-ch="orders"]', { timeout: 8000 }); ok(/خالد/.test(await pg.innerText('body')) && (await H.call('/__dump', undefined, 'GET')).gmt_users.find(u => u.id === k).approved === true, 'بعد الموافقة بتفتح القنوات لحالها'); await close(); await pg.waitForTimeout(400);
+  mode = 'auth'; await sess(); await pg.click(`[data-u-chan="${a}"]`); await pg.waitForSelector('[data-re="in"]'); ok(/ادخل الإدارة/.test(await pg.innerText('[data-re="in"]')), 'جلسة منتهية ⇒ زرّ دخول'); mode = ''; await close();
+  await sess(); await pg.evaluate(() => GMTStaffChannels.open({ admin: 'سامر' }, 'سامر')); await pg.waitForSelector('[data-ch="orders"]'); await pg.check('[data-ch="orders"]'); await pg.click('[data-mk]'); await pg.waitForSelector('[data-wa]'); ok(calls[calls.length - 1][0].admin === 'سامر', 'للأدمن كمان');
+  const e = errs.filter(x => !/404|401|Failed to load/.test(x)); ok(!e.length, 'بلا أخطاء ' + e.slice(0, 2)); await browser.close(); console.log(bad ? '❌ FAIL ' + bad : '✅ ALL PASS'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('✘', e); process.exit(1); });

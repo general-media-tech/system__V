@@ -304,7 +304,7 @@
         doc.body.style.paddingTop = h ? h + 'px' : '';
         doc.documentElement.style.setProperty('--gmt-topbars', h + 'px');
       }
-      stick();
+      if (!pad.t) pad.t = setTimeout(function () { pad.t = 0; try { stick(); } catch (_) {} }, 0);   /* (POS-F58) بمهمّة لحالها: فتح الصفحة ما بيتجمّع كلّه سوا */
     } catch (_) {}
   }
   function scrollsInside(el) {
@@ -344,7 +344,7 @@
   }
 
   /* (LNS-F46 · seq 2636 «وين ما كنا») القارئ بيشتغل بكلّ صفحة داخلية: هالملفّ موجود فيهم كلّهم */
-  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2141'; doc.head.appendChild(_w); }
+  if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) { var _w = doc.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2747'; doc.head.appendChild(_w); }
 
   function init() {
     place();

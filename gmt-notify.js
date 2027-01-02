@@ -291,7 +291,15 @@
       title: 'عمولاتٌ بانتظار مراجعتك',
       why: 'فواتير بيعٍ عمولتها لم تُعتمد بعد.',
       go: { label: 'أدمن نقاط البيع', href: 'admin_pos.html' },
-      run: function () { return countOf('invoice_commissions', 'approved=is.false&paid=is.false'); },
+      /* (POS-F61 · seq 3128 «ادخل فورا واوافق على الفاتوره») بيفتح على أحدث فاتورة ناطرة موافقتك، مو على الصفحة العامّة */
+      run: async function () {
+        var q = 'approved=is.false&paid=is.false', c = await countOf('invoice_commissions', q); if (c.err || !(c.n > 0)) return c;
+        try {
+          var d = db(), r = await fetch(d.url + '/rest/v1/invoice_commissions?select=invoice_id&invoice_id=not.is.null&order=created_at.desc&limit=1&' + q, { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
+          var x = r.ok ? (await r.json())[0] : null; if (x && x.invoice_id) c.href = 'admin_pos.html?invoice=' + encodeURIComponent(x.invoice_id);
+        } catch (_) {}
+        return c;
+      },
       tone: 'info'
     },
     {
@@ -382,7 +390,7 @@
           if (r.status === 404) { try { sessionStorage.setItem('gmt_no_deposits', '1'); } catch (_) {} return { n: 0 }; }
           if (!r.ok) return { err: 'HTTP ' + r.status };
           if (!(await r.json()).length) return { n: 0 };
-          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b395'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
+          if (!global.GMTDeposits) await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'gmt-deposits.js?v=20261215b2239'; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل وحدة الودائع')); }; document.head.appendChild(s); });
           return await global.GMTDeposits.dueCount();
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
@@ -402,7 +410,7 @@
           if (!r.ok) return { err: 'HTTP ' + r.status };
           var row = (await r.json())[0], doc = null; try { doc = row && JSON.parse(row.value); } catch (_) { return { err: 'قائمة الاشتراكات ما عم تنقرا' }; }
           if (!doc || !(doc.items || []).length) return { n: 0 };
-          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
+          if (!global.GMTSubs) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-subs.js?v=20261215b2659'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل الاشتراكات')); }; document.head.appendChild(s); });
           return { n: await global.GMTSubs.dueNow() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
@@ -421,7 +429,7 @@
           var r = await fetch(d.url + '/rest/v1/gmt_custody?select=id&status=eq.open&limit=1', { headers: { apikey: d.key, Authorization: 'Bearer ' + d.key } });
           if (!r.ok) return { err: 'HTTP ' + r.status };
           if (!(await r.json()).length) return { n: 0 };
-          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+          if (!global.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2647'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
           return { n: await global.GMTCustody.lateCount() };
         } catch (e) { return { err: (e && e.message) || 'تعذّر الاتصال' }; }
       },
@@ -474,8 +482,8 @@
   function collect() {
     if (_collecting) return _collecting;
     var list = visibleItems(), out = new Array(list.length), i = 0;
-    async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err }; } }
-    _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; return out; }, function (e) { _collecting = null; throw e; });
+    async function lane() { while (i < list.length) { var k = i++, r; try { r = await list[k].run(); } catch (e) { r = { err: (e && e.message) || 'خطأ' }; } r = r || {}; out[k] = { item: list[k], n: r.n, err: r.err, href: r.href }; } }
+    _collecting = Promise.all([lane(), lane(), lane(), lane()]).then(function () { _lastResults = out; _lastAt = Date.now(); _collecting = null; saveBadge(out); return out; }, function (e) { _collecting = null; throw e; });
     return _collecting;
   }
 
@@ -574,7 +582,7 @@
           '<div style="flex:1;min-width:0">' +
             '<div class="gn-t">' + esc(r.item.title) + '</div>' +
             '<div class="gn-w">' + esc(r.err ? ('تعذّرت القراءة: ' + r.err + ' — لا أكتب «صفر» لأنّي لا أعرف.') : r.item.why) + '</div>' +
-            ((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
+            ((!r.err && r.n > 0 && (isAdmin() || canOpen(r.item.go.href))) ? '<a class="gn-go" href="' + esc(r.href || r.item.go.href) + '">افتح ' + esc(r.item.go.label) + ' ↗</a>' : '') +
           '</div></div>';
       });
       if (!anyAction) {
@@ -655,11 +663,19 @@
     })();
   }
 
+  /* (ADMIN-Y10 · seq 3197) الجرس كان يعيد ~38 طلب بكلّ صفحة بتنفتح ⇐ عدد الشارة بيتذكّره الجهاز دقيقتين لنفس الشخص.
+     الشارة بس: فتح اللوحة و«تحديث» والرئيسية بيسألوا القاعدة دايماً. والحساب الناقص (في بند فشل) ما بينحفظ */
+  var CACHE_KEY = 'gmt_notify_badge', CACHE_MS = 120000;
+  function whoKey() { var u = {}; try { u = JSON.parse(localStorage.getItem('gmt_session') || '{}') || {}; } catch (_) {} return [isAdmin() ? 'A' : 'S', u.id || u.username || u.name || '', u.branch_key || '', visibleItems().map(function (i) { return i.id; }).join(',')].join('|'); }
+  function countUp(rows) { return rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0); }
+  function saveBadge(rows) { try { if (rows.some(function (r) { return r.err; })) localStorage.removeItem(CACHE_KEY); else localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), who: whoKey(), n: countUp(rows) })); } catch (_) {} }
+  function cachedN() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'), age = c ? Date.now() - c.at : -1; return c && age >= 0 && age < CACHE_MS && c.who === whoKey() && c.n >= 0 ? c.n : null; } catch (_) { return null; } }
+
   /* عدُّ ما يحتاج تدخّلاً مرّةً بعد الإقلاع — بهدوء، بلا إبطاء الصفحة */
   async function quietCount() {
     try {
-      var rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : await collect();
-      var n = rows.reduce(function (s, r) { return s + ((!r.err && r.n > 0) ? 1 : 0); }, 0);
+      var rows = _lastResults && Date.now() - _lastAt < 20000 ? _lastResults : null, n = rows ? null : cachedN();
+      if (n == null) n = countUp(rows || await collect());
       paintBadge(n);
       try { global.dispatchEvent(new CustomEvent('gmt-notify-count', { detail: { n: n } })); } catch (_) {}   /* (TASK-0032) صوت «وصول إشعار» حين يزيد العدد */
     } catch (e) {}

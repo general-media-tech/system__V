@@ -15,14 +15,16 @@
     ['stock', '📥 المخزون (بضاعة واصلة · جرد · منتج جديد)'], ['sales', '🧾 المبيعات والمرتجعات (للأدمن)'], ['money', '💵 المالية (مصاريف · تحويل نقدي · إقفال يومي · عمولات)'], ['store', '⭐ المتجر (تقييمات · توظيف · كفالات)'], ['version', '🔄 تحديثات النظام']];
   /* (NOTIF-X02) أنواع كانت بلا مفتاح ⇐ ما حدا بيقدر يسكّتها. المفاتيح اللي بتنبعت = أسماء الأنواع نفسها (الخادم wants بيفهمها). أخطاء النظام ما إلها مفتاح عمداً */
   var PSEUDO = [['ship', '🚚 الشحن والمشتريات الواصلة (وصلت لشركة الشحن · استلمتها · مرتجع · شحنة مشتريات)', ['carrier_arrived', 'carrier_got', 'carrier_returned', 'po_arrived']],
+    ['sale_review', '🧾 كلّ فاتورة بيع لحالها (للأدمن — بتفتح على الموافقة والعمولة)', ['sale_review']],
     ['reports', '📊 التقارير الدوريّة (تقرير المبيعات الأسبوعي · أوردرات عالقة)', ['sales_weekly', 'order_stuck']],
-    ['deficit', '⚠️ نقص بالجرد (عجز ٣ قطع أو أكتر · أو قطعة غالية)', ['stock_deficit']]];
+    ['center_late', '🏪 مركز معتمد متأخّر بالدفع أكتر من أسبوع', ['center_late']],
+    ['deficit', '⚠️ نقص بالجرد (عجز ٣ قطع أو أكتر · أو قطعة غالية · أو قطعة تالفة)', ['stock_deficit']]];
   var CUE = { order: 'order', order_new: 'order', order_confirmed: 'success', order_shipped: 'truck', order_delivered: 'notify', order_completed: 'cash', order_returned: 'warn',
     transfer: 'truck', transfer_received: 'success', transfer_aging: 'warn', stock_in: 'truck', stock_count: 'notify', stock_deficit: 'warn', product_new: 'notify',
     offer: 'notify', price: 'notify', version: 'update', expense: 'notify', expense_approved: 'success', cash_transfer: 'cash', daily_close: 'notify', settlement: 'notify',
-    sale: 'cash', refund: 'warn', chat: 'notify', review: 'notify', reservation: 'order', job: 'notify', warranty_on: 'success', test: 'success',
+    sale: 'cash', sale_review: 'cash', refund: 'warn', chat: 'notify', review: 'notify', reservation: 'order', job: 'notify', warranty_on: 'success', test: 'success',
     stock_low: 'warn', stock_out: 'warn', order_late: 'warn', sales_low: 'warn', escalate: 'warn',
-    carrier_arrived: 'truck', carrier_got: 'truck', carrier_returned: 'warn', po_arrived: 'truck', sales_weekly: 'cash', error_new: 'warn', error_reopened: 'warn', order_stuck: 'warn' };
+    carrier_arrived: 'truck', carrier_got: 'truck', carrier_returned: 'warn', po_arrived: 'truck', sales_weekly: 'cash', error_new: 'warn', error_reopened: 'warn', order_stuck: 'warn', center_late: 'warn' };
   function lsGet(k, d) { try { var v = LS.getItem(k); return v == null ? d : v; } catch (_) { return d; } }
   function lsSet(k, v) { try { LS.setItem(k, v); } catch (_) {} }
   function session() { try { return JSON.parse(lsGet('gmt_session', 'null')) || null; } catch (_) { return null; } }

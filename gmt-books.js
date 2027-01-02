@@ -26,14 +26,16 @@
   var KIND = { sale: ['🧾', 'مبيع'], ret: ['↩️', 'مرتجع'], collect: ['💵', 'تحصيل من زبون'], expense: ['💸', 'مصروف'], asset: ['🏗️', 'أصل (شراء معدّات/تجهيز)'],
     drawing: ['👤', 'سحب شخصي'], supplier: ['🏭', 'دفعة لمورّد'], costs: ['🛃', 'شحن وجمارك'], comm: ['🤝', 'عمولة'] };
 
+  function voucherSpent(n) { var re = /دفع بقسيمة [A-Z0-9-]+: \$\s*([0-9]+(?:\.[0-9]+)?)/g, m, s = 0; while ((m = re.exec(String(n || '')))) s += Number(m[1]); return r2(s); }
   /* ── كلّ حركة مال لحالها ── */
   function journal(ctx, range) {
     var out = [], Lg = L(), PO = poOf(ctx);
     realInv(ctx).forEach(function (i) {
       if (!inR(i.created_at, range)) return;
-      var t = num(i.total), cash = invCash(i), credit = r2(t - cash);
+      var t = num(i.total), got = invCash(i), credit = r2(t - got);
+      var vch = voucherSpent(i.notes), cash = r2(got - vch);   /* (ADMIN-Y12) القسيمة مو نقد */
       out.push({ at: i.created_at, kind: t < 0 ? 'ret' : 'sale', title: (t < 0 ? 'مرتجع' : 'فاتورة مبيع') + ' #' + (i.inv_number || i.id) + (i.customer_name ? ' · ' + i.customer_name : '') + (credit > 0.005 && t > 0 ? ' · آجل ' + credit.toFixed(2) + '$' : ''),
-        ref: i.inv_number || i.id, amount: r2(cash), total: r2(t), branch: i.branch_name || i.branch_key || '', by: i.cashier_name || i.created_by || '' });
+        ref: i.inv_number || i.id, amount: r2(cash), voucher: vch, total: r2(t), branch: i.branch_name || i.branch_key || '', by: i.cashier_name || i.created_by || '' });
     });
     (ctx.receipts || []).forEach(function (x) {
       if (!x || x.voided || !inR(x.created_at, range)) return;
@@ -81,7 +83,7 @@
     J.forEach(function (e) {
       var m = ymd(e.at).slice(0, 7), mm = M[m] || (M[m] = { m: m, sales: 0, in: 0, out: 0, expenses: 0, supplier: 0 });
       if (e.amount > 0) mm.in += e.amount; else mm.out -= e.amount;
-      if (e.kind === 'sale') { s.sales += e.total; s.cash += e.amount; s.credit += Math.max(0, e.total - e.amount); mm.sales += e.total; }
+      if (e.kind === 'sale') { s.sales += e.total; s.cash += e.amount; s.credit += Math.max(0, e.total - e.amount - (e.voucher || 0)); mm.sales += e.total; }
       else if (e.kind === 'ret') { s.returns += -e.total; s.cash += e.amount; mm.sales += e.total; }
       else if (e.kind === 'collect') s.collections += e.amount;
       else if (e.kind === 'expense') { s.expenses -= e.amount; mm.expenses -= e.amount; }
@@ -193,7 +195,7 @@
     }
     var custody = { value: 0, qty: 0, noCost: 0 };
     if (got[4].length) {
-      if (!g.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2114'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
+      if (!g.GMTCustody) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'gmt-custody.js?v=20261215b2647'; s.onload = ok; s.onerror = function () { no(new Error('تعذّر تحميل «عند ناس»')); }; document.head.appendChild(s); });
       var cp = {}; (await req('GET', 'products?select=id,cost_price&limit=20000') || []).forEach(function (p) { cp[String(p.id)] = num(p.cost_price); });
       var O = g.GMTCustody.outOf(got[4], function (id) { return cp[id] || 0; }); custody = { value: O.addValue, qty: O.addQty, noCost: O.addNoCost, frozenQty: O.heldQty, frozenValue: O.heldValue };   /* (A1941) الودائع held محسوبة أصلاً بمخزون الفرع */
     }
@@ -223,13 +225,20 @@
       if (!X) {
         box.innerHTML = '<div style="padding:30px;text-align:center;font-weight:800;color:#64748b">' + (loading ? '⏳ عم يجمع السجلّ المالي…' : '<div style="color:#b91c1c;margin-bottom:10px">تعذّر تحميل بعض مصادر المحاسبة؛ ما رح نعرضها كأرصدة صفرية.</div><div style="font-size:12px;font-weight:600;margin-bottom:12px">' + esc(loadError) + '</div><button data-bk-retry style="' + BTN + '">إعادة المحاولة</button>') + '</div>'; return;
       }
-      var C = ctx(), R = yearRange(st.year), S = summary(C, R), P = position(C), J = journal(C, R), cr = closedRow(st.year), prev = closedRow(st.year - 1);
+      /* (ACC-F34) أوّل السنة الجديدة ما فيها حركات ⇒ كان يفتح على أصفار كأنّو الأرقام ضاعت. بيفتح على آخر سنة فيها حركات، والسنة الجديدة بالقائمة */
+      var C = ctx(), note = '';
+      if (!o.year && !st.picked) {
+        var cy = +today().slice(0, 4), has = {}; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000 && y <= cy) has[y] = 1; });
+        var ly = Math.max.apply(null, Object.keys(has).map(Number).concat(0)); st.year = has[cy] || !ly ? cy : ly;
+        if (st.year < cy) note = '<div data-bk-newyear style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">📅 سنة ' + cy + ' لسّا ما فيها حركات، فهاي أرقام ' + st.year + '. أوّل ما تنكتب فاتورة أو مصروف بتفتح على ' + cy + '.</div>';
+      }
+      var R = yearRange(st.year), S = summary(C, R), P = position(C), J = journal(C, R), cr = closedRow(st.year), prev = closedRow(st.year - 1);
       var years = {}; years[+today().slice(0, 4)] = 1; (C.invoices || []).concat(C.expenses || []).forEach(function (x) { var y = parseInt(ymd(x && x.created_at).slice(0, 4), 10); if (y > 2000) years[y] = 1; });
       var tabs = [['sum', '📊 السنة'], ['pos', '⚖️ ما لنا وما علينا'], ['jr', '📒 كلّ الحركات (' + J.length + ')'], ['close', cr ? '🔒 مقفولة' : '🔒 إقفال السنة']];
       var body = '';
       if (st.tab === 'sum') {
         var pr = S.profit || {};
-        body = (prev ? '<div data-bk-carry style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">↪️ <b>مدوّر من ' + prev.year + '</b>: الصندوق ' + fmt(prev.snapshot.position.cash) + '$ · لنا ' + fmt(prev.snapshot.position.receivables.total) + '$ · علينا ' + fmt(prev.snapshot.position.payables.total) + '$ · البضاعة ' + fmt(prev.snapshot.position.stock.value) + '$</div>' : '') +
+        body = note + (prev ? '<div data-bk-carry style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:8px 10px;font-size:12.5px;margin-bottom:10px">↪️ <b>مدوّر من ' + prev.year + '</b>: الصندوق ' + fmt(prev.snapshot.position.cash) + '$ · لنا ' + fmt(prev.snapshot.position.receivables.total) + '$ · علينا ' + fmt(prev.snapshot.position.payables.total) + '$ · البضاعة ' + fmt(prev.snapshot.position.stock.value) + '$</div>' : '') +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' + tile('المبيعات', fmt(S.sales) + '$', 'منها آجل ' + fmt(S.credit) + '$' + (S.returns ? ' · مرتجع ' + fmt(S.returns) + '$' : '')) + tile('الربح', pr.profit != null ? fmt(pr.profit) + '$' : '—', pr.unknownCount ? pr.unknownCount + ' فاتورة بلا كلفة معروفة ما انحسبت' : 'على الفواتير معروفة الكلفة', pr.profit < 0 ? '#b91c1c' : '#15803d') +
           tile('المصاريف', fmt(S.expenses) + '$', 'تشغيلية') + tile('المشتريات', fmt(S.purchases.due) + '$', S.purchases.count + ' فاتورة · واصل ' + fmt(S.purchases.arrived) + ' · بالطريق ' + fmt(S.purchases.transit)) + '</div>' +
           '<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-top:10px"><div style="font-weight:900;margin-bottom:4px">💰 المال اللي دخل وطلع بالسنة</div>' +
@@ -289,7 +298,7 @@
       if (t === w || t.closest('[data-bk-x]')) { MOD.close(); return; }
       if (t.closest('[data-bk-retry]')) { loadExtras(); return; }
       var tb = t.closest('[data-bk-tab]'); if (tb) { st.tab = tb.getAttribute('data-bk-tab'); paint(); return; }
-      var gy = t.closest('[data-bk-goyear]'); if (gy) { st.year = +gy.getAttribute('data-bk-goyear'); paint(); return; }
+      var gy = t.closest('[data-bk-goyear]'); if (gy) { st.year = +gy.getAttribute('data-bk-goyear'); st.picked = 1; paint(); return; }
       if (t.closest('[data-bk-redo]')) {
         var cr0 = closedRow(st.year); if (!cr0 || !canRedo(st.year) || !X.stockReady || position(ctx()).financingError) { if (typeof g.toast === 'function') g.toast('ما بقدر حدّث اللقطة هلّق — حدّث الصفحة وجرّب', 'err'); return; }
         if (!(await GMTAsk.confirm('تحدّث لقطة إقفال ' + st.year + ' بأرقام هلّق؟ اللقطة الأولى بتضلّ محفوظة.', { title: 'تحديث لقطة الإقفال' }))) return;
@@ -319,7 +328,7 @@
       }
     });
     w.addEventListener('change', function (e) {
-      if (e.target.closest('[data-bk-year]')) { st.year = +e.target.value; paint(); }
+      if (e.target.closest('[data-bk-year]')) { st.year = +e.target.value; st.picked = 1; paint(); }
       if (e.target.closest('[data-bk-kind]')) { st.kind = e.target.value; paint(); }
     });
     w.addEventListener('input', function (e) { var q = e.target.closest('[data-bk-q]'); if (q) { st.q = q.value; var pos = q.selectionStart; paint(); var n = box.querySelector('[data-bk-q]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } } });

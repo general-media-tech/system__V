@@ -51,7 +51,7 @@ async function open(url, opt = {}) {
   await o.pg.waitForTimeout(opt.settle || 1800);
   const text = () => o.pg.evaluate(() => document.getElementById('app-content').innerText.replace(/\s+/g, ' ').trim());
   const state = () => o.pg.evaluate(() => { const c = document.getElementById('app-content'); return { loading: !!c.querySelector('[data-src-loading]'), err: (c.querySelector('[data-src-err]') || {}).textContent || '', retry: !!c.querySelector('[data-src-retry]'), text: c.innerText.replace(/\s+/g, ' ').trim() }; });
-  const go = async (tab, ms = 1500) => { await o.pg.evaluate(t => { switchTab(t); }, tab); await o.pg.waitForTimeout(ms); return text(); };
+  const go = async (tab, ms = 1500) => { await o.pg.evaluate(t => { switchTab(t, 'fin'); }, tab); await o.pg.waitForTimeout(ms); return text(); };
   const js = () => o.errs.filter(e => !/status of (4\d\d|5\d\d)|Failed to load resource|favicon|net::ERR/.test(e));
   return Object.assign(o, { log, posts, ctl, text, state, go, js });
 }

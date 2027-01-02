@@ -102,7 +102,7 @@ ul.t{margin:0;padding:0 20px 0 0;color:#333b46}ul.t li{margin-bottom:6px}.vh{pos
   }
   function report(R) {
     if (!R) return ''; var P = (R.parts || []).filter(function (p) { return p && p.name; });
-    return '<div class="card"><h2>تقرير الفحص</h2>' + String(R.text || '').split('\n').filter(Boolean).map(function (x) { return '<p style="color:inherit">' + esc(x) + '</p>'; }).join('') + (P.length ? '<dl>' + P.map(function (p) { return '<div><dt style="flex:1">' + esc(p.name) + (p.order ? ' <small>(تُطلب من الخارج)</small>' : '') + '</dt><dd dir="ltr">$' + esc(p.price) + '</dd></div>'; }).join('') + '</dl>' : '') + (R.total != null ? '<dl><div><dt>الكلفة الإجمالية</dt><dd dir="ltr">$' + esc(R.total) + '</dd></div></dl>' : '') + (R.days ? '<p>المدة المتوقعة: ' + esc(R.days) + '</p>' : '') + '</div>';
+    return '<div class="card"><h2>تقرير الفحص</h2>' + String(R.text || '').split('\n').filter(Boolean).map(function (x) { return '<p style="color:inherit">' + esc(x) + '</p>'; }).join('') + (P.length ? '<dl>' + P.map(function (p) { return '<div><dt style="flex:1">' + esc(p.name) + (p.order ? ' <small>(تُطلب من الخارج)</small>' : '') + '</dt>' + (p.price == null ? '<dd>قيد التحديد</dd>' : '<dd dir="ltr">$' + esc(p.price) + '</dd>') + '</div>'; }).join('') + '</dl>' : '') + (R.total != null ? '<dl><div><dt>الكلفة الإجمالية</dt><dd dir="ltr">$' + esc(R.total) + '</dd></div></dl>' : '') + (R.days ? '<p>المدة المتوقعة: ' + esc(R.days) + '</p>' : '') + '</div>';
   }
   function show(r, k, fresh) {
     var i = ST.findIndex(function (s) { return s[0] === r.status; }), at = {}; (r.hist || []).forEach(function (h) { at[h.s] = h.at; });
@@ -123,7 +123,7 @@ ul.t{margin:0;padding:0 20px 0 0;color:#333b46}ul.t li{margin-bottom:6px}.vh{pos
   var q = new URLSearchParams(location.search).get('code'); if (q) { var x = mine().find(function (y) { return y.c === q; }); if (x) load(x.c, x.k); else { $('#fc').value = q; $('#find').scrollIntoView(); } }
 })();
 </script>
-<script src="gmt-ask.js?v=20261215b2021" defer></script>
+<script src="gmt-ask.js?v=20261215b2469" defer></script>
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 </body>
 </html>

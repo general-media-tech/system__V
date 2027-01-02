@@ -8,22 +8,22 @@
 <link rel="manifest" href="manifest.json">
 <script>window.GMT_INTERNAL = 1; window.GMT_INBOX_PAGE = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+<script src="gmt-core.js?v=20261215b2998"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-tgroute.js?v=20261220a1"></script><!-- (NOTIF-F01c) إعداد قنوات تيليغرام -->
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b2091"></script>
-<script src="gmt-tools.js?v=20261215b2086"></script>
+<script src="gmt-tools.js?v=20261215b2528"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2114"></script>
-<script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
+<script src="gmt-account.js?v=20261215b2789"></script>
+<script src="gmt-ask.js?v=20261215b2469"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
-<script src="gmt-push.js?v=20261215b1915" defer></script>
+<script src="gmt-push.js?v=20261215b2659" defer></script>
 <script src="gmt-inbox.js?v=20261215b2121"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-pwa.js?v=20261215b2196"></script>
-<script src="gmt-whatsnew.js?v=20261215b2196"></script>
-<script src="gmt-refresh.js?v=20261215b2141" defer></script>
+<script src="gmt-pwa.js?v=20261215b3009"></script>
+<script src="gmt-whatsnew.js?v=20261215b3009"></script>
+<script src="gmt-refresh.js?v=20261215b2747" defer></script>
 <!-- (TASK-B0424 · المالك seq 803 «مركز الإشعارات: سجلٌّ كامل · بحث · تصفية · أرشفة · تحديد الكل كمقروء») — صندوق كل مستخدم وحده. -->
 <style>
 :root{color-scheme:light;--red:#D5001C;--ink:#111;--mu:#5b6472;--line:rgba(17,17,17,.09)}
@@ -120,12 +120,12 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
 (function () {
   'use strict';
   var KINDS = { repair_new: 'طلب صيانة جديد', repair_shipped: 'جهاز صيانة بالطريق', order: 'أوردر من المتجر', order_new: 'أوردر جديد', order_confirmed: 'تأكيد زبون', order_shipped: 'شحن', order_delivered: 'وصول', order_completed: 'تحصيل', order_returned: 'مرتجع أوردر',
-    reservation: 'حجز', chat: 'محادثة', sale: 'مبيعات', refund: 'مرتجع فاتورة', transfer: 'نقل وارد', transfer_received: 'نقل مستلم', transfer_aging: 'نقل متأخّر', stock_in: 'بضاعة واصلة',
+    reservation: 'حجز', chat: 'محادثة', sale: 'مبيعات', sale_review: 'فاتورة بيع جديدة', refund: 'مرتجع فاتورة', transfer: 'نقل وارد', transfer_received: 'نقل مستلم', transfer_aging: 'نقل متأخّر', stock_in: 'بضاعة واصلة',
     stock_count: 'جرد', stock_deficit: 'نقص بالجرد', product_new: 'منتج جديد', offer: 'عروض', price: 'أسعار', expense: 'مصروف', expense_approved: 'اعتماد مصروف', cash_transfer: 'تحويل نقدي', daily_close: 'إقفال يومي',
     settlement: 'تسوية', review: 'تقييم', job: 'توظيف', warranty_on: 'كفالة', version: 'تحديث',
     stock_low: 'مخزون منخفض', stock_out: 'نفد منتج', order_late: 'أوردرات متأخّرة', sales_low: 'مبيعات منخفضة', escalate: 'تنبيه لم يُعالَج',
     carrier_arrived: 'وصلت لشركة الشحن', carrier_got: 'استلمتها شركة الشحن', carrier_returned: 'مرتجع شركة الشحن', po_arrived: 'شحنة مشتريات', sales_weekly: 'تقرير المبيعات الأسبوعي',
-    error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
+    error_new: 'خطأ جديد بالنظام', error_reopened: 'خطأ عاد للظهور', order_stuck: 'أوردرات عالقة', center_late: 'مركز متأخّر بالدفع' };  /* (NOTIF-F02) كلّ نوع بقيد gmt_push_queue له تسمية */
   var $ = function (id) { return document.getElementById(id); };
   var box = 'inbox', items = [], more = null, busy = false, qT = null, pmin = 0;
   /* (NOTIF-X01) اليوم بتوقيت دمشق */
@@ -341,5 +341,6 @@ body{margin:0;background:#f7f7f8;color:var(--ink);font:15px/1.7 Cairo,'Segoe UI'
   })();
 })();
 </script>
+<script src="gmt-brain-load.js?v=20261215b2998" defer></script>
 </body>
 </html>

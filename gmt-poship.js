@@ -120,6 +120,8 @@
         esc(s.ref) + ' · ' + c[0] + (x.days != null && x.k !== 'arrived' && x.k !== 'cancelled' ? (x.days >= 0 ? ' · ' + x.days + ' يوم' : ' · ' + (-x.days) + ' يوم تأخير') : '') + '</span>'; }).join('');
   }
   function ask(msg, def) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, def || '') : Promise.resolve(g.prompt(msg, def || '')); }
+  /* (SH-Y02) سبب إلزامي بكبسة */
+  function askWhy(msg) { return g.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt(msg, { title: 'سبب الإلغاء', must: true, suggest: ['انلغى من البائع', 'انطلب بالغلط', 'مكرّر', 'رجّعوا المصاري'] }) : ask(msg); }
   function toast(m, k) { if (typeof g.toast === 'function') g.toast(m, k); }
 
   /* ── الواجهة ── */
@@ -476,7 +478,7 @@ var _gmtM_SH_D04i_4 = GMTModal.open({ bare: true, dismissible: false });
       var hb = t.closest('[data-ship-ho]'); if (hb) { var hs = LIST.find(function (x) { return String(x.id) === String(hb.getAttribute('data-ship-ho')); }), hi = hs && (inv().find(function (x) { return String(x.id) === String(ids(hs)[0]); }) || {}); if (hs) handover(hs, hi, { onChange: function () { paint(); if (o.onChange) o.onChange(); } }); return; }
       var sb = t.closest('[data-ship-st]'); if (sb) {
         var k = sb.getAttribute('data-ship-st'), id = sb.getAttribute('data-id'), patch = { status: k };
-        if (k === 'cancelled') { var why = await ask('سبب إلغاء الشحنة؟ (الشحنة ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) return; patch.cancel_reason = String(why).trim(); }
+        if (k === 'cancelled') { var why = await askWhy('سبب إلغاء الشحنة؟ (الشحنة ما بتنحذف — بتضلّ بالسجلّ)'); if (!why || !String(why).trim()) return; patch.cancel_reason = String(why).trim(); }
         if (k === 'arrived') patch.arrived_at = new Date().toISOString();
         /* (PUR-D12) كلّ مرحلة بتاريخها (اليوم) — وبتنعدّل من ✏️ */
         var cur0 = LIST.find(function (x) { return String(x.id) === String(id); }) || {};

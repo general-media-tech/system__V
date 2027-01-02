@@ -268,7 +268,11 @@ var h = barH();
 doc.body.style.paddingTop = h ? h + 'px' : '';
 doc.documentElement.style.setProperty('--gmt-topbars', h + 'px');
 }
+if (!pad.t)
+pad.t = setTimeout(function () { pad.t = 0; try {
 stick();
+}
+catch (_) { } }, 0);
 }
 catch (_) { }
 }
@@ -331,7 +335,7 @@ el.style.top = 'calc(var(--gmt-topbars, 0px) + ' + base + 'px)';
 }
 if (global.GMT_INTERNAL && !global.GMTWedge && !doc.querySelector('script[src*="gmt-wedge.js"]')) {
 var _w = doc.createElement('script');
-_w.src = 'gmt-wedge.js?v=20261215b2141';
+_w.src = 'gmt-wedge.js?v=20261215b2747';
 doc.head.appendChild(_w);
 }
 function init() {

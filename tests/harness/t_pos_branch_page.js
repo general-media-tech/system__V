@@ -44,7 +44,7 @@ const SHOT = process.env.SHOT_DIR;
   ok(await pg.evaluate(() => document.querySelector('[data-cash-stmt]').dataset.cashKey) === await pg.evaluate(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 7)), '② الفترة الافتراضية هالشهر');
   const rows = () => pg.evaluate(() => [...document.querySelectorAll('[data-cash-row]')].map((e) => [e.dataset.dir, e.innerText.replace(/\s+/g, ' ').trim()]));
   let R = await rows();
-  ok(R.length === 4 && /وصلت/.test(R[0][1]) && /−\$250.*معك بالصندوق \$6/.test(R[0][1]) && /أخدت عمولتك/.test(R[1][1]) && /معك بالصندوق \$256/.test(R[1][1]) && /#000002/.test(R[2][1]) && /\+\$250.*\$278/.test(R[2][1]) && /\+\$28.*معك بالصندوق \$28/.test(R[3][1]), '② الأحدث أوّلاً، جملة وحدة ومبلغ ورصيد بعد كلّ حركة: ' + JSON.stringify(R));
+  ok(R.length === 4 && /وصلت/.test(R[0][1]) && /−\$250.*معك بالصندوق \$6/.test(R[0][1]) && /أخدت ربحك/.test(R[1][1]) && /معك بالصندوق \$256/.test(R[1][1]) && /#000002/.test(R[2][1]) && /\+\$250.*\$278/.test(R[2][1]) && /\+\$28.*معك بالصندوق \$28/.test(R[3][1]), '② الأحدث أوّلاً، جملة وحدة ومبلغ ورصيد بعد كلّ حركة: ' + JSON.stringify(R));
   ok(R[0][0] === 'out' && R[3][0] === 'in', '② دخل/طلع مميّزين');
   if (SHOT) await pg.screenshot({ path: SHOT + '/cash390.png', fullPage: true });
   // ③ تفاصيل بالنقر
@@ -62,7 +62,7 @@ const SHOT = process.env.SHOT_DIR;
   await pg.click('[data-cash-hero] [data-fx-disp="syp"]'); const syp = await txt('[data-cash-bal]'), rate = await pg.evaluate(() => GMTFx.rate());
   ok(syp.replace(/[^\d]/g, '') === String(6 * rate) && /S\.P/.test(syp), '⑥ زرّ S.P بيقلب الأرقام: ' + syp);
   await pg.click('[data-cash-hero] [data-fx-disp="usd"]');
-  const feed = await txt('#bp-cash'); ok(!/ربح|كلفة/.test(feed), '⑥ ولا «ربح/كلفة» بشاشة الموظّف (A1806)');
+  const feed = await txt('#bp-cash'); ok(!/ربح|كلفة/.test(feed.replace(/ربحك|ربحي \(العمولة\)|ربح قبضته/g, '')), '⑥ ولا «ربح الشركة/كلفة» بشاشة الموظّف (A1806 «ارباحه هي العمولات» · «ربحك» = عمولته، CEN-Y06)');
   ok(/فاتورة #000001 · زبون سرّي/.test(feed), '⑥ واسم الزبون جنب رقم فاتورته (seq 2854)');
   // ⑦ نفس الرقم بكلّ مكان
   const same = await pg.evaluate(async () => { const { R } = await _stmtFetch(); return [R.box, R.expected, R.B[R.B.length - 1].bal]; });

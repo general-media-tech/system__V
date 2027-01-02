@@ -49,10 +49,19 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
      ولا يصل تقرير الصحّة على تيليغرام كـ🟠 «مهم» ولا يخترع له الذكاء حلاً). الناقص فعلاً (404…) يبقى 🔴 */
   function info(t, d) { return { level: 'info', title: t, detail: d || '' }; }
   /* ملفٌّ حمّلته الصفحة نفسها بنجاح (سجلّ أداء المتصفّح) ⇒ موجودٌ يقيناً بلا طلبٍ جديد على شبكةٍ ضعيفة */
+  /* (POS-F58 · seq 3120) فهرس واحد بدل المرور على كلّ السجلّ لكلّ ملفّ (كانت تعلّق الموبايل بعد ٨ ثواني من الدخول) */
+  var _ix = null, _ixN = -1;
+  function entIdx() {
+    var L = (performance.getEntriesByType && performance.getEntriesByType('resource')) || [];
+    if (_ix && _ixN === L.length && Date.now() - _ix.at < 5000) return _ix;
+    _ix = new Map(); _ix.at = Date.now(); _ixN = L.length;
+    L.forEach(function (e) { var k = String(e.name).split('?')[0], a = _ix.get(k); if (a) a.push(e); else _ix.set(k, [e]); });
+    return _ix;
+  }
   function loadedOk(u) {
     try {
       /* الصفحة تحمّل الملفّ بـ«?v=…» والفحص يقارن بلا استعلام ⇒ المطابقة على المسار وحده */
-      var abs = new URL(u, location.href).href.split('?')[0], es = ((performance.getEntriesByType && performance.getEntriesByType('resource')) || []).filter(function (e) { return String(e.name).split('?')[0] === abs; });
+      var abs = new URL(u, location.href).href.split('?')[0], es = entIdx().get(abs) || [];
       return es.some(function (e) { return (e.responseStatus ? e.responseStatus < 400 : true) && e.responseEnd > 0 && ((e.transferSize || 0) + (e.decodedBodySize || 0) + (e.encodedBodySize || 0) > 0); });
     } catch (_) { return false; }
   }
@@ -73,7 +82,7 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
     var missing = [], unsure = [];
     /* (المالك seq 566) أربعةٌ في المرّة لا ~٤٠ دفعةً واحدة: على شبكة المحلّ الضعيفة كانت الدفعة تُبطئ الصفحة نفسها (١٦ ث لكلّ ملفّ) */
     var _q = [...urls], _jobs = [];
-    async function _worker() { while (_q.length) { var u = _q.shift(); await _one(u); } }
+    async function _worker() { while (_q.length) { var u = _q.shift(); await _one(u); if (_q.length % 25 === 0) await wait(0); } }
     for (var _w = 0; _w < 4; _w++) _jobs.push(_worker());
     await Promise.all(_jobs);
     async function _one(u) {
@@ -342,6 +351,7 @@ window.gmtInternalUI = window.gmtInternalUI || function (who) {
     results.push(checkRules());
     results.push(checkBrand());
     results.push(checkEndpoints());
+    await wait(0);
     results.push(await checkAssets());
     results.push(await checkLazyLibs());
     results.push(await checkDatabase());

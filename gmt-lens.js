@@ -14,7 +14,7 @@
   'use strict';
   if (global.GMTLens) return;
   /* (LNS-F41) القارئ المربوط بيتفهّم بمكان واحد: gmt-wedge.js */
-  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2141'; document.head.appendChild(_w); }
+  if (!global.GMTWedge && global.document && document.querySelector && document.head && !document.querySelector('script[src*="gmt-wedge.js"]')) { var _w = document.createElement('script'); _w.src = 'gmt-wedge.js?v=20261215b2747'; document.head.appendChild(_w); }
   var doc = global.document;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function visionURL() {
@@ -26,8 +26,8 @@
     return new Promise(function (res) { var s = doc.createElement('script'); s.src = src; s.onload = function () { res(!!global[name]); }; s.onerror = function () { res(false); }; doc.head.appendChild(s); });
   }
   function curCode(c) { return global.GMTOldCodes ? String(global.GMTOldCodes.to(c)) : String(c); }   /* (A1948) ملصق قديم ⇒ الباركود الحاليّ */
-  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b2141').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
-  function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b391'); }
+  function loadScan() { return loadOnce('GMTScan', 'gmt-scan.js?v=20261215b2747').then(function () { return global.GMTScan || null; }); }   /* (seq A1357) القارئ العميق للصورة */
+  function needMatch() { return loadOnce('GMTMatch', 'gmt-match.js?v=20261215b2277'); }
   function needLocal() { loadOnce('GMTSuggest', 'gmt-suggest.js?v=20261215b2054'); return loadOnce('GMTLensLocal', 'gmt-lens-local.js?v=20261215b2141'); }   /* البحث بخوارزمية النظام نفسها (seq A1009) */
   function fileToCanvas(file) {
     return new Promise(function (res) {
@@ -76,7 +76,7 @@
     '"compat":"لأيّ جهاز إن كان مكتوباً","texts":["كلّ سطرٍ مقروء مهمّ"],"arabic_name":"اسمٌ عربيّ قصير للمنتج","query":"أفضل عبارة بحث قصيرة"}';
   async function readImage(dataUrl) {
     var b64 = String(dataUrl).split(',')[1] || '';
-    var r = await fetch(visionURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: RQ, system: RSYS, image: b64, image_type: 'image/jpeg' }) });
+    var r = await fetch(visionURL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: RQ, system: RSYS, image: b64, image_type: 'image/jpeg' }), signal: global.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined });
     var j = {}; try { j = await r.json(); } catch (_) {}
     if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status));
     var t = String(j.answer || ''), a = t.indexOf('{'), b = t.lastIndexOf('}');
@@ -277,7 +277,7 @@
       var go = box.querySelector('[data-compat-go]'), ci = box.querySelector('[data-compat]');
       go.onclick = async function () {
         var q = ci.value.trim();
-        if (q) await loadOnce('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2005');
+        if (q) await loadOnce('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747');
         if (q && global.GMTCompatKB && GMTCompatKB.ready) { try { await GMTCompatKB.ready(); } catch (_) {} }
         S.scope = q ? { cat: S.scope && S.scope.cat || '', compat: q } : (S.scope && S.scope.cat ? { cat: S.scope.cat, compat: '' } : null);
         paint(false);

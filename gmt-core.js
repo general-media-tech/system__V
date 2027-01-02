@@ -415,6 +415,8 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     window.__gmtPurGuard = true;
     var orig = window.fetch.bind(window);
     var PUR_RE = /\/rest\/v1\/import_log(\?|$)/;
+    /* (BAL-F06 · سجلّ 3097) السنة المقفولة: نفس السؤال لكلّ جداول المال والعمليات. ما بيشتغل إلا إذا القاعدة طلبت سبب، يعني ولا شي بيتغيّر قبل ما المالك يقفل سنة */
+    var LOCK_RE = /\/rest\/v1\/(invoices|invoice_items|gmt_expenses|gmt_receipts|gmt_manual_debts|gmt_po_payments|rpc\/\w+)(\?|$)/, asking = null;
     var actor = function () {   /* نفس مصدر سجلّ العمليات (gmt-oplog): الأدمن باسمه ⇐ صاحب الجلسة ⇐ اسم المشغّل */
       try { if (sessionStorage.getItem('gmt_admin_mode') === '1') { var n = sessionStorage.getItem('gmt_admin_name') || ''; return n ? 'الأدمن ' + n : 'الأدمن'; } } catch (_) {}
       try { var u = JSON.parse(localStorage.getItem('gmt_session') || localStorage.getItem('gmt_user') || 'null'); if (u && (u.display_name || u.username || u.name)) return u.display_name || u.username || u.name; } catch (_) {}
@@ -431,12 +433,12 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       if (why && !h['x-gmt-reason']) h['x-gmt-reason'] = encodeURIComponent(String(why).slice(0, 300));
       o.headers = h; return o;
     };
-    var ask = function (body) {
+    var ask = function (body, year) {
       var msg = '';
       try { msg = (JSON.parse(body) || {}).message || ''; } catch (_) { msg = body || ''; }
       msg = String(msg).replace(/^GMT_[A-Z_]+:\s*/, '');
       var p = (window.GMTAsk && GMTAsk.prompt) ? GMTAsk.prompt : function (m) { return Promise.resolve(window.prompt(m)); };
-      return Promise.resolve(p('📝 ' + (msg || 'هذا التعديل على فاتورة الشراء يحتاج سبباً') + '\n\nاكتب سبب التعديل (إجباري — يُحفظ في سجلّ الفاتورة مع اسمك):')).then(function (r) {
+      return Promise.resolve(p((year ? '' : '📝 ') + (msg || 'هذا التعديل على فاتورة الشراء يحتاج سبباً') + (year ? '' : '\n\nاكتب سبب التعديل (إجباري — يُحفظ في سجلّ الفاتورة مع اسمك):'), year ? { title: 'السنة مقفولة', icon: 'lock', must: true, suggest: ['تصحيح غلط بالإدخال', 'فاتورة قديمة انسجّلت متأخّر', 'مرتجع من زبون'] } : undefined)).then(function (r) {
         var t = r == null ? '' : String(r).trim();
         if (t) window.__gmtPurReason = { text: t, at: Date.now() };
         return t;
@@ -445,7 +447,19 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     window.fetch = function (input, init) {
       var url = '', method = 'GET';
       try { url = typeof input === 'string' ? input : (input && input.url) || ''; method = String((init && init.method) || (input && typeof input !== 'string' && input.method) || 'GET').toUpperCase(); } catch (_) {}
-      if (method === 'GET' || method === 'HEAD' || !PUR_RE.test(url)) return orig.apply(window, arguments);
+      if (method === 'GET' || method === 'HEAD') return orig.apply(window, arguments);
+      if (!PUR_RE.test(url)) {
+        if (!LOCK_RE.test(url) || typeof input !== 'string') return orig.apply(window, arguments);
+        return orig(input, init).then(function (res) {
+          if (res.status !== 400 || actor() === 'غير معروف') return res;   /* الزبون بالمتجر ما بينسأل */
+          return res.clone().text().then(function (rb) {
+            if (!/GMT_REASON_REQUIRED/.test(rb)) return res;
+            /* عملية وحدة بتكتب كذا سطر (فاتورة · بنود · قبض) ⇒ سؤال واحد للكلّ */
+            var got = reasonNow(); if (!got && !asking) { asking = ask(rb, 1); var done = function () { asking = null; }; asking.then(done, done); }
+            return Promise.resolve(got || asking).then(function (why) { return why ? orig(input, withHdr(init, why)) : res; });
+          }, function () { return res; });
+        });
+      }
       var i1 = withHdr(init);
       return orig(input, i1).then(function (res) {
         if (res.status < 400 || res.status >= 500 || (i1.headers && i1.headers['x-gmt-reason'])) return res;
@@ -4331,7 +4345,7 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       /* (TASK-A0544) قراءاتٌ تُرسَل POST (عدّ/قائمة الإشعارات) ليست كتابة — لا «خطر ازدواج» */
       /* (B1988) + rpc/gmt_cc_deliveries_status (مركز القيادة «شو وصل للجلسات») قراءة بـPOST مو كتابة — كانت ١٥ «تكرار» كاذبة بسجلّ الأخطاء */
       /* (TASK-A0558) + فحص الفاحص الذاتي «__probe__» (كمية 0 لمنتجٍ وهميّ) ليس كتابة مخزون — كان «تكرار add_branch_stock» في الرئيسية */
-      if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url)) add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
+      if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/(\w+_(list|status|usage|info|health)|gmt_customer_coupons|gmt_track_order)(\?|$)|[?&]on_conflict=/.test(url) /* نفس المفتاح ونفس المحتوى ⇒ نفس السطر، ما في ازدواج */) add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
       recentWrites.set(sig, started);
       setTimeout(() => recentWrites.delete(sig), 4000);
 
@@ -5372,8 +5386,10 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       /* مرتجع: paid_amount = −المردود نقداً. صفرٌ بلا أثر ⇒ مرتجعٌ قديم رُدّ نقدُه كاملاً (يُنقص). صفرٌ مع «أُلغي من الدين: $X» في الملاحظة
          (كاتب المرتجع الحالي يدوّنها) ⇒ جزءٌ X منه خُصم من دين الزبون فلم يخرج نقد: النقد الخارج = |الإجمالي| − X. */
       if (paid !== null && Math.abs(paid) > 0.004) return paid;
-      var dm = /أُلغي من الدين:\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(i.notes || ''));
-      if (dm) return Math.min(0, total + Number(dm[1]));
+      /* (ADMIN-Y12) «قسيمة شراء: $Z» = رُدّ للزبون رصيداً لا نقداً ⇒ مثل المخصوم من الدين */
+      var dm, noCash = 0, re = /(?:أُلغي من الدين|قسيمة شراء):\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/g;
+      while ((dm = re.exec(String(i.notes || '')))) noCash += Number(dm[1]);
+      if (noCash) return Math.min(0, total + noCash);
       return total;
     }
     if (total <= 0.004) return paid !== null ? paid : total;
@@ -5645,12 +5661,21 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     var dir = /\.desc(\.|$)/.test(m[2].split(',').pop()) ? 'desc' : 'asc';
     return p.replace(m[0], m[1] + 'order=' + m[2] + ',id.' + dir);
   }
+  /* الخادم أو النت (مو غلط بالطلب نفسه) */
+  function srv(e) { return !!e && (e.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014|Failed to fetch|Load failed|NetworkError/i.test(String(e.message || e))); }
   async function raw(get, p, page, max) {
-    var out = [];
-    for (var off = 0; off < max; off += page) {
-      var rows = await get(paged(p, page, off));
+    var out = [], off = 0, rows, t0, small = 0;
+    while (off < max) {
+      t0 = Date.now();
+      try { rows = await get(paged(p, page, off)); } catch (e) {
+        /* (INV-F44) القاعدة قطعت القراءة (5xx) أو النت أبطأ من المهلة ⇒ دفعة أصغر من نفس السطر، بدل ما الشاشة تطلع فاضية */
+        /* فشل فوري = القاعدة واقعة كلّها (مو دفعة تقيلة) ⇒ ما منطوّل الانتظار بمحاولات ما بتنفع */
+        if (small || page < 500 || Date.now() - t0 < 2800 || !srv(e)) throw e;
+        small = 1; page = Math.floor(page / 4); continue;   /* مرّة وحدة بس: إذا الربع كمان انقطع فالمشكلة مو بالحجم */
+      }
       if (!Array.isArray(rows)) break;
       for (var i = 0; i < rows.length; i++) out.push(rows[i]);
+      off += page;
       if (rows.length < page) break;
     }
     return out;
@@ -5661,8 +5686,9 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
     var p = strip(path);
     var s = opts.noIdOrder ? p : strictOrder(p);
     if (s === p) return raw(get, p, page, max);
-    try { return await raw(get, s, page, max); } catch (e) { return raw(get, p, page, max); }
+    try { return await raw(get, s, page, max); } catch (e) { if (srv(e)) throw e; return raw(get, p, page, max); }   /* الاحتياط بس لجدول بلا عمود id */
   }
+  fetchAll.srv = srv;
   fetchAll.rest = function (base, headers) {
     return async function (p) {
       var r = await fetch(base + p, { headers: headers });
@@ -5696,6 +5722,16 @@ window.GMTOpenExt = window.GMTOpenExt || function (url) {
       (document.head || document.documentElement).appendChild(m);
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
+  } catch (_) {}
+})();
+
+/* (SH-Y04 · seq 3025) أيقونة 👤 «ملف العميل» بكلّ صفحة موظّفين — صفحات الزبون ما بتحمّلها */
+(function () {
+  try {
+    if (typeof document === 'undefined' || /(^|\/)(store|quote|home|index|site|track_order|w)(\.html)?$/i.test(location.pathname)) return;
+    if (window.GMTCustFile || document.querySelector('script[src*="gmt-custfile.js"]')) return;
+    var m = document.createElement('script'); m.src = 'gmt-custfile.js?v=20261215b2229'; m.async = false;
+    (document.head || document.documentElement).appendChild(m);
   } catch (_) {}
 })();
 

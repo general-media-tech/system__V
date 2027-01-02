@@ -22,11 +22,12 @@ let crit = 0; const dead = [];
         const BUILT = /^(alert|confirm|prompt|print|open|close|fetch|setTimeout|history|location|document|window|event|this|if|return|void|new|typeof|navigator|console|Math|JSON|Number|String|Object|Array|Promise|parseInt|parseFloat|encodeURIComponent|decodeURIComponent|localStorage|sessionStorage|scrollTo|requestAnimationFrame|Date|Boolean)$/;
         const badFn = [], links = [], noH = [];
         document.querySelectorAll('[onclick]').forEach(e => {
+          if (e.hidden) return;   /* زرّ عليه hidden هو نفسه ⇒ بيظهر بس بعد ما ينزل ملفّه الكسول (pm-resv ⇐ gmt-resv.js) */
           const code = e.getAttribute('onclick') || '';
           for (const m of code.matchAll(/(?:^|[;\s{(!&|?:,])(?:return\s+|await\s+)?([A-Za-z_$][\w$]*)(?:\.[A-Za-z_$][\w$]*)*\s*\(/g)) {
             const n = m[1]; if (BUILT.test(n)) continue;
             /* (٢٢ ك١) تحميل كسول محروس: onclick بيفحص `window.X` أو `typeof X` ويحمّل السكربت لو غايب ⇒ مو دالّة غير معرّفة */
-            if (new RegExp('window\\.' + n + '\\b|typeof\\s+' + n + '\\b').test(code)) continue;
+            if (new RegExp('window\\.' + n + '\\b|typeof\\s+' + n + '\\b|(?:const|let|var)\\s+' + n + '\\s*=').test(code)) continue;   /* ومتغيّر معرّف جوّا نفس الكبسة */
             if (/^\s*\([^)]*\)\s*\{/.test(code.slice(m.index + m[0].length - 1))) continue;
             let ok = false; try { ok = typeof window[n] !== 'undefined' || typeof eval(n) !== 'undefined'; } catch (_) { ok = false; }
             if (!ok) badFn.push((e.textContent || e.title || e.id || e.tagName).trim().slice(0, 30) + ' ⇒ ' + n + '()');

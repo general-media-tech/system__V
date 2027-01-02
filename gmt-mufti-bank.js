@@ -168,7 +168,7 @@ var _gmtM_SH_D04i_8 = GMTModal.open({ bare: true, id: 'mufti-bank-ov' });
         return '<div style="margin:10px 0 4px;font-weight:900;font-size:13px;color:#374151">' + esc(c) + ' <span style="color:#9ca3af;font-weight:700">(' + byCity[c].length + ')</span></div>' +
           byCity[c].map(function (o) {
             return '<div data-row="' + esc(o.key) + '" style="border:1.5px solid ' + (o.disabled ? '#fecaca' : '#e5e7eb') + ';background:' + (o.disabled ? '#fef2f2' : '#fff') + ';border-radius:12px;padding:9px 11px;margin-bottom:6px">' +
-              '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b style="font-size:13.5px">' + esc(o.name) + '</b>' +
+              '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b style="font-size:13.5px">' + esc(o.name) + (window.GMTCustFile ? GMTCustFile.icon(o.phone, o.name) : '') + '</b>' +
               (o.source === 'مضاف' ? ' <span style="font-size:10px;background:#eef2ff;color:#3730a3;border-radius:6px;padding:1px 6px;font-weight:800">أضفتَه</span>' : '') +
               (o.disabled ? ' <span style="font-size:10px;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:1px 6px;font-weight:800">معطَّل</span>' : '') +
               '<div style="font-size:11px;color:#6b7280">' + esc(o.addr || '') + (o.phone ? ' · ' + esc(o.phone) : ' · بلا رقم') + '</div></div>' +

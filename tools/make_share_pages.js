@@ -8,15 +8,16 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'p');
 const SITE = 'https://general-media-tech.github.io/system__V/';
+const MP = require('./media_path.js');   /* (CRIT-Y07) الصورة هون أو بمستودع الصور */
 const safe = id => String(id).replace(/[^A-Za-z0-9_-]/g, '_');
 const noImg = [];   /* (🐞 A1388) منتجات بلا صورة بالنسخة الخفيفة ⇐ رابطها بيطلع بشعار المتجر */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* واتساب ما بيعرض معاينة لصورة أكبر من ~٦٠٠ ك.ب ⇐ صورة المنتج الكبيرة بتنعمل نسخة jpg خفيفة img/share/<المعرّف>.jpg */
 const SHARE_IMG = path.join(ROOT, 'img', 'share'), BIG = 60 * 1024, usedImg = new Set();
 function light(id, url) {
-  if (url.indexOf(SITE) !== 0) return url;
-  const local = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0]));
-  if (!fs.existsSync(local) || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local) && dims(url))) return url;   /* dims فاضي = webp باسم png ⇐ نسخة jpg */
+  if (!MP.ours(url)) return url;
+  const local = MP.local(url);
+  if (!local || (fs.statSync(local).size <= BIG && /\.(jpe?g|png)$/i.test(local) && dims(url))) return url;   /* dims فاضي = webp باسم png ⇐ نسخة jpg */
   const name = safe(id) + '.jpg', out = path.join(SHARE_IMG, name); usedImg.add(name);
   if (!CHECK && (!fs.existsSync(out) || fs.statSync(out).mtimeMs < fs.statSync(local).mtimeMs)) {
     fs.mkdirSync(SHARE_IMG, { recursive: true });
@@ -27,7 +28,7 @@ function light(id, url) {
 /* (المالك 22 ك1 «لما مشارك الرابط ما عم تطلع صورة المنتج») الصورة كانت صح بس تقيلة/webp وبلا مقاس ⇒ على نت بطيء واتساب بيبعت الرسالة قبل ما ينزّلها.
    ⇐ كلّ صورة فوق ٦٠ ك.ب أو webp بتصير jpg مربّعة ٦٠٠×٦٠٠ (≈٢٥ ك.ب)، والصفحة بتكتب المقاس والنوع. */
 function dims(url) {
-  if (url.indexOf(SITE) !== 0) return ''; const f = path.join(ROOT, decodeURIComponent(url.slice(SITE.length).split('?')[0])); if (!fs.existsSync(f)) return ''; const b = fs.readFileSync(f); let w = 0, h = 0, t = '';
+  const f = MP.local(url); if (!f) return ''; const b = fs.readFileSync(f); let w = 0, h = 0, t = '';
   if (b[0] === 0x89 && b[1] === 0x50) { w = b.readUInt32BE(16); h = b.readUInt32BE(20); t = 'image/png'; }
   else if (b[0] === 0xff && b[1] === 0xd8) { t = 'image/jpeg'; for (let i = 2; i + 9 < b.length;) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; } if (m === 0xff) { i++; continue; } i += 2 + b.readUInt16BE(i + 2); } }
   return w && h ? '<meta property="og:image:type" content="' + t + '"><meta property="og:image:width" content="' + w + '"><meta property="og:image:height" content="' + h + '">' : '';
@@ -42,6 +43,8 @@ const one = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return 
 let CATS = [], FULL = null, BYCAT = {};
 const cat = id => CATS.find(c => String(c.id) === String(id));
 const catsOf = p => (Array.isArray(p.category_ids) && p.category_ids.length ? p.category_ids : [p.category_id]).map(cat).filter(c => c && !c.hidden);
+/* (STO-F116) منتج مخفي بالمتجر (كلّ أقسامه مخفية) ⇐ رابطه المباشر بيضلّ شغّال، بس ما بيطلع بالفهرس ولا بخريطة جوجل */
+const isHid = p => (Array.isArray(p.category_ids) && p.category_ids.length ? p.category_ids : [p.category_id]).some(i => (cat(i) || {}).hidden) && !catsOf(p).length;
 function pageHead(name, img, abs, desc, extra) {
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' +
     '<title>' + esc(name) + ' — General Media Tech</title>\n' +
@@ -59,7 +62,7 @@ function rich(p) {
   const about = one(desc.join(' · ') || specs.slice(0, 5).map(r => r.label + ': ' + r.value).join(' · ') || p.name, 155);
   const near = (c ? BYCAT[c.id] || [] : []).filter(x => x.id !== p.id), at = near.findIndex(x => String(x.id) > String(p.id)), rel = near.slice(Math.max(0, at)).concat(near.slice(0, Math.max(0, at))).slice(0, 8);
   const ld = Object.assign({ '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: about, image: imgs.length ? imgs : undefined, url: SITE + 'p/' + safe(p.id) + '.html', sku: String(f.barcode || p.id), category: c ? c.name : undefined }, brand ? { brand: { '@type': 'Brand', name: brand } } : {});
-  return { head: '<meta name="description" content="' + esc(about) + '"><script type="application/ld+json" id="ld">' + J(ld) + '</script>',
+  return { head: (isHid(p) ? '<meta name="robots" content="noindex">' : '') + '<meta name="description" content="' + esc(about) + '"><script type="application/ld+json" id="ld">' + J(ld) + '</script>',
     body: (desc.length ? '<section><h2>الوصف</h2>' + desc.slice(0, 14).map(t => '<p>' + esc(t) + '</p>').join('') + '</section>' : '') +
       (specs.length ? '<section><h2>المواصفات</h2><table>' + specs.map(r => '<tr><th>' + esc(r.label) + '</th><td>' + esc(r.value) + '</td></tr>').join('') + '</table></section>' : '') +
       (compat ? '<section><h2>التوافق</h2><p>' + esc(compat) + '</p></section>' : '') +
@@ -68,7 +71,7 @@ function rich(p) {
 function page(p) {
   if (!(Array.isArray(p.images) ? p.images : []).some(u => /^https:\/\//.test(String(u || '')))) noImg.push(String(p.name || p.id));   /* (🐞 A1388) */
   const id = String(p.id), name = String(p.name || 'منتج').trim(), imgs = (Array.isArray(p.images) ? p.images : []).filter(u => /^https:\/\//.test(String(u || '')));
-  const img = light(id, (p.__pkg && imgs.find(u => String(u).indexOf(SITE) === 0)) || imgs[0] || (SITE + 'gmt-icon-512.png'));   /* الباقة: صورة الموقع أوّلاً (صور القاعدة ممكن توقف) */
+  const img = light(id, (p.__pkg && imgs.find(u => MP.ours(u))) || imgs[0] || (SITE + 'gmt-icon-512.png'));   /* الباقة: صورة الموقع أوّلاً (صور القاعدة ممكن توقف) */
   const target = p.__pkg ? '../store.html#package=' + encodeURIComponent(p.__pkg) : '../store.html#product=' + encodeURIComponent(id), abs = SITE + 'p/' + safe(id) + '.html';
   const desc = (p.description ? String(p.description).replace(/\s+/g, ' ').slice(0, 150) + ' · ' : '') + 'متجر General Media Tech';
   /* الباقة: عرض مؤقّت ⇐ بتضلّ تحويل فوري وبلا فهرسة */
@@ -91,12 +94,12 @@ function indexPage(prods) {
   const tops = CATS.filter(c => !c.hidden && !c.parent_id), kids = t => CATS.filter(c => !c.hidden && String(c.parent_id) === String(t.id)), seen = new Set();
   const list = c => { const L = BYCAT[c.id] || []; L.forEach(p => seen.add(p.id)); return L.length ? '<ul>' + L.map(p => '<li><a href="' + safe(p.id) + '.html">' + esc(p.name) + '</a></li>').join('') + '</ul>' : ''; };
   const body = tops.map(t => { const own = list(t), k = kids(t).map(c => { const l = list(c); return l ? '<h3 id="c-' + safe(c.id) + '">' + esc(c.name) + '</h3>' + l : ''; }).join(''); return own || k ? '<section><h2 id="c-' + safe(t.id) + '">' + esc(t.name) + '</h2>' + own + k + '</section>' : ''; }).join('\n');
-  const rest = prods.filter(p => !p.__pkg && !seen.has(p.id));
+  const rest = prods.filter(p => !p.__pkg && !seen.has(p.id) && !isHid(p));
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>جميع المنتجات — General Media Tech</title>\n' +
     '<meta name="description" content="جميع منتجات متجر General Media Tech في سورية: كاميرات وعدسات وإضاءة ومايكات وترايبودات ودرونات وملحقاتها، مرتّبةً حسب القسم."><link rel="canonical" href="' + SITE + 'p/index.html"><link rel="stylesheet" href="p.css"></head>\n' +
     '<body><header><a href="../store.html">General Media Tech</a></header><main class="idx"><h1>جميع المنتجات</h1>\n' + body + (rest.length ? '<section><h2>منتجات أخرى</h2><ul>' + rest.map(p => '<li><a href="' + safe(p.id) + '.html">' + esc(p.name) + '</a></li>').join('') + '</ul></section>' : '') + '\n</main></body></html>\n';
 }
-const siteMap = prods => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ['p/index.html'].concat(prods.filter(p => !p.__pkg).map(p => 'p/' + safe(p.id) + '.html')).map(u => '  <url><loc>' + SITE + u + '</loc></url>').join('\n') + '\n</urlset>\n';
+const siteMap = prods => '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ['p/index.html'].concat(prods.filter(p => !p.__pkg && !isHid(p)).map(p => 'p/' + safe(p.id) + '.html')).map(u => '  <url><loc>' + SITE + u + '</loc></url>').join('\n') + '\n</urlset>\n';
 /* سجلّ المتجر الكامل (وصف ومواصفات) بنفس المفتاح العامّ اللي بيقرا فيه المتجر. ما انقرا ⇐ الصفحات بتطلع بلا وصف، وبينقال */
 async function loadFull() {
   const W = { addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, location: { hostname: 'x', pathname: '/', href: 'https://x/' }, document: { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], createElement: () => ({ style: {} }), head: { appendChild() {} } } }; W.window = W;

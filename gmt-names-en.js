@@ -7,6 +7,16 @@
   if (g.GMTNameEn) return;
   var AR = /[\u0600-\u06ff]/;
   var X = {
+    /* منتجات انضافت أو تغيّر اسمها بعد ٢٥ ك١ */
+    'NP-588 مونوبود وعصا سيلفي 2 في 1 مع قاعدة ترايبود': 'NP-588 2-in-1 Monopod and Selfie Stick with Tripod Base',
+    'Telesin C03 إضاءة سيلفي دائرية مغناطيسية': 'Telesin C03 Magnetic Round Selfie Light',
+    'تريغر Yongnuo RF603C II لاسلكي': 'Yongnuo RF603C II Wireless Trigger',
+    'حقيبة DJI الأصلية — قياس L (Air / Avata)': 'DJI Original Bag, Size L (Air / Avata)',
+    'حقيبة DJI الأصلية — قياس S (Mini / Neo / Flip)': 'DJI Original Bag, Size S (Mini / Neo / Flip)',
+    'ريموت DJI FPV Remote Controller 3': 'DJI FPV Remote Controller 3',
+    'محوّل Nanlite إلى Bowens': 'Nanlite to Bowens Mount Adapter',
+    'موشن DJI RC Motion 3': 'DJI RC Motion 3',
+    'نظارة DJI Goggles N3 للدرون (FPV)': 'DJI Goggles N3 (FPV)',
     '15*17cm diffuser softboxes دفيوزر فلاش': '15x17cm Flash Softbox Diffuser',
     '200W T200PROهيد': 'T200PRO 200W Moving Head Light', '300W TJ300Ⅱهيد': 'TJ300 II 300W Moving Head Light',
     '4 in 1 E27 Base Socket Light Lamp 50*70cm softbox سوفت بوكس لمبات كيت': '50x70cm Softbox Kit with 4-in-1 E27 Lamp Socket',

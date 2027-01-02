@@ -52,7 +52,7 @@ const lum = rgb => { const m = String(rgb).match(/\d+/g) || [0, 0, 0]; return (0
     await pg.click('[data-pend-all]'); await pg.waitForTimeout(300);
     // موافقة وإيقاف من البطاقة
     const pid = pend.uid;
-    await pg.click(`[data-u-appr="${pid}"]`); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri', { timeout: 5000 }); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1800);
+    await pg.click(`[data-u-appr="${pid}"]`); await pg.waitForSelector('.gmtask-ov .gmtask-b.pri', { timeout: 5000 }); await pg.click('.gmtask-ov .gmtask-b.pri'); await pg.waitForTimeout(1800); await pg.evaluate(() => { const m = document.getElementById('gmt-staff-ch'); if (m && m._gmtClose) m._gmtClose(); }); await pg.waitForTimeout(400);   /* (NOTIF-Y01) بعد الموافقة بتفتح روابط القنوات */
     ok(((await dump()).gmt_users.find(u => String(u.id) === String(pid)) || {}).approved === true, 'زرّ «موافقة» في البطاقة يعمل (القاعدة: approved)');
     const aid = cards.find(c => c.name === 'أحمد').uid;
     await pg.click(`[data-u-tog="${aid}"]`); await pg.waitForTimeout(1800);

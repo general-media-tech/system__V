@@ -570,6 +570,7 @@ return;
 window.__gmtPurGuard = true;
 var orig = window.fetch.bind(window);
 var PUR_RE = /\/rest\/v1\/import_log(\?|$)/;
+var LOCK_RE = /\/rest\/v1\/(invoices|invoice_items|gmt_expenses|gmt_receipts|gmt_manual_debts|gmt_po_payments|rpc\/\w+)(\?|$)/, asking = null;
 var actor = function () {
 try {
 if (sessionStorage.getItem('gmt_admin_mode') === '1') {
@@ -612,7 +613,7 @@ h['x-gmt-reason'] = encodeURIComponent(String(why).slice(0, 300));
 o.headers = h;
 return o;
 };
-var ask = function (body) {
+var ask = function (body, year) {
 var msg = '';
 try {
 msg = (JSON.parse(body) || {}).message || '';
@@ -622,7 +623,7 @@ msg = body || '';
 }
 msg = String(msg).replace(/^GMT_[A-Z_]+:\s*/, '');
 var p = (window.GMTAsk && GMTAsk.prompt) ? GMTAsk.prompt : function (m) { return Promise.resolve(window.prompt(m)); };
-return Promise.resolve(p('📝 ' + (msg || 'هذا التعديل على فاتورة الشراء يحتاج سبباً') + '\n\nاكتب سبب التعديل (إجباري — يُحفظ في سجلّ الفاتورة مع اسمك):')).then(function (r) {
+return Promise.resolve(p((year ? '' : '📝 ') + (msg || 'هذا التعديل على فاتورة الشراء يحتاج سبباً') + (year ? '' : '\n\nاكتب سبب التعديل (إجباري — يُحفظ في سجلّ الفاتورة مع اسمك):'), year ? { title: 'السنة مقفولة', icon: 'lock', must: true, suggest: ['تصحيح غلط بالإدخال', 'فاتورة قديمة انسجّلت متأخّر', 'مرتجع من زبون'] } : undefined)).then(function (r) {
 var t = r == null ? '' : String(r).trim();
 if (t)
 window.__gmtPurReason = { text: t, at: Date.now() };
@@ -636,8 +637,27 @@ url = typeof input === 'string' ? input : (input && input.url) || '';
 method = String((init && init.method) || (input && typeof input !== 'string' && input.method) || 'GET').toUpperCase();
 }
 catch (_) { }
-if (method === 'GET' || method === 'HEAD' || !PUR_RE.test(url))
+if (method === 'GET' || method === 'HEAD')
 return orig.apply(window, arguments);
+if (!PUR_RE.test(url)) {
+if (!LOCK_RE.test(url) || typeof input !== 'string')
+return orig.apply(window, arguments);
+return orig(input, init).then(function (res) {
+if (res.status !== 400 || actor() === 'غير معروف')
+return res;
+return res.clone().text().then(function (rb) {
+if (!/GMT_REASON_REQUIRED/.test(rb))
+return res;
+var got = reasonNow();
+if (!got && !asking) {
+asking = ask(rb, 1);
+var done = function () { asking = null; };
+asking.then(done, done);
+}
+return Promise.resolve(got || asking).then(function (why) { return why ? orig(input, withHdr(init, why)) : res; });
+}, function () { return res; });
+});
+}
 var i1 = withHdr(init);
 return orig(input, i1).then(function (res) {
 if (res.status < 400 || res.status >= 500 || (i1.headers && i1.headers['x-gmt-reason']))
@@ -4928,7 +4948,7 @@ sniff(url, init);
 if (isWrite && !/gmt_telemetry/.test(url)) {
 sig_1 = method + ' ' + url.replace(/([?&])updated_at=[^&]*/g, '$1') + ' ' + (init && typeof init.body === 'string' ? init.body : '').replace(/\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:?\d\d)?/g, '');
 prev = recentWrites.get(sig_1);
-if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/\w+_(list|status|usage|info|health)(\?|$)/.test(url))
+if (prev && started - prev < 2000 && !/"action":"(count|list)"|__probe__/.test(String((init && init.body) || '')) && !/\/rpc\/(\w+_(list|status|usage|info|health)|gmt_customer_coupons|gmt_track_order)(\?|$)|[?&]on_conflict=/.test(url))
 add('warn', 'تكرار', 'نفس عملية الكتابة تكرّرت خلال ثانيتين — خطر ازدواج', method + ' ' + redact(url));
 recentWrites.set(sig_1, started);
 setTimeout(function () { return recentWrites.delete(sig_1); }, 4000);
@@ -6055,9 +6075,11 @@ rem = null;
 if (total <= -0.004) {
 if (paid !== null && Math.abs(paid) > 0.004)
 return paid;
-var dm = /أُلغي من الدين:\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/.exec(String(i.notes || ''));
-if (dm)
-return Math.min(0, total + Number(dm[1]));
+var dm, noCash = 0, re = /(?:أُلغي من الدين|قسيمة شراء):\s*\$?\s*([0-9]+(?:\.[0-9]+)?)/g;
+while ((dm = re.exec(String(i.notes || ''))))
+noCash += Number(dm[1]);
+if (noCash)
+return Math.min(0, total + noCash);
 return total;
 }
 if (total <= 0.004)
@@ -6357,38 +6379,49 @@ return p;
 var dir = /\.desc(\.|$)/.test(m[2].split(',').pop()) ? 'desc' : 'asc';
 return p.replace(m[0], m[1] + 'order=' + m[2] + ',id.' + dir);
 }
+function srv(e) { return !!e && (e.name === 'AbortError' || /HTTP 5\d\d|statement timeout|57014|Failed to fetch|Load failed|NetworkError/i.test(String(e.message || e))); }
 function raw(get, p, page, max) {
 return __awaiter(this, void 0, void 0, function () {
-var out, off, rows, i;
+var out, off, rows, t0, small, e_17, i;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-out = [];
-off = 0;
+out = [], off = 0, small = 0;
 _b.label = 1;
 case 1:
-if (!(off < max)) return [3, 4];
-return [4, get(paged(p, page, off))];
+if (!(off < max)) return [3, 6];
+t0 = Date.now();
+_b.label = 2;
 case 2:
+_b.trys.push([2, 4, , 5]);
+return [4, get(paged(p, page, off))];
+case 3:
 rows = _b.sent();
+return [3, 5];
+case 4:
+e_17 = _b.sent();
+if (small || page < 500 || Date.now() - t0 < 2800 || !srv(e_17))
+throw e_17;
+small = 1;
+page = Math.floor(page / 4);
+return [3, 1];
+case 5:
 if (!Array.isArray(rows))
-return [3, 4];
+return [3, 6];
 for (i = 0; i < rows.length; i++)
 out.push(rows[i]);
-if (rows.length < page)
-return [3, 4];
-_b.label = 3;
-case 3:
 off += page;
+if (rows.length < page)
+return [3, 6];
 return [3, 1];
-case 4: return [2, out];
+case 6: return [2, out];
 }
 });
 });
 }
 function fetchAll(get, path, opts) {
 return __awaiter(this, void 0, void 0, function () {
-var page, max, p, s, e_17;
+var page, max, p, s, e_18;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -6404,13 +6437,16 @@ _b.trys.push([1, 3, , 4]);
 return [4, raw(get, s, page, max)];
 case 2: return [2, _b.sent()];
 case 3:
-e_17 = _b.sent();
+e_18 = _b.sent();
+if (srv(e_18))
+throw e_18;
 return [2, raw(get, p, page, max)];
 case 4: return [2];
 }
 });
 });
 }
+fetchAll.srv = srv;
 fetchAll.rest = function (base, headers) {
 return function (p) {
 return __awaiter(this, void 0, void 0, function () {
@@ -6460,6 +6496,19 @@ if (document.readyState === 'loading')
 document.addEventListener('DOMContentLoaded', load);
 else
 load();
+}
+catch (_) { }
+})();
+(function () {
+try {
+if (typeof document === 'undefined' || /(^|\/)(store|quote|home|index|site|track_order|w)(\.html)?$/i.test(location.pathname))
+return;
+if (window.GMTCustFile || document.querySelector("script[src*=\"old/gmt-custfile.js\"]"))
+return;
+var m = document.createElement('script');
+m.src = "old/gmt-custfile.js?v=20261215b2229";
+m.async = false;
+(document.head || document.documentElement).appendChild(m);
 }
 catch (_) { }
 })();

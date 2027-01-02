@@ -10,7 +10,7 @@ window.GMT_INTERNAL = 1;</script>
     <title>لوحة الأدمن - General Media Tech</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261003"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261003"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261003">
+    <link rel="stylesheet" href="lib/phosphor/regular/style.css?v=20261215b2723"><link rel="stylesheet" href="lib/phosphor/fill/style.css?v=20261215b2723"><link rel="stylesheet" href="lib/phosphor/bold/style.css?v=20261215b2723">
     <link rel="stylesheet" href="lib/tailwind.css?v=20261007z5">
     <script src="lib/supabase.min.js?v=20261003"></script>
     <!-- (2026-08-26) أُزيل tailwind.config: كان بقيّة من CDN المحذوف ويرمي ReferenceError يوقف كل السكربتات بعده. الألوان صارت مبنيّة داخل lib/tailwind.css -->
@@ -596,9 +596,9 @@ window.GMT_INTERNAL = 1;</script>
   <link rel="manifest" href="manifest.json">
   <script src="gmt-brand.js?v=20261029z4"></script>
 <!-- (2026-10-04 ي) حارسُ الصلاحيات: الأداة تُفتح للأدمن ولمن مُنح صلاحيتها بالاسم -->
-<script src="gmt-tools.js?v=20261215b2086"></script>
+<script src="gmt-tools.js?v=20261215b2528"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2114"></script>
+<script src="gmt-account.js?v=20261215b2789"></script>
 </head>
 <body class="bg-[#F8F8F8] font-sans text-dark antialiased">
 <!-- (TASK-A0573 · المالك seq 970–971 · امتداد A0571) أوّل فتح على جهازٍ جديد: سكربتاتٌ متزامنة قبل أيّ عنصر ⇒ شاشة بيضاء ٧–١١ث على إنترنت ١م.ب/ث.
@@ -621,23 +621,23 @@ window.GMT_INTERNAL = 1;</script>
 
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+  <script src="gmt-core.js?v=20261215b2998"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
   <script src="gmt-apierr.js?v=20261214a122"></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
   <script src="gmt-sound.js?v=20261215b1624" defer></script>
-  <script src="gmt-icons.js?v=20261125b23" defer></script>
-  <script src="gmt-ask.js?v=20261215b2021" defer></script>
+  <script src="gmt-icons.js?v=20261215b2368" defer></script>
+  <script src="gmt-ask.js?v=20261215b2469" defer></script>
   <script src="gmt-modal.js?v=20261215b1565" defer></script> <!-- (PUR-F50) قبل أيّ فتح تلقائي من رابط (?audit=1 …) -->
   <script src="gmt-undo.js?v=20261220a2" defer></script>
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b2114" defer></script>
+  <script src="gmt-notify.js?v=20261215b2679" defer></script>
   <script src="gmt-auth.js?v=20261215b2091"></script>
-  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2091"></script>
-  <script src="gmt-store-sync.js?v=20261215b2091" defer></script>
+  <script src="gmt-promo.js?v=20261215b1950"></script><script src="gmt-staff.js?v=20261215b2928"></script>
+  <script src="gmt-store-sync.js?v=20261215b2809" defer></script>
   <script src="gmt-logpanel.js?v=20261223a" defer></script>
   <script src="gmt-store-log.js?v=20261215b2114" defer></script>
-  <script src="gmt-scene.js?v=20261215b785" defer></script>
+  <script src="gmt-scene.js?v=20261215b2853" defer></script>
 
 
 <!-- LOGIN -->
@@ -1332,7 +1332,7 @@ async function updateField(field,value){
         try { if (window.GMTStoreSync && GMTStoreSync.homePublish) GMTStoreSync.homePublish(); } catch (_) {}
         return;
     }
-    const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value}).eq('id',1); if(error)throw error;
+    const {error}=await _sb.from(CONFIG.TABLE_STORE).update({[field]:value, updated_at:new Date().toISOString()}).eq('id',1); if(error)throw error;   /* (STO-F111) بلا وقت التعديل، الزبون يلي عنده نسخة محفوظة ما كان يشوف الأقسام والبنرات الجديدة */
     _slog(field, value);
     if (field === 'products') { _familyImagesToInv(value); _listingFieldsToInv(value); _snapProds(value); }
     /* (TASK-0300) أيّ حفظٍ هنا ⇒ نسخة واجهة المتجر الخفيفة تُعاد (عميل supabase هنا لا يمرّ باعتراض fetch) */
@@ -1562,7 +1562,7 @@ async function renderReviewsAdmin(){
             '<div class="flex items-center gap-2 flex-wrap mb-0.5">'+
               '<p class="font-medium text-sm">'+escAdm(r.name||'مجهول')+'</p>'+ stars +
             '</div>'+
-            '<p class="text-xs text-gray-600" style="line-height:1.8;white-space:pre-wrap;">'+escAdm(r.text||'')+'</p>'+
+            '<p class="text-xs text-gray-600" style="line-height:1.8;white-space:pre-wrap;">'+escAdm(r.comment||r.text||'')+'</p>'+
             '<p class="text-[10px] text-gray-400 mt-1">'+escAdm(when)+(r.phone?' · '+escAdm(r.phone):'')+'</p>'+
           '</div>'+
           '<button onclick="deleteReview(\''+escAdm(String(r.id))+'\')" class="w-7 h-7 bg-red-50 text-red-500 rounded-[8px] flex items-center justify-center hover:bg-red-100 flex-shrink-0" title="حذف التقييم">'+
@@ -1587,8 +1587,9 @@ async function deleteReview(id){
         : await GMTAsk.confirm('حذف هذا التقييم؟ (نسخته بتضلّ بسلّة المحذوفات)');
     if(!okAsk) return;
     try{
-        const {error} = await _sb.from(CONFIG.TABLE_COMMENTS).delete().eq('id', id);
+        const {data:gone,error} = await _sb.from(CONFIG.TABLE_COMMENTS).delete().eq('id', id).select('id');
         if(error) throw error;
+        if(Array.isArray(gone) && !gone.length) throw new Error('ما انحذف شي — حدّث الصفحة وجرّب مرّة تانية');   /* (STO-F118) ما منقول «انحذف» إذا القاعدة ما حذفت */
         /* كاشُ المتجر على نفس الأصل ⇒ نمسحه كي يختفي التقييم فوراً للزبون */
         try{ localStorage.removeItem('sbc_comments'); }catch(_){}
         renderReviewsAdmin();
@@ -3783,21 +3784,21 @@ window.renderBranchesAdmin=renderBranchesAdmin;
 // ═ أداة العروض الموحّدة: تبويب العروض هنا صار واجهة للأداة المشتركة (نفسها في أدمن نقاط البيع) ═
 renderOffersAdmin = function(){ GMTOffersTool.mount('gmt-offers-mount-store'); };
 </script><!-- 🎓 النظام التعليمي (يستبدل gmt-tour) -->
-<script src="gmt-pwa.js?v=20261215b2196"></script>
+<script src="gmt-pwa.js?v=20261215b3009"></script>
 <script src="gmt-hints.js?v=20261215b2194"></script>
 <script src="gmt-warmup.js?v=20261122w"></script>
-<script src="gmt-selfcheck.js?v=20261215b2091"></script>
+<script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain.js?v=20261215b2114"></script>
+<script src="gmt-brain.js?v=20261215b2998"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b2196"></script>
-<script src="gmt-refresh.js?v=20261215b2141"></script>
+<script src="gmt-whatsnew.js?v=20261215b3009"></script>
+<script src="gmt-refresh.js?v=20261215b2747"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <!-- 🚫 (2026-10-03) حارس «لا أزرار عائمة» — كان مرفوعاً على ٥ صفحات من ٤٦،
      فبقيت الأزرار العائمة في الأربعين الباقية رغم طلب المالك المكرّر ثلاث مرّات.
      وكشفه قياسُ التخطيط: زرّا 🧠 و🎓 متداخلان في سبع صفحات. -->
-<script src="gmt-nofab.js?v=20261029z4"></script>
+<script src="gmt-nofab.js?v=20261215b2377"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>
 </body>
 </html>

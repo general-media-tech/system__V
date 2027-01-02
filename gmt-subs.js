@@ -22,6 +22,13 @@
   function nowIso() { try { if (g.GMTClock) return GMTClock.iso(); } catch (_) {} return new Date().toISOString(); }
   function today() { try { if (g.GMTClock) return GMTClock.today(); } catch (_) {} var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
   function who() { try { return (g.GMTRole && GMTRole.name && GMTRole.name()) || localStorage.getItem('gmt_operator_name') || 'الإدارة'; } catch (_) { return 'الإدارة'; } }
+  /* (ACC-Y01② · seq 3197) اشتراك باليورو: السعر بيضلّ يورو، والدفعة بتنكتب بالدولار على سعر يومها. السعر المقترح = سعر السوق (gmt-eurusd.js) */
+  var EUR = 0, CUR = { syp: 'syp', eur: 'eur', usd: 'usd' }, _eurP = null;
+  function eurLoad() {
+    if (g.GMTEurUsd) return g.GMTEurUsd.market().then(function (m) { return m && m.rate > 0 ? m : g.GMTEurUsd.load(); }).then(function (m) { EUR = num(m && m.rate); return EUR; }).catch(function () { return EUR; });
+    if (!g.document) return Promise.resolve(EUR);
+    return (_eurP || (_eurP = new Promise(function (ok) { var x = document.createElement('script'); x.src = 'gmt-eurusd.js?v=20261215b1522'; x.onload = function () { ok(1); }; x.onerror = function () { _eurP = null; x.remove(); ok(0); }; document.head.appendChild(x); }))).then(function (k) { return k && g.GMTEurUsd ? eurLoad() : EUR; });
+  }
   function rate() { try { if (g.GMTFx && GMTFx.rate) return num(GMTFx.rate()); } catch (_) {} return num(g.GMT_DEFAULT_RATE) || 140; }
 
   /* ═════ حساب صافٍ (بلا شبكة) ═════ */
@@ -36,7 +43,7 @@
   function priceAt(s, ym) {
     var L = (s.prices || []).slice().sort(function (a, b) { return String(a.from).localeCompare(String(b.from)); }), out = L[0] || { amount: 0, currency: 'usd' };
     L.forEach(function (x) { if (String(x.from) <= ym) out = x; });
-    return { amount: num(out.amount), currency: out.currency === 'syp' ? 'syp' : 'usd' };
+    return { amount: num(out.amount), currency: CUR[out.currency] || 'usd' };
   }
   function firstPeriod(s) { var ym = String(s.start).slice(0, 7), step = s.cycle === 'year' ? 12 : 1; return dueOf(s, ym) < String(s.start).slice(0, 10) ? addM(ym, step) : ym; }
   /* الدورات غير المدفوعة: كلّ اللي حان موعدها + أوّل جاية. pays = { ym: {live, voided} } */
@@ -53,7 +60,7 @@
     }
     return out;
   }
-  function usd(p) { return p.currency === 'syp' ? num(p.amount) / (num(p.rate) || rate()) : num(p.amount); }
+  function usd(p) { if (p.currency === 'eur') return num(p.amount) * (num(p.rate) || EUR); return p.currency === 'syp' ? num(p.amount) / (num(p.rate) || rate()) : num(p.amount); }
   function rowUsd(e) { return g.GMTLedger ? GMTLedger.usd(e) : (e.currency === 'usd' ? num(e.amount) : num(e.amount) / (num(e.exchange_rate) || rate())); }
   function parsePays(rows) {
     var M = {};
@@ -74,9 +81,9 @@
     });
   }
   function totals(V, day) {
-    var T = { monthly: 0, year: 0, nowN: 0, nowUsd: 0, lateN: 0, soonN: 0 }, y = String(day).slice(0, 4), ymNow = String(day).slice(0, 7);
+    var T = { noEur: 0, monthly: 0, year: 0, nowN: 0, nowUsd: 0, lateN: 0, soonN: 0 }, y = String(day).slice(0, 4), ymNow = String(day).slice(0, 7);
     V.forEach(function (v) {
-      if (v.state === 'active') { var pr = priceAt(v.s, v.next ? v.next.ym : ymNow); T.monthly += usd(pr) / (v.s.cycle === 'year' ? 12 : 1); }
+      if (v.state === 'active') { var pr = priceAt(v.s, v.next ? v.next.ym : ymNow); if (pr.currency === 'eur' && !EUR) T.noEur++; T.monthly += usd(pr) / (v.s.cycle === 'year' ? 12 : 1); }
       Object.keys(v.pays).forEach(function (k) { var e = v.pays[k].live; if (e && String(g.GMTLedger ? GMTLedger.localYMD(e.created_at) : e.created_at).slice(0, 4) === y) T.year += rowUsd(e); });
       v.now.forEach(function (x) { T.nowN++; T.nowUsd += usd(x.price); if (x.state === 'late') T.lateN++; });
       if (v.next && v.next.remind) T.soonN++;
@@ -134,7 +141,7 @@
   function find(doc, id) { var s = (doc.items || []).filter(function (x) { return x.id === id; })[0]; if (!s) throw new Error('الاشتراك مو موجود بالقائمة — حدّث الشاشة'); return s; }
   function logIt(s, what, why) { (s.log = s.log || []).push({ at: nowIso(), by: who(), what: what, why: why || undefined }); if (s.log.length > 200) s.log = s.log.slice(-200); }
   function newId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  function money(p) { return p.currency === 'syp' ? Math.round(num(p.amount)).toLocaleString('en-US') + ' ل.س' : num(p.amount).toFixed(2) + '$'; }
+  function money(p) { if (p.currency === 'eur') return num(p.amount).toFixed(2) + '€'; return p.currency === 'syp' ? Math.round(num(p.amount)).toLocaleString('en-US') + ' ل.س' : num(p.amount).toFixed(2) + '$'; }
 
   async function addSub(v) {
     var s = { id: newId(), name: v.name, cycle: v.cycle, day: v.day, start: v.start, payer: v.payer, states: [], skips: {}, log: [], created_at: nowIso() };
@@ -190,8 +197,8 @@
   }
   function buildRow(s, ym, v, tries) {
     var iso = v.date === today() ? nowIso() : new Date(v.date + 'T12:00:00').toISOString();   /* نفس قاعدة نافذة المصروف */
-    return { id: GMTLedger.detUuid('SUB:' + s.id + ':' + ym + (tries ? ':r' + tries : '')), branch_key: null, title: 'اشتراك: ' + s.name + ' — ' + ym, amount: v.amount, currency: v.currency,
-      exchange_rate: v.currency === 'syp' ? v.rate : null, note: '[SUB:' + s.id + ':' + ym + '] ' + (v.src === 'owner' ? POCKET : v.src === 'loan' ? 'الدافع: دين من ' + v.lender : 'الدافع: الصندوق') + (v.note ? ' · ' + v.note : ''),
+    return { id: GMTLedger.detUuid('SUB:' + s.id + ':' + ym + (tries ? ':r' + tries : '')), branch_key: null, title: 'اشتراك: ' + s.name + ' — ' + ym, amount: v.currency === 'eur' ? r2(v.amount * v.rate) : v.amount, currency: v.currency === 'eur' ? 'usd' : v.currency,
+      exchange_rate: v.currency === 'syp' ? v.rate : null, note: '[SUB:' + s.id + ':' + ym + '] ' + (v.src === 'owner' ? POCKET : v.src === 'loan' ? 'الدافع: دين من ' + v.lender : 'الدافع: الصندوق') + (v.currency === 'eur' ? ' · بالأصل ' + money(v) + ' (1€ = ' + v.rate + '$)' : '') + (v.note ? ' · ' + v.note : ''),
       is_general: true, approved: true, approved_at: nowIso(), created_at: iso, kind: 'اشتراك', requested_by: 'الإدارة', created_by: who(), nature: 'subscription' };
   }
   var BUSY = {};
@@ -235,6 +242,7 @@
   var LAST = null;
   async function load() {
     var A = await Promise.all([readDoc(), payRows(), pocketMoves().catch(function () { return null; })]), day = today(), V = view(A[0].doc, parsePays(A[1]), day);
+    if (A[0].doc.items.some(function (s) { return (s.prices || []).some(function (p) { return p.currency === 'eur'; }); })) await eurLoad();
     if (A[2]) V.forEach(function (v) { v.fix = Object.keys(v.pays).map(function (k) { return v.pays[k].live; }).filter(function (e) { return needsMove(e, A[2]); }); });
     return (LAST = { doc: A[0].doc, V: V, T: totals(V, day), day: day, at: Date.now() });
   }
@@ -296,7 +304,7 @@
       Object.keys(s.skips || {}).sort().reverse().map(function (ym) { return '<div style="font-size:12px;color:#64748b;font-weight:700;margin:5px 0">' + ym + ' متخطّاة — ' + esc(s.skips[ym].why) + ' <button type="button" data-sub-unskip="' + ym + '" style="' + B + 'padding:3px 9px;font-size:11.5px">رجّعها</button></div>'; }).join('') +
       '<div style="font-size:13px;font-weight:900;margin:14px 0 6px">الدفعات (الأحدث فوق)</div>' +
       (rows.length ? '<div style="overflow-x:auto"><table data-gmt-title="دفعات ' + esc(s.name) + '" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:#64748b;text-align:right"><th style="padding:5px">الدورة</th><th>التاريخ</th><th>المبلغ</th><th>من وين</th><th></th></tr></thead><tbody>' +
-        rows.map(function (r) { var e = r.e, src = /الدافع: ([^·]+)/.exec(String(e.note || '')); return '<tr data-sub-payrow="' + r.ym + '" style="border-top:1px solid #eef2f7;' + (e.voided ? 'opacity:.55;' : '') + '"><td style="padding:6px 5px;font-weight:800' + (e.voided ? ';text-decoration:line-through' : '') + '">' + r.ym + '</td><td>' + esc(GMTLedger.localYMD(e.created_at)) + '</td><td style="font-weight:900">' + money({ amount: e.amount, currency: e.currency }) + '</td><td>' + esc(src ? src[1].trim() : '') + '</td><td>' +
+        rows.map(function (r) { var e = r.e, src = /الدافع: ([^·]+)/.exec(String(e.note || '')); return '<tr data-sub-payrow="' + r.ym + '" style="border-top:1px solid #eef2f7;' + (e.voided ? 'opacity:.55;' : '') + '"><td style="padding:6px 5px;font-weight:800' + (e.voided ? ';text-decoration:line-through' : '') + '">' + r.ym + '</td><td>' + esc(GMTLedger.localYMD(e.created_at)) + '</td><td style="font-weight:900">' + money({ amount: e.amount, currency: e.currency }) + ((/بالأصل ([\d.]+€)/.exec(String(e.note || '')) || [])[1] ? ' <span style="color:#64748b;font-weight:700">(' + /بالأصل ([\d.]+€)/.exec(e.note)[1] + ')</span>' : '') + '</td><td>' + esc(src ? src[1].trim() : '') + '</td><td>' +
           (e.voided ? 'ملغاة: ' + esc(e.void_reason || '') : '<button type="button" data-sub-void="' + esc(e.id) + '" style="' + B + 'padding:4px 9px;font-size:11.5px;color:#b91c1c;border-color:#fecaca">إلغاء</button>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div style="font-size:12px;color:#64748b;font-weight:700">لسّا ما في دفعات.</div>') +
       '<details style="margin-top:14px;font-size:12px"><summary style="cursor:pointer;font-weight:900">سجلّ التغييرات (' + (s.log || []).length + ')</summary>' + (s.log || []).slice().reverse().map(function (l) { return '<div style="padding:5px 0;border-top:1px solid #f1f5f9;line-height:1.7"><b>' + esc(GMTLedger.localYMD(l.at)) + '</b> · ' + esc(l.by) + ' · ' + esc(l.what) + (l.why ? ' — ' + esc(l.why) : '') + '</div>'; }).join('') + '</details>';
   }
@@ -338,7 +346,7 @@
       if (a('data-sub-unskip')) { await setSkip(id, a('data-sub-unskip'), null); toast('رجعت الدورة'); return await refresh(); }
       if (a('data-sub-void')) {
         var e = null; Object.keys(v.pays).forEach(function (k) { var l = v.pays[k].live; if (l && String(l.id) === a('data-sub-void')) e = l; }); if (!e) return refresh();
-        var w = await GMTAsk.prompt('إلغاء هالدفعة: المبلغ بيرجع للحساب متل ما كان، والدورة بترجع «ما اندفعت». الدفعة بتضلّ بالسجلّ. ليش؟', { title: 'إلغاء دفعة', okText: 'إلغاء الدفعة' });
+        var w = await GMTAsk.prompt('إلغاء هالدفعة: المبلغ بيرجع للحساب متل ما كان، والدورة بترجع «ما اندفعت». الدفعة بتضلّ بالسجلّ. ليش؟', { title: 'إلغاء دفعة', okText: 'إلغاء الدفعة', must: true, suggest: ['انسجّلت بالغلط', 'مكرّرة', 'المبلغ غلط', 'انرفضت الدفعة'] });
         if (w == null) return; if (!String(w).trim()) return toast('السبب إجباري', 'err');
         var clean = await voidPay(v.s, e, String(w).trim());
         toast(clean ? 'انلغت الدفعة — الدورة بترجع تندفع' : 'انلغت الدفعة بس الضخّ المربوط ضلّ — الغيه من «حركات الصندوق»', clean ? 'ok' : 'err');
@@ -353,7 +361,7 @@
     var last = (v.s.states || []).filter(function (x) { return x && String(x.at) <= today(); }).pop(), was = stateAt(v.s, today());
     if (st === 'active') { if (!U && !await GMTAsk.confirm('«' + v.s.name + '» بيرجع يذكّرك من دورته الجاية. الدورات اللي مرقت وهو واقف ما بتنطلب.', { title: 'تشغيل الاشتراك', okText: 'رجّعه' })) return; }
     else {
-      why = await GMTAsk.prompt((st === 'paused' ? 'ما رح يذكّرك فيه لحتى ترجّعه.' : 'ما رح تنطلب دورات جديدة. الدفعات القديمة بتضلّ متل ما هي.') + tail + '\nليش؟', { title: st === 'paused' ? 'توقيف مؤقّت' : 'إلغاء الاشتراك', okText: st === 'paused' ? 'وقّفه' : 'الغيه' });
+      why = await GMTAsk.prompt((st === 'paused' ? 'ما رح يذكّرك فيه لحتى ترجّعه.' : 'ما رح تنطلب دورات جديدة. الدفعات القديمة بتضلّ متل ما هي.') + tail + '\nليش؟', { title: st === 'paused' ? 'توقيف مؤقّت' : 'إلغاء الاشتراك', okText: st === 'paused' ? 'وقّفه' : 'الغيه', must: true, suggest: st === 'paused' ? ['ما عم نستعمله هلّق', 'نرجعله بعدين', 'السعر غالي'] : ['ما عاد نستعمله', 'لقينا بديل', 'السعر غالي', 'انسجّل بالغلط'] });
       if (why == null) return; if (!String(why).trim()) return toast('السبب إجباري', 'err');
     }
     await setState(v.s.id, st, String(why).trim());
@@ -364,11 +372,11 @@
   async function uiForm(v) {
     var s = v && v.s, day = today(), paid = v && Object.keys(v.pays).some(function (k) { return v.pays[k].live; }), pr = s ? priceAt(s, nextFrom(s, day)) : { amount: '', currency: 'usd' };
     var parse = function (x) {
-      return { name: String(x.name || '').trim(), amount: r2(parseFloat(x.amount)), currency: x.currency === 'syp' ? 'syp' : 'usd', cycle: paid ? s.cycle : (x.cycle === 'year' ? 'year' : 'month'), start: paid ? s.start : String(x.start || ''), day: parseInt(x.day, 10), payer: x.payer === 'box' ? 'box' : 'pocket' };
+      return { name: String(x.name || '').trim(), amount: r2(parseFloat(x.amount)), currency: CUR[x.currency] || 'usd', cycle: paid ? s.cycle : (x.cycle === 'year' ? 'year' : 'month'), start: paid ? s.start : String(x.start || ''), day: parseInt(x.day, 10), payer: x.payer === 'box' ? 'box' : 'pocket' };
     };
     var okDate = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)); };
     var fields = [{ k: 'name', label: 'اسم الاشتراك', value: s ? s.name : '', placeholder: 'استضافة الموقع' }, { k: 'amount', label: 'المبلغ كلّ دورة', type: 'number', value: pr.amount, dir: 'ltr', attrs: { min: '0', step: '0.01', inputmode: 'decimal' } },
-      { k: 'currency', label: 'العملة', options: [{ v: 'usd', t: 'دولار' }, { v: 'syp', t: 'ليرة سورية' }], value: pr.currency }];
+      { k: 'currency', label: 'العملة', options: [{ v: 'usd', t: 'دولار' }, { v: 'eur', t: 'يورو (بينحسب على سعر يوم الدفع)' }, { v: 'syp', t: 'ليرة سورية' }], value: pr.currency }];
     if (!paid) fields.push({ k: 'cycle', label: 'بيتكرّر', options: [{ v: 'month', t: 'كلّ شهر' }, { v: 'year', t: 'كلّ سنة' }], value: s ? s.cycle : 'month' }, { k: 'start', label: 'من تاريخ', type: 'date', value: s ? s.start : day });
     fields.push({ k: 'day', label: 'يوم الاستحقاق (1–31)', type: 'number', value: s ? s.day : +day.slice(8), dir: 'ltr', attrs: { min: '1', max: '31', step: '1', inputmode: 'numeric' } },
       { k: 'payer', label: 'مين بيدفعه عادةً؟', options: [{ v: 'pocket', t: 'من جيبي (بيصير مستحقّ إلي)' }, { v: 'box', t: 'من الصندوق' }], value: s ? s.payer : 'pocket' });
@@ -400,20 +408,21 @@
     await refresh();
   }
   async function uiPay(v, ym) {
-    var s = v.s, day = today(), pr = priceAt(s, ym), amtUsd = r2(usd(pr));
+    var s = v.s, day = today(), pr = priceAt(s, ym); if (pr.currency === 'eur') await eurLoad(); var amtUsd = r2(usd(pr));
     if (!g.GMTPoPay || !GMTPoPay.srcApply) return toast('نافذة الدفع ما انحمّلت — حدّث الصفحة', 'err');
     var since = new Date(Date.parse(day + 'T00:00:00Z') - (s.cycle === 'year' ? 335 : 32) * 864e5).toISOString();
     var recent = await req('GET', 'gmt_expenses?created_at=gte.' + q(since) + '&' + COLS + '&order=created_at.desc&limit=1000'), sim = similar(recent, s, amtUsd, day);
     if (sim.length && !await GMTAsk.confirm('في مصروف مسجّل بيشبه هالدفعة:\n' + sim.slice(0, 3).map(function (e) { return '• ' + (e.title || 'مصروف') + ' — ' + money({ amount: e.amount, currency: e.currency }) + ' — ' + GMTLedger.localYMD(e.created_at); }).join('\n') + '\n\nإذا هو نفسه لا تسجّله مرّتين (بتقدر «تتخطّى» الدورة). بدّك تكمّل؟', { title: 'ممكن تكون مسجّلة', danger: true, okText: 'كمّل الدفع', cancelText: 'رجوع' })) return;
-    var syp = pr.currency === 'syp', parse = function (r) { return { amount: r2(parseFloat(r.amount)), currency: pr.currency, rate: syp ? num(r.rate) : null, date: String(r.date || ''), src: r.src === 'box' ? 'box' : 'owner', lender: '', note: String(r.note || '').replace(/[\[\]]/g, ' ').trim() }; };
-    var fields = [{ k: 'amount', label: 'المبلغ ' + (syp ? 'ل.س' : '$'), type: 'number', value: pr.amount, dir: 'ltr', attrs: { min: '0', step: '0.01', inputmode: 'decimal' } }];
-    if (syp) fields.push({ k: 'rate', label: 'سعر الصرف (ليرة لكلّ دولار)', type: 'number', value: rate(), dir: 'ltr' });
+    var eur = pr.currency === 'eur', syp = pr.currency === 'syp' || eur, parse = function (r) { return { amount: r2(parseFloat(r.amount)), currency: pr.currency, rate: syp ? num(r.rate) : null, date: String(r.date || ''), src: r.src === 'box' ? 'box' : 'owner', lender: '', note: String(r.note || '').replace(/[\[\]]/g, ' ').trim() }; };
+    var fields = [{ k: 'amount', label: 'المبلغ ' + (eur ? '€' : syp ? 'ل.س' : '$'), type: 'number', value: pr.amount, dir: 'ltr', attrs: { min: '0', step: '0.01', inputmode: 'decimal' } }];
+    if (eur) fields.push({ k: 'rate', label: 'سعر اليورو يوم الدفع (كم دولار)', type: 'number', value: EUR || '', dir: 'ltr', attrs: { min: '0.5', max: '3', step: '0.0001', inputmode: 'decimal' } });
+    else if (syp) fields.push({ k: 'rate', label: 'سعر الصرف (ليرة لكلّ دولار)', type: 'number', value: rate(), dir: 'ltr' });
     fields.push({ k: 'date', label: 'تاريخ الدفع', type: 'date', value: day, attrs: { max: day } }, { k: 'src', label: 'من وين اندفعت؟', options: [{ v: 'owner', t: 'من جيبي' }, { v: 'box', t: 'من الصندوق' }], value: s.payer === 'box' ? 'box' : 'owner' }, { k: 'note', label: 'ملاحظة (اختياري)', value: '' });
     var x = await GMTAsk.form('«' + s.name + '» — دورة ' + ym + ' (موعدها ' + dueOf(s, ym) + ')', {
       title: 'دفع اشتراك', okText: 'سجّل الدفعة', fields: fields,
       live: function (r) {
         var n = parse(r); if (!(n.amount > 0) || (syp && !(n.rate > 0)) || !/^\d{4}-\d{2}-\d{2}$/.test(n.date)) return 'شو بيصير؟ عبّي المبلغ والتاريخ.';
-        var H = g.GMTSubsHost, end = '\nبينحسب مصروف اشتراك على الشركة.';
+        var H = g.GMTSubsHost, end = (eur ? '\n' + money(n) + ' = ' + r2(usd(n)).toFixed(2) + '$' + (n.date < day ? ' — تأكّد إنّ السعر سعر يوم ' + n.date + ' مو سعر اليوم.' : '') : '') + '\nبينحسب مصروف اشتراك على الشركة.';
         if (!H || !H.whatIf) return 'شو بيصير؟ ' + (n.src === 'owner' ? 'الصندوق ما بيتغيّر، والمبلغ بيصير مستحقّ إلك.' : 'المبلغ بينقص من الصندوق.') + end;
         var e = buildRow(s, ym, n, 0), w = H.whatIf({ expense: e, move: n.src === 'owner' ? { kind: 'owner_in', amount: r2(rowUsd(e)), box: 'admin', at: n.date, ref: 'exp:' + e.id } : null });
         return { text: 'شو بيصير؟\n' + H.text(w) + end + (w.short && n.src === 'box' ? '\n⚠️ الصندوق ما بيكفّي — بعد «سجّل» منسألك من وين المصاري.' : ''), warn: w.short && n.src === 'box' };
@@ -421,12 +430,13 @@
       submit: function (r) {
         var n = parse(r);
         if (!(n.amount > 0)) return { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' };
-        if (syp && !(n.rate > 0)) return { error: 'اكتب سعر الصرف', field: 'rate' };
+        if (syp && !(n.rate > 0)) return { error: eur ? 'اكتب سعر اليورو' : 'اكتب سعر الصرف', field: 'rate' };
+        if (eur && (n.rate < 0.5 || n.rate > 3)) return { error: 'سعر اليورو مو منطقي (متلاً 1.17)', field: 'rate' };
         if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date) || n.date > day) return { error: 'التاريخ لازم يكون اليوم أو قبل', field: 'date' };
         return { result: n };
       } });
     if (!x) return;
-    if (x.src === 'box') { var sr = await GMTPoPay.askSrcIfShort(r2(x.currency === 'syp' ? x.amount / x.rate : x.amount)); if (!sr) return; x.src = sr.src; x.lender = sr.lender; }
+    if (x.src === 'box') { var sr = await GMTPoPay.askSrcIfShort(r2(usd(x))); if (!sr) return; x.src = sr.src; x.lender = sr.lender; }
     var R = await pay(s, ym, x);
     toast(R.dup ? 'هالدورة مدفوعة من قبل — ما انسجّل شي تاني' : R.moveErr ? 'الدفعة انسجّلت بس ' + (x.src === 'loan' ? 'الدين ما انكتب — سجّله من تبويب الديون: ' : 'الضخّ ما انكتب — افتح التفاصيل واضغط «كمّل التسجيل»: ') + say(R.moveErr) : 'انسجّلت الدفعة', R.dup || R.moveErr ? 'err' : 'ok');
     await refresh(true);
@@ -439,7 +449,7 @@
     D.V.forEach(function (v) { v.sched.forEach(function (x) { if (x.remind) L.push({ v: v, x: x }); }); }); L.sort(function (a, b) { return a.x.due.localeCompare(b.x.due); });
     el.innerHTML = '<div data-subs-card style="background:#fff;border:1.5px solid ' + (T.lateN ? '#fecaca' : '#e2e8f0') + ';border-radius:16px;padding:13px 15px;margin-bottom:16px">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><div style="font-size:13px;font-weight:900;color:#0f172a">🔁 الاشتراكات والمصاريف المتكرّرة</div>' +
-      '<div style="font-size:11px;color:#64748b;font-weight:700;margin-top:2px">' + (D.V.length ? 'متوقّع ' + T.monthly.toFixed(2) + '$ بالشهر · اندفع هالسنة ' + T.year.toFixed(2) + '$' : 'ضيف اشتراكاتك ومنذكّرك قبل الموعد بـ3 أيام.') + '</div></div>' +
+      '<div style="font-size:11px;color:#64748b;font-weight:700;margin-top:2px">' + (D.V.length ? 'متوقّع ' + T.monthly.toFixed(2) + '$ بالشهر' + (T.noEur ? ' (بلا اليورو: ما في سعر هلّق)' : '') + ' · اندفع هالسنة ' + T.year.toFixed(2) + '$' : 'ضيف اشتراكاتك ومنذكّرك قبل الموعد بـ3 أيام.') + '</div></div>' +
       '<button type="button" data-subs-go style="' + B + '">' + (D.V.length ? 'فتح القائمة' : 'ضيف اشتراك') + '</button></div>' +
       L.slice(0, 5).map(function (o) { return '<div data-subs-remind="' + esc(o.v.s.id) + ':' + o.x.ym + '" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid #f1f5f9;padding-top:8px;margin-top:8px"><b style="flex:1 1 110px;font-size:12.5px;overflow-wrap:anywhere">' + esc(o.v.s.name) + ' · ' + money(o.x.price) + '</b>' + chip(whenTxt(o.x), tone(o.x)) + '<button type="button" data-subs-pay="' + esc(o.v.s.id) + '" data-ym="' + o.x.ym + '" style="' + B + 'padding:6px 11px;color:#15803d;border-color:#15803d">دفع</button></div>'; }).join('') +
       (L.length > 5 ? '<div style="font-size:11px;color:#64748b;font-weight:800;margin-top:7px">و' + (L.length - 5) + ' كمان بالقائمة.</div>' : '') + '</div>';

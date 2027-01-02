@@ -48,7 +48,7 @@
   function clean(s) { return String(s == null ? '' : s).trim(); }
 
   function fetchRow(d, ph) {
-    return fetch(d.url + '/rest/v1/gmt_customers?phone=eq.' + encodeURIComponent(ph) + '&select=id,name,phone,address,source&limit=1', { headers: hdr(d) })
+    return fetch(d.url + '/rest/v1/gmt_customers?or=(phone.eq.' + encodeURIComponent(ph) + ',phone2.eq.' + encodeURIComponent(ph) + ')&select=id,name,phone,address,source&limit=1', { headers: hdr(d) })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
       .then(function (rows) { return (rows && rows[0]) || null; });
   }

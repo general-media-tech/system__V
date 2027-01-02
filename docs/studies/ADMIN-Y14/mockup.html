@@ -1,0 +1,49 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بطاقة رصيد الشراء — نموذج</title>
+<style>
+@font-face{font-family:Cairo;src:url(assets/Cairo-var-arabic.woff2) format('woff2');font-weight:200 1000;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Cairo;src:url(assets/Cairo-var-latin.woff2) format('woff2');font-weight:200 1000}
+*{box-sizing:border-box}body{margin:0;font-family:Cairo,sans-serif;color:#111;background:#fff;line-height:1.55}
+.desk{max-width:1240px;margin:0 auto;padding:32px 24px 64px}.desk h1{font-size:26px;margin:0 0 4px}.desk h2{font-size:17px;margin:36px 0 12px}.desk>p{color:#4b5563;margin:0 0 20px;font-size:14px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}.pair canvas{width:100%;display:block;filter:drop-shadow(0 10px 22px rgba(10,12,16,.28))}
+#front,#back{background:transparent}.phones{display:flex;gap:16px;flex-wrap:wrap}.phones iframe{width:386px;height:870px;border:1px solid #d1d5db;border-radius:26px}
+/* الهاتف — مقاسات وألوان نافذة السلّة بالمتجر */
+.ph{padding:14px 16px 24px;max-width:480px;margin:0 auto}.ph header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f0f0f2;padding-bottom:12px;margin-bottom:14px}.ph header b{font-size:18px}.ph header span{width:32px;height:32px;border-radius:50%;background:#f5f5f7;display:grid;place-items:center;color:#6b7280}
+.ph h4{font-size:14px;margin:0 0 10px}.it{display:flex;justify-content:space-between;font-size:13px;padding:9px 12px;background:#f5f5f7;border-radius:10px;margin-bottom:16px}
+.card{border:1px solid #d9dce2;border-radius:14px;padding:12px;margin-bottom:18px}.card.on{border-color:#D5001C}
+.top{display:flex;gap:12px;align-items:center}.top canvas{width:112px;flex:none;display:block}.top .m{flex:1;min-width:0}.top b{font-size:14px;display:block}.top small{color:#4b5563;font-size:12px;display:block}
+.sw{appearance:none;width:46px;height:28px;border-radius:14px;background:#c9ced6;position:relative;margin:0;flex:none;cursor:pointer}.sw:after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;right:3px;transition:transform .15s}.sw:checked{background:#D5001C}.sw:checked:after{transform:translateX(-18px)}.sw:focus-visible{outline:2px solid #111;outline-offset:2px}
+.amt{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #eceef1;font-size:13px}.amt label{flex:1}.amt input{width:96px;height:44px;border:1px solid #c9ced6;border-radius:10px;text-align:center;font:700 16px Cairo;direction:ltr}.amt button{height:44px;border:1px solid #c9ced6;background:#fff;border-radius:10px;padding:0 12px;font:700 12px Cairo;color:#111}
+.nt{font-size:12px;color:#4b5563;margin:8px 0 0}
+.pm{display:flex;gap:12px;align-items:center;padding:11px 12px;background:#f5f5f7;border:1px solid transparent;border-radius:10px;margin-bottom:8px}.pm.on{border-color:#D5001C}.pm b{font-size:14px;display:block}.pm small{font-size:12px;color:#5b6472;display:block}.pm i{width:18px;height:18px;border:2px solid #b8bec8;border-radius:50%;margin-inline-start:auto;flex:none}.pm.on i{border:6px solid #D5001C}.pm img{width:26px;height:26px;object-fit:contain}
+.sum{margin:16px 0;font-size:13px}.sum div{display:flex;justify-content:space-between;padding:4px 0}.sum .c{color:#15803d;font-weight:700}.sum .t{border-top:1px solid #e5e7eb;margin-top:6px;padding-top:10px;font-size:16px;font-weight:800}
+.go{width:100%;height:52px;border:0;border-radius:10px;background:#D5001C;color:#fff;font:700 16px Cairo;cursor:pointer}bdi,.n{direction:ltr;unicode-bidi:isolate}
+.full canvas{width:100%;display:block}.bal{text-align:center;margin:14px 0}.bal b{font-size:38px;line-height:1.2;display:block}.bal small{color:#4b5563;font-size:13px}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}.act button{height:46px;border-radius:10px;border:1px solid #c9ced6;background:#fff;font:700 13px Cairo;color:#111}.act .p{background:#D5001C;border-color:#D5001C;color:#fff}
+.mv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eceef1;font-size:13px}.mv small{display:block;color:#5b6472}.cp{border:1.5px dashed #D5001C;border-radius:12px;padding:10px 12px;display:flex;gap:12px;align-items:center;font-size:12px;color:#374151;margin-bottom:8px}.cp b{color:#D5001C;font-size:20px}.ex{font-size:11px;color:#6b7280;text-align:center;margin-top:14px}
+</style></head><body>
+<script src="assets/logo-data.js"></script><script src="gmt-voucher-card.js"></script>
+<script>
+/* بيانات مثال فقط */
+var DEMO = { code: 'V-7KQ4MR', name: 'أحمد المثال', amount: 120, balance: 84.5, asOf: '2026-12-29' }, S = new URLSearchParams(location.search).get('screen');
+function mini(sel, side) { document.querySelectorAll(sel).forEach(function (h) { h.appendChild(GMTCard[side || 'front'](DEMO)); }); }
+var pays = '<h4>طريقة دفع المتبقّي</h4><div class="pm on"><div><b>الدفع عند الاستلام</b><small>نقدًا عند الاستلام</small></div><i></i></div><div class="pm"><div><b>إكمال الطلب عبر واتساب</b><small>متابعة وتواصل مباشر</small></div><i></i></div><div class="pm"><img src="assets/shamcash.png" alt=""><div><b>الدفع عبر شام كاش</b><small>دفع مباشر وسريع</small></div><i></i></div>';
+var head = function (t) { return '<header><b>' + t + '</b><span aria-hidden="true">✕</span></header>'; }, it = '<div class="it"><span>عدسة كاميرا (مثال) × 1</span><bdi>130.00 $</bdi></div>';
+var V = {
+  checkout: '<div class="ph">' + head('إتمام الطلب') + it + '<h4>الدفع من بطاقتي</h4><div class="card on" id="cc"><div class="top"><span data-c></span><div class="m"><b>بطاقة رصيد الشراء</b><small><bdi>•••• 5273</bdi></small><small>المتاح <bdi class="n"><strong>84.50 $</strong></bdi></small></div><input type="checkbox" class="sw" id="use" checked aria-label="استعمال رصيد البطاقة في هذا الطلب"></div>' +
+    '<div class="amt" id="amt"><label for="a">المبلغ المستعمل من الرصيد</label><button type="button" id="mx">كامل المتاح</button><input id="a" inputmode="decimal" value="84.50"></div><p class="nt">يُحجز المبلغ لهذا الطلب، ويُخصم نهائيًّا عند إصدار الفاتورة. وإذا أُلغي الطلب عاد إلى رصيدكم.</p></div>' + pays +
+    '<div class="sum"><div><span>المجموع الفرعي</span><bdi>130.00 $</bdi></div><div><span>أجور التوصيل</span><bdi>1.00 $</bdi></div><div class="c" id="r1"><span>من رصيد البطاقة</span><bdi id="u">− 84.50 $</bdi></div><div class="t"><span>المطلوب عند الاستلام</span><bdi id="tt">46.50 $</bdi></div></div><button class="go">تأكيد الطلب</button></div>',
+  'checkout-phase1': '<div class="ph">' + head('إتمام الطلب') + it + '<h4>الدفع من بطاقتي</h4><div class="card on"><div class="top"><span data-c></span><div class="m"><b>بطاقة رصيد الشراء</b><small><bdi>•••• 5273</bdi></small><small>محفوظة على هذا الجهاز</small></div><input type="checkbox" class="sw" checked aria-label="استعمال رصيد البطاقة في هذا الطلب"></div><p class="nt" style="border-top:1px solid #eceef1;padding-top:10px">يتواصل معكم موظّفنا على الرقم المسجّل للبطاقة لتأكيد الرصيد، ثم يخصمه من قيمة الطلب قبل الشحن.</p></div>' + pays +
+    '<div class="sum"><div><span>المجموع الفرعي</span><bdi>130.00 $</bdi></div><div><span>أجور التوصيل</span><bdi>1.00 $</bdi></div><div class="t"><span>الإجمالي قبل خصم الرصيد</span><bdi>131.00 $</bdi></div></div><button class="go">تأكيد الطلب</button></div>',
+  account: '<div class="ph">' + head('حسابي') + '<div class="full" data-c></div><div class="bal"><small>الرصيد المتاح</small><b class="n">84.50 $</b><small>بلا تاريخ انتهاء، ويُخصم منه ما تستعملونه</small></div><div class="act"><button class="p">الدفع في الفرع</button><button>حفظ صورة البطاقة</button><button>إضافة إلى جهاز آخر</button><button>إيقاف البطاقة</button></div>' +
+    '<h4>حركات الرصيد</h4><div class="mv"><span>شراء من الفرع<small>2026-12-20</small></span><bdi>− 35.50 $</bdi></div><div class="mv"><span>إضافة رصيد<small>2026-12-02</small></span><bdi>+ 120.00 $</bdi></div><h4 style="margin-top:20px">كوبوناتي (1)</h4><div class="cp"><b class="n">10%</b><span>هديّة الترحيب، صالحة حتى <bdi>2027-01-31</bdi></span></div><p class="ex">بيانات مثال</p></div>'
+};
+if (S && V[S]) document.body.insertAdjacentHTML('beforeend', V[S]);
+else document.body.insertAdjacentHTML('beforeend', '<main class="desk"><h1>بطاقة رصيد الشراء</h1><p>نموذج للمراجعة ببيانات مثال. الرسم من <bdi>gmt-voucher-card.js</bdi>.</p><div class="pair"><div id="front"></div><div id="back"></div></div><h2>على هاتف الزبون</h2><div class="phones"><iframe title="الدفع بالبطاقة" src="?screen=checkout"></iframe><iframe title="المرحلة الأولى" src="?screen=checkout-phase1"></iframe><iframe title="حسابي" src="?screen=account"></iframe></div></main>');
+GMTCard.ready({ logo: LOGO_DATA, zxing: 'assets/zxing.min.js' }).then(function () {
+  mini('#front'); mini('#back', 'back'); mini('[data-c]');
+  document.querySelectorAll('bdi').forEach(function (b) { b.textContent = b.textContent.replace('5273', GMTCard.numberOf(DEMO.code).slice(-4)); });
+  var a = document.getElementById('a'), u = document.getElementById('use');
+  if (a) { var go = function () { var n = u.checked ? Math.max(0, Math.min(84.5, 130, Number(a.value) || 0)) : 0; document.getElementById('amt').hidden = !u.checked; document.getElementById('amt').style.display = u.checked ? '' : 'none'; document.getElementById('cc').classList.toggle('on', u.checked); document.getElementById('r1').style.display = n ? '' : 'none'; document.getElementById('u').textContent = '− ' + n.toFixed(2) + ' $'; document.getElementById('tt').textContent = (131 - n).toFixed(2) + ' $'; }; a.oninput = u.onchange = go; document.getElementById('mx').onclick = function () { a.value = '84.50'; go(); }; }
+  document.body.setAttribute('data-ready', '1');
+});
+</script></body></html>

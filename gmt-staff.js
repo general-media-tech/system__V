@@ -193,7 +193,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   function load() {
     try {
       var o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-      if (o && o.session) S = o;
+      if (!o || !o.session) return;
+      /* (SH-F77) الجلسة = يوم شغل. كانت تضلّ مفتوحة للأبد (٣٩ يوم) ⇒ أخطاء انقطاع قديم بتنعاد وبتنحسب كلّ يوم «كتابات فاشلة» */
+      if (Date.now() - (Number(o.started) || 0) < 12 * 36e5) S = o; else S.feats = o.feats || [];
     } catch (e) {}
   }
   function save() {
@@ -304,6 +306,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
   window.addEventListener('beforeunload', function () { _dcAway++; });
   document.addEventListener('visibilitychange', function () { if (document.hidden) _dcAway++; });
   /* (23 ك1 «صوّر الباركود» بلاغ كاذب) فتح الكاميرا/اختيار ملفّ أثر برّا الصفحة: input مخفي type=file بينكبس من الكود */
+  /* (seq 3101 «تصدير السجلّ») تنزيل ملفّ من الكود (a[download].click) أثره برّا الصفحة كمان */
+  try { var _ac = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { _dcAway++; try { document.documentElement.setAttribute('data-gmt-dl', Date.now()); } catch (_) {} } return _ac.apply(this, arguments); }; } catch (_) {}
   try { var _fc = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') _dcAway++; return _fc.apply(this, arguments); }; } catch (_) {}
 
   document.addEventListener('click', function (e) {
@@ -311,6 +315,8 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
     if (!b) return;
     if (b.closest('.gg4,.gg4-idx,#gmt-bug-panel,#gmt-inspect-panel')) return;
     if (b.disabled) return;
+    /* (seq 3149 · بلاغ درعا «input onclick=this.select()») خانة كتابة: أثر الضغط تحديد الرقم — مو زرّ */
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(b.tagName) && !/^(button|submit|reset|image)$/i.test(b.type || '')) return;
     /* (seq A1178) بلاغ «تسجيل دين جديد مدين لي (دائن) أنا مدين…» كاذب: الضغط على فراغ داخل نافذة ⇒ أقرب [onclick] هو غلاف النافذة
        (يُغلق عند الضغط خارجها) لا زرّ ⇒ لا تغيّر ⇒ «زر ميّت». الحاوية التي فيها أزرار ليست زرّاً — نمطٌ يمسّ كلّ النوافذ. */
     if (b !== e.target.closest('button,[role=button]') && b.querySelector && b.querySelector('button,[role=button],input,select,textarea')) return;
@@ -425,7 +431,10 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
        [PO:…] لها id محسوب) ⇒ ليست مضاعفة بل حماية — كانت تُبلَّغ «خطأً حرجاً» (بلاغ ٢٠ ت2: POST gmt_expenses) */
     /* (TASK-A0594 · المالك seq A1146 — بلاغ «كتابة مزدوجة» gmt_store#1) كتابةٌ بشرط تزامن (updated_at=eq./is.null) لا تتضاعف بطبيعتها:
        الثانية بنفس الشرط تُطابق 0 صفّاً (200 بقائمة فارغة) ثمّ تُعاد بقراءة جديدة — كانت تُبلَّغ خطأً حرجاً كاذباً */
-    var guarded = /[?&]updated_at=(eq\.|is\.null)/.test(url);
+    /* وتتبّع الزبون لطلبه (gmt_track_order) قراءة بـPOST: كبس مرّتين ⇒ نفس السؤال، ما في شي بينكتب */
+    /* (SH-F77) وكلّ PATCH بشرط على عمود تاني (haleb=eq.5 · remaining_amount=eq.… · is_locked=…) نفس الحكي: ما انطبق ⇒ 0 صفوف عن قصد، مو فشل صامت */
+    var cond = method === 'PATCH' && (url.split('?')[1] || '').split('&').some(function (p) { return p && !/^(id|select|columns|updated_at)=/.test(p); });
+    var guarded = cond || /[?&]updated_at=(eq\.|is\.null)/.test(url) || /\/rpc\/gmt_(track_order|welcome_info|server_now|customer_coupons)(\?|$)/.test(url);
     var dup = res && res.ok && !guarded ? recentWrites.filter(function (w) { return w.sig === sig && w.ok; }).length : 0;
     recentWrites.push({ sig: sig, t: now, ok: !!(res && res.ok) });
     if (dup >= 1) {
@@ -450,6 +459,7 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       (async function () {
         try {
           var empty = false; if (cl) try { var cj = JSON.parse(await cl.text()); empty = Array.isArray(cj) && !cj.length; } catch (_) {}
+          if (cond) { var got = false; try { got = !!(Array.isArray(cj) && cj.length); } catch (_) {} if (!got) { rec.verified = 'skip'; rec.note = 'كتابة بشرط: ما انطبق أو الردّ بلا صفوف — المستدعي بيقرّر'; save(); return; } }
           var payload = null;
           try { payload = JSON.parse(bodyStr); } catch (e) { return; }
           if (!payload || Array.isArray(payload)) return;
@@ -642,6 +652,9 @@ window._devToolsAllowed = window._devToolsAllowed || function () {
       var url = (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_URL) || window.SUPABASE_URL || window.SB;
       var key = (window.GMT_CONFIG && GMT_CONFIG.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY || window.KEY;
       if (!url || !key) return;
+      /* (SH-F77) ما صار شي جديد من آخر إرسال ⇒ ما منعيد (الخروج بيطلق حدثين، والمؤقّت كلّ ٥ دقايق) */
+      var _ls = S.steps[S.steps.length - 1], sig = [S.session, _ls ? _ls.t : 0, S.steps.length, S.writes.length, S.silent.length, S.slow.length].join('|');
+      if (S.sent === sig) return; S.sent = sig; save();
       await RF(url + '/rest/v1/inspector_sessions', {
         method: 'POST',
         headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
@@ -4353,15 +4366,21 @@ var _gmtM_SH_D04o_1 = GMTModal.open({ bare: true, dismissible: false, id: 'settl
   async function reverseMove(id) {
     const t = (window.allTransfers || []).find((x) => String(x.id) === String(id)); if (!t) return;
     if (t.type === 'reversal' || t.status !== 'received') return say('هالحركة ما بتنعكس (ناطرة أو عكس أصلاً)');
+    /* (seq 3126) سحبة: يا إمّا رجعت مصاريها لصندوق النقطة، يا إمّا انكتبت غلط — شغلتين مختلفتين بالكشف */
+    let back = false;
+    if ((t.type === 'remit' || t.type === 'drawing') && t.kind !== 'pos_sent' && window.GMTAsk && GMTAsk.choose) {
+      const k = await GMTAsk.choose('الإدارة سحبت ' + money(t.amount) + ' من الصندوق. شو صار فيهن؟', { title: 'عكس سحبة', choices: [{ k: 'back', t: 'رجّعت المصاري لصندوق النقطة', pri: 1 }, { k: 'fix', t: 'السحبة انكتبت بالغلط' }] });
+      if (!k) return; back = k === 'back';
+    }
     const ask = window.GMTAsk && GMTAsk.prompt ? GMTAsk.prompt : (m) => Promise.resolve(window.prompt(m));
-    const why = String(await ask('↩️ عكس «' + (TYPE_AR[t.type] || t.type) + '» ' + money(t.amount) + '\nليش؟ (إجباري — الأصل بيضلّ بالسجلّ مشطوب)') || '').trim();
+    const why = back ? 'رجعت المصاري لصندوق النقطة' : String(await ask('↩️ عكس «' + (TYPE_AR[t.type] || t.type) + '» ' + money(t.amount) + '\nليش؟ (إجباري — الأصل بيضلّ بالسجلّ مشطوب)') || '').trim();
     if (!why) return;
     if (S.busy) return; S.busy = true;
     try {
       const fresh = await window.sb('GET', `/rest/v1/branch_transfers?branch_key=eq.${encodeURIComponent(t.branch_key)}&type=eq.reversal&select=id,kind,reversed_of`);
       if (reversedSet(Array.isArray(fresh) ? fresh.map((x) => Object.assign({ type: 'reversal' }, x)) : []).has(String(t.id))) throw new Error('هالحركة انعكست قبل (من جهاز تاني) — حدّث الصفحة');
       const r = await cashPost({ branch_key: t.branch_key, type: 'reversal', kind: 'reversal:' + t.id, status: 'received', amount: Math.abs(Number(t.amount) || 0),
-        note: '↩️ عكس ' + (TYPE_AR[t.type] || t.type) + ' ' + money(t.amount) + ' — ' + why, transfer_date: today(), confirmed_by: 'admin', settlement_id: t.settlement_id || null,
+        ...(back ? { method: 'cash_back' } : {}), note: back ? 'الإدارة رجّعت ' + money(t.amount) + ' لصندوق النقطة' : '↩️ عكس ' + (TYPE_AR[t.type] || t.type) + ' ' + money(t.amount) + ' — ' + why, transfer_date: today(), confirmed_by: 'admin', settlement_id: t.settlement_id || null,
         transfer_number: 'REV-' + String(t.id).slice(0, 8) + '-' + Date.now().toString(36) });
       const r0 = Array.isArray(r) ? r[0] : r; if (r0) (window.allTransfers = window.allTransfers || []).push(r0);
       if (t.type === 'comm_box') {   /* العمولة رجعت دين على الإدارة */
@@ -4774,7 +4793,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
      كلّ حركة إلها فئة (مبيع · مرتجع · عمولة قبضها من الصندوق · سحب للإدارة · …) ⇐ بطاقة معادلة: افتتاح + دخل − خرج = إقفال.
      الفترة = الشهر الميلادي: الافتتاح = الرصيد الجاري آخر الشهر الماضي (محسوب — بلا كتابة بالقاعدة) · المعلّق بينتقل للشهر الجاي.
      الحركة المعكوسة وعكسها = «تصحيح» مخفي افتراضياً (كان «دخل 824 · طلع 840» منفوخين) · البيان من النوع مو من الملاحظة الخام. */
-  const STMT_TN = { wd: '📤 سحب للإدارة', drawing: '👤 مسحوبات شخصية', comm: '💜 عمولة قبضها الموظّف من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', fix: '↩️ تصحيح', other: '± حركة' };
+  const STMT_TN = { wd: '📤 سحب للإدارة', back: '📥 رجّعته الإدارة للصندوق', drawing: '👤 مسحوبات شخصية', comm: '💜 عمولة قبضها الموظّف من الصندوق', collection: '💵 تحصيل دين', expense: '🧾 مصروف', fix: '↩️ تصحيح', other: '± حركة' };
   const cleanNote = (n) => String(n || '').replace(/\(?\b[AB]\d{3,4}\b\)?/g, '').replace(/المالك\s*:?/g, '').replace(/⟲\s*معكوس/g, '').replace(/\bCASH-[\w-]+/g, '').replace(/«[^»]*»/g, '').replace(/\s*[·—-]\s*(?=[·—]|$)/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 60);
   const invShort = (n) => { n = String(n || ''); const h = n.lastIndexOf('#'); return h >= 0 ? n.slice(h).replace(/-[A-Z0-9]{6,}$/, '') : n; };
   function statementCore(D) {
@@ -4807,15 +4826,19 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     const revd = {}; trans.forEach((t) => { const o = t.status !== 'cancelled' && revOf(t); if (o) revd[o] = String(t.id); });
     const revBy = (t) => { const id = String(t.id); if (revd[id]) return revd[id]; const k = Object.keys(revd).find((x) => x.length >= 8 && x.length < id.length && id.startsWith(x)); return k ? revd[k] : ''; };
     const isFix = (t) => t.type === 'reversal' || !!t.reversed_of || !!revBy(t);
+    /* (seq 3126 «لسّا بيطلع عنده إنّا ساحبين منه، لازم تكتب إنه رجعتها») سحبة رجعت مصاريها فعلاً مو «تصحيح»: عكس بـmethod='cash_back'
+       ⇒ السحبة بتضلّ ظاهرة بتاريخها ومكتوب عليها إيمتى رجعت، والترجيع سطر «داخل» لحاله. الرصيد نفسه (نفس المبلغين) */
+    const isBack = (t) => t.type === 'reversal' && t.method === 'cash_back' && t.status !== 'cancelled';
+    const backAt = {}; trans.filter(isBack).forEach((t) => { backAt[revOf(t)] = String(t.created_at || t.transfer_date || ''); });
     const CAT = { remit: 'wd', drawing: 'drawing', comm_box: 'comm', kasr: 'other', emp_debt: 'other', collection: 'collection', expense: 'expense', reversal: 'fix' };
     const TN = STMT_TN;
     trans.filter((t) => t.status !== 'cancelled').forEach((t) => {
       const eff = window.GMTCash ? GMTCash.effect(t, byId) : -(Number(t.amount) || 0);
       if (!eff) return;
       const k = window.GMTCash ? GMTCash.kindOf(t) : t.type;
-      const base = CAT[k] || 'other', cat = isFix(t) ? 'fix' : base;
+      const back = isBack(t), was = backAt[String(t.id)] || '', base = back ? 'back' : CAT[k] || 'other', cat = back || was ? base : isFix(t) ? 'fix' : base;
       const st = t.settlement_id != null ? ' — GMT-S-' + String(t.settlement_id).padStart(5, '0') : '';
-      const row = { id: 't' + t.id, src: 'tr', base, k, pair: base === 'fix' ? revOf(t) : revBy(t), sent: t.kind === 'pos_sent', status: t.status || '', method: t.method || '', by: t.sent_by || '', no: t.settlement_id != null ? 'GMT-S-' + String(t.settlement_id).padStart(5, '0') : '', at: String(t.created_at || t.transfer_date || ''), cat, t: TN[cat] + (cat === 'other' ? ' (' + k + ')' : '') + (t.status === 'pending' && t.kind === 'pos_sent' ? ' (بالطريق)' : '') + st + (t.method ? ' · ' + t.method : ''), note: cleanNote(t.note), eff: r2(eff) };
+      const row = { id: 't' + t.id, src: 'tr', base, k, pair: base === 'fix' ? revOf(t) : revBy(t), sent: t.kind === 'pos_sent', status: t.status || '', back: was, method: back ? '' : t.method || '', by: t.sent_by || '', no: t.settlement_id != null ? 'GMT-S-' + String(t.settlement_id).padStart(5, '0') : '', at: String(t.created_at || t.transfer_date || ''), cat, t: TN[cat] + (cat === 'other' ? ' (' + k + ')' : '') + (t.status === 'pending' && t.kind === 'pos_sent' ? ' (بالطريق)' : '') + st + (t.method ? ' · ' + t.method : ''), note: cleanNote(t.note), eff: r2(eff) };
       B.push(row);
       if (t.status === 'pending' && t.kind === 'pos_sent') pend.push({ at: row.at, t: '🚚 ' + row.t, v: row.eff });
     });
@@ -4936,8 +4959,8 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (box > 0.004) L.push(why(self ? 'كاش الإدارة الموجود معك بالصندوق' : 'كاش الإدارة الموجود بصندوق النقطة', box, false, ' data-cash-bal'));
     else if (box < -0.004) L.push(why(self || paper ? 'الإدارة سحبت من الصندوق أكتر من اللي كان فيه' : 'سحبت من صندوق النقطة أكتر من اللي كان فيه', box, true, ' data-cash-bal'));
     else L.push('<div style="display:flex;gap:8px;padding:7px 2px;font-size:12.5px;font-weight:800;color:#334155;"><span style="flex:1;text-align:right;">الصندوق</span><b data-cash-bal dir="ltr">' + F(0) + '</b></div>');
-    if (owed > 0.004) L.push(why(self ? 'عمولتك اللي لسّا ما قبضتها' : 'عمولة الموظّف اللي لسّا ما قبضها', owed, true, ' data-cash-owed'));
-    else if (owed < -0.004) L.push(why(self ? 'عمولة قبضتها ورجعت بيعتها' : 'عمولة قبضها الموظّف ورجعت بيعتها', owed, false, ' data-cash-owed'));
+    if (owed > 0.004) L.push(why(self ? 'ربحك (العمولة) اللي لسّا ما قبضته' : 'عمولة الموظّف اللي لسّا ما قبضها', owed, true, ' data-cash-owed'));
+    else if (owed < -0.004) L.push(why(self ? 'ربح قبضته ورجعت بيعته' : 'عمولة قبضها الموظّف ورجعت بيعتها', owed, false, ' data-cash-owed'));
     return `<div data-cash-hero style="background:${bg};border:2px solid ${c}33;border-radius:18px;padding:12px 14px;text-align:center;">
         ${extra || ''}<div style="font-size:16px;font-weight:900;color:${c};">${t}</div>
         <div data-hero-net style="font-size:36px;font-weight:900;line-height:1.3;color:${c};" dir="ltr">${F(Math.abs(net))}</div>
@@ -4946,7 +4969,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
       </div>`;
   }
   /* كان ⇐ [داخل | طالع] ⇐ صار. كلّ فئة بتنحسب بجهتها من نفس صفوف الفترة، فمجموع الأسطر = رقم المربّع بالزبط */
-  const FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
+  const FLOW_L = { sale: 'مبيعات', collection: 'تحصيل شحن وديون', back: 'رجّعت الإدارة', refund: 'مرتجعات', comm: 'عمولة من الصندوق', wd: 'للإدارة', expense: 'مصاريف', drawing: 'سحب المالك الشخصي', other: 'فروقات' };
   function flowUI(M, self, F, fil, A, isNow, per) {
     const side = (inn) => { const g = {}; M.B.forEach((x) => { if (x.cat === 'fix' || (inn ? x.eff <= 0 : x.eff >= 0)) return; const c = g[x.cat] = g[x.cat] || { n: 0, v: 0, w: 0 }; c.n++; c.v = r2(c.v + Math.abs(x.eff)); if (x.sent && x.status === 'pending') c.w = r2(c.w + Math.abs(x.eff)); });
       const c = inn ? IN_C : OUT_C, sum = inn ? M.inSum : M.outSum;
@@ -5005,7 +5028,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
         <div style="display:flex;justify-content:space-between;gap:8px;font-weight:900;margin-bottom:6px;"><span style="font-size:14px;">شو تحصّل وشو لسّا</span><small style="color:${MUT};font-weight:800;">مبيعات ${per || 'كلّ الفترات'} <b dir="ltr">${F(S.tot)}</b></small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${box('محصّل', S.got, S.n - S.remN, IN_C, IN_BG)}${box('غير محصّل', S.rem, S.remN, S.rem > 0.004 ? W : MUT, S.rem > 0.004 ? '#fffbeb' : '#f8fafc')}</div>
         <div role="img" aria-label="تحصّل ${pct}%" style="height:8px;border-radius:99px;background:${S.rem > 0.004 ? '#fde68a' : '#e2e8f0'};margin:8px 0;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${IN_C};"></div></div>
-        ${open.length ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;color:${W};padding:2px 0;"><span>لسّا عند الزباين (كلّ الفترات)</span><b dir="ltr">${F(all)}</b></div>${open.slice(0, 40).map((x) => `<div data-collect-row style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eef2f7;padding:7px 0;"><span style="min-width:0;overflow-wrap:anywhere;font-size:12.5px;font-weight:800;">${esc(x.name || 'زبون')} — فاتورة <span dir="ltr">${esc(x.no)}</span><small style="display:block;color:${MUT};font-weight:700;">${x.ship ? 'شحن، بينقبض عند التسليم' : 'دين على الزبون'} · ${age(x)}${x.got > 0.004 ? ' · دفع منها <span dir="ltr">' + F(x.got) + '</span>' : ''}${wait[x.id] ? ' · ' + (me ? 'عمولتك عليها' : 'عمولتها') + ' <span dir="ltr">' + F(wait[x.id]) + '</span> بتنفتح لمّا تتحصّل' : ''}</small></span><b dir="ltr" style="color:${W};font-size:14px;">${F(x.rem)}</b></div>`).join('')}${open.length > 40 ? `<small style="color:${MUT};">و${open.length - 40} فاتورة تانية</small>` : ''}` : `<div style="font-size:12.5px;font-weight:800;color:${IN_C};text-align:center;">كلّ الفواتير مقبوضة — ما في شي عند الزباين</div>`}
+        ${open.length ? `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:900;color:${W};padding:2px 0;"><span>لسّا عند الزباين (كلّ الفترات)</span><b dir="ltr">${F(all)}</b></div>${open.slice(0, 40).map((x) => `<div data-collect-row style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eef2f7;padding:7px 0;"><span style="min-width:0;overflow-wrap:anywhere;font-size:12.5px;font-weight:800;">${esc(x.name || 'زبون')} — فاتورة <span dir="ltr">${esc(x.no)}</span><small style="display:block;color:${MUT};font-weight:700;">${x.ship ? 'شحن، بينقبض عند التسليم' : 'دين على الزبون'} · ${age(x)}${x.got > 0.004 ? ' · دفع منها <span dir="ltr">' + F(x.got) + '</span>' : ''}${wait[x.id] ? ' · ' + (me ? 'ربحك عليها' : 'عمولتها') + ' <span dir="ltr">' + F(wait[x.id]) + '</span> بتنفتح لمّا تتحصّل' : ''}</small></span><b dir="ltr" style="color:${W};font-size:14px;">${F(x.rem)}</b></div>`).join('')}${open.length > 40 ? `<small style="color:${MUT};">و${open.length - 40} فاتورة تانية</small>` : ''}` : `<div style="font-size:12.5px;font-weight:800;color:${IN_C};text-align:center;">كلّ الفواتير مقبوضة — ما في شي عند الزباين</div>`}
       </div>`;
   }
   const perWord = (k) => k === 'ALL' ? '' : k.startsWith('W:') ? 'الأسبوع' : k.startsWith('D:') ? 'اليوم' : 'الشهر';
@@ -5018,9 +5041,10 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (cat === 'refund') return 'amber';
     if (cat === 'comm') return out === !!self ? 'green' : 'red';
     if (cat === 'wd') return self ? (out ? 'violet' : 'green') : (out ? 'green' : 'red');
+    if (cat === 'back') return self ? 'green' : 'red';
     if (cat === 'drawing') return self ? 'violet' : (out ? 'green' : 'red');
     return out ? 'red' : 'green'; };
-  const toneLegend = (cats, self) => { const T = self ? { blue: 'مبيع وتحصيل', green: 'عمولتك', violet: 'راحت للإدارة', amber: 'مرتجع', red: 'مصروف' } : { blue: 'مبيع وتحصيل', green: 'وصل لإلك', red: 'عمولة الموظّف ومصاريف', amber: 'مرتجع' };
+  const toneLegend = (cats, self) => { const T = self ? { blue: 'مبيع وتحصيل', green: 'ربحك', violet: 'راحت للإدارة', amber: 'مرتجع', red: 'مصروف' } : { blue: 'مبيع وتحصيل', green: 'وصل لإلك', red: 'عمولة الموظّف ومصاريف', amber: 'مرتجع' };
     return `<div data-cash-legend style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:11.5px;font-weight:800;color:#334155;">${Object.keys(T).filter((k) => cats.has(k)).map((k) => `<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:10px;height:10px;border-radius:50%;background:${TONE[k][0]};"></i>${T[k]}</span>`).join('')}</div>`; };
   const dirDot = (x, tone) => { const off = x.cat === 'void', gray = off || x.cat === 'fix', inn = x.eff > 0; return `<span style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:${tone ? tone[1] : gray ? '#f1f5f9' : inn ? IN_BG : OUT_BG};">${off ? '<b style="color:#64748b">✕</b>' : arw(inn, 18, tone ? tone[0] : gray ? '#64748b' : '')}</span>`; };
   const dayName = (dd) => { const t = new Date(dd + 'T12:00:00Z'); return (dd === damDay(Date.now()) ? 'اليوم · ' : '') + (isNaN(t) ? esc(dd) : t.toLocaleDateString('ar-SY-u-nu-latn', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })); };
@@ -5065,7 +5089,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
         ${collectUI(R, M, mode, F, per)}
         ${isNow ? '' : `<div data-stmt-pnet style="${card}background:#f8fafc;text-align:center;font-weight:900;">آخر ${per}: ${pnT} <span dir="ltr">${F(pn)}</span></div>`}
         <div data-stmt-comm style="${card}">
-          <div style="${head}">${self ? 'عمولتي' : 'عمولة الموظّف'}</div>
+          <div style="${head}">${self ? 'ربحي (العمولة)' : 'عمولة الموظّف'}</div>
           ${/* (POS-F41 · seq 2513) المقبوض أخضر والناطر سحب بنفسجي — مربّعين */ ''}<div data-stmt-commsq style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px;">${[['wait', M.cclose < -0.004 ? (self ? 'عليك (بيعة رجعت)' : 'عليه (بيعة رجعت)') : isNow ? 'ناطرة سحب' : 'كانت ناطرة سحب', M.cclose, '#6d28d9', '#f5f3ff', '#7c3aed'], ['got', (self ? 'قبضت' : 'قبض') + ' بهالفترة', M.cout, '#047857', '#ecfdf5', '#6ee7b7']].map((x) => `<div data-sq="${x[0]}" style="border:2px solid ${x[5]};background:${x[4]};color:${x[3]};border-radius:12px;padding:8px 10px;"><div style="font-size:12px;font-weight:800;">${x[1]}</div><b dir="ltr" style="display:block;text-align:right;font-size:18px;">${F(x[2])}</b></div>`).join('')}</div>
           ${line('باقي من قبل', owedW(M.copen), 'color:#475569;')}${line(`<span>${arw(true, 14)} ${self ? 'استحقّيت' : 'استحقّ'}</span>`, b(F(M.cin), IN_C))}${line(`<span>${arw(false, 14)} ${self ? 'قبضت' : 'قبض'}</span>`, b(F(M.cout), M.cout > 0.004 ? OUT_C : MUT))}
           ${line('باقي ' + (self ? 'لك' : 'له'), owedW(M.cclose), 'border-top:2px dashed #cbd5e1;font-size:15px;font-weight:900;')}
@@ -5139,11 +5163,12 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
     if (x.cat === 'sale') return (self ? 'بعت' : 'باع') + ' — فاتورة ' + no + nm;
     if (x.cat === 'refund') return (self ? 'رجّعت لزبون' : 'رجّع لزبون') + ' — ' + no + nm;
     if (x.cat === 'fix') return x.base === 'fix' ? (x.loose ? 'تصحيح حركة من فترة سابقة' : 'تصحيح — رجع مبلغ حركة غلط') : 'حركة غلط انعكست';
-    if (x.cat === 'wd') return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق';
-    if (x.cat === 'comm') return self ? 'أخدت عمولتك من الصندوق' : 'أخد عمولته من الصندوق';
-    if (x.cat === 'collection') return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر شحن' : 'قبض دين من زبون';
+    if (x.cat === 'wd') return x.sent ? (self ? 'بعتّ للإدارة' : 'بعت للإدارة') + (x.status === 'pending' ? ' — بالطريق' : ' — وصلت') : 'الإدارة سحبت من الصندوق' + (x.back ? ' — ورجّعتها ' + dm(damDay(x.back)) : '');
+    if (x.cat === 'back') return self ? 'الإدارة رجّعت المصاري لصندوقك' : 'رجّعت المصاري لصندوق النقطة';
+    if (x.cat === 'comm') return self ? 'أخدت ربحك من الصندوق' : 'أخد عمولته من الصندوق';
+    if (x.cat === 'collection') return /تحصيل شحن/.test(x.note || '') ? 'تحصّل ثمن أوردر شحن' : /^بيع بطاقة هدية/.test(x.note || '') ? 'بيع بطاقة هدية' : 'قبض دين من زبون';
     if (x.cat === 'expense') return x.eff < 0 ? 'مصروف من الصندوق' : 'رجع مصروف للصندوق';
-    if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)';
+    if (x.cat === 'drawing') return 'المالك سحب لحاله (شخصي)' + (x.back ? ' — ورجّعها ' + dm(damDay(x.back)) : '');
     if (/^فرق افتتاحي/.test(x.note || '')) return 'فرق افتتاحي — جرد بداية السنة';   /* (ACC-F21) */
     return x.k === 'kasr' ? 'فرق صغير بالصندوق (كسر)' : x.k === 'emp_debt' ? 'من جيب الموظّف' : 'حركة تانية';
   }
@@ -5266,7 +5291,7 @@ var _gmtM_SH_D04o_2 = GMTModal.open({ bare: true, dismissible: false, id: 'st-dl
   function boardData(keys) {
     const ym = today10().slice(0, 7), brs = window.branches || [], mgK = String((window.GMTBranch && GMTBranch.findMgmt ? GMTBranch.findMgmt(brs) || {} : {}).key || 'haleb'), days =   /* (قرار المالك ق١٠) حلب = صندوق الإدارة ⇒ كاشها عندك أصلاً، ما بينجمع مع «إلك عند الفروع» */ (x) => Math.floor((Date.now() - new Date(x)) / 864e5);
     const L = (keys || []).map((k) => { const A = acctOf(k), R = A.R, M = statementMonth(R, ym), open = (R.sales || []).filter((x) => x.rem > 0.004);
-      return { k, name: (brs.find((x) => x.key_name === k) || {}).display_name || k, mg: k === mgK, A, R, mine: A.mine, his: A.his, got: M.cats.wd ? r2(-M.cats.wd.sum) : 0, way: r2(R.inTransit), wait: r2(open.reduce((t, x) => t + x.rem, 0)), open }; })
+      return { k, name: (brs.find((x) => x.key_name === k) || {}).display_name || k, mg: k === mgK, A, R, mine: A.mine, his: A.his, got: r2(-((M.cats.wd || {}).sum || 0) - ((M.cats.back || {}).sum || 0)), way: r2(R.inTransit), wait: r2(open.reduce((t, x) => t + x.rem, 0)), open }; })
       .filter((x) => x.R.B.length || x.R.C.length || x.open.length);
     const F = (v) => '<b dir="ltr">' + money(v) + '</b>', gaps = [];
     L.forEach((x) => { const n = '<b>' + esc(x.name) + '</b>', add = (t, bad) => gaps.push({ k: x.k, t: n + ': ' + t, bad: !!bad });
@@ -7726,12 +7751,39 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     try {
       var _dv = localStorage.getItem('gmt_device_fp') || localStorage.getItem('gmt_device_id') || null;
       var _ua = navigator.userAgent || '', _kind = /iphone|ipad/i.test(_ua) ? 'iOS' : /android/i.test(_ua) ? 'Android' : /windows/i.test(_ua) ? 'Windows' : /mac os/i.test(_ua) ? 'Mac' : 'جهاز';
-      row.meta = Object.assign({ device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
+      row.meta = Object.assign({ cid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), device: _dv ? String(_dv).slice(0, 40) : null, device_kind: _kind }, row.meta || {});
     } catch (_) {}
     return row;
   }
   /* (سجلّ الأخطاء «نفس عملية الكتابة تكرّرت» · gmt_audit) كلّ حقل كان طلب لحاله بنفس اللحظة ⇒ السطور اللي بتجي سوا بتروح بطلب واحد.
      القاعدة رفضت الدفعة (400) ⇒ ما انكتب منها شي ⇒ كلّ سطر لحاله حتى سطر غلط ما يضيّع الباقي · انقطاع/5xx ⇒ ما منعيد (ممكن تكون انكتبت) */
+  /* (POS-F62 · seq 3149) انقطع النت والسطر بالطريق ⇐ كان يضيع. هلّق بينحفظ عالجهاز وبيرجع ينبعت؛ وقبل الإعادة منسأل القاعدة برقمه (meta.cid) ⇒ ما بينكتب مرّتين */
+  const QK = 'gmt_audit_q';
+  const qGet = () => { try { const q = JSON.parse(localStorage.getItem(QK) || '[]'); return Array.isArray(q) ? q : []; } catch (_) { return []; } };
+  const qSet = (q) => { try { if (q.length) localStorage.setItem(QK, JSON.stringify(q.slice(-200))); else localStorage.removeItem(QK); } catch (_) {} };
+  function keep(rows) { rows = rows.filter((r) => r && r.meta && r.meta.cid); if (rows.length) qSet(qGet().concat(rows)); }
+  let flushing = false;
+  async function flush() {
+    if (flushing || navigator.onLine === false || !qGet().length) return;
+    const { url, key } = creds(); if (!url || !key) return;
+    flushing = true;
+    const run = async () => {
+      const h = { apikey: key, Authorization: 'Bearer ' + key };
+      for (const row of qGet()) {
+        const cid = row.meta.cid, drop = () => qSet(qGet().filter((x) => x.meta.cid !== cid));
+        if (Date.now() - new Date(row.at).getTime() > 14 * 864e5) { drop(); continue; }
+        const g = await fetch(url + '/rest/v1/gmt_audit?select=id&limit=1&meta->>cid=eq.' + encodeURIComponent(cid), { headers: h });
+        if (!g.ok) return;
+        if ((await g.json()).length) { drop(); continue; }
+        const r = await fetch(url + '/rest/v1/gmt_audit', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }, h), body: JSON.stringify(row) });
+        if (r.ok || r.status === 400) drop(); else return;
+      }
+    };
+    try { if (navigator.locks && navigator.locks.request) await navigator.locks.request(QK, { ifAvailable: true }, (l) => l ? run() : null); else await run(); }
+    catch (_) {} finally { flushing = false; }
+  }
+  global.addEventListener('online', () => setTimeout(flush, 3000));
+  setTimeout(flush, 12000);
   let batch = null;
   function log(e) {
     let row; try { row = rowOf(e); } catch (err) { return Promise.reject(err); }
@@ -7768,8 +7820,9 @@ var _gmtM_SH_D04o_4 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
               (/does not exist|schema cache/i.test(d) ? 'السبب المرجّح: جدول gmt_audit غير منشأ — شغّل ملف SQL ‏1️⃣7️⃣.' : ''));
         return false;
       }
+      if (qGet().length) setTimeout(flush, 1500);
       return true;
-    } catch (err) { console.error('[GMTAudit]', err); return false; }
+    } catch (err) { console.error('[GMTAudit]', err); keep([].concat(row)); return false; }
   }
 
   /* البوّابة: كلمة سر + سبب إجباري + تسجيل */

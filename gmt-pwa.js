@@ -546,7 +546,7 @@
      (يطلب تحديث العامل ثمّ يعيد التحميل) — حتى لو لم يُطلق المتصفّح «updatefound» (نافذة تطبيقٍ مفتوحة أيّاماً على الكمبيوتر). */
   var baseVer = null;
   function readVer() {
-    return fetch('sw.js?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
+    return (window.__gmtRealFetch || fetch)('sw.js?vc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (t) { var m = /const VERSION\s*=\s*'([^']+)'/.exec(t || ''); return m ? m[1] : null; }).catch(function () { return null; });
   }
   function hardUpdate() {
@@ -588,7 +588,7 @@ if (!window.GMTCine && !document.querySelector('script[src^="gmt-cine.js"]')) (f
 /* (PRT-F95 · المالك ٢٦ ك١ «كلّ الأدوات طباعة … لازم تشتغل بدون انترنت») محرّك الطابعة بيتحمّل كسول عند أوّل ضغطة ⇒ بعد كلّ تحديث وبلا نت ما كان يتحمّل.
    ⇒ بعد ما الصفحة تهدا منجيب ملفّاته لمخزن الجهاز، واحد ورا التاني، ومرّة وحدة لكلّ نسخة. */
 (function () {
-  var L = ['gmt-modal.js?v=20261215b1565', 'gmt-print.js?v=20261215b2114', 'gmt-print-ui.js?v=20261215b2114', 'gmt-phomemo.js?v=20261215b2114', 'gmt-print-queue.js?v=20261215b2114', 'gmt-print-tpl.js?v=20261215b2114', 'gmt-print-groups.js?v=20261215b2114', 'lib/JsBarcode.all.min.js?v=20261003'], K = 'gmt_print_warm', sig = L.join();
+  var L = ['gmt-modal.js?v=20261215b1565', 'gmt-print.js?v=20261215b2607', 'gmt-print-ui.js?v=20261215b2607', 'gmt-phomemo.js?v=20261215b2607', 'gmt-print-queue.js?v=20261215b2114', 'gmt-print-tpl.js?v=20261215b2349', 'gmt-print-groups.js?v=20261215b2607', 'lib/JsBarcode.all.min.js?v=20261003'], K = 'gmt_print_warm', sig = L.join();
   if (!/\/(labels|inventory|pos|purchase|orders)(\.html)?$/.test(location.pathname) || /\/old\//.test(location.pathname)) return;
   async function warm() {
     try {

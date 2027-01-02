@@ -281,6 +281,8 @@
         var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
         if (WRITE.test(method) && /\/rest\/v1\//.test(url) && !/\/gmt_audit/.test(url)) {
           info = classify(url, method, init);
+          /* (SH-Y02) السبب اللي انكتب بيوصل للسجلّ: من حقل السبب بالسطر، وللحذف من سبب الصفحة نفسه اللي بيروح للسلّة */
+          if (info) { try { var bd = Array.isArray(info.body) ? info.body[0] : info.body; info.why = (bd && (bd.void_reason || bd.cancel_reason || bd.zeroed_reason)) || (method === 'DELETE' ? global.__gmtTrashReason : '') || null; } catch (_) {} }
           var bf = beforeFns[info.table] || (global.GMT_OPLOG_BEFORE && global.GMT_OPLOG_BEFORE[info.table]);
           if (info && info.id && bf) { try { before = bf(info.id); } catch (_) { before = null; } }
         }
@@ -315,7 +317,7 @@
               enqueue(rowOf({
                 action: special || act, entity: info.table, entityId: info.id || (Array.isArray(info.body) ? '' : (info.body && info.body.id)) || '',
                 entityName: s.name || label, field: s.fields.join('، ') + (s.more > 0 ? ' +' + s.more : ''),
-                oldValue: s.ov, newValue: s.nv, meta: { verb: info.verb[1], label: label, n: Array.isArray(info.body) ? info.body.length : 1 }
+                oldValue: s.ov, newValue: s.nv, reason: info.why ? trunc(String(info.why), 200) : null, meta: { verb: info.verb[1], label: label, n: Array.isArray(info.body) ? info.body.length : 1 }
               }));
             }
           };

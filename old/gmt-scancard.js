@@ -478,6 +478,25 @@ return [2, L.map(function (w) { var off = /cancel|void|ملغ/i.test(w.status ||
 });
 });
 } },
+unit: { n: 'سجلّ القطع', when: function (x) { return /^(R-\d{5,}|U-\d{6,})$/i.test(x.code); }, find: function (x) {
+return __awaiter(this, void 0, void 0, function () {
+var U, r, c;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, lib('GMTUnits', 'gmt-units.js')];
+case 1:
+U = _a.sent();
+return [4, U.rpc('track', { q: x.code.toUpperCase() })];
+case 2:
+r = _a.sent(), c = x.code.toUpperCase();
+return [2, ((r && r.units) || []).filter(function (u) { return u.code === c || u.ref === c; }).map(function (u) {
+return { t: u.kind === 'repair' ? 'جهاز صيانة' : 'جهاز من بضاعتنا', title: u.title || c, sub: [u.ref || u.code, u.serial, u.who].filter(Boolean).join(' · '), tag: tag(U.st(u, u.state), u.kind === 'repair' && u.state === 'ready' || undefined),
+acts: ['<button type="button" style="' + RED + '" data-sc-unit="' + esc(c) + '">تاريخ الجهاز</button>'].concat(u.kind === 'repair' && can('orders.html') ? [a('طلبات الصيانة', 'orders.html?repairs=1')] : []) };
+})];
+}
+});
+});
+} },
 custody: { n: 'الودائع', when: function (x) { return /^CUS-\d{1,8}$/i.test(x.code); }, find: function (x) {
 return __awaiter(this, void 0, void 0, function () {
 return __generator(this, function (_a) {
@@ -489,7 +508,7 @@ case 1: return [2, (_a.sent()).map(function (c) { var ok = own(c.branch_key); re
 });
 } }
 };
-var ORDER = { 'orders.html': ['order', 'transfer'], 'purchase.html': ['parcel', 'purchase', 'cargo'], 'مستودع.html': ['purchase', 'transfer', 'parcel'], 'guarantee.html': ['warranty', 'serial'], 'guarantee_admin.html': ['warranty', 'serial'] }, BASE = ['sale', 'product', 'serial', 'order', 'transfer', 'parcel', 'purchase', 'cargo', 'warranty', 'custody'];
+var ORDER = { 'orders.html': ['order', 'transfer'], 'purchase.html': ['parcel', 'purchase', 'cargo'], 'مستودع.html': ['purchase', 'transfer', 'parcel'], 'guarantee.html': ['warranty', 'serial'], 'guarantee_admin.html': ['warranty', 'serial'] }, BASE = ['sale', 'product', 'serial', 'order', 'transfer', 'parcel', 'purchase', 'cargo', 'warranty', 'custody', 'unit'];
 function parse(code) {
 var x = { code: code, alts: [code], serial: code, pid: '', wid: '', sale: '', order: '' }, m;
 if (/^https?:\/\//i.test(code)) {
@@ -562,12 +581,17 @@ return;
 }
 if ((b = t('data-sc-rel'))) {
 var ri = b.getAttribute('data-sc-rel');
-later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2025').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
+later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2747').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
 return;
 }
 if ((b = t('data-sc-find'))) {
 var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') };
 later(function () { lib('GMTScan', "old/gmt-scan.js").then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); });
+return;
+}
+if (t('data-sc-unit')) {
+var uc = t('data-sc-unit').getAttribute('data-sc-unit');
+later(function () { lib('GMTUnits', 'gmt-units.js').then(function (U) { return U.open(uc); }).catch(function (er) { tell(er.message || 'ما انفتح التاريخ'); }); });
 return;
 }
 if (t('data-sc-talk')) {

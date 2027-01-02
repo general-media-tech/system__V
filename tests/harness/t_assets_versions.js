@@ -12,11 +12,14 @@ let bad = 0; const ok = (c, m) => { console.log((c ? '✅ ' : '❌ ') + m); if (
 const vers = {};
 for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && !SKIP.has(f))) {
   const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  for (const m of s.matchAll(/src="(gmt-[a-z0-9-]+\.js)\?v=([0-9a-z]+)"/g)) (vers[m[1]] = vers[m[1]] || new Set()).add(m[2]);
+  for (const m of s.matchAll(/src="((?:lite\/)?gmt-[a-z0-9-]+\.js)\?v=([0-9a-z]+)"/g)) (vers[m[1]] = vers[m[1]] || new Set()).add(m[2]);
 }
 const multi = Object.entries(vers).filter(([, v]) => v.size > 1).map(([k, v]) => k + ': ' + [...v].join('/'));
 ok(!multi.length, 'رقم ?v= واحد لكل ملفّ ← ' + (multi.join(' · ') || 'موحّد'));
-for (const p of PAGES) ok(/src="gmt-core\.js\?v=/.test(fs.readFileSync(path.join(ROOT, p), 'utf8')), 'gmt-core.js محمّل في ' + p);
+for (const p of PAGES) ok(/src="(?:lite\/)?gmt-core\.js\?v=/.test(fs.readFileSync(path.join(ROOT, p), 'utf8')), 'gmt-core.js محمّل في ' + p);
+
+/* (STO-Y21) النسخ الخفيفة بـlite/ لازم تكون من نفس الأصل — وإلا المتجر بيشتغل على كود قديم */
+{ const r = require('child_process').spawnSync('node', ['tools/make_lite.js', '--check'], { cwd: ROOT, encoding: 'utf8' }); ok(r.status === 0, 'النسخ الخفيفة مطابقة لأصلها ' + (r.status ? '⇐ شغّل: node tools/make_lite.js\n' + r.stdout : '')); }
 
 (async () => {
   await H.seed();

@@ -9,22 +9,23 @@
 <link rel="stylesheet" href="gmt-ui.css?v=20261010b">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+<script src="gmt-core.js?v=20261215b2998"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
 <script src="gmt-auth.js?v=20261215b2091"></script>
-<script src="gmt-tools.js?v=20261215b2086"></script>
+<script src="gmt-tools.js?v=20261215b2528"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2114"></script>
-<script src="gmt-ask.js?v=20261215b2021"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
-<script src="gmt-oplog.js?v=20261215b2114"></script>
-<script src="gmt-serial.js?v=20261215b878"></script>
-<script src="gmt-scan.js?v=20261215b2141"></script>
+<script src="gmt-account.js?v=20261215b2789"></script>
+<script src="gmt-ask.js?v=20261215b2469"></script><script src="gmt-undo.js?v=20261220a2" defer></script>
+<script src="gmt-oplog.js?v=20261215b2469"></script>
+<script src="gmt-serial.js?v=20261215b2647"></script>
+<script src="gmt-scan.js?v=20261215b2747"></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script>
-<script src="gmt-serial-entry.js?v=20261215b833"></script>
+<script src="gmt-serial-entry.js?v=20261215b2747"></script>
 <script src="gmt-serial-receive.js?v=20261215b785"></script>
-<script src="gmt-serial-stock.js?v=20261215b2114"></script><!-- (INV-F40c/F41a) أجهزة بلا أرقام · النواقص · كلفة القطعة -->
-<script src="gmt-icons.js?v=20261125b23" defer></script>
+<script src="gmt-serial-stock.js?v=20261215b2747"></script><!-- (INV-F40c/F41a) أجهزة بلا أرقام · النواقص · كلفة القطعة -->
+<script src="gmt-units.js?v=20261215b2537"></script><!-- (SH-Y01) سجلّ القطع اللي ما بينمسح -->
+<script src="gmt-icons.js?v=20261215b2368" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <!-- ══ TASK-B0538 · المالك seq B1038 §٩: «لكل جهاز سجل تسلسلي مستقل … ويجب أن نستطيع البحث عن أي جهاز باستخدام رقمه والوصول إلى تاريخه الكامل».
      ابحث بـ IMEI/الرقم التسلسلي (كتابة · لصق · ماسح · كاميرا) ⇒ سجلّ الجهاز (gmt_serials: المنتج · الحالة · الفاتورة · الزبون · الفرع · التاريخ)
@@ -48,7 +49,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
 <body>
 <div class="wrap">
   <div class="top"><a class="btn" href="home.html">→ الرئيسيّة</a><h1>🔎 سجلّ الأجهزة</h1></div>
-  <div class="tabs" role="tablist"><button class="btn on" data-tab="find" role="tab">🔎 بحث برقم</button><button class="btn" data-tab="need" role="tab">🔢 أجهزة بلا أرقام</button><button class="btn" data-tab="miss" role="tab">🧩 ناقصها شي</button></div>
+  <div class="tabs" role="tablist"><button class="btn on" data-tab="find" role="tab">🔎 بحث برقم</button><button class="btn" data-tab="need" role="tab">🔢 أجهزة بلا أرقام</button><button class="btn" data-tab="miss" role="tab">🧩 ناقصها شي</button><button class="btn" data-tab="units" role="tab">سجلّ القطع</button></div>
   <div id="pane" hidden></div>
   <div id="find">
   <p style="color:var(--mu);font-size:12.5px;margin:0">ابحث عن أيّ جهاز برقمه (IMEI أو الرقم التسلسلي): لمن بِيع · بأيّ فاتورة · من أيّ فرع · كفالته · وتاريخه كاملاً. ومسح باركود المنتج (تبعنا أو تبع الشركة) بيعرض كلّ قطعه وأرقامها.</p>
@@ -56,6 +57,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   <!-- (WAR-D01g) رقم فاتورة البيع للمطابقة الاختيارية مع هوية الجهاز. -->
   <div class="sb"><input id="inv" placeholder="رقم فاتورة البيع اللي جايبها الزبون (اختياري — للمطابقة)" autocomplete="off" style="direction:ltr"></div>
   <div id="out"><div class="em">اكتب رقم الجهاز للبحث</div></div>
+  <div id="units"></div>
   </div>
 </div>
 <script>
@@ -87,12 +89,13 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var GS = window.GMTSerialStock, seq = 0, BR = {}, brP = null;   /* أسماء الفروع بدل مفاتيحها */
   function brNames() { return brP || (brP = get(GMT_DB.MAIN, 'inv_columns?select=key_name,display_name').then(function (r) { r.forEach(function (c) { BR[c.key_name] = c.display_name || c.key_name; }); }).catch(function () { brP = null; })); }
   async function search(raw) {
-    raw = String(raw || '').trim(); if (!raw) return; tab('find'); var my = ++seq, devs = [], prods = [];
+    raw = String(raw || '').trim(); if (!raw) return; if (window.GMTUnits && GMTUnits.isCode(raw)) return tab('units', { open: GMTUnits.norm(raw), pending: 1 });   /* (SH-Y01) رقم صيانة أو رقم قطعة ⇒ تاريخها */
+    tab('find'); var my = ++seq, devs = [], prods = [];
     var p = GMTSerial.parse(raw), codes = p.candidates.map(function (c) { return c.code; });
     if (!codes.length) codes = [GMTSerial.norm(raw)];
     var M = GMT_DB.MAIN, W = GMT_DB.WARRANTY;
     var invQ = String(($('inv') && $('inv').value) || '').trim().replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).toUpperCase(); /* (WAR-D01g) */
-    $('out').innerHTML = '<div class="em">جارٍ البحث…</div>';
+    $('out').innerHTML = '<div class="em">جارٍ البحث…</div>'; $('units').innerHTML = '';
     var html = ''; await brNames();
     for (var i = 0; i < codes.length; i++) {
       var code = codes[i], like = encodeURIComponent('*' + code + '*');
@@ -138,8 +141,8 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
         piece += '<div class="card ' + st[1] + '" data-dev="' + esc(s.code) + '"><div class="hd"><span dir="ltr">' + esc(s.code) + '</span> · ' + (s.kind === 'imei' ? 'IMEI' : 'S/N') + ' · ' + esc(st[0]) + '</div><div class="kv">' +
           '📦 <b>' + esc(s.product_name || '—') + '</b>' + (s.product_id ? ' <a href="inventory.html?pid=' + encodeURIComponent(s.product_id) + '&view=mov" target="_blank" rel="noopener">📜</a>' : '') + '<br>' +
           (s.sale_inv_number ? '🧾 فاتورة البيع: <b dir="ltr">' + esc(s.sale_inv_number) + '</b> · ' + dt(s.sold_at) + '<br>' : '') +
-          (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
-          (s.branch_key ? '🏪 ' + esc(BR[s.branch_key] || s.branch_key) + '<br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + (s.purchased_at ? ' · ' + new Date(s.purchased_at).toLocaleDateString('ar-SY') : '') + '<br>' : '') +
+          (s.customer_name || s.customer_phone ? '👤 ' + esc(s.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(s.customer_phone, s.customer_name) : '') + ' <span dir="ltr">' + esc(s.customer_phone || '') + '</span><br>' : '') +
+          (s.branch_key ? '🏪 ' + esc(BR[s.branch_key] || s.branch_key) + '<br>' : '') + (/^رقم الريموت: |· رقم الريموت: /.test(s.notes || '') ? '<span dir="rtl">' + esc(s.notes) + '</span><br>' : '') + (s.purchase_ref ? '🛒 شراء: ' + esc(s.purchase_ref) + (s.purchased_at ? ' · ' + new Date(s.purchased_at).toLocaleDateString('ar-SY') : '') + '<br>' : '') +
           (s.status === 'void' && s.void_reason ? '🚫 سبب الإلغاء: ' + esc(s.void_reason) + '<br>' : '') +
           '</div><div data-dev-x="' + esc(s.id) + '"></div>' + ((s.history || []).length ? '<div class="tl">' + s.history.map(function (h) { return '<div>' + dt(h.at) + ' · ' + esc({ purchase_received: 'وصل من الشراء', sold: 'بِيع', in_stock: 'دخل المخزون', returned: 'أُرجع', transfer: 'نُقل', warranty: '🛡️ كفالة', purchase_received: '📦 وصل من الشراء', purchase_linked: '🧾 انربط بفاتورة شرائه', registered: '🔢 تسجّل رقمه', missing: '🧩 النواقص', cost: '💰 بيانات الشراء', void: '🚫 انلغى الرقم' }[h.ev] || h.ev) + (h.ref ? ' · ' + esc(h.ref) : '') + (h.by ? ' · ' + esc(h.by) : '') + '</div>'; }).join('') + '</div>' : '') + '</div>';
       });
@@ -151,7 +154,7 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
           var claims = CL.filter(function (c) { return String(c.warranty_short_id) === String(w.short_id); }).map(function (c) {
             return '<div>🛠️ ' + dt(c.received_at) + ' · ' + esc(RES[c.resolution] || c.resolution || '—') + (c.replacement_serial ? ' · البديل: <span dir="ltr">' + esc(c.replacement_serial) + '</span>' : '') + (c.delivered_at ? ' · تسلّمه الزبون ' + dt(c.delivered_at) : '') + '</div>';
           }).join('');
-          return '<div style="padding:3px 0">' + link + ' · ' + esc(w.product_name || '') + ' · ' + esc(w.customer_name || '') + ' · ' + esc(status) + ' · حتى ' + esc(w.expiry_date || '—') + (w.invoice_no ? ' · فاتورة ' + esc(w.invoice_no) : '') + (claims ? '<div class="tl">' + claims + '</div>' : '') + '</div>';
+          return '<div style="padding:3px 0">' + link + ' · ' + esc(w.product_name || '') + ' · ' + esc(w.customer_name || '') + (window.GMTCustFile ? GMTCustFile.icon(w.phone_no || w.customer_phone, w.customer_name) : '') + ' · ' + esc(status) + ' · حتى ' + esc(w.expiry_date || '—') + (w.invoice_no ? ' · فاتورة ' + esc(w.invoice_no) : '') + (claims ? '<div class="tl">' + claims + '</div>' : '') + '</div>';
         }).join('') + '</div></div>';
       }
       if (RP.length) piece += RP.map(function (x) {
@@ -163,17 +166,18 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
     if (p.candidates.length > 1) html = '<div class="card o"><div class="kv">القراءة فيها أكثر من رقم — عُرض كلٌّ منها.</div></div>' + html;
     if (my !== seq) return;   /* بحث أحدث بدأ */
     $('out').innerHTML = html;
+    if (window.GMTUnits) GMTUnits.mountHistory($('units'), codes[0]);   /* (SH-Y01) تاريخ القطعة من السجلّ اللي ما بينمسح */
     devs.forEach(function (s) { var x = document.querySelector('[data-dev-x="' + s.id + '"]'); if (x && GS) GS.mountCard(x, s, { onChange: function (d) { if (d.status === 'void' || d.branch_key !== s.__b) search(raw); } }).catch(function (e) { console.warn('[device-card]', e && e.message); }); s.__b = s.branch_key; });
     prods.forEach(function (id) { var x = document.querySelector('[data-prod-card="' + id + '"]'); if (x) GS.mountProduct(x, id).catch(function (e) { x.textContent = 'تعذّر التحميل: ' + e.message; }); });
   }
   /* تبويبات: بحث · أجهزة بلا أرقام (n من m) · ناقصها شي — والرابط بيحفظ التبويب (?tab=need|miss) */
   var cur = 'find';
   function tab(t, o) {
-    if (t !== 'find' && !GS) return; if (t === cur && !(o && o.pending)) return; cur = t;
+    if (t !== 'find' && t !== 'units' && !GS) return; if (t === cur && !(o && o.pending)) return; cur = t;
     [].forEach.call(document.querySelectorAll('[data-tab]'), function (b) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
     $('find').hidden = t !== 'find'; $('pane').hidden = t === 'find';
-    try { history.replaceState(history.state, '', location.pathname + (t === 'find' ? '' : '?tab=' + t)); } catch (_) {}
-    if (t === 'need') GS.mountNeed($('pane'), o || {}); else if (t === 'miss') GS.mountMissing($('pane')); else $('pane').innerHTML = '';
+    try { var wn = new URLSearchParams(location.search).get('wn'); history.replaceState(history.state, '', location.pathname + (t === 'find' ? '' : '?tab=' + t) + (wn ? (t === 'find' ? '?' : '&') + 'wn=' + encodeURIComponent(wn) : '')); } catch (_) {}   /* wn = إرشاد «شو الجديد» */
+    if (t === 'need') GS.mountNeed($('pane'), o || {}); else if (t === 'miss') GS.mountMissing($('pane')); else if (t === 'units') GMTUnits.mount($('pane'), o || {}); else $('pane').innerHTML = '';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]'); if (b) return tab(b.dataset.tab);
@@ -187,15 +191,16 @@ body{margin:0;background:radial-gradient(900px 400px at 100% -10%,#ffe3e6 0,tran
   var params = new URLSearchParams(location.search), qq = params.get('q'), invp = params.get('inv');
   if (invp) $('inv').value = invp; /* (WAR-D01g) */
   if (qq) { $('q').value = qq; search(qq); }
-  else if (/^(need|miss)$/.test(params.get('tab') || '')) tab(params.get('tab'));
+  else if (/^(need|miss|units)$/.test(params.get('tab') || '')) tab(params.get('tab'), { open: params.get('u') || '' });
   window.GMTDeviceLookup = { search: search };
 })();
 </script>
-<script src="gmt-nofab.js?v=20261029z4"></script>
+<script src="gmt-nofab.js?v=20261215b2377"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b2114" defer></script>
-<script src="gmt-pwa.js?v=20261215b2196"></script>
-<script src="gmt-whatsnew.js?v=20261215b2196"></script>
-<script src="gmt-refresh.js?v=20261215b2141"></script>
+<script src="gmt-notify.js?v=20261215b2679" defer></script>
+<script src="gmt-pwa.js?v=20261215b3009"></script>
+<script src="gmt-whatsnew.js?v=20261215b3009"></script>
+<script src="gmt-refresh.js?v=20261215b2747"></script>
+<script src="gmt-brain-load.js?v=20261215b2998" defer></script>
 </body>
 </html>

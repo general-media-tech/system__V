@@ -1609,12 +1609,25 @@ return [3, 7];
 case 6:
 _19 = _a.sent();
 return [3, 7];
-case 7: return [2];
+case 7:
+_pendF = null;
+return [2];
 }
 });
 });
 }
+var _pendF = null;
 function pendingUsers() {
+if (_pendF)
+return _pendF;
+var p = pendingNow();
+_pendF = p;
+var z = function () { if (_pendF === p)
+_pendF = null; };
+p.then(z, z);
+return p;
+}
+function pendingNow() {
 return __awaiter(this, void 0, void 0, function () {
 var out, _noCol, e_7, ks, ids, more, _20;
 return __generator(this, function (_a) {
@@ -2000,7 +2013,7 @@ return;
 if (document.querySelector('script[src^="gmt-oplog.js"]'))
 return;
 var s = document.createElement('script');
-s.src = 'gmt-oplog.js?v=20261215b2114';
+s.src = 'gmt-oplog.js?v=20261215b2469';
 s.defer = true;
 (document.head || document.documentElement).appendChild(s);
 }

@@ -17,7 +17,7 @@ const js = e => e.filter(x => !/Failed to load resource|favicon|status of|vibrat
     let r = await click(O.pg, '[data-cs-print]'); ok(r.b && r.p.length === 1 && /كشف المفتي/.test(r.p[0].title) && /G-KSHF/.test(r.p[0].text) && /80\.00/.test(r.p[0].text), 'كشف شركة الشحن: طباعة وحدة بالأوردر والمبلغ ' + JSON.stringify(r).slice(0, 160));
     let b = await blocked(O.pg, '[data-cs-print]'); ok(b.m && !b.e, 'كشف الشحن والنافذة ممنوعة ⇒ رسالة (كان ساكت) ' + JSON.stringify(b));
     for (const [tab, sel, title, txt] of [['debts', '[data-gd-print]', /الديون/, /مدين تجريبي/], ['deposits', '[data-dep-print]', /الودائع/, /مودِع تجريبي/]]) {
-      await A.pg.evaluate(t => switchTab(t), tab);
+      await A.pg.evaluate(t => switchTab(t, 'fin'), tab);
       r = await click(A.pg, sel); ok(r.b && r.p.length === 1 && title.test(r.p[0].title) && txt.test(r.p[0].text), tab + ': طباعة وحدة بالبيانات ' + JSON.stringify(r).slice(0, 160));
       b = await blocked(A.pg, sel); ok(b.m && !b.e, tab + ' والنافذة ممنوعة ⇒ رسالة ' + JSON.stringify(b));
     }

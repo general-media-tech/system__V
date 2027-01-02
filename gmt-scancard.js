@@ -159,12 +159,20 @@
       var s = q(x.serial), L = await get('warranties?select=short_id,customer_name,product_name,serial_no,invoice_no,expiry_date,status,branch_name&or=(' + (x.wid ? 'short_id.eq.' + q(x.wid) : 'serial_no.ilike.*' + E(x.serial.replace(/[^\w.\/-]/g, '')) + ',serial_number.eq.' + s + ',imei_no.eq.' + s) + ')&limit=3');
       return L.map(function (w) { var off = /cancel|void|ملغ/i.test(w.status || ''), end = w.expiry_date && w.expiry_date < new Date().toISOString().slice(0, 10); return { t: 'كفالة', title: w.product_name || 'كفالة', sub: own(w.branch_name) && w.customer_name ? 'الزبون: ' + w.customer_name : '', tag: tag(off ? 'الكفالة ملغاة' : end ? 'خلصت الكفالة بـ' + day(w.expiry_date) : 'الكفالة سارية' + (w.expiry_date ? ' لـ' + day(w.expiry_date) : ''), !off && !end), acts: [a('افتح الكفالة', 'guarantee.html?w=' + E(w.short_id), 1)] }; });
     } },
+    /* (SH-Y01 · المالك seq 2713) باركود ورقة الصيانة R-00003 أو رقم القطعة U-000003 ⇒ وين وصل الجهاز وتاريخه */
+    unit: { n: 'سجلّ القطع', when: function (x) { return /^(R-\d{5,}|U-\d{6,})$/i.test(x.code); }, find: async function (x) {
+      var U = await lib('GMTUnits', 'gmt-units.js'), r = await U.rpc('track', { q: x.code.toUpperCase() }), c = x.code.toUpperCase();
+      return ((r && r.units) || []).filter(function (u) { return u.code === c || u.ref === c; }).map(function (u) {
+        return { t: u.kind === 'repair' ? 'جهاز صيانة' : 'جهاز من بضاعتنا', title: u.title || c, sub: [u.ref || u.code, u.serial, u.who].filter(Boolean).join(' · '), tag: tag(U.st(u, u.state), u.kind === 'repair' && u.state === 'ready' || undefined),
+          acts: ['<button type="button" style="' + RED + '" data-sc-unit="' + esc(c) + '">تاريخ الجهاز</button>'].concat(u.kind === 'repair' && can('orders.html') ? [a('طلبات الصيانة', 'orders.html?repairs=1')] : []) };
+      });
+    } },
     custody: { n: 'الودائع', when: function (x) { return /^CUS-\d{1,8}$/i.test(x.code); }, find: async function (x) {
       return (await get('gmt_custody?select=no,kind,holder_name,branch_key,items,status&no=eq.' + E(x.code.toUpperCase()) + '&limit=1')).map(function (c) { var ok = own(c.branch_key); return { t: c.kind === 'maintenance' ? 'صيانة' : 'وديعة', title: c.no + (ok ? ' · ' + (c.holder_name || '') : ''), tag: tag(c.status === 'open' ? 'لسّا برّا' : 'مسكّرة', c.status !== 'open' || undefined), body: ok ? lines(arr(c.items)) : '', acts: ok ? [a('سجلّ الودائع', 'pos.html?go=custody', 1)] : [] }; });
     } }
   };
   /* مين أوّل حسب الصفحة */
-  var ORDER = { 'orders.html': ['order', 'transfer'], 'purchase.html': ['parcel', 'purchase', 'cargo'], 'مستودع.html': ['purchase', 'transfer', 'parcel'], 'guarantee.html': ['warranty', 'serial'], 'guarantee_admin.html': ['warranty', 'serial'] }, BASE = ['sale', 'product', 'serial', 'order', 'transfer', 'parcel', 'purchase', 'cargo', 'warranty', 'custody'];
+  var ORDER = { 'orders.html': ['order', 'transfer'], 'purchase.html': ['parcel', 'purchase', 'cargo'], 'مستودع.html': ['purchase', 'transfer', 'parcel'], 'guarantee.html': ['warranty', 'serial'], 'guarantee_admin.html': ['warranty', 'serial'] }, BASE = ['sale', 'product', 'serial', 'order', 'transfer', 'parcel', 'purchase', 'cargo', 'warranty', 'custody', 'unit'];
 
   function parse(code) {
     var x = { code: code, alts: [code], serial: code, pid: '', wid: '', sale: '', order: '' }, m;
@@ -201,8 +209,9 @@
     if ((b = t('data-sc-alt'))) { draw(+b.getAttribute('data-sc-alt')); return; }
     if (t('data-sc-more')) { more().catch(function (x) { tell(x.message); }); return; }
     if (t('data-sc-less')) { var row = t('data-sc-q'), x0 = qget().filter(function (i) { return i.id === row.getAttribute('data-sc-q'); })[0]; if (x0) { qadd({ pid: x0.pid, barcode: x0.barcode }, -1); var box = doc.querySelector('[data-sc-list]'); if (box) box.outerHTML = qHtml() || '<div data-sc-list></div>'; } return; }
-    if ((b = t('data-sc-rel'))) { var ri = b.getAttribute('data-sc-rel'); later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2025').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); }); return; }   /* (CAT-F21) */
+    if ((b = t('data-sc-rel'))) { var ri = b.getAttribute('data-sc-rel'); later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b2747').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); }); return; }   /* (CAT-F21) */
     if ((b = t('data-sc-find'))) { var fp = { barcode: b.getAttribute('data-sc-find'), name: b.getAttribute('data-nm') }; later(function () { lib('GMTScan', 'gmt-scan.js').then(function (Q) { Q.find(fp); }).catch(function (x) { tell(x.message); }); }); return; }
+    if (t('data-sc-unit')) { var uc = t('data-sc-unit').getAttribute('data-sc-unit'); later(function () { lib('GMTUnits', 'gmt-units.js').then(function (U) { return U.open(uc); }).catch(function (er) { tell(er.message || 'ما انفتح التاريخ'); }); }); return; }
     if (t('data-sc-talk')) { var h0 = HITS[+t('data-sc-talk').getAttribute('data-sc-talk')], pr = h0.row && h0.row.pid; later(function () { g.GMTTalkGo({ ref: { type: pr ? 'product' : 'general', id: pr || HITS.code, label: (h0.t + ': ' + h0.title).slice(0, 150) } }); }); return; }   /* (LNS-F57) */
     if ((b = t('data-sc-print'))) { var bc = b.getAttribute('data-sc-print'), nm = b.getAttribute('data-nm'); lib('GMTAsk', 'gmt-ask.js').then(function (A) { return A.prompt('كم ملصق بدّك من «' + nm + '»؟', { title: 'اطبع باركوده', value: '1', okText: 'اطبع' }); }).then(function (v) { if (v == null) return; v = String(v).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).trim(); if (!/^\d{1,3}$/.test(v) || !+v) { tell('اكتب عدد من ١ لـ٩٩٩'); return; } return print([{ name: nm, barcode: bc, qty: +v }]); }).catch(function (x) { tell(x.message); }); return; }
     if ((b = t('data-sc-sell')) && typeof g.posWedge === 'function') { var c = b.getAttribute('data-sc-sell'); here(function () { g.posWedge(c, true); }); return; }

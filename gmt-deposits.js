@@ -313,7 +313,7 @@
     if (S.status === 'incomplete') return '<div class="gdp-c" data-dep="' + id + '" style="border-right-color:#ea580c"><b>' + esc(d.person_name) + '</b><div class="gdp-w">الاسم انحفظ بس الإيداع ما انكتب (انقطع النت؟). <button class="gdp-b" data-dep-finish="' + id + '">كمّل الإيداع</button></div></div>';
     var off = S.status !== 'open';
     return '<div class="gdp-c" data-dep="' + id + '"' + (off ? ' style="opacity:.65"' : '') + '><div class="gdp-r"><div style="flex:1;min-width:150px">' +
-      '<div style="font-size:13.5px;font-weight:900">' + esc(d.person_name) + (d.phone ? ' <span class="gdp-s" dir="ltr">' + esc(d.phone) + '</span>' : '') + '</div>' +
+      '<div style="font-size:13.5px;font-weight:900">' + esc(d.person_name) + (window.GMTCustFile ? GMTCustFile.icon(d.phone, d.person_name) : '') + (d.phone ? ' <span class="gdp-s" dir="ltr">' + esc(d.phone) + '</span>' : '') + '</div>' +
       '<div class="gdp-s">' + pct(S.rate) + ' بالشهر · ' + MODE[S.mode] + ' · من ' + fmtD(S.start) + (d.note ? ' · ' + esc(d.note) : '') + '</div>' +
       (S.next && S.next.amount > 0 ? '<div class="gdp-s">الربح الجاي ' + bd(S.next.amount) + ' بـ' + fmtD(S.next.due) + (S.next.earned > 0 ? ' · ماشي لهلّق ' + bd(S.next.earned) : '') + '</div>' : '') +
       (S.dueNow > 0 ? '<div class="gdp-s" style="color:#b91c1c">لازم تدفعله ربح ' + bd(S.dueNow) + ' — من ' + fmtD(S.dues[0].due) + '</div>' : '') +

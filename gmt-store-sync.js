@@ -56,6 +56,27 @@
       valsOf(x).forEach(v => { if (ov.get(String(v.inv_id)) !== Number(v.price || 0)) _own.set('p' + k + v.inv_id, n); });
     });
   }
+  /* (INV-F43 · سجلّ 3225) تغيّر كم منتج بس ⇐ بينرفعوا هنّ (≈٣ كيلو للواحد) بدل القائمة كلّها (≈١٫٦ ميغا)، بدالّة gmt_store_patch بقاعدة المتجر.
+     إضافة/حذف/ترتيب، أو الدالّة مو موجودة ⇐ متل قبل: القائمة كلّها. was = نصّ كلّ منتج قبل fn (fn ممكن تعدّل المنتج بمكانه) */
+  const NOFN = 'gmt_store_patch_no', NOFN_MS = 30 * 60000;
+  function fewOf(was, next) {
+    if (!Array.isArray(next) || next.length !== was.length) return null;
+    const seen = new Set(), out = []; let size = 0, all = 0;
+    for (let i = 0; i < next.length; i++) {
+      const x = next[i], id = x && typeof x === 'object' ? String(x.id == null ? '' : x.id) : ''; if (!id || seen.has(id) || was[i].id !== x.id) return null; seen.add(id);
+      const t = JSON.stringify(x); all += t.length; if (t !== was[i].t) { out.push(x); size += t.length; }
+    }
+    return out.length && out.length <= 200 && size * 2 < all ? out : null;
+  }
+  /* 'ok' انكتب · 'again' جهاز تاني كتب ⇐ اقرا من جديد · 'full' ⇐ ارفع القائمة كلّها */
+  async function sendFew(s, H, prev, items) {
+    try { if (Date.now() - Number(localStorage.getItem(NOFN) || 0) < NOFN_MS) return 'full'; } catch (_) {}
+    /* fetch العادي: وضع التدريب والجلسة بيضلّوا شغّالين · gmtMaybeMissing: «الدالّة مو موجودة» مو خطأ */
+    const w = await bigFetch(s.url + '/rest/v1/rpc/gmt_store_patch', { method: 'POST', gmtMaybeMissing: true, headers: Object.assign({ 'Content-Type': 'application/json' }, H), body: JSON.stringify({ p_prev: prev, p_items: items }) });
+    if (w.status === 404) { try { localStorage.setItem(NOFN, String(Date.now())); } catch (_) {} return 'full'; }
+    if (!w.ok) return 'full';
+    const j = await w.json().catch(() => null); return j && j.ok ? 'ok' : j && j.why === 'conflict' ? 'again' : 'full';
+  }
   /* يقرأ المتجر، يطبّق fn على القائمة، ويكتب بشرط التزامن (٣ محاولات) */
   async function editNow(fn, o) {
     const s = S(); if (!s) throw new Error('لا مفاتيح المتجر');
@@ -65,8 +86,15 @@
       if (!g.ok) throw new Error(o.read ? o.read(g.status) : 'قراءة المتجر HTTP ' + g.status);
       const rec = ((await g.json()) || [])[0]; if (!rec && o.none) throw new Error(o.none); if (!rec) return { changed: false };   /* لا سجلّ متجر ⇒ لا شيء يُزامَن */
       const prods = Array.isArray(rec.products) ? rec.products : [];
+      const was = prods.map(x => ({ id: x && x.id, t: JSON.stringify(x) }));
       const res = await fn(prods.slice());
       if (!res || !res.changed) return res || { changed: false };
+      const few = rec.updated_at ? fewOf(was, res.products) : null;
+      if (few) {
+        const st = await sendFew(s, H, rec.updated_at, few);
+        if (st === 'ok') { if (o.own) markOwn(prods, res.products); homePublish(); return res; }
+        if (st === 'again') continue;
+      }
       let url = s.url + '/rest/v1/gmt_store?id=eq.1&select=id'; const body = { products: res.products };
       if ('updated_at' in rec) { url += rec.updated_at ? '&updated_at=eq.' + encodeURIComponent(rec.updated_at) : '&updated_at=is.null'; body.updated_at = new Date().toISOString(); }
       const w = await bigFetch(url, { method: 'PATCH', __gmtSyncWrite: true, headers: Object.assign({ 'Content-Type': 'application/json', Prefer: 'return=representation' }, H), body: JSON.stringify(body) });

@@ -25,6 +25,8 @@
   function normName(s) {
     return String(s || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة(?=\s|$)/g, 'ه').replace(/ى(?=\s|$)/g, 'ي').toLowerCase();
   }
+  /* (ACC-F03) مفتاح الشخص: أسماؤه المدموجة بترجع لنفس المفتاح (gmt-people.js) · بلا الملفّ ⇐ الاسم الموحَّد متل قبل */
+  function pk(n) { var k = normName(n); return global.GMTPeople ? global.GMTPeople.key(k) : k; }
   function byDebt(events) {
     var m = {};
     (events || []).forEach(function (e) { if (!e || !e.debt_id) return; (m[String(e.debt_id)] = m[String(e.debt_id)] || []).push(e); });
@@ -62,7 +64,7 @@
     var m = {};
     (debts || []).forEach(function (d) {
       if (!d || d.voided) return;
-      var k = normName(d.person_name); if (!k) return;
+      var k = pk(d.person_name); if (!k) return;
       var p = m[k] || (m[k] = { key: k, name: String(d.person_name).trim(), owedMe: 0, iOwe: 0, open: 0, count: 0, last: '' });
       var rem = remainOf(d);
       if (d.direction === 'owed_to_me') p.owedMe += rem; else p.iOwe += rem;
@@ -177,7 +179,7 @@
     if (d.src && d.src !== 'manual') return invCard(d, D, rem, od);
     return '<div class="gd-card" data-debt-row="' + esc(d.id) + '" style="border-right:4px solid ' + D.clr + '">' +
       '<div class="gd-row"><div style="min-width:0;flex:1">' +
-        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a></div>' +
+        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(pk(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a>' + (window.GMTCustFile ? GMTCustFile.icon(d.phone, d.person_name) : '') + '</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + (d.note ? ' · ' + esc(d.note) : '') + '</div>' +
         (d.linked_invoice_number ? '<div style="font-size:10.5px;color:#D5001C;font-weight:800">🔗 فاتورة #' + esc(d.linked_invoice_number) + '</div>' : '') +
         (d.due_date ? '<div style="font-size:10.5px;font-weight:800;color:' + (od ? '#b91c1c' : '#64748b') + '">' + (od ? '⏰ متأخّر — كان موعده ' : '📅 الموعد ') + fmtD(d.due_date) + '</div>' : '') +
@@ -203,7 +205,7 @@
     var S = SRC[d.src] || SRC.manual;
     return '<div class="gd-card" data-debt-row="' + esc(d.id) + '" data-debt-src="' + esc(d.src) + '" style="border-right:4px solid ' + D.clr + ';background:#fcfcfd">' +
       '<div class="gd-row"><div style="min-width:0;flex:1">' +
-        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(normName(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a></div>' +
+        '<div style="font-size:13.5px;font-weight:900"><a href="#" data-gd-person="' + esc(pk(d.person_name)) + '" style="color:#0f172a;text-decoration:none">👤 ' + esc(d.person_name || '—') + '</a>' + (window.GMTCustFile ? GMTCustFile.icon(d.phone, d.person_name) : '') + '</div>' +
         '<div style="font-size:11px;color:#64748b;font-weight:700">' + fmtD(d.created_at) + ' · ' + S.ico + ' ' + S.t + ' <b dir="auto">' + esc(d.ref || '') + '</b>' + (d.branch ? ' · ' + esc(d.branch) : '') + '</div>' +
         (d.note ? '<div style="font-size:10.5px;color:#64748b;font-weight:700">' + esc(d.note) + '</div>' : '') +
         (d.due_date ? '<div style="font-size:10.5px;font-weight:800;color:' + (od ? '#b91c1c' : '#64748b') + '">' + (od ? '⏰ متأخّر — كان موعده ' : '📅 الموعد ') + fmtD(d.due_date) + '</div>' : '') +
@@ -230,22 +232,33 @@
     }).sort(newest);
   }
   /* القسم بتبويب الديون — c = حاوية */
+  /* (ACC-F03) كلّ الأشخاص: الديون + الودائع + اللي معن أغراضنا */
+  function everyone() { var R = allRows(), P = persons(R); return global.GMTPeople ? global.GMTPeople.extend(P, R) : P; }
+  var _ppP = null;
+  function peopleLib() {
+    if (global.GMTPeople) return global.GMTPeople.load();
+    return _ppP || (_ppP = new Promise(function (res, rej) {
+      var sc = doc.createElement('script'); sc.src = 'gmt-people.js?v=20261215b2639'; sc.onload = function () { global.GMTPeople ? res(global.GMTPeople.load()) : rej(new Error('ملفّ ناقص')); };
+      sc.onerror = function () { _ppP = null; sc.remove(); rej(new Error('ما وصل الملفّ')); }; doc.head.appendChild(sc);
+    }));
+  }
   function renderSection(el) {
     if (!el || !CTX) return;
     ensureCss();
+    if (isAdm() && !el.__pp) { el.__pp = 1; peopleLib().then(function () { if (el.isConnected) renderSection(el); }).catch(function () { el.__pp = 0; }); }
     var all = allRows();
     var bySrc = function (k) { return all.filter(function (d) { return (d.src || 'manual') === k && isOpen(d); }); };
     var owedMe = all.filter(function (d) { return d.direction === 'owed_to_me' && isOpen(d); }), iOwe = all.filter(function (d) { return d.direction === 'i_owe' && isOpen(d); });
     var tot = function (a) { return a.reduce(function (s, d) { return s + remainOf(d); }, 0); };
     var late = all.filter(function (d) { return overdue(d); });
-    var P = persons(all);
+    var P = everyone();
     var list = filtered(all);
     var body = ST.view === 'persons'
-      ? (P.filter(function (p) { var q = normName(ST.q); return !q || p.key.indexOf(q) >= 0; }).map(function (p) {
-          return '<div class="gd-card" data-gd-person="' + esc(p.key) + '" style="cursor:pointer"><div class="gd-row"><div><div style="font-size:13.5px;font-weight:900">👤 ' + esc(p.name) + '</div>' +
-            '<div style="font-size:11px;color:#64748b;font-weight:700">' + p.count + ' سجلّ · ' + p.open + ' مفتوح · آخر شي ' + fmtD(p.last) + '</div></div>' +
+      ? (global.GMTPeople && !ST.q ? global.GMTPeople.hints(P) : '') + (P.filter(function (p) { var q = normName(ST.q); return !q || (p.find || p.key).indexOf(q) >= 0; }).map(function (p) {
+          return '<div class="gd-card" data-gd-person="' + esc(p.key) + '" style="cursor:pointer"><div class="gd-row"><div><div style="font-size:13.5px;font-weight:900">👤 ' + esc(p.name) + (window.GMTCustFile ? GMTCustFile.icon(p.phone, p.name) : '') + '</div>' +
+            '<div style="font-size:11px;color:#64748b;font-weight:700">' + (p.count ? p.count + ' سجلّ · ' + p.open + ' مفتوح · آخر شي ' + fmtD(p.last) : 'بلا ديون') + '</div></div>' +
             '<div style="text-align:left;font-size:12px;font-weight:800">' + (p.owedMe > 0.005 ? '<div style="color:#b91c1c">إلي عنده ' + money(p.owedMe) + '</div>' : '') + (p.iOwe > 0.005 ? '<div style="color:#334155">إلو عندي ' + money(p.iOwe) + '</div>' : '') +
-            (p.owedMe > 0.005 && p.iOwe > 0.005 ? '<div style="color:#0f172a">الصافي ' + (p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(p.net)) + '</div>' : '') + (p.open ? '' : '<div style="color:#15803d">✅ خالص</div>') + '</div></div></div>';
+            (p.owedMe > 0.005 && p.iOwe > 0.005 ? '<div style="color:#0f172a">الصافي ' + (p.net >= 0 ? 'إلي ' : 'إلو ') + money(Math.abs(p.net)) + '</div>' : '') + (global.GMTPeople ? global.GMTPeople.lines(p) : '') + (p.open || p.trust || p.pcs ? '' : '<div style="color:#15803d">✅ خالص</div>') + '</div></div></div>';
         }).join('') || '<div style="color:#64748b;font-weight:700;font-size:12px;padding:10px">ما في أشخاص بهالبحث</div>')
       : (list.map(debtCard).join('') || '<div style="color:#64748b;font-weight:700;font-size:12px;padding:10px">ما في ديون بهالفلتر' + (ST.status === 'open' ? ' — جرّب «الكلّ»' : '') + '</div>');
     el.innerHTML =
@@ -285,7 +298,7 @@
       if (e.target.matches('[data-gd-status]')) { ST.status = e.target.value; renderSection(el); }
       if (e.target.matches('[data-gd-src]')) { ST.src = e.target.value; renderSection(el); }
     });
-    el.addEventListener('click', function (e) { onAction(e, function () { renderSection(el); }); });
+    el.addEventListener('click', function (e) { if (global.GMTPeople && global.GMTPeople.click(e, '', everyone, function () { renderSection(el); })) return; onAction(e, function () { renderSection(el); }); });
   }
   async function onAction(e, after) {
     var j = e.target.closest('[data-gd-jnew],[data-gd-jpay],[data-gd-jgot],[data-gd-jsched]');
@@ -347,7 +360,7 @@
       '<div data-gd-err style="color:#b91c1c;font-weight:800;font-size:12px;margin-top:8px"></div>' +
       '<button class="gd-btn" data-gd-save style="width:100%;margin-top:12px;padding:12px;background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;font-size:14px">💾 حفظ الدين</button></div>');
     var hint = function () {
-      var k = normName(ov.querySelector('#gd-name').value), p = k && persons(allRows()).find(function (x) { return x.key === k; });
+      var k = pk(ov.querySelector('#gd-name').value), p = k && persons(allRows()).find(function (x) { return x.key === k; });
       ov.querySelector('[data-gd-hint]').textContent = p ? ('👤 موجود: ' + (p.owedMe > 0.005 ? 'إلي عنده ' + money(p.owedMe) + ' ' : '') + (p.iOwe > 0.005 ? 'إلو عندي ' + money(p.iOwe) : '') + (p.open ? '' : 'خالص')) : '';
     };
     if (pre.cash_box) ov.querySelector('#gd-cash').value = pre.cash_box;   /* (A1200) «دين/سلفة استلمتها نقداً» من زرّ «دخل مال للصندوق» */
@@ -395,21 +408,37 @@
       submit: function (x) {
         var a = parseFloat(x.amount);
         if (!(a > 0)) return { error: 'اكتب مبلغ أكبر من صفر', field: 'amount' };
-        if (a > rem + 0.005) return { error: 'أكبر من الباقي (' + money(rem) + ') — إذا دفع زيادة سجّل الزيادة دين جديد بالاتجاه المعاكس', field: 'amount' };
+        if (a > rem + 0.005 && !(d.direction === 'i_owe' && x.kind !== 'writeoff')) return { error: 'أكبر من الباقي (' + money(rem) + ') — إذا دفع زيادة سجّل الزيادة دين جديد بالاتجاه المعاكس', field: 'amount' };
         return { result: x };
       } });
     var x = v && (v.result || v); if (!x) return false;
-    var a = r2(parseFloat(x.amount)), kind = x.kind === 'writeoff' ? 'writeoff' : 'payment';
+    var a = r2(parseFloat(x.amount)), kind = x.kind === 'writeoff' ? 'writeoff' : 'payment', over = r2(a - rem);
+    /* (ACC-Y01① · seq 3193 «ننبّه ونسمح») رجّعناله أكتر من حقّه ⇐ تنبيه، والزيادة بتصير دين إلنا عنده */
+    if (over > 0.005) {
+      if (!await GMTAsk.confirm('⚠️ هاد أكتر من حقّه: إلو ' + money(rem) + ' وعم تعطيه ' + money(a) + '.\nإذا كمّلت، الزيادة ' + money(over) + ' بتتسجّل دين إلك عنده.', { title: 'أكتر من حقّه', okText: 'كمّل', cancelText: 'رجوع' })) return false;
+      a = rem;
+    } else over = 0;
     await addEvent(d, kind, { amount: a, cash_box: kind === 'payment' ? (x.cash || null) : null, at: x.at || today(), note: x.note || null, before: { remaining: rem }, after: { remaining: r2(rem - a) } });
     await syncSettled(d);
     audit(kind === 'payment' ? 'debt_payment' : 'debt_writeoff', d, { oldValue: money(rem), newValue: money(rem - a), reason: x.note || '' });
+    if (over) {
+      try {
+        var nt = 'زيادة رجعت لإلو فوق حقّه';
+        var ex = rows(await global.sb('POST', '/rest/v1/gmt_manual_debts', { direction: 'owed_to_me', person_name: d.person_name, phone: d.phone || null, amount: over, note: nt, cash_box: x.cash || null, settled: false, created_by: who(), created_at: new Date().toISOString() }, { Prefer: 'return=representation' }))[0];
+        if (!ex || !ex.id) throw new Error('القاعدة ما رجّعت الدين');
+        CTX.debts().unshift(ex);
+        await addEvent(ex, 'create', { amount: over, cash_box: x.cash || null, at: x.at || today(), note: nt });
+        audit('debt_overpay', ex, { newValue: money(over) + ' فوق ' + money(rem) });
+      } catch (e) { await GMTAsk.alert('انسجّل حقّه ' + money(a) + '، بس الزيادة ' + money(over) + ' ما انسجّلت كاملة: ' + (e.message || e) + '\nتأكّد من ديون ' + d.person_name + ' قبل ما تسجّلها بإيدك.', { title: 'الزيادة ناقصة' }); return true; }
+      toast('✅ خلص حقّه ' + money(a) + ' · والزيادة ' + money(over) + ' صارت إلك عنده', 'ok'); return true;
+    }
     toast('✅ ' + KIND[kind] + ' ' + money(a) + ' — الباقي ' + money(Math.max(0, rem - a)), 'ok');
     return true;
   }
   async function reverse(d, evId) {
     var ev = EVENTS.find(function (e) { return String(e.id) === String(evId); });
     if (!d || !ev) return false;
-    var why = await GMTAsk.prompt('↩️ عكس «' + KIND[ev.kind] + ' ' + money(ev.amount) + '» تاريخ ' + fmtD(ev.at || ev.created_at) + '\nالحدث ما بينمسح — بينكتب حدث عكس فوقه.\nليش؟ (إجباري)');
+    var why = await GMTAsk.prompt('↩️ عكس «' + KIND[ev.kind] + ' ' + money(ev.amount) + '» تاريخ ' + fmtD(ev.at || ev.created_at) + '\nالحدث ما بينمسح — بينكتب حدث عكس فوقه.\nليش؟', { title: 'عكس حركة', must: true, suggest: ['انسجّلت بالغلط', 'المبلغ غلط', 'مكرّرة', 'رجّعنا المصاري'] });
     if (why == null) return false;
     if (!String(why).trim()) { toast('السبب إجباري', 'err'); return false; }
     var before = remainOf(d);
@@ -459,7 +488,7 @@
   async function voidDebt(d) {
     if (!d) return false;
     var S = summarize(d, byDebt(EVENTS)[String(d.id)]);
-    var why = await GMTAsk.prompt('🗑 إبطال دين ' + d.person_name + ' ' + money(d.amount) + '\nما بينحذف — بيختفي من القائمة وبيضل بالسجلّ.' + (S.paid > 0 ? '\n⚠️ عليه دفعات ' + money(S.paid) + ' — إذا انسجّل غلط، سجّله صحّ بعدين.' : '') + '\nليش؟ (إجباري)');
+    var why = await GMTAsk.prompt('🗑 إبطال دين ' + d.person_name + ' ' + money(d.amount) + '\nما بينحذف — بيختفي من القائمة وبيضل بالسجلّ.' + (S.paid > 0 ? '\n⚠️ عليه دفعات ' + money(S.paid) + ' — إذا انسجّل غلط، سجّله صحّ بعدين.' : '') + '\nليش؟', { title: 'إبطال دين', must: true, suggest: ['انسجّل بالغلط', 'مكرّر', 'المبلغ غلط', 'كان تجربة'] });
     if (why == null) return false;
     if (!String(why).trim()) { toast('سبب الإبطال إجباري', 'err'); return false; }
     await patchDebt(d.id, { voided: true, voided_at: new Date().toISOString(), voided_by: who(), void_reason: String(why).trim(), updated_at: new Date().toISOString() });
@@ -490,8 +519,8 @@
     ov.addEventListener('click', function (e) { onAction(e, function () {}); });   /* refreshOpen بيعيد فتحها */
   }
   function personData(key) {
-    var ds = allRows().filter(function (d) { return normName(d.person_name) === key; }).sort(newest);
-    var p = persons(ds)[0] || { name: key, owedMe: 0, iOwe: 0, net: 0 };
+    var ds = allRows().filter(function (d) { return pk(d.person_name) === key; }).sort(newest);
+    var p = everyone().find(function (x) { return x.key === key; }) || persons(ds)[0] || { name: key, owedMe: 0, iOwe: 0, net: 0 };
     var evs = []; ds.forEach(function (d) { (byDebt(EVENTS)[String(d.id)] || []).forEach(function (e) { evs.push({ e: e, d: d }); }); });
     evs.sort(function (a, b) { return newest(a.e, b.e); });
     return { ds: ds, p: p, evs: evs };
@@ -506,13 +535,13 @@
      rows = كلّ الديون (لنعرف إذا نفس الرقم لشخصين) · cust = صفوف gmt_custody */
   function custodyMatch(person, rows, cust) {
     var key = person && person.key, own = {}, share = {}, out = { sure: [], maybe: [] };
-    (rows || []).forEach(function (d) { var k = d && !d.voided && phoneKey(d.phone); if (!k) return; if (normName(d.person_name) === key) own[k] = 1; else (share[k] = share[k] || {})[normName(d.person_name)] = 1; });
+    (rows || []).forEach(function (d) { var k = d && !d.voided && phoneKey(d.phone); if (!k) return; if (pk(d.person_name) === key) own[k] = 1; else (share[k] = share[k] || {})[pk(d.person_name)] = 1; });
     if (person && phoneKey(person.phone)) own[phoneKey(person.phone)] = 1;
     var L = (cust || []).filter(function (c) { return c && c.status !== 'closed'; }), nOwn = Object.keys(own).length;
-    var sameNamePhones = {}; L.forEach(function (c) { var p = phoneKey(c.holder_phone); if (p && normName(c.holder_name) === key) sameNamePhones[p] = 1; });
+    var sameNamePhones = {}; L.forEach(function (c) { var p = phoneKey(c.holder_phone); if (p && pk(c.holder_name) === key) sameNamePhones[p] = 1; });
     var nHold = Object.keys(sameNamePhones).length;
     L.forEach(function (c) {
-      var p = phoneKey(c.holder_phone), same = !!key && normName(c.holder_name) === key;
+      var p = phoneKey(c.holder_phone), same = !!key && pk(c.holder_name) === key;
       if (p && own[p]) {
         if (!same && share[p]) out.maybe.push({ rec: c, why: 'نفس الرقم مسجّل لأكتر من شخص' }); else out.sure.push({ rec: c, why: 'نفس الهاتف' });
       } else if (same) {
@@ -623,7 +652,7 @@
   function custodyLib() {
     if (global.GMTCustody) return Promise.resolve(global.GMTCustody);
     return _cuP || (_cuP = new Promise(function (res, rej) {
-      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2114'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
+      var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2647'; sc.onload = function () { global.GMTCustody ? res(global.GMTCustody) : rej(new Error('ملفّ ناقص')); };
       sc.onerror = function () { _cuP = null; sc.remove(); rej(new Error('ما وصل الملفّ — تأكّد من النت وجرّب مرّة تانية')); }; doc.head.appendChild(sc);
     }));
   }
@@ -638,7 +667,7 @@
       var line = function (m) {
         var r = m.rec, K = C.KIND[C.kindOf(r)] || ['📦', r.kind], due = C.dueOf(r);
         return '<div class="gd-ev" data-gd-cu-row="' + esc(r.id) + '" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px;overflow-wrap:anywhere"><b>' + K[0] + ' ' + esc(K[1]) + '</b> · ' + left(r).map(function (x) { return esc(x.name || x.barcode) + ' × <b>' + C._left(x) + '</b>'; }).join(' · ') +
-          '<div style="color:#64748b">من ' + fmtD(C.givenOf(r) || r.created_at) + (due ? ' · الرجوع ' + fmtD(due) + (C.isLate(r) ? ' <b style="color:#b91c1c">فات موعدها</b>' : '') : '') + ' · <span dir="ltr">' + esc(r.no || '') + '</span>' + (normName(r.holder_name) !== X.p.key ? ' · مسجّلة باسم «' + esc(r.holder_name) + '»' : '') + (m.maybe ? ' · <b style="color:#b45309">' + esc(m.why) + '</b>' : '') + '</div></div>' + (r.no ? '<button class="gd-btn" data-gd-cu="' + esc(r.no) + '">فتح</button>' : '') + '</div>';
+          '<div style="color:#64748b">من ' + fmtD(C.givenOf(r) || r.created_at) + (due ? ' · الرجوع ' + fmtD(due) + (C.isLate(r) ? ' <b style="color:#b91c1c">فات موعدها</b>' : '') : '') + ' · <span dir="ltr">' + esc(r.no || '') + '</span>' + (pk(r.holder_name) !== X.p.key || (global.GMTPeople && GMTPeople.row(X.p.key) && r.holder_name !== X.p.name) ? ' · مسجّلة باسم «' + esc(r.holder_name) + '»' : '') + (m.maybe ? ' · <b style="color:#b45309">' + esc(m.why) + '</b>' : '') + '</div></div>' + (r.no ? '<button class="gd-btn" data-gd-cu="' + esc(r.no) + '">فتح</button>' : '') + '</div>';
       };
       if (!R.sure.length && !R.maybe.length) { el.innerHTML = ''; return; }
       var pcs = R.sure.reduce(function (t, m) { return t + left(m.rec).reduce(function (a, x) { return a + C._left(x); }, 0); }, 0);
@@ -647,17 +676,19 @@
     }); }).catch(function (e) { if (el.isConnected) el.innerHTML = '<div style="font-size:12px;color:#b91c1c;font-weight:700;margin-bottom:8px">🎒 أغراضنا اللي معه ما تحمّلت: ' + esc(e && e.message || e) + '</div>'; });
   }
   function openPerson(key) {
+    key = global.GMTPeople ? global.GMTPeople.key(key) : key;
     var X = personData(key);
     var ov = overlay('👤 ' + esc(X.p.name) + ' — كشف حساب',
       '<div class="gd-k"><div style="background:#fef2f2;border-color:#fecaca"><span>💰 إلي عنده</span><b style="color:#b91c1c">' + money(X.p.owedMe) + '</b></div>' +
         '<div><span>💸 إلو عندي</span><b>' + money(X.p.iOwe) + '</b></div>' +
-        '<div><span>الصافي</span><b style="color:' + (X.p.net >= 0 ? '#b91c1c' : '#334155') + '">' + (Math.abs(X.p.net) < 0.005 ? 'خالص ✅' : (X.p.net > 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net))) + '</b></div></div>' +
+        '<div><span>الصافي</span><b style="color:' + (X.p.net >= 0 ? '#b91c1c' : '#334155') + '">' + (Math.abs(X.p.net) < 0.005 ? 'خالص ✅' : (X.p.net > 0 ? 'إلي ' : 'إلو ') + money(Math.abs(X.p.net))) + '</b></div>' + (X.p.trust > 0.005 ? '<div><span>🔐 أمانة إله (وديعة)</span><b style="color:#7c3aed" data-pp-trust>' + money(X.p.trust) + '</b></div>' : '') + '</div>' + (isAdm() && global.GMTPeople ? global.GMTPeople.sheet(key) : '') +
       '<div class="gd-bar"><button class="gd-btn" data-gd-new-for style="background:#0f172a;color:#fff">➕ دين جديد لإلو</button><button class="gd-btn" data-gd-pprint>🖨️ طباعة الكشف</button></div>' + (isAdm() ? '<div data-gd-custody></div>' : '') +
       '<div style="font-size:13px;font-weight:900;margin:4px 0 6px">الديون والفواتير (' + X.ds.length + ') — الأحدث فوق</div>' + X.ds.map(debtCard).join('') +
       '<div style="font-size:13px;font-weight:900;margin:12px 0 6px">📜 كلّ الحركات — الأحدث فوق</div>' +
       (X.evs.length ? X.evs.map(function (x) { return evLine(x.e, x.d); }).join('') : '<div style="color:#64748b;font-size:12px">ما في حركات مسجّلة بعد</div>'));
     X.p.key = key; ov.setAttribute('data-gd-open', 'person:' + key); fillCustody(ov, X);
     ov.addEventListener('click', function (e) {
+      if (global.GMTPeople && global.GMTPeople.click(e, key, everyone, function (k) { openPerson(k || key); if (CTX.rerender) CTX.rerender(); })) return;
       if (e.target.closest('[data-gd-new-for]')) { openNew({ person_name: X.p.name }); return; }
       if (e.target.closest('[data-gd-pprint]')) { printPerson(X); return; }
       var cu = e.target.closest('[data-gd-cu]'); if (cu) { custodyLib().then(function (C) { return C.openDoc(cu.getAttribute('data-gd-cu')); }).catch(function (x) { toast(x.message, 'err'); }); return; }
@@ -738,6 +769,38 @@
     return { src: 'sale', id: 'sale:' + i.id, invId: i.id, direction: 'owed_to_me', person_name: String(i.customer_name || '').trim() || ('زبون ' + (i.branch_name || i.branch_key || '')),
              amount: r2(i.total), remaining: r2(rem), _paid: r2(Math.max(0, num(i.total) - rem)), created_at: i.created_at, ref: '#' + (i.inv_number || i.id), branch: i.branch_name || i.branch_key || '', branch_key: i.branch_key, note: i.customer_phone ? '📞 ' + i.customer_phone : '' };
   }
+  /* (BRAIN-Y02) فواتير البيع والشراء المفتوحة — كانت جوّا صفحة الإدارة، صارت هون لحتى العقل والصفحة يحسبوا من مكان واحد */
+  function isOpenSale(r) {
+    if (!r) return false;
+    var rem = r.remaining_amount;
+    if (rem != null && rem !== '') return Number(rem) > 0.004;
+    return String(r.payment_status || '') !== 'paid';
+  }
+  /* (CRIT-D06d) التحصيل المربوط برقم الفاتورة (branch_transfers type='collection') بينطرح من الباقي — عرض بس */
+  function invColBy(trs) {
+    var rev = {}, m = {}, ref = function (t) { return String(t.reversed_of || (t.type === 'reversal' ? (/^reversal:(.+)$/.exec(String(t.kind || '')) || [])[1] : '') || ''); };
+    (trs || []).forEach(function (t) { var x = t.status !== 'cancelled' && ref(t); if (x) rev[x] = 1; });
+    (trs || []).forEach(function (t) { if (t.type !== 'collection' || t.status === 'cancelled' || ref(t) || rev[String(t.id)]) return;
+      var k = String(t.invoice_id || (/invoice_id=([\w-]+)/.exec(String(t.note || '')) || [])[1] || ''); if (k) m[k] = Math.round(((m[k] || 0) + Math.abs(Number(t.amount) || 0)) * 100) / 100; });
+    return m;
+  }
+  function lessCollected(rows, by) {
+    return rows.map(function (r) { var c = by[String(r.id)]; if (!c) return r;
+      var rem = r.remaining_amount != null && r.remaining_amount !== '' ? Number(r.remaining_amount) : Math.max(0, (Number(r.total) || 0) - (Number(r.paid_amount) || 0));
+      return Object.assign({}, r, { remaining_amount: Math.max(0, Math.round((rem - c) * 100) / 100) }); });
+  }
+  function purchaseRows(purchases) {
+    var out = [], P = global.GMTPoPay, L = global.GMTLedger;
+    if (P && P.summary) (purchases || []).forEach(function (p) {
+      if (!p || /cancel/i.test(String(p.status || ''))) return;
+      if (L && L.isArchival && L.isArchival(p)) return;
+      if (/تسوية/.test(String(p.supplier || '') + ' ' + String(p.inv_number || ''))) return;   /* (seq 2755) المورّد أو الرقم بس — كلمة «تسوية» بالملاحظات كانت تخفي دين مورّد حقيقي */
+      var S = P.summary(p, P.of(p.id)), r = fromPurchase(p, S);
+      if (r.remaining > 0.005) out.push(r);   /* (seq A1236) بالطريق ⇐ باقي البضاعة بس (التكاليف عند الوصول مو دين هلّق) */
+      var fw = forwarderRow(p, S); if (fw) out.push(fw);   /* (seq A1237) تكاليف الصين ⇐ سوريا لكيو كارجو */
+    });
+    return out;
+  }
   function fromPurchase(p, S) {
     /* (seq A1235–A1236 «ديون شينزن ما عرفتها» · «إذا لسّا على الطريق ما في شي مدفوع») فاتورة بالطريق: تكاليف الوصول (شحن لسوريا · جمارك · داخلي)
        بتندفع عند الوصول ⇐ مو دين هلّق — الدين الحالي = باقي البضاعة بس، والتكاليف بتنكتب «عند الوصول» */
@@ -772,7 +835,7 @@
              amount: due, remaining: due, _paid: 0, created_at: o.shipped_at || o.created_at, ref: ref, ref_q: o.serial_code || o.order_number || String(o.id),
              note: (o.name ? 'الزبون: ' + o.name : '') + (o.status === 'delivered' ? ' · ✅ وصل للزبون' : ' · 🚚 بالطريق') + (o.transfer_state === 'asked' ? ' · 📨 انطلبت الحوالة' : '') };
   }
-  global.GMTDebts = { custodyMatch: custodyMatch, _docHTML: docHTML, _personHTML: personHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
-    loadEvents: loadEvents, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
+  global.GMTDebts = { isOpenSale: isOpenSale, invColBy: invColBy, lessCollected: lessCollected, purchaseRows: purchaseRows, isJam: isJam, custodyMatch: custodyMatch, _custody: custodyLib, _phoneKey: phoneKey, pk: pk, everyone: everyone, _docHTML: docHTML, _personHTML: personHTML, normName: normName, summarize: summarize, enrich: enrich, persons: persons, cashMoves: cashMoves, isOpen: isOpen, remainOf: remainOf, overdue: overdue,
+    loadEvents: loadEvents, eventsOk: function () { return _evOk; }, events: function () { return EVENTS; }, setEvents: function (e) { EVENTS = e || []; },
     init: function (ctx) { CTX = ctx; }, setFilter: function (f) { f = f || {}; ['q', 'dir', 'status', 'view', 'src'].forEach(function (k) { if (f[k] != null) ST[k] = f[k]; }); if (f.src) { ST.view = 'debts'; ST.dir = 'all'; } }, fromSale: fromSale, fromPurchase: fromPurchase, forwarderRow: forwarderRow, FORWARDER: FORWARDER, fromOrder: fromOrder, openOrders: openOrders, orderDue: orderDue, SRC: SRC, renderSection: renderSection, openNew: openNew, openPerson: openPerson, openLog: openLog, pay: pay, edit: edit, DIR: DIR };
 })(typeof window !== 'undefined' ? window : globalThis);

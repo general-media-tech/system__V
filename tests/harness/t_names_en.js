@@ -7,6 +7,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   ok(E('كفر سيليكون EOS R8 · زهري') === 'Silicone Case for Canon EOS R8 · Pink', 'كفر + لون');
   ok(E('شنتاية  ظهر  كانون  قياس  ميديوم') === 'Canon Backpack, Medium', 'مسافات مكرّرة');
   ok(E('EW-83H lens hood هود') === 'EW-83H lens hood', 'الكلمة العربية المكرّرة بتنشال');
+  ok(E('تريغر Yongnuo RF603C II لاسلكي') === 'Yongnuo RF603C II Wireless Trigger' && E('محوّل Nanlite إلى Bowens') === 'Nanlite to Bowens Mount Adapter', 'المنتجات الجديدة إلها اسم إنجليزي');
   ok(E('منتج جديد غريب X9') === 'منتج جديد غريب X9', 'اسم ما انترجم ⇒ كما هو كامل');
   ok(E('Canon R6') === 'Canon R6' && E(null) === '', 'إنجليزي/فاضي كما هو');
   const { browser, pg } = await H.open('pos.html', { init: H.STAFF_INIT, w: 1200, h: 900, wait: 4000, mobile: false });

@@ -8,13 +8,13 @@
 <link rel="icon" href="favicon.ico">
 <script>window.GMT_INTERNAL = 1;</script>
 <script src="gmt-config.js?v=20261209b106"></script>
-<script src="gmt-core.js?v=20261215b2074"></script><script src="gmt-dbmove.js?v=20261215b1575"></script>
+<script src="gmt-core.js?v=20261215b2998"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-tools.js?v=20261215b2086"></script>
-<script src="gmt-account.js?v=20261215b2114"></script>
-<script src="gmt-ask.js?v=20261215b2021"></script>
-<script src="gmt-icons.js?v=20261125b23" defer></script>
+<script src="gmt-tools.js?v=20261215b2528"></script>
+<script src="gmt-account.js?v=20261215b2789"></script>
+<script src="gmt-ask.js?v=20261215b2469"></script>
+<script src="gmt-icons.js?v=20261215b2368" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
 <!-- ══ (seq B1317 · TASK-B0620 · STO-F11) المالك: «لما بسجل دخول [الزبون بالمتجر] بيطلع عندنا في شاشه … نحن نراسل الزبون يكون في … كليشه مثل تبعيت الاوردرات»
      كلّ زبون بيسجّل بالمتجر (اسم · رقم · مدينة) ⇐ هون · الأحدث فوق · «💬 واتساب» بكليشة جاهزة (فيها كوبونه وصلاحيته) ⇐ بينعلّم «تواصلنا»
@@ -89,7 +89,7 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
     $('msg').textContent = 'طلبات الستوري: ' + claims.length + ' · بالانتظار: ' + claims.filter(function (c) { return c.status === 'pending'; }).length;
     $('list').innerHTML = list.length ? list.map(function (c) {
       var t = ST[c.status] || ST.pending;
-      return '<div class="card" data-st-row="' + esc(c.id) + '"><div class="who"><b>' + esc(c.customer_name || '—') + '</b><span class="' + t[0] + '">' + t[1] + '</span>' +
+      return '<div class="card" data-st-row="' + esc(c.id) + '"><div class="who"><b>' + esc(c.customer_name || '—') + (window.GMTCustFile ? GMTCustFile.icon(c.customer_phone || c.phone, c.customer_name) : '') + '</b><span class="' + t[0] + '">' + t[1] + '</span>' +
         (c.coupon_code ? '<span class="tag cp">' + esc(c.coupon_code) + '</span>' : '') +
         '<div class="s">' + (c.handle && c.handle !== '-' ? '<a href="https://instagram.com/' + encodeURIComponent(c.handle) + '" target="_blank" rel="noopener" dir="ltr" style="color:var(--red);font-weight:800">@' + esc(c.handle) + '</a> · ' : '') + (c.note === 'من ملفّ العميل' ? 'من ملفّ العميل ' : 'طلب ') + esc(fmt(c.created_at)) +
         (c.decided_at && c.note !== 'من ملفّ العميل' ? ' · ' + esc(c.decided_by || '') + ' ' + esc(fmt(c.decided_at)) : c.decided_by ? ' · ' + esc(c.decided_by) : '') + (c.note && c.note !== 'من ملفّ العميل' ? ' · السبب: ' + esc(c.note) : '') + '</div></div>' +
@@ -173,11 +173,11 @@ body{margin:0;background:#f4f6f9;color:var(--tx);font:15px/1.7 'Segoe UI',Tahoma
   load(); loadStory();
 })();
 </script>
-<script src="gmt-nofab.js?v=20261029z4"></script>
+<script src="gmt-nofab.js?v=20261215b2377"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b2114" defer></script>
-<script src="gmt-pwa.js?v=20261215b2196"></script>
-<script src="gmt-whatsnew.js?v=20261215b2196"></script>
-<script src="gmt-refresh.js?v=20261215b2141"></script>
+<script src="gmt-notify.js?v=20261215b2679" defer></script>
+<script src="gmt-pwa.js?v=20261215b3009"></script>
+<script src="gmt-whatsnew.js?v=20261215b3009"></script>
+<script src="gmt-refresh.js?v=20261215b2747"></script>
 </body>
 </html>

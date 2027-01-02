@@ -112,6 +112,7 @@
     { f: 'سجل_الأجهزة.html', t: 'سجلّ الأجهزة', d: 'ابحث عن أيّ جهاز بـ IMEI أو الرقم التسلسلي: لمن بِيع · بأيّ فاتورة · كفالته · تاريخه', ic: 'search', g: 'stock', a: 'admin', k: 'imei سيريال رقم تسلسلي جهاز كفالة بحث هاتف كاميرا' },
     { f: 'سجل_الأجهزة.html?tab=need', t: 'أجهزة بلا أرقام', d: 'كاميرات ودرونات بالمخزون: كم وحدة مسجَّل رقمها من كم بكلّ فرع — وإضافة الرقم بالماسح أو الكاميرا · وفلتر «ناقصها شي»', ic: 'boxes', g: 'stock', a: 'admin', p: 'سجل_الأجهزة.html',
       k: 'imei سيريال اضافة رقم اجهزة بلا ارقام نواقص ناقصها كرتونة شاحن اثر رجعي كاميرات درونات' },
+    { f: 'سجل_الأجهزة.html?tab=units', t: 'سجلّ القطع', d: 'كلّ جهاز برقمه وتاريخه: وصل · انتقل · انباع · رجع · تصلّح، ومين عملها. ما بينمسح منه شي', ic: 'search', g: 'stock', a: 'admin', p: 'سجل_الأجهزة.html', k: 'قطعة قطع تاريخ سجل صيانة تتبع جهاز سيريال وين راحت' },
     /* (TASK-B0551 · seq B1082 «فكّر بالشغل») الاستلام وحده — بلا قائمة المشتريات وأسعارها: تُمنح للموظّف من «الأمان والمستخدمون ⇠ الصلاحيات» */
     { f: 'purchase.html?tab=recv', t: 'استلام البضاعة (بالمسح)', d: 'استلام فواتير الشراء الواصلة بالمسح فقط — بلا قائمة المشتريات ولا أسعارها', ic: 'boxes', g: 'stock', a: 'admin', p: 'purchase.html',
       k: 'استلام بضاعة واصلة مسح مستودع موظف صلاحية الاستلام' },
@@ -142,7 +143,10 @@
     { f: 'admin_pos.html?tab=coupons', t: 'الكوبونات', d: 'كوبونات الخصم وحالتها', ic: 'tag', g: 'money', a: 'admin', k: 'كوبون كوبونات خصم coupons' },
     { f: 'admin_pos.html?tab=users', t: 'الموظفون', d: 'حسابات الموظفين وصلاحياتهم وفروعهم', ic: 'user', g: 'money', a: 'admin', k: 'موظفين موظف مستخدمين حسابات صلاحيات users' },
     { f: 'admin_pos.html?tab=assets', t: 'الأصول الثابتة', d: 'سجلّ أصول الشركة وقيمتها', ic: 'building', g: 'money', a: 'admin', k: 'اصول ثابتة اصل اثاث معدات assets' },
-    { f: 'admin_pos.html', n: 'أدمن', t: 'أدمن نقاط البيع', d: 'الموافقات · الصندوق · العمولات · المحاسبة', ic: 'shield', g: 'money', a: 'admin',
+    /* (ADMIN-Y03 · seq 3082) */
+    { f: 'admin_pos.html?center=fin', n: 'المالي', t: 'المركز المالي', d: 'المحاسبة · الديون والودائع · المصاريف العامّة والمسحوبات · الأصول', ic: 'chart', g: 'money', a: 'admin',
+      k: 'مركز مالي المالية محاسبة ديون ودائع مصاريف عامة مسحوبات اصول دفاتر كشف حساب ارباح finance' },
+    { f: 'admin_pos.html', n: 'أدمن', t: 'أدمن نقاط البيع', d: 'اليوم · الفواتير والعمولات · الصندوق · الفروع', ic: 'shield', g: 'money', a: 'admin',
       k: 'ادمن نقاط بيع موافقة عمولة صندوق تسوية ديون مصاريف محاسبة نقل' },
     /* (TASK-B0509 · المالك seq 825) «الادوات يلي طالعتهن من ادمن نقاط البيع … جمعهن بصفحة وحدة المتشابهات» —
        صفحةٌ واحدة بأربع مجموعات (الناس · البيع والتسعير · المال · المخزون والأصول). الأدوات أدناه باقيةٌ كما هي (بحثٌ ورابطٌ مباشر)،
@@ -222,6 +226,7 @@
     /* ── عقل النظام والفحص ── */
     { f: 'تفعيل_عقل_النظام.html', t: 'تفعيل عقل النظام', d: 'رابط الوسيط ومفاتيح الذكاء', ic: 'brain', g: 'brain', a: 'admin',
       k: 'عقل ذكاء وسيط مفتاح api' },
+    { f: 'try/index.html', t: 'نسخة تجربة', d: 'شوف التعديل على بياناتك قبل ما يطلع للموظّفين · ما بينحفظ منها شي', ic: 'flask', g: 'team', a: 'admin', k: 'تجربة معاينة تعديل جديد قبل النشر بروفة' },
     { f: 'مركز_القيادة.html', t: 'مركز قيادة المشروع', d: 'كلّ الخطط ونسب إنجازها · طلباتي بنصّها الحرفي · شغل الجلستين · رحلة المشروع · تصدير للمراجعة', ic: 'chart', g: 'brain', a: 'admin',
       k: 'مركز قيادة سيطرة خطط خطة انجاز نسبة طلباتي رسائل جلسات تطوير رحلة مشروع command center' },   /* seq B1587 */
     { f: 'sound_library.html', t: 'مكتبة الأصوات', d: '390 صوت جاهز CC0 — اسمع وابحث وانسخ الاسم لأيّ شاشة', ic: 'volume', g: 'brain', a: 'admin',
@@ -284,7 +289,7 @@
        customer = بتنفتح لأيّ حدا · gate = فيها دخولها لحالها · staff = بدها دخول · admin = للإدارة (أو منح) */
   var PAGE_KIND = {
     'home.html': 'gate', 'index.html': 'gate', 'pos.html': 'gate',
-    'ابق_على_اطلاع.html': 'customer', '404.html': 'customer',
+    'ابق_على_اطلاع.html': 'customer', '404.html': 'customer', 'drone.html': 'customer', 'install.html': 'customer',
     'plan.html': 'staff', 'guard_bots_19.html': 'staff', 'دراسة_الرئيسية.html': 'staff', 'معاينة_فاتورة.html': 'staff'
   };
   /* صفحة موظّفين إلها وجه للزبون بالرابط: شهادة كفالته برقمها (QR القديم والجديد) · أماكن الاستلام من صفحة التتبّع */
@@ -443,6 +448,7 @@
     return out;
   }
   function flash(el, label, desc) {
+    if (el && el.offsetParent === null) revealBtn(el);
     var vis = el && el.offsetParent !== null && el.getClientRects().length;
     if (!vis) { banner('«' + label + '» موجود بهالصفحة جوّا نافذة أو تبويب' + (desc ? ' — ' + desc : '') + '. افتح النافذة/التبويب يلي فيه وبتلاقيه.'); return false; }
     el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.setAttribute('data-gofound', '1');
@@ -517,6 +523,11 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
     return w;
   }
   /* ?gofind=<نصّ الزرّ> — جيت من البحث بصفحة تانية ⇐ لاقي الزرّ وعلّمه (أو قلّي وين هو إذا جوّا نافذة) */
+  /* (PUR-Y01) الزرّ جوّا <details> أو قسم مسكّر ⇐ بينفتح لحاله: الصفحة بتسمع gmt:reveal وبتفتح قسمه */
+  function revealBtn(el) {
+    try { el.dispatchEvent(new CustomEvent('gmt:reveal', { bubbles: true })); } catch (_) {}
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) if (p.tagName === 'DETAILS' && !p.open) p.open = true;
+  }
   function gofind() {
     var p = null; try { p = new URLSearchParams(location.search); } catch (_) { return; }
     var t = p && p.get('gofind'); if (!t) return; var hint = p.get('gohint') || '', tries = 0;
@@ -529,6 +540,7 @@ var _gmtM_SH_D04j_10 = GMTModal.open({ bare: true, id: 'gmt-tsearch' });
         if (s.indexOf(nt) < 0) return; if (el.offsetParent !== null) hit = el; else if (!hidden) hidden = el;
       });
       if (hit) return flash(hit, t, hint);
+      if (hidden && tries > 1) revealBtn(hidden);
       if (++tries < 16) return setTimeout(look, 500);
       banner('«' + t + '» بهالصفحة جوّا نافذة أو بيطلع بعد ما تفتح شي' + (hint ? ' — ' + hint : '') + '.');
     })();

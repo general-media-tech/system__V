@@ -25,7 +25,7 @@ const ST = H.STAFF_INIT + ";try{localStorage.setItem('gmt_sess_tok_v1',JSON.stri
   await pg.evaluate(() => GMTTalk.open({ talk: 77 })); ok(await has(pg, 'مو موجودة'), 'محادثة مو إلك ⇒ ما بتفتح');
   // الإدارة
   const a = await H.open('admin_pos.html', { init: AD, w: 1366, h: 850, mobile: false, wait: 5000 }), ap = a.pg; await noPin(ap);
-  await ap.getByText('رسائل النقاط', { exact: true }).first().click(); await ap.waitForSelector('[data-t-open]', { timeout: 9000 }); ok(await has(ap, 'ناطرة جوابك (1)'), 'عند الإدارة: ناطرة جوابك'); ok(await has(ap, 'درعا'), 'واسم النقطة ظاهر');
+  await ap.click('.main-sec[data-sec="branches"]'); await ap.click('#admin-talk-tab');   /* صار تحت قسم الفروع */ await ap.waitForSelector('[data-t-open]', { timeout: 9000 }); ok(await has(ap, 'ناطرة جوابك (1)'), 'عند الإدارة: ناطرة جوابك'); ok(await has(ap, 'درعا'), 'واسم النقطة ظاهر');
   await ap.click('[data-t-open]'); await ap.waitForSelector('#gmt-talk textarea', { timeout: 9000 }); ok(await has(ap, 'بلا نت'), 'الإدارة بتشوف الرسالتين'); await say(ap, 'اعطيه خمسة'); await has(ap, 'اعطيه خمسة');
   ok(await ap.evaluate(() => /invoice=/.test((document.querySelector('#gmt-talk a.u-btn') || {}).href || '')), 'رابط الفاتورة موجود');
   await ap.goBack().catch(() => {}); await ap.waitForTimeout(500);

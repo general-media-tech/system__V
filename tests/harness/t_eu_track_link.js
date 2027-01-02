@@ -15,7 +15,7 @@ ok(d && d.carrier === 'dhl' && d.number === '', 'رابط DHL بلا رقم ⇒ 
 ok(E._trackUrl('dhl', '123456789012', 'https://seller.example/track/1') === 'https://seller.example/track/1', 'رابط البائع هو اللي يفتح بالزرّ');
 ok(/dhl/i.test(E._trackUrl('dhl', '123456789012', '')), 'بلا رابط ⇒ رابط الشركة المعتاد');
 const why = E._stallWhy({ status: 'transit', carrier: 'dhl', tracking: '123456789012', auto_code: 'NotFound', auto_checked_at: new Date().toISOString() });
-ok(/الرمز البريدي/.test(why), 'DHL «لسّا ما في معلومات» ⇒ تلميح الرمز البريدي: ' + why);
+ok(/لسّا ما عطت خبر/.test(why) && !/مفتاح/.test(why), 'DHL «لسّا ما في معلومات» ⇒ السبب الحقيقي (PUR-F102): ' + why);
 /* (T4) روابط التتبّع لكلّ شركة + fromLink لروابط حقيقية الشكل */
 const U = E.trackUrl;
 ok(/tracking\.dpd\.de.*09981234567890$/.test(U('dpd', '09981234567890')), 'T4 DPD رقم بصفر بادئ محفوظ');

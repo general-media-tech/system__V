@@ -164,7 +164,10 @@
       data.website_qr = qr(INSTAGRAM, 50, '1f348f'); data.coupon_qr = qr(base + 'store.html#coupon', 50, 'b91c1c');
       return thermal(fill(CANON.replace('{{ITEMS_ROWS}}', function () { return tr; }), data), o.paper || 58);
     }
-    var tpl = B.replace('{{ITEMS_ROWS}}', rows(items.map(function (x) { return syp ? { name: x.name, qty: x.qty, noPrice: x.noPrice, price: x.syp != null ? Number(x.syp) : cv(x.price) } : x; }), syp ? function (v) { return Math.round(v).toLocaleString('en-US'); } : undefined))
+    /* (ADMIN-Y15) اللي اندفع من بطاقة الزبون بالمتجر (بالدولار) — الورقة الكبيرة بس، الحراري ما انلمس */
+    var pd = Math.min(total, Math.max(0, Number(order.paid) || 0)), BB = B;
+    if (pd > 0) { data.cash_payment = usd(pd); data.balance_after = data.current_balance = pd >= total - 0.004 ? usd(0) : usd(total - pd); BB = B.replace('<td>دفعة نقدية</td>', '<td>من بطاقة الرصيد</td>'); }
+    var tpl = BB.replace('{{ITEMS_ROWS}}', rows(items.map(function (x) { return syp ? { name: x.name, qty: x.qty, noPrice: x.noPrice, price: x.syp != null ? Number(x.syp) : cv(x.price) } : x; }), syp ? function (v) { return Math.round(v).toLocaleString('en-US'); } : undefined))
                .replace('<title>فاتورة مبيع - خيار B</title>', '<title>فاتورة طلب متجر ' + esc(order.ref || '') + '</title>')
                .replace('<div class="t">فاتورة مبيع</div><div class="s">مبيع : ', '<div class="t">فاتورة طلب</div><div class="s">المصدر : ');
     var html = fill(tpl, data);

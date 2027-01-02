@@ -407,10 +407,12 @@
   /* ══ الأوردرات ══ */
   var OST = { pending: 'قيد التجهيز', prepared: 'محضّرة', shipped: 'بالطريق', delivered: 'بانتظار التحصيل', completed: 'تم التحصيل', returned: 'مرتجع' };
   async function order(slots, c) {
-    var h = c.h, enc = encodeURIComponent, no = String(slots.orderNo || '').trim(), who = String(slots.customer || '').trim();
+    var h = c.h, enc = encodeURIComponent, no = String(slots.orderNo || '').trim();
+    /* (BRAIN-Y10) «أوردر سامر انشحن» · «افتح أوردر سامر»: كلمة الحالة والأمر مو من اسم الزبون */
+    var who = String(slots.customer || '').replace(/(^|\s)(?:انشحنت?|وصلت?|تسلّ?مت?|انسلمت?|استلمت?|انلغى|انلغي|انلغت|التغى|التغت|رجعت?|افتحلي|افتح|فرجيني|ورجيني|اعرض)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
     if (!who && !no) return null;
     var near = false;
-    var SEL = 'gmt_orders?select=name,phone,status,shipping_company,tracking_number,created_at,branch,order_number,is_deleted&', END = '&order=created_at.desc&limit=20', rows = null;
+    var SEL = 'gmt_orders?select=id,name,phone,status,shipping_company,tracking_number,created_at,branch,order_number,is_deleted&', END = '&order=created_at.desc&limit=20', rows = null;
     var clean = function (x) { return x.replace(/[*(),."\\]/g, ' ').trim(); };
     if (!no && /^\+?\d[\d\s-]{3,}$/.test(norm(who))) no = norm(who);
     no = clean(norm(no)).replace(/\s+/g, no && /[a-z]/i.test(no) ? '-' : ''); who = clean(who);
@@ -426,7 +428,7 @@
     if (!rows.length) return { html: '📦 ما لقيت أوردر باسم/رقم «' + h(no || who) + '»' + (c.admin ? '' : ' بفرعك') + '. جرّب رقم الهاتف أو رقم التتبّع.' + foot('من الأوردرات مباشرةً'), rows: [], facts: { found: 0 }, empty: true };
     var top = rows.slice(0, 4);
     return { rows: top, empty: false, facts: { found: rows.length, near: near, orders: top.map(function (o) { return { status: OST[o.status] || o.status, company: o.shipping_company || null }; }) },
-      html: (near ? '🔎 ما في أوردر باسم «' + h(who) + '» بالكامل — أقرب الأسماء:<br>' : '') + top.map(function (o) { return '<b>' + h(o.name) + '</b> · ' + h(OST[o.status] || o.status || '—') + (o.shipping_company ? ' · ' + h(o.shipping_company) : '') + (o.tracking_number ? ' · رقم التتبّع <b dir="ltr">' + h(o.tracking_number) + '</b>' : '') + ' · ' + new Date(o.created_at).toLocaleDateString('ar-SY'); }).join('<br>') + (rows.length > 4 ? '<br>… و' + (rows.length - 4) + ' كمان' : '') + foot('من الأوردرات مباشرةً') };
+      html: (near ? '🔎 ما في أوردر باسم «' + h(who) + '» بالكامل — أقرب الأسماء:<br>' : '') + top.map(function (o) { return '<b>' + h(o.name) + '</b> · ' + h(OST[o.status] || o.status || '—') + (o.shipping_company ? ' · ' + h(o.shipping_company) : '') + (o.tracking_number ? ' · رقم التتبّع <b dir="ltr">' + h(o.tracking_number) + '</b>' : '') + ' · ' + new Date(o.created_at).toLocaleDateString('ar-SY') + (o.id != null ? ' · <a href="orders.html?order=' + enc(o.id) + '" style="font-weight:900;color:#1f348f">افتحه</a>' : ''); }).join('<br>') + (rows.length > 4 ? '<br>… و' + (rows.length - 4) + ' كمان' : '') + foot('من الأوردرات مباشرةً') };
   }
 
   /* ══ مبيعات اليوم ══ */

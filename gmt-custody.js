@@ -61,6 +61,43 @@
       return free >= Number(it.qty) ? { ok: true } : { ok: false, error: 'الموجود بالفرع ' + Math.max(0, free) + ' بس' };
     } catch (e) { return { ok: false, error: e.message }; }
   }
+  /* ── (SH-Y01) أرقام القطع يلي معه: items[].sn = [{c, st:'back'|'sold'}]. الحدث بينضاف لتاريخ الجهاز بـgmt_serials وسجلّ القطع بيلقطه لحاله. الكمّية والمال ما بينلمسوا ── */
+  function snOut(it) { return (it.sn || []).filter(function (x) { return x && x.c && !x.st; }); }
+  function snMark(it, codes, st) { it.sn = (it.sn || []).map(function (x) { return !x.st && codes.indexOf(x.c) >= 0 ? Object.assign({}, x, { st: st }) : x; }); }
+  async function snEvent(codes, evn, rec) {
+    var bad = [];
+    for (var i = 0; i < codes.length; i++) {
+      try {
+        var s = ((await rest('GET', 'gmt_serials?code=eq.' + encodeURIComponent(codes[i]) + '&status=neq.void&select=id,history&limit=1')) || [])[0]; if (!s) throw new Error('الرقم مو مسجّل');
+        await rest('PATCH', 'gmt_serials?id=eq.' + encodeURIComponent(s.id), { history: (Array.isArray(s.history) ? s.history : []).concat([{ at: new Date().toISOString(), ev: evn, by: who() || null, ref: noOf(rec) }]) });
+      } catch (_) { bad.push(codes[i]); }
+    }
+    if (bad.length) toast('الفاتورة انحفظت، بس تاريخ الجهاز ما انكتب لـ: ' + bad.join(' · '), 'warning');
+  }
+  /* رقم قطعة طلعت معه: مسجّل عنّا ⇐ بينعرف منتجه لحاله · جديد ⇐ بينسجّل على المنتج والفرع يلي بالفاتورة */
+  async function addSerial(rec, raw, pid) {
+    await lib('gmt-serial.js?v=20261215b2647', function () { return !!g.GMTSerial; });
+    var P = g.GMTSerial.parse(raw), code = P.candidates.length === 1 ? P.candidates[0].code : P.candidates.length ? '' : g.GMTSerial.norm(raw);
+    if (!code && P.candidates.length) throw new Error('بالمسحة أكتر من رقم. اكتب رقم القطعة لحاله');
+    if (!/^[A-Z0-9]{5,40}$/.test(code)) throw new Error('هالرقم مو رقم قطعة');
+    var cur = (await list('&id=eq.' + rec.id))[0]; if (!cur || cur.status !== 'open') throw new Error('الفاتورة تسكّرت. افتحها من جديد');
+    var items = (cur.items || []).map(function (x) { return Object.assign({}, x); });
+    if (items.some(function (x) { return (x.barcode && g.GMTSerial.norm(x.barcode) === code); })) throw new Error('هاد باركود المنتج. امسح رقم القطعة نفسها (S/N)');
+    if (items.some(function (x) { return snOut(x).some(function (y) { return y.c === code; }); })) throw new Error('هالرقم مسجّل بهالفاتورة من قبل');
+    var s = ((await rest('GET', 'gmt_serials?code=eq.' + encodeURIComponent(code) + '&status=neq.void&select=id,product_id,product_name,status,branch_key&limit=1')) || [])[0];
+    if (s && s.status === 'sold') throw new Error('هالقطعة مبيوعة من قبل');
+    if (s && s.branch_key && s.branch_key !== cur.branch_key) throw new Error('هالقطعة مسجّلة على ' + brn(s.branch_key) + ' مو على ' + brn(cur.branch_key));
+    if (s && s.product_id && !items.some(function (x) { return String(x.pid) === String(s.product_id); })) throw new Error('هالرقم لـ«' + (s.product_name || 'منتج تاني') + '» ومو بهالفاتورة');
+    var other = (await list('&status=eq.open&id=neq.' + cur.id)).filter(function (r) { return (r.items || []).some(function (x) { return snOut(x).some(function (y) { return y.c === code; }); }); })[0];
+    if (other) throw new Error('هالقطعة لسّا برّا بالفاتورة ' + noOf(other));
+    var id = String((s && s.product_id) || pid || ''), it = items.filter(function (x) { return String(x.pid) === id; })[0]; if (!it) throw new Error('اختار المنتج');
+    if (snOut(it).length >= left(it)) throw new Error('كلّ قطع «' + (it.name || it.barcode) + '» يلي معه أرقامها مسجّلة');
+    if (!s) await rest('POST', 'gmt_serials', { code: code, kind: /^\d{15}$/.test(code) && g.GMTSerial.luhn(code) ? 'imei' : 'serial', product_id: it.pid, product_name: it.name || '', status: 'in_stock', branch_key: cur.branch_key, created_by: who() || null, history: [{ at: new Date().toISOString(), ev: 'registered', by: who() || null, ref: noOf(cur) }] });
+    it.sn = (it.sn || []).concat([{ c: code }]);
+    var up = ((await rest('PATCH', 'gmt_custody?id=eq.' + cur.id, { items: items, log: (cur.log || []).concat([ev('sn', 'رقم القطعة ' + code + ' — ' + (it.name || it.barcode))]) })) || [])[0]; if (!up) throw new Error('ما انحفظ. جرّب من جديد');
+    await snEvent([code], 'custody_out', cur); return up;
+  }
+
   async function create(o) {
     var items = (o.items || []).filter(function (i) { return i.pid && !i.unknown && Number(i.qty) > 0; });
     if (!items.length) throw new Error('ما في قطع معروفة');
@@ -79,12 +116,12 @@
     return { rec: up, bad: bad };
   }
 
-  async function giveBack(rec, map, cost) {
-    var items = (rec.items || []).map(function (x) { return Object.assign({}, x); }), n = 0, bad = [];
+  async function giveBack(rec, map, cost, codes) {
+    var items = (rec.items || []).map(function (x) { return Object.assign({}, x); }), n = 0, bad = [], evs = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i], q = Math.min(Number(map[it.pid]) || 0, left(it)); if (q <= 0) continue;
       var r = it.held ? { ok: true } : await mv('add', it.pid, rec.branch_key, q, noOf(rec)).catch(function (e) { return { ok: false, error: e.message }; });
-      if (r && r.ok !== false) { it.back = (Number(it.back) || 0) + q; n += q; } else bad.push(it.name + ': ' + ((r && r.error) || 'فشل'));
+      if (r && r.ok !== false) { it.back = (Number(it.back) || 0) + q; n += q; if (codes && codes[it.pid]) { snMark(it, codes[it.pid], 'back'); evs = evs.concat(codes[it.pid]); } } else bad.push(it.name + ': ' + ((r && r.error) || 'فشل'));
     }
     var log = (rec.log || []).concat(n ? [ev('back', n + ' قطعة رجعت')] : []);
     if (cost && Number(cost.amount) > 0) {
@@ -96,20 +133,22 @@
     }
     var open = items.some(function (x) { return left(x) > 0; });
     var up = ((await rest('PATCH', 'gmt_custody?id=eq.' + rec.id, { items: items, log: log, status: open ? 'open' : 'closed', closed_at: open ? null : new Date().toISOString() })) || [])[0];
+    if (evs.length) await snEvent(evs, 'custody_back', rec);
     return { rec: up, n: n, bad: bad };
   }
 
   /* الأمانة انباعت وسلّم: (held ما انخصمت أصلاً · القديمة بترجع عالفرع) ⇐ فاتورة مبيع عادية باسمه بنقطة البيع هي اللي بتخصم */
-  async function sold(rec, map) {
-    var items = (rec.items || []).map(function (x) { return Object.assign({}, x); }), sale = [], bad = [];
+  async function sold(rec, map, codes) {
+    var items = (rec.items || []).map(function (x) { return Object.assign({}, x); }), sale = [], bad = [], evs = [];
     for (var i = 0; i < items.length; i++) {
       var it = items[i], q = Math.min(Number(map[it.pid]) || 0, left(it)); if (q <= 0) continue;
       var r = it.held ? { ok: true } : await mv('add', it.pid, rec.branch_key, q, noOf(rec)).catch(function (e) { return { ok: false, error: e.message }; });
-      if (r && r.ok !== false) { it.sold = (Number(it.sold) || 0) + q; sale.push({ pid: it.pid, qty: q }); } else bad.push(it.name + ': ' + ((r && r.error) || 'فشل'));
+      if (r && r.ok !== false) { it.sold = (Number(it.sold) || 0) + q; sale.push({ pid: it.pid, qty: q }); if (codes && codes[it.pid]) { snMark(it, codes[it.pid], 'sold'); evs = evs.concat(codes[it.pid]); } } else bad.push(it.name + ': ' + ((r && r.error) || 'فشل'));
     }
     if (!sale.length) return { rec: rec, sale: sale, bad: bad };
     var open = items.some(function (x) { return left(x) > 0; });
     var up = ((await rest('PATCH', 'gmt_custody?id=eq.' + rec.id, { items: items, log: (rec.log || []).concat([ev('sold', sale.reduce(function (t, x) { return t + x.qty; }, 0) + ' قطعة انباعت ⇐ فاتورة مبيع')]), status: open ? 'open' : 'closed', closed_at: open ? null : new Date().toISOString() })) || [])[0];
+    if (evs.length) await snEvent(evs, 'custody_sold', rec);
     try { localStorage.setItem('gmt_custody_sale', JSON.stringify({ id: rec.id, no: rec.no, holder: rec.holder_name, phone: rec.holder_phone || '', branch: rec.branch_key, items: sale, at: Date.now() })); } catch (_) {}
     return { rec: up, sale: sale, bad: bad };
   }
@@ -181,23 +220,35 @@
   }
   function qtyFields(rec) { return (rec.items || []).filter(function (x) { return left(x) > 0; }).map(function (x) { return { k: 'q_' + x.pid, label: (x.name || x.barcode) + ' (برّا ' + left(x) + ')', type: 'number', value: String(left(x)) }; }); }
   function qtyMap(v, rec) { var m = {}; (rec.items || []).forEach(function (x) { var q = Math.floor(Number(v['q_' + x.pid]) || 0); if (q > 0) m[x.pid] = q; }); return m; }
+  /* أيّ رقم رجع أو انباع: سطر لكلّ رقم لسّا معه. المختار لازم يطابق العدد يلي انكتب */
+  function snFields(rec, t) { var f = []; (rec.items || []).forEach(function (x) { snOut(x).forEach(function (y) { f.push({ k: 's_' + y.c, label: (x.name || x.barcode) + ' · رقم ' + y.c, value: '1', options: [{ v: '1', t: t }, { v: '0', t: 'لسّا معه' }] }); }); }); return f; }
+  function snPick(v, rec) { var m = {}; (rec.items || []).forEach(function (x) { var l = snOut(x).filter(function (y) { return v['s_' + y.c] === '1'; }).map(function (y) { return y.c; }); if (l.length) m[x.pid] = l; }); return m; }
+  function snCheck(v, rec) {
+    var m = qtyMap(v, rec), P = snPick(v, rec);
+    for (var i = 0; i < (rec.items || []).length; i++) {
+      var x = rec.items[i], q = Math.min(m[x.pid] || 0, left(x)), all = snOut(x), n = (P[x.pid] || []).length; if (!all.length) continue;
+      if (n > q) return { error: 'كتبت ' + q + ' من «' + (x.name || x.barcode) + '» واخترت ' + n + ' رقم. خلّي يلي لسّا معه «لسّا معه»', field: 'q_' + x.pid };
+      if (all.length - n > left(x) - q) return { error: 'اختار رقم القطعة من «' + (x.name || x.barcode) + '»', field: 's_' + all[0].c };
+    }
+    return null;
+  }
   async function onBack(rec) {
-    var f = qtyFields(rec);
+    var f = qtyFields(rec).concat(snFields(rec, 'رجعت'));
     if (rec.kind === 'maintenance') f.push({ k: 'cost', label: 'كلفة الصيانة (فاضي = بلا كلفة)', type: 'number', placeholder: '0', attrs: { 'data-fx-usd-hint': '#gcu-cur' } },
       { k: 'currency', label: 'العملة', options: [{ v: 'usd', t: 'دولار $' }, { v: 'syp', t: 'ليرة سورية S.P' }], attrs: { id: 'gcu-cur' } },
       { k: 'paid', label: 'الكلفة', options: [{ v: '0', t: '⏳ لسّا ما اندفعت' }, { v: '1', t: '✅ اندفعت هلّق' }] });
     var v = await g.GMTAsk.form('كم قطعة رجعت من «' + rec.holder_name + '»؟' + ((rec.items || []).some(function (x) { return !x.held && left(x) > 0; }) ? ' بترجع عمخزون الفرع.' : ' بترجع على ' + brn(rec.branch_key) + ' وبتبطّل مجمّدة (العدد ما بيتغيّر لأنّها محسوبة عليها من الأوّل).'), { title: '↩️ رجوع — ' + rec.no, okText: 'سجّل الرجوع', fields: f,
-      submit: function (x) { if (!Object.keys(qtyMap(x, rec)).length && !(Number(x.cost) > 0)) return { error: 'اكتب كمّية', field: f[0].k }; return true; } });
+      submit: function (x) { if (!Object.keys(qtyMap(x, rec)).length && !(Number(x.cost) > 0)) return { error: 'اكتب كمّية', field: f[0].k }; return snCheck(x, rec) || true; } });
     if (!v) return;
-    var r = await giveBack(rec, qtyMap(v, rec), Number(v.cost) > 0 ? { amount: Number(v.cost), currency: v.currency, paid: v.paid === '1' } : null);
+    var r = await giveBack(rec, qtyMap(v, rec), Number(v.cost) > 0 ? { amount: Number(v.cost), currency: v.currency, paid: v.paid === '1' } : null, snPick(v, rec));
     DIRTY = true; toast('↩️ رجعت ' + r.n + ' قطعة' + (Number(v.cost) > 0 ? ' · انسجّل مصروف صيانة' : '') + (r.bad.length ? ' · ' + r.bad.length + ' فشل' : ''), r.bad.length ? 'warning' : 'ok');
     refresh();
   }
   async function onSold(rec) {
-    var v = await g.GMTAsk.form('شو انباع عند «' + rec.holder_name + '» وسلّم حقّه؟ بتنفتح فاتورة مبيع باسمه — كمّلها بنقطة البيع.', { title: '💵 انباعت — ' + rec.no, okText: 'افتح فاتورة المبيع', fields: qtyFields(rec),
-      submit: function (x) { return Object.keys(qtyMap(x, rec)).length ? true : { error: 'اكتب كمّية', field: qtyFields(rec)[0].k }; } });
+    var v = await g.GMTAsk.form('شو انباع عند «' + rec.holder_name + '» وسلّم حقّه؟ بتنفتح فاتورة مبيع باسمه — كمّلها بنقطة البيع.', { title: '💵 انباعت — ' + rec.no, okText: 'افتح فاتورة المبيع', fields: qtyFields(rec).concat(snFields(rec, 'انباعت')),
+      submit: function (x) { return Object.keys(qtyMap(x, rec)).length ? snCheck(x, rec) || true : { error: 'اكتب كمّية', field: qtyFields(rec)[0].k }; } });
     if (!v) return;
-    var r = await sold(rec, qtyMap(v, rec));
+    var r = await sold(rec, qtyMap(v, rec), snPick(v, rec));
     DIRTY = true; changed(); if (!r.sale.length) { toast('ما رجع شي: ' + r.bad.join(' · '), 'error'); return; }
     if (typeof g.posFillCustodySale === 'function') { if (M) M.close(); if (DOCV) DOCV.W.close(); g.posFillCustodySale(); }
     else location.href = 'pos.html?go=custody';
@@ -241,11 +292,12 @@
       var due = dueOf(r), op = r.status === 'open', o = openEv(r), c = conEv(r), adm = isAdm();
       V.W.body.innerHTML = '<div data-cu-view="' + esc(r.no) + '"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><b style="font-size:17px;flex:1 1 140px">' + esc(r.holder_name) + '</b><span style="font-size:12.5px;font-weight:900;color:' + (!op ? '#15803d' : isLate(r) ? '#b91c1c' : '#0e7490') + '">' + (!op ? '✅ مسكّرة' : isLate(r) ? '⏰ متأخّرة' : 'لسّا عنده') + '</span></div>' +
         '<div style="font-size:12.5px;color:#64748b;font-weight:700;line-height:1.9">' + esc((KIND[kindOf(r)] || ['', r.kind])[1]) + ' · من ' + esc(brn(r.branch_key)) + ' · <span dir="ltr">' + esc(givenOf(r)) + '</span>' + (due ? ' · بيرجع <span dir="ltr">' + esc(due) + '</span>' : '') + (r.holder_phone ? ' · <span dir="ltr">' + esc(r.holder_phone) + '</span>' : '') + (o.before ? '' : '') + (o.value ? ' · القيمة المتّفق عليها <span dir="ltr">' + esc(o.value) + '$</span>' : '') + (r.note ? '<br>' + esc(r.note) : '') + '</div>' +
-        (r.items || []).map(function (i) { var b = Number(i.back) || 0, s = Number(i.sold) || 0; return '<div style="display:flex;gap:8px;border-top:1px solid #eef2f7;padding:7px 0;font-size:13.5px"><span style="flex:1;min-width:0">' + esc(i.name || i.barcode) + (b || s ? '<br><small style="color:#64748b">' + (b ? 'رجع ' + b : '') + (b && s ? ' · ' : '') + (s ? 'انباع ' + s : '') + ' · باقي عنده ' + left(i) + '</small>' : '') + '</span><b>× ' + i.qty + '</b></div>'; }).join('') +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" data-doc-print style="' + BTN + 'flex:1 1 130px;background:#0f1219;color:#fff">🖨️ اطبع الفاتورة</button>' +
+        (r.items || []).map(function (i) { var b = Number(i.back) || 0, s = Number(i.sold) || 0; return '<div style="display:flex;gap:8px;border-top:1px solid #eef2f7;padding:7px 0;font-size:13.5px"><span style="flex:1;min-width:0">' + esc(i.name || i.barcode) + (b || s ? '<br><small style="color:#64748b">' + (b ? 'رجع ' + b : '') + (b && s ? ' · ' : '') + (s ? 'انباع ' + s : '') + ' · باقي عنده ' + left(i) + '</small>' : '') + (i.sn || []).map(function (y) { return '<br><small data-sn="' + esc(y.c) + '" style="color:#334155;font-weight:800"><span dir="ltr">' + esc(y.c) + '</span>' + (y.st ? ' · ' + (y.st === 'sold' ? 'انباعت' : 'رجعت') : '') + '</small>'; }).join('') + '</span><b>× ' + i.qty + '</b></div>'; }).join('') +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button type="button" data-doc-print style="' + BTN + 'flex:1 1 130px;background:#0f1219;color:#fff">🖨️ اطبع الفاتورة</button><button type="button" data-doc-slip style="' + BTN + 'flex:1 1 130px">🧾 ورقة صغيرة</button>' +
         (r.kind !== 'maintenance' && (adm || c) ? '<button type="button" data-doc-con style="' + BTN + 'flex:1 1 130px"' + (adm ? '' : ' disabled title="العقود للإدارة"') + '>📜 ' + (c ? 'اطبع العقد' : hasCon(r) ? 'اعمل العقد واطبعه' : 'اعمله عقد') + '</button>' : '') + '</div>' +
         (c ? '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:5px">رقم العقد <span dir="ltr" data-doc-conno>' + esc(c.no) + '</span></div>' : '') +
         (op ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + actBtns(r) + '</div>' : '') +
+        (op && (r.items || []).some(function (i) { return snOut(i).length < left(i); }) ? '<button type="button" data-doc-sn style="' + BTN + 'width:100%;margin-top:6px">سجّل رقم قطعة (سيريال)</button>' : '') +
         (adm ? '<button type="button" data-doc-given style="' + BTN + 'width:100%;margin-top:6px">📅 غيّر التاريخ يلي أعطيته فيه</button>' : '') +
         '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:900;font-size:12.5px">شو صار فيها</summary>' + (r.log || []).map(function (e) { return '<div style="font-size:12px;color:#475569;line-height:1.9"><span dir="ltr">' + esc(String(e.at || '').slice(0, 16).replace('T', ' ')) + '</span> · ' + esc(e.txt || e.act) + (e.by ? ' — ' + esc(e.by) : '') + '</div>'; }).join('') + '</details></div>';
     };
@@ -257,6 +309,14 @@
         try { var cur = (await list('&id=eq.' + r.id))[0] || r; await rest('PATCH', 'gmt_custody?id=eq.' + r.id, { log: (cur.log || []).concat([Object.assign(ev('given', 'تاريخ التسليم صار ' + v.d + ' (كان ' + givenOf(cur) + ')'), { given: v.d })]) }); DIRTY = true; toast('✅ صار التاريخ ' + v.d); refresh(); } catch (er) { toast('ما انحفظ: ' + er.message, 'error'); }
         return;
       }
+      if (e.target.closest && e.target.closest('[data-doc-sn]')) {
+        var I = (r.items || []).filter(function (i) { return snOut(i).length < left(i); });
+        var sv = await g.GMTAsk.form('امسح رقم القطعة أو اكتبه. بيبيّن بتاريخ الجهاز إنّها عند «' + r.holder_name + '».', { title: 'رقم قطعة — ' + r.no, okText: 'احفظ الرقم', fields: [{ k: 'sn', label: 'رقم القطعة (S/N أو IMEI)', attrs: { dir: 'ltr', autocomplete: 'off' } }].concat(I.length > 1 ? [{ k: 'pid', label: 'لأيّ منتج', options: I.map(function (i) { return { v: String(i.pid), t: i.name || i.barcode }; }) }] : []), submit: function (x) { return String(x.sn || '').trim() ? true : { error: 'اكتب الرقم', field: 'sn' }; } });
+        if (!sv) return;
+        try { r = await addSerial(r, sv.sn, sv.pid || (I[0] && I[0].pid)); DIRTY = true; toast('انحفظ رقم القطعة'); paint(); refresh(); } catch (er) { toast(er.message, 'error'); }
+        return;
+      }
+      var ps = e.target.closest && e.target.closest('[data-doc-slip]'); if (ps) { if (ps.disabled) return; ps.disabled = true; try { await printSlip(r); } catch (er) { toast('تعذّر: ' + er.message, 'error'); } ps.disabled = false; return; }
       var p = e.target.closest && e.target.closest('[data-doc-print],[data-doc-con]'); if (!p) return act(e); if (p._busy || p.disabled) return;
       p._busy = true; p.disabled = true; var win = null; try { win = g.open('', '_blank'); } catch (_) {}   /* تنفتح مع اللمسة قبل أيّ انتظار */
       try { if (p.hasAttribute('data-doc-print')) await printDoc(r, win); else { r = await makeContract(r); await printContract(r, win); paint(); refresh(); } }
@@ -275,9 +335,9 @@
   function conData(r) {
     var o = openEv(r);
     return { standalone: kindOf(r) === 'loan' ? 'loan' : 'consign', custodyNo: r.no, companyName: 'شركة جنرال ميديا تيك General Media Tech', companyRep: r.created_by || '', holderName: r.holder_name, holderPhone: r.holder_phone || '', branch: brn(r.branch_key), handDate: givenOf(r), dueDate: dueOf(r),
-      items: (r.items || []).map(function (i) { return [i.name || i.barcode, '', i.qty, ''].map(function (v) { return String(v).replace(/[|\n]/g, ' '); }).join(' | '); }).join('\n'), totalValue: o.value ? o.value + ' $' : '', jurisdictionCity: 'حلب', notes: r.note || '' };
+      items: (r.items || []).map(function (i) { return [i.name || i.barcode, (i.sn || []).map(function (y) { return y.c; }).join(' · '), i.qty, ''].map(function (v) { return String(v).replace(/[|\n]/g, ' '); }).join(' | '); }).join('\n'), totalValue: o.value ? o.value + ' $' : '', jurisdictionCity: 'حلب', notes: r.note || '' };
   }
-  async function bar(no) { try { await lib('lib/JsBarcode.all.min.js?v=20261003', function () { return !!g.JsBarcode; }); await lib('gmt-labels.js?v=20261215b2114', function () { return !!g.GMTBarcodeSvg; }); var c = doc.createElement('canvas'); return g.GMTBarcodeSvg.draw(c, no, { height: 44, width: 2 }) ? c.toDataURL('image/png') : ''; } catch (_) { return ''; } }
+  async function bar(no) { try { await lib('lib/JsBarcode.all.min.js?v=20261003', function () { return !!g.JsBarcode; }); await lib('gmt-labels.js?v=20261215b2607', function () { return !!g.GMTBarcodeSvg; }); var c = doc.createElement('canvas'); return g.GMTBarcodeSvg.draw(c, no, { height: 44, width: 2 }) ? c.toDataURL('image/png') : ''; } catch (_) { return ''; } }
   function shell(title, inner) { var base = location.href.replace(/[^\/]*([?#].*)?$/, ''); return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><link rel="stylesheet" href="css/style.css?v=20261010b"><style>@page{size:A4;margin:8mm}#actions{display:none}@media print{.sheet{position:relative;min-height:270mm;padding:6mm 4mm 14mm}}</style></head><body>' + inner + '</body></html>'; }
   async function out(win, title, inner) { await lib('gmt-print-open.js?v=20261215b337', function () { return !!g.GMTPrintOpen; }); return g.GMTPrintOpen(shell(title, inner), { win: win, say: function (m) { toast(m, 'error'); } }); }
   function docHTML(r, img) {
@@ -285,11 +345,17 @@
     return '<div class="sheet"><div class="c-head"><div class="logo">General Media Tech<small>جنرال ميديا تيك — ' + esc(docName(r)) + '</small></div><div class="meta">الرقم: <b style="color:#C00012" dir="ltr">' + esc(r.no) + '</b><br>التاريخ: <span dir="ltr">' + esc(givenOf(r)) + '</span>' + (img ? '<img src="' + img + '" alt="">' : '') + '</div></div>' +
       '<div class="c-title">' + esc(docName(r)) + '<small>' + (k === 'maintenance' ? 'قطع مسلَّمة للصيانة' : 'بضاعة مسلَّمة على سبيل الأمانة — ليست فاتورة بيع') + '</small></div>' +
       '<table class="c-data"><tr><td class="k">' + (k === 'maintenance' ? 'جهة الصيانة' : 'المستلِم') + '</td><td>' + esc(r.holder_name) + (r.holder_phone ? ' — <span dir="ltr">' + esc(r.holder_phone) + '</span>' : '') + '</td></tr><tr><td class="k">سُلّمت من</td><td>' + esc(brn(r.branch_key)) + (r.created_by ? ' — بيد: ' + esc(r.created_by) : '') + '</td></tr>' + (due ? '<tr><td class="k">موعد الإعادة</td><td dir="ltr" style="text-align:right">' + esc(due) + '</td></tr>' : '') + (conEv(r) ? '<tr><td class="k">رقم العقد</td><td dir="ltr" style="text-align:right">' + esc(conEv(r).no) + '</td></tr>' : '') + (r.note ? '<tr><td class="k">ملاحظة</td><td>' + esc(r.note) + '</td></tr>' : '') + '</table>' +
-      '<table class="c-data c-table"><tr><th style="width:8%">م</th><th>الصنف</th><th style="width:26%">الباركود</th><th style="width:12%">الكمية</th></tr>' + (r.items || []).map(function (i, x) { return '<tr><td style="text-align:center">' + (x + 1) + '</td><td>' + esc(i.name) + '</td><td dir="ltr" style="text-align:center">' + esc(i.barcode) + '</td><td style="text-align:center;font-weight:900">' + i.qty + '</td></tr>'; }).join('') + '<tr><td colspan="3" style="font-weight:900">المجموع</td><td style="text-align:center;font-weight:900">' + n + '</td></tr></table>' +
+      '<table class="c-data c-table"><tr><th style="width:8%">م</th><th>الصنف</th><th style="width:26%">الباركود</th><th style="width:12%">الكمية</th></tr>' + (r.items || []).map(function (i, x) { return '<tr><td style="text-align:center">' + (x + 1) + '</td><td>' + esc(i.name) + ((i.sn || []).length ? '<br><small dir="ltr">S/N: ' + i.sn.map(function (y) { return esc(y.c); }).join(' · ') + '</small>' : '') + '</td><td dir="ltr" style="text-align:center">' + esc(i.barcode) + '</td><td style="text-align:center;font-weight:900">' + i.qty + '</td></tr>'; }).join('') + '<tr><td colspan="3" style="font-weight:900">المجموع</td><td style="text-align:center;font-weight:900">' + n + '</td></tr></table>' +
       (k === 'maintenance' ? '' : '<div class="c-note">هذه القطع مُلك لشركة جنرال ميديا تيك، وهي أمانة عند المستلِم حتى إعادتها' + (k === 'loan' ? '' : ' أو تسديد ثمنها') + '.</div>') +
       '<div class="sign-grid"><div class="sign-box"><span class="role">المستلِم</span><div class="ln">الاسم: ' + esc(r.holder_name) + '</div><div class="ln">التوقيع: ____________________</div></div><div class="sign-box"><span class="role">عن الشركة</span><div class="ln">الاسم: ' + (esc(r.created_by) || '________________') + '</div><div class="ln">التوقيع والختم: ____________________</div></div></div></div>';
   }
   async function printDoc(r, win) { return out(win, docName(r) + ' ' + r.no, docHTML(r, await bar(r.no))); }
+  /* (PRT-Y05 · seq 3132) نفس الفاتورة/سند الصيانة على طابعة الفواتير الصغيرة — بلا أيّ سعر، والنصّ متل الورقة الكبيرة */
+  async function printSlip(r) {
+    await lib('gmt-stock-slip.js?v=20261215b2607', function () { return !!g.GMTStockSlip; }); var k = kindOf(r), mt = k === 'maintenance';
+    return g.GMTStockSlip.open({ title: docName(r), ref: r.no, info: [[mt ? 'جهة الصيانة' : 'المستلِم', r.holder_name], ['الهاتف', r.holder_phone], ['سُلّمت من', brn(r.branch_key)], ['التاريخ', givenOf(r)], ['موعد الإعادة', dueOf(r)]],
+      items: (r.items || []).map(function (i) { return { name: i.name || i.barcode, barcode: i.barcode, qty: i.qty }; }), foot: mt ? '' : 'هذه القطع مُلك لشركة جنرال ميديا تيك، وهي أمانة عند المستلِم حتى إعادتها' + (k === 'loan' ? '' : ' أو تسديد ثمنها') + '.', sign: ['توقيع المستلِم', 'عن الشركة'] });
+  }
   async function contractHTML(r) {
     g.GMTContracts = g.GMTContracts || { _l: [], register: function (t) { this._l.push(t); }, get types() { return this._l; } };
     var T = function () { return (g.GMTContracts.types || []).filter(function (t) { return t.id === 'custody'; })[0]; };

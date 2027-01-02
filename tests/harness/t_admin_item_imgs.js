@@ -57,7 +57,7 @@ const IMAGE = 'https://img.example.invalid/adm-x04-product.jpg';
     ok(reviewImages.length === 1 && reviewImages[0] === IMAGE,
       'openSaleReview: صورة المنتج المطابق فقط — ' + JSON.stringify(reviewImages));
 
-    const writes = apiMethods.filter(x => x.method !== 'GET');
+    const writes = apiMethods.filter(x => x.method !== 'GET' && !/rpc\/gmt_voucher_find/.test(x.url));   /* قراءة رصيد القسيمة بتنبعت POST (ADMIN-Y13) */
     ok(writes.length === 0, 'كل طلبات REST الناتجة عن وظائف عرض الصور GET فقط؛ طلبات غير GET=' + writes.length + ' ' + JSON.stringify(writes.slice(0, 4)));
     const real = errs.filter(e => !ignoredError.test(e));
     ok(real.length === 0, 'لا أخطاء JavaScript غير المتجاهلة: ' + JSON.stringify(real.slice(0, 3)));

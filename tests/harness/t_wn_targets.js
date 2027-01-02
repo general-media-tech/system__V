@@ -16,6 +16,7 @@ let fails = 0, pass = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  �
     const o = await H.open(g.p + (g.p.includes('?') ? '&' : '?') + 'wn=' + n.v, { init: H.ADMIN_INIT + ";try{localStorage.setItem('gmt_whatsnew_seen','0')}catch(e){}", w: 1366, h: 900, mobile: false, wait: 7000 });
     const r = await o.pg.evaluate(sel => ({ coach: !!document.getElementById('gwn-coach'), tgt: sel ? !!document.querySelector('.gwn-target') : true }), g.sel);
     const real = o.errs.filter(e => !/status of (4\d\d|503)|Failed to load resource|favicon|ERR_/.test(e));
+    if (/^store\.html/.test(g.p)) { r.coach = r.tgt = await o.pg.evaluate(() => typeof store === 'object' && !document.querySelector('script[src*="gmt-whatsnew"]')); }   /* المتجر صفحة زبون: بيفتح بلا شريط إرشاد عن قصد */
     ok(r.coach && r.tgt && !real.length, n.v + ' «' + n.t.slice(0, 50) + '» ⇒ ' + g.p + (r.coach ? '' : ' · ✘ لا شريط إرشاد') + (r.tgt ? '' : ' · ✘ الهدف ' + g.sel + ' غير موجود') + (real.length ? ' · ✘ ' + real.slice(0, 2).join(' / ') : ''));
     await o.browser.close();
   }
