@@ -182,7 +182,7 @@ if(!window.lucide){window.lucide={createIcons:function(){},icons:{},__stub:1};(f
 <script src="gmt-mufti-live.js?v=20261207a64" defer></script><!-- (TASK-0223) قراءة المفتي الحيّة + الشريط والمستطيل — مشتركة مع موقع التتبّع -->
 <script src="gmt-mufti-review.js?v=20261215b2239" defer></script><!-- (TASK-0217) مراجعة شحنات المفتي -->
 <script src="gmt-print-open.js?v=20261215b337" defer></script><!-- (PRT-D01d) -->
-<script src="gmt-carrierstmt.js?v=20261215b2607" defer></script>
+<script src="gmt-carrierstmt.js?v=20261215b3024" defer></script>
 <script src="gmt-podocs.js?v=20261215b2469" defer></script><!-- (ORD-F18) عرض إيصال الشحن ومستندات فاتورة الشراء -->
 <script src="gmt-labels.js?v=20261215b2607" defer></script><script src="gmt-poreceive.js?v=20261215b2959" defer></script><!-- (ORD-F21 · B1272) تأكيد استلام المشتريات من الأوردر نفسه -->
 <script src="gmt-inbound.js?v=20261215b2024" defer></script><script src="gmt-repairs.js?v=20261215b2689" defer></script><!-- (ORD-F16 · seq B1265) 📥 شحنات لازم نستلمها --><!-- (TASK-B0554 · B1041) كشف شركات الشحن -->
@@ -9250,7 +9250,7 @@ function raiseRowFor(box, on) {
 let _exLib = null, _exAll = null;
 function _exLoad() {
     return _exLib || (_exLib = (async () => {
-        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'], ['GMTKit', 'gmt-kit.js?v=20261215b2747'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b3014']])
+        for (const [g, u] of [['GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'], ['GMTKit', 'gmt-kit.js?v=20261215b2747'], ['GMTRelNet', 'gmt-relnet.js?v=20261215b3024']])
             if (!window[g]) await new Promise((ok, no) => { const x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = no; document.head.appendChild(x); });
         _exAll = await ordersFetchAll('/rest/v1/products?select=id,name,barcode,price,image_url,cat_main,cat_sub,compat,specs,alt_names,haleb', 5000);
     })().catch(e => { _exLib = null; throw e; }));

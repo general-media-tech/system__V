@@ -11882,7 +11882,7 @@ function posRelNet(id) {
   const no = () => showToast('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.', 'err');
   const go = () => GMTRelNet.openById(id).catch(e => { console.warn('[relnet]', e && e.message); no(); });
   if (window.GMTRelNet) return go();
-  const s = document.createElement('script'); s.src = 'gmt-relnet.js?v=20261215b3014'; s.onload = go; s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-relnet.js?v=20261215b3024'; s.onload = go; s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s);
 }
 /* (TASK-0236 · المالك seq 164) «جدول المواصفات ماعم يظهر ايضا في نقاط البيع»: لم يكن لنقطة البيع جدولٌ أصلاً. يُجلب عند فتح المنتج وحده
    (لا مع كل المنتجات — كي يبقى التحميل خفيفاً) ويُعرض بنفس جدول الجرد (gmt-specs.js) مع «≈» للبند التقديريّ. */
