@@ -304,7 +304,7 @@
       N.map(function (x, i) { return '<button type="button" class="rn-n" data-rn="' + esc(x.r.p.id) + '" data-rn-kind="' + x.g + '" title="' + esc(x.r.p.name + ' — ' + x.r.why) + '" style="left:' + pos[i][0].toFixed(1) + '%;top:' + pos[i][1].toFixed(1) + '%;--c:' + x.c + '">' + pic(x.r.p, 'rn-i') + (x.g === 'alt' ? '<em>بديل</em>' : '') + '<b>' + esc(x.r.p.name) + '</b></button>'; }).join('') + '</div>' +
       '<div class="rn-leg">' + G.filter(function (z) { return N.some(function (x) { return x.g === z[0]; }); }).map(function (z) { return '<span style="--c:' + z[2] + '"><i></i>' + esc(F(z[1])) + '</span>'; }).join('') + '</div>' : '';
     if (o.mapOnly) return map ? '<div class="rn">' + map + '</div>' : '';
-    var row = function (r) { var s = stock(r.p), v = Number(r.p.price) || 0; return '<button type="button" class="rn-r" data-rn="' + esc(r.p.id) + '">' + pic(r.p, 'rn-t') + '<span class="x">' + esc(r.p.name) + '<small>' + esc(r.why) + '</small></span><em>' + (o.price ? '<span dir="ltr">' + esc(o.price(r.p)) + '</span>' : v ? '<span dir="ltr">$' + v + '</span>' : '<span style="color:#64748b">بلا سعر</span>') + (s == null ? '' : '<small style="color:' + (s > 0 ? '#047857' : '#b91c1c') + '">' + (s > 0 ? 'متوفّر ' + s : 'مو متوفّر') + '</small>') + '</em></button>'; };
+    var row = function (r) { var s = stock(r.p), v = Number(r.p.price) || 0; return '<button type="button" class="rn-r" data-rn="' + esc(r.p.id) + '">' + pic(r.p, 'rn-t') + '<span class="x">' + esc(r.p.name) + '<small>' + esc(r.why) + '</small></span><em>' + (o.price ? '<span dir="ltr">' + esc(o.price(r.p)) + '</span>' : v ? '<span dir="ltr">' + esc(cash(v, r.p.id)) + '</span>' : '<span style="color:#64748b">بلا سعر</span>') + (s == null ? '' : '<small style="color:' + (s > 0 ? '#047857' : '#b91c1c') + '">' + (s > 0 ? 'متوفّر ' + s : 'مو متوفّر') + '</small>') + '</em></button>'; };
     var lists = G.map(function (x) {
       var L = R[x[0]]; if (!L.length) return ''; var ks = uniq(L.map(function (r) { return r.k; }));
       return '<section class="rn-s" data-rn-g="' + x[0] + '" style="--c:' + x[2] + '"><h4>' + F(x[1]) + ' (' + L.length + ')</h4>' + ks.map(function (k) {
@@ -357,11 +357,22 @@
   /* مشاركة الشبكة: o.link(p) ⇒ رابط المتجر إن وُجد · بلا رابط ⇒ نصّ بالأسماء والأسعار (بلا كمّيات ولا كلفة) */
   function shareText(p, all, o) {
     var R = o.store ? relateStore(p, all) : relate(p, all), F = function (t) { return o.store ? FS[t] || t : t; }, out = [(o.store ? 'المنتجات المرتبطة بـ: ' : 'شبكة علاقات: ') + p.name];
-    G.forEach(function (x) { var L = R[x[0]]; if (!L.length) return; out.push('', F(x[1]) + ':'); L.slice(0, 15).forEach(function (r) { var v = Number(r.p.price) || 0; out.push('• ' + r.p.name + (v ? ' — ' + (o.price ? o.price(r.p) : '$' + v) : '')); }); });
+    G.forEach(function (x) { var L = R[x[0]]; if (!L.length) return; out.push('', F(x[1]) + ':'); L.slice(0, 15).forEach(function (r) { var v = Number(r.p.price) || 0; out.push('• ' + r.p.name + (v ? ' — ' + (o.price && !o.cur ? o.price(r.p) : cash(v, r.p.inv_id || r.p.id, o.cur || 'usd')) : '')); }); });
     return out.join('\n');
   }
+  /* (SH-F80 · سجلّ 3294) سعر العرض بالدولار أو بالليرة — cur فاضي = اختيار الشاشة */
+  function curNow() { try { return g.GMTFx && g.GMTFx.disp ? g.GMTFx.disp() : 'usd'; } catch (_) { return 'usd'; } }
+  function cash(v, pid, cur) { try { if (g.GMTFx && g.GMTFx.money) return g.GMTFx.money(v, { cur: cur || curNow(), pid: pid }); } catch (_) {} return '$' + v; }
+  /* سؤال صغير مكان زرّ المشاركة: بأيّ عملة بيشوفها اللي رح توصله */
+  function askCur(btn, o, go) {
+    if (!(g.GMTFx && g.GMTFx.money)) { go(''); return; }
+    var d = g.document, box = d.createElement('span'); box.setAttribute('data-rn-cur', ''); box.style.cssText = 'display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center';
+    box.innerHTML = '<b style="font-size:13px">' + (o.store ? 'المشاركة بالأسعار:' : 'شاركها بالأسعار:') + '</b><button type="button" class="rn-m" data-c="usd" style="margin:0">' + (o.store ? 'بالدولار' : 'بالدولار $') + '</button><button type="button" class="rn-m" data-c="syp" style="margin:0">' + (o.store ? 'بالليرة السورية' : 'بالليرة السورية') + '</button>';
+    btn.hidden = true; btn.parentNode.insertBefore(box, btn);
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-c]'); if (!b) return; e.stopPropagation(); box.remove(); btn.hidden = false; go(b.getAttribute('data-c')); });
+  }
   function share(p, all, o) {
-    o = o || {}; var url = o.link ? o.link(p) || '' : '', d = url ? { title: p.name, text: (o.store ? 'المنتجات المرتبطة بـ ' : 'شبكة علاقات ') + p.name, url: url } : { title: p.name, text: shareText(p, all, o) };
+    o = o || {}; var url = o.link ? o.link(p) || '' : ''; if (url && o.cur) url = url.replace(/#|$/, function (h) { return (url.indexOf('?') < 0 ? '?' : '&') + 'cur=' + o.cur + h; }); var d = url ? { title: p.name, text: (o.store ? 'المنتجات المرتبطة بـ ' : 'شبكة علاقات ') + p.name, url: url } : { title: p.name, text: shareText(p, all, o) };
     var copy = function () { var t = url ? d.text + '\n' + url : d.text; g.navigator.clipboard.writeText(t).then(function () { say(o.store ? 'تم النسخ' : 'انتسخت'); }, function () { g.prompt('انسخ:', t); }); };
     var say = function (m) { if (g.showToast) g.showToast(m, 'success'); };
     if (g.navigator.share) g.navigator.share(d).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
@@ -406,16 +417,19 @@
     o = o || {}; css(); MEMO = new WeakMap(); var path = [p], m, TT = o.store ? 'المنتجات المرتبطة' : 'شبكة العلاقات';
     function back() { if (path.length < 2) return false; path.pop(); draw(); return true; }
     function draw() { var c = path[path.length - 1], sh = m.el.querySelector('[data-rn-show]'); if (sh) sh.hidden = !!c.virtual; m.setTitle(TT + (!o.store && path.length > 1 ? ' · ' + (path.length - 1) + ' خطوة' : '')); m.setBody(view(c, all, o)); m.body.scrollTop = 0; b.hidden = path.length < 2; }
-    m = g.GMTModal.open({ title: TT, body: '', size: 'lg', id: 'gmt-relnet', onBack: back, onClose: o.onClose, footer: (o.store ? '<button type="button" class="rn-m rn-go" data-rn-show style="margin:0">عرض هذا المنتج</button>' : '') + '<button type="button" class="rn-m" data-rn-share style="margin:0">' + (o.store ? 'مشاركة' : 'شارك الشبكة') + '</button><button type="button" class="rn-m" data-rn-back hidden style="margin:0">' + (o.store ? 'العودة إلى المنتج السابق' : 'رجوع للقطعة اللي قبل') + '</button>' });
+    m = g.GMTModal.open({ title: TT, body: '', size: 'lg', id: 'gmt-relnet', onBack: back, onClose: o.onClose, footer: (o.store ? '<span class="cur-seg" role="group" aria-label="عملة عرض الأسعار"><button type="button" data-store-cur="usd"><b>$</b></button><button type="button" data-store-cur="syp"><b>ل.س</b></button></span>' : g.GMTFx && g.GMTFx.toggleHTML ? '<span data-fx-toggle>' + g.GMTFx.toggleHTML() + '</span>' : '') + (o.store ? '<button type="button" class="rn-m rn-go" data-rn-show style="margin:0">عرض هذا المنتج</button>' : '') + '<button type="button" class="rn-m" data-rn-share style="margin:0">' + (o.store ? 'مشاركة' : 'شارك الشبكة') + '</button><button type="button" class="rn-m" data-rn-back hidden style="margin:0">' + (o.store ? 'العودة إلى المنتج السابق' : 'رجوع للقطعة اللي قبل') + '</button>' });
     var b = m.el.querySelector('[data-rn-back]');
     m.el.addEventListener('click', function (e) {
       if (e.target.closest('[data-rn-back]')) { back(); return; }
-      if (e.target.closest('[data-rn-share]')) { share(path[path.length - 1], all, o); return; }
+      var sb = e.target.closest('[data-rn-share]'); if (sb) { askCur(sb, o, function (c) { share(path[path.length - 1], all, c ? Object.assign({}, o, { cur: c }) : o); }); return; }
       if (o.show && e.target.closest('[data-rn-show]')) { var id = path[path.length - 1].id; m.close(); o.show(id); return; }
       var mo = e.target.closest('[data-rn-more]'); if (mo) { mo.previousElementSibling.hidden = false; mo.remove(); return; }
       var x = e.target.closest('[data-rn]'); if (!x) return; var q = all.find(function (z) { return String(z.id) === x.getAttribute('data-rn'); }); if (q) { path.push(q); draw(); }
     });
-    draw(); return m;
+    /* تبديل العملة والنافذة مفتوحة ⇐ الأسعار بتتبدّل مكانها */
+    var rp = function () { if (!m.el || !g.document.contains(m.el)) { g.document.removeEventListener('gmt-fx-disp', rp); return; } var t = m.body.scrollTop; draw(); m.body.scrollTop = t; };
+    g.document.addEventListener('gmt-fx-disp', rp);
+    draw(); if (o.store && g.paintStoreCur) g.paintStoreCur(); return m;
   }
   /* (LNS-F61 · seq 2755 «لما نكتب أوردر بطارية إضافية قصدنا اللي بتتوافق مع المنتج، كاميرا أو إضاءة») «بطارية إضافية» · «شاحن دبل» بلا موديل ⇐ اللي بتركب على منتجات نفس الأوردر.
      generic(نصّ) ⇒ 'bat' | 'chg' | '' · extra(نصّ, منتجات الأوردر, الكلّ) ⇒ [{ p, on, sure }] — sure = مذكورة بالتوافق */
@@ -439,7 +453,7 @@
      o.all = قائمة الصفحة إذا عندها كلّ المنتجات بمواصفاتها · o.stock(p) = عدّ المخزون تبعها */
   var LIB = null, SETP = null;
   function lib(n, u) { return g[n] ? Promise.resolve() : new Promise(function (ok, bad) { var x = g.document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { bad(new Error(n)); }; g.document.head.appendChild(x); }); }
-  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'), lib('GMTKit', 'gmt-kit.js?v=20261215b2747'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565')]).catch(function (e) { LIB = null; throw e; }); }
+  function libs() { return LIB = LIB || Promise.all([lib('GMTCompatKB', 'gmt-compat-kb.js?v=20261215b2747'), lib('GMTKit', 'gmt-kit.js?v=20261215b2747'), lib('GMTModal', 'gmt-modal.js?v=20261215b1565'), lib('GMTFx', 'gmt-fx.js?v=20261215b1964').catch(function () {})]).catch(function (e) { LIB = null; throw e; }); }
   async function api(q) { var D = g.GMT_DB.MAIN, r = await fetch(D.url + '/rest/v1/' + q, { headers: { apikey: D.key, Authorization: 'Bearer ' + D.key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   function setp() {
     if (SETP && Date.now() - SETP.at < 3e5) return SETP.p;
@@ -463,6 +477,6 @@
     return open(p, S.all, { stock: S.stock, onClose: o.onClose, link: storeLink });
   }
 
-  g.GMTRelNet = { prep: prep, share: share, shareText: shareText, storeLink: storeLink, chooseDrone: chooseDrone, drones: drones_, compatBox: compatBox, devices: devices, deviceKey: deviceKey, view: function (p, all, o) { css(); MEMO = MEMO || new WeakMap(); return view(p, all, o || {}); }, openById: openById, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
+  g.GMTRelNet = { prep: prep, share: share, askCur: askCur, shareText: shareText, storeLink: storeLink, chooseDrone: chooseDrone, drones: drones_, compatBox: compatBox, devices: devices, deviceKey: deviceKey, view: function (p, all, o) { css(); MEMO = MEMO || new WeakMap(); return view(p, all, o || {}); }, openById: openById, list: function () { return libs().then(setp); }, warm: warm, generic: generic, extra: extra, relate: relate, open: open, fromStore: fromStore, relateStore: relateStore, openStore: openStore, count: count, _ent: ent, _cams: cams, _lenses: lenses };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTRelNet;
 })(typeof window !== 'undefined' ? window : globalThis);

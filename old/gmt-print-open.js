@@ -13,6 +13,20 @@ return g.showToast(BLOCKED, 'error');
 if (typeof g.toast === 'function')
 g.toast(BLOCKED, 'err');
 }
+function fit(w) {
+try {
+var d = w.document, b = d.body, p = Number(b && b.getAttribute('data-paper'));
+if (!p)
+return 0;
+var mm = Math.ceil(Math.max(b.getBoundingClientRect().height, b.scrollHeight) / 96 * 25.4) + 4, st = d.createElement('style');
+st.textContent = '@page{size:' + p + 'mm ' + mm + 'mm;margin:0}';
+d.head.appendChild(st);
+return mm;
+}
+catch (_) {
+return 0;
+}
+}
 function put(w, html) { w.document.open && w.document.open(); w.document.write(html); w.document.close(); }
 g.GMTPrintOpen = function (html, o) {
 o = o || {};
@@ -45,6 +59,7 @@ try {
 w.focus();
 }
 catch (_) { }
+fit(w);
 try {
 w.print();
 }
@@ -55,4 +70,5 @@ setTimeout(function () { f.remove(); }, 60000);
 return f || w;
 };
 g.GMTPrintOpen.BLOCKED = BLOCKED;
+g.GMTPrintOpen.fit = fit;
 })(typeof window !== 'undefined' ? window : globalThis);

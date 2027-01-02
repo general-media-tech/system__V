@@ -549,7 +549,7 @@
     var ses = {}; try { ses = JSON.parse(g.localStorage.getItem('gmt_session') || '{}') || {}; } catch (_) {}
     var go = function () { if (g.GMTBrain && g.GMTBrain.close) try { g.GMTBrain.close(); } catch (_) {} g.GMTSerialStock.addFor(v.pid, g.localStorage.getItem('gmt_branch') || ses.branch_key || 'haleb', { first: String(v.code || '') }); };
     if (g.GMTSerialStock) return go();
-    var sc = g.document.createElement('script'); sc.src = 'gmt-serial-stock.js?v=20261215b2747'; sc.onload = go; g.document.head.appendChild(sc);
+    var sc = g.document.createElement('script'); sc.src = 'gmt-serial-stock.js?v=20261215b3051'; sc.onload = go; g.document.head.appendChild(sc);
   }
   /* (س3169) استلام الصيانة: نفس شاشة نقطة البيع (GMTRepairs.intake) وبنعبّي خاناتها — «سجّل الاستلام» بإيد الموظّف */
   function startRepair(v) {
@@ -564,7 +564,7 @@
       }, 100);
     };
     if (g.GMTRepairs) return go();
-    var sc = g.document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b2689'; sc.onload = go; g.document.head.appendChild(sc);
+    var sc = g.document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b3061'; sc.onload = go; g.document.head.appendChild(sc);
   }
   var REPORT = null;   /* (BRAIN-Y08) «ما فهمت» والـ✗ ⇒ سجلّ «أسئلة ما عرف يجاوبها» */
   function clicked(e) {

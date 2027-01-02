@@ -151,7 +151,7 @@
       var t = e.target.closest('button'); if (!t || t.disabled) return;
       if (t.hasAttribute('data-cp-ask')) return wa(requestText(I, name));
       if (t.hasAttribute('data-cp-wa')) return wa(statementText(A, name, Date.now()));
-      if (t.hasAttribute('data-cp-print')) { try { (await lib('gmt-print-open.js?v=20261215b337', 'GMTPrintOpen'))(printDoc(A, I, name, Date.now()), { frame: true }); } catch (er) { if (global.GMTAsk) global.GMTAsk.alert(er.message, { title: 'الطباعة' }); } return; }
+      if (t.hasAttribute('data-cp-print')) { try { (await lib('gmt-print-open.js?v=20261215b3061', 'GMTPrintOpen'))(printDoc(A, I, name, Date.now()), { frame: true }); } catch (er) { if (global.GMTAsk) global.GMTAsk.alert(er.message, { title: 'الطباعة' }); } return; }
       if (t.hasAttribute('data-cp-close')) {
         t.disabled = true; var c = closing(A, I, await repairs(A.branch)); t.disabled = false;
         el.querySelector('[data-cp-closing]').innerHTML = '<div style="border:2px solid ' + (c.ready ? '#15803d' : '#b45309') + ';border-radius:12px;padding:10px 12px;margin-bottom:8px"><b>' + (c.ready ? 'كلّ شي مسكّر، فيك توقّف المركز من تحت' : 'قبل ما تسكّر التعامل، لسّا ناقص:') + '</b>' + c.list.map(function (x) { return '<div style="padding:5px 0;font-size:14px;color:' + (x.ok ? '#166534' : '#991b1b;font-weight:800') + '">' + (x.ok ? '✓ ' : '✗ ') + esc(x.t) + '</div>'; }).join('') + (c.owe > 0 ? '<div style="font-size:13px;color:#475569">للعلم: زباينه عليهم له ' + usd(c.owe) + '، وهاد بينه وبينهم.</div>' : '') + '</div>';

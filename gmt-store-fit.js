@@ -103,8 +103,8 @@
   /* زرّ الرجوع: خرج من #fit (وما فتح منتج من جوّاها) ⇒ تنسكّر */
   function sync() { if (el && !/^#(fit|product=|package=)/.test(location.hash)) remove(); }
   function close() { var was = pushed; remove(); if (/^#fit/.test(location.hash)) { if (was) history.back(); else history.replaceState(null, '', location.pathname + location.search); } }
-  function share() {
-    var d = device(); if (!d) return; var url = location.origin + location.pathname + '?direct=1' + hash(), data = { title: d.name, text: 'كلّ ما يتوافق مع ' + d.name, url: url };
+  function share(cur) {
+    var d = device(); if (!d) return; var url = location.origin + location.pathname + '?direct=1' + (cur ? '&cur=' + cur : '') + hash(), data = { title: d.name, text: 'كلّ ما يتوافق مع ' + d.name, url: url };
     var copy = function () { var t = data.text + '\n' + url; navigator.clipboard.writeText(t).then(function () { if (g.showToast) g.showToast('تم نسخ الرابط', 'success'); }, function () { g.prompt('انسخ الرابط:', url); }); };
     if (navigator.share) navigator.share(data).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); }); else copy();
   }
@@ -118,7 +118,7 @@
     if (fresh) {
       el = document.createElement('div'); el.id = 'gmt-fit'; g.GMTUI.cover(el, 'z-index:9400').removeAttribute('data-gmt-modal');   /* الرجوع بإيد الصفحة نفسها (#fit)، مو gmt-back */
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'ما يناسب جهازك');
-      el.innerHTML = '<div class="fit-top"><div class="fit-w"><div class="fit-h"><h2>ما يناسب جهازك</h2><button type="button" class="fit-b" data-fit-x aria-label="إغلاق">✕</button></div><input class="fit-in" type="search" autocomplete="off" placeholder="اكتب اسم الكاميرا أو الطائرة: R50، Avata 2" aria-label="اسم الجهاز أو المنتج"></div></div><div class="fit-body"><div class="fit-w"></div></div>';
+      el.innerHTML = '<div class="fit-top"><div class="fit-w"><div class="fit-h"><h2>ما يناسب جهازك</h2><span class="cur-seg" role="group" aria-label="عملة عرض الأسعار"><button type="button" data-store-cur="usd"><b>$</b></button><button type="button" data-store-cur="syp"><b>ل.س</b></button></span><button type="button" class="fit-b" data-fit-x aria-label="إغلاق">✕</button></div><input class="fit-in" type="search" autocomplete="off" placeholder="اكتب اسم الكاميرا أو الطائرة: R50، Avata 2" aria-label="اسم الجهاز أو المنتج"></div></div><div class="fit-body"><div class="fit-w"></div></div>';
       document.body.appendChild(el); document.documentElement.style.overflow = 'hidden'; document.documentElement.classList.add('gmt-fit-open');
       pushed = !/^#fit/.test(location.hash); setHash(pushed);
       el.addEventListener('input', function (e) { if (e.target.classList.contains('fit-in')) { q = e.target.value; draw(); } });
@@ -130,12 +130,14 @@
         else if ((x = e.target.closest('[data-fit-all]'))) { all[x.getAttribute('data-fit-all')] = 1; var y = el.scrollTop; draw(); el.scrollTop = y; }
         else if (e.target.closest('[data-fit-forget]')) { var m = device(); if (m) keep(m, false); draw(); }
         else if (e.target.closest('[data-fit-change]')) { key = ''; q = ''; F = ''; el.querySelector('.fit-in').value = ''; setHash(false); draw(); }
-        else if (e.target.closest('[data-fit-share]')) share();
+        else if ((x = e.target.closest('[data-fit-share]'))) g.GMTRelNet.askCur(x, { store: true }, share);
         else if ((x = e.target.closest('[data-fit-p]')) && !(x.hasAttribute('data-fit-slot') && e.target.closest('.pc'))) O.show(x.getAttribute('data-fit-p'));
       });
       g.addEventListener('popstate', sync); g.addEventListener('hashchange', sync);
     }
-    draw();
+    draw(); if (g.paintStoreCur) g.paintStoreCur();
   }
+  /* (SH-F80) الزائر بدّل العملة ⇐ الأسعار بتتبدّل وهو مكانه */
+  document.addEventListener('gmt-fx-disp', function () { if (!el) return; var y = el.scrollTop; draw(); el.scrollTop = y; });
   g.GMTStoreFit = { open: open, close: close, _hit: hit };
 })(typeof window !== 'undefined' ? window : globalThis);

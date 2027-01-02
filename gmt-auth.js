@@ -174,7 +174,17 @@
         }
         return r;
     }
-    async function srv(body) {
+    /* (CRIT-F60 · «نفس عملية الكتابة تكرّرت خلال ثانيتين» بالرئيسية ×٣١) فحص الكلمة الافتراضيّة وتذكّر الجهاز كانوا ينطلبوا من مكانين
+       بنفس اللحظة (فتح الصفحة + تجديد الجلسة) ⇒ طلب واحد بيتشاركوه، وجوابه بيضلّ ٣ ثواني. الفاشل ما بينحفظ. الحفظ والدخول ما تغيّروا. */
+    var SHARE = { isdefault: 1, dev_restore: 1 }, _shared = {};
+    function srv(body) {
+        if (!body || !SHARE[body.a]) return srv0(body);
+        var k = JSON.stringify(body); if (_shared[k]) return _shared[k];
+        var p = _shared[k] = srv0(body), drop = function () { if (_shared[k] === p) delete _shared[k]; };
+        p.then(function () { setTimeout(drop, 3000); }, drop);
+        return p;
+    }
+    async function srv0(body) {
         var d = db(); if (!d) throw new Error('إعدادات القاعدة غير متاحة');
         var r;
         try { r = await post(d.url + '/functions/v1/gmt-admin', { method: 'POST', cache: 'no-store',

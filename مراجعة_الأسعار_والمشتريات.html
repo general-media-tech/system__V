@@ -12,11 +12,11 @@
 <script src="gmt-core.js?v=20261215b2998"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
 <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-bidi.js?v=20261007z"></script>
-<script src="gmt-auth.js?v=20261215b2091"></script>
-<script src="gmt-tools.js?v=20261215b2528"></script>
+<script src="gmt-auth.js?v=20261215b3044"></script>
+<script src="gmt-tools.js?v=20261215b3044"></script>
 <script src="gmt-gridnav.js?v=20261128a2" defer></script><!-- (TASK-A0592 · المالك seq A1143) تنقّل الأسهم كإكسل -->
-<script src="gmt-account.js?v=20261215b2789"></script>
-<script src="gmt-suggest.js?v=20261215b2054"></script><!-- (CAT-F02) البحث المشترك -->
+<script src="gmt-account.js?v=20261215b3044"></script>
+<script src="gmt-suggest.js?v=20261215b3040"></script><!-- (CAT-F02) البحث المشترك -->
 <script src="gmt-ask.js?v=20261215b2469"></script>
 <script src="gmt-oplog.js?v=20261215b2469"></script>
 <script src="gmt-store-sync.js?v=20261215b2809"></script>
@@ -272,7 +272,7 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
   }
 
   async function intel() {
-    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b2782'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
+    if (!window.GMTIntel) await new Promise(function (ok, no) { var x = document.createElement('script'); x.src = 'gmt-intel.js?v=20261215b3034'; x.onload = ok; x.onerror = function () { no(new Error('ما تحمّل الملفّ — حدّث الصفحة')); }; document.head.appendChild(x); });
     GMTIntel._reset(); var d = await GMTIntel.load(function (p) { return get(GMT_DB.MAIN, p); }); if (!d) throw new Error('ما انقرت البيانات'); return d;
   }
   /* ── (CAT-F17 · seq 2705) أسماء مكتوبة باليد ⇐ منتجها. الربط بـgmt_settings.order_alias (اسم ⇐ رقم المنتج · '-' = بكج/عرض) — للتقارير بس ── */
@@ -350,10 +350,10 @@ details.row{border-top:1px solid #f1f5f9;padding:6px 0}details.row summary{curso
 </script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <script src="gmt-updater.js?v=20261010b"></script>
-<script src="gmt-notify.js?v=20261215b2679" defer></script>
-<script src="gmt-pwa.js?v=20261215b3009"></script>
-<script src="gmt-whatsnew.js?v=20261215b3009"></script>
-<script src="gmt-refresh.js?v=20261215b2747"></script>
-<script src="gmt-brain-load.js?v=20261215b2998" defer></script>
+<script src="gmt-notify.js?v=20261215b3061" defer></script>
+<script src="gmt-pwa.js?v=20261215b3061"></script>
+<script src="gmt-whatsnew.js?v=20261215b3061"></script>
+<script src="gmt-refresh.js?v=20261215b3041"></script>
+<script src="gmt-brain-load.js?v=20261215b3061" defer></script>
 </body>
 </html>

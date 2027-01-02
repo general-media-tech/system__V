@@ -473,7 +473,7 @@ window.GMT_PUBLIC = 1;</script>
        المساعد لا يُظهر زرّه إطلاقاً إن لم يُضبط الوسيط — زرّ محادثة لا يردّ
        أسوأ من لا زرّ.
        ══════════════════════════════════════════════════════════════════════ -->
-  <script src="lite/gmt-suggest.js?v=20261215b2054"></script>
+  <script src="lite/gmt-suggest.js?v=20261215b3040"></script>
   <script>window.GMT_COMPAT_NOLOAD = true;</script>
   <script src="lite/gmt-compat-kb.js?v=20261215b2747"></script>
   <script src="lite/gmt-kit.js?v=20261215b2747"></script>
@@ -2125,7 +2125,9 @@ function storeOrderFee(base) { base = Number(base) || 0; return base <= 0 ? 0 : 
 let DELIVERY_FEE = 2; // أجور التوصيل — بتنحسب لكلّ طلب بـstoreOrderFee
 /* (ACC-D14 · seq 2076) عملة العرض بالمتجر: زرّ كبير $ / S.P — عرض بس، الطلب بينحفظ بالدولار.
    سعر المنتج بالليرة = مجبور حسب وحدته (نفس نقطة البيع) · باقي المبالغ = $ × سعر الإدارة المعتمد */
-function storeCur() { try { return (window.GMTFx && GMTFx.disp) ? GMTFx.disp() : 'usd'; } catch (_) { return 'usd'; } }
+/* (SH-F80 · سجلّ 3294) رابط مشارَك ومعه ?cur= ⇐ الزائر بيشوف الأسعار بهالعملة، وأوّل ما يبدّل بإيده بيمشي اختياره */
+let _curShared = (/[?&]cur=(usd|syp)(?:&|$)/.exec(location.search) || [])[1] || '';
+function storeCur() { if (_curShared) return _curShared; try { return (window.GMTFx && GMTFx.disp) ? GMTFx.disp() : 'usd'; } catch (_) { return 'usd'; } }
 function storeRate() { return Number(window.GMTFx && GMTFx.rate && GMTFx.rate()) || Number(window.GMT_DEFAULT_RATE) || 140; }
 /* (seq 2105 «الأرقام معكوسة · S.P بدل 60,450 S.P») الصفحة RTL فكان رمز الليرة يطلع يسار الرقم ⇒ نعزل المبلغ LTR فيظهر «60,450 S.P» */
 function LTR(t) { return '\u2066' + t + '\u2069'; }
@@ -3488,7 +3490,7 @@ let _rnRows=null,_rnOf=null;
 function _rnAll(){ if(_rnOf!==store.products||!_rnRows){ _rnOf=store.products; _rnRows=(store.products||[]).filter(p=>p&&!(p._hidden&&p._hidden.length)).map(p=>GMTRelNet.fromStore(p,_catPath)); } return _rnRows; }
 function _renderRelNet(prod){
     const b=document.getElementById('pm-relnet'); if(!b) return; b.classList.add('hidden'); const net=document.getElementById('pm-net'); if(net){ net.classList.add('hidden'); net.innerHTML=''; } if(!window.GMTKit||!prod) return; const id=String(prod.id);
-    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b2747',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
+    const go=()=>_lazyJs('gmt-relnet.js?v=20261215b3034',()=>!!window.GMTRelNet).then(_rnWarm).then(()=>{ if(String(_pmId)!==id) return; const L=_rnAll(), me=L.find(x=>String(x.id)===id); if(!me) return;
         const n=GMTRelNet.count(me,L); if(!n) return; b.querySelector('small').textContent='ملحقات متوافقة وبدائل مشابهة ('+n+')'; b.classList.remove('hidden'); _drawRelNet(net,me,L);
         if(/[?&]net=1(&|$)/.test(location.search)&&!_rnShared){ _rnShared=true; openRelNet(); } }).catch(()=>{});
     window.requestIdleCallback?requestIdleCallback(go,{timeout:1500}):setTimeout(go,400);
@@ -3499,14 +3501,14 @@ const _rnPrice=p=>p.price>0?smU(p.price,((store.products||[]).find(x=>String(x.i
 function _rnLink(p){ const k=(window.GMTRelNet&&GMTRelNet.deviceKey(p))||'p:'+p.id; return location.origin+location.pathname+'?direct=1#fit='+encodeURIComponent(k); }
 /* (STO-Y12 · seq 3113) أقسام «أشياء لمحترف الدرون» — التوافق من نفس محرّك #fit */
 function openDroneGuide(d){
-    _lazyJs('gmt-relnet.js?v=20261215b2747',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(()=>_lazyJs('gmt-droneguide.js?v=20261215b2362',()=>!!window.GMTDroneGuide))
+    _lazyJs('gmt-relnet.js?v=20261215b3034',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-modal.js?v=20261215b1565',()=>!!window.GMTModal)).then(()=>_lazyJs('gmt-droneguide.js?v=20261215b2362',()=>!!window.GMTDroneGuide))
       .then(()=>GMTDroneGuide.open({ drone: typeof d==='string'?d:'', load: ()=>_rnWarm().then(_rnAll), openFit }))
       .catch(()=>{ if(window.showToast) showToast('تعذّر فتح الدليل. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
 }
 /* (المالك seq 3112) «ما يناسب جهازك» — كاميرا أو طائرة · رابطه store.html#fit أو #fit=avata2 · o: {kind, focus:'cam'|'drone'} */
 function openFit(key,o){
     const slow=setTimeout(()=>{ try{ showToast('جارٍ تجهيز المنتجات المتوافقة…','info'); }catch(_){} },700);
-    _lazyJs('gmt-relnet.js?v=20261215b2747',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b2728',()=>!!window.GMTStoreFit)).then(()=>new Promise(r=>setTimeout(r,0))).then(_rnWarm)
+    _lazyJs('gmt-relnet.js?v=20261215b3034',()=>!!window.GMTRelNet).then(()=>_lazyJs('gmt-store-fit.js?v=20261215b3014',()=>!!window.GMTStoreFit)).then(()=>new Promise(r=>setTimeout(r,0))).then(_rnWarm)
       .then(async()=>{ await GMTRelNet.prep(_rnAll()); if(window.GMTCamFinder&&GMTCamFinder.prep) await GMTCamFinder.prep(); })   /* (STO-F115) الحساب على دفعات */
       .then(()=>GMTStoreFit.open({ key:typeof key==='string'?key:'', kind:(o&&o.kind)||'', focus:(o&&o.focus)||'', rows:_rnAll(), products:store.products, price:_rnPrice, show:x=>openProductModal(x) }))
       .then(()=>clearTimeout(slow)).catch(()=>{ clearTimeout(slow); if(window.showToast) showToast('تعذّر فتح الصفحة. يُرجى التحقّق من الاتصال والمحاولة مجدداً.','error'); });
@@ -3515,7 +3517,7 @@ function _drawRelNet(net,me,L){
     if(!net||!GMTRelNet.view) return; const map=GMTRelNet.view(me,L,{store:true,mapOnly:true,price:_rnPrice}); if(!map) return;
     net.innerHTML='<div class="font-bold text-sm mb-1">المنتجات المرتبطة</div>'+map+'<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-net-all style="flex:1;min-height:44px;border:0;border-radius:12px;background:#D5001C;color:#fff;font:800 13px Cairo,sans-serif;cursor:pointer">عرض القائمة كاملة</button><button type="button" data-net-share style="min-height:44px;padding:0 16px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;font:800 13px Cairo,sans-serif;cursor:pointer">مشاركة</button></div>';
     net.classList.remove('hidden');
-    net.onclick=e=>{ const x=e.target.closest('[data-rn]'); if(x){ openProductModal(x.getAttribute('data-rn')); return; } if(e.target.closest('[data-net-all]')) openRelNet(); else if(e.target.closest('[data-net-share]')) GMTRelNet.share(me,L,{store:true,price:_rnPrice,link:_rnLink}); };
+    net.onclick=e=>{ const x=e.target.closest('[data-rn]'); if(x){ openProductModal(x.getAttribute('data-rn')); return; } if(e.target.closest('[data-net-all]')) openRelNet(); else { const sb=e.target.closest('[data-net-share]'); if(sb) GMTRelNet.askCur(sb,{store:true},c=>GMTRelNet.share(me,L,{store:true,price:_rnPrice,link:_rnLink,cur:c||undefined})); } };
 }
 /* (المالك · seq 3146) «اختر طائرتك» — نفس شاشة «ما يناسب جهازك» عند الطائرات · رابطه store.html#drone */
 function openDroneFinder(){ openFit('',{ focus:'drone' }); }
@@ -5051,7 +5053,7 @@ function _gmtIncompleteNote(){
 }
 /* (seq 2076) تبديل عملة العرض بالمتجر ⇒ إعادة رسم الأسعار والسلّة */
 function paintStoreCur(){ const c = storeCur(); document.querySelectorAll('[data-store-cur]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-store-cur') === c ? 'true' : 'false')); }
-document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-store-cur]'); if (!b) return; if (window.GMTFx && GMTFx.setDisp) GMTFx.setDisp(b.getAttribute('data-store-cur')); });
+document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-store-cur]'); if (!b) return; _curShared = ''; if (window.GMTFx && GMTFx.setDisp) GMTFx.setDisp(b.getAttribute('data-store-cur')); });
 /* (المالك seq 2081 «حتى بالمتجر» — الواجهة كلّها مباشرة) نافذة القطعة المفتوحة بيتبدّل سعرها كمان بلا ما تنسكّر */
 function _pmRepaintPrice(){ try { const el = document.getElementById('product-modal-price'); const m = document.getElementById('product-modal'); if (!el || !m || m.classList.contains('hidden') || !_pmId) return; const prod = (store.products || []).find(p => String(p.id) === String(_pmId)); const v = Number(el.dataset.selectedPrice || el.dataset.basePrice) || 0; if (v > 0) el.textContent = (_pmQty || 1) > 1 ? smQ(v, _pmQty, prod && (prod.inv_id || prod.id)) : smU(v, prod && (prod.inv_id || prod.id)); } catch (_) {} }
 document.addEventListener('gmt-fx-disp', function () { paintStoreCur(); _pmRepaintPrice(); try { renderProducts(); } catch (_) {} try { renderCartItems(); } catch (_) {} try { renderOffers(); } catch (_) {} try { renderPackages(); } catch (_) {} try { const pm = document.getElementById('package-modal'); if (pm && pm.classList.contains('active') && window._pkgOpenId) openPackageDetail(window._pkgOpenId); } catch (_) {} /* (seq 2101) نافذة الباقة المفتوحة بتتبدّل كمان */ });
@@ -5176,7 +5178,7 @@ try { if (new URLSearchParams(location.search).get('skip_intro')==='1') document
 <script src="gmt-store-cat.js?v=20261215b1661"></script>   <!-- (STO-F40 · F41 · D17) صفحة القسم + رأس الكمبيوتر -->
 <script>/* (STO-Y20) المنتجات بترسم هون: كلّ شي بيلزمها صار محمّل، والباقي (defer) بينزل بعدها */ initStore();</script>
 <script type="text/gmt-late" src="lite/gmt-hints.js?v=20261215b2194"></script>
-<script defer src="lite/gmt-pwa.js?v=20261215b3009"></script>
+<script defer src="lite/gmt-pwa.js?v=20261215b3061"></script>
 <script>
 /* (STO-D02) «اسأل المتجر»: بحث محادثة محلي من الكتالوج — بلا خدمة ذكاء ولا مفاتيح */
 (function(){

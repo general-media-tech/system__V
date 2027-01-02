@@ -21,6 +21,11 @@ const dump = () => H.call('/__dump', undefined, 'GET');
   const stubPos = () => pg.evaluate(() => { _posSign = async () => ({ name: 'سامر', url: 'https://x/sig.png', at: new Date().toISOString() }); window.sendTelegram = async () => true; try { sendTelegram = async () => true; } catch (_) {} });
   await stubPos();
   await pg.evaluate(() => { try { localStorage.removeItem('gmt_stockcount_' + branch.key); localStorage.setItem('gmt_sc_scan_adds','0'); } catch (_) {} openStockCount(); }); await sleep(1200);
+  /* جرد أعمى (وضع الموظّف): Enter على خانة فاضية مو «نعم» — ما بينحسب عدد ما انكتب */
+  ok(await pg.evaluate(() => _scBlind === true), '⓪ جرد الموظّف أعمى افتراضياً');
+  await pg.fill('#sc-search', 'CR2'); await pg.press('#sc-search', 'Enter'); await sleep(250); await pg.keyboard.press('Enter'); await sleep(250);
+  ok(await pg.evaluate(id => _scCounts[id] === undefined, B.id), '⓪ أعمى: Enter فارغ ما بيسجّل عدد');
+  await pg.evaluate(() => { _scBlind = false; document.getElementById('stockcount-modal').classList.remove('sc-blind'); });
   // ① أ: عددٌ آخر (4) · ب: «نعم» بـEnter فارغ
   await pg.fill('#sc-search', 'CR1'); await pg.press('#sc-search', 'Enter'); await sleep(250);
   const yesTxt = await pg.evaluate(id => (document.querySelector('[data-sc-yes="' + id + '"]') || {}).textContent || '', A.id);

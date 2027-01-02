@@ -131,7 +131,7 @@ var go = function () { GMTSticker.open({ link: link, name: name }); };
 if (global.GMTSticker)
 return go();
 var s = doc.createElement('script');
-s.src = 'gmt-sticker.js?v=20261215b785';
+s.src = "old/gmt-sticker.js?v=20261215b785";
 s.onload = go;
 s.onerror = function () { if (global.showToast)
 showToast('تعذّر فتح ملصق الكفالة — تأكّد من الإنترنت', 'err'); };

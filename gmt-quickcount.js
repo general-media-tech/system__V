@@ -62,6 +62,7 @@
       '<div class="row"><button data-act="undo">تراجع عن آخر مسحة</button><button data-act="save">حفظ باسم</button><button data-act="clear">تفريغ</button></div>' +
       '<div class="row"><button type="button" data-act="cust_list">📋 سجلّ الودائع — شو برّا ومع مين</button></div>' +
       '<div class="row"><button data-act="export" class="pri">تصدير إكسل</button><button data-act="print">🧾 اطبعها</button><button data-act="import">استيراد ملف</button><button data-act="submit" class="red" style="display:none">إرسال للإدارة للمراجعة</button></div>' +
+      (isAdm() ? '<div class="row"><button type="button" data-act="stockin" class="red" style="font-size:16px;min-height:50px">➕ نزّلها على <span data-q="inbr">النقطة</span></button></div>' : '') +
       (isAdm() ? '<div class="row" data-q="adm"><a href="inventory.html?basket=1" style="text-decoration:none"><button style="width:100%">قارن مع المخزون (إدارة)</button></a><a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button style="width:100%">حوّل لفاتورة نقل</button></a><a href="pos.html?go=basket" style="text-decoration:none"><button style="width:100%">أضف لسلّة البيع</button></a></div>' : '') +
       '<input type="file" data-q="file" accept=".xlsx,.xls,.csv" style="display:none">' +
       '<div style="font-weight:900;margin-top:14px">سلالي المحفوظة <span data-q="n-saved"></span></div><div data-q="saved"></div>' +
@@ -93,7 +94,7 @@
           '<input class="note" data-f="note" placeholder="ملاحظة" maxlength="200" value="' + esc(i.note || '') + '">' +
           '<div class="acts"><button data-act="plus">+1</button><button data-act="minus">−1</button>' + ((unk || !isAdm()) ? '' : '<button data-act="card">بطاقة المنتج</button>') + '<button data-act="del">حذف</button></div></div>';
       }).join('') || '<div style="color:#5b6472;padding:10px 0">لا بنود بعد — ابدأ بالمسح.</div>';
-      var cnt = selP.value === 'count';
+      var cnt = selP.value === 'count', ib = $('inbr'); if (ib) ib.textContent = S.branch ? branchName(S.branch) : 'النقطة';
       el.querySelector('[data-act="submit"]').style.display = cnt ? '' : 'none';
       renderSaved();
     }
@@ -141,6 +142,7 @@
         print: '<button type="button" data-act="print">🧾 اطبعها ورقة صغيرة</button>',
         save: '<button type="button" data-act="save">💾 حفظ باسم وكمّل بعدين</button>',
         submit: '<button type="button" data-act="submit" class="red">📤 إرسال للإدارة للمراجعة</button>',
+        stockin: adm ? '<button type="button" data-act="stockin" class="red">➕ نزّلها على ' + esc(S.branch ? branchName(S.branch) : 'النقطة') + ' (فوق الموجود)</button>' : '',
         count: adm ? '<a href="inventory.html?basket=1" style="text-decoration:none"><button type="button" style="width:100%">🧮 قارن مع المخزون وأنشئ تسوية</button></a>' : '',
         transfer: adm ? '<a href="inventory.html?transfer=1&basket=1" style="text-decoration:none"><button type="button" style="width:100%">🔁 حوّل لفاتورة نقل</button></a>' : '',
         sale: adm ? '<a href="pos.html?go=basket" style="text-decoration:none"><button type="button" style="width:100%">🧾 حوّل لفاتورة مبيع</button></a>' : '',
@@ -152,7 +154,7 @@
         short_buy: adm ? '<button type="button" data-act="short_buy" class="pri">🛒 لازم نشتريها — أضفها لخطّة شراء «نواقص الجرد السريع»</button>' : '',
         ret: adm ? '<a href="pos.html?go=basket&as=return" style="text-decoration:none"><button type="button" style="width:100%">↩️ مرتجع على فاتورة المبيع</button></a>' : ''
       };
-      var ORD = { count: ['count', 'submit', 'boxes', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'], maintenance: ['cust_m', 'export', 'save', 'cust_list'], shortage: ['short_loss', 'short_buy', 'export', 'save'], deposit: ['cust_c', 'export', 'save', 'cust_list'] }[m.purpose] || ['export', 'save', 'submit'];
+      var ORD = { count: ['count', 'stockin', 'submit', 'boxes', 'export', 'save'], transfer: ['transfer', 'export', 'save'], sale: ['sale', 'export', 'save'], 'return': ['ret', 'export', 'save'], maintenance: ['cust_m', 'export', 'save', 'cust_list'], shortage: ['short_loss', 'short_buy', 'export', 'save'], deposit: ['cust_c', 'export', 'save', 'cust_list'] }[m.purpose] || ['export', 'save', 'submit'];
       var rest = ['export', 'print', 'save', 'submit', 'count', 'transfer', 'sale'].filter(function (k) { return ORD.indexOf(k) < 0; });
       if (m.purpose !== 'count') rest = rest.filter(function (k) { return k !== 'submit'; });
       box.innerHTML = '<div style="font-weight:900;margin-bottom:6px">' + (m.purpose ? 'الغرض: ' + esc(F.PURPOSES[m.purpose]) + ' · ' : '') + B.items().length + ' صنف — شو بدّك تعمل فيها؟</div>' +
@@ -174,7 +176,7 @@
     el.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (!b) return; var k = b.getAttribute('data-pick'); B.setMeta({ purpose: k }); selP.value = k; paintPick(); render(); say('الغرض: ' + esc(F.PURPOSES[k]) + ' — امسح القطعة (سكانر أو 📷)', ''); var c = $('code'); c && c.focus(); });
     $('name').addEventListener('change', function () { B.setMeta({ name: this.value }); });
     selP.addEventListener('change', function () { B.setMeta({ purpose: this.value }); paintPick(); render(); });
-    selB.addEventListener('change', function () { S.branch = this.value; B.setMeta({ branch: this.value }); });
+    selB.addEventListener('change', function () { S.branch = this.value; B.setMeta({ branch: this.value }); render(); });
     el.addEventListener('change', function (e) {
       var t = e.target, row = t.closest && t.closest('[data-pid]'); if (!row) return; var pid = row.getAttribute('data-pid');
       if (t.getAttribute('data-f') === 'qty') { var n = Math.floor(Number(t.value)); if (n > 0) B.set(pid, n); else if (!n || n < 1) B.remove(pid); render(); }
@@ -199,6 +201,7 @@
       else if (act === 'export') await doExport();
       else if (act === 'import') $('file').click();
       else if (act === 'submit') await doSubmit(b);
+      else if (act === 'stockin') await doStockIn(b);
       else if (act === 'short_loss') await doSubmit(b, 'shortage');
       else if (act === 'short_buy') await doShortBuy(b);
       else if (act === 'boxes') await countBoxes();
@@ -209,7 +212,7 @@
     /* (INV-F36e · المالك seq 2089/2090) صيانة · أمانة ⇒ عهدة (القطع بتطلع من مخزون الفرع لحدّ ما ترجع/تنباع) */
     function needCustody() {
       if (g.GMTCustody) return Promise.resolve();
-      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b2647'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
+      return new Promise(function (res, rej) { var sc = doc.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b3061'; sc.onload = function () { res(); }; sc.onerror = function () { rej(new Error('تعذّر تحميل «العهدة»')); }; doc.head.appendChild(sc); });
     }
     /* (seq 2439/2445) عدّ الكراتين الفارغة لنفس الفرع (أدمن) — مو بضاعة، ما بتدخل بالجرد نفسه */
     async function countBoxes() {
@@ -254,7 +257,7 @@
     /* (PRT-Y05) نفس السلّة على طابعة الفواتير الصغيرة — بلا أسعار */
     async function doPrint() {
       if (!B.items().length) { say('السلّة فارغة', 'warn'); return; }
-      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2607'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
+      if (!g.GMTStockSlip) await new Promise(function (ok) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b3061'; s.onload = s.onerror = ok; doc.head.appendChild(s); });
       if (!g.GMTStockSlip) { say('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'bad'); return; }
       var sb = $('branch'), who = ''; try { who = (opts.who && opts.who()) || ''; } catch (_) {}
       await g.GMTStockSlip.open({ title: F.PURPOSES[selP.value] || 'جرد سريع', ref: '', sign: ['التوقيع'], info: [['الاسم', $('name').value.trim()], ['الفرع', sb && sb.selectedIndex >= 0 && sb.value ? sb.options[sb.selectedIndex].text : ''], ['بإيد', who], ['التاريخ', new Date().toLocaleString('ar-SY', { dateStyle: 'short', timeStyle: 'short' })]],
@@ -266,11 +269,48 @@
       if (!P.ok) { say('الملف مرفوض: ' + esc((P.errors[0] || {}).why || ''), 'bad'); return; }
       var U = B.items().length && B.canUndo(); if (B.items().length && !U && !(await ask().confirm('الاستيراد يضيف بنود الملف إلى السلّة الحاليّة. متابعة؟', { title: 'استيراد' }))) return;
       var add = 0, unk = 0, fill = function () { P.items.forEach(function (i) { var r = B.add(i.barcode, i.qty, 'file'); if (r && r.unknown) { B.addUnknown(i.barcode, i.qty); unk++; } else add++; if (i.note) { var it = B.items().filter(function (x) { return x.barcode === i.barcode; })[0]; if (it) B.setNote(it.pid, i.note); } });
+      var fid = P.meta.id || P.meta.basket_id; if (fid) B.setMeta({ from: fid });
       if (P.meta.name && !B.meta().name) B.setMeta({ name: P.meta.name });
       if (P.meta.purpose && F.PURPOSES[P.meta.purpose]) B.setMeta({ purpose: P.meta.purpose }); };
       if (!U || !B.withUndo('انضاف الملف فوق السلّة: ' + P.items.length + ' صنف', fill, redraw)) fill();
       syncMeta(); render();
       say('استُورد ' + P.items.length + ' صنف (' + unk + ' غير معروف)' + (P.errors.length ? ' · ' + P.errors.length + ' سطر مرفوض (أرقام الأسطر: ' + P.errors.slice(0, 8).map(function (e) { return e.row; }).join('، ') + ')' : ''), P.errors.length ? 'warn' : '');
+    }
+    /* (INV-F91 · سجلّ 3289 «من جهاز مستودع أضيفهم على حلب») سلّة الخزانة ⇐ بتنضاف فوق الموجود بالنقطة بفاتورة تسوية وحدة (GMTStock.rebuild).
+       كلّ سلّة/ملفّ بينزل مرّة وحدة: رقمه بملاحظة الفاتورة. اللي ما نزل بيضلّ بالسلّة برقم جديد. */
+    async function doStockIn(btn) {
+      if (S.busy) return; if (!isAdm()) { say('للأدمن بس', 'warn'); return; }
+      var items = B.items().filter(function (i) { return !i.unknown && Number(i.qty) > 0; }), unk = B.items().filter(function (i) { return i.unknown; });
+      if (!items.length) { say('ما في أصناف معروفة بالسلّة', 'warn'); return; }
+      if (!S.branch) { say('اختار النقطة أوّلاً (حلب · درعا …)', 'warn'); selB.focus(); return; }
+      S.busy = true; var old = btn.innerHTML; btn.disabled = true; btn.textContent = '…';
+      try {
+        var br = S.branch, nm = branchName(br), m = B.meta(), ids = [m.id].concat(m.from || []).filter(function (x) { return /^[\w-]{4,40}$/.test(x); });
+        if (!g.GMTStock || !g.GMTStock.rebuild) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock.js?v=20261215b3014'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت وحدة المخزون — تأكّد من النت')); }; doc.head.appendChild(s); });
+        var dup = ids.length ? await rest('GET', 'branch_stock_transfers?to_branch=eq.' + encodeURIComponent(br) + '&or=(' + ids.map(function (x) { return 'note.like.*' + x + '*'; }).join(',') + ')&select=transfer_number,status&limit=3') : [];
+        if (dup && dup.length) { say('هالسلّة نازلة من قبل على «' + esc(nm) + '» بالفاتورة ' + esc(dup.map(function (d) { return d.transfer_number; }).join(' + ')) + '. ما نزّلتها مرّة تانية.', 'bad'); return; }
+        var live = {}, pids = items.map(function (i) { return i.pid; });
+        for (var k = 0; k < pids.length; k += 60) (await rest('GET', 'products?id=in.(' + pids.slice(k, k + 60).map(encodeURIComponent).join(',') + ')&select=id,name,barcode,image_url,price,cost_price,' + encodeURIComponent(br)) || []).forEach(function (p) { live[String(p.id)] = p; });
+        var go = items.filter(function (i) { return live[i.pid]; }), pcs = go.reduce(function (a, i) { return a + Number(i.qty); }, 0);
+        if (!go.length) throw new Error('ولا صنف من السلّة موجود بالنظام');
+        var had = go.filter(function (i) { return (Number(live[i.pid][br]) || 0) > 0; });
+        if (!(await ask().confirm(go.length + ' صنف · ' + pcs + ' قطعة بتنزل على «' + nm + '» هلّق.' + (had.length ? '\n\nفي ' + had.length + ' صنف موجود منه أصلاً، فبيزيد فوقه:\n' + had.slice(0, 8).map(function (i) { var q = Number(live[i.pid][br]) || 0; return '• ' + live[i.pid].name + ': ' + q + ' ⇐ ' + (q + Number(i.qty)); }).join('\n') + (had.length > 8 ? '\n• و' + (had.length - 8) + ' غيرهم' : '') : '') +
+          (unk.length ? '\n\n' + unk.length + ' باركود غير معروف بيضلّوا بالسلّة.' : ''), { title: '➕ تنزيل على ' + nm, okText: 'نزّلها' }))) { say('ما نزل شي', 'warn'); return; }
+        if (g.GMTAuth && g.GMTAuth.ask && !(await g.GMTAuth.ask('sovereign', '🔒 تنزيل ' + pcs + ' قطعة على «' + nm + '»'))) return;
+        var who = (opts.who && opts.who()) || 'الأدمن';
+        var R = await g.GMTStock.rebuild({ branch: { key: br, name: nm }, mode: 'local', by: who, receivedBy: who, titleTag: 'جهاز المستودع' + (m.name ? ': ' + m.name : ''), kind: 'تنزيل سلّة من جهاز المستودع (' + ids.join(' · ') + ')',
+          lines: go.map(function (i) { var p = live[i.pid]; return { product_id: String(p.id), name: p.name || '', barcode: p.barcode || '', image_url: /^https?:/.test(p.image_url || '') ? p.image_url : '', add: Number(i.qty), unit_cost: Number(p.cost_price) || 0, sale_price: Number(p.price) || 0 }; }),
+          onProgress: function (i, n) { btn.textContent = 'عم نزّل ' + i + ' من ' + n + '…'; } });
+        if (!R.applied && R.error) throw new Error(R.error);
+        var bad = {}, doubt = []; R.failed.forEach(function (f) { if (f.unknown) doubt.push(f.name); else bad[String(f.pid || '')] = f.why; });
+        var left = B.items().filter(function (i) { return i.unknown || !live[i.pid] || bad[i.pid]; });
+        try { if (g.GMTAudit && g.GMTAudit.log) g.GMTAudit.log({ action: 'basket_stock_in', entity: 'branch_stock_transfers', entityName: R.numbers.join(' + '), reason: 'تنزيل سلّة على ' + nm + ' — ' + R.applied + ' صنف' + (R.failed.length ? ' · ما نزل ' + R.failed.length : '') }); } catch (_) {}
+        B.clear(); if (left.length) { var sn = B.snapshot(); sn.items = left; sn.branch = br; if (m.purpose) sn.purpose = m.purpose; B.restore(sn); }
+        syncMeta(); render(); var bx = $('acts'); if (bx) bx.style.display = 'none';
+        say('✅ نزل ' + R.applied + ' صنف على «' + esc(nm) + '» بالفاتورة ' + esc(R.numbers.join(' + ')) + (left.length ? ' · ضلّ بالسلّة ' + left.length + ' ما نزلوا' : '') + (doubt.length ? ' · تأكّد من كمّية: ' + esc(doubt.slice(0, 5).join('، ')) : ''), left.length || doubt.length ? 'warn' : '');
+        cue('success');
+      } catch (e) { say('ما نزلت: ' + esc(e.message), 'bad'); }
+      finally { S.busy = false; btn.disabled = false; btn.innerHTML = old; render(); }
     }
     /* جرد ⇒ stock_counts بانتظار المراجعة (نفس صيغة العدّ الدوّار) — المخزون لا يتغيّر قبل اعتماد الإدارة */
     async function doSubmit(btn, mode) {

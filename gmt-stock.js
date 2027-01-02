@@ -604,7 +604,7 @@
     if (!br.key || !/^[a-z_][a-z0-9_]*$/.test(br.key)) { out.error = 'نقطة البيع غير محدّدة'; return out; }
     if (opts.mode === 'move' && (!other || !other.key || other.key === br.key)) { out.error = 'اختر الفرع الآخر'; return out; }
     FLOW = { src: 'rebuild', ref: '' };
-    var lines = (opts.lines || []).filter(function (l) { return l && l.product_id && isFinite(Number(l.after)) && Number(l.after) >= 0; });
+    var lines = (opts.lines || []).filter(function (l) { return l && l.product_id && (Number(l.add) > 0 || (isFinite(Number(l.after)) && Number(l.after) >= 0)); });   /* (INV-F91) add = إضافة فوق الموجود لحظة الاعتماد */
     if (!lines.length) { out.error = 'لا بنود'; return out; }
     /* قراءةٌ حديثة للكمّيات الحاليّة (دفعات) */
     var fresh = {}, ids = lines.map(function (l) { return String(l.product_id); });
@@ -618,7 +618,7 @@
     lines.forEach(function (l) {
       var pid = String(l.product_id);
       if (!(pid in fresh)) { out.failed.push({ name: l.name || pid, why: 'المنتج غير موجود' }); return; }
-      var before = fresh[pid], after = Math.round(Number(l.after)), d = after - before;
+      var before = fresh[pid], after = Number(l.add) > 0 ? before + Math.round(Number(l.add)) : Math.round(Number(l.after)), d = after - before;
       if (!d) { out.skipped++; return; }
       work.push({ l: l, pid: pid, before: before, after: after, d: d });
     });
@@ -659,13 +659,13 @@
     /* التطبيق — بنداً بنداً، مع التقدّم */
     var all = [].concat.apply([], groups.map(function (g) { return g.w; })), n = all.length;
     for (var i = 0; i < n; i++) {
-      var x = all[i], qty = Math.abs(x.d), why = '';
+      var x = all[i], qty = Math.abs(x.d), why = '', unk = false;
       FLOW = { src: 'rebuild', ref: (x.g && x.g.num) || '' };   /* (INV-F13) الحركة بتحمل رقم فاتورة التسوية */
       try { if (typeof opts.onProgress === 'function') opts.onProgress(i + 1, n, x.l.name || ''); } catch (_) {}
       if (!other) {
         /* (INV-F13 · جهازين/كبستين) كتابة شرطيّة: «إذا لسّا ${before} ⇐ صير ${after}» — إذا تغيّر من جهاز تاني ما بنضيف الفرق فوقه */
         var opk = newOp(), cs = await casQty(x.pid, br.key, x.before, x.after, opk);
-        if (cs.unknown) why = cs.error;
+        if (cs.unknown) { why = cs.error; unk = true; }
         else if (cs.conflict) why = 'الكمّية تغيّرت من جهاز تاني (كانت ' + x.before + ' وصارت ' + cs.now + ') — ما انطبّق شي، أعد الجرد';
         else if (!cs.ok) { var r1 = await move(x.d > 0 ? 'add' : 'deduct', x.pid, br.key, qty, { src: 'rebuild', ref: (x.g && x.g.num) || '', op: opk }); if (!r1.ok) why = r1.error || 'تعذّر'; }
       } else if (x.d > 0) {                                  // الزيادة تُخصم من الفرع المختار ثمّ تُضاف للنقطة
@@ -686,7 +686,7 @@
         }
       }
       if (why) {
-        out.failed.push({ name: x.l.name || x.pid, why: friendly(why) });
+        out.failed.push({ pid: x.pid, unknown: unk, name: x.l.name || x.pid, why: friendly(why) });
         if (x.itemId) await rest('PATCH', 'stock_transfer_items?id=eq.' + encodeURIComponent(x.itemId), { failed_reason: 'لم يُطبَّق: ' + String(friendly(why)).slice(0, 200) }, 'return=minimal');
       } else {
         out.applied++;

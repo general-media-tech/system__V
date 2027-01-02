@@ -67,7 +67,7 @@
   }
   /* (PRT-Y05 · seq 3129) نفس الكشف على طابعة الفواتير الصغيرة: اللي وصل وناطرين مصاريه أوّل، بعدين بالطريق. المقبوض والمرتجع بالمجموع بس */
   async function slip(c) {
-    if (!g.GMTStockSlip) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2607'; s.onload = s.onerror = ok; document.head.appendChild(s); });
+    if (!g.GMTStockSlip) await new Promise(function (ok) { var s = document.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b3061'; s.onload = s.onerror = ok; document.head.appendChild(s); });
     if (!g.GMTStockSlip) { if (g.showToast) g.showToast('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب', 'err'); return; }
     var m = function (v) { return '$' + r2(v).toFixed(2); }, L = [];
     [['awaiting', 'وصلت — بانتظار التحصيل'], ['transit', 'في الطريق']].forEach(function (k) { c.rows.filter(function (r) { return r.bucket === k[0]; }).forEach(function (r) { L.push({ name: r.name || '—', barcode: [r.serial, r.tracking].filter(Boolean).join(' · '), note: r.at, big: m(r.amount), group: k[1] }); }); });
@@ -137,6 +137,6 @@ var _gmtM_SH_D04i_6 = GMTModal.open({ bare: true, dismissible: false, id: 'gmt-c
     });
     R.net = r2(R.extra - R.losses); return R;
   }
-  g.GMTCarrierStmt = { recvOf: recvOf, dueOf: dueOf, reserve: reserve, build: build, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
+  g.GMTCarrierStmt = { recvOf: recvOf, dueOf: dueOf, reserve: reserve, build: build, amountOf: amountOf, feeOf: feeOf, retFeesOf: retFeesOf, bucket: bucket, csv: csv, open: open };
   if (typeof module !== 'undefined' && module.exports) module.exports = g.GMTCarrierStmt;
 })(typeof window !== 'undefined' ? window : globalThis);

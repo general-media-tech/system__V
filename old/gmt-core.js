@@ -6468,14 +6468,14 @@ window.GMTFetchAll = fetchAll;
 })();
 (function () {
 try {
-if (typeof document === 'undefined' || window.GMTBack || document.querySelector('script[src*="gmt-back.js"]'))
+if (typeof document === 'undefined' || window.GMTBack || document.querySelector("script[src*=\"old/gmt-back.js\"]"))
 return;
 var s = document.createElement('script');
-s.src = 'gmt-back.js?v=20261205a46';
+s.src = "old/gmt-back.js?v=20261205a46";
 (document.head || document.documentElement).appendChild(s);
-if (!window.GMTListTools && !document.querySelector('script[src*="gmt-listtools.js"]')) {
+if (!window.GMTListTools && !document.querySelector("script[src*=\"old/gmt-listtools.js\"]")) {
 var s2 = document.createElement('script');
-s2.src = 'gmt-listtools.js?v=20261127b47';
+s2.src = "old/gmt-listtools.js?v=20261127b47";
 (document.head || document.documentElement).appendChild(s2);
 }
 }

@@ -4,7 +4,7 @@ if (g.GMTSerialStock)
 return;
 var doc = g.document, TRANSIT = { germany: 1, china: 1 };
 var KINDS = ['كرتونة', 'جلدة فيو فايندر', 'مراوح', 'شاحن', 'كيبل', 'بطارية', 'وصلات', 'حقيبة', 'ستاند/قطع'];
-var DEPS = [['GMTSerial', "old/gmt-serial.js?v=20261215b2647"], ['GMTSerialEntry', 'gmt-serial-entry.js?v=20261215b2747'], ['GMTSerialReceive', 'gmt-serial-receive.js?v=20261215b785'], ['GMTAsk', "old/gmt-ask.js?v=20261215b2469"]];
+var DEPS = [['GMTSerial', "old/gmt-serial.js?v=20261215b2647"], ['GMTSerialEntry', "old/gmt-serial-entry.js?v=20261215b2747"], ['GMTSerialReceive', "old/gmt-serial-receive.js?v=20261215b785"], ['GMTAsk', "old/gmt-ask.js?v=20261215b2469"]];
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function say(t, k) { var f = g.toast || g.showToast; if (f)
 return f(t, k || 'ok'); try {
@@ -859,7 +859,7 @@ _a.label = 1;
 case 1:
 _a.trys.push([1, 16, , 17]);
 if (!(act === 'label')) return [3, 3];
-return [4, load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b2607'])];
+return [4, load1(['GMTDeviceLabel', "old/gmt-device-label.js?v=20261215b3051"])];
 case 2:
 _a.sent();
 return [2, g.GMTDeviceLabel.open(s)];

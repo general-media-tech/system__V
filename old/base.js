@@ -82,9 +82,9 @@ var __makeTemplateObject = function (c, r) { c.raw = r; return c; }, __spreadArr
   if (!('isConnected' in N)) Object.defineProperty(N, 'isConnected', { get: function () { return d.documentElement.contains(this); }, configurable: true });
   def(E, 'animate', function () { var a = { playState: 'finished', onfinish: null, cancel: function () {}, finish: function () {}, pause: function () {}, play: function () {}, addEventListener: function (n, f) { if (n === 'finish') setTimeout(f, 0); } }; a.finished = Promise.resolve(a); setTimeout(function () { if (a.onfinish) a.onfinish(); }, 0); return a; }); def(E, 'getAnimations', function () { return []; });
   /* scrollTo({top}) · scrollIntoView({…}) بالشكل الجديد */
+  def(E, 'scrollTo', function (a, b) { if (a && typeof a === 'object') { if (a.left !== undefined) this.scrollLeft = a.left; if (a.top !== undefined) this.scrollTop = a.top; } else { this.scrollLeft = a; this.scrollTop = b; } }); def(E, 'scrollBy', function (a, b) { var o = a && typeof a === 'object'; this.scrollLeft += (o ? a.left : a) || 0; this.scrollTop += (o ? a.top : b) || 0; });
   if (!('scrollBehavior' in d.documentElement.style)) {
     ['scrollTo', 'scrollBy'].forEach(function (k) { var o = g[k]; g[k] = function (a, b) { if (a && typeof a === 'object') return o.call(g, a.left || 0, a.top !== undefined ? a.top : k === 'scrollTo' ? g.pageYOffset : 0); return o.call(g, a, b); }; });
-    def(E, 'scrollTo', function (a, b) { if (a && typeof a === 'object') { if (a.left !== undefined) this.scrollLeft = a.left; if (a.top !== undefined) this.scrollTop = a.top; } else { this.scrollLeft = a; this.scrollTop = b; } }); def(E, 'scrollBy', function (a, b) { var o = a && typeof a === 'object'; this.scrollLeft += (o ? a.left : a) || 0; this.scrollTop += (o ? a.top : b) || 0; });
     var siv = E.scrollIntoView; E.scrollIntoView = function (a) { return siv.call(this, a && typeof a === 'object' ? a.block !== 'end' : a); };
   }
   /* ── الأحداث ── */
@@ -167,6 +167,14 @@ var __makeTemplateObject = function (c, r) { c.raw = r; return c; }, __spreadArr
   /* ── الشكل: gap المكتوب جوّا style="" (ما بينفهم قبل iOS 14.5) ⇒ مسافات للأولاد · grid قبل 10.3 ⇒ أعمدة بالنسبة ── */
   var t = d.createElement('div'); t.style.cssText = 'display:-webkit-flex;display:flex;flex-direction:column;-webkit-flex-direction:column;row-gap:1px;position:absolute'; t.appendChild(d.createElement('i')); t.appendChild(d.createElement('i')); d.documentElement.appendChild(t); var noGap = t.scrollHeight !== 1; d.documentElement.removeChild(t); t.style.cssText = 'display:grid'; var noGrid = t.style.display !== 'grid';
   g.GMT_OLD_CAP = { gap: !noGap, grid: !noGrid };
+  /* (CRIT-F61 · seq 3300) el.style.display = 'grid' على سفاري ٩ بيتجاهله والعنصر بيضلّ مخفي (أزرار الفروع بأوّل فتحة) ⇒ build.js بيحوّل كلّ إسناد لهون: grid، وإذا ما انقبل ⇒ أعمدة flex */
+  g.__gmtDisp = function (e, v) {
+    var was = e.getAttribute('style') || ''; e.style.display = v; if (!/grid/.test(v) || e.style.display === v) return v;
+    e.style.display = '-webkit-flex'; e.style.display = 'flex'; e.style.webkitFlexWrap = e.style.flexWrap = 'wrap';
+    var c = e.__gtc || (/grid-template-columns\s*:\s*([^;]+)/.exec(was) || [])[1]; e.__gtc = c; if (!c) return v;   /* أعمدته بالـCSS ⇒ عرض الأولاد من @supports */
+    var r = /repeat\(\s*(\d+)/.exec(c), n = r ? +r[1] : /auto-fi/.test(c) ? 2 : c.trim().split(/\s+/).length, gp = parseFloat((/(?:^|;)\s*gap\s*:\s*([\d.]+)px/.exec(was) || [])[1] || 0);
+    each(e.children, function (k) { k.style.boxSizing = 'border-box'; k.style.width = 'calc(' + (100 / n) + '% - ' + gp + 'px)'; k.style.margin = gp / 2 + 'px'; }); return v;
+  };
   function space(e) {
     var s = e.getAttribute('style') || '', m = /(?:^|;)\s*(?:grid-)?gap\s*:\s*([\d.]+px)(?:\s+([\d.]+px))?/.exec(s), gr = /display\s*:\s*(?:inline-)?grid/.test(s); if ((!m && !gr) || (gr && !noGrid)) return; if (!m) m = [0, '0px'];
     var y = parseFloat(m[1]) / 2, x = parseFloat(m[2] || m[1]) / 2, kids = each(e.children, function () {}) || e.children, c = gr && /grid-template-columns\s*:\s*([^;]+)/.exec(s), r = c && /repeat\(\s*(\d+)/.exec(c[1]), a = c && /minmax\(\s*(?:min\([^)]*?,\s*)?(\d+)px/.exec(c[1]), n = r ? +r[1] : c && !a ? c[1].trim().split(/\s+/).length : 1;

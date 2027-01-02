@@ -94,8 +94,8 @@ if (_renderP)
 return _renderP;
 _renderP = new Promise(function (res, rej) {
 var s = document.createElement('script');
-var tag = document.querySelector('script[src*="gmt-render.js"]');
-s.src = tag ? tag.src : ((SELF || '') + 'gmt-render.js' + SELF_Q);
+var tag = document.querySelector("script[src*=\"old/gmt-render.js\"]");
+s.src = tag ? tag.src : ((SELF || '') + "old/gmt-render.js" + SELF_Q);
 s.onload = function () { global.GMTRender ? res(global.GMTRender) : rej(new Error('GMTRender')); };
 s.onerror = function () { _renderP = null; rej(new Error('تعذّر تحميل مُصيِّر الصور')); };
 document.head.appendChild(s);

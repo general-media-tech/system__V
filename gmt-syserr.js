@@ -31,7 +31,7 @@
       var g = G[k];
       if (!g) {
         var fx = FX.find(function (x) { return x.rx.test(txt) && (!x.type || x.type === r.err_type); }) || null;
-        g = G[k] = { page: r.page || '', type: r.err_type || r.kind || '', sev: r.severity || 'error', msg: String(r.message || ''), hits: 0, ses: {}, users: {},
+        g = G[k] = { page: r.page || '', type: r.err_type || r.kind || '', sev: r.severity || 'error', msg: String(r.message || ''), detail: (typeof r.detail === 'string' ? r.detail : JSON.stringify(r.detail || '')).slice(0, 240), hits: 0, ses: {}, users: {},
           first: r.created_at, last: r.created_at, fx: fx, after: 0, what: r.what || '', why: r.why || '', how: r.how || '' };
       }
       var n = r.count || 1, t = Date.parse(r.created_at) || 0;
