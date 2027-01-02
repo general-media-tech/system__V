@@ -4,7 +4,7 @@ if (g.GMTBasketBar)
 return;
 var doc = g.document, ready = false, prodsP = null, camOn = null;
 var PURPOSES = { count: 'جرد', transfer: 'نقل', sale: 'بيع', maintenance: 'صيانة', deposit: 'وديعة عند حدا', 'return': 'مرتجعات', shortage: 'نواقص' };
-var LIBS = { GMTUndoCore: ["old/gmt-undo.js", '20261220a2'], GMTBlind: ["old/gmt-blind.js", '20261215b1262'], GMTBasketStore: ['gmt-basketstore.js', '20261219a1'], GMTBasketFile: ["old/gmt-basketfile.js", '20261219a1'], GMTLazyLib: ["old/gmt-lazylib.js", '20261212a97b'], GMTScan: ["old/gmt-scan.js", '20261212a91'], GMTProdMoves: ["old/gmt-prodmoves.js", '20261212a99'], GMTCustody: ["old/gmt-custody.js", '20261215b369'] };
+var LIBS = { GMTUndoCore: ["old/gmt-undo.js", '20261220a2'], GMTBlind: ["old/gmt-blind.js", '20261215b1262'], GMTBasketStore: ["old/gmt-basketstore.js", '20261219a1'], GMTBasketFile: ["old/gmt-basketfile.js", '20261219a1'], GMTLazyLib: ["old/gmt-lazylib.js", '20261212a97b'], GMTScan: ["old/gmt-scan.js", '20261212a91'], GMTProdMoves: ["old/gmt-prodmoves.js", '20261212a99'], GMTCustody: ["old/gmt-custody.js", '20261215b369'] };
 function isAdmin() { try {
 return !!(g.GMTRole && g.GMTRole.isAdmin && g.GMTRole.isAdmin());
 }

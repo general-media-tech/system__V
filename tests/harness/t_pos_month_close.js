@@ -52,7 +52,7 @@ const BK = 'daraa';
   d = await H.call('/__dump', undefined, 'GET');
   ok(/مقفول/.test(r2.err) && (d.gmt_settlements || []).filter(s => s.kind === 'month_close').length === 1, 'القفل مرّتين ⇒ مرفوض برسالة (لقطة وحدة): ' + r2.err);
   // ٤) شهر ما خلص ⇐ مرفوض
-  const r3 = await fire('2026-12');
+  const r3 = await fire(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Damascus' }).slice(0, 7))   /* الشهر الجاري من التاريخ — كان 2026-12 ثابت وخلص */;
   ok(/ما خلص/.test(r3.err), 'شهر جاري ⇒ ما بينقفل: ' + r3.err);
   // ٥) (POS-S01k) الكشف بيقول «مقفول وما تغيّر شي»، وإذا انضاف/انلغى شي بتاريخ الشهر بعد القفل ⇒ تحذير بالرقم قبل وبعد
   const view = () => pg.evaluate(async (bk) => {

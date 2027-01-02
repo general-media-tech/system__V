@@ -229,7 +229,7 @@ if (g.GMTCard)
 return g.GMTCard.ready().then(function () { return g.GMTCard; });
 return cardP || (cardP = new Promise(function (res) {
 var s = g.document.createElement('script');
-s.src = 'gmt-voucher-card.js?v=' + CARD_V;
+s.src = "old/gmt-voucher-card.js?v=" + CARD_V;
 s.onload = function () { g.GMTCard.ready().then(function () { res(g.GMTCard); }); };
 s.onerror = function () { cardP = null; res(null); };
 g.document.head.appendChild(s);

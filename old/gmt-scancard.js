@@ -483,7 +483,7 @@ return __awaiter(this, void 0, void 0, function () {
 var U, r, c;
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, lib('GMTUnits', 'gmt-units.js')];
+case 0: return [4, lib('GMTUnits', "old/gmt-units.js")];
 case 1:
 U = _a.sent();
 return [4, U.rpc('track', { q: x.code.toUpperCase() })];
@@ -581,7 +581,7 @@ return;
 }
 if ((b = t('data-sc-rel'))) {
 var ri = b.getAttribute('data-sc-rel');
-later(function () { lib('GMTRelNet', 'gmt-relnet.js?v=20261215b3014').then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
+later(function () { lib('GMTRelNet', "old/gmt-relnet.js?v=20261215b3014").then(function (R) { return R.openById(ri); }).catch(function (x) { tell('ما فتحت شبكة العلاقات. تأكّد من النت وجرّب من جديد.'); }); });
 return;
 }
 if ((b = t('data-sc-find'))) {
@@ -591,7 +591,7 @@ return;
 }
 if (t('data-sc-unit')) {
 var uc = t('data-sc-unit').getAttribute('data-sc-unit');
-later(function () { lib('GMTUnits', 'gmt-units.js').then(function (U) { return U.open(uc); }).catch(function (er) { tell(er.message || 'ما انفتح التاريخ'); }); });
+later(function () { lib('GMTUnits', "old/gmt-units.js").then(function (U) { return U.open(uc); }).catch(function (er) { tell(er.message || 'ما انفتح التاريخ'); }); });
 return;
 }
 if (t('data-sc-talk')) {
@@ -643,7 +643,7 @@ guide(h);
 kind(code, h.t === 'منتج');
 }
 function kind(code, known) {
-lib('GMTCodeInfo', 'gmt-codeinfo.js').then(function (I) {
+lib('GMTCodeInfo', "old/gmt-codeinfo.js").then(function (I) {
 var b = doc.querySelector('[data-scan-card] [data-sc-kind]');
 if (!b || HITS.code !== code)
 return;

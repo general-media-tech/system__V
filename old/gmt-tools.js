@@ -339,7 +339,7 @@ if (IDX_LOADING)
 return IDX_LOADING;
 IDX_LOADING = new Promise(function (res) {
 var sc = document.createElement('script');
-sc.src = 'gmt-btnindex.js?v=' + (global.GMT_BTNIDX_V || '20261207a57');
+sc.src = "old/gmt-btnindex.js?v=" + (global.GMT_BTNIDX_V || '20261207a57');
 sc.onload = function () { IDX = global.GMT_BTN_INDEX || []; res(IDX); };
 sc.onerror = function () { IDX = []; res(IDX); };
 document.head.appendChild(sc);
