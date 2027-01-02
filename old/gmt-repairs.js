@@ -36,6 +36,8 @@ if (!r.ok) {
 t = String((j && j.message) || 'HTTP ' + r.status);
 throw new Error(/GMT_LOGIN/.test(t) ? 'ادخل على حسابك من جديد، وبعدها افتح الصيانة' : t.replace(/^GMT: /, ''));
 }
+if (op === 'list' && !Array.isArray(j))
+throw new Error('ما وصل الجواب كامل. تأكّد من النت وافتحها مرّة تانية');
 return [2, j];
 }
 });
@@ -335,7 +337,7 @@ return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 if (!!g.GMTStockSlip) return [3, 2];
-return [4, new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = "old/gmt-stock-slip.js?v=20261215b3041"; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = "old/gmt-stock-slip.js?v=20261215b3061"; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); })];
 case 1:
 _a.sent();
 _a.label = 2;

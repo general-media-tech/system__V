@@ -311,7 +311,7 @@ if (!t.hasAttribute('data-cp-print')) return [3, 5];
 _c.label = 1;
 case 1:
 _c.trys.push([1, 3, , 4]);
-return [4, lib("old/gmt-print-open.js?v=20261215b337", 'GMTPrintOpen')];
+return [4, lib("old/gmt-print-open.js?v=20261215b3061", 'GMTPrintOpen')];
 case 2:
 (_c.sent())(printDoc(A, I, name, Date.now()), { frame: true });
 return [3, 4];

@@ -3,7 +3,7 @@
 if (g.GMTProdCard)
 return;
 var doc = g.document, seq = 0;
-var LIBS = { GMTRelNet: "old/gmt-relnet.js?v=20261215b3034", GMTGallery: "old/gmt-gallery.js?v=20261215b2882", GMTGuidePhoto: "old/gmt-guidephoto.js?v=20261215b2141", GMTProdMoves: "old/gmt-prodmoves.js?v=20261215b1874", GMTSpecs: "old/gmt-specs.js?v=20261215b2081", GMTCustody: "old/gmt-custody.js?v=20261215b3041", GMTChain: "old/gmt-chain.js?v=20261215b1874" };
+var LIBS = { GMTRelNet: "old/gmt-relnet.js?v=20261215b3034", GMTGallery: "old/gmt-gallery.js?v=20261215b2882", GMTGuidePhoto: "old/gmt-guidephoto.js?v=20261215b2141", GMTProdMoves: "old/gmt-prodmoves.js?v=20261215b1874", GMTSpecs: "old/gmt-specs.js?v=20261215b2081", GMTCustody: "old/gmt-custody.js?v=20261215b3061", GMTChain: "old/gmt-chain.js?v=20261215b1874" };
 function need(n) { return g[n] ? Promise.resolve(g[n]) : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = LIBS[n]; s.onload = function () { g[n] ? ok(g[n]) : bad(new Error(n)); }; s.onerror = function () { bad(new Error('ما انحمّل الملفّ. تأكّد من النت')); }; doc.head.appendChild(s); }); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 function adm() { try {

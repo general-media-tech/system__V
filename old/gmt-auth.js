@@ -241,7 +241,19 @@ case 9: return [2, r];
 });
 });
 }
+var SHARE = { isdefault: 1, dev_restore: 1 }, _shared = {};
 function srv(body) {
+if (!body || !SHARE[body.a])
+return srv0(body);
+var k = JSON.stringify(body);
+if (_shared[k])
+return _shared[k];
+var p = _shared[k] = srv0(body), drop = function () { if (_shared[k] === p)
+delete _shared[k]; };
+p.then(function () { setTimeout(drop, 3000); }, drop);
+return p;
+}
+function srv0(body) {
 return __awaiter(this, void 0, void 0, function () {
 var d, r, e_8, j, e_9;
 return __generator(this, function (_a) {

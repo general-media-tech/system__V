@@ -143,8 +143,8 @@ function ensure() {
 return script("old/gmt-modal.js?v=20261215b1565", function () { return !!global.GMTModal; })
 .then(function () { return script("old/gmt-ask.js?v=20261215b2469", function () { return !!global.GMTAsk; }); })
 .then(function () { return script('lib/JsBarcode.all.min.js?v=20261003', function () { return !!global.JsBarcode; }); })
-.then(function () { return script("old/gmt-print.js?v=20261215b3041", function () { return !!global.GMTPrint; }); })
-.then(function () { return script("old/gmt-phomemo.js?v=20261215b3041", function () { return !!global.GMTPhomemo; }); });
+.then(function () { return script("old/gmt-print.js?v=20261215b3051", function () { return !!global.GMTPrint; }); })
+.then(function () { return script("old/gmt-phomemo.js?v=20261215b3051", function () { return !!global.GMTPhomemo; }); });
 }
 function saveFrom(items, o) {
 return __awaiter(this, void 0, void 0, function () {

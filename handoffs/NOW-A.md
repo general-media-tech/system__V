@@ -505,3 +505,11 @@
 - LNS-F90 (seq 3301): `gmt-devices.js` جديد: أوّل مسحة ⇒ `scanner_dev:*` لحاله (ignore-duplicates، الاسم المكتوب بالإيد بيضلّ) · سطر «وصّل القارئ» بالآيباد بس · نافذة الوصل والإعدادات للآيباد القديم (`posDevices` ⇐ `GMT_OLD`). رموز الأوامر مرسومة مسبقاً بـ`gmt-scanner-setup.js` (`qr()`) بلا ZXing.
   الطابعات: `drivers.usb/serial.connect(id,{ask|quiet})` + `seen()`؛ `GMTPhomemo.warm()` بيسمع الطابعة اللي انختارت (getDevices + watchAdvertisements) وما بيمسكها قبل الطباعة. كروم بلا هالميزة ⇒ نافذة الاختيار متل قبل.
   حدود المتصفّح: أوّل اختيار للطابعة وأوّل وصلة بلوتوث للسكنر لازم إيد. الآيباد بيطبع AirPrint بس.
+
+## PRT-F98 · لصقات فاضية من نافذة طباعة الكمبيوتر (٢ ك٢، seq 3305)
+- القياس: باركود واحد من الجرد كان ٣ صفحات على ٤٠×٣٠، وورقة الملصقات A4 (٢٩٧مم). والسجلّ: ولا مهمّة بلوتوث من كمبيوتر من ٢٦ ك١ ⇒ الأرجح إنّ الطباعة كانت من نافذة الكمبيوتر (مو مثبت ١٠٠٪).
+- `GMTLabels.roll/rollHtml/rollSize` (gmt-labels.js) · زرّ «لصقات (من الكمبيوتر)» بـlabels.html وورقة الملصقات · الجرد `printBarcodeBox` · سجلّ كلّ مهمّة فيه `link` (كمبيوتر/موبايل). فحص: `t_labels_roll`.
+- إذا ضلّت فاضية: شوف `gmt_audit` action=print_job ⇐ meta.link قبل أيّ تعديل.
+
+## PRT-F99 (٢ ك٢، seq 3306)
+- `GMTPrintOpen.fit` (body data-paper ⇒ @page بطول الورقة) · `GMTStockSlip` من طباعة الجهاز 80مم · `printHTMLDoc` بـorders.html بينادي `GMTInvoiceTpl.fitPaper`. فحص: `t_roll_length` (بيفشل 4 على القديم).

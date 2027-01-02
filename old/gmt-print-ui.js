@@ -141,7 +141,7 @@ return h;
 function openDsg(id) {
 var base = '', ld = function (src, ok) { if (ok())
 return Promise.resolve(); return new Promise(function (res, rej) { var s = doc.createElement('script'); s.src = base + src; s.onload = res; s.onerror = function () { rej(new Error('تعذّر تحميل المحرّر')); }; doc.head.appendChild(s); }); };
-ld("old/gmt-print-tpl.js?v=20261215b2349", function () { return !!global.GMTTpl; }).then(function () { return ld("old/gmt-print-designer.js?v=20261215b3041", function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
+ld("old/gmt-print-tpl.js?v=20261215b2349", function () { return !!global.GMTTpl; }).then(function () { return ld("old/gmt-print-designer.js?v=20261215b3051", function () { return !!(global.GMTTpl && global.GMTTpl.openDesigner); }); }).then(function () { root._gmtClose(); global.GMTTpl.openDesigner(id); }).catch(function (e) { st = { t: '❌ ' + e.message, bad: 1 }; draw(); });
 }
 function vLog() {
 var L = P.getLog(), pn = function (id) { var p = P.getPrinter(id); return p ? p.name : '—'; };
@@ -285,7 +285,7 @@ a.onchange = function () { JF.st = a.value; draw(); };
 var d = bd.querySelector('[data-jd]');
 if (d)
 d.onchange = function () { JF.days = +d.value; draw(); };
-var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = "old/gmt-phomemo.js?v=20261215b3041"; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
+var pm = function () { return global.GMTPhomemo ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = "old/gmt-phomemo.js?v=20261215b3051"; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل محرّك الطابعة')); }; doc.head.appendChild(s); }); };
 var jsb = function () { return global.JsBarcode ? Promise.resolve() : new Promise(function (ok, bad) { var s = doc.createElement('script'); s.src = 'lib/JsBarcode.all.min.js?v=20261003'; s.onload = ok; s.onerror = function () { bad(new Error('تعذّر تحميل راسم الباركود')); }; doc.head.appendChild(s); }); };
 var go = function (id) {
 return __awaiter(this, void 0, void 0, function () { var jc, pr, _a; return __generator(this, function (_b) {
@@ -837,7 +837,7 @@ var go = function () { root._gmtClose(); global.GMTPrintGroups.open(); };
 if (global.GMTPrintGroups)
 return go();
 var s = doc.createElement('script');
-s.src = BASE + "old/gmt-print-groups.js?v=20261215b3041";
+s.src = BASE + "old/gmt-print-groups.js?v=20261215b3051";
 s.onload = go;
 s.onerror = function () { msg('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); };
 doc.head.appendChild(s);
