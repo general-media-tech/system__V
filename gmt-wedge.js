@@ -41,8 +41,14 @@
     var digits = (b.us.match(/\d/g) || []).length; if (b.n < 8 || digits < 4 || (b.last - b.t0) / (b.n - 1) > 60) return;
     var was = info(), now = { at: new Date().toISOString(), first: (was && was.first) || new Date().toISOString(), n: ((was && was.n) || 0) + 1, end: end, arabic: !!(fixed || (was && was.arabic)), ms: Math.round((b.last - b.t0) / (b.n - 1)) };
     try { g.localStorage.setItem(KEY, JSON.stringify(now)); } catch (_) { /* تخزين مقفول: بيشتغل بلا ما يتذكّر */ }
-    if (!was) { var t = 'تعرّف النظام على قارئ الباركود — جاهز، امسح على طول'; try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); } catch (_) {} }
+    if (!was) { tell(); var t = 'تعرّف النظام على قارئ الباركود — جاهز، امسح على طول'; try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); } catch (_) {} }
   }
+  /* (LNS-F90) قارئ جديد ⇒ بيتسجّل لحاله عند الإدارة (gmt-devices.js) */
+  function tell() {
+    if (!g.GMT_INTERNAL || guest()) return; if (g.GMTDevices) { g.GMTDevices.found(); return; }
+    var s = doc.createElement('script'); s.src = 'gmt-devices.js?v=20270102a1'; doc.head.appendChild(s);   /* بيفتح ⇒ بيلاقي القارئ معروف ⇒ بيسجّله */
+  }
+  function mark() { if (info()) return; var n = new Date().toISOString(); try { g.localStorage.setItem(KEY, JSON.stringify({ at: n, first: n, n: 1, end: '', arabic: false, ms: 0 })); } catch (_) {} tell(); }
   /* ── وين بتروح المسحة ── */
   function toast(t, k) { try { if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, k || 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, k === 'warn' ? 'err' : 'success'); } catch (_) {} }
   function seen(el) { if (!el || el.disabled || !el.getClientRects().length) return false; var s = g.getComputedStyle(el); return s.visibility !== 'hidden' && s.display !== 'none'; }
@@ -147,8 +153,11 @@
   }
   /* آيباد/آيفون: سفاري القديم ما بيوصّل المسحة إذا ما في خانة مفتوحة ⇒ خانة مخفيّة بتنفتح بعد أيّ لمسة، بس عالأجهزة اللي عليها قارئ */
   function ios() { var n = g.navigator || {}; return /iPhone|iPad|iPod/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1); }
+  /* (LNS-F90 · المالك 3293) القارئ جزء من عدّة كلّ نقطة بيع ⇒ الآيباد ناطره من أوّل لمسة، مو بعد ما ينعرف (كانت أوّل مسحة تضيع فما ينعرف أبداً).
+     بس iOS 12.2 وطالع: الأقدم ما بيعرف inputmode=none، فكان كيبورد الشاشة رح يطلع مع كلّ كبسة ⇒ هنيك بننطر ينعرف (gmt-devices.js) */
+  function pad() { var u = (g.navigator && g.navigator.userAgent) || '', m = /iPad.* OS (\d+)_(\d+)/.exec(u); return (m ? +m[1] > 12 || (+m[1] === 12 && +m[2] >= 2) : /Macintosh/.test(u) && g.navigator.maxTouchPoints > 1) && !!g.GMT_INTERNAL && !guest(); }
   function hold() {
-    var a = doc.activeElement; if (!ios() || !(info() || cfgs.length) || (a && a !== doc.body && a !== CAT && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName)) || (a && a.isContentEditable)) return;
+    var a = doc.activeElement; if (!ios() || !(info() || cfgs.length || pad()) || (a && a !== doc.body && a !== CAT && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName)) || (a && a.isContentEditable)) return;
     if (!CAT) { CAT = doc.createElement('input'); CAT.id = 'gmt-wedge-catch'; CAT.setAttribute('inputmode', 'none'); CAT.setAttribute('autocomplete', 'off'); CAT.setAttribute('autocorrect', 'off'); CAT.setAttribute('autocapitalize', 'off'); CAT.setAttribute('aria-hidden', 'true'); CAT.tabIndex = -1; CAT.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none'; doc.body.appendChild(CAT); }
     try { CAT.focus({ preventScroll: true }); } catch (_) { CAT.focus(); }
   }
@@ -195,6 +204,6 @@
   function known(d) { var L = []; try { L = JSON.parse(g.localStorage.getItem(HK) || '[]'); } catch (_) {} return !!d && L.some(function (x) { return x.v === d.vendorId && x.p === d.productId; }); }
   function remember(d) { if (!d || known(d)) return; try { var L = JSON.parse(g.localStorage.getItem(HK) || '[]'); L.push({ v: d.vendorId, p: d.productId, n: d.productName || '' }); g.localStorage.setItem(HK, JSON.stringify(L.slice(-10))); } catch (_) {} }
   try { var nh = g.navigator && g.navigator.hid; if (nh && nh.addEventListener) nh.addEventListener('connect', function (e) { if (!known(e.device)) return; var t = 'انوصل قارئ الباركود — جاهز، امسح على طول'; if (g.GMTUI && g.GMTUI.toast) g.GMTUI.toast(t, 'ok'); else if (typeof g.showToast === 'function') g.showToast(t, 'success'); }); } catch (_) { /* متصفّح بلا WebHID */ }
-  g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, gtin: gtin, tail: tail, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
+  g.GMTWedge = { mark: mark, known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, gtin: gtin, tail: tail, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
   g.GMTWedgeQ = { push: function (c) { cbs.push(c); } };
 })(typeof window !== 'undefined' ? window : globalThis);

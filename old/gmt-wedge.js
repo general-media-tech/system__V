@@ -50,6 +50,7 @@ g.localStorage.setItem(KEY, JSON.stringify(now));
 }
 catch (_) { }
 if (!was) {
+tell();
 var t = 'تعرّف النظام على قارئ الباركود — جاهز، امسح على طول';
 try {
 if (g.GMTUI && g.GMTUI.toast)
@@ -60,6 +61,22 @@ g.showToast(t, 'success');
 catch (_) { }
 }
 }
+function tell() {
+if (!g.GMT_INTERNAL || guest())
+return;
+if (g.GMTDevices) {
+g.GMTDevices.found();
+return;
+}
+var s = doc.createElement('script');
+s.src = "old/gmt-devices.js?v=20270102a1";
+doc.head.appendChild(s);
+}
+function mark() { if (info())
+return; var n = new Date().toISOString(); try {
+g.localStorage.setItem(KEY, JSON.stringify({ at: n, first: n, n: 1, end: '', arabic: false, ms: 0 }));
+}
+catch (_) { } tell(); }
 function toast(t, k) { try {
 if (g.GMTUI && g.GMTUI.toast)
 g.GMTUI.toast(t, k || 'ok');
@@ -296,9 +313,10 @@ learn(b, 'none', c.fixed);
 deliver(c.code, b.el, false);
 }
 function ios() { var n = g.navigator || {}; return /iPhone|iPad|iPod/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1); }
+function pad() { var u = (g.navigator && g.navigator.userAgent) || '', m = /iPad.* OS (\d+)_(\d+)/.exec(u); return (m ? +m[1] > 12 || (+m[1] === 12 && +m[2] >= 2) : /Macintosh/.test(u) && g.navigator.maxTouchPoints > 1) && !!g.GMT_INTERNAL && !guest(); }
 function hold() {
 var a = doc.activeElement;
-if (!ios() || !(info() || cfgs.length) || (a && a !== doc.body && a !== CAT && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName)) || (a && a.isContentEditable))
+if (!ios() || !(info() || cfgs.length || pad()) || (a && a !== doc.body && a !== CAT && /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName)) || (a && a.isContentEditable))
 return;
 if (!CAT) {
 CAT = doc.createElement('input');
@@ -446,6 +464,6 @@ else if (typeof g.showToast === 'function')
 g.showToast(t, 'success'); });
 }
 catch (_) { }
-g.GMTWedge = { known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, gtin: gtin, tail: tail, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
+g.GMTWedge = { mark: mark, known: known, remember: remember, on: function (fn, o) { cbs.push({ fn: fn, minLen: (o && o.minLen) || 4, when: o && o.when }); }, onSetup: function (fn) { cfgs.push(fn); }, onCmd: function (fn) { cmds.push(fn); }, topBox: topBox, card: card, alts: alts, serial: serial, gtin: gtin, tail: tail, scan: function (c) { return deliver(String(c), null, false); }, info: info, usKey: usKey };
 g.GMTWedgeQ = { push: function (c) { cbs.push(c); } };
 })(typeof window !== 'undefined' ? window : globalThis);

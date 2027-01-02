@@ -19,7 +19,7 @@ const BT = `(() => { window.__btName = 'Q485TEST01'; const mk = name => { const 
     ok(/صندوق حلب/.test(await T('#list')) && /قارئ 2/.test(await T('#list')), w + ': القارئات المسمّاة بكلّ الفروع ظاهرة');
     if (SHOT) await pg.screenshot({ path: SHOT + '/dev_' + w + '.png', fullPage: true });
     /* القارئ */
-    await pg.click('button:has-text("ابحث عن قارئ الباركود")'); await pg.waitForTimeout(900); ok(/امسح هالباركود/.test(await T('#l-scan')) && await pg.evaluate(() => document.getElementById('bc').width > 100) && (mob ? /بلوتوث الموبايل/ : /منفذ USB/).test(await T('#scan-tip')), w + ': البحث بيعرض باركود، وإذا طوّل بيقول شو تعمل');
+    /* (LNS-F90) ما في قارئ معروف ⇒ البحث ماشي لحاله */ await pg.waitForTimeout(900); ok(/امسح هالباركود/.test(await T('#l-scan')) && await pg.evaluate(() => document.getElementById('bc').width > 100) && (mob ? /بلوتوث الموبايل/ : /منفذ USB/).test(await T('#scan-tip')), w + ': البحث بيعرض باركود، وإذا طوّل بيقول شو تعمل');
     if (SHOT) await pg.screenshot({ path: SHOT + '/dev_scan_' + w + '.png' });
     await pg.click('button:has-text("وقّف البحث")'); ok(!(await T('#l-scan')), w + ': وقّف البحث');
     if (!mob) {

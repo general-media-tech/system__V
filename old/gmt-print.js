@@ -617,6 +617,72 @@ global.GMTPhomemo.disconnect(); }
 },
 usb: (function () {
 var device = null, endpoint = null, iface = null;
+function known(id) {
+return __awaiter(this, void 0, void 0, function () {
+var nav, p, w, L, _1;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+nav = global.navigator || {};
+if (!nav.usb || !nav.usb.getDevices)
+return [2, null];
+p = getPrinter(id) || active().printer, w = (p && p.conn === 'usb' && p.device) || {}, L = [];
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, nav.usb.getDevices()];
+case 2:
+L = _a.sent();
+return [3, 4];
+case 3:
+_1 = _a.sent();
+return [3, 4];
+case 4: return [2, L.filter(function (d) { return w.id && d.serialNumber === w.id; })[0] || L.filter(function (d) { return w.name && (d.productName || d.manufacturerName || 'USB printer') === w.name; })[0] || (!w.id && !w.name && L.length === 1 ? L[0] : null)];
+}
+});
+});
+}
+function take(d) {
+return __awaiter(this, void 0, void 0, function () { var ep, _2; return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+if (!!d.opened) return [3, 2];
+return [4, d.open()];
+case 1:
+_a.sent();
+_a.label = 2;
+case 2:
+if (!!d.configuration) return [3, 4];
+return [4, d.selectConfiguration(1)];
+case 3:
+_a.sent();
+_a.label = 4;
+case 4:
+ep = outEndpoint(d);
+if (!ep)
+throw new Error('لم يظهر منفذ إرسال USB (OUT) في الجهاز المختار');
+return [4, d.claimInterface(ep.iface)];
+case 5:
+_a.sent();
+if (!ep.alternate) return [3, 9];
+_a.label = 6;
+case 6:
+_a.trys.push([6, 8, , 9]);
+return [4, d.selectAlternateInterface(ep.iface, ep.alternate)];
+case 7:
+_a.sent();
+return [3, 9];
+case 8:
+_2 = _a.sent();
+return [3, 9];
+case 9:
+device = d;
+iface = ep.iface;
+endpoint = ep.endpoint;
+return [2, true];
+}
+}); });
+}
 function outEndpoint(dev) { var cfg = dev && dev.configuration; if (!cfg)
 return null; for (var i = 0; i < cfg.interfaces.length; i++) {
 var it = cfg.interfaces[i];
@@ -627,64 +693,62 @@ return { iface: it.interfaceNumber, alternate: alt.alternateSetting, endpoint: e
 }
 } return null; }
 return {
-connect: function () {
-return __awaiter(this, void 0, void 0, function () { var nav, ep, _1; return __generator(this, function (_a) {
+seen: function (id) {
+return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_a) {
 switch (_a.label) {
+case 0: return [4, known(id)];
+case 1: return [2, !!(_a.sent())];
+}
+}); });
+},
+connect: function (id, o) {
+return __awaiter(this, void 0, void 0, function () {
+var nav, k, _a;
+return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
 nav = global.navigator || {};
 if (!nav.usb || !nav.usb.requestDevice)
 throw new Error('WebUSB غير متاح في هذا المتصفّح');
-return [4, nav.usb.requestDevice({ filters: [{}] })];
+if (!(!o || !o.ask)) return [3, 2];
+return [4, known(id)];
 case 1:
-device = _a.sent();
-if (!!device.opened) return [3, 3];
-return [4, device.open()];
-case 2:
-_a.sent();
-_a.label = 3;
-case 3:
-if (!!device.configuration) return [3, 5];
-return [4, device.selectConfiguration(1)];
-case 4:
-_a.sent();
-_a.label = 5;
-case 5:
-ep = outEndpoint(device);
-if (!ep)
-throw new Error('لم يظهر منفذ إرسال USB (OUT) في الجهاز المختار');
-iface = ep.iface;
-endpoint = ep.endpoint;
-return [4, device.claimInterface(iface)];
-case 6:
-_a.sent();
-if (!ep.alternate) return [3, 10];
-_a.label = 7;
-case 7:
-_a.trys.push([7, 9, , 10]);
-return [4, device.selectAlternateInterface(iface, ep.alternate)];
-case 8:
-_a.sent();
-return [3, 10];
-case 9:
-_1 = _a.sent();
-return [3, 10];
-case 10: return [2, true];
+k = _b.sent();
+if (k) {
+if (k === device && device.opened && endpoint != null)
+return [2, true];
+return [2, take(k)];
 }
-}); });
+if (o && o.quiet)
+return [2, false];
+_b.label = 2;
+case 2:
+_a = take;
+return [4, nav.usb.requestDevice({ filters: [{}] })];
+case 3: return [2, _a.apply(void 0, [_b.sent()])];
+}
+});
+});
 },
 info: function () { return { connected: !!(device && device.opened && endpoint != null), name: device && (device.productName || device.manufacturerName || 'USB printer') || '', id: device && device.serialNumber || '' }; },
 print: function (cv, st) {
 return __awaiter(this, void 0, void 0, function () { var eng, ctx, img, opts, lang, data, sent; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
+if (!(!device || !device.opened || endpoint == null)) return [3, 2];
+return [4, this.connect(st && st.printerId, { quiet: true })];
+case 1:
+_a.sent();
+_a.label = 2;
+case 2:
 if (!device || !device.opened || endpoint == null)
 throw new Error('اربط طابعة USB أوّلاً من إعدادات الطباعة');
 return [4, tsplEngine()];
-case 1:
+case 3:
 eng = _a.sent(), ctx = cv.getContext('2d'), img = ctx.getImageData(0, 0, cv.width, cv.height), opts = { widthMm: st.widthMm || st.labelW || 100, heightMm: st.heightMm || st.labelH || 150, gapMm: st.gapMm, dens: st.dens, speed: st.speed, copies: 1 };
 lang = String(st.language || 'TSPL').toUpperCase(), data = lang === 'ESC/POS' ? eng.escpos(img.data, cv.width, cv.height, opts) : eng.tspl(img.data, cv.width, cv.height, opts);
 return [4, device.transferOut(endpoint, data)];
-case 2:
+case 4:
 sent = _a.sent();
 if (sent && sent.status && sent.status !== 'ok')
 throw new Error('USB transfer: ' + sent.status);
@@ -693,7 +757,7 @@ return [2, true];
 }); });
 },
 disconnect: function () {
-return __awaiter(this, void 0, void 0, function () { var _2, _3; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var _3, _4; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 if (!device)
@@ -708,7 +772,7 @@ _a.sent();
 _a.label = 3;
 case 3: return [3, 5];
 case 4:
-_2 = _a.sent();
+_3 = _a.sent();
 return [3, 5];
 case 5:
 _a.trys.push([5, 8, , 9]);
@@ -719,7 +783,7 @@ _a.sent();
 _a.label = 7;
 case 7: return [3, 9];
 case 8:
-_3 = _a.sent();
+_4 = _a.sent();
 return [3, 9];
 case 9:
 device = null;
@@ -733,10 +797,46 @@ return [2];
 })(),
 serial: (function () {
 var port = null;
-return {
-connect: function (printerId) {
-return __awaiter(this, void 0, void 0, function () { var nav, pr, baud, requested, e_1, _4; return __generator(this, function (_a) {
+function known() {
+return __awaiter(this, void 0, void 0, function () { var nav, L, _5; return __generator(this, function (_a) {
 switch (_a.label) {
+case 0:
+nav = global.navigator || {}, L = [];
+if (!nav.serial || !nav.serial.getPorts)
+return [2, null];
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, nav.serial.getPorts()];
+case 2:
+L = _a.sent();
+return [3, 4];
+case 3:
+_5 = _a.sent();
+return [3, 4];
+case 4:
+L = L.filter(function (p) { try {
+return !p.getInfo().bluetoothServiceClassId;
+}
+catch (_) {
+return true;
+} });
+return [2, L.length === 1 ? L[0] : null];
+}
+}); });
+}
+return {
+seen: function () {
+return __awaiter(this, void 0, void 0, function () { return __generator(this, function (_a) {
+switch (_a.label) {
+case 0: return [4, known()];
+case 1: return [2, !!(_a.sent())];
+}
+}); });
+},
+connect: function (printerId, o) {
+return __awaiter(this, void 0, void 0, function () { var nav, pr, baud, requested, _a, e_1, _6; return __generator(this, function (_b) {
+switch (_b.label) {
 case 0:
 nav = global.navigator || {};
 if (!nav.serial || !nav.serial.requestPort)
@@ -745,33 +845,45 @@ if (port && port.writable)
 return [2, true];
 pr = getPrinter(printerId) || active().printer || {};
 baud = Math.max(1200, Math.min(921600, parseInt(pr.serialBaudRate, 10) || 9600));
-return [4, nav.serial.requestPort()];
-case 1:
-requested = _a.sent();
-_a.label = 2;
+if (!(o && o.ask)) return [3, 1];
+_a = null;
+return [3, 3];
+case 1: return [4, known()];
 case 2:
-_a.trys.push([2, 4, , 9]);
-return [4, requested.open({ baudRate: baud })];
+_a = _b.sent();
+_b.label = 3;
 case 3:
-_a.sent();
+requested = _a;
+if (!!requested) return [3, 5];
+if (o && o.quiet)
+return [2, false];
+return [4, nav.serial.requestPort()];
+case 4:
+requested = _b.sent();
+_b.label = 5;
+case 5:
+_b.trys.push([5, 7, , 12]);
+return [4, requested.open({ baudRate: baud })];
+case 6:
+_b.sent();
 port = requested;
 return [2, true];
-case 4:
-e_1 = _a.sent();
-_a.label = 5;
-case 5:
-_a.trys.push([5, 7, , 8]);
-return [4, requested.close()];
-case 6:
-_a.sent();
-return [3, 8];
 case 7:
-_4 = _a.sent();
-return [3, 8];
+e_1 = _b.sent();
+_b.label = 8;
 case 8:
+_b.trys.push([8, 10, , 11]);
+return [4, requested.close()];
+case 9:
+_b.sent();
+return [3, 11];
+case 10:
+_6 = _b.sent();
+return [3, 11];
+case 11:
 port = null;
 throw e_1;
-case 9: return [2];
+case 12: return [2];
 }
 }); });
 },
@@ -780,28 +892,34 @@ print: function (cv, st) {
 return __awaiter(this, void 0, void 0, function () { var eng, img, opts, lang, data, writer; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
+if (!(!port || !port.writable)) return [3, 2];
+return [4, this.connect(st && st.printerId, { quiet: true })];
+case 1:
+_a.sent();
+_a.label = 2;
+case 2:
 if (!port || !port.writable)
 throw new Error('اربط طابعة Serial أوّلاً من إعدادات الطباعة');
 return [4, tsplEngine()];
-case 1:
+case 3:
 eng = _a.sent(), img = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height), opts = { widthMm: st.widthMm || st.labelW || 100, heightMm: st.heightMm || st.labelH || 150, gapMm: st.gapMm, dens: st.dens, speed: st.speed, copies: 1 };
 lang = String(st.language || 'TSPL').toUpperCase(), data = lang === 'ESC/POS' ? eng.escpos(img.data, cv.width, cv.height, opts) : eng.tspl(img.data, cv.width, cv.height, opts), writer = port.writable.getWriter();
-_a.label = 2;
-case 2:
-_a.trys.push([2, , 4, 5]);
-return [4, writer.write(data)];
-case 3:
-_a.sent();
-return [3, 5];
+_a.label = 4;
 case 4:
+_a.trys.push([4, , 6, 7]);
+return [4, writer.write(data)];
+case 5:
+_a.sent();
+return [3, 7];
+case 6:
 writer.releaseLock();
 return [7];
-case 5: return [2, true];
+case 7: return [2, true];
 }
 }); });
 },
 disconnect: function () {
-return __awaiter(this, void 0, void 0, function () { var _5; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var _7; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 if (!port) return [3, 5];
@@ -813,7 +931,7 @@ case 2:
 _a.sent();
 return [3, 4];
 case 3:
-_5 = _a.sent();
+_7 = _a.sent();
 return [3, 4];
 case 4:
 port = null;
@@ -988,7 +1106,7 @@ c = 0;
 _a.label = 2;
 case 2:
 if (!(c < Math.max(1, job.copies || st.copies || 1))) return [3, 5];
-return [4, drv.print(cv, Object.assign({}, st, { paper: paper, model: p.model, language: p.language || MODELS[p.model].language || 'TSPL', widthMm: m.w, heightMm: m.h, gapMm: (MEDIA_TYPES[m.type] || {}).continuous ? 0 : m.gap, labelW: job.labelW, labelH: job.labelH }), onChunk)];
+return [4, drv.print(cv, Object.assign({}, st, { printerId: p.id, paper: paper, model: p.model, language: p.language || MODELS[p.model].language || 'TSPL', widthMm: m.w, heightMm: m.h, gapMm: (MEDIA_TYPES[m.type] || {}).continuous ? 0 : m.gap, labelW: job.labelW, labelH: job.labelH }), onChunk)];
 case 3:
 _a.sent();
 _a.label = 4;

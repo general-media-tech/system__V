@@ -205,8 +205,23 @@
     if (S.own) { var e = new Error(BUSYMSG); e.busy = true; throw e; }
     S.own = true; try { return await fn(); } finally { S.own = false; }
   }
+  /* (LNS-F90 · المالك 3301) طابعة انختارت قبل وهي شغّالة وقريبة ⇒ بتنوصل لحالها بلا نافذة الاختيار (كروم اللي بيدعمها؛ غيره متل قبل).
+     منسمعها بس، بلا ما نوصل عليها قبل الطباعة: البلوتوث لجهاز واحد، وغيرنا ممكن عم يطبع. */
+  function wanted(d) { var P = global.GMTPrint, a = P && P.active && P.active().printer, n = (d && d.name) || ''; if (!a || !n) return false; if (a.device && a.device.name) return a.device.name === n; return !!(P.modelFromName && P.modelFromName(n) === a.model); }
+  async function warm() {
+    for (var w = 0; w < 20 && !(global.GMTPrint && global.GMTPrint.active); w++) await sleep(500);   /* محرّك الطباعة بيوصل بعدنا أحياناً */
+    var bt = global.navigator && navigator.bluetooth; if (S.dev || S.near || !bt || !bt.getDevices) return; var L = []; try { L = (await bt.getDevices()).filter(wanted); } catch (_) { return; }
+    var d = L.length === 1 ? L[0] : null; if (!d || !d.watchAdvertisements) return; var ac = new AbortController(), end = function () { try { ac.abort(); } catch (_) {} };
+    d.addEventListener('advertisementreceived', function () { if (!S.near) S.near = d; end(); }); setTimeout(end, 30000); try { await d.watchAdvertisements({ signal: ac.signal }); } catch (_) {}
+  }
   /* ── الاتّصال ── */
   async function connect() {
+    var near = !S.dev && !S.find && !S.any && S.near && catMem().via !== 'spp' && wanted(S.near) ? S.near : null; if (!near) return link();
+    S.dev = near; listen(near);
+    try { return await link(); } catch (e) { if (S.dev === near && !S.ch) S.dev = null; S.near = null; if (e && !e.clean) { var x = new Error('ما وصلنا على ' + (near.name || 'الطابعة') + ' لحالنا. تأكّد إنّها شغّالة، واكبس «اطبع» مرّة تانية واختارها'); x.raw = e.message; x.lim = e.lim; throw x; } throw e; }
+  }
+  function listen(dv) { if (dv.__gmtL) return; dv.__gmtL = 1; dv.addEventListener('gattserverdisconnected', function () { if (S.dev !== dv) return; S.ch = null; var f = S.fc, w = f && f.wake; if (f) f.dead = true; if (w) { f.wake = null; w(false); } }); }   /* (PRT-F42) ناطرين إذن وانقطعت ⇒ منعرف فوراً */
+  async function link() {
     if (isIOS() && !navigator.bluetooth) throw new Error(IOSMSG);
     if (!(global.navigator && navigator.bluetooth) && !(S.dev && S.dev.spp)) throw new Error('هذا المتصفّح لا يدعم البلوتوث للويب — استعمل Chrome على أندرويد أو الكمبيوتر (لا يعمل على آيفون)');
     if (S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch) return S.ch;
@@ -217,7 +232,7 @@
       if (S.any) { delete opt.filters; opt.acceptAllDevices = true; }
       try { S.dev = await navigator.bluetooth.requestDevice(opt); }
       catch (e) { if (e && e.name === 'NotFoundError') { var ne = new Error('ما انختارت طابعة — شغّلها وقرّبها، وسكّر تطبيق Print Master إذا فاتح (بيمسك الطابعة)، وكبوس «اطبع» واختار M102 أو M110 (أو YHK لطابعة القطّة)'); ne.noDev = true; throw ne; } throw e; }
-      var dv = S.dev; S.dev.addEventListener('gattserverdisconnected', function () { if (S.dev !== dv) return; S.ch = null; var f = S.fc, w = f && f.wake; if (f) f.dead = true; if (w) { f.wake = null; w(false); } });   /* (PRT-F42) ناطرين إذن وانقطعت ⇒ منعرف فوراً */
+      listen(S.dev);
     }
     S.got = false; var gatt = null; for (var t = 0; !gatt; t++) { try { gatt = await lim(S.dev.gatt.connect(), 15000, 'connect'); } catch (e) { if (e.lim) { try { S.dev.gatt.disconnect(); } catch (_) {} } if (t >= 2 || e.lim) throw e; await sleep(500 * (t + 1)); } }   /* أوّل محاولة بتفشل كتير بعد القطع ⇒ ٣ محاولات */
     S.got = true; await sleep(pcMode() ? 700 * (1 + (S.slow || 0)) : S.slow ? 700 : 100);
@@ -723,5 +738,6 @@ var _gmtM_SH_D04j_8 = GMTModal.open({ bare: true, id: 'gmt-pm', onBack: function
     b.onclick = async function () { if (S.own) return bad(BUSYMSG); b.disabled = true; try { var i = await findSpp(); ok(i.name); } catch (e) { bad(e && e.message || String(e)); } b.disabled = false; };
   }
   function disconnect() { try { if (S.dev && S.dev.gatt && S.dev.gatt.connected) S.dev.gatt.disconnect(); } catch (_) {} S.ch = null; }
-  global.GMTPhomemo = { BUSYMSG: BUSYMSG, linkInfo: linkInfo, open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, find: find, findSpp: findSpp, altBtn: altBtn, isCat: isCat, units: units, jobCfg: jobCfg, _S: S };
+  setTimeout(warm, 0);
+  global.GMTPhomemo = { warm: warm, near: function () { return S.near ? S.near.name || '' : ''; }, BUSYMSG: BUSYMSG, linkInfo: linkInfo, open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, find: find, findSpp: findSpp, altBtn: altBtn, isCat: isCat, units: units, jobCfg: jobCfg, _S: S };
 })(window);
