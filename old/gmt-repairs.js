@@ -337,7 +337,7 @@ return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 if (!!g.GMTStockSlip) return [3, 2];
-return [4, new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = "old/gmt-stock-slip.js?v=20261215b3051"; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); })];
+return [4, new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = "old/gmt-stock-slip.js?v=20261215b3061"; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); })];
 case 1:
 _a.sent();
 _a.label = 2;

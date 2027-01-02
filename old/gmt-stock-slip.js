@@ -46,7 +46,7 @@ _a.sent();
 return [4, ld("old/gmt-receipt-print.js?v=20261215b3051", function () { return !!g.GMTReceiptPrint; })];
 case 3:
 _a.sent();
-return [4, ld("old/gmt-print-open.js?v=20261215b337", function () { return !!g.GMTPrintOpen; })];
+return [4, ld("old/gmt-print-open.js?v=20261215b3061", function () { return !!g.GMTPrintOpen; })];
 case 4:
 _a.sent();
 return [3, 6];
@@ -68,7 +68,7 @@ _1 = _a.sent();
 return [3, 10];
 case 10:
 page = html(o);
-return [2, g.GMTReceiptPrint.open({ make: function () { return page; }, title: o.title, ref: o.ref, system: o.a4 || function () { g.GMTPrintOpen(page, { frame: true, say: say }); } })];
+return [2, g.GMTReceiptPrint.open({ make: function () { return page; }, title: o.title, ref: o.ref, system: o.a4 || function () { g.GMTPrintOpen(page.replace('<body>', '<body data-paper="80" style="width:72mm;margin:0 auto">'), { frame: true, say: say }); } })];
 }
 });
 });

@@ -1469,7 +1469,7 @@ window.GMT_FEATURES = [
 </script>
   <script src="gmt-image-guard.js?v=20261215b1478"></script>
   <script src="gmt-updater.js?v=20261010b"></script>
-  <script src="gmt-center.js?v=20261215b2933"></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-resv-pos.js?v=20261215b2713" defer></script><script src="gmt-core.js?v=20261215b2998"></script><script defer src="gmt-freeze.js?v=20261215b2687"></script><script src="gmt-custfile.js?v=20261215b2613"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
+  <script src="gmt-center.js?v=20261215b3061"></script><script src="gmt-voucher.js?v=20261215b2613" defer></script><script src="gmt-resv-pos.js?v=20261215b2713" defer></script><script src="gmt-core.js?v=20261215b2998"></script><script defer src="gmt-freeze.js?v=20261215b2687"></script><script src="gmt-custfile.js?v=20261215b2613"></script><script src="gmt-dbmove.js?v=20261215b2258"></script>
   <script src="gmt-mic.js?v=20261215b1835" defer></script>
 <script src="gmt-fx.js?v=20261215b1964"></script><!-- (ACC-D14) سعر الصرف المركزي -->
   <script src="gmt-apierr.js?v=20261214a122"></script>
@@ -1499,7 +1499,7 @@ window.GMT_FEATURES = [
 <script src="gmt-devices.js?v=20261215b3041" defer></script>
 <script src="gmt-oldcodes.js?v=20261215b386" defer></script><!-- (seq B1036) عدسة المسح المشتركة بمعاينة — جرد نقطة البيع -->
   <script src="gmt-share.js?v=20261206a49" defer></script>
-  <script src="gmt-notify.js?v=20261215b3051" defer></script>
+  <script src="gmt-notify.js?v=20261215b3061" defer></script>
   <script src="gmt-push.js?v=20261215b2659" defer></script>
 <script src="gmt-perms.js?v=20261215b1292" defer></script>
   <script src="gmt-inbox.js?v=20261215b2121" defer></script>
@@ -1524,7 +1524,7 @@ window.GMT_FEATURES = [
 <script src="gmt-scanbasket.js?v=20261215b3041" defer></script>
 <script src="gmt-basketfile.js?v=20261215b357" defer></script>
 <script src="gmt-basketrecv.js?v=20261215b2239" defer></script>
-<script src="gmt-print-open.js?v=20261215b337"></script><script src="gmt-custledger.js?v=20261215b2469"></script>
+<script src="gmt-print-open.js?v=20261215b3061"></script><script src="gmt-custledger.js?v=20261215b2469"></script>
 <script src="gmt-quotes.js?v=20261215b1047"></script>
 <script src="gmt-serial.js?v=20261215b2647"></script>
 <script src="gmt-warranty-auto.js?v=20261215b785" defer></script>
@@ -3745,7 +3745,7 @@ async function checkIncomingTransfer(id) {
   let items = null;
   try { const r = await sbFetch(`${CONFIG.SUPABASE_URL}/rest/v1/stock_transfer_items?transfer_id=eq.${id}&select=product_id,product_name,barcode,qty,image_url`, { headers: sbHeaders() }); if (r.ok) items = await r.json(); } catch (e) {}
   if (!items) { await GMTAsk.alert('ما قدرت جيب بنود الفاتورة. تأكّد من النت وجرّب من جديد.'); return; }
-  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b3051'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  try { if (!window.GMTScanRecv) await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'gmt-scanrecv.js?v=20261215b3061'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   catch (e) { await GMTAsk.alert('ما انحمّل التقفيل. تأكّد من النت وجرّب من جديد.'); return; }
   const P = i => (allProducts || []).find(x => String(x.id) === String(i.product_id)) || {};
   const _inc = document.getElementById('inc-trf-ov'); if (_inc) _inc.style.display = 'none';   /* فوق النوافذ التانية ⇒ بتستنّى لترجع */
@@ -5246,7 +5246,7 @@ function _posInvRaise(box, inv, items) {
 function _posInvSearch(el, items) {
   const go = () => { try { if (el.isConnected && window.GMTInvSearch) GMTInvSearch.bar({ key: 'pos-idm', host: el.parentNode, before: el, tbody: () => el, data: k => items[k], money: true, chips: ['dup'] }); } catch (_) {} };
   if (window.GMTInvSearch) return go();
-  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b3051'; s.onload = go; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'gmt-invsearch.js?v=20261215b3061'; s.onload = go; document.head.appendChild(s);
 }
 
 async function openInvoiceHistory() {
@@ -6164,7 +6164,7 @@ document.addEventListener('DOMContentLoaded', () => { const sel = document.getEl
 /* (INV-F36e) مدخل «📋 سجلّ الودائع» من قائمة الترويسة: تحميل كسول لـgmt-custody.js */
 window.posOpenCustody = function () {
   if (window.GMTCustody) return GMTCustody.openPanel();
-  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b3051';
+  var sc = document.createElement('script'); sc.src = 'gmt-custody.js?v=20261215b3061';
   sc.onload = function () { window.GMTCustody && GMTCustody.openPanel(); };
   document.head.appendChild(sc);
 };
@@ -6172,7 +6172,7 @@ window.posOpenCustody = function () {
 window.posRepairIn = function () {
   const go = () => GMTRepairs.intake({ branch: (branch && branch.name) || '', by: (currentUser && (currentUser.acting_admin_name || currentUser.display_name || currentUser.username)) || '', list: true });
   if (window.GMTRepairs) return go();
-  const sc = document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b3051';
+  const sc = document.createElement('script'); sc.src = 'gmt-repairs.js?v=20261215b3061';
   sc.onload = go; sc.onerror = () => showToast('ما تحمّلت شاشة الصيانة. تأكّد من النت وجرّب', 'err');
   document.head.appendChild(sc);
 };
@@ -14242,14 +14242,14 @@ async function openWarrantyForInvoice(){
 <!-- (٧ ط) الدروس خطوة بخطوة — البند ١٧١ ووثيقة التصميم ٢٤ -->
 <script src="gmt-learn.js?v=20261007z5"></script>
 <script src="gmt-lessons.js?v=20261215b2479"></script>
-<script src="gmt-pwa.js?v=20261215b3051"></script>
+<script src="gmt-pwa.js?v=20261215b3061"></script>
 <script src="gmt-selfcheck.js?v=20261215b2377"></script>
 <script src="gmt-guide-updates.js?v=20261003"></script>
-<script src="gmt-brain-load.js?v=20261215b3051"></script>
+<script src="gmt-brain-load.js?v=20261215b3061"></script>
 <script src="gmt-nofab.js?v=20261215b2377"></script>
 <!-- 🆕 «شو الجديد» — نافذة تُعرَض مرّة واحدة لكل دفعة، وزرّ دائم بعدها.
      لا تُحمَّل على صفحات الزبون إطلاقاً (أخبار داخلية). -->
-<script src="gmt-whatsnew.js?v=20261215b3051"></script>
+<script src="gmt-whatsnew.js?v=20261215b3061"></script>
 <script src="gmt-refresh.js?v=20261215b3041"></script>
 <script src="gmt-intro.js?v=20261215b1731"></script>
 <script src="gmt-fitrow.js?v=20261215b1348"></script>

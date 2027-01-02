@@ -339,7 +339,7 @@
   }
   async function bar(no) { try { await lib('lib/JsBarcode.all.min.js?v=20261003', function () { return !!g.JsBarcode; }); await lib('gmt-labels.js?v=20261215b3051', function () { return !!g.GMTBarcodeSvg; }); var c = doc.createElement('canvas'); return g.GMTBarcodeSvg.draw(c, no, { height: 44, width: 2 }) ? c.toDataURL('image/png') : ''; } catch (_) { return ''; } }
   function shell(title, inner) { var base = location.href.replace(/[^\/]*([?#].*)?$/, ''); return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><base href="' + esc(base) + '"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><link rel="stylesheet" href="css/style.css?v=20261010b"><style>@page{size:A4;margin:8mm}#actions{display:none}@media print{.sheet{position:relative;min-height:270mm;padding:6mm 4mm 14mm}}</style></head><body>' + inner + '</body></html>'; }
-  async function out(win, title, inner) { await lib('gmt-print-open.js?v=20261215b337', function () { return !!g.GMTPrintOpen; }); return g.GMTPrintOpen(shell(title, inner), { win: win, say: function (m) { toast(m, 'error'); } }); }
+  async function out(win, title, inner) { await lib('gmt-print-open.js?v=20261215b3061', function () { return !!g.GMTPrintOpen; }); return g.GMTPrintOpen(shell(title, inner), { win: win, say: function (m) { toast(m, 'error'); } }); }
   function docHTML(r, img) {
     var due = dueOf(r), k = kindOf(r), n = (r.items || []).reduce(function (t, i) { return t + (Number(i.qty) || 0); }, 0);
     return '<div class="sheet"><div class="c-head"><div class="logo">General Media Tech<small>جنرال ميديا تيك — ' + esc(docName(r)) + '</small></div><div class="meta">الرقم: <b style="color:#C00012" dir="ltr">' + esc(r.no) + '</b><br>التاريخ: <span dir="ltr">' + esc(givenOf(r)) + '</span>' + (img ? '<img src="' + img + '" alt="">' : '') + '</div></div>' +
@@ -352,7 +352,7 @@
   async function printDoc(r, win) { return out(win, docName(r) + ' ' + r.no, docHTML(r, await bar(r.no))); }
   /* (PRT-Y05 · seq 3132) نفس الفاتورة/سند الصيانة على طابعة الفواتير الصغيرة — بلا أيّ سعر، والنصّ متل الورقة الكبيرة */
   async function printSlip(r) {
-    await lib('gmt-stock-slip.js?v=20261215b3051', function () { return !!g.GMTStockSlip; }); var k = kindOf(r), mt = k === 'maintenance';
+    await lib('gmt-stock-slip.js?v=20261215b3061', function () { return !!g.GMTStockSlip; }); var k = kindOf(r), mt = k === 'maintenance';
     return g.GMTStockSlip.open({ title: docName(r), ref: r.no, info: [[mt ? 'جهة الصيانة' : 'المستلِم', r.holder_name], ['الهاتف', r.holder_phone], ['سُلّمت من', brn(r.branch_key)], ['التاريخ', givenOf(r)], ['موعد الإعادة', dueOf(r)]],
       items: (r.items || []).map(function (i) { return { name: i.name || i.barcode, barcode: i.barcode, qty: i.qty }; }), foot: mt ? '' : 'هذه القطع مُلك لشركة جنرال ميديا تيك، وهي أمانة عند المستلِم حتى إعادتها' + (k === 'loan' ? '' : ' أو تسديد ثمنها') + '.', sign: ['توقيع المستلِم', 'عن الشركة'] });
   }
