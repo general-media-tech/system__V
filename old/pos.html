@@ -3,6 +3,19 @@
 <head>
 <base href="../">
 <script>window.GMT_OLD=1;try{localStorage.setItem("gmt_old_pos","1")}catch(e){}</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta charset=\"UTF-8\">
+<meta charset="utf-8">
+<div id="gmt-first-splash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;">
+  <div style="font-weight:900;font-size:22px;letter-spacing:.3px"><span style="color:#D5001C">General</span> Media Tech</div>
+  <div style="width:38px;height:38px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#D5001C;animation:gmtFsSpin .8s linear infinite"></div>
+  <div style="font-weight:800;font-size:15px">جارٍ تجهيز نقطة البيع…</div>
+  <div id="gmt-first-splash-sub" style="font-size:12.5px;color:#64748b;max-width:320px;line-height:1.8">أوّل فتح على هذا الجهاز يُنزّل ملفّات النظام — قد يأخذ دقيقة على الإنترنت البطيء. المرّات التالية فوريّة.</div>
+  <style>@keyframes gmtFsSpin{to{transform:rotate(360deg)}}@keyframes gmtFsIn{to{opacity:1}}</style>
+</div>
 <script src="old/base.js"></script>
 <script>window.GMT_INTERNAL = 1;
 </script>
@@ -1469,13 +1482,7 @@ body.pos-side-open{overflow:hidden}
      الجذر: ~٢٥ سكربتاً متزامناً (gmt-core ٣٨٠ك.ب · gmt-staff ٤٣٠ك.ب …) قبل أيّ عنصر في الصفحة ⇒ لا رسم حتى تنزل كلّها.
      بعد أوّل مرّة تُخدَم من ذاكرة الجهاز (سريعة)، لكن الجهاز الجديد على إنترنتٍ بطيء: شاشةٌ بيضاء ١٠ث+ (قياس ١م.ب/ث: ١٠٫٤ث).
      ⇒ شاشة تجهيزٍ خفيفة تُرسم فوراً (بلا ملفّات) وتختفي حين تجهز الصفحة. -->
-<div id="gmt-first-splash" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483600;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;text-align:center;padding:24px;color:#111;opacity:0;animation:gmtFsIn .25s .6s forwards">
-  <div style="font-weight:900;font-size:22px;letter-spacing:.3px"><span style="color:#D5001C">General</span> Media Tech</div>
-  <div style="width:38px;height:38px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#D5001C;animation:gmtFsSpin .8s linear infinite"></div>
-  <div style="font-weight:800;font-size:15px">جارٍ تجهيز نقطة البيع…</div>
-  <div id="gmt-first-splash-sub" style="font-size:12.5px;color:#64748b;max-width:320px;line-height:1.8">أوّل فتح على هذا الجهاز يُنزّل ملفّات النظام — قد يأخذ دقيقة على الإنترنت البطيء. المرّات التالية فوريّة.</div>
-  <style>@keyframes gmtFsSpin{to{transform:rotate(360deg)}}@keyframes gmtFsIn{to{opacity:1}}</style>
-</div>
+
 <script>(function () {
 var t0 = Date.now();
 function gone() { var s = document.getElementById('gmt-first-splash'); if (s)

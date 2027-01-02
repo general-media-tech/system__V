@@ -45,6 +45,14 @@ pw.launch = async a => { const b = await L0(a), nc = b.newContext.bind(b); b.new
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT + '/old_first_' + w + '.png' });
     const e = o.errs.filter(x => !/Failed to load|favicon|status of/.test(x)); ok(!e.length, w + ': أوّل فتحة بلا أخطاء ' + e.slice(0, 2)); await o.browser.close();
   }
+  /* البياض: أوّل ملفّ كبير لسّا عم ينزل ⇐ شاشة «جارٍ التجهيز» ظاهرة، وبتختفي لمّا تجهز */
+  { const o = await H.open('old/pos.html', { init: N.INIT, w: 768, h: 1024, mobile: false, wait: 300 }); let free; const gate = new Promise(z => { free = z; });
+    await o.ctx.route(/\/old\/base\.js/, async x => { await gate; await x.continue(); }); o.pg.reload().catch(() => {}); await new Promise(z => setTimeout(z, 1500));
+    /* المحاكي شال Map/Proxy والبدائل لسّا ما نزلت ⇒ الجواب نصّ بعنوان الصفحة، مو كائن */
+    await o.pg.evaluate("(function(){var s=document.getElementById('gmt-first-splash'),b=s&&s.getBoundingClientRect();document.title=JSON.stringify({h:b?Math.round(b.height):0,op:s?getComputedStyle(s).opacity:'',one:document.querySelectorAll('#gmt-first-splash').length,core:!!window.GMTCore});return 1})()").catch(() => {});
+    const shot = JSON.parse((await o.pg.title()).replace(/^[^{]*/, '') || '{}'); if (process.env.SHOT) await o.pg.screenshot({ path: process.env.SHOT + '/old_splash.png' });
+    ok(shot.h > 900 && shot.op === '1' && shot.one === 1 && !shot.core, 'قبل ما ينزل الكود: شاشة التجهيز ظاهرة مو بياض ' + JSON.stringify(shot)); free(); await o.pg.waitForTimeout(6000);
+    const end = await o.pg.evaluate(() => [!!document.getElementById('gmt-first-splash'), document.querySelectorAll('.branch-btn').length]); ok(!end[0] && end[1] > 1, 'وبتختفي والفروع بتطلع ' + end); await o.browser.close(); }
   /* ملفّ واقع ما بيخفي الفروع */
   { const o = await H.open('old/pos.html', { init: N.INIT, w: 768, h: 1024, mobile: false, wait: 800 }); await o.ctx.route(/\/old\/gmt-(sound|oplog|icons|share|notify|center|brand|scan|voucher)\.js/, x => x.fulfill({ status: 200, contentType: 'text/javascript', body: 'throw new Error("t")' }));
     await o.pg.reload(); await o.pg.waitForTimeout(4500); const n = await o.pg.evaluate(() => [...document.querySelectorAll('.branch-btn')].filter(x => x.getBoundingClientRect().height > 60).length); ok(n > 1, '٩ ملفّات واقعة ⇐ الفروع بتضلّ تطلع: ' + n); await o.browser.close(); }

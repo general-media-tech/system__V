@@ -138,6 +138,10 @@ page = page.split(/(<script\b[^>]*>[\s\S]*?<\/script>\n?)/).map(x => {
   return x.replace(/^(<script[^>]*>)([\s\S]*?)(<\/script>\n?)$/, (m, a, c, b) => a + js('pos.html#' + (++nIn), c).replace(/<\/script/g, '<\\/script') + b);
 }).join('').replace(/(<html[^>]*>)/, '$1<!-- مولّد من pos.html (tools/old/build.js) — لا تعدّله بالإيد -->')
   .replace('<head>', '<head>\n<base href="../">\n<script>window.GMT_OLD=1;try{localStorage.setItem("gmt_old_pos","1")}catch(e){}</script>\n<script src="old/base.js"></script>');
+/* (CRIT-F61 · seq 3292) البياض ~١٠ ثواني: شاشة «جارٍ التجهيز» كانت بعد ~٥٦٠ك سكربتات وخطّ من الإنترنت ⇒ الجهاز القديم ما بيرسم شي قبلهن. هون منقدّمها لأوّل الصفحة (مع سطور المقاس) فبتطلع فوراً */
+{ const sp = /<div id="gmt-first-splash"[\s\S]*?<\/style>\s*<\/div>/.exec(page), mt = (page.match(/<meta (?:charset|name="(?:viewport|apple-mobile-web-app[^"]*)")[^>]*>/g) || []).filter((x, i, a) => a.indexOf(x) === i);
+  if (!sp) throw new Error('✘ شاشة التجهيز (gmt-first-splash) مو بـpos.html');
+  page = page.replace(sp[0], '').replace('<script src="old/base.js"></script>', () => mt.join('\n') + '\n' + sp[0].replace('opacity:0;', '').replace(/animation:gmtFsIn[^;"]*/, '') + '\n<script src="old/base.js"></script>'); }
 OUT['old/pos.html'] = page;
 let ch = 0, sz = 0; for (const f in OUT) { const p = path.join(OUTDIR || ROOT, f), old = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null; sz += Buffer.byteLength(OUT[f]); if (old === OUT[f]) continue; ch++; if (!CHECK) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, OUT[f]); } }
 console.log((CHECK ? 'فرق: ' : 'انكتب: ') + ch + ' من ' + Object.keys(OUT).length + ' ملفّ · ' + Math.round(sz / 1024) + ' ك'); if (CHECK && ch) process.exit(1);
