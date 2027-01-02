@@ -3131,7 +3131,19 @@ async function sbPost(path, body) {
 async function adjustBranchStockAtomic(productId, branchKey, qty, direction, currentFallbackQty, ctx) {
   let mine = null;
   try { if (ctx && ctx.ref != null && ctx.ref !== '' && window.GMTStockCtx) { GMTStockCtx(ctx.src, ctx.ref); mine = window.__gmtStockCtx; } } catch (_) {}
-  try { return await _adjustBranchStock(productId, branchKey, qty, direction, currentFallbackQty); }
+  try {
+    let r = await _adjustBranchStock(productId, branchKey, qty, direction, currentFallbackQty);
+    /* 🐞 (CRIT-F60) خطأ عابر بالسيرفر ⇒ كانت القطعة تضلّ بالمخزون والموظّف بينقال له «صحّحها بإيدك». منعيد مرّة وحدة، وبس إذا الرصيد
+       لسّا متل ما كان بعد لحظة (يعني أكيد ما انخصمت). انتهت المهلة ⇒ ما منعيد: ممكن الطلب لسّا ماشي */
+    if (!r.ok && r.retry && isFinite(Number(currentFallbackQty))) {
+      await new Promise(z => setTimeout(z, 1500));
+      let cur = NaN; try { const q = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(productId)}&select=${encodeURIComponent(branchKey)}&limit=1`, { headers: sbHeaders() }, 8000); if (q.ok) { const j = await q.json(); if (j && j.length) cur = Number(j[0][branchKey]) || 0; } } catch (_) {}
+      const was = Number(currentFallbackQty), n = Number(qty) || 0;
+      if (cur === was) r = await _adjustBranchStock(productId, branchKey, qty, direction, cur);
+      else if (cur === (direction === 'inc' ? was + n : Math.max(0, was - n))) r = { ok: true, newQty: cur, viaRpc: true, insufficient: direction !== 'inc' && was < n, recovered: true };
+    }
+    return r;
+  }
   finally { if (mine && window.__gmtStockCtx === mine) window.__gmtStockCtx = null; }
 }
 async function _adjustBranchStock(productId, branchKey, qty, direction, currentFallbackQty) {
@@ -3183,7 +3195,7 @@ async function _adjustBranchStock(productId, branchKey, qty, direction, currentF
     }
     rpcMissing = /PGRST202|PGRST203|Could not find the function|does not exist|42883|42725/i.test(txt) || r.status === 404;
     rpcErr = 'HTTP ' + r.status + ' ' + String(txt).slice(0, 140);
-    if (!rpcMissing) return { ok: false, newQty: before, viaRpc: true, error: rpcErr };
+    if (!rpcMissing) return { ok: false, newQty: before, viaRpc: true, error: rpcErr, retry: r.status >= 500 || r.status === 429 };
   } catch (e) {
     /* انقطاع/مهلة: قد تكون الدالّة نُفِّذت والردّ ضاع ⇒ لا نعيد التنفيذ قبل أن نقرأ الرصيد (وإلا تضاعف الخصم). */
     try {
@@ -3191,10 +3203,10 @@ async function _adjustBranchStock(productId, branchKey, qty, direction, currentF
       if (isFinite(before)) {
         const expect = isDec ? Math.max(0, before - need) : before + need;
         if (cur === expect) return { ok: true, newQty: cur, viaRpc: true, insufficient: short, recovered: true };
-        if (cur === before) return { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال — لم يُنفَّذ الخصم' };
+        if (cur === before) return { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال — لم يُنفَّذ الخصم', retry: !(e && e.name === 'AbortError') };
       }
       return { ok: false, newQty: cur, viaRpc: true, error: 'تعذّر الاتصال وحالة الرصيد غير مؤكدة' };
-    } catch (_) { return { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال: ' + ((e && e.message) || e) }; }
+    } catch (_) { return { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال: ' + ((e && e.message) || e), retry: !(e && e.name === 'AbortError') }; }
   }
 
   /* الدالّة غير مُنشَرة بعد ⇒ احتياطي تحقّقي. نبلّغ نظام الحماية كي تعرف الإدارة أن ملف SQL ٢٩ لم يُشغَّل. */
@@ -8394,6 +8406,7 @@ async function _confirmRefundInner() {
 
     // ─── ٢. بنود الإرجاع — يُتحقَّق من النتيجة ───
     const refundItemsPayload = refundedItems.map(item => ({
+      id             : rowUuid(),
       invoice_id     : savedRefundInv.id,
       product_id     : item.product_id || null,
       product_name   : item.product_name || item.name || '—',
@@ -8404,7 +8417,7 @@ async function _confirmRefundInner() {
       cost_price     : Number(item.cost_price || 0) || null,   /* (ACC-D14 · seq 2075) كلفة المرتجع = كلفة يوم البيعة الأصلية */
       total          : round2(Number(item.unit_price || item.price || 0) * item.refundQty * _ratio),
     }));
-    const rit = await sbPostAdaptive('/rest/v1/invoice_items', refundItemsPayload, { keep: ['invoice_id', 'product_id', 'qty'] });
+    const rit = await postInvoiceItems(refundItemsPayload, ['invoice_id', 'product_id', 'qty']);
     if (rit.error) _refundIssues.push('تعذّر حفظ بنود المرتجع (' + String(rit.error).slice(0, 70) + ')');
 
     // ─── ٣. إعادة المخزون — فرقٌ نسبيّ ذرّي على رصيد القاعدة الحالي (لا على كاش الجهاز) ───
@@ -10879,6 +10892,30 @@ function mkSaleRef() {
   try { if (window.crypto && crypto.randomUUID) return 'pos-' + crypto.randomUUID(); } catch (_) {}
   return 'pos-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
 }
+/* 🐞 (CRIT-F60) بنود الفاتورة انكتبت وضاع الردّ ⇒ الإعادة كانت تكتبهم مرّة تانية (سطر مكرّر والمجموع ما بيطابق). هلّق كلّ سطر إله رقم ثابت
+   من الجهاز: الإعادة بنفس الأرقام ⇒ القاعدة بترفض المكرّر ⇒ يعني محفوظين أصلاً. الدفعة بتنحفظ كلّها أو ولا شي منها */
+function rowUuid() {
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (_) {}
+  const b = new Uint8Array(16); try { crypto.getRandomValues(b); } catch (_) { for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = []; for (let i = 0; i < 16; i++) h.push((b[i] + 256).toString(16).slice(1));
+  return h.slice(0, 4).join('') + '-' + h.slice(4, 6).join('') + '-' + h.slice(6, 8).join('') + '-' + h.slice(8, 10).join('') + '-' + h.slice(10).join('');
+}
+async function postInvoiceItems(rows, keep) {
+  let r = null;
+  for (let t = 0; t < 2; t++) {
+    if (t) await new Promise(z => setTimeout(z, 700));
+    r = await sbPostAdaptive('/rest/v1/invoice_items', rows, { keep: ['id'].concat(keep) });
+    if (r.error && isDupKeyErr(r.error, 'invoice_items_pkey')) {
+      /* مكرّر ⇒ منتأكّد إنّهم على هالفاتورة نفسها (مو على فاتورة انلغت وانعملت من جديد) — وإلّا أرقام جديدة */
+      let have = -1; try { const q = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/invoice_items?invoice_id=eq.${encodeURIComponent(rows[0].invoice_id)}&select=id`, { headers: sbHeaders() }, 8000); if (q.ok) have = (await q.json()).length; } catch (_) {}
+      if (have >= rows.length) return { data: rows, error: null, dropped: r.dropped || [] };
+      if (have === 0) { rows = rows.map(x => Object.assign({}, x, { id: rowUuid() })); if (t === 1) { r = await sbPostAdaptive('/rest/v1/invoice_items', rows, { keep: ['id'].concat(keep) }); } }
+    }
+    if (!r.error) return r;
+  }
+  return r;
+}
 /* الفاتورة التي تحمل هذه الهويّة (أو null) — مطابقةٌ دقيقة */
 async function findInvoiceByRef(ref) {
   if (!ref) return null;
@@ -10922,7 +10959,7 @@ async function saveAndFinish() {
   }
   __saveAndFinishBusy = true;
   try { return await _saveAndFinishInner.apply(this, arguments); }
-  finally { __saveAndFinishBusy = false; }
+  finally { __saveAndFinishBusy = false; await posWalEnd(); }
 }
 
 async function _saveAndFinishInner() {
@@ -11209,7 +11246,7 @@ async function _saveAndFinishInner() {
       const comps = offerComponents(i);
       if (comps) {
         return comps.map(c => ({
-          product_id: c.prod.id, product_name: c.prod.name + ' (ضمن «' + i.prod.name + '»)', branch_key: branch.key, qty: c.qty,
+          id: rowUuid(), product_id: c.prod.id, product_name: c.prod.name + ' (ضمن «' + i.prod.name + '»)', branch_key: branch.key, qty: c.qty,
           unit_price: c.unit, actual_price: c.unit, sale_price: c.unit,
           wholesale_price: Number(c.prod.wholesale_price) || 0, purchase_price: Number(c.prod.cost_price) || 0,
           cost_price: Number(c.prod.cost_price) || 0, commission: 0, total: c.line, bundle_of: String(i.prod.name),
@@ -11223,6 +11260,7 @@ async function _saveAndFinishInner() {
       /* (TASK-0011) الأدمن داخل النقطة: «أكيد العمولة صفر» — والبند أيضاً (منه تُعبّأ شاشة العمولات في الإدارة) */
       const commUnit = (ws > 0 && !_noCommItems && !(currentUser && currentUser.acting_admin)) ? _cl0[items.indexOf(i)] / (Number(i.qty) || 1) : 0;
       return {
+        id              : rowUuid(),
         product_id      : i.prod.id,
         product_name    : i.prod.name,
         branch_key      : branch.key,
@@ -11333,6 +11371,7 @@ async function _saveAndFinishInner() {
     }
     /* إسقاطٌ دقيق للعمود الناقص وحده (لا الحمولة كلّها): الـFallbacks القديمة الثلاثة كانت تُسقط الخصم والدفعة والكوبون
        وحالة الدفع معاً بصمت فيضيع الدَّين (F3/G1) — وتعيد المحاولة بلا فحص فتتكرّر الفاتورة إن ضاع الردّ بعد الإدراج (G1). */
+    await posWalStart(_saleRef, _offlinePack, Object.assign({}, _progress, { couponAt: _couponAt || null, orderId: _orderClaimedId, orderAt: _orderAt || null, vch: _vchDone && _vch ? _vch.code + ' · ' + _vch.amount + '$' : null }));
     let invRes = await sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] });
     if (invRes.error && /timeout|failed to fetch|networkerror|network|abort|load failed/i.test(String(invRes.error))) {
       /* نجح الإدراج وضاع الردّ؟ مطابقةٌ دقيقة بهويّة البيع، ثمّ (لقاعدةٍ بلا العمود) بالرقم والإجمالي وعدد القطع */
@@ -11373,8 +11412,7 @@ async function _saveAndFinishInner() {
     // ─── ٢. حفظ بنود الفاتورة (يُتحقَّق من النتيجة: فاتورة بلا بنود = تراجع كامل قبل أي خصم للمخزون) ───
     const itemsPayload = _itemRows.map(r => ({ invoice_id: invoice.id, ...r }));
     _progress.invoiceId = invoice.id;
-    let itRes = await sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] });
-    if (itRes.error) { await new Promise(r => setTimeout(r, 700)); itRes = await sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] }); }
+    let itRes = await postInvoiceItems(itemsPayload, ['invoice_id', 'product_id', 'qty', 'unit_price']);
     if (itRes.error) {
       let _gone = false;
       try {
@@ -11465,9 +11503,16 @@ async function _saveAndFinishInner() {
     if (_issues.length) {
       try {
         const _mark = '⚠️ ' + _issues.join(' | ');
-        await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/invoices?id=eq.${encodeURIComponent(invoice.id)}`,
-          { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify({ review_status: 'pending', notes: [_notesWithOfferFlag, _mark].filter(Boolean).join(' | ').slice(0, 1500) }) }, 8000);
+        /* (CRIT-F60) الوسم نفسه كان يضيع إذا فشل أوّل مرّة ⇒ فاتورة ناقصة وما حدا بيعرف. ٣ محاولات (نفس القيمة، فالإعادة ما بتضرّ) */
+        let _mk = false;
+        for (let k = 0; k < 3 && !_mk; k++) {
+          if (k) await new Promise(z => setTimeout(z, 900 * k));
+          try { _mk = (await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/invoices?id=eq.${encodeURIComponent(invoice.id)}`,
+            { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+              body: JSON.stringify({ review_status: 'pending', notes: [_notesWithOfferFlag, _mark].filter(Boolean).join(' | ').slice(0, 1500) }) }, 8000)).ok; }
+          catch (_e) { if (k === 2) throw _e; }
+        }
+        if (!_mk) throw new Error('الوسم ما انكتب');
       } catch (_e) { window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e); }
       try { if (window.GMTWarden && GMTWarden.flag) GMTWarden.flag({ kind: 'financial', severity: 'critical', feature: 'POS-SAVE', rule: 'OWN-SAVE-COMPLETE',
         title: 'فاتورة محفوظة ناقصة', what: 'الفاتورة ' + realInvNum + ': ' + _issues.join(' | '), how: 'وُسمت «قيد المراجعة».', why: 'مراجعة الإدارة.' }); } catch (_) {}
@@ -13962,10 +14007,49 @@ async function getPendingInvoices() {
     });
   } catch(e) { return []; }
 }
+/* 🐞 (CRIT-F60) الموظّف حدّث الصفحة أو طفى الجهاز بنصّ الحفظ ⇒ كانت تضلّ فاتورة بلا قطع والمخزون ما انخصم، وما حدا بيعرف.
+   هلّق قبل ما تنكتب الفاتورة بتنحفظ نسختها على الجهاز؛ خلص الحفظ (بأيّ نتيجة) ⇒ بتنشال. انقطع بالنصّ ⇒ الطابور بيكمّل الناقص بس:
+   الفاتورة مو بالقاعدة ⇒ البيعة ما صارت وبتنترك · القطع والعمولة موجودين ⇒ ما بينعادوا · المخزون بينعرف من سجلّ الحركات برقم الفاتورة */
+let _walNow = null;
+async function posWalStart(ref, pack, progress) {
+  const w = _walNow = { ref: ref, id: null, free: null };
+  try { if (navigator.locks && navigator.locks.request) navigator.locks.request('gmt-sale-' + ref, () => new Promise(r => { if (_walNow !== w) r(); else w.free = r; })).catch(() => {}); } catch (_) {}
+  const put = (async () => {
+    const db = await openDB();
+    await new Promise((res, rej) => { const tx = db.transaction(STORE_PENDING, 'readwrite'), q = tx.objectStore(STORE_PENDING).add({ invoiceData: pack.invoiceData, items: pack.items, commissions: pack.commissions, couponCode: pack.couponCode,
+      isTraining: pack.isTraining, orderLinked: pack.orderLinked, progress: JSON.parse(JSON.stringify(progress || {})), stockUpdates: [], _wal: ref, _savedAt: Date.now() });
+      q.onsuccess = () => { w.id = q.result; }; tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); });
+    if (_walNow !== w && w.id != null) await deletePendingInvoice(w.id);   /* انكتبت متأخّرة بعد ما خلص الحفظ */
+  })().catch(() => {});
+  await Promise.race([put, new Promise(r => setTimeout(r, 1500))]);        /* ذاكرة الجهاز بطيئة أو مسكّرة ⇒ البيع ما بينطر */
+}
+async function posWalEnd() {
+  const w = _walNow; if (!w) return; _walNow = null;
+  if (w.id != null) await Promise.race([deletePendingInvoice(w.id), new Promise(r => setTimeout(r, 1500))]);
+  if (w.free) w.free();
+}
+/* skip = لسّا عم تنحفظ (هون أو بتبويب تاني) · drop = البيعة ما صارت · go = ناقصة وبدها تكملة */
+async function posWalState(inv) {
+  if (_walNow && _walNow.ref === inv._wal) return 'skip';
+  const age = Date.now() - (inv._savedAt || 0);
+  if (navigator.locks && navigator.locks.request) { const free = await navigator.locks.request('gmt-sale-' + inv._wal, { ifAvailable: true }, l => !!l); if (!free) return 'skip'; }
+  else if (age < 90000) return 'skip';
+  const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/invoices?client_ref=eq.${encodeURIComponent(inv._wal)}&select=id,inv_number&limit=1`, { headers: sbHeaders() }, 8000);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json(); if (j && j.length) return { go: j[0] };
+  return age < 45000 ? 'skip' : 'drop';                                    /* الطلب ممكن لسّا بالطريق ⇒ مننطر قبل ما نقول ما صارت */
+}
+/* هالفاتورة خصمت هالقطعة؟ من سجلّ الحركات (true/false) · null = ما منعرف */
+async function posStockMoved(invId, pid) {
+  try {
+    const r = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/stock_moves?ref_id=eq.${encodeURIComponent(invId)}&item_id=eq.${encodeURIComponent(pid)}&reason=eq.sale&select=id&limit=1`, { headers: sbHeaders() }, 8000);
+    if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j.length > 0 : null;
+  } catch (_) { return null; }
+}
 async function deletePendingInvoice(localId) {
   try {
     const db = await openDB();
-    db.transaction(STORE_PENDING,'readwrite').objectStore(STORE_PENDING).delete(localId);
+    await new Promise((res, rej) => { const tx = db.transaction(STORE_PENDING,'readwrite'); tx.objectStore(STORE_PENDING).delete(localId); tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); });
   } catch(e) {}
 }
 
@@ -14034,6 +14118,20 @@ async function _syncPendingInner() {
       const itemRows = inv.items || [];
       const commRows = inv.commissions || [];
       const notes = [];
+      let _walDid = false;
+      if (inv._wal) {
+        const ws = await posWalState(inv);
+        if (ws === 'skip') continue;
+        if (ws === 'drop') {
+          if (P.couponDone && inv.couponCode && P.couponAt) await posRelease('coupon', inv.couponCode, P.couponAt);
+          showToast('⚠️ آخر بيعة انقطعت قبل ما تنحفظ' + (idata.customer_name ? ' (' + idata.customer_name + ')' : '') + ' — ما في فاتورة ولا انخصم شي، اعملها من جديد', 'err');
+          if (P.orderId != null && P.orderAt) await posRelease('order', P.orderId, P.orderAt);
+          if (P.vch) { showToast('⚠️ بيعة انقطعت قبل ما تنحفظ ورصيد القسيمة انخصم — خبّر الإدارة (' + P.vch + ')', 'err'); try { GMTWarden.flag({ kind: 'financial', severity: 'high', feature: 'POS-SAVE', rule: 'OWN-SAVE-COMPLETE', title: 'قسيمة انخصمت بلا فاتورة', what: P.vch, how: 'انقطع الحفظ قبل الفاتورة', why: 'رجّع رصيد القسيمة.' }); } catch (_) {} }
+          await deletePendingInvoice(inv._localId); continue;
+        }
+        P.invoiceId = ws.go.id; idata.inv_number = ws.go.inv_number || idata.inv_number; P.couponDone = true;   /* الكوبون انحجز قبل ما تنكتب الفاتورة */
+        await persist();
+      }
       // ١) الكوبون: حجزٌ ذرّي (قد يكون استُهلك أثناء الانقطاع — البيع تمّ فعلاً فتُسجَّل الفاتورة وتُوسَم للمراجعة)
       if (inv.couponCode && !P.couponDone) {
         if (_relList().length) await posReleaseRun();
@@ -14090,8 +14188,9 @@ async function _syncPendingInner() {
           if (hr.ok) have = (await hr.json()).length;
         } catch (_) {}
         if (!have) {
-          const itRes = await sbPostAdaptive('/rest/v1/invoice_items', itemRows.map(it => ({ ...it, invoice_id: savedInv.id })), { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] });
+          const itRes = await postInvoiceItems(itemRows.map(it => ({ ...it, invoice_id: savedInv.id })), ['invoice_id', 'product_id', 'qty', 'unit_price']);
           if (itRes.error) throw new Error('البنود: ' + itRes.error);
+          _walDid = true;
         }
         P.itemsDone = true; await persist();
       }
@@ -14099,8 +14198,13 @@ async function _syncPendingInner() {
       const bk = idata.branch_key || branch?.key;
       let stockFail = 0;
       if (bk && !inv.isTraining) {
-        for (const it of itemRows) {
+        /* 🐞 (CRIT-F60) نفس القطعة بسطرين (لحالها وجوّا باقة) ⇒ كان ينخصم أوّل سطر بس. مجموع القطعة بخصم واحد متل الحفظ العادي */
+        const _need = {}; itemRows.forEach(x => { const k = String(x.product_id || ''); if (k && !/^OFFER_/.test(k)) _need[k] = (_need[k] || 0) + (Number(x.qty) || 0); });
+        for (const it of Object.keys(_need).map(k => ({ product_id: k, qty: _need[k] }))) {
           const pid = String(it.product_id || ''); if (!pid || P.stock[pid]) continue;
+          /* (CRIT-F60) قبل أيّ خصم بالتكملة: يمكن انخصمت والردّ ضاع ⇒ سجلّ الحركات هو الحكم */
+          if (P.invoiceId) { const mv = await posStockMoved(savedInv.id, pid); if (mv) { P.stock[pid] = true; await persist(); continue; } if (mv === null && inv._wal) { stockFail++; continue; } }
+          _walDid = true;
           let cur = NaN;
           try {
             const fr = await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/products?id=eq.${encodeURIComponent(pid)}&select=${bk}`, { headers: sbHeaders() }, 6000);
@@ -14126,6 +14230,8 @@ async function _syncPendingInner() {
         }
         P.commDone = true; await persist();
       }
+      if (inv._wal && !_walDid) { await deletePendingInvoice(inv._localId); continue; }   /* طلعت كاملة — بس ما لحقت تنشال */
+      if (inv._wal) notes.push('انقطع الحفظ بالنصّ (تحديث الصفحة أو طفي الجهاز) وكمّل النظام الباقي لحاله — إذا إلها أوردر شحن تأكّد منه');
       if (notes.length && savedInv.id) {
         flagged++;
         try { await sbFetchTimeout(`${CONFIG.SUPABASE_URL}/rest/v1/invoices?id=eq.${encodeURIComponent(savedInv.id)}`, { method: 'PATCH', headers: { ...sbHeaders(), 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ review_status: 'pending' }) }, 8000); } catch (_e) { window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e); }

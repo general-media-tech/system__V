@@ -844,6 +844,10 @@ class H(BaseHTTPRequestHandler):
             rows = body if isinstance(body, list) else [body]
             if t in OPTS['fail_post']:                 # (TASK-0010) فشلٌ مُحاكى مرّةً لكل ظهورٍ للجدول في القائمة
                 OPTS['fail_post'].remove(t); return self.reply(500, {'message': 'simulated failure on ' + t})
+            if t == 'invoice_items':   # (CRIT-F60) كالقاعدة الحقيقية: id مفتاح أساسي ⇒ نفس السطر ما بينكتب مرتين، والدفعة كلّها أو ولا شي
+                _has = {str(x.get('id')) for x in tbl(t)}
+                if any(isinstance(r, dict) and r.get('id') is not None and str(r['id']) in _has for r in (body if isinstance(body, list) else [body])):
+                    return self.reply(409, {'code': '23505', 'message': 'duplicate key value violates unique constraint "invoice_items_pkey"'})
             if t == 'invoices' and OPTS.get('unique_invoices'):   # كالقاعدة الحقيقية: inv_number فريد · client_ref فريد إن وُجد
                 for r in rows:
                     for col, idx in (('inv_number', 'invoices_inv_number_key'), ('client_ref', 'invoices_client_ref_key')):
@@ -901,6 +905,8 @@ class H(BaseHTTPRequestHandler):
             rows = self.filt(t, q)
             if t in OPTS['rls_block'] or t in OPTS['block_delete']: rows = []
             DB[t] = [r for r in tbl(t) if r not in rows]
+            if t == 'invoices' and rows:   # FK invoice_items.invoice_id ON DELETE CASCADE
+                _gone = {str(r.get('id')) for r in rows}; DB['invoice_items'] = [x for x in tbl('invoice_items') if str(x.get('invoice_id')) not in _gone]
             if t == 'import_log': _transit_fix(_snap_ids(rows))
             return self.mut_reply(rows)
     # (TASK-A0548) كمشغّل القاعدة import_log_guard: سببٌ إجباري لتعديل الكميات/الأسعار/البنود/المجموع والحذف · لا حذف لمُرحَّلة · لا رقم مكرَّر · سجلّ بـ«من/الصفحة/السبب»

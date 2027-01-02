@@ -3239,7 +3239,7 @@ case 5: return [2];
 }
 function adjustBranchStockAtomic(productId, branchKey, qty, direction, currentFallbackQty, ctx) {
 return __awaiter(this, void 0, void 0, function () {
-var mine;
+var mine, r, cur, q, j, _1, was, n;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3253,21 +3253,56 @@ mine = window.__gmtStockCtx;
 catch (_) { }
 _b.label = 1;
 case 1:
-_b.trys.push([1, , 3, 4]);
+_b.trys.push([1, , 13, 14]);
 return [4, _adjustBranchStock(productId, branchKey, qty, direction, currentFallbackQty)];
-case 2: return [2, _b.sent()];
+case 2:
+r = _b.sent();
+if (!(!r.ok && r.retry && isFinite(Number(currentFallbackQty)))) return [3, 12];
+return [4, new Promise(function (z) { return setTimeout(z, 1500); })];
 case 3:
+_b.sent();
+cur = NaN;
+_b.label = 4;
+case 4:
+_b.trys.push([4, 8, , 9]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=eq.").concat(encodeURIComponent(productId), "&select=").concat(encodeURIComponent(branchKey), "&limit=1"), { headers: sbHeaders() }, 8000)];
+case 5:
+q = _b.sent();
+if (!q.ok) return [3, 7];
+return [4, q.json()];
+case 6:
+j = _b.sent();
+if (j && j.length)
+cur = Number(j[0][branchKey]) || 0;
+_b.label = 7;
+case 7: return [3, 9];
+case 8:
+_1 = _b.sent();
+return [3, 9];
+case 9:
+was = Number(currentFallbackQty), n = Number(qty) || 0;
+if (!(cur === was)) return [3, 11];
+return [4, _adjustBranchStock(productId, branchKey, qty, direction, cur)];
+case 10:
+r = _b.sent();
+return [3, 12];
+case 11:
+if (cur === (direction === 'inc' ? was + n : Math.max(0, was - n)))
+r = { ok: true, newQty: cur, viaRpc: true, insufficient: direction !== 'inc' && was < n, recovered: true };
+_b.label = 12;
+case 12: return [2, r];
+case 13:
 if (mine && window.__gmtStockCtx === mine)
 window.__gmtStockCtx = null;
 return [7];
-case 4: return [2];
+case 14: return [2];
 }
 });
 });
 }
 function _adjustBranchStock(productId, branchKey, qty, direction, currentFallbackQty) {
 return __awaiter(this, void 0, void 0, function () {
-var need, before, fn, isDec, short, readNow, rpcMissing, rpcErr, r, txt, avail, r3, t3, n3, _1, nq, _2, e_6, cur, expect, _3, base, sh, newQty, r2, back, e_7;
+var need, before, fn, isDec, short, readNow, rpcMissing, rpcErr, r, txt, avail, r3, t3, n3, _2, nq, _3, e_6, cur, expect, _4, base, sh, newQty, r2, back, e_7;
 var _b;
 var _this = this;
 return __generator(this, function (_d) {
@@ -3335,7 +3370,7 @@ if (r3.ok && String(t3).trim() !== 'false')
 return [2, { ok: true, newQty: isFinite(n3) ? n3 : 0, viaRpc: true, insufficient: true }];
 return [3, 9];
 case 8:
-_1 = _d.sent();
+_2 = _d.sent();
 return [3, 9];
 case 9: return [2, { ok: false, newQty: before, viaRpc: true, error: 'الرصيد غير كافٍ (رفضته القاعدة)', insufficient: true }];
 case 10:
@@ -3353,7 +3388,7 @@ case 12:
 nq = _d.sent();
 return [3, 14];
 case 13:
-_2 = _d.sent();
+_3 = _d.sent();
 nq = isDec ? Math.max(0, before - need) : before + need;
 return [3, 14];
 case 14: return [2, { ok: true, newQty: nq, viaRpc: true, insufficient: short }];
@@ -3361,7 +3396,7 @@ case 15:
 rpcMissing = /PGRST202|PGRST203|Could not find the function|does not exist|42883|42725/i.test(txt) || r.status === 404;
 rpcErr = 'HTTP ' + r.status + ' ' + String(txt).slice(0, 140);
 if (!rpcMissing)
-return [2, { ok: false, newQty: before, viaRpc: true, error: rpcErr }];
+return [2, { ok: false, newQty: before, viaRpc: true, error: rpcErr, retry: r.status >= 500 || r.status === 429 }];
 return [3, 21];
 case 16:
 e_6 = _d.sent();
@@ -3376,12 +3411,12 @@ expect = isDec ? Math.max(0, before - need) : before + need;
 if (cur === expect)
 return [2, { ok: true, newQty: cur, viaRpc: true, insufficient: short, recovered: true }];
 if (cur === before)
-return [2, { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال — لم يُنفَّذ الخصم' }];
+return [2, { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال — لم يُنفَّذ الخصم', retry: !(e_6 && e_6.name === 'AbortError') }];
 }
 return [2, { ok: false, newQty: cur, viaRpc: true, error: 'تعذّر الاتصال وحالة الرصيد غير مؤكدة' }];
 case 19:
-_3 = _d.sent();
-return [2, { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال: ' + ((e_6 && e_6.message) || e_6) }];
+_4 = _d.sent();
+return [2, { ok: false, newQty: before, viaRpc: true, error: 'تعذّر الاتصال: ' + ((e_6 && e_6.message) || e_6), retry: !(e_6 && e_6.name === 'AbortError') }];
 case 20: return [3, 21];
 case 21:
 try {
@@ -3424,7 +3459,7 @@ case 27: return [2];
 });
 }
 document.addEventListener('DOMContentLoaded', function () { return __awaiter(void 0, void 0, void 0, function () {
-var rs, act, bar, _4, savedSession, savedBranchKey, sess, e_8;
+var rs, act, bar, _5, savedSession, savedBranchKey, sess, e_8;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3474,7 +3509,7 @@ return [2];
 }
 return [3, 5];
 case 4:
-_4 = _b.sent();
+_5 = _b.sent();
 return [3, 5];
 case 5:
 _b.trys.push([5, 8, , 9]);
@@ -3505,7 +3540,7 @@ return [2];
 }); });
 function resolveBranchDisplayName() {
 return __awaiter(this, void 0, void 0, function () {
-var list, r, hit, s, _5;
+var list, r, hit, s, _6;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3555,7 +3590,7 @@ localStorage.setItem('gmt_session', JSON.stringify(s));
 catch (_) { }
 return [3, 7];
 case 6:
-_5 = _b.sent();
+_6 = _b.sent();
 return [3, 7];
 case 7: return [2];
 }
@@ -3636,7 +3671,7 @@ localStorage.removeItem('gmt_branch');
 var __exitActingBusy = false;
 function exitActingAdmin() {
 return __awaiter(this, void 0, void 0, function () {
-var _l, _6;
+var _l, _7;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3660,7 +3695,7 @@ _b.sent();
 _b.label = 3;
 case 3: return [3, 5];
 case 4:
-_6 = _b.sent();
+_7 = _b.sent();
 return [3, 5];
 case 5:
 location.href = 'admin_pos.html';
@@ -3683,7 +3718,7 @@ catch (_) { }
 window.showAdminPicker = showAdminPicker;
 function adminEnterBranch(key, name, extraQs) {
 return __awaiter(this, void 0, void 0, function () {
-var nm, n, prev, _l, _7;
+var nm, n, prev, _l, _8;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -3727,7 +3762,7 @@ _b.sent();
 _b.label = 5;
 case 5: return [3, 7];
 case 6:
-_7 = _b.sent();
+_8 = _b.sent();
 return [3, 7];
 case 7:
 location.replace('pos.html?acting=1' + (extraQs || ''));
@@ -3808,7 +3843,7 @@ d.k === 'adj_in' ? 'تصحيح جرد: زيادة' + no + d.no : d.k === 'adj_ou
 var _MV_F = { all: function () { return true; }, in: function (d) { return d.sign > 0; }, out: function (d) { return d.sign < 0; }, adj: function (d) { return /^adj/.test(d.k); }, trf: function (d) { return d.k === 'in' || d.k === 'out'; }, buy: function (d) { return d.k === 'buy'; }, sale: function (d) { return d.k === 'sale' || d.k === 'ref'; },
 recv: function (d) { return d.sign > 0 && d.k !== 'ref'; }, ref: function (d) { return d.k === 'ref'; }, sold: function (d) { return d.k === 'sale'; }, sent: function (d) { return d.sign < 0 && d.k !== 'sale'; } };
 function _mvGet(path) {
-return __awaiter(this, void 0, void 0, function () { var r, _b, _8; return __generator(this, function (_d) {
+return __awaiter(this, void 0, void 0, function () { var r, _b, _9; return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
 _d.trys.push([0, 5, , 6]);
@@ -3825,7 +3860,7 @@ _b = [];
 _d.label = 4;
 case 4: return [2, _b];
 case 5:
-_8 = _d.sent();
+_9 = _d.sent();
 return [2, []];
 case 6: return [2];
 }
@@ -4502,7 +4537,7 @@ inp.click();
 }
 function _posUploadReceipt(id, file) {
 return __awaiter(this, void 0, void 0, function () {
-var name, h, r, _9;
+var name, h, r, _10;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4517,7 +4552,7 @@ case 1:
 r = _b.sent();
 return [2, r.ok ? "".concat(CONFIG.SUPABASE_URL, "/storage/v1/object/public/transfer-signatures/").concat(name) : null];
 case 2:
-_9 = _b.sent();
+_10 = _b.sent();
 return [2, null];
 case 3: return [2];
 }
@@ -4532,7 +4567,7 @@ return '';
 } });
 function _rcvProgress(on, o) {
 return __awaiter(this, void 0, void 0, function () {
-var ov, _10;
+var ov, _11;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -4577,7 +4612,7 @@ __rcvWake = _b.sent();
 _b.label = 3;
 case 3: return [3, 5];
 case 4:
-_10 = _b.sent();
+_11 = _b.sent();
 return [3, 5];
 case 5:
 ov.querySelector('[data-rcv-title]').textContent = o.title || ('📦 جارٍ استلام ' + (o.num || 'الفاتورة'));
@@ -5044,7 +5079,7 @@ catch (_) { }
 }
 function _scReturnedNotice() {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, _b, st, x, hdr, _11;
+var r, rows, _b, st, x, hdr, _12;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -5093,7 +5128,7 @@ window.GMTSound && GMTSound.cue && GMTSound.cue('notify');
 catch (_) { }
 return [3, 6];
 case 5:
-_11 = _d.sent();
+_12 = _d.sent();
 return [3, 6];
 case 6: return [2];
 }
@@ -5234,7 +5269,7 @@ _xcFromCache = true;
 catch (_) { }
 r = void 0;
 _loop_2 = function (_i) {
-var _m, _f, _12, _bad;
+var _m, _f, _13, _bad;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0: return [4, fetch("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?select=").concat(cols).concat(_xc.length ? ',' + _xc.join(',') : '', "&order=group_name.asc,name.asc"), { headers: sbHeaders() })];
@@ -5252,7 +5287,7 @@ case 3:
 _m = _f.apply(void 0, [(_h.sent()).message || '']);
 return [3, 5];
 case 4:
-_12 = _h.sent();
+_13 = _h.sent();
 return [3, 5];
 case 5:
 _bad = _xc.find(function (c) { return _m.indexOf(c) >= 0; });
@@ -5383,7 +5418,7 @@ catch (_) { } }, 300);
 }
 function _backgroundSync() {
 return __awaiter(this, void 0, void 0, function () {
-var lastSync, cr, _13, branchCols, stockR, stockData, live_1, gone_1, db, tx, st_1, _14, _have_1, _since_1, _allMax, changed, _srvMax, _byId_1, _idList_1, _xc2, k, cols_1, updR, updProds, _noImg, _pos, updProds_1, updProds_1_1, up, blob, _b, idx, prev, e_24_1, e_25;
+var lastSync, cr, _14, branchCols, stockR, stockData, live_1, gone_1, db, tx, st_1, _15, _have_1, _since_1, _allMax, changed, _srvMax, _byId_1, _idList_1, _xc2, k, cols_1, updR, updProds, _noImg, _pos, updProds_1, updProds_1_1, up, blob, _b, idx, prev, e_24_1, e_25;
 var e_24, _d;
 var _this = this;
 return __generator(this, function (_f) {
@@ -5409,7 +5444,7 @@ allBranchKeys = (_f.sent()).map(function (c) { return c.key_name; }).filter(Bool
 _f.label = 5;
 case 5: return [3, 7];
 case 6:
-_13 = _f.sent();
+_14 = _f.sent();
 return [3, 7];
 case 7:
 branchCols = allBranchKeys.length > 0 ? allBranchKeys.join(',') : branch.key;
@@ -5437,7 +5472,7 @@ st_1 = tx.objectStore(STORE_PRODS);
 gone_1.forEach(function (p) { return st_1.delete(p.id); });
 return [3, 13];
 case 12:
-_14 = _f.sent();
+_15 = _f.sent();
 return [3, 13];
 case 13:
 try {
@@ -5599,7 +5634,7 @@ var _this = this;
 if (!urls.length || _saveImgRun)
 return;
 _saveImgRun = (function () { return __awaiter(_this, void 0, void 0, function () {
-var _b, _d, u, ir, _f, _h, _15, e_26_1;
+var _b, _d, u, ir, _f, _h, _16, e_26_1;
 var e_26, _j;
 return __generator(this, function (_o) {
 switch (_o.label) {
@@ -5626,7 +5661,7 @@ _o.sent();
 _o.label = 6;
 case 6: return [3, 8];
 case 7:
-_15 = _o.sent();
+_16 = _o.sent();
 return [3, 8];
 case 8:
 _d = _b.next();
@@ -5962,7 +5997,7 @@ return [2, by];
 }
 function fetchCustOwed(phone, excludeId) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, L, col_1, _16;
+var r, rows, L, col_1, _17;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -5986,7 +6021,7 @@ case 4:
 col_1 = _b.sent();
 return [2, L.reduce(function (s, x) { return s + Math.max(0, (Number(x.remaining_amount) || 0) - (col_1[String(x.id)] || 0)); }, 0)];
 case 5:
-_16 = _b.sent();
+_17 = _b.sent();
 return [2, null];
 case 6: return [2];
 }
@@ -6026,7 +6061,7 @@ window.refreshCustOwed = refreshCustOwed;
 var _custCpSeq = 0, _custCpLast = { k: '', at: 0, p: null };
 function refreshCustCoupons(phone) {
 return __awaiter(this, void 0, void 0, function () {
-var box, my, nm, digits, list, key, L, j, _17, cur, esc, val, exp;
+var box, my, nm, digits, list, key, L, j, _18, cur, esc, val, exp;
 var _this = this;
 var _b, _d;
 return __generator(this, function (_f) {
@@ -6071,7 +6106,7 @@ if (!j && L.k === key)
 L.at = 0;
 return [3, 4];
 case 3:
-_17 = _f.sent();
+_18 = _f.sent();
 list = [];
 if (L.k === key)
 L.at = 0;
@@ -6473,7 +6508,7 @@ return data;
 }
 function printHistoricalInvoice(invoiceRow, format) {
 return __awaiter(this, void 0, void 0, function () {
-var _w, itemsRows, r, e_28, pseudoItems, data_2, _cur, _now, _18, rows_2, itemsHtml, tpl, finalHtml, win_1, e_29;
+var _w, itemsRows, r, e_28, pseudoItems, data_2, _cur, _now, _19, rows_2, itemsHtml, tpl, finalHtml, win_1, e_29;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -6536,7 +6571,7 @@ if (_now != null)
 data_2.current_balance = _cur.syp ? Math.round(_now * _cur.rate).toLocaleString('en-US') + ' S.P' : _now.toFixed(2) + ' $';
 return [3, 10];
 case 9:
-_18 = _b.sent();
+_19 = _b.sent();
 return [3, 10];
 case 10:
 if (format === 'thermal') {
@@ -6961,7 +6996,7 @@ return n ? ('مركز ' + n.replace(/^مركز\s*/, '')) : '';
 }
 function _loadInvoiceProfileFromServer() {
 return __awaiter(this, void 0, void 0, function () {
-var owner, localKey, settingKey, legacy, keys, url, r, rows, value, clean, oldP, _19;
+var owner, localKey, settingKey, legacy, keys, url, r, rows, value, clean, oldP, _20;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7036,7 +7071,7 @@ return [2, clean];
 _b.label = 4;
 case 4: return [3, 6];
 case 5:
-_19 = _b.sent();
+_20 = _b.sent();
 return [3, 6];
 case 6: return [2, _invoiceProfileCurrent()];
 }
@@ -7062,7 +7097,7 @@ z.style.width = Math.floor(794 * k) + 'px';
 z.style.height = Math.ceil(h * k) + 'px';
 wrap.style.cursor = zoom ? 'zoom-out' : 'zoom-in';
 }
-var old, _gmtM_SH_D04u_7, box, fields, status, read, preview, zoom, wrap, remote, _20;
+var old, _gmtM_SH_D04u_7, box, fields, status, read, preview, zoom, wrap, remote, _21;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7224,7 +7259,7 @@ preview();
 status.textContent = 'يمكنك تعديل المعاينة ثم حفظ التغييرات.';
 return [3, 4];
 case 3:
-_20 = _b.sent();
+_21 = _b.sent();
 status.textContent = 'تعذّرت المزامنة؛ تعرض المعاينة النسخة المحلية.';
 return [3, 4];
 case 4: return [2];
@@ -7661,7 +7696,7 @@ function openExpenseRequest() {
 return __awaiter(this, void 0, void 0, function () {
 function list() {
 return __awaiter(this, void 0, void 0, function () {
-var r, all, wait, rows, st_2, tt, _21;
+var r, all, wait, rows, st_2, tt, _22;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7687,7 +7722,7 @@ return '<div data-ex-st="' + (x.voided ? 'void' : x.approved ? 'ok' : 'wait') + 
 : 'ما في مصاريف مسجّلة.';
 return [3, 4];
 case 3:
-_21 = _b.sent();
+_22 = _b.sent();
 $('ex-list').textContent = 'تعذّرت القراءة الآن.';
 return [3, 4];
 case 4: return [2];
@@ -7911,7 +7946,7 @@ catch (_) { } var c = document.getElementById('gmt-cash-news'); if (c)
 c.remove(); }
 function _posCashNotify() {
 return __awaiter(this, void 0, void 0, function () {
-var ev, _22, seen, nw, fresh, c, h;
+var ev, _23, seen, nw, fresh, c, h;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -7925,7 +7960,7 @@ case 2:
 ev = _b.sent();
 return [3, 4];
 case 3:
-_22 = _b.sent();
+_23 = _b.sent();
 return [2];
 case 4:
 seen = _cashSeen();
@@ -8080,7 +8115,7 @@ function openSendRemit(mode) {
 return __awaiter(this, void 0, void 0, function () {
 function refresh() {
 return __awaiter(this, void 0, void 0, function () {
-var _b, ri, rt, c, bal, pend, _23, ev, _24;
+var _b, ri, rt, c, bal, pend, _24, ev, _25;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -8106,7 +8141,7 @@ pend = (rt || []).filter(function (t) { return t.kind === 'pos_sent' && t.status
 $('sr-list').innerHTML = pend.length ? pend.map(function (t) { return '<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px"><span>' + escH(t.method || '') + ' · ' + new Date(t.created_at).toLocaleDateString('ar-SY') + (t.notes ? '<br><small>' + escH(t.notes) + '</small>' : '') + '</span><b dir="ltr" style="color:#111827">' + Number(t.amount || 0).toFixed(2) + '$</b></div>'; }).join('') : 'ولا شي بالطريق.';
 return [3, 3];
 case 2:
-_23 = _d.sent();
+_24 = _d.sent();
 $('sr-box').textContent = 'تعذّرت القراءة الآن.';
 return [3, 3];
 case 3:
@@ -8118,7 +8153,7 @@ $('sr-log').innerHTML = ev.length ? ev.slice(0, 40).map(function (e) { return '<
 _cashMarkSeen(ev);
 return [3, 6];
 case 5:
-_24 = _d.sent();
+_25 = _d.sent();
 $('sr-log').textContent = 'تعذّرت قراءة السجلّ.';
 return [3, 6];
 case 6: return [2];
@@ -8213,7 +8248,7 @@ return [2];
 }); };
 w._setFile = function (f) { file = f; $('sr-photo').textContent = '✅ انختارت الصورة — اضغط لتغييرها'; };
 $('sr-save').onclick = function () { return __awaiter(_this, void 0, void 0, function () {
-var amount, method, note, btn, path, who, row, tg, clear, queue, _b, _d, r, e_36, _25;
+var amount, method, note, btn, path, who, row, tg, clear, queue, _b, _d, r, e_36, _26;
 var _this = this;
 return __generator(this, function (_f) {
 switch (_f.label) {
@@ -8321,7 +8356,7 @@ case 8:
 _f.sent();
 return [2];
 case 9:
-_25 = _f.sent();
+_26 = _f.sent();
 return [3, 10];
 case 10:
 $('sr-err').textContent = String(e_36 && e_36.message || e_36).slice(0, 160);
@@ -8346,7 +8381,7 @@ return [2];
 window.openSendRemit = openSendRemit;
 function warrantyFromHistory(invId) {
 return __awaiter(this, void 0, void 0, function () {
-var inv, items, r, _26, _pById_1, e_38;
+var inv, items, r, _27, _pById_1, e_38;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -8370,7 +8405,7 @@ items = _b.sent();
 _b.label = 4;
 case 4: return [3, 6];
 case 5:
-_26 = _b.sent();
+_27 = _b.sent();
 return [3, 6];
 case 6:
 _pById_1 = {};
@@ -9436,7 +9471,7 @@ _scWipTimer = setTimeout(function () { _scWipSave().catch(function () { }); }, 4
 }
 function _scWipSave() {
 return __awaiter(this, void 0, void 0, function () {
-var _27, n, det;
+var _28, n, det;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -9453,7 +9488,7 @@ case 2:
 _b.sent();
 return [3, 4];
 case 3:
-_27 = _b.sent();
+_28 = _b.sent();
 return [3, 4];
 case 4:
 n = Object.keys(_scCounts).length;
@@ -9514,7 +9549,7 @@ case 8: return [2];
 }
 function _scWipLoad() {
 return __awaiter(this, void 0, void 0, function () {
-var old, _b, r, x_1, added_1, local, _28;
+var old, _b, r, x_1, added_1, local, _29;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -9567,7 +9602,7 @@ if (added_1)
 showToast('💾 ' + (local ? 'أُضيف ' + added_1 + ' بنداً من مسودّة الخادم' : 'استُرجعت مسودّة الجرد من الخادم: ' + added_1 + ' بنداً') + (x_1.details.by ? ' (آخر حفظ: ' + x_1.details.by + ' · ' + String(x_1.details.updated_at || '').slice(0, 16).replace('T', ' ') + ')' : ''), 'ok');
 return [2, added_1];
 case 5:
-_28 = _d.sent();
+_29 = _d.sent();
 return [2, 0];
 case 6: return [2];
 }
@@ -9576,7 +9611,7 @@ case 6: return [2];
 }
 function _scWipClose(id) {
 return __awaiter(this, void 0, void 0, function () {
-var r, _b, _29;
+var r, _b, _30;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -9592,7 +9627,7 @@ _b = (_d.sent()).length;
 _d.label = 3;
 case 3: return [2, !!(_b)];
 case 4:
-_29 = _d.sent();
+_30 = _d.sent();
 return [2, false];
 case 5: return [2];
 }
@@ -9956,7 +9991,7 @@ el.querySelector(':scope > [data-sc-foot]').innerHTML = _foot;
 var _SC_MV = { purchase: '🛒 شراء', transfer_in: '📥 نقل وارد', transfer_out: '📤 نقل صادر', sale: '💰 بيع', store_order: '🛍️ أوردر متجر', admin_invoice: '🧾 فاتورة إدارة', return: '↩️ مرتجع', adjust_up: '✏️ تعديل +', adjust_down: '✏️ تعديل −', correction: '🔧 تصحيح', damage: '💥 تالف' };
 function scWhere(id) {
 return __awaiter(this, void 0, void 0, function () {
-var p, old, _gmtM_SH_D04v_4, box, body, row, moves, r, j, _b, _30, r, _d, _31, brs, r, j, _f, _32, qty, tot, _am;
+var p, old, _gmtM_SH_D04v_4, box, body, row, moves, r, j, _b, _31, r, _d, _32, brs, r, j, _f, _33, qty, tot, _am;
 return __generator(this, function (_h) {
 switch (_h.label) {
 case 0:
@@ -10005,7 +10040,7 @@ if (j && j[0])
 row = j[0];
 return [3, 7];
 case 6:
-_30 = _h.sent();
+_31 = _h.sent();
 return [3, 7];
 case 7:
 _h.trys.push([7, 12, , 13]);
@@ -10024,7 +10059,7 @@ case 11:
 moves = _d;
 return [3, 13];
 case 12:
-_31 = _h.sent();
+_32 = _h.sent();
 return [3, 13];
 case 13:
 brs = (typeof branches !== 'undefined' && Array.isArray(branches)) ? branches : [];
@@ -10049,7 +10084,7 @@ if (Array.isArray(j) && j.length)
 brs = j.map(function (d) { return ({ key: d.key_name, name: d.display_name }); });
 return [3, 20];
 case 19:
-_32 = _h.sent();
+_33 = _h.sent();
 return [3, 20];
 case 20:
 if (!brs.some(function (b) { return b.key === branch.key; }))
@@ -10266,7 +10301,7 @@ return [2, w.ok];
 }
 function _scLoadMine() {
 return __awaiter(this, void 0, void 0, function () {
-var el, r, rows, LBL_1, _33;
+var el, r, rows, LBL_1, _34;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -10302,7 +10337,7 @@ return '<div style="border:1.5px solid ' + L[1] + '33;background:' + L[2] + ';bo
 }).join('');
 return [2, rows];
 case 4:
-_33 = _b.sent();
+_34 = _b.sent();
 el.style.display = 'none';
 return [2, []];
 case 5: return [2];
@@ -10466,7 +10501,7 @@ case 4: return [2];
 }
 function _scFinishAndReport() {
 return __awaiter(this, void 0, void 0, function () {
-var all, countedItems, _unkList, uncounted, _stk, _stkN, _stkC, diffs, shortages, surplus, confirmMsg, _sig, now, tg, items, det, ins, newId, _34;
+var all, countedItems, _unkList, uncounted, _stk, _stkN, _stkC, diffs, shortages, surplus, confirmMsg, _sig, now, tg, items, det, ins, newId, _35;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0: return [4, _scRefreshLive()];
@@ -10563,7 +10598,7 @@ case 9:
 _b.sent();
 return [3, 11];
 case 10:
-_34 = _b.sent();
+_35 = _b.sent();
 return [3, 11];
 case 11:
 _scResubmitOf = null;
@@ -10692,7 +10727,7 @@ return [2];
 }
 function _scIssue(ch, o) {
 return __awaiter(this, void 0, void 0, function () {
-var up, dn, choices, how, other, r, _35, opts, bk_1, _sg, rcv, okPw, _b, by, R, lbl;
+var up, dn, choices, how, other, r, _36, opts, bk_1, _sg, rcv, okPw, _b, by, R, lbl;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -10725,7 +10760,7 @@ branches = (_d.sent()).map(function (d) { return ({ key: d.key_name, name: d.dis
 _d.label = 5;
 case 5: return [3, 7];
 case 6:
-_35 = _d.sent();
+_36 = _d.sent();
 return [3, 7];
 case 7:
 opts = (branches || []).filter(function (b) { return b && b.key && b.key !== branch.key; });
@@ -11361,7 +11396,7 @@ return _relBusy;
 }
 function posRelease(k, id, at) {
 return __awaiter(this, void 0, void 0, function () {
-var _36, _37;
+var _37, _38;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -11373,7 +11408,7 @@ _b.trys.push([1, 2, , 7]);
 localStorage.setItem(_REL_KEY, JSON.stringify(_relList().concat([{ k: k, id: String(id), at: at }]).slice(-50)));
 return [3, 7];
 case 2:
-_36 = _b.sent();
+_37 = _b.sent();
 _b.label = 3;
 case 3:
 _b.trys.push([3, 5, , 6]);
@@ -11382,7 +11417,7 @@ case 4:
 _b.sent();
 return [3, 6];
 case 5:
-_37 = _b.sent();
+_38 = _b.sent();
 return [3, 6];
 case 6: return [2];
 case 7:
@@ -11404,7 +11439,7 @@ setTimeout(function () { if (_relList().length)
 posReleaseRun(); }, 5000);
 function ensureUniqueInvNumber(invoice) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, base, hi, fresh, prefix, seq0, k, cand, cr, _b, pr, rr, _38;
+var r, rows, base, hi, fresh, prefix, seq0, k, cand, cr, _b, pr, rr, _39;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -11470,7 +11505,7 @@ return [2, fresh];
 _d.label = 13;
 case 13: return [3, 15];
 case 14:
-_38 = _d.sent();
+_39 = _d.sent();
 return [3, 15];
 case 15: return [2, invoice.inv_number];
 }
@@ -11524,7 +11559,7 @@ case 8: return [2];
 }
 function findInvoiceByNumber(num, total, count) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, _39;
+var r, rows, _40;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -11539,7 +11574,7 @@ case 2:
 rows = _b.sent();
 return [2, (Array.isArray(rows) ? rows : []).find(function (x) { return Math.abs(Number(x.total) - Number(total)) < 0.005 && (count == null || Number(x.items_count) === Number(count)); }) || null];
 case 3:
-_39 = _b.sent();
+_40 = _b.sent();
 return [2, null];
 case 4: return [2];
 }
@@ -11772,7 +11807,7 @@ sEl.textContent = syp ? '💱 ترجّع للزبون بالليرة: ' + syp.to
 }
 function idmFillWarranties(inv) {
 return __awaiter(this, void 0, void 0, function () {
-var box, W, keys, h, rows, q, r, _b, _40, d;
+var box, W, keys, h, rows, q, r, _b, _41, d;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -11806,7 +11841,7 @@ case 5:
 rows = _b;
 return [3, 7];
 case 6:
-_40 = _d.sent();
+_41 = _d.sent();
 rows = [];
 return [3, 7];
 case 7:
@@ -12014,11 +12049,11 @@ case 4: return [2];
 }
 function _confirmRefundInner() {
 return __awaiter(this, void 0, void 0, function () {
-var reason, refundedItems, _loop_3, refundedItems_1, refundedItems_1_1, it, state_3, e_58_1, btn, alreadyRefunded_1, _prevOk, prevR, prevInvoices, ids, prevItemsR, prevItems, e_59, capped_1, _origBranchKey, _bk_1, _bn, _origRaw, _origTotal, _ratio_1, _refundRaw, totalRefund, _debtRem, _paidNow, _freshInv, fr, rr, _41, _srcInv, _remRaw, _colPaid, _42, debtCancelled, cashBack, _vp, _b, cashOut, _cenDmg, refundRes, savedRefundInv_1, _refundIssues, _vIssued, vr, refundItemsPayload, rit, _damaged, _lossUsd_1, _noCost_1, _isAdm, lr, eL_2, _loop_4, _d, _f, item, e_60_1, okDebt, t, cur, _h, _j, _o, _s, _x, nextRem, pr, rr, _43, cr, rows, netCur, remainingRaw, share, _hasItemComm, _itemRev, _cenP, _y, reversal, orig, allApproved, cm, e_61, _rc, refundItemsText, e_62;
+var reason, refundedItems, _loop_3, refundedItems_1, refundedItems_1_1, it, state_3, e_58_1, btn, alreadyRefunded_1, _prevOk, prevR, prevInvoices, ids, prevItemsR, prevItems, e_59, capped_1, _origBranchKey, _bk_1, _bn, _origRaw, _origTotal, _ratio_1, _refundRaw, totalRefund, _debtRem, _paidNow, _freshInv, fr, rr, _42, _srcInv, _remRaw, _colPaid, _43, debtCancelled, cashBack, _vp, _b, cashOut, _cenDmg, refundRes, savedRefundInv_1, _refundIssues, _vIssued, vr, refundItemsPayload, rit, _damaged, _lossUsd_1, _noCost_1, _isAdm, lr, eL_2, _loop_4, _d, _f, item, e_60_1, okDebt, t, cur, _h, _j, _o, _s, _x, nextRem, pr, rr, _44, cr, rows, netCur, remainingRaw, share, _hasItemComm, _itemRev, _cenP, _y, reversal, orig, allApproved, cm, e_61, _rc, refundItemsText, e_62;
 var e_58, _z, e_60, _0;
-var _44, _45;
-return __generator(this, function (_46) {
-switch (_46.label) {
+var _45, _46;
+return __generator(this, function (_47) {
+switch (_47.label) {
 case 0:
 if (!refundInvoice)
 return [2];
@@ -12026,7 +12061,7 @@ if (refundInvoice.sale_type === 'مرتجع' || refundInvoice.is_refund || refun
 showToast('❌ هذه فاتورة مرتجع — لا يُرجَع المرتجع', 'err');
 return [2];
 }
-reason = ((_44 = document.getElementById('refund-reason')) === null || _44 === void 0 ? void 0 : _44.value.trim()) || 'إرجاع';
+reason = ((_45 = document.getElementById('refund-reason')) === null || _45 === void 0 ? void 0 : _45.value.trim()) || 'إرجاع';
 refundedItems = refundItems
 .map(function (item) {
 var _b;
@@ -12040,9 +12075,9 @@ showToast('يرجى تحديد بنود للإرجاع', 'err');
 return [2];
 }
 _loop_3 = function (it) {
-var codes, fields, j, v, _sc, appr, _47, _44, why, _48, _49;
-return __generator(this, function (_50) {
-switch (_50.label) {
+var codes, fields, j, v, _sc, appr, _48, _45, why, _49, _50;
+return __generator(this, function (_51) {
+switch (_51.label) {
 case 0:
 codes = window.GMTSerial ? GMTSerial.codesOf(it) : [];
 if (!codes.length)
@@ -12058,7 +12093,7 @@ if (it.refundQty === 1)
 fields.push({ k: 'scan', label: 'أو امسح/اكتب رقم الجهاز الراجع فعلياً (اختياري)', type: 'text', dir: 'ltr', placeholder: 'IMEI / السيريال', value: '' });
 return [4, GMTAsk.form('«' + (it.product_name || it.name || '') + '»: رجع ' + it.refundQty + ' من ' + codes.length + ' — أيّ جهاز رجع؟ (رقمه)', { title: '🔢 رقم الجهاز المرتجع', okText: 'تمام', fields: fields, submit: function (x) { var a = fields.filter(function (f) { return f.k !== 'scan'; }).map(function (f) { return x[f.k]; }); return new Set(a).size === a.length ? true : { error: 'نفس الرقم مختار مرّتين' }; } })];
 case 1:
-v = _50.sent();
+v = _51.sent();
 if (!v) {
 showToast('أُلغي الإرجاع — ما تحدّد رقم الجهاز', 'inf');
 return [2, { value: void 0 }];
@@ -12071,35 +12106,35 @@ it._retCodes = [codes.find(function (c) { return String(c).toUpperCase() === _sc
 return [3, 10];
 case 2:
 appr = false;
-_50.label = 3;
+_51.label = 3;
 case 3:
-_50.trys.push([3, 6, , 7]);
-_47 = window.GMTAuth && GMTAuth.ask;
-if (!_47) return [3, 5];
+_51.trys.push([3, 6, , 7]);
+_48 = window.GMTAuth && GMTAuth.ask;
+if (!_48) return [3, 5];
 return [4, GMTAuth.ask('pos', '🔒 جهاز مختلف عن الفاتورة — موافقة الإدارة')];
 case 4:
-_47 = (_50.sent());
-_50.label = 5;
+_48 = (_51.sent());
+_51.label = 5;
 case 5:
-appr = !!(_47);
+appr = !!(_48);
 return [3, 7];
 case 6:
-_44 = _50.sent();
+_45 = _51.sent();
 return [3, 7];
 case 7:
 if (!appr) {
 showToast('أُلغي الإرجاع — الجهاز الراجع مختلف عن الفاتورة ولا موافقة إدارة', 'err');
 return [2, { value: void 0 }];
 }
-_48 = String;
-_49 = window.GMTAsk;
-if (!_49) return [3, 9];
+_49 = String;
+_50 = window.GMTAsk;
+if (!_50) return [3, 9];
 return [4, GMTAsk.prompt('الرقم الراجع «' + _sc + '» غير موجود بالفاتورة (' + codes.join(' · ') + ').\nاكتب سبب قبوله (مطلوب — يُسجَّل بالسجلّ):', { title: '📝 سبب قبول جهاز مختلف' })];
 case 8:
-_49 = (_50.sent());
-_50.label = 9;
+_50 = (_51.sent());
+_51.label = 9;
 case 9:
-why = _48.apply(void 0, [(_49) || '']).trim();
+why = _49.apply(void 0, [(_50) || '']).trim();
 if (!why) {
 showToast('أُلغي الإرجاع — السبب مطلوب', 'err');
 return [2, { value: void 0 }];
@@ -12109,31 +12144,31 @@ window.GMTAudit && GMTAudit.log({ action: 'refund_device_mismatch', entity: 'inv
 }
 catch (_) { }
 it._retCodes = [];
-_50.label = 10;
+_51.label = 10;
 case 10: return [2];
 }
 });
 };
-_46.label = 1;
+_47.label = 1;
 case 1:
-_46.trys.push([1, 6, 7, 8]);
+_47.trys.push([1, 6, 7, 8]);
 refundedItems_1 = __values(refundedItems), refundedItems_1_1 = refundedItems_1.next();
-_46.label = 2;
+_47.label = 2;
 case 2:
 if (!!refundedItems_1_1.done) return [3, 5];
 it = refundedItems_1_1.value;
 return [5, _loop_3(it)];
 case 3:
-state_3 = _46.sent();
+state_3 = _47.sent();
 if (typeof state_3 === "object")
 return [2, state_3.value];
-_46.label = 4;
+_47.label = 4;
 case 4:
 refundedItems_1_1 = refundedItems_1.next();
 return [3, 2];
 case 5: return [3, 8];
 case 6:
-e_58_1 = _46.sent();
+e_58_1 = _47.sent();
 e_58 = { error: e_58_1 };
 return [3, 8];
 case 7:
@@ -12149,41 +12184,41 @@ btn.disabled = true;
 btn.textContent = '⏳ جارٍ المعالجة...';
 }
 showLoad('جارٍ التحقق من إرجاعات سابقة...');
-_46.label = 9;
+_47.label = 9;
 case 9:
-_46.trys.push([9, 75, 76, 77]);
+_47.trys.push([9, 75, 76, 77]);
 alreadyRefunded_1 = {};
 _prevOk = false;
-_46.label = 10;
+_47.label = 10;
 case 10:
-_46.trys.push([10, 18, , 19]);
+_47.trys.push([10, 18, , 19]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?original_invoice_id=eq.").concat(refundInvoice.id, "&select=id"), { headers: sbHeaders() }, 6000)];
 case 11:
-prevR = _46.sent();
+prevR = _47.sent();
 if (!prevR.ok) return [3, 17];
 return [4, prevR.json()];
 case 12:
-prevInvoices = _46.sent();
+prevInvoices = _47.sent();
 if (!(Array.isArray(prevInvoices) && prevInvoices.length)) return [3, 16];
 ids = prevInvoices.map(function (x) { return x.id; }).join(',');
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=in.(").concat(ids, ")&select=product_id,qty"), { headers: sbHeaders() }, 6000)];
 case 13:
-prevItemsR = _46.sent();
+prevItemsR = _47.sent();
 if (!prevItemsR.ok) return [3, 15];
 return [4, prevItemsR.json()];
 case 14:
-prevItems = _46.sent();
+prevItems = _47.sent();
 prevItems.forEach(function (pi) { alreadyRefunded_1[pi.product_id] = (alreadyRefunded_1[pi.product_id] || 0) + Math.abs(Number(pi.qty) || 0); });
 _prevOk = true;
-_46.label = 15;
+_47.label = 15;
 case 15: return [3, 17];
 case 16:
 if (Array.isArray(prevInvoices))
 _prevOk = true;
-_46.label = 17;
+_47.label = 17;
 case 17: return [3, 19];
 case 18:
-e_59 = _46.sent();
+e_59 = _47.sent();
 _prevOk = false;
 return [3, 19];
 case 19:
@@ -12195,7 +12230,7 @@ btn.textContent = 'تأكيد الإرجاع';
 }
 return [4, posQueueRefund(refundedItems, reason)];
 case 20:
-_46.sent();
+_47.sent();
 return [2];
 case 21:
 if (!_prevOk) {
@@ -12240,36 +12275,36 @@ _ratio_1 = (_origRaw > 0 && isFinite(_origTotal)) ? Math.max(0, Math.min(1, _ori
 _refundRaw = refundedItems.reduce(function (s2, i) { return s2 + Number(i.unit_price || i.price || 0) * i.refundQty; }, 0);
 totalRefund = round2(_refundRaw * _ratio_1);
 _debtRem = 0, _paidNow = 0, _freshInv = null;
-_46.label = 22;
+_47.label = 22;
 case 22:
-_46.trys.push([22, 26, , 27]);
+_47.trys.push([22, 26, , 27]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=id,total,paid_amount,remaining_amount,payment_status,sale_type,cashier_name"), { headers: sbHeaders() }, 8000)];
 case 23:
-fr = _46.sent();
+fr = _47.sent();
 if (!fr.ok) return [3, 25];
 return [4, fr.json()];
 case 24:
-rr = _46.sent();
+rr = _47.sent();
 _freshInv = Array.isArray(rr) ? rr[0] : null;
-_46.label = 25;
+_47.label = 25;
 case 25: return [3, 27];
 case 26:
-_41 = _46.sent();
+_42 = _47.sent();
 return [3, 27];
 case 27:
 _srcInv = _freshInv || refundInvoice;
 _remRaw = Math.max(0, Number(_srcInv.remaining_amount) || 0);
 _colPaid = 0;
 if (!(_remRaw > 0.004)) return [3, 31];
-_46.label = 28;
+_47.label = 28;
 case 28:
-_46.trys.push([28, 30, , 31]);
+_47.trys.push([28, 30, , 31]);
 return [4, posCollected([refundInvoice.id])];
 case 29:
-_colPaid = (_46.sent())[String(refundInvoice.id)] || 0;
+_colPaid = (_47.sent())[String(refundInvoice.id)] || 0;
 return [3, 31];
 case 30:
-_42 = _46.sent();
+_43 = _47.sent();
 throw new Error('ما قدرنا نتأكّد إذا الزبون دفع (النت ضعيف) — ما تغيّر شي، جرّب مرّة تانية');
 case 31:
 _debtRem = round2(Math.max(0, _remRaw - _colPaid));
@@ -12281,11 +12316,11 @@ throw new Error('هالفاتورة مدفوعة بقسيمة — حدّث ال�
 if (!window.GMTVoucher) return [3, 33];
 return [4, GMTVoucher.refundPlan({ inv: Object.assign({}, refundInvoice, _srcInv), cashBack: cashBack, name: refundInvoice.customer_name || '', phone: refundInvoice.customer_phone || '', offer: !window.__refundFromExchange })];
 case 32:
-_b = _46.sent();
+_b = _47.sent();
 return [3, 34];
 case 33:
 _b = null;
-_46.label = 34;
+_47.label = 34;
 case 34:
 _vp = _b;
 if (window.GMTVoucher && !_vp) {
@@ -12315,7 +12350,7 @@ exchange_rate: String(refundInvoice.currency || '').toUpperCase() === 'SYP' ? (N
 syp_total: refundSypOf(totalRefund) ? -refundSypOf(totalRefund) : null,
 }, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 35:
-refundRes = _46.sent();
+refundRes = _47.sent();
 if (refundRes.error) {
 throw new Error('فشل حفظ فاتورة الإرجاع: ' + refundRes.error + ' — لم يُعدَّل أي مخزون أو عمولة، حاول مرة أخرى');
 }
@@ -12325,10 +12360,10 @@ _vIssued = null;
 if (!(_vp && (_vp.restore > 0 || _vp.base > 0))) return [3, 37];
 return [4, GMTVoucher.refundDone(_vp, { inv: refundInvoice, refundId: savedRefundInv_1.id, branch: _bk_1, by: (currentUser === null || currentUser === void 0 ? void 0 : currentUser.display_name) || '' })];
 case 36:
-vr = _46.sent();
+vr = _47.sent();
 _refundIssues.push.apply(_refundIssues, __spreadArray([], __read(vr.issues), false));
 _vIssued = vr.voucher;
-_46.label = 37;
+_47.label = 37;
 case 37:
 try {
 window.GMTAudit && GMTAudit.log({ action: 'pos_refund', entity: 'invoices', entityId: savedRefundInv_1 && savedRefundInv_1.id,
@@ -12338,6 +12373,7 @@ meta: { branch: _bk_1, original_invoice: refundInvoice.id } });
 }
 catch (_) { }
 refundItemsPayload = refundedItems.map(function (item) { return ({
+id: rowUuid(),
 invoice_id: savedRefundInv_1.id,
 product_id: item.product_id || null,
 product_name: item.product_name || item.name || '—',
@@ -12348,9 +12384,9 @@ wholesale_price: Number(item.wholesale_price || 0),
 cost_price: Number(item.cost_price || 0) || null,
 total: round2(Number(item.unit_price || item.price || 0) * item.refundQty * _ratio_1),
 }); });
-return [4, sbPostAdaptive('/rest/v1/invoice_items', refundItemsPayload, { keep: ['invoice_id', 'product_id', 'qty'] })];
+return [4, postInvoiceItems(refundItemsPayload, ['invoice_id', 'product_id', 'qty'])];
 case 38:
-rit = _46.sent();
+rit = _47.sent();
 if (rit.error)
 _refundIssues.push('تعذّر حفظ بنود المرتجع (' + String(rit.error).slice(0, 70) + ')');
 _damaged = (document.getElementById('refund-condition') || {}).value === 'damaged';
@@ -12372,28 +12408,28 @@ return !!(window.GMTRole && GMTRole.isAdmin());
 catch (_) {
 return false;
 } })();
-_46.label = 39;
+_47.label = 39;
 case 39:
-_46.trys.push([39, 41, , 42]);
+_47.trys.push([39, 41, , 42]);
 return [4, sbPostAdaptive('/rest/v1/gmt_expenses', [GMTUtil.returnLossRow({ ref: 'فاتورة #' + (refundInvoice.inv_number || refundInvoice.id), condition: 'تالف', amount: _lossUsd_1, approved: _isAdm,
 by: (typeof getOperatorName === 'function' && getOperatorName()) || branch.name || 'نقطة البيع',
-note: refundedItems.map(function (i) { return (i.product_name || i.name || '') + ' ×' + i.refundQty; }).join(' · ') + (_noCost_1.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost_1.join('، ') : '') + ' · ' + (((_45 = document.getElementById('refund-reason')) === null || _45 === void 0 ? void 0 : _45.value) || '') })], { keep: ['title', 'amount', 'currency'] })];
+note: refundedItems.map(function (i) { return (i.product_name || i.name || '') + ' ×' + i.refundQty; }).join(' · ') + (_noCost_1.length ? ' · بلا كلفة معروفة (ما انحسبت): ' + _noCost_1.join('، ') : '') + ' · ' + (((_46 = document.getElementById('refund-reason')) === null || _46 === void 0 ? void 0 : _46.value) || '') })], { keep: ['title', 'amount', 'currency'] })];
 case 40:
-lr = _46.sent();
+lr = _47.sent();
 if (lr.error)
 _refundIssues.push('تعذّر تسجيل خسارة التالف (' + String(lr.error).slice(0, 60) + ')');
 else if (_noCost_1.length)
 _refundIssues.push('خسارة التالف انسجّلت ' + _lossUsd_1.toFixed(2) + '$ — بس ' + _noCost_1.join('، ') + ' بلا كلفة معروفة (ما انحسب)');
 return [3, 42];
 case 41:
-eL_2 = _46.sent();
+eL_2 = _47.sent();
 _refundIssues.push('تعذّر تسجيل خسارة التالف: ' + ((eL_2 && eL_2.message) || eL_2));
 return [3, 42];
 case 42:
 _loop_4 = function (item) {
 var pid, res, idx;
-return __generator(this, function (_51) {
-switch (_51.label) {
+return __generator(this, function (_52) {
+switch (_52.label) {
 case 0:
 pid = item.product_id || null;
 if (!pid) {
@@ -12402,7 +12438,7 @@ return [2, "continue"];
 }
 return [4, adjustBranchStockAtomic(pid, _bk_1, item.refundQty, 'inc', NaN, { src: 'return', ref: savedRefundInv_1 && savedRefundInv_1.id })];
 case 1:
-res = _51.sent();
+res = _52.sent();
 if (res.ok) {
 idx = allProducts.findIndex(function (p) { return String(p.id) === String(pid); });
 if (idx >= 0 && _bk_1 === branch.key)
@@ -12415,24 +12451,24 @@ return [2];
 }
 });
 };
-_46.label = 43;
+_47.label = 43;
 case 43:
-_46.trys.push([43, 48, 49, 50]);
+_47.trys.push([43, 48, 49, 50]);
 _d = __values((_damaged ? [] : refundedItems)), _f = _d.next();
-_46.label = 44;
+_47.label = 44;
 case 44:
 if (!!_f.done) return [3, 47];
 item = _f.value;
 return [5, _loop_4(item)];
 case 45:
-_46.sent();
-_46.label = 46;
+_47.sent();
+_47.label = 46;
 case 46:
 _f = _d.next();
 return [3, 44];
 case 47: return [3, 50];
 case 48:
-e_60_1 = _46.sent();
+e_60_1 = _47.sent();
 e_60 = { error: e_60_1 };
 return [3, 50];
 case 49:
@@ -12445,12 +12481,12 @@ case 50:
 if (!(debtCancelled > 0)) return [3, 63];
 okDebt = false;
 t = 0;
-_46.label = 51;
+_47.label = 51;
 case 51:
 if (!(t < 3 && !okDebt)) return [3, 62];
-_46.label = 52;
+_47.label = 52;
 case 52:
-_46.trys.push([52, 60, , 61]);
+_47.trys.push([52, 60, , 61]);
 if (!(t === 0)) return [3, 53];
 _h = _remRaw;
 return [3, 56];
@@ -12459,10 +12495,10 @@ _o = (_j = Math).max;
 _s = [0];
 _x = Number;
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=remaining_amount"), { headers: sbHeaders() }, 8000)];
-case 54: return [4, (_46.sent()).json()];
+case 54: return [4, (_47.sent()).json()];
 case 55:
-_h = _o.apply(_j, _s.concat([_x.apply(void 0, [((_46.sent())[0] || {}).remaining_amount]) || 0]));
-_46.label = 56;
+_h = _o.apply(_j, _s.concat([_x.apply(void 0, [((_47.sent())[0] || {}).remaining_amount]) || 0]));
+_47.label = 56;
 case 56:
 cur = _h;
 nextRem = round2(Math.max(0, cur - Math.min(cur, debtCancelled)));
@@ -12471,16 +12507,16 @@ method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 
 body: JSON.stringify({ remaining_amount: nextRem, payment_status: nextRem <= 0.004 ? 'paid' : (_paidNow > 0.004 ? 'partial' : 'unpaid') })
 }, 8000)];
 case 57:
-pr = _46.sent();
+pr = _47.sent();
 if (!pr.ok) return [3, 59];
 return [4, pr.json().catch(function () { return []; })];
 case 58:
-rr = _46.sent();
+rr = _47.sent();
 okDebt = Array.isArray(rr) && rr.length > 0;
-_46.label = 59;
+_47.label = 59;
 case 59: return [3, 61];
 case 60:
-_43 = _46.sent();
+_44 = _47.sent();
 return [3, 61];
 case 61:
 t++;
@@ -12488,16 +12524,16 @@ return [3, 51];
 case 62:
 if (!okDebt)
 _refundIssues.push('لم يُخفَّض دين الفاتورة الأصلية (' + debtCancelled.toFixed(2) + '$) — عدّله من تحصيل الديون');
-_46.label = 63;
+_47.label = 63;
 case 63:
-_46.trys.push([63, 73, , 74]);
+_47.trys.push([63, 73, , 74]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_commissions?invoice_id=eq.").concat(encodeURIComponent(refundInvoice.id), "&select=amount,approved,paid,cashier_name,created_by"), { headers: sbHeaders() }, 8000)];
 case 64:
-cr = _46.sent();
+cr = _47.sent();
 if (!cr.ok) return [3, 71];
 return [4, cr.json()];
 case 65:
-rows = _46.sent();
+rows = _47.sent();
 netCur = (rows || []).reduce(function (s2, r) { return s2 + (Number(r.amount) || 0); }, 0);
 remainingRaw = (refundItems || []).reduce(function (s2, i) {
 var pid = i.product_id || null;
@@ -12510,11 +12546,11 @@ _itemRev = _hasItemComm ? refundedItems.reduce(function (s2, i) { return s2 + Nu
 if (!(centerOn() && _bk_1 === branch.key && !rit.error && rows.length)) return [3, 67];
 return [4, GMTCenter.profit(refundInvoice.id)];
 case 66:
-_y = _46.sent();
+_y = _47.sent();
 return [3, 68];
 case 67:
 _y = null;
-_46.label = 68;
+_47.label = 68;
 case 68:
 _cenP = _y;
 reversal = _cenP ? round2(netCur - _cenP.profit) : round2(_itemRev != null && !(rows || []).some(function (r) { return r.created_by === 'admin'; })
@@ -12534,17 +12570,17 @@ approved: allApproved,
 created_by: 'auto_refund_reversal',
 }], ['invoice_id', 'amount'])];
 case 69:
-cm = _46.sent();
+cm = _47.sent();
 if (!cm.ok)
 _refundIssues.push('تعذّر تسجيل عكس العمولة (' + String(cm.error).slice(0, 60) + ')');
-_46.label = 70;
+_47.label = 70;
 case 70: return [3, 72];
 case 71:
 _refundIssues.push('تعذّر قراءة عمولة الفاتورة الأصلية لعكسها');
-_46.label = 72;
+_47.label = 72;
 case 72: return [3, 74];
 case 73:
-e_61 = _46.sent();
+e_61 = _47.sent();
 _refundIssues.push('تعذّر عكس العمولة: ' + ((e_61 && e_61.message) || e_61));
 return [3, 74];
 case 74:
@@ -12598,7 +12634,7 @@ if (!window.__refundFromExchange)
 _showRefundDone(window.__lastRefund || {}, totalRefund);
 return [3, 77];
 case 75:
-e_62 = _46.sent();
+e_62 = _47.sent();
 hideLoad();
 showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_62) : e_62.message), 'err');
 return [3, 77];
@@ -13678,7 +13714,7 @@ function posAvailMax(p) { return posHeldOf(p.id) ? Math.max(1, posAvail(p)) : (N
 function posFrozenMsg(p) { var h = posHeldOf(p.id); return h ? '🧊 «' + p.name + '»: مجمّد عند ناس ' + h.n + ' (' + h.who.join(' · ') + ') — الباقي للبيع ' + (posAvail(p) || 0) + '. إذا انباعت إله سجّلها من «الودائع ⇐ انباعت»' : ''; }
 function posLoadHeld() {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, m_1, same, _45;
+var r, rows, m_1, same, _46;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -13704,7 +13740,7 @@ if (!same)
 renderProds();
 return [3, 4];
 case 3:
-_45 = _b.sent();
+_46 = _b.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -14334,7 +14370,7 @@ return '<div style="font-size:10px;color:#475569;direction:ltr;text-align:right"
 }
 function posSerialCheck(code, pid) {
 return __awaiter(this, void 0, void 0, function () {
-var _b, _d, it, u, r, x, _46;
+var _b, _d, it, u, r, x, _47;
 var e_65, _f;
 return __generator(this, function (_h) {
 switch (_h.label) {
@@ -14375,7 +14411,7 @@ return [2, { ok: false, dup: true, why: 'الرقم مسجَّل لمنتجٍ آ
 _h.label = 4;
 case 4: return [3, 6];
 case 5:
-_46 = _h.sent();
+_47 = _h.sent();
 return [3, 6];
 case 6: return [2, { ok: true }];
 }
@@ -14689,7 +14725,7 @@ case 21: return [2];
 var _posRegulars = null, _posAcctKey = '';
 function posCustAcct() {
 return __awaiter(this, void 0, void 0, function () {
-var box, ph, k, r, _b, c, bal, lim, over, _47;
+var box, ph, k, r, _b, c, bal, lim, over, _48;
 var _d;
 return __generator(this, function (_f) {
 switch (_f.label) {
@@ -14746,7 +14782,7 @@ box.style.color = over ? '#b91c1c' : '#14532d';
 box.textContent = '⭐ عميل دائم «' + (c.name || '') + '» · عليه ' + (bal == null ? '؟' : bal.toFixed(2) + '$') + (lim != null ? ' · حدّ الدين ' + lim.toFixed(2) + '$' : '') + (over ? ' ⚠️ تجاوز حدّه — راجع الأدمن قبل البيع بالآجل' : '');
 return [3, 9];
 case 8:
-_47 = _f.sent();
+_48 = _f.sent();
 box.style.display = 'none';
 return [3, 9];
 case 9: return [2];
@@ -15612,9 +15648,88 @@ return 'pos-' + crypto.randomUUID();
 catch (_) { }
 return 'pos-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 12);
 }
+function rowUuid() {
+try {
+if (window.crypto && crypto.randomUUID)
+return crypto.randomUUID();
+}
+catch (_) { }
+var b = new Uint8Array(16);
+try {
+crypto.getRandomValues(b);
+}
+catch (_) {
+for (var i = 0; i < 16; i++)
+b[i] = Math.floor(Math.random() * 256);
+}
+b[6] = (b[6] & 15) | 64;
+b[8] = (b[8] & 63) | 128;
+var h = [];
+for (var i = 0; i < 16; i++)
+h.push((b[i] + 256).toString(16).slice(1));
+return h.slice(0, 4).join('') + '-' + h.slice(4, 6).join('') + '-' + h.slice(6, 8).join('') + '-' + h.slice(8, 10).join('') + '-' + h.slice(10).join('');
+}
+function postInvoiceItems(rows, keep) {
+return __awaiter(this, void 0, void 0, function () {
+var r, t, have, q, _49;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+r = null;
+t = 0;
+_b.label = 1;
+case 1:
+if (!(t < 2)) return [3, 14];
+if (!t) return [3, 3];
+return [4, new Promise(function (z) { return setTimeout(z, 700); })];
+case 2:
+_b.sent();
+_b.label = 3;
+case 3: return [4, sbPostAdaptive('/rest/v1/invoice_items', rows, { keep: ['id'].concat(keep) })];
+case 4:
+r = _b.sent();
+if (!(r.error && isDupKeyErr(r.error, 'invoice_items_pkey'))) return [3, 12];
+have = -1;
+_b.label = 5;
+case 5:
+_b.trys.push([5, 9, , 10]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=eq.").concat(encodeURIComponent(rows[0].invoice_id), "&select=id"), { headers: sbHeaders() }, 8000)];
+case 6:
+q = _b.sent();
+if (!q.ok) return [3, 8];
+return [4, q.json()];
+case 7:
+have = (_b.sent()).length;
+_b.label = 8;
+case 8: return [3, 10];
+case 9:
+_49 = _b.sent();
+return [3, 10];
+case 10:
+if (have >= rows.length)
+return [2, { data: rows, error: null, dropped: r.dropped || [] }];
+if (!(have === 0)) return [3, 12];
+rows = rows.map(function (x) { return Object.assign({}, x, { id: rowUuid() }); });
+if (!(t === 1)) return [3, 12];
+return [4, sbPostAdaptive('/rest/v1/invoice_items', rows, { keep: ['id'].concat(keep) })];
+case 11:
+r = _b.sent();
+_b.label = 12;
+case 12:
+if (!r.error)
+return [2, r];
+_b.label = 13;
+case 13:
+t++;
+return [3, 1];
+case 14: return [2, r];
+}
+});
+});
+}
 function findInvoiceByRef(ref) {
 return __awaiter(this, void 0, void 0, function () {
-var r, rows, _48;
+var r, rows, _50;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -15633,7 +15748,7 @@ case 3:
 rows = _b.sent();
 return [2, (Array.isArray(rows) && rows[0]) || null];
 case 4:
-_48 = _b.sent();
+_50 = _b.sent();
 return [2, null];
 case 5: return [2];
 }
@@ -15694,24 +15809,27 @@ return [2];
 __saveAndFinishBusy = true;
 _d.label = 1;
 case 1:
-_d.trys.push([1, , 3, 4]);
+_d.trys.push([1, , 3, 5]);
 return [4, _saveAndFinishInner.apply(this, arguments_2)];
 case 2: return [2, _d.sent()];
 case 3:
 __saveAndFinishBusy = false;
+return [4, posWalEnd()];
+case 4:
+_d.sent();
 return [7];
-case 4: return [2];
+case 5: return [2];
 }
 });
 });
 }
 function _saveAndFinishInner() {
 return __awaiter(this, void 0, void 0, function () {
-var items, _over, _ph, _b, e_73, _cn, _cp, _cr, e_74, items_4, items_4_1, item, _q, _itOffer, _avail, _g, _nc, _sb, _cb, _pre, _rawPP, _ppv, _cenUse, saveBtn, confirmBtn, _vch, _vchDone, _cardPaid, _d, _pf, _credit, realInvNum, _49, _couponClaimed, _invoiceCreated, _claimedCode, _orderClaimedId, _couponAt, _orderAt, _offlinePack, _stagesDone, _progress, _ctSave_1, _rawTotal, _linkedOrderDiscount, _couponDisc, _couponCode, _totalDiscount, grandTotal, itemsCount, now, _effPrice_1, hasBelowWholesale, offerShortageNote, offerCartItems, allComponentIds, compR, compData, compById_1, shortages_1, e_75, hasOfferShortage, _custNotesRaw, _prepaidChannel, _paidExternal, _prepaidNote, _pp, _cp, _px, _w, _ch, _actCommAmt_1, _actNote, _exchNote, _notesParts, _notesWithOfferFlag, _partialPaid, _remaining, _payStatus, _issues, _invPayload, _isTrainingInvoice, _noCommItems_1, _unknownOffers_1, _cw_1, _cl0_1, _itemRows, _orderLinked0, _awaiting, _commRows0, items_5, items_5_1, item, wholesale, eff, margin, _base_1, oc, cl, _ce, _cs, invRes, _ex, _f, _prev, _e, _k, _fresh, _50, _droppedInv, _crit, invoice_1, _un, itemsPayload, itRes, _gone, dr, rows, _e_4, _se_1, _droppedIt, freshIds, freshStock_1, fr, frData, e_76, stockErrors, oversold, _stockMap, _itemRows_1, _itemRows_1_1, r, k, cur, _loop_5, _h, _j, sm, e_77_1, _orderLinked, cRes, ce_2, _mark, _e_5, couponEl, statusEl, _tgItems, _tgTotal, _tgInvNum, _tgBranch, _tgSeller, _tgSaleType, _tgCoupon, _tgDisc, _cap, _v, _snap, _shot_1, _qr_1, _linkedOrderRef_1, _custNameVal, _custPhoneVal, belowItems, belowList, e_78, _toSync, u, _51, _ri, _same, _ctOffline, grandTotal, itemsList, stockUpdates;
+var items, _over, _ph, _b, e_73, _cn, _cp, _cr, e_74, items_4, items_4_1, item, _q, _itOffer, _avail, _g, _nc, _sb, _cb, _pre, _rawPP, _ppv, _cenUse, saveBtn, confirmBtn, _vch, _vchDone, _cardPaid, _d, _pf, _credit, realInvNum, _51, _couponClaimed, _invoiceCreated, _claimedCode, _orderClaimedId, _couponAt, _orderAt, _offlinePack, _stagesDone, _progress, _ctSave_1, _rawTotal, _linkedOrderDiscount, _couponDisc, _couponCode, _totalDiscount, grandTotal, itemsCount, now, _effPrice_1, hasBelowWholesale, offerShortageNote, offerCartItems, allComponentIds, compR, compData, compById_1, shortages_1, e_75, hasOfferShortage, _custNotesRaw, _prepaidChannel, _paidExternal, _prepaidNote, _pp, _cp, _px, _w, _ch, _actCommAmt_1, _actNote, _exchNote, _notesParts, _notesWithOfferFlag, _partialPaid, _remaining, _payStatus, _issues, _invPayload, _isTrainingInvoice, _noCommItems_1, _unknownOffers_1, _cw_1, _cl0_1, _itemRows, _orderLinked0, _awaiting, _commRows0, items_5, items_5_1, item, wholesale, eff, margin, _base_1, oc, cl, _ce, _cs, invRes, _ex, _f, _prev, _e, _k, _fresh, _52, _droppedInv, _crit, invoice_1, _un, itemsPayload, itRes, _gone, dr, rows, _e_4, _se_1, _droppedIt, freshIds, freshStock_1, fr, frData, e_76, stockErrors, oversold, _stockMap, _itemRows_1, _itemRows_1_1, r, k, cur, _loop_5, _h, _j, sm, e_77_1, _orderLinked, cRes, ce_2, _mark, _mk, _loop_6, k, _e_5, couponEl, statusEl, _tgItems, _tgTotal, _tgInvNum, _tgBranch, _tgSeller, _tgSaleType, _tgCoupon, _tgDisc, _cap, _v, _snap, _shot_1, _qr_1, _linkedOrderRef_1, _custNameVal, _custPhoneVal, belowItems, belowList, e_78, _toSync, u, _53, _ri, _same, _ctOffline, grandTotal, itemsList, stockUpdates;
 var e_79, _o, e_80, _s, e_81, _x, e_77, _y;
-var _z, _0, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67;
-return __generator(this, function (_68) {
-switch (_68.label) {
+var _z, _0, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69;
+return __generator(this, function (_70) {
+switch (_70.label) {
 case 0:
 if (isSaved) {
 try {
@@ -15738,16 +15856,16 @@ catch (_) { }
 return [2];
 }
 }
-_68.label = 1;
+_70.label = 1;
 case 1:
-_68.trys.push([1, 4, , 5]);
+_70.trys.push([1, 4, , 5]);
 _ph = (_z = document.getElementById('custPhone')) === null || _z === void 0 ? void 0 : _z.value.trim();
 _b = _ph && typeof checkCustomerBlocked === 'function';
 if (!_b) return [3, 3];
 return [4, checkCustomerBlocked(_ph)];
 case 2:
-_b = (_68.sent());
-_68.label = 3;
+_b = (_70.sent());
+_70.label = 3;
 case 3:
 if (_b) {
 showToast('⛔ هذا العميل في القائمة السوداء — لا يمكن إتمام البيع. تواصل مع الإدارة', 'err');
@@ -15755,25 +15873,25 @@ return [2];
 }
 return [3, 5];
 case 4:
-e_73 = _68.sent();
+e_73 = _70.sent();
 console.warn('[GMT] تعذّر فحص قائمة الحظر — يتابع البيع:', e_73);
 return [3, 5];
 case 5:
-_68.trys.push([5, 8, , 9]);
+_70.trys.push([5, 8, , 9]);
 _cn = document.getElementById('custName'), _cp = document.getElementById('custPhone');
 if (!(window.GMTCust && _cn && _cp && _cn.value.trim() && GMTCust.phone09(_cp.value))) return [3, 7];
 return [4, GMTCust.reconcile({ phone: _cp.value, name: _cn.value, branch_key: (branch === null || branch === void 0 ? void 0 : branch.key) || null, branch_name: (branch === null || branch === void 0 ? void 0 : branch.name) || null }, { source: 'pos' })];
 case 6:
-_cr = _68.sent();
+_cr = _70.sent();
 if (_cr.cancel)
 return [2];
 if (_cr.use.name && _cn.value.trim() !== _cr.use.name)
 _cn.value = _cr.use.name;
 window.__posCustNew = !!_cr.created;
-_68.label = 7;
+_70.label = 7;
 case 7: return [3, 9];
 case 8:
-e_74 = _68.sent();
+e_74 = _70.sent();
 console.warn('[GMT] تعذّر مطابقة سجلّ الزبون — يتابع البيع:', e_74);
 return [3, 9];
 case 9:
@@ -15839,7 +15957,7 @@ showToast('⚠️ الخصم يغطّي الفاتورة كلّها (الإجم�
 return [2];
 }
 if (saleType === 'آجل (شحن)') {
-_rawPP = String((_52 = (_0 = document.getElementById('partialPaymentAmount')) === null || _0 === void 0 ? void 0 : _0.value) !== null && _52 !== void 0 ? _52 : '').trim();
+_rawPP = String((_54 = (_0 = document.getElementById('partialPaymentAmount')) === null || _0 === void 0 ? void 0 : _0.value) !== null && _54 !== void 0 ? _54 : '').trim();
 if (_rawPP !== '') {
 _ppv = Number(_rawPP);
 if (!isFinite(_ppv) || _ppv < 0) {
@@ -15854,15 +15972,15 @@ return [2];
 }
 }
 _cenUse = null;
-if (!(centerOn() && !(((_53 = document.getElementById('custName')) === null || _53 === void 0 ? void 0 : _53.value) || '').startsWith('[تدريب]'))) return [3, 11];
+if (!(centerOn() && !(((_55 = document.getElementById('custName')) === null || _55 === void 0 ? void 0 : _55.value) || '').startsWith('[تدريب]'))) return [3, 11];
 return [4, GMTCenter.check(items)];
 case 10:
-_cenUse = _68.sent();
+_cenUse = _70.sent();
 if (!_cenUse.ok) {
 showToast('⛔ ' + _cenUse.error, 'err');
 return [2];
 }
-_68.label = 11;
+_70.label = 11;
 case 11:
 saveBtn = document.getElementById('btn-save-invoice');
 confirmBtn = document.getElementById('btn-confirm-save');
@@ -15884,8 +16002,8 @@ _d = _cardPaid;
 if (!_d) return [3, 13];
 return [4, GMTVoucher.orderReady(_selectedOrder)];
 case 12:
-_d = !(_68.sent());
-_68.label = 13;
+_d = !(_70.sent());
+_70.label = 13;
 case 13:
 if (_d)
 return [2];
@@ -15902,26 +16020,26 @@ showToast('🎫 القسيمة بدها نت — شيلها أو استنّى ا
 return [2];
 }
 _credit = saleType === 'آجل (شحن)';
-return [4, GMTVoucher.salePlan(computeOrderLinkedTotal().finalTotal, _credit ? (parseFloat(((_54 = document.getElementById('partialPaymentAmount')) === null || _54 === void 0 ? void 0 : _54.value) || '0') || 0) : 0, _credit)];
+return [4, GMTVoucher.salePlan(computeOrderLinkedTotal().finalTotal, _credit ? (parseFloat(((_56 = document.getElementById('partialPaymentAmount')) === null || _56 === void 0 ? void 0 : _56.value) || '0') || 0) : 0, _credit)];
 case 14:
-_vch = _68.sent();
+_vch = _70.sent();
 if (!_vch)
 return [2];
-_68.label = 15;
+_70.label = 15;
 case 15:
 showLoad('جارٍ حفظ الفاتورة...');
 if (!_saleRef)
 _saleRef = mkSaleRef();
 realInvNum = invNum;
-_68.label = 16;
+_70.label = 16;
 case 16:
-_68.trys.push([16, 18, , 19]);
+_70.trys.push([16, 18, , 19]);
 return [4, fetchNextInvNumber()];
 case 17:
-realInvNum = _68.sent();
+realInvNum = _70.sent();
 return [3, 19];
 case 18:
-_49 = _68.sent();
+_51 = _70.sent();
 return [3, 19];
 case 19:
 invNum = realInvNum;
@@ -15929,9 +16047,9 @@ _couponClaimed = false, _invoiceCreated = false, _claimedCode = '', _orderClaime
 _offlinePack = null;
 _stagesDone = false;
 _progress = { invoiceId: null, itemsDone: false, stock: {}, commDone: false, couponDone: false };
-_68.label = 20;
+_70.label = 20;
 case 20:
-_68.trys.push([20, 100, 114, 115]);
+_70.trys.push([20, 101, 115, 116]);
 _ctSave_1 = computeOrderLinkedTotal();
 _rawTotal = _ctSave_1.rawTotal;
 _linkedOrderDiscount = _ctSave_1.orderDiscount;
@@ -15951,16 +16069,16 @@ offerCartItems = items.filter(function (i) { return i.prod._is_offer; });
 if (!offerCartItems.length) return [3, 26];
 allComponentIds = __spreadArray([], __read(new Set(offerCartItems.flatMap(function (i) { return (i.prod._offer_items || []).map(function (oi) { return oi.id; }); }))), false);
 if (!allComponentIds.length) return [3, 26];
-_68.label = 21;
+_70.label = 21;
 case 21:
-_68.trys.push([21, 25, , 26]);
+_70.trys.push([21, 25, , 26]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(allComponentIds.join(','), ")&select=id,name,").concat(branch.key), { headers: sbHeaders() }, 8000)];
 case 22:
-compR = _68.sent();
+compR = _70.sent();
 if (!compR.ok) return [3, 24];
 return [4, compR.json()];
 case 23:
-compData = _68.sent();
+compData = _70.sent();
 compById_1 = {};
 compData.forEach(function (c) { return compById_1[c.id] = c; });
 shortages_1 = [];
@@ -15977,19 +16095,19 @@ if (shortages_1.length) {
 offerShortageNote = '⚠️ نقص بمكونات عرض: ' + shortages_1.join('، ');
 showToast('⚠️ نقص بمكونات أحد العروض — الفاتورة رح تتوسم لمراجعة الإدارة', 'inf');
 }
-_68.label = 24;
+_70.label = 24;
 case 24: return [3, 26];
 case 25:
-e_75 = _68.sent();
+e_75 = _70.sent();
 return [3, 26];
 case 26:
 hasOfferShortage = !!offerShortageNote;
-_custNotesRaw = ((_55 = document.getElementById('custNotes')) === null || _55 === void 0 ? void 0 : _55.value.trim()) || '';
+_custNotesRaw = ((_57 = document.getElementById('custNotes')) === null || _57 === void 0 ? void 0 : _57.value.trim()) || '';
 _prepaidChannel = null, _paidExternal = 0;
 _prepaidNote = null;
 try {
 _pp = saleType === 'آجل (شحن)'
-? (parseFloat(((_56 = document.getElementById('partialPaymentAmount')) === null || _56 === void 0 ? void 0 : _56.value) || '0') || 0) : 0;
+? (parseFloat(((_58 = document.getElementById('partialPaymentAmount')) === null || _58 === void 0 ? void 0 : _58.value) || '0') || 0) : 0;
 _cp = Math.round(Math.min(_cardPaid, grandTotal) * 100) / 100, _px = Math.max(0, Math.round((_pp - _cp) * 100) / 100);
 if (_cp > 0) {
 _prepaidNote = GMTVoucher.orderNote(_selectedOrder, _cp);
@@ -16008,14 +16126,14 @@ _paidExternal = Math.round((_paidExternal + _px) * 100) / 100;
 }
 catch (_) { }
 _actCommAmt_1 = (currentUser && currentUser.acting_admin && _actingComm && !isHeadquarters() && !((_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new'))
-? round2(Math.max(0, parseFloat(((_57 = document.getElementById('actingCommAmt')) === null || _57 === void 0 ? void 0 : _57.value) || '0') || 0)) : 0;
+? round2(Math.max(0, parseFloat(((_59 = document.getElementById('actingCommAmt')) === null || _59 === void 0 ? void 0 : _59.value) || '0') || 0)) : 0;
 _actNote = (currentUser && currentUser.acting_admin) ? ('أنشأها الأدمن ' + (currentUser.acting_admin_name || '') + ' نيابةً عن نقطة «' + (branch ? branch.name : '') + '»' +
 (_actCommAmt_1 > 0 ? ' · بعمولة $' + _actCommAmt_1.toFixed(2) + ' حدّدها الأدمن' : '')) : null;
 _exchNote = (window.GMTExchange && GMTExchange.active()) ? GMTExchange.note(grandTotal) : '';
 _notesParts = [_custNotesRaw, _prepaidNote, offerShortageNote, _actNote, _exchNote, _vch ? GMTVoucher.saleNote(_vch.code, _vch.amount) : ''].filter(Boolean);
 _notesWithOfferFlag = _notesParts.length ? _notesParts.join(' | ') : null;
 _partialPaid = saleType === 'آجل (شحن)'
-? round2(Math.min(Math.max(0, parseFloat(((_58 = document.getElementById('partialPaymentAmount')) === null || _58 === void 0 ? void 0 : _58.value) || '0') || 0), grandTotal))
+? round2(Math.min(Math.max(0, parseFloat(((_60 = document.getElementById('partialPaymentAmount')) === null || _60 === void 0 ? void 0 : _60.value) || '0') || 0), grandTotal))
 : grandTotal;
 if (saleType === 'آجل (شحن)' && window.GMTExchange && GMTExchange.credit() > 0)
 _partialPaid = round2(Math.min(grandTotal, Math.max(_partialPaid, GMTExchange.credit())));
@@ -16038,8 +16156,8 @@ branch_key: branch.key,
 branch_name: branch.name,
 total: grandTotal,
 items_count: itemsCount,
-customer_name: ((_59 = document.getElementById('custName')) === null || _59 === void 0 ? void 0 : _59.value.trim()) || null,
-customer_phone: ((_60 = document.getElementById('custPhone')) === null || _60 === void 0 ? void 0 : _60.value.trim()) || null,
+customer_name: ((_61 = document.getElementById('custName')) === null || _61 === void 0 ? void 0 : _61.value.trim()) || null,
+customer_phone: ((_62 = document.getElementById('custPhone')) === null || _62 === void 0 ? void 0 : _62.value.trim()) || null,
 notes: _notesWithOfferFlag,
 review_status: (hasBelowWholesale || hasOfferShortage) ? 'pending' : null,
 sale_type: saleType,
@@ -16063,7 +16181,7 @@ if (_extColsMissing) {
 delete _invPayload.prepaid_channel;
 delete _invPayload.paid_external;
 }
-_isTrainingInvoice = (((_61 = document.getElementById('custName')) === null || _61 === void 0 ? void 0 : _61.value) || '').startsWith('[تدريب]');
+_isTrainingInvoice = (((_63 = document.getElementById('custName')) === null || _63 === void 0 ? void 0 : _63.value) || '').startsWith('[تدريب]');
 _noCommItems_1 = _isTrainingInvoice || isHeadquarters() || !!(_orderMode === 'existing' && _selectedOrder) || _orderMode === 'new';
 _unknownOffers_1 = [];
 _cw_1 = centerOn() ? GMTCenter.base(items) : null;
@@ -16071,7 +16189,7 @@ _cl0_1 = commissionLines(items.map(function (i, k) { return ({ p: _effPrice_1(i)
 _itemRows = items.flatMap(function (i) {
 var comps = offerComponents(i);
 if (comps) {
-return comps.map(function (c) { return (__assign({ product_id: c.prod.id, product_name: c.prod.name + ' (ضمن «' + i.prod.name + '»)', branch_key: branch.key, qty: c.qty, unit_price: c.unit, actual_price: c.unit, sale_price: c.unit, wholesale_price: Number(c.prod.wholesale_price) || 0, purchase_price: Number(c.prod.cost_price) || 0, cost_price: Number(c.prod.cost_price) || 0, commission: 0, total: c.line, bundle_of: String(i.prod.name) }, (c.serials.length ? { serials: c.serials.map(function (x) { return (__assign({ code: x.code, kind: x.kind }, (x.rc ? { rc: x.rc } : {}))); }) } : {}))); });
+return comps.map(function (c) { return (__assign({ id: rowUuid(), product_id: c.prod.id, product_name: c.prod.name + ' (ضمن «' + i.prod.name + '»)', branch_key: branch.key, qty: c.qty, unit_price: c.unit, actual_price: c.unit, sale_price: c.unit, wholesale_price: Number(c.prod.wholesale_price) || 0, purchase_price: Number(c.prod.cost_price) || 0, cost_price: Number(c.prod.cost_price) || 0, commission: 0, total: c.line, bundle_of: String(i.prod.name) }, (c.serials.length ? { serials: c.serials.map(function (x) { return (__assign({ code: x.code, kind: x.kind }, (x.rc ? { rc: x.rc } : {}))); }) } : {}))); });
 }
 if (i.prod._is_offer)
 _unknownOffers_1.push(i.prod.name);
@@ -16079,7 +16197,7 @@ return [(function () {
 var ws = _cw_1 ? _cw_1[items.indexOf(i)] : Number(i.prod.wholesale_price) || 0;
 var nc = Number(i.prod.net_cost) || 0;
 var commUnit = (ws > 0 && !_noCommItems_1 && !(currentUser && currentUser.acting_admin)) ? _cl0_1[items.indexOf(i)] / (Number(i.qty) || 1) : 0;
-return __assign({ product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, qty: i.qty, unit_price: i.price, actual_price: i.price, sale_price: i.price, wholesale_price: ws, purchase_price: Number(i.prod.cost_price) || null, cost_price: Number(i.prod.cost_price) || null, commission: parseFloat(commUnit.toFixed(4)), total: round2(i.price * i.qty) }, ((i.serials && i.serials.length) ? { serials: i.serials.map(function (x) { return (__assign({ code: x.code, kind: x.kind }, (x.rc ? { rc: x.rc } : {}))); }) } : {}));
+return __assign({ id: rowUuid(), product_id: i.prod.id, product_name: i.prod.name, branch_key: branch.key, qty: i.qty, unit_price: i.price, actual_price: i.price, sale_price: i.price, wholesale_price: ws, purchase_price: Number(i.prod.cost_price) || null, cost_price: Number(i.prod.cost_price) || null, commission: parseFloat(commUnit.toFixed(4)), total: round2(i.price * i.qty) }, ((i.serials && i.serials.length) ? { serials: i.serials.map(function (x) { return (__assign({ code: x.code, kind: x.kind }, (x.rc ? { rc: x.rc } : {}))); }) } : {}));
 })()];
 });
 _orderLinked0 = !!(_orderMode === 'existing' && _selectedOrder) || !!(_orderMode === 'new');
@@ -16145,14 +16263,14 @@ if (!(saleType === 'آجل (شحن)' && _orderMode === 'existing' && _selectedOr
 if (!_relList().length) return [3, 28];
 return [4, posReleaseRun()];
 case 27:
-_68.sent();
-_68.label = 28;
+_70.sent();
+_70.label = 28;
 case 28:
 _orderClaimedId = _selectedOrder.id;
 _orderAt = _srvIso();
 return [4, claimOrder(_orderClaimedId, _orderAt)];
 case 29:
-oc = _68.sent();
+oc = _70.sent();
 if (oc === 'taken') {
 _orderClaimedId = null;
 hideLoad();
@@ -16161,26 +16279,26 @@ return [2];
 }
 if (oc !== 'ok')
 throw new Error('تعذّر قفل الأوردر: ' + oc);
-_68.label = 30;
+_70.label = 30;
 case 30:
 if (!(_couponCode && _activeCoupon && _couponDisc > 0 && !_linkedOrderDiscount)) return [3, 37];
 if (!_relList().length) return [3, 32];
 return [4, posReleaseRun()];
 case 31:
-_68.sent();
-_68.label = 32;
+_70.sent();
+_70.label = 32;
 case 32:
 _claimedCode = _couponCode;
 _couponAt = _srvIso();
 return [4, claimCoupon(_couponCode, _couponAt)];
 case 33:
-cl = _68.sent();
+cl = _70.sent();
 if (!(cl === 'used')) return [3, 36];
 if (!(_orderClaimedId != null)) return [3, 35];
 return [4, posRelease('order', _orderClaimedId, _orderAt)];
 case 34:
-_68.sent();
-_68.label = 35;
+_70.sent();
+_70.label = 35;
 case 35:
 _activeCoupon = null;
 _ce = document.getElementById('couponCode');
@@ -16199,51 +16317,54 @@ if (cl !== 'ok')
 throw new Error('تعذّر حجز الكوبون: ' + cl);
 _couponClaimed = true;
 _progress.couponDone = true;
-_68.label = 37;
+_70.label = 37;
 case 37:
 if (!_vch) return [3, 43];
 return [4, GMTVoucher.saleSpend(_vch, _saleRef, (currentUser === null || currentUser === void 0 ? void 0 : currentUser.display_name) || '')];
 case 38:
-_vchDone = _68.sent();
+_vchDone = _70.sent();
 if (!!_vchDone.ok) return [3, 43];
 if (!_couponClaimed) return [3, 40];
 return [4, posRelease('coupon', _claimedCode, _couponAt)];
 case 39:
-_68.sent();
-_68.label = 40;
+_70.sent();
+_70.label = 40;
 case 40:
 if (!(_orderClaimedId != null)) return [3, 42];
 return [4, posRelease('order', _orderClaimedId, _orderAt)];
 case 41:
-_68.sent();
-_68.label = 42;
+_70.sent();
+_70.label = 42;
 case 42:
 hideLoad();
 showToast('🎫 ' + _vchDone.msg + ' — ما انحفظت الفاتورة', 'err');
 GMTVoucher.saleClear();
 return [2];
-case 43: return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
+case 43: return [4, posWalStart(_saleRef, _offlinePack, Object.assign({}, _progress, { couponAt: _couponAt || null, orderId: _orderClaimedId, orderAt: _orderAt || null, vch: _vchDone && _vch ? _vch.code + ' · ' + _vch.amount + '$' : null }))];
 case 44:
-invRes = _68.sent();
-if (!(invRes.error && /timeout|failed to fetch|networkerror|network|abort|load failed/i.test(String(invRes.error)))) return [3, 48];
-return [4, findInvoiceByRef(_saleRef)];
+_70.sent();
+return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
 case 45:
-_f = (_68.sent());
-if (_f) return [3, 47];
-return [4, findInvoiceByNumber(realInvNum, grandTotal, itemsCount)];
+invRes = _70.sent();
+if (!(invRes.error && /timeout|failed to fetch|networkerror|network|abort|load failed/i.test(String(invRes.error)))) return [3, 49];
+return [4, findInvoiceByRef(_saleRef)];
 case 46:
-_f = (_68.sent());
-_68.label = 47;
+_f = (_70.sent());
+if (_f) return [3, 48];
+return [4, findInvoiceByNumber(realInvNum, grandTotal, itemsCount)];
 case 47:
+_f = (_70.sent());
+_70.label = 48;
+case 48:
 _ex = _f;
 if (_ex)
 invRes = { data: [_ex], error: null, dropped: [] };
-_68.label = 48;
-case 48:
-if (!(invRes.error && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 50];
-return [4, findInvoiceByRef(_saleRef)];
+_70.label = 49;
 case 49:
-_prev = _68.sent();
+if (!(invRes.error && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 51];
+return [4, findInvoiceByRef(_saleRef)];
+case 50:
+_prev = _70.sent();
 if (!_prev)
 throw new Error('فشل حفظ الفاتورة: ' + invRes.error);
 _progress.invoiceId = _prev.id;
@@ -16251,38 +16372,38 @@ _invoiceCreated = true;
 _e = new Error('RESUME_PREV_INVOICE');
 _e.resumeInvoice = _prev;
 throw _e;
-case 50:
-_k = 0;
-_68.label = 51;
 case 51:
-if (!(_k < 3 && invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 58];
-_fresh = null;
-_68.label = 52;
+_k = 0;
+_70.label = 52;
 case 52:
-_68.trys.push([52, 54, , 55]);
-return [4, fetchNextInvNumber()];
+if (!(_k < 3 && invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 59];
+_fresh = null;
+_70.label = 53;
 case 53:
-_fresh = _68.sent();
-return [3, 55];
+_70.trys.push([53, 55, , 56]);
+return [4, fetchNextInvNumber()];
 case 54:
-_50 = _68.sent();
-return [3, 55];
+_fresh = _70.sent();
+return [3, 56];
 case 55:
+_52 = _70.sent();
+return [3, 56];
+case 56:
 if (!_fresh || _fresh === _invPayload.inv_number)
-return [3, 58];
+return [3, 59];
 realInvNum = _fresh;
 invNum = _fresh;
 _invPayload.inv_number = _fresh;
 if (_offlinePack && _offlinePack.invoiceData)
 _offlinePack.invoiceData.inv_number = _fresh;
 return [4, sbPostAdaptive('/rest/v1/invoices', _invPayload, { keep: ['inv_number', 'branch_key', 'total'] })];
-case 56:
-invRes = _68.sent();
-_68.label = 57;
 case 57:
-_k++;
-return [3, 51];
+invRes = _70.sent();
+_70.label = 58;
 case 58:
+_k++;
+return [3, 52];
+case 59:
 if (invRes.error && isDupKeyErr(invRes.error, 'inv_number'))
 throw new Error('رقم الفاتورة مستعمل من جهازٍ آخر — اضغط «حفظ» مرّةً أخرى');
 if (invRes.error)
@@ -16299,46 +16420,37 @@ throw new Error('فشل استرجاع معرّف الفاتورة من قاعد
 }
 _invoiceCreated = true;
 return [4, ensureUniqueInvNumber(invoice_1)];
-case 59:
-_un = _68.sent();
+case 60:
+_un = _70.sent();
 if (_un && _un !== realInvNum) {
 realInvNum = _un;
 invNum = _un;
 }
 itemsPayload = _itemRows.map(function (r) { return (__assign({ invoice_id: invoice_1.id }, r)); });
 _progress.invoiceId = invoice_1.id;
-return [4, sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
-case 60:
-itRes = _68.sent();
-if (!itRes.error) return [3, 63];
-return [4, new Promise(function (r) { return setTimeout(r, 700); })];
+return [4, postInvoiceItems(itemsPayload, ['invoice_id', 'product_id', 'qty', 'unit_price'])];
 case 61:
-_68.sent();
-return [4, sbPostAdaptive('/rest/v1/invoice_items', itemsPayload, { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
-case 62:
-itRes = _68.sent();
-_68.label = 63;
-case 63:
-if (!itRes.error) return [3, 70];
+itRes = _70.sent();
+if (!itRes.error) return [3, 68];
 _gone = false;
-_68.label = 64;
-case 64:
-_68.trys.push([64, 68, , 69]);
+_70.label = 62;
+case 62:
+_70.trys.push([62, 66, , 67]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(invoice_1.id)), { method: 'DELETE', headers: __assign(__assign({}, sbHeaders()), { Prefer: 'return=representation' }) }, 8000)];
-case 65:
-dr = _68.sent();
-if (!dr.ok) return [3, 67];
+case 63:
+dr = _70.sent();
+if (!dr.ok) return [3, 65];
 return [4, dr.json().catch(function () { return []; })];
-case 66:
-rows = _68.sent();
+case 64:
+rows = _70.sent();
 _gone = Array.isArray(rows) && rows.length > 0;
-_68.label = 67;
-case 67: return [3, 69];
-case 68:
-_e_4 = _68.sent();
+_70.label = 65;
+case 65: return [3, 67];
+case 66:
+_e_4 = _70.sent();
 window.gmtSwallow && gmtSwallow('تراجع: حذف فاتورة فشل حفظ بنودها', _e_4, true);
-return [3, 69];
-case 69:
+return [3, 67];
+case 67:
 try {
 if (window.GMTWarden && GMTWarden.flag)
 GMTWarden.flag({ kind: 'financial', severity: 'critical', feature: 'POS-SAVE', rule: 'OWN-ITEMS-WITH-INVOICE',
@@ -16352,42 +16464,42 @@ _progress.itemsDone = false;
 throw new Error('تعذّر حفظ بنود الفاتورة (' + itRes.error + ') — أُلغيت الفاتورة ولم يُخصم شيء من المخزون. أعد المحاولة');
 }
 throw new Error('⛔ الفاتورة ' + realInvNum + ' حُفظت بلا بنود وتعذّر إلغاؤها — أبلغ الإدارة فوراً ولا تُسلّم البضاعة قبل المراجعة');
-case 70:
+case 68:
 _progress.itemsDone = true;
-_68.label = 71;
+_70.label = 69;
+case 69:
+_70.trys.push([69, 71, , 72]);
+return [4, posSerialRegister(posSerialExpand(items), { invoice_id: invoice_1.id, inv_number: realInvNum, customer_name: (((_64 = document.getElementById('custName')) === null || _64 === void 0 ? void 0 : _64.value) || '').trim(), customer_phone: (((_65 = document.getElementById('custPhone')) === null || _65 === void 0 ? void 0 : _65.value) || '').trim() })];
+case 70:
+_70.sent();
+return [3, 72];
 case 71:
-_68.trys.push([71, 73, , 74]);
-return [4, posSerialRegister(posSerialExpand(items), { invoice_id: invoice_1.id, inv_number: realInvNum, customer_name: (((_62 = document.getElementById('custName')) === null || _62 === void 0 ? void 0 : _62.value) || '').trim(), customer_phone: (((_63 = document.getElementById('custPhone')) === null || _63 === void 0 ? void 0 : _63.value) || '').trim() })];
-case 72:
-_68.sent();
-return [3, 74];
-case 73:
-_se_1 = _68.sent();
+_se_1 = _70.sent();
 _issues.push('تعذّر تسجيل أرقام القطع في سجلّ الأجهزة: ' + (_se_1.message || _se_1));
-return [3, 74];
-case 74:
+return [3, 72];
+case 72:
 _droppedIt = (itRes.dropped || []);
 if (_droppedIt.length)
 console.warn('[GMT] أعمدة ناقصة في invoice_items أُسقطت:', _droppedIt.join('، '));
 freshIds = __spreadArray([], __read(new Set(_itemRows.map(function (r) { return r.product_id; }).filter(function (x) { return x && !/^OFFER_/.test(String(x)); }))), false).join(',');
 freshStock_1 = {};
-_68.label = 75;
-case 75:
-_68.trys.push([75, 79, , 80]);
+_70.label = 73;
+case 73:
+_70.trys.push([73, 77, , 78]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=in.(").concat(freshIds, ")&select=id,").concat(branch.key), { headers: sbHeaders() }, 8000)];
-case 76:
-fr = _68.sent();
-if (!fr.ok) return [3, 78];
+case 74:
+fr = _70.sent();
+if (!fr.ok) return [3, 76];
 return [4, fr.json()];
-case 77:
-frData = _68.sent();
+case 75:
+frData = _70.sent();
 frData.forEach(function (row) { freshStock_1[row.id] = Number(row[branch.key]) || 0; });
-_68.label = 78;
-case 78: return [3, 80];
-case 79:
-e_76 = _68.sent();
-return [3, 80];
-case 80:
+_70.label = 76;
+case 76: return [3, 78];
+case 77:
+e_76 = _70.sent();
+return [3, 78];
+case 78:
 stockErrors = [], oversold = [];
 if (_isTrainingInvoice)
 console.log('[GMT Training] تخطي خصم المخزون — فاتورة تدريبية');
@@ -16412,17 +16524,17 @@ finally { if (e_81) throw e_81.error; }
 }
 if (_unknownOffers_1.length)
 _issues.push('عرضٌ بلا مكوّنات معروفة لم يُخصم مخزونه: ' + _unknownOffers_1.join('، ') + ' — صحّح المخزون يدوياً');
-if (!!_isTrainingInvoice) return [3, 88];
+if (!!_isTrainingInvoice) return [3, 86];
 _loop_5 = function (sm) {
 var pr, currentQty, res, newQty, idx;
-return __generator(this, function (_69) {
-switch (_69.label) {
+return __generator(this, function (_71) {
+switch (_71.label) {
 case 0:
 pr = allProducts.find(function (x) { return String(x.id) === String(sm.id); }) || {};
 currentQty = freshStock_1[sm.id] !== undefined ? freshStock_1[sm.id] : (Number(pr[branch.key]) || 0);
 return [4, adjustBranchStockAtomic(sm.id, branch.key, sm.qty, 'dec', currentQty, { src: 'sale', ref: invoice_1 && invoice_1.id })];
 case 1:
-res = _69.sent();
+res = _71.sent();
 if (!res.ok) {
 stockErrors.push(sm.name + (res.error ? ' (' + String(res.error).slice(0, 60) + ')' : ''));
 return [2, "continue"];
@@ -16440,33 +16552,33 @@ return [2];
 }
 });
 };
-_68.label = 81;
-case 81:
-_68.trys.push([81, 86, 87, 88]);
+_70.label = 79;
+case 79:
+_70.trys.push([79, 84, 85, 86]);
 _h = __values(_stockMap.values()), _j = _h.next();
-_68.label = 82;
-case 82:
-if (!!_j.done) return [3, 85];
+_70.label = 80;
+case 80:
+if (!!_j.done) return [3, 83];
 sm = _j.value;
 return [5, _loop_5(sm)];
-case 83:
-_68.sent();
-_68.label = 84;
-case 84:
+case 81:
+_70.sent();
+_70.label = 82;
+case 82:
 _j = _h.next();
-return [3, 82];
-case 85: return [3, 88];
-case 86:
-e_77_1 = _68.sent();
+return [3, 80];
+case 83: return [3, 86];
+case 84:
+e_77_1 = _70.sent();
 e_77 = { error: e_77_1 };
-return [3, 88];
-case 87:
+return [3, 86];
+case 85:
 try {
 if (_j && !_j.done && (_y = _h.return)) _y.call(_h);
 }
 finally { if (e_77) throw e_77.error; }
 return [7];
-case 88:
+case 86:
 if (stockErrors.length)
 _issues.push('تعذّر خصم المخزون لـ: ' + stockErrors.join('، ') + ' — صحّح الكمية يدوياً');
 if (oversold.length)
@@ -16475,44 +16587,81 @@ _orderLinked = _orderLinked0 || !!(invoice_1 && (invoice_1.order_id || invoice_1
 if (_orderLinked) {
 console.info('[عمولة] لا عمولة: الفاتورة مرتبطة بأوردر (قرار المالك ت٩).');
 }
-if (!(!_orderLinked && _commRows0.length)) return [3, 93];
-_68.label = 89;
-case 89:
-_68.trys.push([89, 91, , 92]);
+if (!(!_orderLinked && _commRows0.length)) return [3, 91];
+_70.label = 87;
+case 87:
+_70.trys.push([87, 89, , 90]);
 return [4, postCommOnce(_commRows0.map(function (r, i) { return (__assign(__assign({ invoice_id: invoice_1.id }, r), { origin_key: (r.created_by === 'admin' ? 'sale_admin:' + invoice_1.id : 'sale:' + invoice_1.id + ':' + i) })); }), _awaiting ? ['awaiting_collection', 'invoice_id', 'amount'] : ['invoice_id', 'amount'])];
-case 90:
-cRes = _68.sent();
+case 88:
+cRes = _70.sent();
 if (!cRes.ok)
 _issues.push('تعذّر تسجيل عمولة هذه الفاتورة (' + String(cRes.error).slice(0, 80) + ') — أضفها من «أدمن نقاط البيع ← الفواتير»');
 else
 _progress.commDone = true;
-return [3, 92];
-case 91:
-ce_2 = _68.sent();
+return [3, 90];
+case 89:
+ce_2 = _70.sent();
 _issues.push('تعذّر تسجيل عمولة هذه الفاتورة: ' + ((ce_2 && ce_2.message) || ce_2));
-return [3, 92];
-case 92: return [3, 94];
-case 93:
+return [3, 90];
+case 90: return [3, 92];
+case 91:
 _progress.commDone = true;
-_68.label = 94;
-case 94:
+_70.label = 92;
+case 92:
 window.__saleSnap = { invNum: realInvNum, rawTotal: _rawTotal, discount: _totalDiscount, finalTotal: grandTotal,
 partialPaid: _partialPaid, remaining: _remaining, saleType: saleType, sig: _cartSig() };
-if (!_issues.length) return [3, 99];
-_68.label = 95;
-case 95:
-_68.trys.push([95, 97, , 98]);
+if (!_issues.length) return [3, 100];
+_70.label = 93;
+case 93:
+_70.trys.push([93, 98, , 99]);
 _mark = '⚠️ ' + _issues.join(' | ');
+_mk = false;
+_loop_6 = function (k) {
+var _e_6;
+return __generator(this, function (_72) {
+switch (_72.label) {
+case 0:
+if (!k) return [3, 2];
+return [4, new Promise(function (z) { return setTimeout(z, 900 * k); })];
+case 1:
+_72.sent();
+_72.label = 2;
+case 2:
+_72.trys.push([2, 4, , 5]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(invoice_1.id)), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
 body: JSON.stringify({ review_status: 'pending', notes: [_notesWithOfferFlag, _mark].filter(Boolean).join(' | ').slice(0, 1500) }) }, 8000)];
+case 3:
+_mk = (_72.sent()).ok;
+return [3, 5];
+case 4:
+_e_6 = _72.sent();
+if (k === 2)
+throw _e_6;
+return [3, 5];
+case 5: return [2];
+}
+});
+};
+k = 0;
+_70.label = 94;
+case 94:
+if (!(k < 3 && !_mk)) return [3, 97];
+return [5, _loop_6(k)];
+case 95:
+_70.sent();
+_70.label = 96;
 case 96:
-_68.sent();
-return [3, 98];
+k++;
+return [3, 94];
 case 97:
-_e_5 = _68.sent();
-window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_5);
-return [3, 98];
+if (!_mk)
+throw new Error('الوسم ما انكتب');
+return [3, 99];
 case 98:
+_e_5 = _70.sent();
+window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_5);
+return [3, 99];
+case 99:
 try {
 if (window.GMTWarden && GMTWarden.flag)
 GMTWarden.flag({ kind: 'financial', severity: 'critical', feature: 'POS-SAVE', rule: 'OWN-SAVE-COMPLETE',
@@ -16527,8 +16676,8 @@ try {
 GMTAsk.alert('الفاتورة #' + realInvNum + ' حُفظت وبها ما يحتاج مراجعة:\n\n• ' + _issues.join('\n• ') + '\n\nوُسمت «قيد المراجعة» وستظهر للإدارة.', { title: 'تنبيه بعد الحفظ' });
 }
 catch (_) { }
-_68.label = 99;
-case 99:
+_70.label = 100;
+case 100:
 if (_cenUse)
 GMTCenter.sold(_cenUse);
 _stagesDone = true;
@@ -16609,8 +16758,8 @@ showToast('⚠️ تم حفظ الفاتورة، لكن فشل إنشاء أور
 setOrderMode(null);
 clearSelectedOrder();
 }
-_custNameVal = (_64 = document.getElementById('custName')) === null || _64 === void 0 ? void 0 : _64.value.trim();
-_custPhoneVal = (_65 = document.getElementById('custPhone')) === null || _65 === void 0 ? void 0 : _65.value.trim();
+_custNameVal = (_66 = document.getElementById('custName')) === null || _66 === void 0 ? void 0 : _66.value.trim();
+_custPhoneVal = (_67 = document.getElementById('custPhone')) === null || _67 === void 0 ? void 0 : _67.value.trim();
 if (_custNameVal && _custPhoneVal) {
 saveCustomerAuto(_custNameVal, _custPhoneVal, invoice_1.id).catch(function () { });
 }
@@ -16648,38 +16797,38 @@ GMTSound.play('cash');
 }
 catch (_) { }
 goTo('v-success');
-return [3, 115];
-case 100:
-e_78 = _68.sent();
+return [3, 116];
+case 101:
+e_78 = _70.sent();
 hideLoad();
 _toSync = !!_offlinePack && (!navigator.onLine || /fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_78.message)));
-if (!(_couponAt && !_invoiceCreated && !(_toSync && _couponClaimed))) return [3, 102];
+if (!(_couponAt && !_invoiceCreated && !(_toSync && _couponClaimed))) return [3, 103];
 return [4, posRelease('coupon', _claimedCode, _couponAt)];
-case 101:
-_68.sent();
-_68.label = 102;
 case 102:
-if (!(_orderClaimedId != null && !_invoiceCreated && !_toSync)) return [3, 104];
-return [4, posRelease('order', _orderClaimedId, _orderAt)];
+_70.sent();
+_70.label = 103;
 case 103:
-_68.sent();
-_68.label = 104;
+if (!(_orderClaimedId != null && !_invoiceCreated && !_toSync)) return [3, 105];
+return [4, posRelease('order', _orderClaimedId, _orderAt)];
 case 104:
-if (!(_vchDone && _vchDone.ok && (e_78.resumeInvoice || (!_invoiceCreated && navigator.onLine && !/fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_78.message)))))) return [3, 108];
-_68.label = 105;
+_70.sent();
+_70.label = 105;
 case 105:
-_68.trys.push([105, 107, , 108]);
-return [4, _vchDone.undo()];
+if (!(_vchDone && _vchDone.ok && (e_78.resumeInvoice || (!_invoiceCreated && navigator.onLine && !/fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_78.message)))))) return [3, 109];
+_70.label = 106;
 case 106:
-u = _68.sent();
+_70.trys.push([106, 108, , 109]);
+return [4, _vchDone.undo()];
+case 107:
+u = _70.sent();
 if (!u || !u.ok)
 throw 0;
-return [3, 108];
-case 107:
-_51 = _68.sent();
-showToast('⚠️ رصيد القسيمة انخصم وما رجع — خبّر الإدارة (' + _vch.code + ' · ' + _vch.amount + '$)', 'err');
-return [3, 108];
+return [3, 109];
 case 108:
+_53 = _70.sent();
+showToast('⚠️ رصيد القسيمة انخصم وما رجع — خبّر الإدارة (' + _vch.code + ' · ' + _vch.amount + '$)', 'err');
+return [3, 109];
+case 109:
 if (_stagesDone) {
 isSaved = true;
 try {
@@ -16698,7 +16847,7 @@ goTo('v-success');
 catch (_) { }
 return [2];
 }
-if (!(_invoiceCreated && _offlinePack && _progress.invoiceId)) return [3, 110];
+if (!(_invoiceCreated && _offlinePack && _progress.invoiceId)) return [3, 111];
 _ri = e_78 && e_78.resumeInvoice;
 if (_ri) {
 _same = Math.abs(Number(_ri.total) - Number(_offlinePack.invoiceData.total)) < 0.005 && Number(_ri.items_count) === Number(_offlinePack.invoiceData.items_count);
@@ -16722,8 +16871,8 @@ invoiceData: _offlinePack.invoiceData, items: _offlinePack.items, commissions: _
 couponCode: _offlinePack.couponCode, isTraining: _offlinePack.isTraining, orderLinked: _offlinePack.orderLinked,
 progress: _progress, stockUpdates: [],
 })];
-case 109:
-_68.sent();
+case 110:
+_70.sent();
 gmtSnapshotLastInvoice();
 isSaved = true;
 try {
@@ -16741,8 +16890,8 @@ catch (_) { }
 goTo('v-success');
 updateOfflineBadge();
 return [2];
-case 110:
-if (!(!navigator.onLine || /fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_78.message)))) return [3, 112];
+case 111:
+if (!(!navigator.onLine || /fetch|network|Failed|timeout|abort|Load failed/i.test(String(e_78.message)))) return [3, 113];
 _ctOffline = computeOrderLinkedTotal();
 grandTotal = _ctOffline.finalTotal;
 itemsList = Object.values(cart);
@@ -16767,8 +16916,8 @@ branch_key: branch.key,
 branch_name: branch.name,
 total: grandTotal,
 items_count: itemsList.reduce(function (s, i) { return s + i.qty; }, 0),
-customer_name: ((_66 = document.getElementById('custName')) === null || _66 === void 0 ? void 0 : _66.value.trim()) || null,
-customer_phone: ((_67 = document.getElementById('custPhone')) === null || _67 === void 0 ? void 0 : _67.value.trim()) || null,
+customer_name: ((_68 = document.getElementById('custName')) === null || _68 === void 0 ? void 0 : _68.value.trim()) || null,
+customer_phone: ((_69 = document.getElementById('custPhone')) === null || _69 === void 0 ? void 0 : _69.value.trim()) || null,
 },
 items: itemsList.map(function (i) { return ({
 product_id: i.prod.id,
@@ -16780,8 +16929,8 @@ total: i.price * i.qty,
 }); }),
 stockUpdates: stockUpdates,
 })];
-case 111:
-_68.sent();
+case 112:
+_70.sent();
 gmtSnapshotLastInvoice();
 isSaved = true;
 renderProds();
@@ -16794,12 +16943,12 @@ GMTSound.play('cash');
 catch (_) { }
 goTo('v-success');
 updateOfflineBadge();
-return [3, 113];
-case 112:
+return [3, 114];
+case 113:
 showToast('خطأ: ' + (window.GMTApiErr ? GMTApiErr.say(e_78) : e_78.message), 'err');
-_68.label = 113;
-case 113: return [3, 115];
-case 114:
+_70.label = 114;
+case 114: return [3, 116];
+case 115:
 if (saveBtn) {
 saveBtn.disabled = false;
 saveBtn.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> حفظ الفاتورة';
@@ -16809,7 +16958,7 @@ confirmBtn.disabled = false;
 confirmBtn.innerHTML = '<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> تأكيد وحفظ';
 }
 return [7];
-case 115: return [2];
+case 116: return [2];
 }
 });
 });
@@ -16947,7 +17096,7 @@ document.head.appendChild(s);
 }
 function posLoadSpecs(p) {
 return __awaiter(this, void 0, void 0, function () {
-var body, box, addBtn, sid, it, r, row, _b, html, m, _52;
+var body, box, addBtn, sid, it, r, row, _b, html, m, _54;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -16996,7 +17145,7 @@ box.innerHTML = '<div style="font-weight:900;font-size:13px;margin-bottom:6px">�
 (m.desc ? '<div style="font-size:12px;line-height:1.8;color:var(--text2,#475569);margin-top:8px;white-space:pre-line">' + escH(m.desc) + '</div>' : '');
 return [3, 7];
 case 6:
-_52 = _d.sent();
+_54 = _d.sent();
 box.remove();
 return [3, 7];
 case 7: return [2];
@@ -17130,7 +17279,7 @@ return closeScanner(); showToast("\u0628\u0627\u0631\u0643\u0648\u062F \u063A\u0
 }
 function posSerialScan(raw) {
 return __awaiter(this, void 0, void 0, function () {
-var code, x, r, _53, p, name, it0, room, q0, it;
+var code, x, r, _55, p, name, it0, room, q0, it;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -17151,7 +17300,7 @@ x = (_b.sent())[0];
 _b.label = 4;
 case 4: return [3, 6];
 case 5:
-_53 = _b.sent();
+_55 = _b.sent();
 return [3, 6];
 case 6:
 if (!x)
@@ -17944,7 +18093,7 @@ window.posCommBox = posCommBox;
 function posYearRows(R, year) {
 var n2 = function (v) { return Math.round((Number(v) || 0) * 100) / 100; }, now = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 7), rows = [];
 var first = __spreadArray(__spreadArray([], __read((R.B || [])), false), __read((R.C || [])), false).map(function (x) { return new Date(new Date(x.at).getTime() + 3 * 36e5); }).filter(function (d) { return !isNaN(d); }).map(function (d) { return d.toISOString().slice(0, 7); }).sort()[0] || now;
-var _loop_6 = function (m) {
+var _loop_7 = function (m) {
 var k = year + '-' + String(m).padStart(2, '0');
 if (k > now || k < first)
 return "continue";
@@ -17952,7 +18101,7 @@ var M = GMTSettlements.statementMonth(R, k), c = function (x) { return n2((M.cat
 rows.push({ k: k, open: n2(M.open), inn: n2(M.inSum), out: n2(M.outSum), fix: n2(M.close - M.open - M.inSum + M.outSum), close: n2(M.close), sale: c('sale'), refund: c('refund'), col: c('collection'), comm: c('comm'), exp: c('expense'), wd: n2(c('wd') + c('back')), other: n2(c('drawing') + c('other')), n: M.sold.n, earned: n2(M.cin), got: n2(M.cout), left: n2(M.cclose) });
 };
 for (var m = 1; m <= 12; m++) {
-_loop_6(m);
+_loop_7(m);
 }
 var T = {};
 ['inn', 'out', 'fix', 'sale', 'refund', 'col', 'comm', 'exp', 'wd', 'other', 'n', 'earned', 'got'].forEach(function (k) { T[k] = n2(rows.reduce(function (t, x) { return t + x[k]; }, 0)); });
@@ -18157,7 +18306,7 @@ document.body.classList.remove('pos-stats-on');
 }
 window.GMTStmtSign = function (r) {
 return __awaiter(this, void 0, void 0, function () {
-var sig, row, ok, w, _54;
+var sig, row, ok, w, _56;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0: return [4, _posSign('✍️ توقيع على الكشف', r.summary)];
@@ -18177,7 +18326,7 @@ w = _b.sent();
 ok = w.ok;
 return [3, 5];
 case 4:
-_54 = _b.sent();
+_56 = _b.sent();
 return [3, 5];
 case 5:
 showToast(ok ? '✅ انحفظ توقيعك على الكشف' : 'تعذّر حفظ التوقيع — جرّب مرّة تانية', ok ? 'ok' : 'err');
@@ -18738,7 +18887,7 @@ inp.type = inp.type === 'password' ? 'text' : 'password';
 }
 function doLogin() {
 return __awaiter(this, void 0, void 0, function () {
-var username, password, errEl, btn, r, users, user_1, _isTrialUser, _sovOk, _55, dev, myDevice, OPEN_DEVICE, _openAcct, e_96;
+var username, password, errEl, btn, r, users, user_1, _isTrialUser, _sovOk, _57, dev, myDevice, OPEN_DEVICE, _openAcct, e_96;
 var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
@@ -18788,7 +18937,7 @@ _sovOk = _b.sent();
 _b.label = 6;
 case 6: return [3, 8];
 case 7:
-_55 = _b.sent();
+_57 = _b.sent();
 return [3, 8];
 case 8:
 if (!_sovOk) {
@@ -18808,7 +18957,7 @@ return [2];
 }
 return [3, 11];
 case 9: return [4, (function () { return __awaiter(_this, void 0, void 0, function () {
-var _56, b;
+var _58, b;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -18819,7 +18968,7 @@ _b.trys.push([1, 3, , 4]);
 return [4, GMTPw.check(user_1, password)];
 case 2: return [2, _b.sent()];
 case 3:
-_56 = _b.sent();
+_58 = _b.sent();
 return [2, false];
 case 4:
 b = btoa(encodeURIComponent(password).replace(/%([0-9A-F]{2})/g, function (_, p) { return String.fromCharCode('0x' + p); }));
@@ -19149,7 +19298,7 @@ return [2];
 }
 clearTimeout(_custSearchTimer);
 _custSearchTimer = setTimeout(function () { return __awaiter(_this, void 0, void 0, function () {
-var r, raw, mine_1, data, e_97, local, _b, dd_1, _57;
+var r, raw, mine_1, data, e_97, local, _b, dd_1, _59;
 return __generator(this, function (_d) {
 switch (_d.label) {
 case 0:
@@ -19204,7 +19353,7 @@ if (dd_1)
 dd_1.insertAdjacentHTML('afterbegin', '<div style="padding:6px 12px;font-size:11px;font-weight:800;color:#92400e;background:#fffbeb;border-bottom:1px solid #fde68a;">📴 لا اتصال — اقتراحات من الذاكرة المحلية</div>');
 return [3, 11];
 case 10:
-_57 = _d.sent();
+_59 = _d.sent();
 hideCustDropdown();
 return [3, 11];
 case 11: return [3, 12];
@@ -20146,30 +20295,141 @@ case 4: return [2];
 });
 });
 }
-function deletePendingInvoice(localId) {
+var _walNow = null;
+function posWalStart(ref, pack, progress) {
 return __awaiter(this, void 0, void 0, function () {
-var db, e_116;
+var w, put;
+var _this = this;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
-_b.trys.push([0, 2, , 3]);
-return [4, openDB()];
+w = _walNow = { ref: ref, id: null, free: null };
+try {
+if (navigator.locks && navigator.locks.request)
+navigator.locks.request('gmt-sale-' + ref, function () { return new Promise(function (r) { if (_walNow !== w)
+r();
+else
+w.free = r; }); }).catch(function () { });
+}
+catch (_) { }
+put = (function () { return __awaiter(_this, void 0, void 0, function () {
+var db;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0: return [4, openDB()];
 case 1:
 db = _b.sent();
-db.transaction(STORE_PENDING, 'readwrite').objectStore(STORE_PENDING).delete(localId);
+return [4, new Promise(function (res, rej) {
+var tx = db.transaction(STORE_PENDING, 'readwrite'), q = tx.objectStore(STORE_PENDING).add({ invoiceData: pack.invoiceData, items: pack.items, commissions: pack.commissions, couponCode: pack.couponCode,
+isTraining: pack.isTraining, orderLinked: pack.orderLinked, progress: JSON.parse(JSON.stringify(progress || {})), stockUpdates: [], _wal: ref, _savedAt: Date.now() });
+q.onsuccess = function () { w.id = q.result; };
+tx.oncomplete = res;
+tx.onerror = tx.onabort = function () { return rej(tx.error); };
+})];
+case 2:
+_b.sent();
+if (!(_walNow !== w && w.id != null)) return [3, 4];
+return [4, deletePendingInvoice(w.id)];
+case 3:
+_b.sent();
+_b.label = 4;
+case 4: return [2];
+}
+});
+}); })().catch(function () { });
+return [4, Promise.race([put, new Promise(function (r) { return setTimeout(r, 1500); })])];
+case 1:
+_b.sent();
+return [2];
+}
+});
+});
+}
+function posWalEnd() {
+return __awaiter(this, void 0, void 0, function () {
+var w;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+w = _walNow;
+if (!w)
+return [2];
+_walNow = null;
+if (!(w.id != null)) return [3, 2];
+return [4, Promise.race([deletePendingInvoice(w.id), new Promise(function (r) { return setTimeout(r, 1500); })])];
+case 1:
+_b.sent();
+_b.label = 2;
+case 2:
+if (w.free)
+w.free();
+return [2];
+}
+});
+});
+}
+function posWalState(inv) {
+return __awaiter(this, void 0, void 0, function () {
+var age, free, r, j;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+if (_walNow && _walNow.ref === inv._wal)
+return [2, 'skip'];
+age = Date.now() - (inv._savedAt || 0);
+if (!(navigator.locks && navigator.locks.request)) return [3, 2];
+return [4, navigator.locks.request('gmt-sale-' + inv._wal, { ifAvailable: true }, function (l) { return !!l; })];
+case 1:
+free = _b.sent();
+if (!free)
+return [2, 'skip'];
 return [3, 3];
 case 2:
-e_116 = _b.sent();
-return [3, 3];
-case 3: return [2];
+if (age < 90000)
+return [2, 'skip'];
+_b.label = 3;
+case 3: return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?client_ref=eq.").concat(encodeURIComponent(inv._wal), "&select=id,inv_number&limit=1"), { headers: sbHeaders() }, 8000)];
+case 4:
+r = _b.sent();
+if (!r.ok)
+throw new Error('HTTP ' + r.status);
+return [4, r.json()];
+case 5:
+j = _b.sent();
+if (j && j.length)
+return [2, { go: j[0] }];
+return [2, age < 45000 ? 'skip' : 'drop'];
 }
 });
 });
 }
-var _syncRunning = null, _syncFails = 0, _syncNextAt = 0, _syncTimer = null;
-function updatePendingInvoice(localId, patch) {
+function posStockMoved(invId, pid) {
 return __awaiter(this, void 0, void 0, function () {
-var db_9, _58;
+var r, j, _60;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+_b.trys.push([0, 3, , 4]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/stock_moves?ref_id=eq.").concat(encodeURIComponent(invId), "&item_id=eq.").concat(encodeURIComponent(pid), "&reason=eq.sale&select=id&limit=1"), { headers: sbHeaders() }, 8000)];
+case 1:
+r = _b.sent();
+if (!r.ok)
+return [2, null];
+return [4, r.json()];
+case 2:
+j = _b.sent();
+return [2, Array.isArray(j) ? j.length > 0 : null];
+case 3:
+_60 = _b.sent();
+return [2, null];
+case 4: return [2];
+}
+});
+});
+}
+function deletePendingInvoice(localId) {
+return __awaiter(this, void 0, void 0, function () {
+var db_9, e_116;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -20177,8 +20437,31 @@ _b.trys.push([0, 3, , 4]);
 return [4, openDB()];
 case 1:
 db_9 = _b.sent();
+return [4, new Promise(function (res, rej) { var tx = db_9.transaction(STORE_PENDING, 'readwrite'); tx.objectStore(STORE_PENDING).delete(localId); tx.oncomplete = res; tx.onerror = tx.onabort = function () { return rej(tx.error); }; })];
+case 2:
+_b.sent();
+return [3, 4];
+case 3:
+e_116 = _b.sent();
+return [3, 4];
+case 4: return [2];
+}
+});
+});
+}
+var _syncRunning = null, _syncFails = 0, _syncNextAt = 0, _syncTimer = null;
+function updatePendingInvoice(localId, patch) {
+return __awaiter(this, void 0, void 0, function () {
+var db_10, _61;
+return __generator(this, function (_b) {
+switch (_b.label) {
+case 0:
+_b.trys.push([0, 3, , 4]);
+return [4, openDB()];
+case 1:
+db_10 = _b.sent();
 return [4, new Promise(function (resolve, reject) {
-var tx = db_9.transaction(STORE_PENDING, 'readwrite');
+var tx = db_10.transaction(STORE_PENDING, 'readwrite');
 var st = tx.objectStore(STORE_PENDING);
 var g = st.get(localId);
 g.onsuccess = function () { var cur = g.result; if (!cur)
@@ -20191,7 +20474,7 @@ case 2:
 _b.sent();
 return [3, 4];
 case 3:
-_58 = _b.sent();
+_61 = _b.sent();
 return [3, 4];
 case 4: return [2];
 }
@@ -20252,7 +20535,7 @@ return _syncRunning;
 }
 function _syncPendingInner() {
 return __awaiter(this, void 0, void 0, function () {
-var pending, synced, failed, lastErr, flagged, _loop_7, pending_1, pending_1_1, inv, e_117_1, left;
+var pending, synced, failed, lastErr, flagged, _loop_8, pending_1, pending_1_1, inv, e_117_1, left;
 var e_117, _b;
 var _d, _f, _h, _j;
 return __generator(this, function (_o) {
@@ -20265,40 +20548,81 @@ if (!pending.length) {
 return [2];
 }
 synced = 0, failed = 0, lastErr = '', flagged = 0;
-_loop_7 = function (inv) {
-var P, persist, idata, itemRows, commRows, notes, cl, savedInv_1, ex, invRes, mine, oldNo, fresh, _59, le_1, have, hr, _60, itRes, bk, stockFail, itemRows_1, itemRows_1_1, it, pid, cur, fr, fd, _61, r, e_118_1, have, hr, _62, cr, _e_6, _63, e_119, msg;
-var e_118, _s;
-return __generator(this, function (_x) {
-switch (_x.label) {
+_loop_8 = function (inv) {
+var P, persist, idata, itemRows, commRows, notes, _walDid, ws, cl, savedInv_1, ex, invRes, mine, oldNo, fresh, _62, le_1, have, hr, _63, itRes, bk, stockFail, _need_1, _s, _x, it, pid, mv, cur, fr, fd, _64, r, e_118_1, have, hr, _65, cr, _e_7, _66, e_119, msg;
+var e_118, _y;
+return __generator(this, function (_z) {
+switch (_z.label) {
 case 0:
 P = Object.assign({ invoiceId: null, itemsDone: false, stock: {}, commDone: false, couponDone: false }, inv.progress || {});
 P.stock = Object.assign({}, P.stock || {});
 persist = function () { return updatePendingInvoice(inv._localId, { progress: P }); };
-_x.label = 1;
+_z.label = 1;
 case 1:
-_x.trys.push([1, 75, , 77]);
+_z.trys.push([1, 90, , 92]);
 idata = Object.assign({}, inv.invoiceData || {});
 itemRows = inv.items || [];
 commRows = inv.commissions || [];
 notes = [];
-if (!(inv.couponCode && !P.couponDone)) return [3, 8];
-if (!_relList().length) return [3, 3];
-return [4, posReleaseRun()];
+_walDid = false;
+if (!inv._wal) return [3, 10];
+return [4, posWalState(inv)];
 case 2:
-_x.sent();
-_x.label = 3;
+ws = _z.sent();
+if (ws === 'skip')
+return [2, "continue"];
+if (!(ws === 'drop')) return [3, 8];
+if (!(P.couponDone && inv.couponCode && P.couponAt)) return [3, 4];
+return [4, posRelease('coupon', inv.couponCode, P.couponAt)];
 case 3:
+_z.sent();
+_z.label = 4;
+case 4:
+showToast('⚠️ آخر بيعة انقطعت قبل ما تنحفظ' + (idata.customer_name ? ' (' + idata.customer_name + ')' : '') + ' — ما في فاتورة ولا انخصم شي، اعملها من جديد', 'err');
+if (!(P.orderId != null && P.orderAt)) return [3, 6];
+return [4, posRelease('order', P.orderId, P.orderAt)];
+case 5:
+_z.sent();
+_z.label = 6;
+case 6:
+if (P.vch) {
+showToast('⚠️ بيعة انقطعت قبل ما تنحفظ ورصيد القسيمة انخصم — خبّر الإدارة (' + P.vch + ')', 'err');
+try {
+GMTWarden.flag({ kind: 'financial', severity: 'high', feature: 'POS-SAVE', rule: 'OWN-SAVE-COMPLETE', title: 'قسيمة انخصمت بلا فاتورة', what: P.vch, how: 'انقطع الحفظ قبل الفاتورة', why: 'رجّع رصيد القسيمة.' });
+}
+catch (_) { }
+}
+return [4, deletePendingInvoice(inv._localId)];
+case 7:
+_z.sent();
+return [2, "continue"];
+case 8:
+P.invoiceId = ws.go.id;
+idata.inv_number = ws.go.inv_number || idata.inv_number;
+P.couponDone = true;
+return [4, persist()];
+case 9:
+_z.sent();
+_z.label = 10;
+case 10:
+if (!(inv.couponCode && !P.couponDone)) return [3, 17];
+if (!_relList().length) return [3, 12];
+return [4, posReleaseRun()];
+case 11:
+_z.sent();
+_z.label = 12;
+case 12:
 if (_relList().some(function (x) { return x.k === 'coupon' && x.id === String(inv.couponCode); }))
 throw new Error('الكوبون ' + inv.couponCode + ' لسّا عم يرجع');
-if (!!P.couponAt) return [3, 5];
+if (!!P.couponAt) return [3, 14];
 P.couponAt = _srvIso();
 return [4, persist()];
-case 4:
-_x.sent();
-_x.label = 5;
-case 5: return [4, claimCoupon(inv.couponCode, P.couponAt)];
-case 6:
-cl = _x.sent();
+case 13:
+_z.sent();
+_z.label = 14;
+case 14: return [4, claimCoupon(inv.couponCode, P.couponAt)];
+case 15:
+cl = _z.sent();
 if (cl === 'used') {
 notes.push('الكوبون ' + inv.couponCode + ' كان قد استُهلك قبل المزامنة');
 P.couponDone = true;
@@ -20308,236 +20632,266 @@ P.couponDone = true;
 else
 throw new Error('تعذّر حجز الكوبون: ' + cl);
 return [4, persist()];
-case 7:
-_x.sent();
-_x.label = 8;
-case 8:
+case 16:
+_z.sent();
+_z.label = 17;
+case 17:
 savedInv_1 = null;
 if (P.invoiceId)
 savedInv_1 = { id: P.invoiceId, inv_number: idata.inv_number };
-if (!(!savedInv_1 && idata.client_ref)) return [3, 10];
+if (!(!savedInv_1 && idata.client_ref)) return [3, 19];
 return [4, findInvoiceByRef(idata.client_ref)];
-case 9:
-savedInv_1 = _x.sent();
-_x.label = 10;
-case 10:
-if (!(!savedInv_1 && !idata.client_ref)) return [3, 12];
+case 18:
+savedInv_1 = _z.sent();
+_z.label = 19;
+case 19:
+if (!(!savedInv_1 && !idata.client_ref)) return [3, 21];
 return [4, findInvoiceByNumber(idata.inv_number, idata.total, idata.items_count)];
-case 11:
-ex = _x.sent();
+case 20:
+ex = _z.sent();
 if (ex)
 savedInv_1 = ex;
-_x.label = 12;
-case 12:
-if (!!savedInv_1) return [3, 23];
+_z.label = 21;
+case 21:
+if (!!savedInv_1) return [3, 32];
 if (notes.length) {
 idata.review_status = 'pending';
 idata.notes = [idata.notes, '⚠️ ' + notes.join(' | ')].filter(Boolean).join(' | ');
 }
 return [4, sbPostAdaptive('/rest/v1/invoices', idata, { keep: ['inv_number', 'branch_key', 'total'] })];
-case 13:
-invRes = _x.sent();
-if (!(invRes.error && idata.client_ref && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 15];
+case 22:
+invRes = _z.sent();
+if (!(invRes.error && idata.client_ref && isDupKeyErr(invRes.error, 'client_ref'))) return [3, 24];
 return [4, findInvoiceByRef(idata.client_ref)];
-case 14:
-mine = _x.sent();
+case 23:
+mine = _z.sent();
 if (mine)
 invRes = { data: [mine], error: null };
-_x.label = 15;
-case 15:
-if (!(invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 22];
+_z.label = 24;
+case 24:
+if (!(invRes.error && isDupKeyErr(invRes.error, 'inv_number'))) return [3, 31];
 oldNo = idata.inv_number;
 fresh = null;
-_x.label = 16;
-case 16:
-_x.trys.push([16, 18, , 19]);
+_z.label = 25;
+case 25:
+_z.trys.push([25, 27, , 28]);
 return [4, fetchNextInvNumber()];
-case 17:
-fresh = _x.sent();
-return [3, 19];
-case 18:
-_59 = _x.sent();
-return [3, 19];
-case 19:
-if (!(fresh && fresh !== oldNo)) return [3, 22];
+case 26:
+fresh = _z.sent();
+return [3, 28];
+case 27:
+_62 = _z.sent();
+return [3, 28];
+case 28:
+if (!(fresh && fresh !== oldNo)) return [3, 31];
 idata.inv_number = fresh;
 idata.review_status = 'pending';
 idata.notes = [idata.notes, '⚠️ رقمها تغيّر عند المزامنة من ' + oldNo + ' إلى ' + fresh + ' (الرقم أخذه جهازٌ آخر أثناء الانقطاع)'].filter(Boolean).join(' | ');
 return [4, updatePendingInvoice(inv._localId, { invoiceData: Object.assign({}, inv.invoiceData, { inv_number: fresh, review_status: idata.review_status, notes: idata.notes }) })];
-case 20:
-_x.sent();
+case 29:
+_z.sent();
 return [4, sbPostAdaptive('/rest/v1/invoices', idata, { keep: ['inv_number', 'branch_key', 'total'] })];
-case 21:
-invRes = _x.sent();
-_x.label = 22;
-case 22:
+case 30:
+invRes = _z.sent();
+_z.label = 31;
+case 31:
 if (invRes.error)
 throw new Error('الفاتورة: ' + invRes.error);
 savedInv_1 = invRes.data[0];
-_x.label = 23;
-case 23:
+_z.label = 32;
+case 32:
 P.invoiceId = savedInv_1.id;
 return [4, persist()];
-case 24:
-_x.sent();
-if (!(idata.order_id && !P.orderLinked)) return [3, 29];
-_x.label = 25;
-case 25:
-_x.trys.push([25, 28, , 29]);
+case 33:
+_z.sent();
+if (!(idata.order_id && !P.orderLinked)) return [3, 38];
+_z.label = 34;
+case 34:
+_z.trys.push([34, 37, , 38]);
 return [4, linkExistingOrderToInvoice(idata.order_id, savedInv_1.id, idata.inv_number)];
-case 26:
-_x.sent();
+case 35:
+_z.sent();
 P.orderLinked = true;
 return [4, persist()];
-case 27:
-_x.sent();
-return [3, 29];
-case 28:
-le_1 = _x.sent();
-notes.push('تعذّر ربط الأوردر #' + (idata.order_serial || idata.order_id) + ': ' + ((le_1 && le_1.message) || le_1));
-return [3, 29];
-case 29:
-if (!!P.itemsDone) return [3, 39];
-have = 0;
-_x.label = 30;
-case 30:
-_x.trys.push([30, 34, , 35]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=eq.").concat(encodeURIComponent(savedInv_1.id), "&select=id&limit=1"), { headers: sbHeaders() }, 8000)];
-case 31:
-hr = _x.sent();
-if (!hr.ok) return [3, 33];
-return [4, hr.json()];
-case 32:
-have = (_x.sent()).length;
-_x.label = 33;
-case 33: return [3, 35];
-case 34:
-_60 = _x.sent();
-return [3, 35];
-case 35:
-if (!!have) return [3, 37];
-return [4, sbPostAdaptive('/rest/v1/invoice_items', itemRows.map(function (it) { return (__assign(__assign({}, it), { invoice_id: savedInv_1.id })); }), { keep: ['invoice_id', 'product_id', 'qty', 'unit_price'] })];
 case 36:
-itRes = _x.sent();
+_z.sent();
+return [3, 38];
+case 37:
+le_1 = _z.sent();
+notes.push('تعذّر ربط الأوردر #' + (idata.order_serial || idata.order_id) + ': ' + ((le_1 && le_1.message) || le_1));
+return [3, 38];
+case 38:
+if (!!P.itemsDone) return [3, 48];
+have = 0;
+_z.label = 39;
+case 39:
+_z.trys.push([39, 43, , 44]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_items?invoice_id=eq.").concat(encodeURIComponent(savedInv_1.id), "&select=id&limit=1"), { headers: sbHeaders() }, 8000)];
+case 40:
+hr = _z.sent();
+if (!hr.ok) return [3, 42];
+return [4, hr.json()];
+case 41:
+have = (_z.sent()).length;
+_z.label = 42;
+case 42: return [3, 44];
+case 43:
+_63 = _z.sent();
+return [3, 44];
+case 44:
+if (!!have) return [3, 46];
+return [4, postInvoiceItems(itemRows.map(function (it) { return (__assign(__assign({}, it), { invoice_id: savedInv_1.id })); }), ['invoice_id', 'product_id', 'qty', 'unit_price'])];
+case 45:
+itRes = _z.sent();
 if (itRes.error)
 throw new Error('البنود: ' + itRes.error);
-_x.label = 37;
-case 37:
+_walDid = true;
+_z.label = 46;
+case 46:
 P.itemsDone = true;
 return [4, persist()];
-case 38:
-_x.sent();
-_x.label = 39;
-case 39:
+case 47:
+_z.sent();
+_z.label = 48;
+case 48:
 bk = idata.branch_key || (branch === null || branch === void 0 ? void 0 : branch.key);
 stockFail = 0;
-if (!(bk && !inv.isTraining)) return [3, 55];
-_x.label = 40;
-case 40:
-_x.trys.push([40, 53, 54, 55]);
-itemRows_1 = (e_118 = void 0, __values(itemRows)), itemRows_1_1 = itemRows_1.next();
-_x.label = 41;
-case 41:
-if (!!itemRows_1_1.done) return [3, 52];
-it = itemRows_1_1.value;
+if (!(bk && !inv.isTraining)) return [3, 68];
+_need_1 = {};
+itemRows.forEach(function (x) { var k = String(x.product_id || ''); if (k && !/^OFFER_/.test(k))
+_need_1[k] = (_need_1[k] || 0) + (Number(x.qty) || 0); });
+_z.label = 49;
+case 49:
+_z.trys.push([49, 66, 67, 68]);
+_s = (e_118 = void 0, __values(Object.keys(_need_1).map(function (k) { return ({ product_id: k, qty: _need_1[k] }); }))), _x = _s.next();
+_z.label = 50;
+case 50:
+if (!!_x.done) return [3, 65];
+it = _x.value;
 pid = String(it.product_id || '');
 if (!pid || P.stock[pid])
-return [3, 51];
-cur = NaN;
-_x.label = 42;
-case 42:
-_x.trys.push([42, 46, , 47]);
-return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=eq.").concat(encodeURIComponent(pid), "&select=").concat(bk), { headers: sbHeaders() }, 6000)];
-case 43:
-fr = _x.sent();
-if (!fr.ok) return [3, 45];
-return [4, fr.json()];
-case 44:
-fd = _x.sent();
-cur = Number((_f = fd === null || fd === void 0 ? void 0 : fd[0]) === null || _f === void 0 ? void 0 : _f[bk]) || 0;
-_x.label = 45;
-case 45: return [3, 47];
-case 46:
-_61 = _x.sent();
-return [3, 47];
-case 47: return [4, adjustBranchStockAtomic(pid, bk, it.qty, 'dec', cur, { src: 'sale', ref: savedInv_1 && savedInv_1.id })];
-case 48:
-r = _x.sent();
-if (!r.ok) return [3, 50];
+return [3, 64];
+if (!P.invoiceId) return [3, 54];
+return [4, posStockMoved(savedInv_1.id, pid)];
+case 51:
+mv = _z.sent();
+if (!mv) return [3, 53];
 P.stock[pid] = true;
 return [4, persist()];
-case 49:
-_x.sent();
-return [3, 51];
-case 50:
-stockFail++;
-_x.label = 51;
-case 51:
-itemRows_1_1 = itemRows_1.next();
-return [3, 41];
-case 52: return [3, 55];
+case 52:
+_z.sent();
+return [3, 64];
 case 53:
-e_118_1 = _x.sent();
-e_118 = { error: e_118_1 };
-return [3, 55];
+if (mv === null && inv._wal) {
+stockFail++;
+return [3, 64];
+}
+_z.label = 54;
 case 54:
+_walDid = true;
+cur = NaN;
+_z.label = 55;
+case 55:
+_z.trys.push([55, 59, , 60]);
+return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/products?id=eq.").concat(encodeURIComponent(pid), "&select=").concat(bk), { headers: sbHeaders() }, 6000)];
+case 56:
+fr = _z.sent();
+if (!fr.ok) return [3, 58];
+return [4, fr.json()];
+case 57:
+fd = _z.sent();
+cur = Number((_f = fd === null || fd === void 0 ? void 0 : fd[0]) === null || _f === void 0 ? void 0 : _f[bk]) || 0;
+_z.label = 58;
+case 58: return [3, 60];
+case 59:
+_64 = _z.sent();
+return [3, 60];
+case 60: return [4, adjustBranchStockAtomic(pid, bk, it.qty, 'dec', cur, { src: 'sale', ref: savedInv_1 && savedInv_1.id })];
+case 61:
+r = _z.sent();
+if (!r.ok) return [3, 63];
+P.stock[pid] = true;
+return [4, persist()];
+case 62:
+_z.sent();
+return [3, 64];
+case 63:
+stockFail++;
+_z.label = 64;
+case 64:
+_x = _s.next();
+return [3, 50];
+case 65: return [3, 68];
+case 66:
+e_118_1 = _z.sent();
+e_118 = { error: e_118_1 };
+return [3, 68];
+case 67:
 try {
-if (itemRows_1_1 && !itemRows_1_1.done && (_s = itemRows_1.return)) _s.call(itemRows_1);
+if (_x && !_x.done && (_y = _s.return)) _y.call(_s);
 }
 finally { if (e_118) throw e_118.error; }
 return [7];
-case 55:
+case 68:
 if (stockFail)
 throw new Error('المخزون: تعذّر خصم ' + stockFail + ' منتج');
-if (!!P.commDone) return [3, 65];
-if (!commRows.length) return [3, 63];
+if (!!P.commDone) return [3, 78];
+if (!commRows.length) return [3, 76];
 have = 0;
-_x.label = 56;
-case 56:
-_x.trys.push([56, 60, , 61]);
+_z.label = 69;
+case 69:
+_z.trys.push([69, 73, , 74]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoice_commissions?invoice_id=eq.").concat(encodeURIComponent(savedInv_1.id), "&select=id&limit=1"), { headers: sbHeaders() }, 8000)];
-case 57:
-hr = _x.sent();
-if (!hr.ok) return [3, 59];
+case 70:
+hr = _z.sent();
+if (!hr.ok) return [3, 72];
 return [4, hr.json()];
-case 58:
-have = (_x.sent()).length;
-_x.label = 59;
-case 59: return [3, 61];
-case 60:
-_62 = _x.sent();
-return [3, 61];
-case 61:
-if (!!have) return [3, 63];
+case 71:
+have = (_z.sent()).length;
+_z.label = 72;
+case 72: return [3, 74];
+case 73:
+_65 = _z.sent();
+return [3, 74];
+case 74:
+if (!!have) return [3, 76];
 return [4, postCommOnce(commRows.map(function (r, i) { return (__assign(__assign({}, r), { invoice_id: savedInv_1.id, origin_key: (r.created_by === 'admin' ? 'sale_admin:' + savedInv_1.id : 'sale:' + savedInv_1.id + ':' + i) })); }), ['invoice_id', 'amount'])];
-case 62:
-cr = _x.sent();
+case 75:
+cr = _z.sent();
 if (!cr.ok)
 throw new Error('العمولة: ' + cr.error);
-_x.label = 63;
-case 63:
+_z.label = 76;
+case 76:
 P.commDone = true;
 return [4, persist()];
-case 64:
-_x.sent();
-_x.label = 65;
-case 65:
-if (!(notes.length && savedInv_1.id)) return [3, 69];
+case 77:
+_z.sent();
+_z.label = 78;
+case 78:
+if (!(inv._wal && !_walDid)) return [3, 80];
+return [4, deletePendingInvoice(inv._localId)];
+case 79:
+_z.sent();
+return [2, "continue"];
+case 80:
+if (inv._wal)
+notes.push('انقطع الحفظ بالنصّ (تحديث الصفحة أو طفي الجهاز) وكمّل النظام الباقي لحاله — إذا إلها أوردر شحن تأكّد منه');
+if (!(notes.length && savedInv_1.id)) return [3, 84];
 flagged++;
-_x.label = 66;
-case 66:
-_x.trys.push([66, 68, , 69]);
+_z.label = 81;
+case 81:
+_z.trys.push([81, 83, , 84]);
 return [4, sbFetchTimeout("".concat(CONFIG.SUPABASE_URL, "/rest/v1/invoices?id=eq.").concat(encodeURIComponent(savedInv_1.id)), { method: 'PATCH', headers: __assign(__assign({}, sbHeaders()), { 'Content-Type': 'application/json', Prefer: 'return=minimal' }), body: JSON.stringify({ review_status: 'pending' }) }, 8000)];
-case 67:
-_x.sent();
-return [3, 69];
-case 68:
-_e_6 = _x.sent();
-window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_6);
-return [3, 69];
-case 69: return [4, deletePendingInvoice(inv._localId)];
-case 70:
-_x.sent();
+case 82:
+_z.sent();
+return [3, 84];
+case 83:
+_e_7 = _z.sent();
+window.gmtSwallow && gmtSwallow('وسم الفاتورة «للمراجعة»', _e_7);
+return [3, 84];
+case 84: return [4, deletePendingInvoice(inv._localId)];
+case 85:
+_z.sent();
 synced++;
 try {
 window.GMTAudit && GMTAudit.log({ action: 'pos_invoice', entity: 'invoices', entityId: savedInv_1.id, entityName: '#' + (savedInv_1.inv_number || idata.inv_number || '') + ' · ' + (idata.branch_name || ''),
@@ -20545,32 +20899,32 @@ newValue: idata.total || 0, sovereign: false, reason: 'فاتورة بلا نت 
 meta: { branch: idata.branch_key, offline: true, device_time: inv._savedAt ? new Date(inv._savedAt).toISOString() : null, client_ref: idata.client_ref || null } });
 }
 catch (_) { }
-_x.label = 71;
-case 71:
-_x.trys.push([71, 73, , 74]);
+_z.label = 86;
+case 86:
+_z.trys.push([86, 88, , 89]);
 return [4, notifyNewInvoice(savedInv_1, idata.total || 0, itemRows.length || 0)];
-case 72:
-_x.sent();
-return [3, 74];
-case 73:
-_63 = _x.sent();
-return [3, 74];
-case 74: return [3, 77];
-case 75:
-e_119 = _x.sent();
+case 87:
+_z.sent();
+return [3, 89];
+case 88:
+_66 = _z.sent();
+return [3, 89];
+case 89: return [3, 92];
+case 90:
+e_119 = _z.sent();
 failed++;
 msg = (e_119 && e_119.message) ? e_119.message : String(e_119);
 lastErr = msg;
 return [4, updatePendingInvoice(inv._localId, { _attempts: (inv._attempts || 0) + 1, _lastErr: msg.slice(0, 200) })];
-case 76:
-_x.sent();
+case 91:
+_z.sent();
 try {
 if (window.GMTBug && GMTBug.log)
 GMTBug.log('error', 'فشل مزامنة فاتورة معلّقة: ' + msg, { type: 'pending_sync_fail', localId: inv._localId, total: (_h = inv.invoiceData) === null || _h === void 0 ? void 0 : _h.total });
 }
 catch (_) { }
-return [3, 77];
-case 77: return [2];
+return [3, 92];
+case 92: return [2];
 }
 });
 };
@@ -20582,7 +20936,7 @@ _o.label = 3;
 case 3:
 if (!!pending_1_1.done) return [3, 6];
 inv = pending_1_1.value;
-return [5, _loop_7(inv)];
+return [5, _loop_8(inv)];
 case 4:
 _o.sent();
 _o.label = 5;
