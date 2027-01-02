@@ -159,12 +159,17 @@ joined.forEach(function (j) { if (j && uniq.indexOf(j) === -1)
 uniq.push(j); });
 return uniq.slice(0, MAX_READINGS + 1);
 }
-var _NUM = '[0-9\u0660-\u0669]{1,3}(?:[.,][0-9\u0660-\u0669]{1,3})?(?:[0-9\u0660-\u0669]{0,3})?';
+var _D = '[0-9\u0660-\u0669]', _NUM = '(?:' + _D + '{1,3}(?:[.,،٬]' + _D + '{3})+(?:[.,٫]' + _D + '{1,2})?(?!' + _D + ')|' + _D + '{1,9}(?:[.,٫]' + _D + '{1,2}(?!' + _D + '))?)';
+function _money(t) {
+t = digitsToLatin(t);
+var g = /^([1-9]\d{0,2}(?:[.,،٬]\d{3})+)([.,٫]\d{1,2})?$/.exec(t);
+return parseFloat(g ? g[1].replace(/\D/g, '') + (g[2] ? '.' + g[2].slice(1) : '') : t.replace(/[,٫،]/, '.'));
+}
 var PRICE_RE = new RegExp('(?:(?:ال)?(?:سعر|سعره|السعر|بسعر|الحساب|المبلغ|بمبلغ|القيمة|قيمته)\\s*[:：]?\\s*'
 + '(' + _NUM + ')\\s*(?:\\$|دولار|usd|د\\.?أ|ل\\.?س|ليرة|ليره)?)'
 + '|(?:(' + _NUM + ')\\s*(?:\\$|دولار|usd))'
 + '|(?:\\$\\s*(' + _NUM + '))'
-+ '|(?:(' + _NUM + ')\\s*(?:ل\\.?س|ليرة|ليره|سوري))', 'giu');
++ '|(?:(' + _NUM + ')\\s*(?:ل\\.?س|ليرة|ليره|سوري))', 'gi');
 function priceOf(text) {
 var raw = String(text || '');
 var amount = null, currency = '', phrase = '';
@@ -179,7 +184,7 @@ continue;
 var tok = m[1] || m[2] || m[3] || m[4] || '';
 if (!tok)
 continue;
-var v = parseFloat(digitsToLatin(tok).replace(',', '.'));
+var v = _money(tok);
 if (!isFinite(v) || v <= 0)
 continue;
 if (amount === null) {
@@ -417,9 +422,10 @@ var QTY_WORDS = {
 function digitsToLatin(s) { return eastDigits(s); }
 var _W = Object.keys(QTY_WORDS).sort(function (a, b) { return b.length - a.length; }).join('|');
 var _N = '[0-9٠-٩۰-۹]{1,3}';
+var _L = 'A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u052F\u0620-\u064A\u066E-\u06D3\u06FA-\u06FF';
 var QTY_RE = new RegExp('(?:(?:عدد|العدد|ضرب|[اأإ]كس)\\s*[:：]?\\s*(' + _N + '|' + _W + '))'
-+ '|(?:(?:^|[^0-9٠-٩۰-۹\\p{L}])[x×X*✕]\\s*(' + _N + ')(?![\\p{L}]))'
-+ '|(?:(' + _N + ')\\s*(?:قطع[ةه]|قطع|حب[ةه]|حبات))', 'gu');
++ '|(?:(?:^|[^0-9٠-٩۰-۹' + _L + '])[x×X*✕]\\s*(' + _N + ')(?![' + _L + ']))'
++ '|(?:(' + _N + ')\\s*(?:قطع[ةه]|قطع|حب[ةه]|حبات))', 'g');
 function qtyOf(text) {
 var raw = String(text || '');
 var qty = 1, found = false, phrase = '';

@@ -97,6 +97,10 @@ function gridSet(code) {
 function strictCheck(name, r) {
   if (/\.display\s*=(?!=)[^;\n]{0,160}["'](inline-)?grid["']|setProperty\(["']display["'],\s*["'](inline-)?grid|display:\s*["'](inline-)?grid["']/.test(r)) throw new Error('✘ ' + name + ': display=grid بالإسناد — الجهاز القديم بيخلّيه مخفي');   /* حارس: أيّ شي بيوقّع سفاري ٩ ⇒ ما بيتولّد */
   if (/new RegExp\([^;\n]{0,120}?,\s*["'][a-z]*[uysdv][a-z]*["']\)/.test(r)) throw new Error('✘ ' + name + ': RegExp بعلم ما بيعرفه الجهاز القديم');
+  /* (CRIT-F60) النمط ممكن يكون مجمّع على أسطر وفيه ; ⇒ منفحص الاستدعاء نفسه مو النصّ */
+  (function w(n) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(w);
+    if ((n.type === 'NewExpression' || n.type === 'CallExpression') && n.callee.name === 'RegExp' && n.arguments[1] && /[^gim]/.test(n.arguments[1].value || '')) throw new Error('✘ ' + name + ': RegExp بعلم «' + n.arguments[1].value + '» ما بيعرفه الجهاز القديم');
+    for (const k in n) if (k !== 'type') w(n[k]); })(acorn.parse(r, { ecmaVersion: 6, allowHashBang: true }).body);
   if (blockFns(r) !== r) throw new Error('✘ ' + name + ': دالّة جوّا كتلة بالوضع الصارم');
 }
 function js(name, code) {

@@ -9466,7 +9466,7 @@ function splitUnknown() {
                 if (kind === 'price') {
                     /* (TASK-0182 · seq 110) سطرٌ هو السعر ⇒ حقل السعر (بالليرة ⇒ يُحوَّل بسعر الصرف كالتعبئة نفسها) */
                     const pi = (window.GMTSuggest && GMTSuggest.price) ? GMTSuggest.price(text) : { amount: null, currency: '' };
-                    let amt = pi.amount;
+                    let amt = pi.amount; if (amt === null && window.GMTSuggest && GMTSuggest.price) amt = GMTSuggest.price('سعر ' + text).amount;   /* (CRIT-F60) «1,250» بلا علامة = ألف ومية وخمسين، مو 1.25 */
                     if (amt === null) { const m = spDigits(text).match(/\d+(?:[.,]\d+)?/); amt = m ? parseFloat(m[0].replace(',', '.')) : null; }
                     const pEl = document.getElementById('in-price');
                     if (amt === null || !pEl) { msg.textContent = '⚠️ لا رقم فيه'; msg.style.color = '#B91C1C'; return; }
