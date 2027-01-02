@@ -119,7 +119,7 @@
     await printSlip(x, k);
   }
   async function printSlip(x, k) {
-    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b2607'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
+    if (!g.GMTStockSlip) await new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = 'gmt-stock-slip.js?v=20261215b3041'; s.onload = ok; s.onerror = function () { no(new Error('ما تحمّلت شاشة الطباعة — تأكّد من النت وجرّب')); }; doc.head.appendChild(s); });
     await g.GMTStockSlip.open(slip(x, k));
   }
   async function set(x, p) { var r = await rpc('set', Object.assign({ id: x.id }, p)); Object.assign(x, r); if (m) draw(); say(x.code + ': ' + ST[x.status]); return x; }

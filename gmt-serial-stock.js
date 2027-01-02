@@ -308,7 +308,7 @@
     root.addEventListener('click', async function (e) {
       var t = e.target.closest('[data-act]'); if (!t) return; var act = t.dataset.act;
       try {
-        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b2607']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
+        if (act === 'label') { await load1(['GMTDeviceLabel', 'gmt-device-label.js?v=20261215b3041']); return g.GMTDeviceLabel.open(s); }   /* (PRT-F10c) */
         if (act === 'miss') return missFor(s, done);
         if (act === 'branch') {
           var bs = (await branches()).filter(function (b) { return b.key !== s.branch_key; }), k = await g.GMTAsk.choose('وين القطعة هلّق؟ (بيتغيّر مكان الرقم بس — كمّيات المخزون بتتغيّر من فاتورة النقل)', { title: '🏪 فرع الجهاز', choices: bs.map(function (b) { return { k: b.key, t: b.name }; }) });

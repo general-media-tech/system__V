@@ -18,10 +18,10 @@
 <script src="gmt-oplog.js?v=20261215b2469"></script>
 <script src="gmt-icons.js?v=20261215b2368" defer></script>
 <script src="gmt-sound.js?v=20261215b1624" defer></script>
-<script src="gmt-wedge.js?v=20261215b3034"></script>
-<script src="gmt-labels.js?v=20261215b2607"></script>
-<script src="gmt-scanner-setup.js?v=20261215b1222"></script>
-<script src="gmt-scanbasket.js?v=20261215b3034"></script>
+<script src="gmt-wedge.js?v=20261215b3041"></script>
+<script src="gmt-labels.js?v=20261215b3041"></script>
+<script src="gmt-scanner-setup.js?v=20261215b3041"></script>
+<script src="gmt-scanbasket.js?v=20261215b3041"></script>
 <!-- ══ (LNS-F42 · المالك seq 2609 «نافذه للبحث عن الاسكانر وتعريفه وصله يعني من كل جهاز … اعطيه التعليمات كيف يشغله وكيف يوصله … ميزات موجوده ممكن نستفيد منها»)
      القارئ (CN-2026-0007 · ٥ قطع · USB/بلوتوث/2.4G) بيشتغل كيبورد بالطرق التلاتة ⇒ المتصفّح ما بيقدر «يدوّر» عليه، بس أوّل مسحة بتكشفه: هالصفحة بتستناها وبتعرّف الجهاز فيها.
      الفهم نفسه بـgmt-wedge.js. القارئات المسجّلة: gmt_settings · scanner_dev:<معرّف الجهاز>. ══ -->
@@ -135,7 +135,7 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
       (way === 'pc' && WIN ? '<a class="btn s" href="ms-settings:bluetooth" style="margin-top:6px">افتح بلوتوث ويندوز</a>' : '') +
       (bt ? '<div class="warn">ما بيّن بالقائمة؟ القارئ لسّا على وضع القطعة أو السلك. من «إعدادات القارئ» تحت، امسح «وضع البلوتوث» وبعده «اربط من جديد»، وارجع دوّر عليه.</div>' : '') +
       (way === 'phone' ? '<div class="warn">اختفى الكيبورد من الموبايل؟ عادي، لأنّ القارئ بيتعرّف ككيبورد. بالآيباد كبستين سريعات عالزناد بيرجّعوه، وإذا لأ امسح «كبستين عالزناد بيظهّروا الكيبورد» من «إعدادات القارئ» تحت. بالأندرويد من إعدادات الكيبورد: «أظهر لوحة المفاتيح».</div>' : '') +
-      (oldIOS() ? '<div class="warn">نظام هالآيباد قديم، ونقطة البيع بدّها iOS 13.4 وطالع. حدّثه من الإعدادات، وإذا ما في تحديث استعمل جهاز تاني للبيع.</div>' : '');
+      (oldIOS() ? '<div class="warn">نظام هالآيباد قديم. افتح نقطة البيع منه، ووصّل القارئ من جوّاها: القائمة، وبعدها «إعدادات قارئ الباركود».</div>' : '');
   }
   $('tabs').onclick = function (e) { var b = e.target.closest('[data-way]'); if (b) { way = b.getAttribute('data-way'); paintWays(); } };
 
@@ -212,8 +212,8 @@ input,select{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:
   window.__sc = { BATCH: BATCH };
 })();
 </script>
-<script src="gmt-refresh.js?v=20261215b3034"></script>
-<script src="gmt-pwa.js?v=20261215b3034"></script>
-<script src="gmt-whatsnew.js?v=20261215b3034"></script>
+<script src="gmt-refresh.js?v=20261215b3041"></script>
+<script src="gmt-pwa.js?v=20261215b3041"></script>
+<script src="gmt-whatsnew.js?v=20261215b3041"></script>
 </body>
 </html>

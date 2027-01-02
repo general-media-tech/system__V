@@ -559,9 +559,110 @@ case 4: return [2];
 });
 });
 }
+function wanted(d) { var P = global.GMTPrint, a = P && P.active && P.active().printer, n = (d && d.name) || ''; if (!a || !n)
+return false; if (a.device && a.device.name)
+return a.device.name === n; return !!(P.modelFromName && P.modelFromName(n) === a.model); }
+function warm() {
+return __awaiter(this, void 0, void 0, function () {
+var w, bt, L, _4, d, ac, end, _5;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+w = 0;
+_a.label = 1;
+case 1:
+if (!(w < 20 && !(global.GMTPrint && global.GMTPrint.active))) return [3, 4];
+return [4, sleep(500)];
+case 2:
+_a.sent();
+_a.label = 3;
+case 3:
+w++;
+return [3, 1];
+case 4:
+bt = global.navigator && navigator.bluetooth;
+if (S.dev || S.near || !bt || !bt.getDevices)
+return [2];
+L = [];
+_a.label = 5;
+case 5:
+_a.trys.push([5, 7, , 8]);
+return [4, bt.getDevices()];
+case 6:
+L = (_a.sent()).filter(wanted);
+return [3, 8];
+case 7:
+_4 = _a.sent();
+return [2];
+case 8:
+d = L.length === 1 ? L[0] : null;
+if (!d || !d.watchAdvertisements)
+return [2];
+ac = new AbortController(), end = function () { try {
+ac.abort();
+}
+catch (_) { } };
+d.addEventListener('advertisementreceived', function () { if (!S.near)
+S.near = d; end(); });
+setTimeout(end, 30000);
+_a.label = 9;
+case 9:
+_a.trys.push([9, 11, , 12]);
+return [4, d.watchAdvertisements({ signal: ac.signal })];
+case 10:
+_a.sent();
+return [3, 12];
+case 11:
+_5 = _a.sent();
+return [3, 12];
+case 12: return [2];
+}
+});
+});
+}
 function connect() {
 return __awaiter(this, void 0, void 0, function () {
-var sc, opt, _a, e_3, ne, dv, gatt, t, e_4, yhk, svc, ye_1, se_1, i, _4, cut, we, odd, ch, _5, all, fc, nt, _6, pe, ap, md;
+var near, e_3, x;
+return __generator(this, function (_a) {
+switch (_a.label) {
+case 0:
+near = !S.dev && !S.find && !S.any && S.near && catMem().via !== 'spp' && wanted(S.near) ? S.near : null;
+if (!near)
+return [2, link()];
+S.dev = near;
+listen(near);
+_a.label = 1;
+case 1:
+_a.trys.push([1, 3, , 4]);
+return [4, link()];
+case 2: return [2, _a.sent()];
+case 3:
+e_3 = _a.sent();
+if (S.dev === near && !S.ch)
+S.dev = null;
+S.near = null;
+if (e_3 && !e_3.clean) {
+x = new Error('ما وصلنا على ' + (near.name || 'الطابعة') + ' لحالنا. تأكّد إنّها شغّالة، واكبس «اطبع» مرّة تانية واختارها');
+x.raw = e_3.message;
+x.lim = e_3.lim;
+throw x;
+}
+throw e_3;
+case 4: return [2];
+}
+});
+});
+}
+function listen(dv) { if (dv.__gmtL)
+return; dv.__gmtL = 1; dv.addEventListener('gattserverdisconnected', function () { if (S.dev !== dv)
+return; S.ch = null; var f = S.fc, w = f && f.wake; if (f)
+f.dead = true; if (w) {
+f.wake = null;
+w(false);
+} }); }
+function link() {
+return __awaiter(this, void 0, void 0, function () {
+var sc, opt, _a, e_4, ne, gatt, t, e_5, yhk, svc, ye_1, se_1, i, _6, cut, we, odd, ch, _7, all, fc, nt, _8, pe, ap, md;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -596,21 +697,15 @@ case 4:
 _a.dev = _b.sent();
 return [3, 6];
 case 5:
-e_3 = _b.sent();
-if (e_3 && e_3.name === 'NotFoundError') {
+e_4 = _b.sent();
+if (e_4 && e_4.name === 'NotFoundError') {
 ne = new Error('ما انختارت طابعة — شغّلها وقرّبها، وسكّر تطبيق Print Master إذا فاتح (بيمسك الطابعة)، وكبوس «اطبع» واختار M102 أو M110 (أو YHK لطابعة القطّة)');
 ne.noDev = true;
 throw ne;
 }
-throw e_3;
+throw e_4;
 case 6:
-dv = S.dev;
-S.dev.addEventListener('gattserverdisconnected', function () { if (S.dev !== dv)
-return; S.ch = null; var f = S.fc, w = f && f.wake; if (f)
-f.dead = true; if (w) {
-f.wake = null;
-w(false);
-} });
+listen(S.dev);
 _b.label = 7;
 case 7:
 S.got = false;
@@ -627,15 +722,15 @@ case 10:
 gatt = _b.sent();
 return [3, 13];
 case 11:
-e_4 = _b.sent();
-if (e_4.lim) {
+e_5 = _b.sent();
+if (e_5.lim) {
 try {
 S.dev.gatt.disconnect();
 }
 catch (_) { }
 }
-if (t >= 2 || e_4.lim)
-throw e_4;
+if (t >= 2 || e_5.lim)
+throw e_5;
 return [4, sleep(500 * (t + 1))];
 case 12:
 _b.sent();
@@ -697,7 +792,7 @@ case 25:
 svc = _b.sent();
 return [3, 27];
 case 26:
-_4 = _b.sent();
+_6 = _b.sent();
 return [3, 27];
 case 27:
 i++;
@@ -731,7 +826,7 @@ case 31:
 ch = _b.sent();
 return [3, 34];
 case 32:
-_5 = _b.sent();
+_7 = _b.sent();
 return [4, svc.getCharacteristics()];
 case 33:
 all = _b.sent();
@@ -758,7 +853,7 @@ case 38:
 _b.sent();
 return [3, 40];
 case 39:
-_6 = _b.sent();
+_8 = _b.sent();
 return [3, 40];
 case 40:
 S.cat = yhk || String(svc.uuid || '') === ISSC;
@@ -842,7 +937,7 @@ return [2];
 var chunkOf = function () { var f = S.fc; return f && f.on && f.mtu >= 20 ? Math.min(pcMode() ? 128 : 180, f.mtu) : 128; };
 function write(ch, bytes) {
 return __awaiter(this, void 0, void 0, function () {
-var u, fast, slow, sure, ack, t, viaAck, e_5, m, busy, nope;
+var u, fast, slow, sure, ack, t, viaAck, e_6, m, busy, nope;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0: return [4, permit()];
@@ -863,15 +958,15 @@ _a.trys.push([3, 5, , 7]);
 return [4, lim(viaAck ? ch[slow](u) : ch.writeValueWithoutResponse(u), 15000, 'write')];
 case 4: return [2, _a.sent()];
 case 5:
-e_5 = _a.sent();
-m = e_5 && e_5.message || '', busy = /in progress/i.test(m), nope = /not support|not permitted/i.test(m) || (e_5 && e_5.name === 'NotSupportedError');
+e_6 = _a.sent();
+m = e_6 && e_6.message || '', busy = /in progress/i.test(m), nope = /not support|not permitted/i.test(m) || (e_6 && e_6.name === 'NotSupportedError');
 if (ack && nope && fast) {
 S.noAck = true;
 ack = false;
 return [3, 7];
 }
-if (t >= 5 || e_5.lim || (viaAck && !busy) || !(S.dev && S.dev.gatt && S.dev.gatt.connected))
-throw e_5;
+if (t >= 5 || e_6.lim || (viaAck && !busy) || !(S.dev && S.dev.gatt && S.dev.gatt.connected))
+throw e_6;
 return [4, sleep(15 * (t + 1))];
 case 6:
 _a.sent();
@@ -886,7 +981,7 @@ case 8: return [2];
 }
 function sendJob(ch, parts, onChunk) {
 return __awaiter(this, void 0, void 0, function () {
-var t0, mid, i, p, o, n, e_6, m, raw, clean, ne, mm, left;
+var t0, mid, i, p, o, n, e_7, m, raw, clean, ne, mm, left;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -936,10 +1031,10 @@ i++;
 return [3, 2];
 case 13: return [3, 15];
 case 14:
-e_6 = _a.sent();
-m = e_6 && e_6.message || String(e_6), raw = m, clean = !mid && i < parts.length && !parts.slice(0, i + 1).some(function (p) { return p.b[0] === 0x1d && p.b[1] === 0x76; });
+e_7 = _a.sent();
+m = e_7 && e_7.message || String(e_7), raw = m, clean = !mid && i < parts.length && !parts.slice(0, i + 1).some(function (p) { return p.b[0] === 0x1d && p.b[1] === 0x76; });
 if (/وقّفت تستقبل/.test(m))
-throw e_6;
+throw e_7;
 if (/GATT|disconnect/i.test(m) || !(S.dev && S.dev.gatt && S.dev.gatt.connected))
 m = 'انقطع الاتّصال بالطابعة';
 try {
@@ -966,7 +1061,7 @@ case 17: return [2];
 }
 function deliver(parts, onChunk) {
 return __awaiter(this, void 0, void 0, function () {
-var t, con, ch, _a, e_7;
+var t, con, ch, _a, e_8;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -994,18 +1089,18 @@ _b.sent();
 _b.label = 7;
 case 7: return [2, ch];
 case 8:
-e_7 = _b.sent();
-if (e_7 && con && !e_7.noDev && S.got)
-e_7.clean = true;
-if (e_7 && /^GATT timeout/.test(e_7.message)) {
-e_7.raw = e_7.message;
-e_7.message = 'الطابعة ما ردّت';
+e_8 = _b.sent();
+if (e_8 && con && !e_8.noDev && S.got)
+e_8.clean = true;
+if (e_8 && /^GATT timeout/.test(e_8.message)) {
+e_8.raw = e_8.message;
+e_8.message = 'الطابعة ما ردّت';
 }
-S.lastRaw = (e_7 && (e_7.raw || e_7.message) || '') + ' #' + t;
-if (!e_7 || !e_7.clean || t >= 2) {
-if (e_7 && e_7.clean && isPC())
-e_7.message += PCMSG;
-throw e_7;
+S.lastRaw = (e_8 && (e_8.raw || e_8.message) || '') + ' #' + t;
+if (!e_8 || !e_8.clean || t >= 2) {
+if (e_8 && e_8.clean && isPC())
+e_8.message += PCMSG;
+throw e_8;
 }
 S.slow = t + 1;
 try {
@@ -1381,8 +1476,8 @@ root._plan();
 if (PE())
 return engineReady();
 var b = opts.base || '', a = doc.createElement('script');
-a.src = b + "old/gmt-print.js?v=20261215b2607";
-a.onload = function () { var u = doc.createElement('script'); u.src = b + "old/gmt-print-ui.js?v=20261215b2607"; u.onload = engineReady; doc.head.appendChild(u); };
+a.src = b + "old/gmt-print.js?v=20261215b3041";
+a.onload = function () { var u = doc.createElement('script'); u.src = b + "old/gmt-print-ui.js?v=20261215b3041"; u.onload = engineReady; doc.head.appendChild(u); };
 doc.head.appendChild(a);
 })();
 function numIn(q, lo, hi, d) { var v = $(q).value; return v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, +v)); }
@@ -1439,7 +1534,7 @@ pe.mediaForSize(c.w, c.h, m && !isC && m.type !== 'a4' ? m.type : 'die-cut');
 var chk = 0;
 function prev() {
 return __awaiter(this, void 0, void 0, function () {
-var my, r, _a, e_8, p, Qc;
+var my, r, _a, e_9, p, Qc;
 return __generator(this, function (_b) {
 switch (_b.label) {
 case 0:
@@ -1466,8 +1561,8 @@ case 4:
 r = _a;
 return [3, 6];
 case 5:
-e_8 = _b.sent();
-r = { ok: false, error: e_8 && e_8.message || String(e_8) };
+e_9 = _b.sent();
+r = { ok: false, error: e_9 && e_9.message || String(e_9) };
 return [3, 6];
 case 6:
 if (my !== chk || !root.isConnected)
@@ -1583,7 +1678,7 @@ show();
 root.querySelectorAll('[data-cm]').forEach(function (x) { x.onclick = function () { var m = x.getAttribute('data-cm').split(','); T.headX = Math.max(-10, Math.min(10, T.headX + m[0] * 0.5)); T.headY = Math.max(-10, Math.min(10, T.headY + m[1] * 0.5)); show(); }; });
 $('[data-ct]').onclick = function () {
 return __awaiter(this, void 0, void 0, function () {
-var b, e_9;
+var b, e_10;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -1603,8 +1698,8 @@ _a.sent();
 st('✅ انبعتت لصقة التجربة — الإطار جوّا اللصقة من الأربع جهات؟ احفظها');
 return [3, 4];
 case 3:
-e_9 = _a.sent();
-fail(e_9);
+e_10 = _a.sent();
+fail(e_10);
 return [3, 4];
 case 4:
 S.busy = false;
@@ -1916,7 +2011,7 @@ if (jj.total > jj.sent) {
 box.style.flexWrap = 'wrap';
 box.innerHTML = (jj.sent ? '<label style="flex:1 1 100%;font-size:12px;font-weight:800">كم باركود ما طلع عالورق من آخر اللي انبعت؟ <input data-bk type="number" min="0" max="' + jj.sent + '" value="0" style="width:60px;font:inherit;padding:4px"></label>' : '') + '<button data-rs style="' + JB + ';background:#16a34a;color:#fff">▶ كمّل الباقي (' + (jj.total - jj.sent) + ')</button><button data-cn style="' + JB + '">✖ ألغِ الباقي</button>';
 box.querySelector('[data-rs]').onclick = function () {
-return __awaiter(this, void 0, void 0, function () { var bk, r2, e_10; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var bk, r2, e_11; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 if (S.busy)
@@ -1939,8 +2034,8 @@ drawRoll();
 }
 return [3, 4];
 case 3:
-e_10 = _a.sent();
-st('❌ ' + (e_10 && e_10.message || e_10), true);
+e_11 = _a.sent();
+st('❌ ' + (e_11 && e_11.message || e_11), true);
 return [3, 4];
 case 4:
 S.busy = false;
@@ -1985,7 +2080,7 @@ return st('⏳ الطباعة جارية — انتظر انتهاءها', true)
 if (global.GMTPrintGroups)
 return fn(global.GMTPrintGroups);
 var g = doc.createElement('script');
-g.src = (opts.base || '') + "old/gmt-print-groups.js?v=20261215b2607";
+g.src = (opts.base || '') + "old/gmt-print-groups.js?v=20261215b3041";
 g.onload = function () { fn(global.GMTPrintGroups); };
 g.onerror = function () { st('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); };
 doc.head.appendChild(g);
@@ -1998,7 +2093,7 @@ st('اسمح بالنوافذ المنبثقة للطباعة', true); };
 $('[data-gopen]').onclick = function () { withGroups(function (G) { G.open(); }); };
 $('[data-go]').onclick = function () {
 return __awaiter(this, void 0, void 0, function () {
-var b, pe, pv, stepU, toPrint, zk, zv, z0, _a, Q, n, stepMark, p0, i0, prog, spec, dup, uf, _b, ru, _c, seenB, noDraw, q0, b0, r0, e0_1, _d, ck, _7, _e, jb, r, e_11, A0;
+var b, pe, pv, stepU, toPrint, zk, zv, z0, _a, Q, n, stepMark, p0, i0, prog, spec, dup, uf, _b, ru, _c, seenB, noDraw, q0, b0, r0, e0_1, _d, ck, _9, _e, jb, r, e_12, A0;
 return __generator(this, function (_f) {
 switch (_f.label) {
 case 0:
@@ -2170,7 +2265,7 @@ case 23:
 ck = _f.sent();
 return [3, 25];
 case 24:
-_7 = _f.sent();
+_9 = _f.sent();
 return [3, 25];
 case 25:
 _e = ck && ck.bad.length;
@@ -2218,12 +2313,12 @@ GMTSound.cue('ok');
 catch (_) { }
 return [3, 34];
 case 33:
-e_11 = _f.sent();
-fail(e_11);
-if (e_11 && e_11.noDev && global.GMTPrint && GMTPrint.log) {
+e_12 = _f.sent();
+fail(e_12);
+if (e_12 && e_12.noDev && global.GMTPrint && GMTPrint.log) {
 try {
 A0 = GMTPrint.active();
-GMTPrint.log({ op: 'print-labels', kind: 'barcode', printerId: A0.printer && A0.printer.id, mediaId: A0.media && A0.media.id, ok: false, count: 0, reason: e_11.message, result: 'ما انبعت شي' });
+GMTPrint.log({ op: 'print-labels', kind: 'barcode', printerId: A0.printer && A0.printer.id, mediaId: A0.media && A0.media.id, ok: false, count: 0, reason: e_12.message, result: 'ما انبعت شي' });
 }
 catch (_) { }
 }
@@ -2278,7 +2373,7 @@ return [2, true];
 function deviceInfo() { return { connected: !!(S.dev && S.dev.gatt && S.dev.gatt.connected && S.ch), name: S.dev ? S.dev.name || '' : '', id: S.dev ? S.dev.id || '' : '', cat: isCat(), flow: S.fc ? { on: S.fc.on, grants: S.fc.grants, mtu: S.fc.mtu, stalls: S.fc.stalls } : null }; }
 function find(any) {
 return __awaiter(this, void 0, void 0, function () {
-var was, ch, fc, ct, e_12;
+var was, ch, fc, ct, e_13;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -2301,12 +2396,12 @@ catch (_) { }
 }
 return [2, deviceInfo()];
 case 3:
-e_12 = _a.sent();
+e_13 = _a.sent();
 S.dev = was;
 S.ch = ch;
 S.fc = fc;
 S.cat = ct;
-throw e_12;
+throw e_13;
 case 4:
 S.any = false;
 S.find = false;
@@ -2318,7 +2413,7 @@ case 5: return [2];
 }
 function findSpp() {
 return __awaiter(this, void 0, void 0, function () {
-var was, ch, fc, ct, e_13;
+var was, ch, fc, ct, e_14;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -2338,14 +2433,14 @@ catch (_) { }
 }
 return [2, deviceInfo()];
 case 3:
-e_13 = _a.sent();
+e_14 = _a.sent();
 if (!S.dev) {
 S.dev = was;
 S.ch = ch;
 S.fc = fc;
 S.cat = ct;
 }
-throw e_13;
+throw e_14;
 case 4: return [2];
 }
 });
@@ -2361,7 +2456,7 @@ b.style.cssText = css || '';
 b.textContent = '🐱 طابعة القطّة بالبلوتوث العادي';
 box.appendChild(b);
 b.onclick = function () {
-return __awaiter(this, void 0, void 0, function () { var i, e_14; return __generator(this, function (_a) {
+return __awaiter(this, void 0, void 0, function () { var i, e_15; return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
 if (S.own)
@@ -2376,8 +2471,8 @@ i = _a.sent();
 ok(i.name);
 return [3, 4];
 case 3:
-e_14 = _a.sent();
-bad(e_14 && e_14.message || String(e_14));
+e_15 = _a.sent();
+bad(e_15 && e_15.message || String(e_15));
 return [3, 4];
 case 4:
 b.disabled = false;
@@ -2391,5 +2486,6 @@ if (S.dev && S.dev.gatt && S.dev.gatt.connected)
 S.dev.gatt.disconnect();
 }
 catch (_) { } S.ch = null; }
-global.GMTPhomemo = { BUSYMSG: BUSYMSG, linkInfo: linkInfo, open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, find: find, findSpp: findSpp, altBtn: altBtn, isCat: isCat, units: units, jobCfg: jobCfg, _S: S };
+setTimeout(warm, 0);
+global.GMTPhomemo = { warm: warm, near: function () { return S.near ? S.near.name || '' : ''; }, BUSYMSG: BUSYMSG, linkInfo: linkInfo, open: open, render: render, raster: raster, jobOf: jobOf, printItems: printItems, renderPair: renderPair, renderHead: renderHead, qrOf: qrOf, renderAny: renderAny, printCanvas: printCanvas, deviceInfo: deviceInfo, disconnect: disconnect, connect: connect, find: find, findSpp: findSpp, altBtn: altBtn, isCat: isCat, units: units, jobCfg: jobCfg, _S: S };
 })(window);
