@@ -1073,7 +1073,7 @@ global.sessionStorage.setItem(DONELS, JSON.stringify(d));
 catch (_) { } }
 function printCanvas(cv, job, onChunk) {
 return __awaiter(this, void 0, void 0, function () {
-var id, A, v, base, p, m, drv, st, paper, rec, c, e_2;
+var id, A, v, base, p, m, drv, st, paper, lk, rec, c, e_2;
 return __generator(this, function (_a) {
 switch (_a.label) {
 case 0:
@@ -1092,7 +1092,12 @@ return [2, { ok: false, errors: v.errors, id: id }];
 }
 p = v.printer, m = v.media, drv = driverOf(p), st = Object.assign(settingsFor(p.id, m.id), job.settings || {});
 base.count = job.count || Math.max(1, job.copies || st.copies || 1);
-paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : paperOf(m.type);
+paper = (MODELS[p.model].paperTypes.indexOf(m.type) < 0) ? 'none' : paperOf(m.type), lk = function () { try {
+return MODELS[p.model].protocol === 'phomemo' && global.GMTPhomemo && GMTPhomemo.linkInfo ? GMTPhomemo.linkInfo() : p.conn || '';
+}
+catch (_) {
+return '';
+} };
 busy[id] = 1;
 rec = function (res) { try {
 if (global.GMTPrint.queue)
@@ -1116,12 +1121,12 @@ return [3, 2];
 case 5:
 markDone(id);
 rec({ ok: true, id: id });
-log(Object.assign(base, { ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
+log(Object.assign(base, { link: lk(), ok: true, result: 'أُرسلت للطابعة (' + (job.copies || st.copies || 1) + ' نسخة) — لا تأكيد فعلي بالورق' }));
 return [2, { ok: true, id: id, warnings: v.warnings }];
 case 6:
 e_2 = _a.sent();
 rec({ ok: false, id: id, error: e_2 && e_2.message || String(e_2) });
-log(Object.assign(base, { ok: false, reason: e_2 && e_2.message || String(e_2), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' }));
+log(Object.assign(base, { link: lk(), ok: false, reason: e_2 && e_2.message || String(e_2), result: 'فشل — لم تُعلَّم مكتملة (يمكن إعادة المحاولة)' }));
 return [2, { ok: false, error: e_2 && e_2.message || String(e_2), id: id }];
 case 7:
 delete busy[id];

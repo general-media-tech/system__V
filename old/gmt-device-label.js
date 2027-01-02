@@ -9,13 +9,13 @@ function deps() {
 return __awaiter(this, void 0, void 0, function () {
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, ld("old/gmt-phomemo.js?v=20261215b3041", function () { return !!g.GMTPhomemo; })];
+case 0: return [4, ld("old/gmt-phomemo.js?v=20261215b3051", function () { return !!g.GMTPhomemo; })];
 case 1:
 _a.sent();
-return [4, ld("old/gmt-print.js?v=20261215b3041", function () { return !!g.GMTPrint; })];
+return [4, ld("old/gmt-print.js?v=20261215b3051", function () { return !!g.GMTPrint; })];
 case 2:
 _a.sent();
-return [4, ld("old/gmt-print-ui.js?v=20261215b3041", function () { return !!(g.GMTPrint && g.GMTPrint.bar); })];
+return [4, ld("old/gmt-print-ui.js?v=20261215b3051", function () { return !!(g.GMTPrint && g.GMTPrint.bar); })];
 case 3:
 _a.sent();
 return [4, ld("old/gmt-print-tpl.js?v=20261215b2349", function () { return !!g.GMTTpl; })];

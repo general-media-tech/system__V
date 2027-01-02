@@ -976,7 +976,7 @@ _a.trys.push([0, 3, , 4]);
 return [4, lib('lib/JsBarcode.all.min.js?v=20261003', function () { return !!g.JsBarcode; })];
 case 1:
 _a.sent();
-return [4, lib("old/gmt-labels.js?v=20261215b3041", function () { return !!g.GMTBarcodeSvg; })];
+return [4, lib("old/gmt-labels.js?v=20261215b3051", function () { return !!g.GMTBarcodeSvg; })];
 case 2:
 _a.sent();
 c = doc.createElement('canvas');
@@ -1026,7 +1026,7 @@ return __awaiter(this, void 0, void 0, function () {
 var k, mt;
 return __generator(this, function (_a) {
 switch (_a.label) {
-case 0: return [4, lib("old/gmt-stock-slip.js?v=20261215b3041", function () { return !!g.GMTStockSlip; })];
+case 0: return [4, lib("old/gmt-stock-slip.js?v=20261215b3051", function () { return !!g.GMTStockSlip; })];
 case 1:
 _a.sent();
 k = kindOf(r), mt = k === 'maintenance';
