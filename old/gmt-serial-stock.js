@@ -859,7 +859,7 @@ _a.label = 1;
 case 1:
 _a.trys.push([1, 16, , 17]);
 if (!(act === 'label')) return [3, 3];
-return [4, load1(['GMTDeviceLabel', "old/gmt-device-label.js?v=20261215b2607"])];
+return [4, load1(['GMTDeviceLabel', "old/gmt-device-label.js?v=20261215b3041"])];
 case 2:
 _a.sent();
 return [2, g.GMTDeviceLabel.open(s)];

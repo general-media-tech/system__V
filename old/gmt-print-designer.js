@@ -802,7 +802,7 @@ global.addEventListener('pagehide', onHide);
 global.addEventListener('beforeunload', onHide);
 if (!PE) {
 var s = doc.createElement('script');
-s.src = "old/gmt-print.js?v=20261215b2607";
+s.src = "old/gmt-print.js?v=20261215b3041";
 s.onload = function () { PE = global.GMTPrint; draw(); };
 doc.head.appendChild(s);
 }

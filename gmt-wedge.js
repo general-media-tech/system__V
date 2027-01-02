@@ -46,7 +46,7 @@
   /* (LNS-F90) قارئ جديد ⇒ بيتسجّل لحاله عند الإدارة (gmt-devices.js) */
   function tell() {
     if (!g.GMT_INTERNAL || guest()) return; if (g.GMTDevices) { g.GMTDevices.found(); return; }
-    var s = doc.createElement('script'); s.src = 'gmt-devices.js?v=20270102a1'; doc.head.appendChild(s);   /* بيفتح ⇒ بيلاقي القارئ معروف ⇒ بيسجّله */
+    var s = doc.createElement('script'); s.src = 'gmt-devices.js?v=20261215b3041'; doc.head.appendChild(s);   /* بيفتح ⇒ بيلاقي القارئ معروف ⇒ بيسجّله */
   }
   function mark() { if (info()) return; var n = new Date().toISOString(); try { g.localStorage.setItem(KEY, JSON.stringify({ at: n, first: n, n: 1, end: '', arabic: false, ms: 0 })); } catch (_) {} tell(); }
   /* ── وين بتروح المسحة ── */

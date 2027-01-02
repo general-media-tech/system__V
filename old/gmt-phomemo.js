@@ -1476,8 +1476,8 @@ root._plan();
 if (PE())
 return engineReady();
 var b = opts.base || '', a = doc.createElement('script');
-a.src = b + "old/gmt-print.js?v=20261215b2607";
-a.onload = function () { var u = doc.createElement('script'); u.src = b + "old/gmt-print-ui.js?v=20261215b2607"; u.onload = engineReady; doc.head.appendChild(u); };
+a.src = b + "old/gmt-print.js?v=20261215b3041";
+a.onload = function () { var u = doc.createElement('script'); u.src = b + "old/gmt-print-ui.js?v=20261215b3041"; u.onload = engineReady; doc.head.appendChild(u); };
 doc.head.appendChild(a);
 })();
 function numIn(q, lo, hi, d) { var v = $(q).value; return v === '' || !isFinite(+v) ? d : Math.max(lo, Math.min(hi, +v)); }
@@ -2080,7 +2080,7 @@ return st('⏳ الطباعة جارية — انتظر انتهاءها', true)
 if (global.GMTPrintGroups)
 return fn(global.GMTPrintGroups);
 var g = doc.createElement('script');
-g.src = (opts.base || '') + "old/gmt-print-groups.js?v=20261215b2607";
+g.src = (opts.base || '') + "old/gmt-print-groups.js?v=20261215b3041";
 g.onload = function () { fn(global.GMTPrintGroups); };
 g.onerror = function () { st('❌ تعذّر تحميل المجموعات — تأكّد من الإنترنت وأعد المحاولة', true); };
 doc.head.appendChild(g);

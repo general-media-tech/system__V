@@ -76,9 +76,9 @@
       inp.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.keyCode !== 13) return; e.preventDefault(); var v = inp.value.trim(); if (v.length > 3) done(v); });
       m.el.addEventListener('gmt-scan', function (e) { e.preventDefault(); done(e.detail.code); });
       B.querySelector('[data-dv-bc]').innerHTML = g.GMTCode128 ? g.GMTCode128.svg(TEST, { h: 70, style: 'width:100%;height:80px;background:#fff' }) : '';
-      lib('GMTScannerSetup', 'gmt-scanner-setup.js?v=20261215b1222').then(function (S) { [].forEach.call(B.querySelectorAll('[data-dv-q]'), function (q) { q.innerHTML = S.qr(q.getAttribute('data-dv-q'), 'height:170px;width:170px;display:block;margin:auto;background:#fff'); }); })
+      lib('GMTScannerSetup', 'gmt-scanner-setup.js?v=20261215b3041').then(function (S) { [].forEach.call(B.querySelectorAll('[data-dv-q]'), function (q) { q.innerHTML = S.qr(q.getAttribute('data-dv-q'), 'height:170px;width:170px;display:block;margin:auto;background:#fff'); }); })
         .catch(function () { [].forEach.call(B.querySelectorAll('[data-dv-q]'), function (q) { q.textContent = 'ما طلع الباركود. تأكّد من النت وافتحها من جديد.'; }); });
-      B.querySelector('[data-dv-all]').onclick = function () { var b = this; lib('GMTScannerSetup', 'gmt-scanner-setup.js?v=20261215b1222').then(function (S) { b.style.display = 'none'; S.mount(B.querySelector('[data-dv-ss]')); }).catch(function () { b.textContent = 'ما فتحت. تأكّد من النت وجرّب.'; }); };
+      B.querySelector('[data-dv-all]').onclick = function () { var b = this; lib('GMTScannerSetup', 'gmt-scanner-setup.js?v=20261215b3041').then(function (S) { b.style.display = 'none'; S.mount(B.querySelector('[data-dv-ss]')); }).catch(function () { b.textContent = 'ما فتحت. تأكّد من النت وجرّب.'; }); };
       try { inp.focus(); } catch (_) {}
     }
     var ps = B.querySelector('[data-dv-ps]'); if (ps) ps.onclick = function () { g.GMTPrint.openSettings('printers'); };

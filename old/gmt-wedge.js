@@ -69,7 +69,7 @@ g.GMTDevices.found();
 return;
 }
 var s = doc.createElement('script');
-s.src = "old/gmt-devices.js?v=20270102a1";
+s.src = "old/gmt-devices.js?v=20261215b3041";
 doc.head.appendChild(s);
 }
 function mark() { if (info())

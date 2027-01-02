@@ -24,7 +24,7 @@
   function bars(c) { var v = g.GMTCode128.svg(c, { h: 34 }), n = +(/viewBox="0 0 (\d+)/.exec(v) || [])[1] || 0, k = n * 2 <= 372 ? 2 : 1; return n ? g.GMTCode128.svg(c, { h: 34, style: 'width:' + n * k + 'px;height:52px;margin:0 auto' }) : ''; }
   async function open(o) {
     if (!(o.items || []).length) { say('ما في بنود لتنطبع'); return null; }
-    try { await ld('gmt-modal.js?v=20261215b2114', function () { return !!g.GMTModal; }); await ld('gmt-receipt-print.js?v=20261215b2607', function () { return !!g.GMTReceiptPrint; }); await ld('gmt-print-open.js?v=20261215b337', function () { return !!g.GMTPrintOpen; }); }
+    try { await ld('gmt-modal.js?v=20261215b2114', function () { return !!g.GMTModal; }); await ld('gmt-receipt-print.js?v=20261215b3041', function () { return !!g.GMTReceiptPrint; }); await ld('gmt-print-open.js?v=20261215b337', function () { return !!g.GMTPrintOpen; }); }
     catch (e) { say(e.message); return null; }
     if (o.bar) try { await ld('gmt-code128.js?v=20261215b2349', function () { return !!g.GMTCode128; }); } catch (_) {}   /* بلا باركود أحسن من بلا ورقة */
     var page = html(o); return g.GMTReceiptPrint.open({ make: function () { return page; }, title: o.title, ref: o.ref, system: o.a4 || function () { g.GMTPrintOpen(page, { frame: true, say: say }); } });
